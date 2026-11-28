@@ -2,7 +2,7 @@
 id: FA-M.14
 title: Panel przewodnika po pierwszym prawdziwym teście — banery (i), logo, bez blokady sezonu, bez ślepego zaułka po podłączeniu kalendarza, link zaproszenia z ekranu bez listingu, logowanie Google schowane
 stage: M
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -114,3 +114,4 @@ grep -rn "setOpenSeason\|Open season" src
 ```
 
 ## Notatki z realizacji
+- **2026-11-28, tj (wf-review):** accepted PR #221 at b7a9ac0 — CI green (check, db, knip, secrets; run 46145277058); Vercel Preview red = known missing Supabase key on preview builds (FA-1.74/1.91/1.95), not required. Reviewed diff: PageInfo (i) on 4 pages with tj's texts verbatim; Open season UI and setOpenSeason removed (authorization guard test moved to setAvailability — accepted); "Open FjordAnglers app" → /login?next=/dashboard/calendar on all done statuses + Apple success; per-reason invite messages only for signed-in claim, dead links keep the generic line; email_mismatch → Log out with next limited to /invite/<43-char code> (no open redirect); invite-link paste uses a full page load; GOOGLE_SIGN_IN_ENABLED=false, calendar Google connect unaffected; logo replaces the wordmark. Agent's four in-scope choices accepted. Deferred: hide "Link this account" after email_mismatch, doubled drawer logo, panel naming (Assignments / My Trips / Requests).
