@@ -2,6 +2,8 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { TripAcceptancePanel } from './TripAcceptancePanel'
+import { PageInfo } from '@/components/dashboard/page-info'
+import { PAGE_INFO } from '@/components/dashboard/page-info-texts'
 import { TripBriefCard } from '@/components/dashboard/TripBriefCard'
 import type { TripDetails } from '@/actions/inquiries'
 
@@ -99,10 +101,12 @@ export default async function GuideTripDetailPage({
 
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold f-display" style={{ color: '#0A2E4D' }}>
-          {flag && <span className="mr-2">{flag}</span>}
-          {inquiry.angler_name}
-        </h1>
+        <PageInfo text={PAGE_INFO.requestDetail}>
+          <h1 className="text-3xl font-bold f-display" style={{ color: '#0A2E4D' }}>
+            {flag && <span className="mr-2">{flag}</span>}
+            {inquiry.angler_name}
+          </h1>
+        </PageInfo>
       </div>
 
       {/* Acceptance panel */}

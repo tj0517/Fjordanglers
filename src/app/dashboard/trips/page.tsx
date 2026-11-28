@@ -1,5 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
+import { PageInfo } from '@/components/dashboard/page-info'
+import { PAGE_INFO } from '@/components/dashboard/page-info-texts'
 import { guideRequestList, sessionGuide, type GuidePanelRequest } from '@/lib/guide-panel/queries'
 import type { GuideRequestListStatus } from '@/lib/guide-requests/requests'
 
@@ -71,9 +73,11 @@ export default async function GuideRequestsPage() {
            style={{ color: 'rgba(10,46,77,0.38)' }}>
           Guide Dashboard
         </p>
-        <h1 className="text-3xl font-bold f-display" style={{ color: '#0A2E4D' }}>
-          Assignments
-        </h1>
+        <PageInfo text={PAGE_INFO.requests}>
+          <h1 className="text-3xl font-bold f-display" style={{ color: '#0A2E4D' }}>
+            Assignments
+          </h1>
+        </PageInfo>
         <p className="text-sm f-body mt-1" style={{ color: 'rgba(10,46,77,0.45)' }}>
           Trips FjordAnglers asked you about, newest first
         </p>
