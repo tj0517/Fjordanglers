@@ -39,7 +39,7 @@ vi.mock('@/lib/calendar/connections', async importOriginal => {
 
 import { NextRequest } from 'next/server'
 import { issueCalendarConnectLink } from '@/actions/calendar'
-import { setAvailability, setOpenSeason } from '@/actions/availability'
+import { setAvailability } from '@/actions/availability'
 import { GET as cronGET } from '@/app/api/cron/calendar-sync/route'
 import ConnectCalendarPage from '@/app/connect-calendar/[token]/page'
 import { connectCalendar } from '@/app/connect-calendar/[token]/actions'
@@ -262,7 +262,7 @@ describe('busy days: guides read their own, writes are server-only (D6 b)', () =
   })
 })
 
-describe('the guide\'s availability actions (D2 b, open season re-read)', () => {
+describe('the guide\'s availability actions (D2 b)', () => {
   beforeEach(() => { h.sessionClient = guideSession })
 
   it('RED: unblocking a calendar-busy day is refused with a reason; the day stays', async () => {
@@ -279,23 +279,6 @@ describe('the guide\'s availability actions (D2 b, open season re-read)', () => 
     expect(await setAvailability(['2027-06-12'], false)).toEqual({ success: true })
     const { data } = await svc().from('guide_unavailable_dates').select('date, source').eq('guide_id', GUIDE).order('date').order('source')
     expect(data).toEqual([{ date: '2027-06-11', source: 'calendar' }, { date: '2027-06-11', source: 'manual' }])
-  })
-
-  it('open season keeps calendar days and returns the server\'s busy days', async () => {
-    const inSeason = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10)
-    const from = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
-    const to = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10)
-    await svc().from('guide_unavailable_dates').insert([
-      { guide_id: GUIDE, date: inSeason, source: 'calendar' },
-      { guide_id: GUIDE, date: inSeason, source: 'manual' },
-    ])
-    const res = await setOpenSeason(from, to)
-    if (!res.success) throw new Error(res.error)
-    expect(res.blockedDates).toContain(inSeason)                     // calendar day inside the season stays
-    expect(res.blockedDates).not.toContain(from)                      // season opened
-    expect(res.blockedDates.length).toBe(new Set(res.blockedDates).size)
-    const { data } = await svc().from('guide_unavailable_dates').select('source').eq('guide_id', GUIDE).eq('date', inSeason)
-    expect(data).toEqual([{ source: 'calendar' }])                   // manual block inside the season cleared
   })
 })
 

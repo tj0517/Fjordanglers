@@ -51,6 +51,13 @@ const errorTextStyle: React.CSSProperties = {
 
 type Tab = 'login' | 'register'
 
+/**
+ * Hidden by tj 2026-11-27 (FA-M.14): Google sign-in is not working. The button component and the
+ * Supabase provider stay; flip this to show both buttons (and their "or" dividers) again.
+ * Connecting a Google *calendar* is a different flow (Account → Connect Google Calendar) and is not affected.
+ */
+const GOOGLE_SIGN_IN_ENABLED = false
+
 const CALLBACK_ERRORS: Record<string, string> = {
   auth_callback_failed: 'The confirmation link has expired or is invalid. Please try again.',
 }
@@ -168,9 +175,12 @@ export function AuthTabs() {
           {callbackErrorMsg != null && <ErrorBox msg={callbackErrorMsg} />}
           {loginErrors.form != null && <ErrorBox msg={loginErrors.form} />}
 
-          <GoogleAuthButton next={nextUrl} />
-
-          <Divider label="or" />
+          {GOOGLE_SIGN_IN_ENABLED && (
+            <>
+              <GoogleAuthButton next={nextUrl} />
+              <Divider label="or" />
+            </>
+          )}
 
           <Field label="Email address" error={loginErrors.email}>
             <input
@@ -213,9 +223,12 @@ export function AuthTabs() {
             Are you a guide? FjordAnglers sends you a personal invite link — no sign-up needed here.
           </p>
 
-          <GoogleAuthButton label="Sign up with Google" next={nextUrl} />
-
-          <Divider label="or sign up with email" />
+          {GOOGLE_SIGN_IN_ENABLED && (
+            <>
+              <GoogleAuthButton label="Sign up with Google" next={nextUrl} />
+              <Divider label="or sign up with email" />
+            </>
+          )}
 
           <Field label="Full name" error={regErrors.fullName}>
             <input

@@ -330,11 +330,12 @@ describe('ads.ts', () => {
 // ─── availability.ts ──────────────────────────────────────────────────────────
 
 describe('availability.ts', () => {
-  describe('setOpenSeason', () => {
+  // FA-M.14: the season-range action is gone; the file's remaining action keeps its guard test.
+  describe('setAvailability', () => {
     it('throws UnauthorizedError when there is no session', async () => {
       mockNoSession()
-      const { setOpenSeason } = await import('@/actions/availability')
-      await expect(setOpenSeason('2026-06-01', '2026-09-30')).rejects.toBeInstanceOf(UnauthorizedError)
+      const { setAvailability } = await import('@/actions/availability')
+      await expect(setAvailability(['2026-06-01'], true)).rejects.toBeInstanceOf(UnauthorizedError)
     })
   })
 })

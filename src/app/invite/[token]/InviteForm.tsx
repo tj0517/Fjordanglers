@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { acceptGuideInvite, claimGuideInvite } from '@/actions/guide-invites'
+import { signOut } from '@/actions/auth'
 
 type Props = {
   token: string
@@ -60,6 +61,7 @@ export function InviteForm({ token, guideName, email, signedIn }: Props) {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [existingAccount, setExistingAccount] = useState(false)
+  const [wrongAccount, setWrongAccount] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const firstName = guideName.split(' ')[0] ?? ''
@@ -88,12 +90,14 @@ export function InviteForm({ token, guideName, email, signedIn }: Props) {
   async function handleClaim() {
     setLoading(true)
     setError(null)
+    setWrongAccount(false)
     const res = await claimGuideInvite(token)
     if ('success' in res) {
       window.location.href = '/dashboard'
       return
     }
     setError(res.error)
+    setWrongAccount(res.wrongAccount === true)
     setLoading(false)
   }
 
@@ -114,6 +118,13 @@ export function InviteForm({ token, guideName, email, signedIn }: Props) {
       <div>
         {heading}
         {error != null && <ErrorText msg={error} />}
+        {wrongAccount && (
+          // FA-M.14 (tj 2026-11-28): signed in with another address → sign out, back to sign-in for this invite.
+          <form action={signOut} style={{ marginBottom: '12px' }}>
+            <input type="hidden" name="next" value={`/invite/${token}`} />
+            <button type="submit" style={buttonStyle}>Log out</button>
+          </form>
+        )}
         <button type="button" style={buttonStyle} disabled={loading} onClick={() => { void handleClaim() }}>
           {loading ? 'Linking…' : 'Link this account to my listing'}
         </button>

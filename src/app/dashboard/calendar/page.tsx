@@ -1,6 +1,8 @@
 import { redirect, notFound } from 'next/navigation'
 import { AvailabilityCalendar } from '@/components/dashboard/availability-calendar'
 import { CalendarSyncStatus } from '@/components/dashboard/calendar-sync-status'
+import { PageInfo } from '@/components/dashboard/page-info'
+import { PAGE_INFO } from '@/components/dashboard/page-info-texts'
 import { guideCalendarPreview, sessionGuide } from '@/lib/guide-panel/queries'
 
 export const revalidate = 0
@@ -39,9 +41,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
            style={{ color: 'rgba(10,46,77,0.38)' }}>
           Guide Dashboard
         </p>
-        <h1 className="text-3xl font-bold f-display" style={{ color: '#0A2E4D' }}>
-          Calendar
-        </h1>
+        <PageInfo text={PAGE_INFO.calendar}>
+          <h1 className="text-3xl font-bold f-display" style={{ color: '#0A2E4D' }}>
+            Calendar
+          </h1>
+        </PageInfo>
         <p className="text-sm f-body mt-1" style={{ color: 'rgba(10,46,77,0.45)' }}>
           What FjordAnglers sees before asking you.
         </p>

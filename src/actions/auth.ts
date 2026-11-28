@@ -14,6 +14,7 @@ import { redirect } from 'next/navigation'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { sendPasswordResetEmail } from '@/lib/email'
 import { getAppUrl } from '@/lib/app-url'
+import { isInviteCode } from '@/lib/auth/invite-link'
 
 // ─── Return type ──────────────────────────────────────────────────────────────
 
@@ -109,11 +110,18 @@ export async function signUp(
  * Signs the current user out and redirects to /login.
  * Uses redirect() — call this via <form action={signOut}> in Server or Client Components.
  * The session cookie is cleared before the redirect resolves.
+ *
+ * FA-M.14: an optional `next` form field, used only by the invite page after an email_mismatch
+ * refusal — `/invite/<code>` sends the user to /login?next=/invite/<same code>, so they can sign in
+ * with the invite's address. Any other value is ignored (plain /login): no open redirect, and the code
+ * only ever appears on /invite/ and /login (THIRD_PARTY_FREE_ROUTES).
  */
-export async function signOut(): Promise<never> {
+export async function signOut(formData?: FormData): Promise<never> {
   const supabase = await createClient()
   await supabase.auth.signOut()
-  redirect('/login')
+  const next = formData?.get('next')
+  const invitePath = typeof next === 'string' && next.startsWith('/invite/') && isInviteCode(next.slice('/invite/'.length))
+  redirect(invitePath ? `/login?next=${encodeURIComponent(next)}` : '/login')
 }
 
 // ─── Update password ──────────────────────────────────────────────────────────

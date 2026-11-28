@@ -59,6 +59,7 @@ const GUIDE_A    = 'a8a00000-0000-4000-8000-00000000000a'
 const GUIDE_B    = 'a8a00000-0000-4000-8000-00000000000b'
 const INQUIRY_B  = 'a8a00000-0000-4000-8000-0000000000b1'
 const INVALID    = 'This invite link is no longer valid — ask FjordAnglers for a new one.'
+const EMAIL_MISMATCH = 'This invite was sent to a different email address. Log out and sign in with that address, or ask us for a new link.'
 const ADMIN      = { email: 'admin@seed.test',  password: 'seed-admin-password-2026' }
 const ANGLER     = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
 
@@ -304,7 +305,8 @@ describe('binding an existing account (tj D5)', () => {
     const anglerId = (await angler.auth.getUser()).data.user!.id
     h.sessionClient = angler
 
-    expect(await claimGuideInvite(code)).toEqual({ error: INVALID })
+    // FA-M.14: a signed-in account is told why (here: not the invite's e-mail), and offered Log out.
+    expect(await claimGuideInvite(code)).toEqual({ error: EMAIL_MISMATCH, wrongAccount: true })
 
     expect((await guideRow(GUIDE_A))?.user_id).toBeNull()
     expect(await roleOf(anglerId)).toBe('angler')
@@ -340,7 +342,7 @@ describe('binding an existing account (tj D5)', () => {
     const code = await issue(GUIDE_B, ADMIN.email)
     await asAdmin()
 
-    expect(await claimGuideInvite(code)).toEqual({ error: INVALID })
+    expect(await claimGuideInvite(code)).toEqual({ error: "Admin accounts can't be linked to a guide profile." })
     expect((await guideRow(GUIDE_B))?.user_id).toBeNull()
     expect(await roleOf((await userIdByEmail(ADMIN.email))!)).toBe('admin')
   })
@@ -350,7 +352,7 @@ describe('binding an existing account (tj D5)', () => {
     const code = await issue(GUIDE_B, email)
     h.sessionClient = await signedIn(email, PASSWORD)
 
-    expect(await claimGuideInvite(code)).toEqual({ error: INVALID })
+    expect(await claimGuideInvite(code)).toEqual({ error: 'This account is already linked to a guide profile.' })
     expect((await guideRow(GUIDE_B))?.user_id).toBeNull()
   })
 

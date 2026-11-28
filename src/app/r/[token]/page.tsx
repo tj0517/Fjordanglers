@@ -15,6 +15,7 @@ import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getGuideRequestPage } from '@/lib/guide-requests/page'
 import { OpenedBeacon } from './OpenedBeacon'
+import { FaLogo } from '@/components/brand/fa-logo'
 import { RequestPanel } from './RequestPanel'
 import { guideAppMetadata } from '@/lib/push/guide-app-metadata'
 import { datesLabel } from './format'
@@ -44,6 +45,7 @@ export default async function RequestPage({ params }: { params: Promise<{ token:
       <OpenedBeacon token={token} />
       <div className="w-full max-w-md mx-auto space-y-5">
         <header>
+          <div className="mb-5"><FaLogo /></div>
           <p className="text-xs font-semibold tracking-widest uppercase f-body mb-1" style={{ color: MUTED }}>
             FjordAnglers · trip request
           </p>

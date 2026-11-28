@@ -9,6 +9,8 @@ import { googleClientFromEnv } from '@/lib/calendar/google'
 import { calendarLinkKey } from '@/lib/calendar/link-crypto'
 import { guideCalendarConnection } from '@/lib/guide-panel/queries'
 import { HelpWidget } from '@/components/ui/help-widget'
+import { PageInfo } from '@/components/dashboard/page-info'
+import { PAGE_INFO } from '@/components/dashboard/page-info-texts'
 import { Lock, LogOut } from 'lucide-react'
 import { signOut } from '@/actions/auth'
 
@@ -55,9 +57,11 @@ export default async function AccountPage() {
            style={{ color: 'rgba(10,46,77,0.38)' }}>
           Dashboard
         </p>
-        <h1 className="text-3xl font-bold f-display" style={{ color: '#0A2E4D' }}>
-          Account
-        </h1>
+        <PageInfo text={PAGE_INFO.account}>
+          <h1 className="text-3xl font-bold f-display" style={{ color: '#0A2E4D' }}>
+            Account
+          </h1>
+        </PageInfo>
         <p className="text-sm f-body mt-1" style={{ color: 'rgba(10,46,77,0.45)' }}>
           Login credentials and preferences
         </p>

@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useMemo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { setAvailability, setOpenSeason } from '@/actions/availability'
+import { setAvailability } from '@/actions/availability'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -26,16 +26,6 @@ function daysInMonth(y: number, m: number): number {
 function todayISO(): string {
   const d = new Date()
   return isoDate(d.getFullYear(), d.getMonth() + 1, d.getDate())
-}
-function datesFromRange(from: string, to: string): string[] {
-  const dates: string[] = []
-  const end = new Date(to   + 'T12:00:00')
-  const cur = new Date(from + 'T12:00:00')
-  while (cur <= end) {
-    dates.push(cur.toISOString().slice(0, 10))
-    cur.setDate(cur.getDate() + 1)
-  }
-  return dates
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -67,12 +57,6 @@ export function AvailabilityCalendar({ initialDates, calendarDates = [] }: Props
   const [multiMode, setMultiMode] = useState(false)
   const [pending, start]          = useTransition()
   const [error, setError]         = useState<string | null>(null)
-
-  // Range block form state
-  const [rangeFrom,  setRangeFrom]  = useState('')
-  const [rangeTo,    setRangeTo]    = useState('')
-  const [rangeState, setRangeState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
-  const [rangeError, setRangeError] = useState('')
 
   // ── Month nav ───────────────────────────────────────────────────────────────
   function prevMonth() {
@@ -127,45 +111,6 @@ export function AvailabilityCalendar({ initialDates, calendarDates = [] }: Props
     })
   }
 
-  // ── Set open season: block everything outside [from, to] ───────────────────
-  function openRange() {
-    if (!rangeFrom || !rangeTo || rangeFrom > rangeTo) return
-
-    setRangeState('loading')
-    setRangeError('')
-    const snapshot = new Set(blocked)
-
-    // Optimistic update: rebuild blocked set as everything outside the range
-    const twoYearsOut = new Date()
-    twoYearsOut.setFullYear(twoYearsOut.getFullYear() + 2)
-    const maxDate = twoYearsOut.toISOString().slice(0, 10)
-
-    function addDays(iso: string, n: number): string {
-      const d = new Date(iso + 'T12:00:00')
-      d.setDate(d.getDate() + n)
-      return d.toISOString().slice(0, 10)
-    }
-
-    const next = new Set<string>()
-    if (rangeFrom > today) datesFromRange(today, addDays(rangeFrom, -1)).forEach(d => next.add(d))
-    if (rangeTo < maxDate)  datesFromRange(addDays(rangeTo, 1), maxDate).forEach(d => next.add(d))
-    setBlocked(next)
-
-    start(async () => {
-      const res = await setOpenSeason(rangeFrom, rangeTo)
-      if (!res.success) {
-        setBlocked(snapshot)
-        setRangeError(res.error)
-        setRangeState('error')
-      } else {
-        // The server's busy days, not the guess above: calendar-busy days inside the season stay (FA-M.09).
-        setBlocked(new Set(res.blockedDates))
-        setRangeState('done')
-        setTimeout(() => { setRangeState('idle'); setRangeFrom(''); setRangeTo('') }, 2000)
-      }
-    })
-  }
-
   // ── Calendar cells ──────────────────────────────────────────────────────────
   const numDays = daysInMonth(viewYear, viewMonth)
   const offset  = firstDayOffset(viewYear, viewMonth)
@@ -181,95 +126,8 @@ export function AvailabilityCalendar({ initialDates, calendarDates = [] }: Props
     if (iso >= today && (blocked.has(iso) || calendarBusy.has(iso))) blockedThisMonth++
   }
 
-  const canOpen = rangeFrom && rangeTo && rangeFrom <= rangeTo
-
   return (
     <div>
-
-      {/* ── Open season banner ──────────────────────────────────────────────── */}
-      <div
-        className="mb-6 px-5 py-4 rounded-[18px] flex flex-col sm:flex-row sm:items-center gap-3"
-        style={{
-          background: '#0A2E4D',
-          boxShadow:  '0 2px 12px rgba(10,46,77,0.18)',
-        }}
-      >
-        <div className="flex-shrink-0">
-          <p className="text-sm font-bold f-display" style={{ color: '#FFFFFF' }}>
-            Open season
-          </p>
-          <p className="text-[10px] f-body mt-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>
-            Mark dates as available
-          </p>
-        </div>
-
-        <div className="flex flex-1 flex-wrap sm:flex-nowrap items-center gap-2">
-          <div className="flex items-center gap-2 flex-1">
-            <label className="text-[10px] font-bold f-body uppercase tracking-[0.1em] flex-shrink-0" style={{ color: 'rgba(255,255,255,0.45)' }}>
-              From
-            </label>
-            <input
-              type="date"
-              value={rangeFrom}
-              min={today}
-              onChange={e => setRangeFrom(e.target.value)}
-              className="flex-1 min-w-0 px-3 py-2 rounded-xl text-sm f-body outline-none"
-              style={{
-                background: 'rgba(255,255,255,0.1)',
-                color:      rangeFrom ? '#FFFFFF' : 'rgba(255,255,255,0.4)',
-                border:     '1px solid rgba(255,255,255,0.15)',
-                colorScheme: 'dark',
-              }}
-            />
-          </div>
-
-          <div className="flex items-center gap-2 flex-1">
-            <label className="text-[10px] font-bold f-body uppercase tracking-[0.1em] flex-shrink-0" style={{ color: 'rgba(255,255,255,0.45)' }}>
-              To
-            </label>
-            <input
-              type="date"
-              value={rangeTo}
-              min={rangeFrom || today}
-              onChange={e => setRangeTo(e.target.value)}
-              className="flex-1 min-w-0 px-3 py-2 rounded-xl text-sm f-body outline-none"
-              style={{
-                background: 'rgba(255,255,255,0.1)',
-                color:      rangeTo ? '#FFFFFF' : 'rgba(255,255,255,0.4)',
-                border:     '1px solid rgba(255,255,255,0.15)',
-                colorScheme: 'dark',
-              }}
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={openRange}
-            disabled={!canOpen || rangeState === 'loading' || rangeState === 'done'}
-            className="flex-shrink-0 px-5 py-2 rounded-xl text-sm font-bold f-body transition-all"
-            style={{
-              background: rangeState === 'done'
-                ? 'rgba(255,255,255,0.12)'
-                : canOpen
-                ? '#E67E50'
-                : 'rgba(255,255,255,0.08)',
-              color: rangeState === 'done'
-                ? 'rgba(255,255,255,0.5)'
-                : canOpen
-                ? '#FFFFFF'
-                : 'rgba(255,255,255,0.25)',
-              cursor: !canOpen || rangeState === 'loading' || rangeState === 'done' ? 'default' : 'pointer',
-              boxShadow: canOpen && rangeState === 'idle' ? '0 2px 10px rgba(230,126,80,0.4)' : 'none',
-            }}
-          >
-            {rangeState === 'done' ? '✓ Opened' : rangeState === 'loading' ? '…' : 'Open'}
-          </button>
-        </div>
-
-        {rangeState === 'error' && rangeError && (
-          <p className="text-xs f-body w-full" style={{ color: '#FCA5A5' }}>{rangeError}</p>
-        )}
-      </div>
 
       {/* ── Full-size calendar ──────────────────────────────────────────────── */}
       <div

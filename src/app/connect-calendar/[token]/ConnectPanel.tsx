@@ -6,12 +6,15 @@
  * /connect-calendar/done. Apple takes the calendar's share link, which the server validates and
  * fetches once before storing it (encrypted). The link the guide types never leaves this form
  * except to the server action — it is not put into the URL, storage or analytics.
+ * FA-M.14: the logo on top of every state; after a connect, "Open FjordAnglers app" or close the page.
  */
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { CalendarDays, Check, ChevronRight } from 'lucide-react'
+import { FaLogo } from '@/components/brand/fa-logo'
 import { connectCalendar, startGoogleFromLink, type ConnectPageOutcome } from './actions'
+import { OpenAppLink } from '../OpenAppLink'
 
 const NAVY = '#0A2E4D'
 const MUTED = '#4A5F73'
@@ -57,7 +60,16 @@ const GOOGLE_PROBLEM = {
   error: 'Something went wrong on our side. Try again in a minute.',
 } as const
 
-export function ConnectPanel({ token, available, googleAvailable }: { token: string; available: boolean; googleAvailable: boolean }) {
+export function ConnectPanel(props: { token: string; available: boolean; googleAvailable: boolean }) {
+  return (
+    <>
+      <div className="mb-6"><FaLogo /></div>
+      <ConnectPanelBody {...props} />
+    </>
+  )
+}
+
+function ConnectPanelBody({ token, available, googleAvailable }: { token: string; available: boolean; googleAvailable: boolean }) {
   const [link, setLink] = useState('')
   const [outcome, setOutcome] = useState<ConnectPageOutcome | null>(available ? null : { kind: 'disabled' })
   const [pending, start] = useTransition()
@@ -102,6 +114,7 @@ export function ConnectPanel({ token, available, googleAvailable }: { token: str
         <p className="text-base" style={{ color: MUTED }}>
           We check your calendar every few hours. You still confirm every request.
         </p>
+        <OpenAppLink />
       </div>
     )
   }

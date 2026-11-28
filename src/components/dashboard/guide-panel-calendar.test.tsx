@@ -10,7 +10,6 @@ import { render, cleanup, fireEvent } from '@testing-library/react'
 const setAvailability = vi.fn(async () => ({ success: true as const }))
 vi.mock('@/actions/availability', () => ({
   setAvailability: (...args: unknown[]) => setAvailability(...(args as [])),
-  setOpenSeason: vi.fn(),
 }))
 
 import { AvailabilityCalendar } from './availability-calendar'

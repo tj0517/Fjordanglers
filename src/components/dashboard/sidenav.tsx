@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
+import { FaLogo } from '@/components/brand/fa-logo'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { CalendarDays, Settings, Menu, X, Briefcase } from 'lucide-react'
@@ -71,13 +72,7 @@ export function DashboardSidenav({ guideName, avatarUrl }: Props) {
     <div className="flex flex-col h-full">
       {/* Brand */}
       <div className="px-5 pt-5 pb-4">
-        <Link
-          href="/"
-          className="f-display font-bold text-[19px] leading-none"
-          style={{ color: '#0A2E4D', textDecoration: 'none' }}
-        >
-          Fjord<span style={{ color: '#E67E50' }}>Anglers</span>
-        </Link>
+        <FaLogo href="/dashboard/trips" height={26} onClick={() => setOpen(false)} />
       </div>
 
       {/* Guide identity chip */}
@@ -134,13 +129,7 @@ export function DashboardSidenav({ guideName, avatarUrl }: Props) {
         className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3"
         style={{ background: '#F3EDE4', borderBottom: '1px solid rgba(10,46,77,0.09)' }}
       >
-        <Link
-          href="/dashboard/trips"
-          className="f-display font-bold text-[17px]"
-          style={{ color: '#0A2E4D', textDecoration: 'none' }}
-        >
-          Fjord<span style={{ color: '#E67E50' }}>Anglers</span>
-        </Link>
+        <FaLogo href="/dashboard/trips" height={24} />
         <button
           onClick={() => setOpen(true)}
           className="p-2 rounded-xl"
@@ -166,9 +155,7 @@ export function DashboardSidenav({ guideName, avatarUrl }: Props) {
               className="flex items-center justify-between px-5 py-4"
               style={{ borderBottom: '1px solid rgba(10,46,77,0.07)' }}
             >
-              <span className="f-display font-bold text-[19px]" style={{ color: '#0A2E4D' }}>
-                Fjord<span style={{ color: '#E67E50' }}>Anglers</span>
-              </span>
+              <FaLogo href="/dashboard/trips" height={24} onClick={() => setOpen(false)} />
               <button
                 onClick={() => setOpen(false)}
                 className="p-1.5 rounded-lg"
