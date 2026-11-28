@@ -79,6 +79,16 @@ describe('sitemap — only indexable URLs', () => {
   })
 })
 
+describe('sitemap — /for-guides', () => {
+  it('is listed as a static page (no lastModified), not as a trip or a destination', async () => {
+    const entries = await sitemap()
+    const entry = byUrl(entries, '/for-guides')
+    expect(entry).toBeDefined()
+    expect(entry).not.toHaveProperty('lastModified')
+    expect(entries.filter(e => e.url.includes('for-guides'))).toHaveLength(1)
+  })
+})
+
 describe('sitemap — lastModified is real or absent', () => {
   it('static pages and hubs have no lastModified', async () => {
     const entries = await sitemap()

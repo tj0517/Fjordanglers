@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/trips`,                   changeFrequency: 'daily',   priority: 0.90 },
     { url: `${SITE_URL}/guides`,                  changeFrequency: 'daily',   priority: 0.90 },
     { url: `${SITE_URL}/blog`,                    changeFrequency: 'weekly',  priority: 0.65 },
+    { url: `${SITE_URL}/for-guides`,              changeFrequency: 'monthly', priority: 0.50 },
     { url: `${SITE_URL}/legal/privacy-policy`,    changeFrequency: 'monthly', priority: 0.30 },
     { url: `${SITE_URL}/legal/terms-of-service`,  changeFrequency: 'monthly', priority: 0.30 },
     { url: `${SITE_URL}/legal/cookie-policy`,     changeFrequency: 'monthly', priority: 0.30 },

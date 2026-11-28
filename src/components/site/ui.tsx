@@ -45,8 +45,9 @@ export function SectionHeading({
   )
 }
 
-export function Eyebrow({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
-  return <p className="f-body" style={{ ...eyebrowStyle, color: dark ? SALMON_ON_DARK : SALMON }}>{children}</p>
+/** `color` overrides both tones — the eyebrow on a salmon block is white (/for-guides "Join"). */
+export function Eyebrow({ children, dark = false, color }: { children: ReactNode; dark?: boolean; color?: string }) {
+  return <p className="f-body" style={{ ...eyebrowStyle, color: color ?? (dark ? SALMON_ON_DARK : SALMON) }}>{children}</p>
 }
 
 const buttonBase: CSSProperties = {
@@ -94,6 +95,19 @@ export function PrimaryButton({
 /** Cream fill, navy outline — the second button on a light surface ("All guides →"); navy on hover. */
 export function SecondaryButton({ href, children }: { href: string; children: ReactNode }) {
   return <Link href={href} className={buttonClass.secondary} style={buttonBase}>{children}</Link>
+}
+
+/**
+ * Navy fill, white text — the main button on a salmon block, where the salmon CTA would vanish
+ * (/for-guides "Join"). An `http(s)` link opens in a new tab, like GhostButton's.
+ */
+export function NavyButton({ href, children }: { href: string; children: ReactNode }) {
+  const className = `f-body ${b.btn} ${b.navy}`
+  const style = { ...buttonBase, fontWeight: 700 }
+  if (href.startsWith('http')) {
+    return <a href={href} target="_blank" rel="noopener noreferrer" className={className} style={style}>{children}</a>
+  }
+  return <Link href={href} className={className} style={style}>{children}</Link>
 }
 
 /** White outline on a dark surface. External links (mailto:, wa.me) render a plain anchor. */

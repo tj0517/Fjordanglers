@@ -22,3 +22,13 @@ describe('SiteFooter — Journal column', () => {
     ])
   })
 })
+
+/** "Become a guide" and "For guides" lead to /for-guides (tj, 2026-11-28). */
+describe('SiteFooter — for guides', () => {
+  it('"Become a guide" next to "Plan your trip", and "For guides" in the FjordAnglers column → /for-guides', () => {
+    render(<SiteFooter />)
+    expect(screen.getByRole('link', { name: 'Plan your trip' }).getAttribute('href')).toBe('/trips')
+    expect(screen.getByRole('link', { name: 'Become a guide' }).getAttribute('href')).toBe('/for-guides')
+    expect(screen.getByRole('link', { name: 'For guides' }).getAttribute('href')).toBe('/for-guides')
+  })
+})

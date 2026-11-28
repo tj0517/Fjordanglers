@@ -15,6 +15,9 @@
 .secondary { background: #FDFAF7; color: #0A2E4D; border: 1.5px solid #0A2E4D; }
 .secondary:hover { background: #0A2E4D; color: #FFFFFF; }
 
+.navy { background: #0A2E4D; color: #FFFFFF; border: 1.5px solid #0A2E4D; }
+.navy:hover { background: #1A3A5C; border-color: #1A3A5C; box-shadow: 0 10px 24px rgba(10, 46, 77, .28); }
+
 .ghost { color: #FFFFFF; border: 1.5px solid rgba(255, 255, 255, .7); }
 .ghost:hover { background: rgba(255, 255, 255, .14); border-color: #FFFFFF; }
 

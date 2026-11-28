@@ -536,6 +536,39 @@ function createServiceReadClient() {
   )
 }
 
+// ─── /for-guides — angler inquiries in the last 12 weeks ─────────────────────
+
+const RECENT_INQUIRY_WEEKS = 12
+
+/**
+ * The trust line on /for-guides: how many angler inquiries arrived in the last 12 weeks, every
+ * status counted (`count(*)` where `created_at >= now() - interval '12 weeks'`). `inquiries` is not
+ * readable by anon, so this reads with the service role — and returns only the number.
+ * Cached for a day. A failed read is not cached (it throws inside the cache) and returns null, so
+ * the page hides the line rather than show a wrong number — also on a build with no database.
+ */
+export async function getRecentInquiryCount(): Promise<number | null> {
+  try {
+    return await unstable_cache(
+      async () => {
+        const since = new Date(Date.now() - RECENT_INQUIRY_WEEKS * 7 * 86_400_000).toISOString()
+        const { count, error } = await createServiceReadClient()
+          .from('inquiries')
+          .select('id', { count: 'exact', head: true })
+          .gte('created_at', since)
+        if (error != null) throw new Error(error.message)
+        if (count == null) throw new Error('no count returned')
+        return count
+      },
+      ['recent-inquiry-count', String(RECENT_INQUIRY_WEEKS)],
+      { revalidate: 86_400 },
+    )()
+  } catch (err) {
+    console.error('[getRecentInquiryCount]', err instanceof Error ? err.message : err)
+    return null
+  }
+}
+
 // ─── Experience page v2 — the offer-centric template (FA-1.53) ───────────────
 
 /** One guide shown on the page, from `experience_guides` + `guides`. */

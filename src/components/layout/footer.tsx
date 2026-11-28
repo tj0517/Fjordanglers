@@ -5,8 +5,8 @@
  *
  * The blog has no category pages, so each Journal entry opens the list filtered to that category
  * (`/blog?category=…`, FA-1.97: the list reads it as its starting filter; a category with no post
- * shows the full list). Links the mockup has with no page behind them ("About", "Become a guide")
- * are left out. Kept from the old footer although the mockup does not have them (tj, 2026-11-17):
+ * shows the full list). "Become a guide" and "For guides" lead to /for-guides (tj, 2026-11-28); "About"
+ * has no page yet and is left out. Kept from the old footer although the mockup does not have them (tj, 2026-11-17):
  * guide sign-in, and the Cookie Policy and Legal Notice next to Terms and Privacy.
  */
 
@@ -15,8 +15,9 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { hubCrumbName } from '@/lib/seo/hub-jsonld'
-import { Eyebrow, ON_DARK, PrimaryButton } from '@/components/site/ui'
+import { Eyebrow, GhostButton, ON_DARK, PrimaryButton } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
+import { FOR_GUIDES_HREF } from '@/lib/partner-links'
 import { PLAN_YOUR_TRIP_HREF } from './nav'
 
 const JOURNAL = ['Regulations', 'Seasons', 'Species', 'Planning'] as const
@@ -56,6 +57,7 @@ export function SiteFooter() {
             </p>
             <div className="flex flex-wrap gap-3">
               <PrimaryButton href={PLAN_YOUR_TRIP_HREF} dark>Plan your trip</PrimaryButton>
+              <GhostButton href={FOR_GUIDES_HREF}>Become a guide</GhostButton>
             </div>
           </div>
           <div className="flex flex-wrap gap-x-14 gap-y-9">
@@ -70,6 +72,7 @@ export function SiteFooter() {
             <Column title="FjordAnglers">
               <FooterLink href="/trips">Trips</FooterLink>
               <FooterLink href="/guides">Guides</FooterLink>
+              <FooterLink href={FOR_GUIDES_HREF}>For guides</FooterLink>
               <FooterLink href="https://instagram.com/fjordanglers">Instagram</FooterLink>
               <FooterLink href="/login">Guide sign-in</FooterLink>
             </Column>

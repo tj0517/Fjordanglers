@@ -10,9 +10,10 @@ import { languageNames } from '@/lib/experience-v2-content'
 import { PhotoHero } from '@/components/site/photo-hero'
 import { FilterRow, Pagination, pageHref } from '@/components/site/listing'
 import {
-  Arrow, CREAM, Eyebrow, LINE, MUTED, NAVY, ON_DARK, SALMON_ON_DARK, SecondaryButton, Tag,
-  buttonClass, initials, primaryButtonStyle,
+  Arrow, CREAM, Eyebrow, LINE, MUTED, NAVY, ON_DARK, PrimaryButton, SALMON_ON_DARK, SecondaryButton, Tag,
+  initials,
 } from '@/components/site/ui'
+import { FOR_GUIDES_HREF } from '@/lib/partner-links'
 import s from '@/components/site/grain.module.css'
 
 /**
@@ -246,9 +247,7 @@ export default async function GuidesPage({
                 We send you anglers who have already picked your water and their dates. You set your price; we handle the enquiry and the deposit.
               </p>
             </div>
-            <a href="mailto:contact@fjordanglers.com?subject=Guiding%20with%20FjordAnglers" className={buttonClass.primary} style={{ ...primaryButtonStyle, border: '1.5px solid #FFFFFF' }}>
-              Become a guide
-            </a>
+            <PrimaryButton href={FOR_GUIDES_HREF} dark>Become a guide</PrimaryButton>
           </section>
         </main>
       </div>
