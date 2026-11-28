@@ -176,7 +176,10 @@ export async function acceptGuideInvite(code: string, password: string): Promise
  * the server from Supabase Auth — equals the invite e-mail (and the other checks in the function pass);
  * the reason is recorded for the admin card and, since FA-M.14, shown to the account (CLAIM_REFUSAL).
  */
-export async function claimGuideInvite(code: string): Promise<{ success: true } | { error: string }> {
+/** `wrongAccount`: refused for email_mismatch — the page offers "Log out" to sign in with the invite's address. */
+export type ClaimInviteResult = { success: true } | { error: string; wrongAccount?: true }
+
+export async function claimGuideInvite(code: string): Promise<ClaimInviteResult> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (user == null) return { error: 'Please sign in first.' }
@@ -184,6 +187,7 @@ export async function claimGuideInvite(code: string): Promise<{ success: true } 
   if (!isInviteCode(code)) return { error: INVITE_INVALID }
 
   const { outcome } = await redeem(hashInviteCode(code), user.id, user.email ?? null)
+  if (outcome === 'email_mismatch') return { error: claimRefusalMessage(outcome), wrongAccount: true }
   if (outcome !== 'redeemed') return { error: claimRefusalMessage(outcome) }
 
   return { success: true }

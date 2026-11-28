@@ -29,8 +29,15 @@ const INVALID = 'This invite link is no longer valid — ask FjordAnglers for a 
 beforeEach(() => { h.user = { id: 'u-1', email: 'anna@seed.test' }; h.rpcError = null })
 
 describe('claimGuideInvite — message per refusal reason (signed in)', () => {
+  it('email_mismatch → its message, flagged so the page offers "Log out"', async () => {
+    h.outcome = 'email_mismatch'
+    expect(await claimGuideInvite(CODE)).toEqual({
+      error: 'This invite was sent to a different email address. Log out and sign in with that address, or ask us for a new link.',
+      wrongAccount: true,
+    })
+  })
+
   it.each([
-    ['email_mismatch', 'This invite was sent to a different email address. Log out and sign in with that address, or ask us for a new link.'],
     ['account_already_linked', 'This account is already linked to a guide profile.'],
     ['account_is_admin', 'Admin accounts can\'t be linked to a guide profile.'],
     ['guide_already_linked', 'This guide profile is already linked to another account — get in touch with us.'],

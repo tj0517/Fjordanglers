@@ -305,8 +305,8 @@ describe('binding an existing account (tj D5)', () => {
     const anglerId = (await angler.auth.getUser()).data.user!.id
     h.sessionClient = angler
 
-    // FA-M.14: a signed-in account is told why (here: not the invite's e-mail).
-    expect(await claimGuideInvite(code)).toEqual({ error: EMAIL_MISMATCH })
+    // FA-M.14: a signed-in account is told why (here: not the invite's e-mail), and offered Log out.
+    expect(await claimGuideInvite(code)).toEqual({ error: EMAIL_MISMATCH, wrongAccount: true })
 
     expect((await guideRow(GUIDE_A))?.user_id).toBeNull()
     expect(await roleOf(anglerId)).toBe('angler')
