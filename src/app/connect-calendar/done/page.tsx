@@ -2,12 +2,15 @@
  * /connect-calendar/done — where Google sends a guide who started from the signed link (FA-M.10,
  * tj STOP 1 decision 3). After a successful connect the link is used up, so the guide cannot go back
  * to it; this page says how it went and nothing else: no guide data, no token, no calendar contents.
+ * FA-M.14: then the way on — "Open FjordAnglers app" (sign in, land on the calendar) or close the page.
  * Only `status` is read, from a fixed list. No third-party script (THIRD_PARTY_FREE_ROUTES).
  */
 
 import type { Metadata } from 'next'
 import { Check, CalendarX } from 'lucide-react'
 import { z } from 'zod'
+import { FaLogo } from '@/components/brand/fa-logo'
+import { OpenAppLink } from '../OpenAppLink'
 
 export const metadata: Metadata = {
   title: 'Connect your calendar',
@@ -54,6 +57,7 @@ export default async function ConnectCalendarDonePage({ searchParams }: { search
   return (
     <main className="min-h-screen px-5 py-6" style={{ background: '#F8FAFB' }}>
       <div className="w-full max-w-md mx-auto py-10 f-body" data-testid={`connect-calendar-done-${status}`}>
+        <div className="mb-8"><FaLogo /></div>
         <div className="w-12 h-12 rounded-full flex items-center justify-center mb-5" style={{ background: 'rgba(10,46,77,0.07)' }}>
           {ok ? <Check size={24} color={NAVY} aria-hidden /> : <CalendarX size={24} color={NAVY} aria-hidden />}
         </div>
@@ -66,6 +70,7 @@ export default async function ConnectCalendarDonePage({ searchParams }: { search
             Write to us on WhatsApp
           </a>
         )}
+        <OpenAppLink />
       </div>
     </main>
   )
