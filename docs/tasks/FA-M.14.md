@@ -2,14 +2,14 @@
 id: FA-M.14
 title: Panel przewodnika po pierwszym prawdziwym teście — banery (i), logo, bez blokady sezonu, bez ślepego zaułka po podłączeniu kalendarza, link zaproszenia z ekranu bez listingu, logowanie Google schowane
 stage: M
-status: in progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: medium
 agent: fa-web
 branch: feat/fa-m.14-guide-panel-fixes
-pr:
+pr: 221
 depends_on: []
 blocked_by_questions: []
 touches_db: false
