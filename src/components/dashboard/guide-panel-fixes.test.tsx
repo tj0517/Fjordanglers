@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * FA-M.14 — guide panel fixes after the first real test: the (i) banner on each page, the calendar
- * without "Open season", the logo in the sidenav, and reading a pasted invite link.
+ * without the season-range banner, the logo in the sidenav, and reading a pasted invite link.
  */
 import { readFileSync } from 'node:fs'
 import { describe, it, expect, afterEach, vi } from 'vitest'
@@ -83,10 +83,10 @@ describe('PageInfo — the (i) next to the heading', () => {
 
 // ─── 2. No season blocking ────────────────────────────────────────────────────
 
-describe('AvailabilityCalendar without "Open season"', () => {
-  it('shows no Open season control; tapping a day still blocks it', async () => {
+describe('AvailabilityCalendar without the season-range banner', () => {
+  it('shows no season control; tapping a day still blocks it', async () => {
     const { container, queryByText } = render(<AvailabilityCalendar initialDates={[]} />)
-    expect(queryByText(/open season/i)).toBeNull()
+    expect(queryByText(/open\s+season/i)).toBeNull()
     expect(container.querySelectorAll('input[type="date"]').length).toBe(0)
     expect(queryByText(/^Open$/)).toBeNull()
 
@@ -116,14 +116,15 @@ describe('DashboardSidenav — logo, not the text wordmark', () => {
     expect(container.textContent).not.toContain('FjordAnglers')
   })
 
-  it('no source file in the panel or the guide link pages keeps the Fjord<span> wordmark', () => {
+  it('no source file in the panel or the guide link pages keeps the text wordmark', () => {
+    const WORDMARK = 'Fjord' + '<span'
     for (const file of [
       'src/components/dashboard/sidenav.tsx',
       'src/app/connect-calendar/done/page.tsx',
       'src/app/connect-calendar/[token]/ConnectPanel.tsx',
       'src/app/r/[token]/page.tsx',
       'src/components/dashboard/no-listing-notice.tsx',
-    ]) expect(readFileSync(file, 'utf8')).not.toContain('Fjord<span')
+    ]) expect(readFileSync(file, 'utf8')).not.toContain(WORDMARK)
   })
 })
 
