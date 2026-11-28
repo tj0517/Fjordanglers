@@ -8,17 +8,13 @@
 
 import { createHash, randomBytes } from 'node:crypto'
 
-const CODE_RE = /^[A-Za-z0-9_-]{43}$/
-
 /** A fresh invite code. Shown to the admin once, never stored or logged. */
 export function generateInviteCode(): string {
   return randomBytes(32).toString('base64url')
 }
 
-/** True when the string has the shape of an invite code (cheap pre-filter before any lookup). */
-export function isInviteCode(value: string): boolean {
-  return CODE_RE.test(value)
-}
+// The shape check lives in a module without node:crypto so the browser can use it (FA-M.14).
+export { isInviteCode } from './invite-link'
 
 /** sha256 of the code as lower-case hex — the value stored in `guide_invites.token_hash`. */
 export function hashInviteCode(code: string): string {

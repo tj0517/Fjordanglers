@@ -35,6 +35,27 @@ export type InviteRefusalReason =
   | 'not_found' | 'revoked' | 'used' | 'expired' | 'email_mismatch'
   | 'account_is_admin' | 'account_already_linked' | 'guide_already_linked'
 
+/**
+ * What a SIGNED-IN account presenting a code reads when redeem_guide_invite refuses it (FA-M.14, tj
+ * 2026-11-27). A dead link (expired / used / revoked / not found) keeps the one generic line. Nothing new
+ * leaks: the open invite's page already shows its e-mail to whoever holds the code.
+ */
+const CLAIM_REFUSAL: Record<InviteRefusalReason, string> = {
+  not_found: INVITE_INVALID,
+  revoked: INVITE_INVALID,
+  used: INVITE_INVALID,
+  expired: INVITE_INVALID,
+  email_mismatch: 'This invite was sent to a different email address. Log out and sign in with that address, or ask us for a new link.',
+  account_already_linked: 'This account is already linked to a guide profile.',
+  account_is_admin: 'Admin accounts can\'t be linked to a guide profile.',
+  guide_already_linked: 'This guide profile is already linked to another account — get in touch with us.',
+}
+
+function claimRefusalMessage(outcome: string): string {
+  const reason = REFUSAL_REASONS.find(r => r === outcome)
+  return reason == null ? INVITE_INVALID : CLAIM_REFUSAL[reason]
+}
+
 // ─── Shared read ──────────────────────────────────────────────────────────────
 
 type OpenInvite = { id: string; guideId: string; guideName: string; email: string; tokenHash: string }
@@ -151,9 +172,9 @@ export async function acceptGuideInvite(code: string, password: string): Promise
 }
 
 /**
- * Signed-in account: bind it to the invite's listing. Refused (same generic message) unless
- * the account's e-mail — read by the server from Supabase Auth — equals the invite e-mail;
- * the reason is recorded for the admin card.
+ * Signed-in account: bind it to the invite's listing. Refused unless the account's e-mail — read by
+ * the server from Supabase Auth — equals the invite e-mail (and the other checks in the function pass);
+ * the reason is recorded for the admin card and, since FA-M.14, shown to the account (CLAIM_REFUSAL).
  */
 export async function claimGuideInvite(code: string): Promise<{ success: true } | { error: string }> {
   const supabase = await createClient()
@@ -163,7 +184,7 @@ export async function claimGuideInvite(code: string): Promise<{ success: true } 
   if (!isInviteCode(code)) return { error: INVITE_INVALID }
 
   const { outcome } = await redeem(hashInviteCode(code), user.id, user.email ?? null)
-  if (outcome !== 'redeemed') return { error: INVITE_INVALID }
+  if (outcome !== 'redeemed') return { error: claimRefusalMessage(outcome) }
 
   return { success: true }
 }
