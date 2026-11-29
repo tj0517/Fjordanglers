@@ -200,10 +200,11 @@ function Join() {
     <section
       id="join"
       data-block="join"
-      className="flex scroll-mt-28 flex-wrap items-center gap-x-16 gap-y-9"
+      className="grid scroll-mt-28 items-center gap-x-16 gap-y-9 lg:grid-cols-[3fr_2fr]"
       style={{ borderRadius: 24, padding: 'clamp(28px, 5vw, 64px)', background: SALMON }}
     >
-      <div className="flex max-w-[520px] flex-[1_1_320px] flex-col gap-4">
+      {/* Heading ~60%, steps ~40% on a wide screen, so the heading takes at most three lines (tj, 2026-11-29). */}
+      <div className="flex min-w-0 flex-col gap-4">
         <Eyebrow color="#FFFFFF">Join</Eyebrow>
         <h2
           className="f-display m-0"
@@ -216,7 +217,7 @@ function Join() {
           <GhostButton href={whatsapp} external={whatsapp !== JOIN_ANCHOR}>Message us on WhatsApp</GhostButton>
         </div>
       </div>
-      <ol className="m-0 flex min-w-0 flex-[999_1_420px] list-none flex-col gap-[10px] p-0">
+      <ol className="m-0 flex min-w-0 list-none flex-col gap-[10px] p-0">
         {JOIN_STEPS.map((step, i) => (
           <li key={step.lead} className="flex items-start gap-[18px]" style={{ padding: '18px 22px', borderRadius: 16, background: CREAM }}>
             <span aria-hidden="true" className="f-display w-7 flex-none" style={{ fontWeight: 600, fontSize: 22, color: SALMON }}>{i + 1}</span>
