@@ -12,6 +12,8 @@ export const NAVY      = '#0A2E4D'
 export const DEEP_NAVY = '#071C30'
 export const MUTED     = '#4F6275'
 export const SALMON    = '#E67E50'
+/** The fill under white text on an orange button: white on it is 3.3:1 (on SALMON 2.8:1) (tj, 2026-11-29). */
+export const SALMON_CTA = '#D9703F'
 export const SALMON_ON_DARK = '#F6B596'
 export const CREAM     = '#FDFAF7'
 export const PAGE_BG   = '#F3EDE4'
@@ -60,13 +62,13 @@ const buttonLarge: CSSProperties = { minHeight: 54, padding: '0 28px', fontSize:
 
 /**
  * Salmon fill, white text, navy outline — the main CTA on every page (README "Wspólne zasady").
- * White, not beige, on every orange CTA (tj, 2026-11-29).
+ * White text on a darker salmon (SALMON_CTA), so the pair reaches 3:1 (tj, 2026-11-29).
  * Exported for a CTA that has to be a plain `<a>` with its own click handler (the offer page's
  * widget opens the inquiry form instead of navigating); such an anchor takes `buttonClass.primary`
  * for the hover.
  */
 export const primaryButtonStyle: CSSProperties = {
-  ...buttonBase, fontWeight: 700, background: SALMON, color: '#FFFFFF', border: `1.5px solid ${NAVY}`,
+  ...buttonBase, fontWeight: 700, background: SALMON_CTA, color: '#FFFFFF', border: `1.5px solid ${NAVY}`,
 }
 
 /** On a photo or a dark block the navy outline disappears, so it turns white there (tj, 2026-11-20). */

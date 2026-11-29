@@ -13,7 +13,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { HubOffer } from '@/lib/supabase/queries'
-import { CREAM, MUTED, NAVY, PAGE_BG, SALMON, Tag, buttonClass } from './ui'
+import { CREAM, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass } from './ui'
 
 export type TripCardData = {
   slug:      string
@@ -82,7 +82,7 @@ export function TripCard({ trip, priority = false, onClick }: { trip: TripCardDa
           href={href}
           onClick={onClick}
           className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-4 text-[14px] font-bold`}
-          style={{ borderRadius: 9, border: `1.5px solid ${NAVY}`, color: PAGE_BG, background: SALMON, textDecoration: 'none' }}
+          style={{ borderRadius: 9, border: `1.5px solid ${NAVY}`, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
         >
           View trip
         </Link>
