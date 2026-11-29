@@ -36,6 +36,7 @@ vi.mock('../exp-page-map-wrapper', () => ({ default: () => <div data-testid="tri
 vi.mock('../exp-page-geo-action', () => ({ fetchGeoExpPages: async () => [] }))
 
 import TripsPage from '../page'
+import { TRIPS_LIST_PHOTO_SIZES } from '../exp-page-map-section'
 
 const trip = (over: Row = {}): Row => ({
   id: 'e-1', slug: 'salmon-week', experience_name: 'Salmon week', country: 'Iceland', region: 'South-West',
@@ -91,5 +92,15 @@ describe('/trips', () => {
     expect(html).toMatch(/<span[^>]*aria-current="page"[^>]*>2<\/span>/)
     expect(html).toContain('href="/trips?country=Iceland&page=3"')
     expect(html).toContain('href="/trips?country=Iceland&page=1"')
+  })
+
+  // tj, 2026-11-29: the list photos were pixelated — the card's default `sizes` (280px on a wide
+  // screen) is narrower than the /trips column, and ignores the 8:7 object-cover crop of a landscape photo.
+  it('the list photo asks next/image for the /trips column width ×1.6, not the hub card\'s 280px', async () => {
+    const html = decode(await render())
+    const sizes = /<img[^>]*sizes="([^"]*)"/.exec(html)?.[1]
+    expect(sizes).toBe(TRIPS_LIST_PHOTO_SIZES)
+    expect(sizes).toContain('(min-width: 1024px) calc((50vw - 112px) * 1.6)')
+    expect(sizes).not.toMatch(/(?<!\d)280px/)
   })
 })

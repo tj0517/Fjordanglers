@@ -12,6 +12,22 @@ import { formatPrice } from '@/lib/format-price'
 import type { ExpPage } from '@/components/trips/exp-page'
 import { TripCard, type TripCardData } from '@/components/site/trip-card'
 
+/**
+ * The list photo's `sizes` (tj, 2026-11-29: thumbnails were pixelated). The shared card says 280px on a
+ * wide screen, but here the list fills the left half: from 1280px two columns (half minus lg padding
+ * 2×56 and the 28px gap, halved), 1024–1279 one column (half minus 2×56), 768–1023 one column (half
+ * minus 2×32); below 768 the mobile list: two columns from 640 (padding 2×24, gap 28), else one (2×20).
+ * Each width is ×1.6 because the photo box is 8:7 with object-cover: a 16:9 photo is scaled to the
+ * box's height and needs ~1.56× its width.
+ */
+export const TRIPS_LIST_PHOTO_SIZES = [
+  '(min-width: 1280px) calc((25vw - 70px) * 1.6)',
+  '(min-width: 1024px) calc((50vw - 112px) * 1.6)',
+  '(min-width: 768px) calc((50vw - 64px) * 1.6)',
+  '(min-width: 640px) calc((50vw - 38px) * 1.6)',
+  'calc((100vw - 40px) * 1.6)',
+].join(', ')
+
 /** A page as the site's one trip card draws it: the first gallery photo, else the hero (as on the hub). */
 function tripCard(page: ExpPage): TripCardData {
   const gallery = (page.gallery_image_urls as string[] | null) ?? []
@@ -314,7 +330,7 @@ export default function ExpPageMapSection({
                       onMouseEnter={() => setHoveredPageId(page.id)}
                       onMouseLeave={() => setHoveredPageId(null)}
                     >
-                      <TripCard trip={tripCard(page)} priority={idx < 4} />
+                      <TripCard trip={tripCard(page)} priority={idx < 4} sizes={TRIPS_LIST_PHOTO_SIZES} />
                     </div>
                   ))}
                 </div>
@@ -475,7 +491,7 @@ export default function ExpPageMapSection({
         <>
           <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2">
             {initialPages.map((page, idx) => (
-              <TripCard key={page.id} trip={tripCard(page)} priority={idx < 3} />
+              <TripCard key={page.id} trip={tripCard(page)} priority={idx < 3} sizes={TRIPS_LIST_PHOTO_SIZES} />
             ))}
           </div>
           {paginationNode}

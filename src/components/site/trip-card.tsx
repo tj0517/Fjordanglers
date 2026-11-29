@@ -32,7 +32,13 @@ export type TripCardData = {
   guideSlug?: string | null
 }
 
-export function TripCard({ trip, priority = false, onClick }: { trip: TripCardData; priority?: boolean; onClick?: () => void }) {
+/** The photo's `sizes` on the hub, the home page and the offer page's "More trips". */
+const DEFAULT_PHOTO_SIZES = '(min-width: 1024px) 280px, (min-width: 640px) 50vw, 100vw'
+
+/** `sizes`: a page whose grid is not the hub's passes its own, so next/image picks a sharp enough file (/trips). */
+export function TripCard({
+  trip, priority = false, onClick, sizes = DEFAULT_PHOTO_SIZES,
+}: { trip: TripCardData; priority?: boolean; onClick?: () => void; sizes?: string }) {
   const href = `/experiences/${trip.slug}`
 
   return (
@@ -46,7 +52,7 @@ export function TripCard({ trip, priority = false, onClick }: { trip: TripCardDa
         aria-hidden="true"
       >
         {trip.cover != null && (
-          <Image src={trip.cover} alt="" fill priority={priority} sizes="(min-width: 1024px) 280px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+          <Image src={trip.cover} alt="" fill priority={priority} sizes={sizes} className="object-cover" />
         )}
         {trip.region.trim() !== '' && (
           <span className="absolute bottom-3 right-3 flex flex-wrap justify-end gap-1.5">
