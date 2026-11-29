@@ -94,6 +94,27 @@ describe('/login — exact path, because an invited guide lands on /login?next=/
   })
 })
 
+describe('the guide panel (/dashboard) — no banner, no tags (tj, 2026-11-29)', () => {
+  it.each(['/dashboard', '/dashboard/trips', '/dashboard/account'])('%s with no consent stored renders no banner and no Google tag', path => {
+    const html = show(path, null)
+    expect(html).not.toContain(BANNER)
+    expect(html).not.toMatch(GOOGLE)
+  })
+
+  it.each(['/dashboard', '/dashboard/trips'])('%s with consent stored as accepted renders no third-party script', path => {
+    const html = show(path, 'accepted')
+    expect(html).not.toMatch(GOOGLE)
+    expect(html).not.toMatch(META_CLARITY)
+  })
+
+  it('matching: /dashboard and everything under it; /dashboardx is a normal page', () => {
+    expect(thirdPartyScriptsAllowed('/dashboard')).toBe(false)
+    expect(thirdPartyScriptsAllowed('/dashboard?tab=x')).toBe(false)
+    expect(thirdPartyScriptsAllowed('/dashboard/trips/abc')).toBe(false)
+    expect(thirdPartyScriptsAllowed('/dashboardx')).toBe(true)
+  })
+})
+
 describe('a normal page (/) — tags unchanged', () => {
   it('/ with consent stored as accepted renders GTM, the Ads tag, the Pixel and Clarity', () => {
     const html = show('/', 'accepted')

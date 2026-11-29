@@ -56,8 +56,8 @@ export function TermsGate({ termsAccepted, initialMarketingConsent }: TermsGateP
     /* ── Backdrop ──────────────────────────────────────────────────────────────
        Scrolls (tj, 2026-11-29): on a phone the card is taller than the screen, and centred in a
        fixed box its marketing choice and "Accept and continue" were cut off with no way to reach
-       them. Above the cookie banner (z 9999), which otherwise covered the bottom of the card on a
-       first login; the banner shows again once the terms are accepted. */
+       them. The cookie banner covered the bottom of the card on a first login; the guide panel no longer
+       shows it (third-party-free-routes), and the gate stays above it (z 10000) regardless. */
     <div
       className="fixed inset-0 z-[10000] overflow-y-auto overscroll-contain"
       style={{ background: 'rgba(5,16,26,0.7)', backdropFilter: 'blur(6px)' }}
