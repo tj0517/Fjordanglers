@@ -59,13 +59,14 @@ const buttonBase: CSSProperties = {
 const buttonLarge: CSSProperties = { minHeight: 54, padding: '0 28px', fontSize: '16.5px' }
 
 /**
- * Salmon fill, beige text, navy outline — the main CTA on every page (README "Wspólne zasady").
+ * Salmon fill, white text, navy outline — the main CTA on every page (README "Wspólne zasady").
+ * White, not beige, on every orange CTA (tj, 2026-11-29).
  * Exported for a CTA that has to be a plain `<a>` with its own click handler (the offer page's
  * widget opens the inquiry form instead of navigating); such an anchor takes `buttonClass.primary`
  * for the hover.
  */
 export const primaryButtonStyle: CSSProperties = {
-  ...buttonBase, fontWeight: 700, background: SALMON, color: PAGE_BG, border: `1.5px solid ${NAVY}`,
+  ...buttonBase, fontWeight: 700, background: SALMON, color: '#FFFFFF', border: `1.5px solid ${NAVY}`,
 }
 
 /** On a photo or a dark block the navy outline disappears, so it turns white there (tj, 2026-11-20). */
