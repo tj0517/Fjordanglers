@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>For guides</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=Fraunces:opsz,wght@9..144,400..700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A2E4D;text-decoration-color:#E67E50;text-underline-offset:3px}a:hover{color:#1A3A5C}
+.pg{font-family:'DM Sans',system-ui,sans-serif;color:#0A2E4D;background:#F3EDE4;-webkit-font-smoothing:antialiased}
+.pg *{box-sizing:border-box}
+.pg details>summary{list-style:none;cursor:pointer}
+.pg details>summary::-webkit-details-marker{display:none}
+.blur{position:relative;overflow:hidden;background-size:cover;background-position:center;isolation:isolate}
+.blur::after{content:"";position:absolute;inset:0;background-image:url(/_blob/899236fa4daa8527c2321e771557e977);background-size:180px 180px;mix-blend-mode:overlay;opacity:.85;pointer-events:none;z-index:0}
+.blur>*{position:relative;z-index:1}
+.b-fjord{background-image:linear-gradient(100deg,rgba(7,22,36,.55),rgba(7,22,36,.2)),url(/_blob/cc6d8b2d588da6684c3f574e9d2c480e)}
+.b-iceland{background-image:linear-gradient(100deg,rgba(7,22,36,.6),rgba(7,22,36,.3)),url(/_blob/b2cf832e3cc1819ae0e338f9c333888b)}
+.b-finland{background-image:linear-gradient(100deg,rgba(7,22,36,.58),rgba(7,22,36,.28)),url(/_blob/4d95ef2b2721413b5f6420b5b23d807a)}
+.b-guide{background-image:linear-gradient(100deg,rgba(7,22,36,.6),rgba(7,22,36,.3)),url(/_blob/8b44b8b584c56d0d2a5df6e754e5d2a5)}
+.b-nz{background-image:linear-gradient(100deg,rgba(7,22,36,.6),rgba(7,22,36,.3)),url(/_blob/973f03b38e49f30c3b59857543be0e92)}
+.b-foot{background-image:linear-gradient(180deg,rgba(7,22,36,.66),rgba(7,22,36,.86)),url(/_blob/4d95ef2b2721413b5f6420b5b23d807a)}
+.fq{color:#FFFFFF;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28);border-radius:18px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .2s}
+.fq:hover{background:rgba(255,255,255,.2)}
+.fq[open]{color:#0A2E4D;background:rgba(253,250,247,.97);border-color:transparent;box-shadow:0 20px 50px rgba(4,14,24,.35)}
+.fq .fq-ic{border:1px solid rgba(255,255,255,.5);transition:transform .2s}
+.fq[open] .fq-ic{transform:rotate(45deg);background:#0A2E4D;border-color:#0A2E4D;color:#FFFFFF}
+.fq .fq-a{color:#4F6275}
+</style>
+</helmet>
+<div class="pg" style="position: relative; width: 100%; min-height: 100vh">
+
+<header style="position: absolute; left: 0; right: 0; top: 0; z-index: 5; padding: 28px 28px 0">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 8px 8px 8px 24px; border-radius: 30px; background: #FDFAF7; border: 1px solid #E3DBCE; box-shadow: 0 10px 30px rgba(10,46,77,.07)">
+<a href="#" aria-label="FjordAnglers home" style="display: inline-flex; align-items: center; min-height: 44px"><img src="/_blob/12f152ff9e5107f9c02d0fee5ebeddd7" alt="FjordAnglers" style="height: 28px; width: auto; display: block"></a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px"><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; color: #0A2E4D; font-size: 15px; font-weight: 600; text-decoration: none">Trips</a><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; color: #0A2E4D; font-size: 15px; font-weight: 600; text-decoration: none">Destinations</a><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; color: #0A2E4D; font-size: 15px; font-weight: 600; text-decoration: none">Guides</a><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; color: #0A2E4D; font-size: 15px; font-weight: 600; text-decoration: none">Journal</a><a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; color: #0A2E4D; font-size: 15px; font-weight: 600; text-decoration: none">About</a></nav>
+<a href="#join" class="blur b-fjord" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; text-decoration: none"><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #FFFFFF">Become a partner<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span></a>
+</div>
+</header>
+
+<section style="position: relative; overflow: hidden; width: calc(100% - 24px); max-width: 1560px; margin: 12px auto 0; min-height: 640px; padding: 150px 0 clamp(28px, 4vw, 48px); border-radius: 28px; display: flex; align-items: flex-end">
+<img src="/_blob/3598092f56c935fac604e507417f55da" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(100deg, rgba(7,22,36,.86) 0%, rgba(7,22,36,.6) 55%, rgba(7,22,36,.4) 100%)"></div>
+<div style="position: relative; max-width: 1200px; margin: 0 auto; padding: 0 24px; width: 100%">
+<div style="max-width: 700px; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #F6B596">For guides</p>
+<h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: clamp(42px, 5.6vw, 72px); line-height: 1; letter-spacing: -.02em; color: #FFFFFF">You guide. <span style="font-style: italic; color: #F6B596">We bring the anglers.</span></h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.55; color: #F4F7F9">Free to join. We find the clients, answer them, sell the trip and hand you a confirmed booking. You set your prices and fish.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px"><a href="#join" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; background: #E67E50; color: #ffffff">Book a 20-minute call</a><a href="#how" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; color: #FFFFFF; border: 1.5px solid rgba(255,255,255,.7)">How it works</a></div>
+<p style="margin: 0; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; line-height: 1.4; color: #E3EAF0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6B596" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg><span><strong style="color: #FFFFFF">91 angler inquiries</strong> in the last 12 weeks</span></p>
+</div>
+</div>
+</section>
+
+
+
+<main style="max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; flex-direction: column; gap: 112px; padding-top: 88px">
+
+<section style="display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+<p style="margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #E67E50">Why guides work with us</p>
+<h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.08; letter-spacing: -.01em; color: #0A2E4D">Three reasons. That's the whole offer.</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px">
+<article class="blur b-nz" style="display: flex; flex-direction: column; gap: 16px; min-height: 460px; padding: 32px; border-radius: 24px">
+<span style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 64px; line-height: 1; color: #F6B596">0</span>
+<h3 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 28px; line-height: 1.12; color: #FFFFFF">It costs you nothing</h3>
+<ul style="margin: auto 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>No sign-up fee, no monthly fee.</span></li>
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>Only when a client books: 10% of the guiding part. Accommodation and licences stay 100% yours.</span></li>
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>The client pays you the rest directly. We never hold your money.</span></li>
+</ul>
+</article>
+<article class="blur b-iceland" style="display: flex; flex-direction: column; gap: 16px; min-height: 460px; padding: 32px; border-radius: 24px">
+<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#F6B596" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+<h3 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 28px; line-height: 1.12; color: #FFFFFF">We take the work off you</h3>
+<ul style="margin: auto 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>We answer every inquiry, ask the questions and write the offer in your name.</span></li>
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>You get one request with the full brief and answer with one tap.</span></li>
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>We collect the deposit and check in with the client before the trip.</span></li>
+</ul>
+</article>
+<article class="blur b-fjord" style="display: flex; flex-direction: column; gap: 16px; min-height: 460px; padding: 32px; border-radius: 24px">
+<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#F6B596" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18.5 14a6.5 6.5 0 0 1 3 6"></path></svg>
+<h3 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 28px; line-height: 1.12; color: #FFFFFF">We bring you clients</h3>
+<ul style="margin: auto 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>We find anglers through ads, our blog and Instagram, at our cost.</span></li>
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>They reach you knowing the dates, the price and what the day looks like.</span></li>
+<li style="display: flex; gap: 12px; font-size: 16px; line-height: 1.5; color: #EEF2F5"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #E67E50"></span><span>Your profile and name in our content, so clients ask for you.</span></li>
+</ul>
+</article>
+</div>
+</section>
+
+<section id="how" style="display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+<p style="margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #E67E50">How it works</p>
+<h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: clamp(32px, 3.6vw, 44px); line-height: 1.08; letter-spacing: -.01em; color: #0A2E4D">Your part is one tap and the trip.</h2>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px">
+<li style="display: flex; flex-direction: column; gap: 10px; min-height: 230px; padding: 28px; border-radius: 20px; background: #FDFAF7; border: 1.5px solid #0A2E4D"><span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 52px; line-height: 1; color: #E67E50; margin-bottom: auto">1</span><h3 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.2; color: #0A2E4D">A client asks us</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4F6275">We reply within 24 hours, collect the brief and quote your price.</p></li>
+<li style="display: flex; flex-direction: column; gap: 10px; min-height: 230px; padding: 28px; border-radius: 20px; background: #E67E50; border: 1.5px solid #0A2E4D"><span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 52px; line-height: 1; color: #ffffff; margin-bottom: auto">2</span><h3 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.2; color: #ffffff">You tap yes</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #ffffff">One request in the app and a message: accept, decline or suggest another date.</p></li>
+<li style="display: flex; flex-direction: column; gap: 10px; min-height: 230px; padding: 28px; border-radius: 20px; background: #FDFAF7; border: 1.5px solid #0A2E4D"><span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 52px; line-height: 1; color: #E67E50; margin-bottom: auto">3</span><h3 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.2; color: #0A2E4D">The client books</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4F6275">The deposit is paid to us only after your yes. Then we introduce you.</p></li>
+<li style="display: flex; flex-direction: column; gap: 10px; min-height: 230px; padding: 28px; border-radius: 20px; background: #FDFAF7; border: 1.5px solid #0A2E4D"><span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 52px; line-height: 1; color: #E67E50; margin-bottom: auto">4</span><h3 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.2; color: #0A2E4D">You guide</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4F6275">The client pays you the rest directly. We ask them for a review afterwards.</p></li>
+</ol>
+</section>
+
+<section class="blur b-finland" style="border-radius: 24px; padding: clamp(20px, 4vw, 48px); display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px 48px">
+<div style="flex: 1 1 240px; max-width: 360px; display: flex; flex-direction: column; gap: 14px; padding-top: 8px">
+<p style="margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #F6B596">FAQ</p>
+<h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 38px; line-height: 1.12; letter-spacing: -.01em; color: #FFFFFF">Questions guides ask</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #EEF2F5">Everything else we cover on the call.</p>
+</div>
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<details class="fq" open=""><summary style="display: flex; align-items: center; gap: 18px; min-height: 76px; padding: 14px 18px 14px 24px"><span aria-hidden="true" style="flex: none; width: 34px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; color: #E67E50">01</span><span style="flex: 1 1 auto; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1.25">Do you take 10% of my whole price?</span><span class="fq-ic" aria-hidden="true" style="flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span></summary><p class="fq-a" style="margin: 0; padding: 0 76px 24px 76px; font-size: 16.5px; line-height: 1.65">No. Only of the guiding part: guiding, boat and gear. Accommodation and licences are yours in full.</p></details>
+<details class="fq"><summary style="display: flex; align-items: center; gap: 18px; min-height: 76px; padding: 14px 18px 14px 24px"><span aria-hidden="true" style="flex: none; width: 34px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; color: #E67E50">02</span><span style="flex: 1 1 auto; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1.25">I work on net rates. Does that work?</span><span class="fq-ic" aria-hidden="true" style="flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span></summary><p class="fq-a" style="margin: 0; padding: 0 76px 24px 76px; font-size: 16.5px; line-height: 1.65">Yes. Give us your net rate and we add our fee on top for the client.</p></details>
+<details class="fq"><summary style="display: flex; align-items: center; gap: 18px; min-height: 76px; padding: 14px 18px 14px 24px"><span aria-hidden="true" style="flex: none; width: 34px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; color: #E67E50">03</span><span style="flex: 1 1 auto; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1.25">Do I have to work only with you?</span><span class="fq-ic" aria-hidden="true" style="flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span></summary><p class="fq-a" style="margin: 0; padding: 0 76px 24px 76px; font-size: 16.5px; line-height: 1.65">No. Keep your own clients and other partners.</p></details>
+<details class="fq"><summary style="display: flex; align-items: center; gap: 18px; min-height: 76px; padding: 14px 18px 14px 24px"><span aria-hidden="true" style="flex: none; width: 34px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; color: #E67E50">04</span><span style="flex: 1 1 auto; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1.25">What if I am busy and can't answer?</span><span class="fq-ic" aria-hidden="true" style="flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span></summary><p class="fq-a" style="margin: 0; padding: 0 76px 24px 76px; font-size: 16.5px; line-height: 1.65">Decline with one tap, or don't answer and we follow up. We never confirm a client without your yes.</p></details>
+</div>
+</section>
+
+<section id="join" style="border-radius: 24px; padding: clamp(28px, 5vw, 64px); background: #E67E50; display: flex; flex-wrap: wrap; gap: 36px 64px; align-items: center">
+<div style="flex: 1 1 320px; max-width: 520px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #ffffff">Join</p>
+<h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: clamp(32px, 3.6vw, 48px); line-height: 1.05; letter-spacing: -.01em; color: #ffffff">One 20-minute call, then we start sending you clients.</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px"><a href="#" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; background: #0A2E4D; color: #FFFFFF; width: 235px">Book a 20-minute call</a><a href="#" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; color: #ffffff; border: 1.5px solid #ffffff">Message us on WhatsApp</a></div>
+</div>
+<ol style="flex: 999 1 420px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; align-items: flex-start; gap: 18px; padding: 18px 22px; border-radius: 16px; background: #FDFAF7"><span aria-hidden="true" style="flex: none; width: 28px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; color: #E67E50">1</span><span style="font-size: 16px; line-height: 1.5; color: #4F6275"><strong style="color: #0A2E4D">A 20-minute call with Tymon:</strong> your waters, season and prices.</span></li>
+<li style="display: flex; align-items: flex-start; gap: 18px; padding: 18px 22px; border-radius: 16px; background: #FDFAF7"><span aria-hidden="true" style="flex: none; width: 28px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; color: #E67E50">2</span><span style="font-size: 16px; line-height: 1.5; color: #4F6275"><strong style="color: #0A2E4D">Accept the agreement</strong> with one message.</span></li>
+<li style="display: flex; align-items: flex-start; gap: 18px; padding: 18px 22px; border-radius: 16px; background: #FDFAF7"><span aria-hidden="true" style="flex: none; width: 28px; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; color: #E67E50">3</span><span style="font-size: 16px; line-height: 1.5; color: #4F6275"><strong style="color: #0A2E4D">Connect your calendar</strong> and send us a few photos.</span></li>
+</ol>
+</section>
+
+</main>
+
+<footer class="blur b-foot" style="width: calc(100% - 24px); max-width: 1560px; margin: 120px auto 12px; border-radius: 28px">
+<div style="max-width: 1200px; margin: 0 auto; padding: clamp(44px, 6vw, 80px) 24px 36px; display: flex; flex-direction: column; gap: 56px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 64px">
+<div style="flex: 1 1 320px; max-width: 460px; display: flex; flex-direction: column; gap: 22px">
+<p style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; letter-spacing: -.015em; color: #FFFFFF">You talk to the guide who takes you out.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><a href="#" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 10px; font-size: 14.5px; font-weight: 700; text-decoration: none; white-space: nowrap; background: #E67E50; color: #ffffff">Plan your trip</a><a href="#join" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 10px; font-size: 14.5px; font-weight: 700; text-decoration: none; white-space: nowrap; color: #FFFFFF; border: 1.5px solid rgba(255,255,255,.7)">Become a guide</a></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 36px 56px">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 130px"><p style="margin: 0 0 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #F6B596">Destinations</p><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Iceland</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Norway</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Sweden</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Finland</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">New Zealand</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Patagonia</a></div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 130px"><p style="margin: 0 0 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #F6B596">Journal</p><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Regulations</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Seasons</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Species</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Planning</a></div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 130px"><p style="margin: 0 0 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #F6B596">FjordAnglers</p><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Trips</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Guides</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">For guides</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">About</a><a href="#" style="display: inline-flex; align-items: center; min-height: 32px; color: #EEF2F5; text-decoration: none; font-size: 15px">Instagram</a></div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.22)">
+<img src="/_blob/f41f184a5c6b5bf12cd3e7a30c3d5119" alt="FjordAnglers" style="height: 28px; width: auto">
+<p style="margin: 0; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 14px; color: #E3EAF0"><span>© 2026 FjordAnglers</span><a href="#" style="color: #E3EAF0; text-decoration: none">Terms</a><a href="#" style="color: #E3EAF0; text-decoration: none">Privacy</a></p>
+</div>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":4300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

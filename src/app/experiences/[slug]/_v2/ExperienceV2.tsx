@@ -331,7 +331,7 @@ export default async function ExperienceV2({ slug }: { slug: string }) {
               className="anim-2 hidden w-[360px] flex-none md:block"
               style={{ position: 'sticky', top: 'var(--nav-offset, 92px)', transition: 'top 0.3s ease' }}
             >
-              <OfferWidget {...widget} />
+              <OfferWidget {...widget} calendarBeside />
             </aside>
           </div>
 

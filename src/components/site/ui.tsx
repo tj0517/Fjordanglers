@@ -12,6 +12,8 @@ export const NAVY      = '#0A2E4D'
 export const DEEP_NAVY = '#071C30'
 export const MUTED     = '#4F6275'
 export const SALMON    = '#E67E50'
+/** The fill under white text on an orange button: white on it is 3.3:1 (on SALMON 2.8:1) (tj, 2026-11-29). */
+export const SALMON_CTA = '#D9703F'
 export const SALMON_ON_DARK = '#F6B596'
 export const CREAM     = '#FDFAF7'
 export const PAGE_BG   = '#F3EDE4'
@@ -45,8 +47,9 @@ export function SectionHeading({
   )
 }
 
-export function Eyebrow({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
-  return <p className="f-body" style={{ ...eyebrowStyle, color: dark ? SALMON_ON_DARK : SALMON }}>{children}</p>
+/** `color` overrides both tones — the eyebrow on a salmon block is white (/for-guides "Join"). */
+export function Eyebrow({ children, dark = false, color }: { children: ReactNode; dark?: boolean; color?: string }) {
+  return <p className="f-body" style={{ ...eyebrowStyle, color: color ?? (dark ? SALMON_ON_DARK : SALMON) }}>{children}</p>
 }
 
 const buttonBase: CSSProperties = {
@@ -58,13 +61,14 @@ const buttonBase: CSSProperties = {
 const buttonLarge: CSSProperties = { minHeight: 54, padding: '0 28px', fontSize: '16.5px' }
 
 /**
- * Salmon fill, beige text, navy outline — the main CTA on every page (README "Wspólne zasady").
+ * Salmon fill, white text, navy outline — the main CTA on every page (README "Wspólne zasady").
+ * White text on a darker salmon (SALMON_CTA), so the pair reaches 3:1 (tj, 2026-11-29).
  * Exported for a CTA that has to be a plain `<a>` with its own click handler (the offer page's
  * widget opens the inquiry form instead of navigating); such an anchor takes `buttonClass.primary`
  * for the hover.
  */
 export const primaryButtonStyle: CSSProperties = {
-  ...buttonBase, fontWeight: 700, background: SALMON, color: PAGE_BG, border: `1.5px solid ${NAVY}`,
+  ...buttonBase, fontWeight: 700, background: SALMON_CTA, color: '#FFFFFF', border: `1.5px solid ${NAVY}`,
 }
 
 /** On a photo or a dark block the navy outline disappears, so it turns white there (tj, 2026-11-20). */
@@ -94,6 +98,19 @@ export function PrimaryButton({
 /** Cream fill, navy outline — the second button on a light surface ("All guides →"); navy on hover. */
 export function SecondaryButton({ href, children }: { href: string; children: ReactNode }) {
   return <Link href={href} className={buttonClass.secondary} style={buttonBase}>{children}</Link>
+}
+
+/**
+ * Navy fill, white text — the main button on a salmon block, where the salmon CTA would vanish
+ * (/for-guides "Join"). An `http(s)` link opens in a new tab, like GhostButton's.
+ */
+export function NavyButton({ href, children }: { href: string; children: ReactNode }) {
+  const className = `f-body ${b.btn} ${b.navy}`
+  const style = { ...buttonBase, fontWeight: 700 }
+  if (href.startsWith('http')) {
+    return <a href={href} target="_blank" rel="noopener noreferrer" className={className} style={style}>{children}</a>
+  }
+  return <Link href={href} className={className} style={style}>{children}</Link>
 }
 
 /** White outline on a dark surface. External links (mailto:, wa.me) render a plain anchor. */

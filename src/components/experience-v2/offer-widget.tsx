@@ -31,14 +31,14 @@
  */
 
 import Image from 'next/image'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { CalendarDays, ChevronDown } from 'lucide-react'
 import { quote, fromPrice, customRange, anglersPerGuideLabel, type PriceRow } from '@/lib/pricing/experience-price'
 import { formatCents } from '@/lib/format-price'
 import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
 import { useCurrency } from './currency-context'
 import { useInquiryWizardOptional } from '@/components/inquiry-wizard/inquiry-wizard'
-import { DateRangeCalendar, SegmentedControl } from '@/components/inquiry-wizard/wizard-fields'
+import { DateRangeCalendar, SegmentedControl, rangeLabel } from '@/components/inquiry-wizard/wizard-fields'
 import { CREAM, LINE, MUTED, ON_DARK_SOFT, SALMON_ON_DARK, buttonClass, primaryButtonStyle } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { cardShadow } from './offer-box'
@@ -68,6 +68,12 @@ export type OfferWidgetProps = {
   compact?:           boolean
   /** The second way in, for the visitor who would rather talk than fill a form. */
   whatsappUrl?:       string | null
+  /**
+   * The desktop column: the exact-dates calendar opens beside the card, over the page, instead of
+   * under the "When" field (tj, 2026-11-29). Inline it made the card taller than the screen and
+   * pushed "Check availability" off it. Without it (the mobile in-page widget) it opens under the field.
+   */
+  calendarBeside?:    boolean
 }
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -133,6 +139,7 @@ export default function OfferWidget({
   inquiryHref,
   compact = false,
   whatsappUrl = null,
+  calendarBeside = false,
 }: OfferWidgetProps) {
   const { display, baseCurrency } = useCurrency()
   const money = useMoney()
@@ -149,6 +156,8 @@ export default function OfferWidget({
   // The "When" picker starts as one summary row and opens on a click: open, it is ~130 px, and
   // with it the sticky card no longer fits a 768 px laptop screen (tj, 2026-11-17).
   const [whenOpen, setWhenOpen] = useState(false)
+  // The exact-dates calendar is a pop-up: it opens with "Exact dates" and closes on a whole range.
+  const [calendarOpen, setCalendarOpen] = useState(false)
 
   // Null when the widget is rendered outside a v2 page's provider: the CTA is then just the
   // anchor it has always been.
@@ -269,20 +278,23 @@ export default function OfferWidget({
                 compact
                 options={[{ value: 'exact', label: 'Exact dates' }, { value: 'flexible', label: 'Flexible' }]}
                 value={whenMode}
-                onChange={value => { touched(); setWhenMode(value === 'exact' ? 'exact' : 'flexible') }}
+                onChange={value => {
+                  touched()
+                  setWhenMode(value === 'exact' ? 'exact' : 'flexible')
+                  setCalendarOpen(value === 'exact')
+                }}
               />
 
               {whenMode === 'exact' ? (
-                <div className="mt-2.5">
-                  <DateRangeCalendar
-                    compact
-                    dateFrom={exactDate}
-                    days={days}
-                    minDays={minDays}
-                    maxDays={MAX_BRIEF_DAYS}
-                    onChange={(from, n) => { touched(); setExactDate(from); setDays(n) }}
-                  />
-                </div>
+                <ExactDates
+                  beside={calendarBeside}
+                  open={calendarOpen}
+                  onOpenChange={setCalendarOpen}
+                  dateFrom={exactDate}
+                  days={days}
+                  minDays={minDays}
+                  onChange={(from, n) => { touched(); setExactDate(from); setDays(n) }}
+                />
               ) : (
                 <label className="mt-2 block">
                   <span className="sr-only">Month</span>
@@ -395,6 +407,126 @@ const ctaClass   = `${buttonClass.primary} w-full`
 const ctaStyle   = { ...primaryButtonStyle, minHeight: 52 }
 const compactCtaClass = `${buttonClass.primary} flex-none`
 const compactCtaStyle = { ...primaryButtonStyle, minHeight: 44, padding: '0 16px' }
+
+/** "5 Dec – 8 Dec 2026": short enough for the field; the Days stepper under it shows the count. */
+function shortRange(dateFrom: string, days: number): string {
+  const day = (d: Date, withYear: boolean) =>
+    d.toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) })
+  const first = new Date(`${dateFrom}T00:00:00Z`)
+  if (days === 1) return day(first, true)
+  return `${day(first, false)} – ${day(new Date(first.getTime() + (days - 1) * 86_400_000), true)}`
+}
+
+/**
+ * "Exact dates": a field with the picked range, and the calendar in a pop-up (tj, 2026-11-29).
+ * Beside (the desktop column) it opens to the left of the card, over the page, level with the
+ * field and moved up when it would run past the bottom of the screen; otherwise under the field.
+ * It closes on a whole range, Escape, or a click outside.
+ */
+function ExactDates({
+  beside, open, onOpenChange, dateFrom, days, minDays, onChange,
+}: {
+  beside:       boolean
+  open:         boolean
+  onOpenChange: (open: boolean) => void
+  dateFrom:     string
+  days:         number
+  minDays:      number
+  onChange:     (dateFrom: string, days: number) => void
+}) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const popRef  = useRef<HTMLDivElement>(null)
+  const popId   = useId()
+  const [shift, setShift] = useState(0)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey  = (e: KeyboardEvent) => { if (e.key === 'Escape') onOpenChange(false) }
+    const onDown = (e: PointerEvent) => { if (!rootRef.current?.contains(e.target as Node)) onOpenChange(false) }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown)
+    }
+  }, [open, onOpenChange])
+
+  // Beside the card the pop-up starts level with the field; near the bottom of the screen it moves up.
+  useLayoutEffect(() => {
+    if (!open || !beside) return
+    const place = () => {
+      const root = rootRef.current, pop = popRef.current
+      if (root == null || pop == null) return
+      const top = root.getBoundingClientRect().top
+      const margin = 12
+      let next = Math.min(0, window.innerHeight - margin - pop.offsetHeight - top)
+      if (top + next < margin) next = margin - top
+      setShift(next)
+    }
+    place()
+    window.addEventListener('scroll', place, { passive: true })
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place)
+      window.removeEventListener('resize', place)
+    }
+  }, [open, beside])
+
+  return (
+    <div ref={rootRef} className="relative mt-2">
+      <button
+        type="button"
+        onClick={() => onOpenChange(!open)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? popId : undefined}
+        className="flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-2.5 text-left text-sm"
+        style={{ ...fieldStyle, minHeight: 40 }}
+        data-testid="widget-dates-trigger"
+      >
+        <span
+          className={`truncate ${dateFrom === '' ? '' : 'font-semibold'}`}
+          style={dateFrom === '' ? mutedStyle : undefined}
+          title={dateFrom === '' ? undefined : rangeLabel(dateFrom, days)}
+        >
+          {dateFrom === '' ? 'Pick your dates' : shortRange(dateFrom, days)}
+        </span>
+        <CalendarDays aria-hidden size={16} strokeWidth={2} className="flex-none" />
+      </button>
+
+      {open && (
+        <div
+          ref={popRef}
+          id={popId}
+          role="dialog"
+          aria-label="Pick your dates"
+          data-testid="widget-dates-popover"
+          data-placement={beside ? 'beside' : 'below'}
+          className="absolute z-30 rounded-2xl border p-3"
+          style={{
+            background: CREAM,
+            borderColor: LINE,
+            boxShadow: cardShadow,
+            ...(beside
+              // Clear of the card: the field box (10 + 1) + the card body padding (24) + the card border (1) + a 16 px gap.
+              ? { top: shift, right: 'calc(100% + 52px)', width: 320 }
+              : { top: 'calc(100% + 8px)', left: 0, right: 0 }),
+          }}
+        >
+          <DateRangeCalendar
+            compact
+            dateFrom={dateFrom}
+            days={days}
+            minDays={minDays}
+            maxDays={MAX_BRIEF_DAYS}
+            onChange={onChange}
+            onRangeComplete={() => onOpenChange(false)}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** The grain header: "From", the amount, and what it covers. */
 function PriceHeader({ label, amount, amountTestId, sub }: { label: string | null; amount: string; amountTestId?: string; sub: string }) {

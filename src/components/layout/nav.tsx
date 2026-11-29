@@ -35,17 +35,21 @@ const LINKS = [
 /** Every "Plan your trip" on the site leads to the trip list (tj, 2026-11-17). */
 export const PLAN_YOUR_TRIP_HREF = '/trips'
 
+/** The bar's dark pill. Every page has "Plan your trip"; /for-guides passes its own ("Become a partner" → #join). */
+export type NavCta = { href: string; label: string }
+const PLAN_YOUR_TRIP_CTA: NavCta = { href: PLAN_YOUR_TRIP_HREF, label: 'Plan your trip' }
+
 /** `className` carries the display (`hidden md:inline-flex`, `flex`) — the base has none, so the two never fight. */
-function PlanYourTrip({ className, onClick }: { className: string; onClick?: () => void }) {
+function PlanYourTrip({ cta, className, onClick }: { cta: NavCta; className: string; onClick?: () => void }) {
   return (
     <Link
-      href={PLAN_YOUR_TRIP_HREF}
+      href={cta.href}
       onClick={onClick}
       className={`${s.blur} ${s.fjord} ${b.btn} ${b.pill} flex-none items-center justify-center rounded-full ${className}`}
       style={{ textDecoration: 'none' }}
     >
       <span className="f-body inline-flex items-center gap-2 whitespace-nowrap text-[15px] font-semibold" style={{ color: '#FFFFFF' }}>
-        Plan your trip<Arrow />
+        {cta.label}<Arrow />
       </span>
     </Link>
   )
@@ -68,7 +72,7 @@ const GROW_AT = 24
 /** Width and opacity ease together; reduced motion switches the easing off. */
 const EASE = 'transition-all duration-300 ease-out motion-reduce:transition-none'
 
-export function SiteNav() {
+export function SiteNav({ cta = PLAN_YOUR_TRIP_CTA }: { cta?: NavCta } = {}) {
   const pathname = usePathname()
   const [openOn, setOpenOn] = useState<string | null>(null)
   const [compact, setCompact] = useState(false)
@@ -149,7 +153,7 @@ export function SiteNav() {
             ))}
           </nav>
           <div className="ml-auto flex flex-none items-center">
-            <PlanYourTrip className="hidden min-h-[44px] px-5 md:inline-flex" />
+            <PlanYourTrip cta={cta} className="hidden min-h-[44px] px-5 md:inline-flex" />
             <button
               ref={buttonRef}
               type="button"
@@ -186,7 +190,7 @@ export function SiteNav() {
             </Link>
           ))}
           {/* On a wide screen "Plan your trip" never leaves the bar, so the menu holds only the links there. */}
-          <PlanYourTrip className="mt-1 flex min-h-[48px] w-full px-6 md:hidden" onClick={close} />
+          <PlanYourTrip cta={cta} className="mt-1 flex min-h-[48px] w-full px-6 md:hidden" onClick={close} />
         </nav>
       </div>
     </header>

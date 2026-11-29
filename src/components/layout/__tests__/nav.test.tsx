@@ -122,3 +122,13 @@ describe('SiteNav — on scroll', () => {
     expect(button().getAttribute('aria-expanded')).toBe('false')
   })
 })
+
+describe('SiteNav — page CTA (/for-guides)', () => {
+  it('a page can pass its own CTA; bar and menu both show it, the links stay', () => {
+    render(<SiteNav cta={{ href: '#join', label: 'Become a partner' }} />)
+    fireEvent.click(button())
+    const links = [...menu().querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href')])
+    expect(links).toEqual([['Trips', '/trips'], ['Guides', '/guides'], ['Journal', '/blog'], ['Become a partner', '#join']])
+    expect(screen.queryByText('Plan your trip')).toBeNull()
+  })
+})

@@ -10,10 +10,14 @@
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(0); }
 
-.primary:hover { filter: brightness(1.07) saturate(1.05); box-shadow: 0 10px 24px rgba(230, 126, 80, .34); }
+/* Hover darkens: a lighter fill would take white text below 3:1 (tj, 2026-11-29). */
+.primary:hover { filter: brightness(.94); box-shadow: 0 10px 24px rgba(217, 112, 63, .34); }
 
 .secondary { background: #FDFAF7; color: #0A2E4D; border: 1.5px solid #0A2E4D; }
 .secondary:hover { background: #0A2E4D; color: #FFFFFF; }
+
+.navy { background: #0A2E4D; color: #FFFFFF; border: 1.5px solid #0A2E4D; }
+.navy:hover { background: #1A3A5C; border-color: #1A3A5C; box-shadow: 0 10px 24px rgba(10, 46, 77, .28); }
 
 .ghost { color: #FFFFFF; border: 1.5px solid rgba(255, 255, 255, .7); }
 .ghost:hover { background: rgba(255, 255, 255, .14); border-color: #FFFFFF; }

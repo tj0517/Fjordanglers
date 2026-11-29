@@ -151,5 +151,8 @@ describe('hero and closing block', () => {
     expect(html).toContain('Do you guide on your own water?')
     expect(html).toContain('You set your price; we handle the enquiry and the deposit.')
     expect(html).toContain('>Become a guide<')
+    // FA for-guides (tj, 2026-11-28): the button opens /for-guides, no longer a mailto.
+    expect(html).toMatch(/<a[^>]*href="\/for-guides"[^>]*>Become a guide<\/a>/)
+    expect(html).not.toContain('mailto:contact@fjordanglers.com?subject=Guiding')
   })
 })
