@@ -68,6 +68,12 @@ export type OfferWidgetProps = {
   compact?:           boolean
   /** The second way in, for the visitor who would rather talk than fill a form. */
   whatsappUrl?:       string | null
+  /**
+   * The desktop column: while the card runs past the bottom of the screen (the exact-dates
+   * calendar open, the column not yet stuck or taller than the screen), "Check availability"
+   * stays pinned to the bottom of the screen instead of scrolling off it (tj, 2026-11-29).
+   */
+  pinCta?:            boolean
 }
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -133,6 +139,7 @@ export default function OfferWidget({
   inquiryHref,
   compact = false,
   whatsappUrl = null,
+  pinCta = false,
 }: OfferWidgetProps) {
   const { display, baseCurrency } = useCurrency()
   const money = useMoney()
@@ -367,7 +374,16 @@ export default function OfferWidget({
           )}
         </div>
 
-        <a href={inquiryHref} onClick={openWizard} className={ctaClass} style={ctaStyle}>Check availability</a>
+        {/* Pinned: sticky to the bottom of the screen, inside the card; the cream strip hides the
+            card's content passing under it. */}
+        <div
+          className={pinCta ? '-mx-6 px-6 py-2' : undefined}
+          style={pinCta ? { position: 'sticky', bottom: 0, zIndex: 1, background: CREAM } : undefined}
+          data-testid="offer-cta-wrap"
+          data-pinned={pinCta || undefined}
+        >
+          <a href={inquiryHref} onClick={openWizard} className={ctaClass} style={ctaStyle}>Check availability</a>
+        </div>
         <Notes responseSlaHours={responseSlaHours} />
         <CurrencyPicker />
         <WhatsAppLine url={whatsappUrl} />
