@@ -53,11 +53,19 @@ export function TermsGate({ termsAccepted, initialMarketingConsent }: TermsGateP
   }
 
   return (
-    /* ── Backdrop ────────────────────────────────────────────────────────────── */
+    /* ── Backdrop ──────────────────────────────────────────────────────────────
+       Scrolls (tj, 2026-11-29): on a phone the card is taller than the screen, and centred in a
+       fixed box its marketing choice and "Accept and continue" were cut off with no way to reach
+       them. Above the cookie banner (z 9999), which otherwise covered the bottom of the card on a
+       first login; the banner shows again once the terms are accepted. */
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[10000] overflow-y-auto overscroll-contain"
       style={{ background: 'rgba(5,16,26,0.7)', backdropFilter: 'blur(6px)' }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="terms-gate-title"
     >
+      <div className="flex min-h-full items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       {/* ── Card ─────────────────────────────────────────────────────────────── */}
       <div
         className="w-full max-w-[520px] rounded-3xl overflow-hidden"
@@ -69,7 +77,7 @@ export function TermsGate({ termsAccepted, initialMarketingConsent }: TermsGateP
       >
         {/* ── Header band ──────────────────────────────────────────────────── */}
         <div
-          className="px-8 pt-8 pb-6"
+          className="px-5 pt-7 pb-5 sm:px-8 sm:pt-8 sm:pb-6"
           style={{ borderBottom: '1px solid rgba(10,46,77,0.07)' }}
         >
           <p
@@ -79,6 +87,7 @@ export function TermsGate({ termsAccepted, initialMarketingConsent }: TermsGateP
             Before you start
           </p>
           <h2
+            id="terms-gate-title"
             className="text-[#0A2E4D] text-2xl font-bold f-display leading-snug"
           >
             Please review and accept<br />our terms
@@ -91,7 +100,7 @@ export function TermsGate({ termsAccepted, initialMarketingConsent }: TermsGateP
           </p>
         </div>
 
-        <div className="px-8 py-6 flex flex-col gap-6">
+        <div className="px-5 py-5 sm:px-8 sm:py-6 flex flex-col gap-6">
 
           {/* ── Legal documents list ─────────────────────────────────────────── */}
           <div className="flex flex-col gap-2.5">
@@ -247,6 +256,7 @@ export function TermsGate({ termsAccepted, initialMarketingConsent }: TermsGateP
           </p>
 
         </div>
+      </div>
       </div>
     </div>
   )
