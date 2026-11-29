@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local agent proofs: one-off walk and screenshot scripts, not app code.
+    ".fa-proofs/**",
   ]),
 ]);
 

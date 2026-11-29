@@ -64,6 +64,10 @@ backups/
 # because FA-1.12 needs the same harness; never part of the app.
 # .fa-proofs/ moved to scripts/proofs/ in FA-1.12
 
+# Local agent proofs (screenshots, logs, walk scripts) — never committed (tj, 2026-11-29).
+# Files added before this line stay tracked until someone removes them with `git rm --cached`.
+.fa-proofs/
+
 # FA-1.72: production prompt text kept out of the public repo (proof case 16 is repeatable locally only)
 .fa-proofs/**/instructions-prod*
 
