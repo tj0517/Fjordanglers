@@ -383,6 +383,7 @@ export function DateRangeCalendar({
   minDays,
   maxDays,
   onChange,
+  onRangeComplete,
   compact = false,
 }: {
   dateFrom: string
@@ -390,6 +391,8 @@ export function DateRangeCalendar({
   minDays:  number
   maxDays:  number
   onChange: (dateFrom: string, days: number) => void
+  /** Called after the second click, once a whole range is picked (the widget's pop-up closes on it). */
+  onRangeComplete?: () => void
   /** The widget's smaller version. */
   compact?: boolean
 }) {
@@ -418,6 +421,7 @@ export function DateRangeCalendar({
     const span = Math.round((utcOf(iso) - utcOf(from)) / DAY_MS) + 1
     onChange(from, Math.min(maxDays, Math.max(minDays, span)))
     setPickingEnd(false)
+    onRangeComplete?.()
   }
 
   // While the second click is pending, the days under the pointer preview the range.
