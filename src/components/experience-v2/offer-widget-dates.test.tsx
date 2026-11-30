@@ -2,8 +2,7 @@
 /**
  * "Exact dates" opens the calendar in a pop-up (tj, 2026-11-29). Inline it made the desktop card
  * taller than the screen and pushed "Check availability" off it. The pop-up opens beside the card
- * in the desktop column and under the field elsewhere, and closes on a whole range, Escape or a
- * click outside; the field then shows the range.
+ * and closes on a whole range, Escape or a click outside; the field then shows the range.
  */
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
@@ -71,11 +70,12 @@ describe('OfferWidget — exact dates in a pop-up', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('beside the card in the desktop column, under the field elsewhere', () => {
-    openExactDates({ calendarBeside: true })
-    expect(screen.getByTestId('widget-dates-popover').getAttribute('data-placement')).toBe('beside')
-    cleanup()
+  // The card is desktop-only since FA-1.99 (no calculator in a phone's page body), so the pop-up
+  // has one placement: beside the card, over the page.
+  it('opens beside the card, not under the field', () => {
     openExactDates()
-    expect(screen.getByTestId('widget-dates-popover').getAttribute('data-placement')).toBe('below')
+    const style = screen.getByTestId('widget-dates-popover').style
+    expect(style.right).toBe('calc(100% + 52px)')
+    expect(style.left).toBe('')
   })
 })

@@ -26,7 +26,8 @@ import {
 import { formatCents } from '@/lib/format-price'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { nextMonths, type WizardAnswers, type WizardErrors } from './wizard-state'
-import { BORDER, ChoiceRow, Counter, DateRangeCalendar, MonthGrid, MUTED, NAVY, PillRow, Question, SELECTED, SegmentedControl, TextField } from './wizard-fields'
+import { LINE, NAVY, SAND } from '@/components/site/ui'
+import { ChoiceRow, Counter, DateRangeCalendar, MonthGrid, PillRow, Question, SegmentedControl, TextField, mutedText } from './wizard-fields'
 
 /** Everything the questions need to know about the page they are asked on. */
 export interface WizardPageInfo {
@@ -86,7 +87,7 @@ export function StepTrip({ answers, errors, page, set }: StepProps) {
           value={answers.datesMode}
           onChange={value => set('datesMode', value === 'exact' ? 'exact' : 'flexible')}
         />
-        <div className="mt-3 rounded-xl border p-3 sm:p-4" style={{ borderColor: BORDER, background: '#fff', minHeight: 300 }}>
+        <div className="mt-3 rounded-xl border-[1.5px] p-3 sm:p-4" style={{ borderColor: LINE, background: '#FFFFFF', minHeight: 300 }}>
           {answers.datesMode === 'exact' ? (
             <div className="mx-auto max-w-[360px]">
               <DateRangeCalendar
@@ -215,12 +216,11 @@ export function StepAngler({ answers, errors, page, set }: StepProps) {
       {page.offerMode === 'fixed' && page.fromTotalCents != null && (
         <Question label="The price" error={errors.budgetAck} field="budgetAck">
           <label
-            className="flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 text-[15px]"
+            className="flex cursor-pointer items-start gap-3 rounded-xl p-3.5 text-[15px]"
             style={{
-              minHeight:   48,
-              borderColor: answers.budgetAck ? NAVY : BORDER,
-              borderWidth: answers.budgetAck ? 2 : 1,
-              background:  answers.budgetAck ? SELECTED : '#fff',
+              minHeight:  48,
+              border:     answers.budgetAck ? `2px solid ${NAVY}` : `1.5px solid ${LINE}`,
+              background: answers.budgetAck ? SAND : '#FFFFFF',
             }}
           >
             <input
@@ -228,10 +228,11 @@ export function StepAngler({ answers, errors, page, set }: StepProps) {
               checked={answers.budgetAck}
               onChange={e => set('budgetAck', e.target.checked)}
               className="mt-0.5 h-5 w-5 flex-none"
+              style={{ accentColor: NAVY }}
             />
             <span>
               I have seen the price — from {formatCents(page.fromTotalCents, page.currency)} — and it works for me.
-              <span className="block text-[13px]" style={MUTED}>
+              <span className="block text-[13px]" style={mutedText}>
                 The exact figure comes with the guide&apos;s offer. Nothing is due until you accept it.
               </span>
             </span>
@@ -303,11 +304,12 @@ export function StepContact({ answers, errors, set }: StepProps) {
         <select
           value={answers.country}
           onChange={e => set('country', e.target.value)}
-          className="w-full rounded-lg border px-3 text-[16px]"
+          className="w-full rounded-xl border-[1.5px] px-3 text-[16px]"
           style={{
             minHeight:   48,
-            borderColor: errors.country != null ? '#B23A1C' : BORDER,
-            background:  '#fff',
+            borderColor: errors.country != null ? '#B23A1C' : LINE,
+            background:  '#FFFFFF',
+            color:       NAVY,
           }}
           aria-invalid={errors.country != null}
           data-field="country"
@@ -340,7 +342,7 @@ export function StepContact({ answers, errors, set }: StepProps) {
         onChange={value => set('extra', value)}
       />
 
-      <p className="text-[12px]" style={MUTED}>
+      <p className="text-[12px]" style={mutedText}>
         We answer you, not a list: no newsletter, no sharing your address with anyone but the
         guide who makes the offer.
       </p>

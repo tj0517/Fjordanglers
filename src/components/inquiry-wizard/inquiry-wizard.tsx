@@ -52,7 +52,10 @@ import {
   type WizardStep,
 } from './wizard-state'
 import { StepAngler, StepContact, StepTrip, asksBudget, type WizardPageInfo } from './wizard-steps'
-import { MUTED, Progress, primaryButtonStyle, rangeLabel } from './wizard-fields'
+import { Progress, mutedText, rangeLabel } from './wizard-fields'
+import WhatsAppLine from '@/components/experience-v2/whatsapp-line'
+import { cardShadow } from '@/components/experience-v2/offer-box'
+import { CREAM, LINE, NAVY, SAND, buttonClass, primaryButtonStyle } from '@/components/site/ui'
 
 const TOTAL_STEPS = 3
 
@@ -72,6 +75,11 @@ export interface InquiryWizardPage extends WizardPageInfo {
   responseSlaHours: number
   /** The licence's first `http(s)` link (`license_info.links`, legacy `buy_url`), or null. */
   licenseUrl:       string | null
+  /**
+   * The page's WhatsApp link, or null. A phone has no calculator card, so step 1 of the form
+   * carries the card's "Write to us on WhatsApp" line under "Next" (FA-1.99, D5).
+   */
+  whatsappUrl?:     string | null
 }
 
 type SubmitState = 'idle' | 'sending' | 'done' | 'error'
@@ -344,6 +352,11 @@ export function InquiryWizardProvider({ page, children }: { page: InquiryWizardP
   )
 }
 
+/** The form's surfaces and buttons, in the 2026-11 redesign's colours (`site/ui.tsx`, FA-1.99). */
+const formSurface = { background: CREAM, border: `1px solid ${LINE}` }
+const ctaStyle    = { ...primaryButtonStyle, minHeight: 52, fontSize: 17 }
+const backStyle   = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 52, padding: '0 16px', borderRadius: 10, fontSize: 16, fontWeight: 600 }
+
 // ─── S14, inline on the page ──────────────────────────────────────────────────
 
 /** Step 1 in the page's own flow, with the CTA that opens step 2 full-screen. */
@@ -352,7 +365,7 @@ export function InquiryInline() {
 
   if (submitState === 'done') {
     return (
-      <div className="rounded-2xl bg-white p-6" style={{ boxShadow: '0 1px 2px rgba(10,46,77,0.06), 0 12px 32px -12px rgba(10,46,77,0.14)' }}>
+      <div className="rounded-[20px] p-6" style={formSurface}>
         <ThankYou testId="inquiry-inline-done" />
       </div>
     )
@@ -360,8 +373,8 @@ export function InquiryInline() {
 
   return (
     <div
-      className="rounded-2xl p-5 sm:p-8"
-      style={{ background: '#fff', boxShadow: '0 1px 2px rgba(10,46,77,0.06), 0 12px 32px -12px rgba(10,46,77,0.14)' }}
+      className="rounded-[20px] p-5 sm:p-8"
+      style={formSurface}
       data-testid="inquiry-inline"
     >
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_300px] md:gap-12">
@@ -369,7 +382,7 @@ export function InquiryInline() {
           <h3 className="f-display mb-2 text-2xl font-bold leading-tight">
             Check availability — two minutes, non-binding
           </h3>
-          <p className="mb-5 text-[15px]" style={MUTED}>
+          <p className="mb-5 text-[15px]" style={mutedText}>
             We answer within {page.responseSlaHours} h; the guide&apos;s offer follows.
           </p>
           <StepTrip answers={answers} errors={errors} page={page} set={set} />
@@ -377,13 +390,13 @@ export function InquiryInline() {
           <button
             type="button"
             onClick={continueFromInline}
-            className="mt-2 w-full rounded-xl px-4 text-[17px] transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-[0_8px_20px_-6px_rgba(230,126,80,0.6)]"
-            style={primaryButtonStyle}
+            className={`${buttonClass.primary} mt-2 w-full`}
+            style={ctaStyle}
             data-testid="inquiry-continue"
           >
             Continue →
           </button>
-          <p className="mt-2.5 text-center text-[13px]" style={MUTED}>
+          <p className="mt-2.5 text-center text-[13px]" style={mutedText}>
             Nothing is sent yet — two short steps follow: your fishing, then where to send the offer.
           </p>
         </div>
@@ -418,20 +431,20 @@ function TripSummary() {
   return (
     <aside
       className="self-start rounded-2xl p-5"
-      style={{ background: 'rgba(10,46,77,0.05)' }}
+      style={{ background: SAND }}
       data-testid="inquiry-summary"
       aria-live="polite"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={MUTED}>Your trip so far</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={mutedText}>Your trip so far</p>
       <dl className="mt-3 space-y-2.5">
         {rows.map(([label, value]) => (
           <div key={label} className="flex gap-3 text-[14px]">
-            <dt className="w-12 flex-none" style={MUTED}>{label}</dt>
+            <dt className="w-12 flex-none" style={mutedText}>{label}</dt>
             <dd className="min-w-0 font-medium">{value}</dd>
           </div>
         ))}
       </dl>
-      <ul className="mt-5 space-y-2 border-t pt-4 text-[13px]" style={{ borderColor: 'rgba(10,46,77,0.1)' }}>
+      <ul className="mt-5 space-y-2 border-t pt-4 text-[13px]" style={{ borderColor: LINE }}>
         <li>✓ Free and non-binding</li>
         <li>✓ We answer within {page.responseSlaHours} h</li>
         <li>✓ Deposit only after you accept the offer</li>
@@ -481,10 +494,10 @@ function InquiryWizardOverlay({ bodyRef }: { bodyRef: React.RefObject<HTMLDivEle
       // A tap on the dark area is a dismiss — the gesture everyone tries first.
       onClick={event => { if (event.target === event.currentTarget) close() }}
     >
-      {/* Mobile: a sheet that fills the screen. Desktop: a centred card. */}
+      {/* Mobile: a sheet that fills the screen. Desktop: a centred card, drawn like the calculator card. */}
       <div
-        className="flex h-full w-full flex-col bg-white sm:h-auto sm:max-h-[90vh] sm:max-w-[560px] sm:rounded-xl"
-        style={{ color: 'var(--fa-navy)', paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        className="flex h-full w-full flex-col sm:h-auto sm:max-h-[90vh] sm:max-w-[560px] sm:rounded-[20px] sm:border"
+        style={{ background: CREAM, borderColor: LINE, boxShadow: cardShadow, color: NAVY, paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <div className="flex items-start justify-between gap-4 px-5 pt-4 sm:px-7">
           <div className="min-w-0 flex-1">
@@ -517,7 +530,7 @@ function InquiryWizardOverlay({ bodyRef }: { bodyRef: React.RefObject<HTMLDivEle
         </div>
 
         {!done && (
-          <div className="border-t px-5 py-4 sm:px-7" style={{ borderColor: 'rgba(10,46,77,0.14)' }}>
+          <div className="border-t px-5 py-4 sm:px-7" style={{ borderColor: LINE }}>
             {errorMessage != null && (
               <p role="alert" className="mb-2.5 text-[14px] font-medium" style={{ color: '#B23A1C' }}>
                 {errorMessage}
@@ -528,8 +541,8 @@ function InquiryWizardOverlay({ bodyRef }: { bodyRef: React.RefObject<HTMLDivEle
                 <button
                   type="button"
                   onClick={back}
-                  className="rounded-lg border px-4 text-[16px] font-semibold"
-                  style={{ minHeight: 52, borderColor: 'rgba(10,46,77,0.28)' }}
+                  className={buttonClass.secondary}
+                  style={backStyle}
                 >
                   ← Back
                 </button>
@@ -538,16 +551,18 @@ function InquiryWizardOverlay({ bodyRef }: { bodyRef: React.RefObject<HTMLDivEle
                 type="button"
                 onClick={next}
                 disabled={submitState === 'sending'}
-                className="flex-1 rounded-lg px-4 text-[17px] font-semibold disabled:opacity-60"
-                style={primaryButtonStyle}
+                className={`${buttonClass.primary} flex-1 disabled:opacity-60`}
+                style={ctaStyle}
                 data-testid="wizard-next"
               >
                 {step < TOTAL_STEPS ? 'Next →' : submitState === 'sending' ? 'Sending…' : 'Send the inquiry'}
               </button>
             </div>
-            <p className="mt-2.5 text-center text-[12px]" style={MUTED}>
+            <p className="mt-2.5 text-center text-[12px]" style={mutedText}>
               Free and non-binding · answer within {page.responseSlaHours} h
             </p>
+            {/* The card's WhatsApp line, on a phone only: the desktop card still shows its own. */}
+            {step === 1 && <WhatsAppLine url={page.whatsappUrl ?? null} className="mt-3 md:hidden" />}
           </div>
         )}
       </div>

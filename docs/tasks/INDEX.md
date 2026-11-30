@@ -129,6 +129,7 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.96 | Strony z tokenem bez skryptów zewnętrznych — `/offers/`, `/reviews/`, `/invite/`, `/guide-intake/` + przegląd `?token=`/`?code=` | S | sonnet | done (PR #202) | FA-M.04 |
 | FA-1.97 | Blog w nowym stylu — artykuł i lista wg makiety (grain), spis treści sticky, FAQ jako sekcja + `FAQPage`, dyrektywy `:::summary`/`::quote` | L | opus | review | — |
 | FA-1.98 | Edytor bloga — „Wstaw zdjęcie” w treści, alt obowiązkowy, autor i „Last checked” per wpis, „Report an outdated rule” | M | opus | todo | FA-1.97 |
+| FA-1.99 | Strona oferty v2 na mobile — bez kalkulatora w treści, dolny pasek w nowym stylu otwiera krok 1, formularz w nowych kolorach | M | sonnet | done | — |
 | FA-1.18 | Środowisko dev — projekt Supabase `fjordanglers-dev` (Free) z migracjami i seedem; Vercel Preview na dev, tylko `sk_test` i flagi fake | M | sonnet | done | FA-1.75 |
 | FA-1.19 | Skan sekretów w CI — gitleaks (wersja + sha256) jako bramka na PR; jednorazowy skan całej historii | S | sonnet | done | — |
 | FA-1.20 | Migracje przez GitHub Actions — `deploy-db.yml`: dev auto po merge do `main`, prod `workflow_dispatch` za bramką Environment `production-db` (wzór DCS) | M | sonnet | done | FA-1.18 |
