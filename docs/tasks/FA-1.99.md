@@ -9,6 +9,7 @@ model_approved:
 effort: medium
 agent: fa-web
 branch: feat/fa-1.99-mobile-offer-cta
+pr: 223
 depends_on: []
 blocked_by_questions: []
 touches_db: false
