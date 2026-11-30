@@ -26,8 +26,13 @@
  * added — whether those numbers are net of the fee is unresolved (tj, 2026-10-07).
  *
  * The CTA stays an anchor to `#zapytanie` — without JavaScript it still reaches the form at
- * the bottom of the page. With it, the click opens the same form full-screen (FA-1.55) and
- * hands over the "when", the days and the anglers picked here, so nothing is asked twice.
+ * the bottom of the page. With it, the card's click opens the same form full-screen (FA-1.55)
+ * and hands over the "when", the days and the anglers picked here, so nothing is asked twice.
+ *
+ * `compact` is the mobile bottom bar (FA-1.99): a price and a CTA, nothing to pick, so its
+ * click opens the form at step 1 like the hero CTA. Handing over the card's untouched defaults
+ * passed step 1's validation and dropped the visitor on step 2 with trip answers they never
+ * gave. Its amounts are in the page currency: a phone has no currency switch (D5).
  */
 
 import Image from 'next/image'
@@ -39,9 +44,10 @@ import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
 import { useCurrency } from './currency-context'
 import { useInquiryWizardOptional } from '@/components/inquiry-wizard/inquiry-wizard'
 import { DateRangeCalendar, SegmentedControl, rangeLabel } from '@/components/inquiry-wizard/wizard-fields'
-import { CREAM, LINE, MUTED, ON_DARK_SOFT, SALMON_ON_DARK, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { CREAM, LINE, MUTED, NAVY, ON_DARK_SOFT, SALMON, SALMON_ON_DARK, buttonClass, primaryButtonStyle } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { cardShadow } from './offer-box'
+import WhatsAppLine from './whatsapp-line'
 
 type OfferWidgetGuide = {
   fullName:          string
@@ -68,12 +74,6 @@ export type OfferWidgetProps = {
   compact?:           boolean
   /** The second way in, for the visitor who would rather talk than fill a form. */
   whatsappUrl?:       string | null
-  /**
-   * The desktop column: the exact-dates calendar opens beside the card, over the page, instead of
-   * under the "When" field (tj, 2026-11-29). Inline it made the card taller than the screen and
-   * pushed "Check availability" off it. Without it (the mobile in-page widget) it opens under the field.
-   */
-  calendarBeside?:    boolean
 }
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -139,7 +139,6 @@ export default function OfferWidget({
   inquiryHref,
   compact = false,
   whatsappUrl = null,
-  calendarBeside = false,
 }: OfferWidgetProps) {
   const { display, baseCurrency } = useCurrency()
   const money = useMoney()
@@ -170,6 +169,11 @@ export default function OfferWidget({
   const openWizard = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (wizard == null) return
     event.preventDefault()
+    // The bar has no fields: step 1, with whatever the visitor already answered (FA-1.99, D4).
+    if (compact) {
+      wizard.openAt(1)
+      return
+    }
     wizard.startFromWidget({
       datesMode: whenMode,
       ...(whenMode === 'exact' ? { dateFrom: exactDate } : { flexMonth }),
@@ -200,18 +204,17 @@ export default function OfferWidget({
       : null
 
     if (compact) {
+      // Price only: the second line ("indicative · the offer is built around your dates") takes
+      // two lines beside the button at 360 px (FA-1.99, D6).
       return (
-        <div data-testid="offer-widget" data-mode="custom" className="flex w-full items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-base font-bold leading-tight">
-              {rangeMoney == null ? 'Price on request' : rangeMoney.to != null ? `${rangeMoney.from.main}–${rangeMoney.to.main}` : `from ${rangeMoney.from.main}`}
-            </p>
-            <p className="text-xs opacity-90">
-              {rangeMoney?.from.sub != null
-                ? `${rangeMoney.to?.sub != null ? `${rangeMoney.from.sub}–${rangeMoney.to.sub}` : rangeMoney.from.sub} · indicative rate`
-                : 'indicative · the offer is built around your dates'}
-            </p>
-          </div>
+        <div data-testid="offer-widget" data-mode="custom" className={compactClass}>
+          <p className={compactPriceClass} style={compactPriceStyle}>
+            {range == null
+              ? 'Price on request'
+              : range.toCents != null
+                ? `${formatCents(range.fromCents, range.currency)}–${formatCents(range.toCents, range.currency)}`
+                : `from ${formatCents(range.fromCents, range.currency)}`}
+          </p>
           <a href={inquiryHref} onClick={openWizard} className={compactCtaClass} style={compactCtaStyle}>Plan your trip</a>
         </div>
       )
@@ -240,14 +243,15 @@ export default function OfferWidget({
 
   // ── fixed: the calculator ─────────────────────────────────────────────────
   const fromMoney = from != null ? money(from.totalCents, from.currency) : null
-  const fromLine  = fromMoney != null ? `from ${fromMoney.main}` : 'Price on request'
 
   if (compact) {
     return (
-      <div data-testid="offer-widget" data-mode="fixed-compact" className="flex w-full items-center justify-between gap-3">
+      <div data-testid="offer-widget" data-mode="fixed-compact" className={compactClass}>
         <div className="min-w-0">
-          <p className="truncate text-base font-bold leading-tight">{fromLine}</p>
-          <p className="text-xs opacity-90">free inquiry · {responseSlaHours} h</p>
+          <p className={compactPriceClass} style={compactPriceStyle}>
+            {from != null ? `from ${formatCents(from.totalCents, from.currency)}` : 'Price on request'}
+          </p>
+          <p className="whitespace-nowrap text-[12.5px] font-medium" style={mutedStyle}>free inquiry · {responseSlaHours} h</p>
         </div>
         <a href={inquiryHref} onClick={openWizard} className={compactCtaClass} style={compactCtaStyle}>
           Check availability
@@ -287,7 +291,6 @@ export default function OfferWidget({
 
               {whenMode === 'exact' ? (
                 <ExactDates
-                  beside={calendarBeside}
                   open={calendarOpen}
                   onOpenChange={setCalendarOpen}
                   dateFrom={exactDate}
@@ -325,7 +328,7 @@ export default function OfferWidget({
                   Flexible · {months.find(m => m.value === flexMonth)?.label}
                 </span>
               </span>
-              <span className="flex flex-none items-center gap-1 text-[13px] font-semibold underline underline-offset-[3px]" style={{ textDecorationColor: 'var(--fa-salmon)' }}>
+              <span className="flex flex-none items-center gap-1 text-[13px] font-semibold underline underline-offset-[3px]" style={{ textDecorationColor: SALMON }}>
                 Change <ChevronDown aria-hidden size={14} strokeWidth={2.25} />
               </span>
             </button>
@@ -396,17 +399,21 @@ const cardStyle  = {
   background: CREAM,
   border:     `1px solid ${LINE}`,
   boxShadow:  cardShadow,
-  color:      'var(--fa-navy)',
+  color:      NAVY,
 }
 const bodyClass  = 'flex flex-col gap-4 px-6 pb-6 pt-5'
 const mutedStyle = { color: MUTED }
-const fieldStyle = { borderColor: LINE, color: 'var(--fa-navy)' }
+const fieldStyle = { borderColor: LINE, color: NAVY }
 const labelClass = 'text-[11px] font-semibold uppercase tracking-[0.12em]'
 // The site's main CTA (src/components/site/ui.tsx) as a plain <a>: it opens the form, not a page.
 const ctaClass   = `${buttonClass.primary} w-full`
 const ctaStyle   = { ...primaryButtonStyle, minHeight: 52 }
-const compactCtaClass = `${buttonClass.primary} flex-none`
-const compactCtaStyle = { ...primaryButtonStyle, minHeight: 44, padding: '0 16px' }
+// The bar (FA-1.99): the card's price type and the site's CTA, on the cream the bar is drawn in.
+const compactClass      = 'flex w-full items-center justify-between gap-3'
+const compactPriceClass = 'f-display truncate text-[20px] font-bold leading-tight'
+const compactPriceStyle = { color: NAVY }
+const compactCtaClass   = `${buttonClass.primary} flex-none`
+const compactCtaStyle   = { ...primaryButtonStyle, minHeight: 46, padding: '0 14px' }
 
 /** "5 Dec – 8 Dec 2026": short enough for the field; the Days stepper under it shows the count. */
 function shortRange(dateFrom: string, days: number): string {
@@ -419,14 +426,14 @@ function shortRange(dateFrom: string, days: number): string {
 
 /**
  * "Exact dates": a field with the picked range, and the calendar in a pop-up (tj, 2026-11-29).
- * Beside (the desktop column) it opens to the left of the card, over the page, level with the
- * field and moved up when it would run past the bottom of the screen; otherwise under the field.
- * It closes on a whole range, Escape, or a click outside.
+ * It opens to the left of the card, over the page, level with the field and moved up when it
+ * would run past the bottom of the screen: inline it made the card taller than the screen and
+ * pushed "Check availability" off it. The card is desktop-only since FA-1.99, so there is no
+ * "under the field" placement any more. It closes on a whole range, Escape, or a click outside.
  */
 function ExactDates({
-  beside, open, onOpenChange, dateFrom, days, minDays, onChange,
+  open, onOpenChange, dateFrom, days, minDays, onChange,
 }: {
-  beside:       boolean
   open:         boolean
   onOpenChange: (open: boolean) => void
   dateFrom:     string
@@ -451,9 +458,9 @@ function ExactDates({
     }
   }, [open, onOpenChange])
 
-  // Beside the card the pop-up starts level with the field; near the bottom of the screen it moves up.
+  // The pop-up starts level with the field; near the bottom of the screen it moves up.
   useLayoutEffect(() => {
-    if (!open || !beside) return
+    if (!open) return
     const place = () => {
       const root = rootRef.current, pop = popRef.current
       if (root == null || pop == null) return
@@ -470,7 +477,7 @@ function ExactDates({
       window.removeEventListener('scroll', place)
       window.removeEventListener('resize', place)
     }
-  }, [open, beside])
+  }, [open])
 
   return (
     <div ref={rootRef} className="relative mt-2">
@@ -501,16 +508,13 @@ function ExactDates({
           role="dialog"
           aria-label="Pick your dates"
           data-testid="widget-dates-popover"
-          data-placement={beside ? 'beside' : 'below'}
           className="absolute z-30 rounded-2xl border p-3"
           style={{
             background: CREAM,
             borderColor: LINE,
             boxShadow: cardShadow,
-            ...(beside
-              // Clear of the card: the field box (10 + 1) + the card body padding (24) + the card border (1) + a 16 px gap.
-              ? { top: shift, right: 'calc(100% + 52px)', width: 320 }
-              : { top: 'calc(100% + 8px)', left: 0, right: 0 }),
+            // Clear of the card: the field box (10 + 1) + the card body padding (24) + the card border (1) + a 16 px gap.
+            top: shift, right: 'calc(100% + 52px)', width: 320,
           }}
         >
           <DateRangeCalendar
@@ -583,7 +587,7 @@ function CurrencyPicker() {
         aria-expanded={open}
         aria-label={`Show prices in ${display} — change currency`}
         className="flex min-h-[32px] items-center gap-1 text-[13.5px] underline underline-offset-[3px]"
-        style={{ ...mutedStyle, textDecorationColor: 'var(--fa-salmon)' }}
+        style={{ ...mutedStyle, textDecorationColor: SALMON }}
         data-testid="currency-picker"
       >
         Show prices in {display} · change currency
@@ -615,18 +619,6 @@ function CurrencyPicker() {
         </ul>
       )}
     </div>
-  )
-}
-
-function WhatsAppLine({ url }: { url: string | null }) {
-  if (url == null) return null
-  return (
-    <p className="border-t pt-3 text-center text-[12.5px]" style={{ ...mutedStyle, borderColor: LINE }}>
-      Prefer to talk?{' '}
-      <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2" style={{ color: 'var(--fa-navy)' }}>
-        Write to us on WhatsApp
-      </a>
-    </p>
   )
 }
 
@@ -676,7 +668,7 @@ function Stepper({
   label: string; value: number; display: string; min: number; max: number; onChange: (n: number) => void
 }) {
   const buttonClass = 'flex h-10 w-10 items-center justify-center rounded-[9px] border-[1.5px] text-lg font-bold leading-none transition-colors hover:bg-[rgba(10,46,77,0.06)] disabled:opacity-30 disabled:hover:bg-transparent'
-  const buttonStyle = { borderColor: LINE, background: CREAM, color: 'var(--fa-navy)' }
+  const buttonStyle = { borderColor: LINE, background: CREAM, color: NAVY }
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-[15px] font-semibold">{label}</span>

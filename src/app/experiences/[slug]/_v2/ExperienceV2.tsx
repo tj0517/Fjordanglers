@@ -130,6 +130,7 @@ export default async function ExperienceV2({ slug }: { slug: string }) {
     minDays:            page.minDays,
     maxDays:            page.maxDays,
     maxAnglersPerGuide: page.maxAnglersPerGuide,
+    whatsappUrl,
   }
 
   const widget: OfferWidgetProps = {
@@ -251,9 +252,9 @@ export default async function ExperienceV2({ slug }: { slug: string }) {
                  the sticky card is meant to travel. ── */}
           <div className="flex items-start gap-12">
             <div className="min-w-0 flex-1">
-              {/* Mobile keeps the wireframe's order: the price sits above the chips, and the
-                  full calculator is further down. Desktop shows the same numbers in the
-                  sticky card instead. */}
+              {/* Mobile: the price sits above the chips. There is no calculator in the page
+                  body on a phone (FA-1.99, D1) — the CTA below and the bottom bar open the form
+                  at step 1. Desktop shows the calculator in the sticky card instead. */}
               <div className="mt-5 md:hidden">
                 <OfferPriceLead
                   offerMode={page.offerMode}
@@ -305,11 +306,6 @@ export default async function ExperienceV2({ slug }: { slug: string }) {
                 ))}
               </ul>
 
-              {/* The full calculator, for the visitor who wants the three numbers. */}
-              <div className="mt-6 md:hidden">
-                <OfferWidget {...widget} />
-              </div>
-
               {/* ── S3–S9 (FA-1.54) with the written story slotted in after "At a glance".
                      S8 carries #jak-dziala and S9 #cena, the anchors the CTA points at. ── */}
               <OfferBody
@@ -331,7 +327,7 @@ export default async function ExperienceV2({ slug }: { slug: string }) {
               className="anim-2 hidden w-[360px] flex-none md:block"
               style={{ position: 'sticky', top: 'var(--nav-offset, 92px)', transition: 'top 0.3s ease' }}
             >
-              <OfferWidget {...widget} calendarBeside />
+              <OfferWidget {...widget} />
             </aside>
           </div>
 

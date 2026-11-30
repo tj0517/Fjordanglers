@@ -1,22 +1,29 @@
 'use client'
 
 /**
- * The mobile bottom bar (FA-1.53) — the widget's job on a 390 px screen.
+ * The mobile bottom bar (FA-1.53; restyled in FA-1.99) — the widget's job on a 390 px screen.
  *
- * Appears once the visitor is past the hero (600 px, the figure the task fixes) and gets
- * out of the way at `#zapytanie`, the inquiry form: a fixed bar over the form it points at
- * would cover the field being typed into. The form itself arrives in FA-1.55 — until then
- * the anchor is an empty target, and the bar simply never hides, which is the correct
- * behaviour for a page with nothing to cover.
+ * Appears once the visitor is past the hero (600 px, the figure the task fixes) and gets out
+ * of the way while the inquiry section `#zapytanie` is on screen at all — a fixed bar over the
+ * form it points at would cover it. Until FA-1.99 it waited for the section to reach the top
+ * three quarters of the screen, so on the way down it sat over the section's first ~80 px.
+ * It also hides while the full-screen form is open: it has nothing to offer there.
+ *
+ * Drawn like the calculator card (cream, a sand hairline, the card's soft shadow cast
+ * upwards, rounded top corners), not as a navy strip. The bottom padding clears a phone's
+ * home indicator.
  *
  * Desktop never sees this: the sticky card in the right column is the same widget.
  */
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { useInquiryWizardOptional } from '@/components/inquiry-wizard/inquiry-wizard'
+import { CREAM, LINE, NAVY } from '@/components/site/ui'
 
 export default function OfferMobileBar({ children }: { children: ReactNode }) {
   const [pastHero, setPastHero] = useState(false)
   const [atForm, setAtForm]     = useState(false)
+  const formOpen = useInquiryWizardOptional()?.isOpen ?? false
 
   useEffect(() => {
     const onScroll = () => setPastHero(window.scrollY > 600)
@@ -29,30 +36,30 @@ export default function OfferMobileBar({ children }: { children: ReactNode }) {
     const form = document.getElementById('zapytanie')
     if (form == null) return
 
-    const observer = new IntersectionObserver(
-      entries => setAtForm(entries.some(e => e.isIntersecting)),
-      { rootMargin: '0px 0px -25% 0px' },
-    )
+    const observer = new IntersectionObserver(entries => setAtForm(entries.some(e => e.isIntersecting)))
     observer.observe(form)
     return () => observer.disconnect()
   }, [])
 
-  const visible = pastHero && !atForm
+  const visible = pastHero && !atForm && !formOpen
 
   return (
     <div
       data-testid="offer-mobile-bar"
       data-visible={visible}
       aria-hidden={!visible}
-      className="fixed inset-x-0 bottom-0 z-40 flex items-center px-4 py-3 transition-transform duration-200 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex items-center rounded-t-[20px] border border-b-0 px-4 pt-3 transition-transform duration-200 md:hidden"
       style={{
-        background:  'var(--fa-navy)',
-        color:       '#fff',
-        boxShadow:   '0 -4px 16px rgba(10,46,77,0.25)',
-        transform:   visible ? 'translateY(0)' : 'translateY(110%)',
+        background:    CREAM,
+        borderColor:   LINE,
+        color:         NAVY,
+        // The card's shadow (offer-box `cardShadow`), cast upwards.
+        boxShadow:     '0 -18px 44px rgba(10,46,77,.10)',
+        paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
+        transform:     visible ? 'translateY(0)' : 'translateY(110%)',
         // Out of the tab order while it is off-screen, so a keyboard user does not
         // land on a button nobody can see.
-        visibility:  visible ? 'visible' : 'hidden',
+        visibility:    visible ? 'visible' : 'hidden',
       }}
     >
       {children}

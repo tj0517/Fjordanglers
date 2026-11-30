@@ -8,15 +8,29 @@
  * They are kept here rather than inside the steps so the three steps look like one form, and
  * so the 44 px minimum touch target is decided once. Every control is a real `<input>` or
  * `<button>` — the wireframe's `<span class="pill">` would be invisible to a keyboard.
+ *
+ * Colours are the 2026-11 redesign's (`site/ui.tsx`, FA-1.99): white fields with a sand hairline
+ * on the cream form, a picked option outlined in navy on sand, the card's ± buttons. Two controls
+ * keep their own look because the desktop card uses them too: `SegmentedControl` and
+ * `DateRangeCalendar` (the card is outside FA-1.99).
  */
 
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CREAM, LINE, MUTED, NAVY, SAND } from '@/components/site/ui'
 
-export const NAVY     = 'var(--fa-navy)'
-export const BORDER   = 'rgba(10,46,77,0.28)'
-export const SELECTED = 'rgba(10,46,77,0.06)'
-export const MUTED    = { color: 'rgba(10,46,77,0.62)' }
+/** Muted text — the hint under a question, "(optional)". */
+export const mutedText = { color: MUTED }
+/** A field or an unpicked option: white on the cream form, a sand hairline. */
+const FIELD_BORDER = `1.5px solid ${LINE}`
+/** A picked option: navy outline on sand. */
+const PICKED_BORDER = `2px solid ${NAVY}`
+/** Native radios and checkboxes in navy, not the browser's blue. */
+const accent = { accentColor: NAVY }
+
+// The switch and the calendar are also the desktop card's: their colours stay as they were.
+const CAL_BORDER = 'rgba(10,46,77,0.28)'
+const CAL_MUTED  = { color: 'rgba(10,46,77,0.62)' }
 
 export function Question({
   label,
@@ -43,7 +57,7 @@ export function Question({
     >
       <legend className="mb-2.5 text-[17px] font-semibold">{label}</legend>
       {children}
-      {hint != null && <p className="mt-2 text-[12px]" style={MUTED}>{hint}</p>}
+      {hint != null && <p className="mt-2 text-[12px]" style={mutedText}>{hint}</p>}
       {error != null && (
         <p id={errorId} role="alert" className="mt-2 text-[13px] font-medium" style={{ color: '#B23A1C' }}>
           {error}
@@ -69,12 +83,11 @@ export function ChoiceRow({
 }) {
   return (
     <label
-      className="flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 text-[15px]"
+      className="flex cursor-pointer items-start gap-3 rounded-xl p-3.5 text-[15px]"
       style={{
-        minHeight:   48,
-        borderColor: checked ? NAVY : BORDER,
-        borderWidth: checked ? 2 : 1,
-        background:  checked ? SELECTED : '#fff',
+        minHeight:  48,
+        border:     checked ? PICKED_BORDER : FIELD_BORDER,
+        background: checked ? SAND : '#FFFFFF',
       }}
     >
       <input
@@ -83,10 +96,11 @@ export function ChoiceRow({
         checked={checked}
         onChange={onChange}
         className="mt-0.5 h-5 w-5 flex-none"
+        style={accent}
       />
       <span>
         <span className="font-medium">{title}</span>
-        {description != null && <span className="block text-[13px]" style={MUTED}>{description}</span>}
+        {description != null && <span className="block text-[13px]" style={mutedText}>{description}</span>}
       </span>
     </label>
   )
@@ -164,14 +178,13 @@ export function PillRow({
         return (
           <label
             key={option.value}
-            className="flex flex-1 cursor-pointer items-center justify-center rounded-lg border px-3 text-center text-[16px] font-medium"
+            className="flex flex-1 cursor-pointer items-center justify-center rounded-xl px-3 text-center text-[16px] font-medium"
             style={{
-              minHeight:   48,
-              minWidth:    64,
-              borderColor: checked ? NAVY : BORDER,
-              borderWidth: checked ? 2 : 1,
-              background:  checked ? SELECTED : '#fff',
-              color:       NAVY,
+              minHeight:  48,
+              minWidth:   64,
+              border:     checked ? PICKED_BORDER : FIELD_BORDER,
+              background: checked ? SAND : '#FFFFFF',
+              color:      NAVY,
             }}
           >
             <input
@@ -190,7 +203,7 @@ export function PillRow({
 }
 
 /**
- * The ± counter — the wireframe's `.cnt`. The number itself is a read-only output. Sized to
+ * The ± counter — the wireframe's `.cnt`, with the calculator card's square ± buttons. The number itself is a read-only output. Sized to
  * its content, not the column: a 700 px bar for a number between 1 and 6 makes the
  * buttons look lost.
  */
@@ -213,16 +226,16 @@ export function Counter({
 
   return (
     <div
-      className="inline-flex items-center justify-between gap-4 rounded-xl border py-1.5 pl-3.5 pr-1.5"
-      style={{ minHeight: 48, minWidth: 220, borderColor: BORDER, background: '#fff' }}
+      className="inline-flex items-center justify-between gap-4 rounded-xl py-1.5 pl-3.5 pr-1.5"
+      style={{ minHeight: 48, minWidth: 220, border: FIELD_BORDER, background: '#FFFFFF' }}
     >
-      <span className="text-[15px]">
+      <span className="text-[15px] font-semibold">
         {label}
-        {hint != null && <span className="text-[12px]" style={MUTED}> {hint}</span>}
+        {hint != null && <span className="text-[12px] font-normal" style={mutedText}> {hint}</span>}
       </span>
       <span className="flex items-center gap-2.5">
         <CounterButton label={`One fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => step(-1)}>−</CounterButton>
-        <output className="w-7 text-center text-[17px] font-semibold">{value}</output>
+        <output className="w-7 text-center text-[17px] font-bold tabular-nums">{value}</output>
         <CounterButton label={`One more ${label.toLowerCase()}`} disabled={value >= max} onClick={() => step(1)}>+</CounterButton>
       </span>
     </div>
@@ -246,8 +259,8 @@ function CounterButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex items-center justify-center rounded-full border text-[18px] transition-colors hover:bg-[rgba(10,46,77,0.06)] disabled:opacity-35 disabled:hover:bg-white"
-      style={{ width: 40, height: 40, borderColor: BORDER, background: '#fff' }}
+      className="flex items-center justify-center rounded-[9px] border-[1.5px] text-lg font-bold leading-none transition-colors hover:bg-[rgba(10,46,77,0.06)] disabled:opacity-30 disabled:hover:bg-transparent"
+      style={{ width: 40, height: 40, borderColor: LINE, background: CREAM, color: NAVY }}
     >
       {children}
     </button>
@@ -286,8 +299,8 @@ export function TextField({
   const shared = {
     value,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
-    className: 'w-full rounded-lg border px-3 py-2.5 text-[16px]',
-    style: { minHeight: 48, borderColor: error != null ? '#B23A1C' : BORDER, background: '#fff' },
+    className: 'w-full rounded-xl border-[1.5px] px-3 py-2.5 text-[16px]',
+    style: { minHeight: 48, borderColor: error != null ? '#B23A1C' : LINE, background: '#FFFFFF', color: NAVY },
     'aria-invalid': error != null,
     'data-field': field,
   }
@@ -296,7 +309,7 @@ export function TextField({
     <label className="flex flex-col gap-1.5 text-[14px]">
       <span>
         {label}
-        {optional && <span style={MUTED}> (optional)</span>}
+        {optional && <span style={mutedText}> (optional)</span>}
       </span>
       {rows != null
         ? <textarea {...shared} rows={rows} />
@@ -313,8 +326,8 @@ export function Progress({ step, total }: { step: number; total: number }) {
   return (
     <div>
       <p
-        className="mb-2 font-mono text-[12px] uppercase tracking-[0.08em]"
-        style={{ color: NAVY }}
+        className="f-body mb-2 text-[12px] font-bold uppercase tracking-[0.12em]"
+        style={{ color: MUTED }}
         data-testid="wizard-progress"
       >
         Step {step} of {total}
@@ -325,20 +338,12 @@ export function Progress({ step, total }: { step: number; total: number }) {
           <div
             key={i}
             className="h-1.5 flex-1 rounded-full"
-            style={{ background: i < step ? NAVY : 'rgba(10,46,77,0.15)' }}
+            style={{ background: i < step ? NAVY : LINE }}
           />
         ))}
       </div>
     </div>
   )
-}
-
-// Salmon with navy text: the one accent moment on the offer page; white on salmon fails AA.
-export const primaryButtonStyle = {
-  background: 'var(--fa-salmon)',
-  color:      NAVY,
-  fontWeight: 700,
-  minHeight:  52,
 }
 
 // ─── Dates, in the site's own calendar ────────────────────────────────────────
@@ -486,7 +491,7 @@ export function DateRangeCalendar({
                   color:      past ? 'rgba(10,46,77,0.2)' : edge ? '#fff' : NAVY,
                   fontWeight: edge ? 700 : iso === today ? 700 : 400,
                   cursor:     past ? 'not-allowed' : 'pointer',
-                  boxShadow:  iso === today && !edge ? `inset 0 0 0 1px ${BORDER}` : 'none',
+                  boxShadow:  iso === today && !edge ? `inset 0 0 0 1px ${CAL_BORDER}` : 'none',
                 }}
               >
                 {day}
@@ -496,7 +501,7 @@ export function DateRangeCalendar({
         })}
       </div>
 
-      <p className={`mt-2.5 ${compact ? 'text-[12px]' : 'text-[13px]'} font-medium`} style={from == null ? MUTED : { color: NAVY }} aria-live="polite" data-testid="date-range-label">
+      <p className={`mt-2.5 ${compact ? 'text-[12px]' : 'text-[13px]'} font-medium`} style={from == null ? CAL_MUTED : { color: NAVY }} aria-live="polite" data-testid="date-range-label">
         {from == null
           ? 'Tap the first day of fishing, then the last.'
           : pickingEnd ? `From ${fmtDay(from, true)} — now tap the last day.` : rangeLabel(from, days)}
@@ -525,17 +530,17 @@ export function MonthGrid({
         return (
           <label
             key={option.value}
-            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border py-2 text-center transition-colors"
+            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] py-2 text-center transition-colors"
             style={{
               minHeight:   52,
-              borderColor: checked ? NAVY : BORDER,
-              background:  checked ? NAVY : '#fff',
-              color:       checked ? '#fff' : NAVY,
+              borderColor: checked ? NAVY : LINE,
+              background:  checked ? NAVY : '#FFFFFF',
+              color:       checked ? '#FFFFFF' : NAVY,
             }}
           >
             <input type="radio" name={name} value={option.value} checked={checked} onChange={() => onChange(option.value)} className="sr-only" />
             <span className="text-[14px] font-semibold leading-tight">{month}</span>
-            <span className="text-[11px]" style={{ color: checked ? 'rgba(255,255,255,0.7)' : 'rgba(10,46,77,0.5)' }}>{year}</span>
+            <span className="text-[11px]" style={{ color: checked ? 'rgba(255,255,255,0.7)' : MUTED }}>{year}</span>
           </label>
         )
       })}
