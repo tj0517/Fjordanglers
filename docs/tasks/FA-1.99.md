@@ -2,7 +2,7 @@
 id: FA-1.99
 title: Strona oferty v2 na mobile — bez kalkulatora w treści, dolny pasek w nowym stylu otwiera krok 1, formularz w nowych kolorach
 stage: 1
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -94,3 +94,12 @@ brak
 To był prawdziwy błąd, nie artefakt emulacji. Stary `IntersectionObserver` miał `rootMargin: '0px 0px -25% 0px'`, więc S14 liczył się jako „na ekranie” dopiero w górnych 75% ekranu. Gdy górna krawędź S14 była w dolnej ćwiartce, pasek dalej był widoczny i ją zasłaniał. Wynika to z geometrii w kodzie, nie z urządzenia. Pomiar w Playwright przy 375×812, przewijanie co 20 px:
 - stary kod (margines przywrócony na chwilę): pasek widoczny przy górze S14 od 792 do 612 px i zasłania do 71 px S14;
 - kod z gałęzi (bez marginesu): pasek ukryty przy każdej pozycji.
+
+**2026-11-30 — dodatek**
+tj 30 XI: hero exit animation (ScrollAway) removed site-wide in FA-1.99, outside the original scope.
+- `ScrollAway` był w trzech plikach: `home/globe-hero.tsx`, `destination-hub/destination-hub-view.tsx`, `site/photo-hero.tsx`. Ten ostatni rysuje hero na `/guides`, `/guides/[id]` i `/for-guides`. Każdy `<section data-block="hero">` jest teraz rozpakowany. `git diff -w` to tylko import i dwa tagi na plik (9 linii). Usunięte: `site/scroll-away.tsx` i jego test (3 testy). `git grep -n "ScrollAway\|scroll-away\|data-scroll-away" -- src` nic nie zwraca. Animacje wejścia (`anim-*`, `fadeSlideUp`) zostały.
+- Dowód przy 375 i 1440 na `/`, `/iceland`, `/guides`, `/for-guides`:
+  - Scroll 0: wymiary i położenie hero są identyczne przed i po (np. 1440 home `[12,12,1416,876]`).
+  - 300 px: przed `matrix3d(…)` i opacity 0,82–0,90; po `none` i 1.
+- Piksele przy scroll 0 różnią się tylko renderowaniem tekstu i zdjęcia. Wrapper miał `will-change: transform`, przez co hero było osobną warstwą GPU z tekstem w skali szarości. Teraz tekst ma antyaliasing subpikselowy jak reszta strony. Próba w przeglądarce: z `will-change` przywróconym na hero różnice spadają do maks. 1–2 na kanał (jedno miejsce 5).
+- Build: lokalnie nie puszczony, bo serwer dev tj ma działać, a build wymaga zatrzymania stacku (§9). Build zweryfikował job CI `check` na head commicie.
