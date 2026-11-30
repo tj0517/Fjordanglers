@@ -2,7 +2,7 @@
 id: FA-1.99
 title: Strona oferty v2 na mobile — bez kalkulatora w treści, dolny pasek w nowym stylu otwiera krok 1, formularz w nowych kolorach
 stage: 1
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
@@ -84,3 +84,12 @@ brak
     pnpm typecheck && pnpm lint && pnpm test && pnpm build
 
 ## Notatki z realizacji
+
+**2026-11-30 — decyzje tj**
+- **Kolor ceny w pasku (D3):** „cena krojem i kolorem jak w `PriceHeader`” nie da się wziąć dosłownie — w karcie cena jest biała na ciemnym nagłówku grain, a pasek jest kremowy. Opcje: A — krój Fraunces, granat na kremie; B — mały blok grain za ceną, biały tekst (przy 360 px cena się ucina, chyba że ~17 px). **Wybór tj: A**, drugi wiersz („free inquiry · 24 h”) zostaje.
+- **„Desktop bez zmian” a formularz (D8):** modal i S14 to jeden formularz na wszystkich szerokościach, więc nowe kolory widać też na desktopie. Opcje: A — nowy formularz wszędzie; B — nowy tylko na mobile, stary modal na desktopie. **Wybór tj: A** — „desktop bez zmian” dotyczyło tylko karty w kolumnie (ta jest piksel w piksel jak przed: 0 różnych pikseli przy 1440).
+
+**2026-11-30 — pasek nad S14 (pomiar z 30 XI na prod)**
+To był prawdziwy błąd, nie artefakt emulacji. Stary `IntersectionObserver` miał `rootMargin: '0px 0px -25% 0px'`, więc S14 liczył się jako „na ekranie” dopiero w górnych 75% ekranu. Gdy górna krawędź S14 była w dolnej ćwiartce, pasek dalej był widoczny i ją zasłaniał. Wynika to z geometrii w kodzie, nie z urządzenia. Pomiar w Playwright przy 375×812, przewijanie co 20 px:
+- stary kod (margines przywrócony na chwilę): pasek widoczny przy górze S14 od 792 do 612 px i zasłania do 71 px S14;
+- kod z gałęzi (bez marginesu): pasek ukryty przy każdej pozycji.
