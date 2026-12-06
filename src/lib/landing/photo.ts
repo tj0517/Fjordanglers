@@ -48,7 +48,6 @@ export const landingPhotoInputSchema = landingPhotoSchema
   .extend({ alt: z.string().trim().min(1, 'Describe the photo (alt text) — it is required').max(200) })
   .meta({ 'x-widget': 'photo' })
 
-export type LandingPhotoInput = z.output<typeof landingPhotoInputSchema>
 
 /** A photo ready to render: the stored fields plus its public URL. */
 export type LandingPhoto = LandingPhotoData & { url: string }

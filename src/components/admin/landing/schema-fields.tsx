@@ -86,7 +86,7 @@ function asPhoto(v: FormValue | undefined): PhotoValue | null {
 }
 
 /** The value a new list entry starts with. A photo starts empty (null) until one is picked. */
-export function emptyValueFor(schema: JsonSchema): FormValue {
+function emptyValueFor(schema: JsonSchema): FormValue {
   const { node, nullable } = unwrap(schema)
   if (isPhotoSchema(node)) return null
   if (node.default !== undefined) return node.default as FormValue
@@ -144,7 +144,7 @@ export function SchemaObjectFields({
   )
 }
 
-export function SchemaField(props: FieldProps) {
+function SchemaField(props: FieldProps) {
   const { schema, value, onChange, path, label, errors } = props
   const { node, nullable } = unwrap(schema)
   const id = useId()
