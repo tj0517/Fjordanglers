@@ -1,17 +1,21 @@
 /**
  * Section type registry (FA-7.01): `landing_sections.type` → the zod schema of its content + the
- * component that draws it. The database does not close the list of types; this file does.
+ * component that draws it. The database does not close the list of types; this file and
+ * src/lib/landing/section-types.ts do — the schemas live there (client-safe, FA-7.02), so the admin
+ * panel validates saves and generates its forms from the very schema this file renders with.
  *
  * A section the registry cannot render — a type it does not know, or content that fails the type's
  * schema — is skipped and logged; the rest of the page renders. One bad row in the panel must never
  * take a live page down.
  *
- * Adding a type (FA-7.04+): write its schema and component, add one `defineSection` line below.
+ * Adding a type (FA-7.04+): write its schema in section-types.ts and its component, add one
+ * `defineSection` line below.
  */
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
 import type { LandingBackground, LandingSection } from '@/lib/landing/page'
-import { RichTextSection, richTextSchema } from './sections/rich-text-section'
+import { richTextSchema } from '@/lib/landing/section-types'
+import { RichTextSection } from './sections/rich-text-section'
 
 type Prepared = { ok: true; node: ReactNode } | { ok: false; reason: string }
 

@@ -2,13 +2,14 @@
 id: FA-7.02
 title: Panel `/admin/pages` — edycja strony i sekcji, kolejność, pokaż/ukryj, tło z listy, „Podmień zdjęcie” (alt, kadr), audit_log
 stage: 7
-status: todo
+status: done
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-7.02-admin-pages
+pr: 228
 depends_on: [FA-7.01]
 blocked_by_questions: []
 touches_db: true
@@ -68,3 +69,7 @@ grep -rn '\.from(' src/app/admin/pages
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** panel konieczny przed włączeniem pierwszej strony — tj podmienia w nim zaślepki i zdjęcia `PLACEHOLDER-*`.
+- **2026-12-06, tj (wf-task):** uploads to "landing" via a signed upload URL issued by a server action after requireAdmin() — STOP with proof before building it, no policy loosening; local Supabase host allowed in images.remotePatterns in development only (closes the FA-7.01 deferred row); every save revalidates CACHE_TAG_LANDING (from the FA-7.01 review).
+- **2026-12-06, tj (STOP, signed upload):** option A — signed upload URLs approved, 2-hour lifetime accepted (fixed by Supabase: `SIGNED_UPLOAD_URL_EXPIRATION_TIME=7200`, `expiresIn` in the request ignored). Conditions: (1) the URL is issued only after the admin has picked a file, right before the upload — never on editor load; (2) upsert is false — shown in the token claims or by a red proof that a second upload to the same path is refused. Option B (periodic cleanup of unreferenced files in `landing`) logged in `docs/deferred-tasks.md`, not built.
+- **2026-12-06, tj (no type with items):** option A — the item editor is proven with a test-only section type (items + a photo per item): red proof for bad items with a field-level message, plus a form test of add/remove/move. The production registry stays `rich_text` only. The "section edit with an item list" screenshot moves to FA-7.04 (appended to its "Gotowe, gdy" in this PR).
+- **2026-12-06, tj (wf-review):** accepted. Proven: requireAdmin red proofs on all actions (incl. guard-removed control), bad items / missing alt / non-admin upload URL refused, real Storage proof (signed URL ok, upsert=false, 409 on overwrite, 403 plain browser upload), immediate public change after save on a production build (updateTag; control write stayed cached), 5 saves = 5 audit_log rows, next.config local images dev-only, CI green on df13666; screenshots checked by tj. Follow-up candidate: verify hub/blog saves for the one-request-late revalidateTag behaviour (deferred FA-7.02).

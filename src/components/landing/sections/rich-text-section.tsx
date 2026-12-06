@@ -8,19 +8,7 @@
  * every photo on these pages is a `{ path, alt, focus }` entry with its own admin field.
  */
 import ReactMarkdown, { type Components } from 'react-markdown'
-import { z } from 'zod'
-
-export const richTextSchema = z.object({
-  eyebrow: z.string().nullable(),
-  heading: z.string().nullable(),
-  subtitle: z.string().nullable(),
-  // Empty fields arrive as null (nonEmpty): a rich_text section without a body has nothing to show.
-  body: z.string().min(1),
-  photos: z.array(z.unknown()).max(0, 'rich_text takes no photos'),
-  items: z.array(z.unknown()).max(0, 'rich_text takes no items'),
-})
-
-export type RichTextData = z.output<typeof richTextSchema>
+import type { RichTextData } from '@/lib/landing/section-types'
 
 const markdown: Components = {
   p: ({ children }) => <p className="f-body text-[17px] leading-relaxed">{children}</p>,

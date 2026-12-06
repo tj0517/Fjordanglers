@@ -13,7 +13,16 @@
  */
 import { z } from 'zod'
 
-const LANDING_BUCKET = 'landing'
+export const LANDING_BUCKET = 'landing'
+
+/**
+ * What the panel lets an admin upload (FA-7.02) — the bucket's own limits (migration
+ * 20261127010000: 10 MiB, jpeg/png/webp) checked again on the server before an upload URL is issued,
+ * so a refused file is refused with a sentence, not with a storage error after the upload.
+ */
+export const LANDING_UPLOAD_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const
+export type LandingUploadType = keyof typeof LANDING_UPLOAD_TYPES
+export const LANDING_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
 
 const PERCENT = '(?:100|[1-9]?[0-9])(?:\\.[0-9]+)?%'
 
@@ -29,11 +38,22 @@ const landingPhotoSchema = z.object({
 
 type LandingPhotoData = z.infer<typeof landingPhotoSchema>
 
+/**
+ * A photo as the panel saves it (FA-7.02): the same shape, but `alt` is required — every photo a
+ * person puts on a page gets its description (task FA-7.02). Read stays lenient (`alt: ''` from
+ * older data still renders); write is strict. Section type schemas use this one for their photo
+ * fields, and the `x-widget: photo` mark is how the generated form knows to draw a photo picker.
+ */
+export const landingPhotoInputSchema = landingPhotoSchema
+  .extend({ alt: z.string().trim().min(1, 'Describe the photo (alt text) — it is required').max(200) })
+  .meta({ 'x-widget': 'photo' })
+
+
 /** A photo ready to render: the stored fields plus its public URL. */
 export type LandingPhoto = LandingPhotoData & { url: string }
 
 /** Public URL of an object in the `landing` bucket (public by URL, no listing — tj 2026-12-06). */
-function landingPhotoUrl(supabaseUrl: string, path: string): string {
+export function landingPhotoUrl(supabaseUrl: string, path: string): string {
   const encoded = path.split('/').map(encodeURIComponent).join('/')
   return new URL(`/storage/v1/object/public/${LANDING_BUCKET}/${encoded}`, supabaseUrl).href
 }

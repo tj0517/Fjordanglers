@@ -13,7 +13,7 @@ type PageRow = Database['public']['Tables']['landing_pages']['Row']
 type SectionRow = Database['public']['Tables']['landing_sections']['Row']
 
 /** The closed background list (CHECK landing_sections_background_valid, STYLE.md §4). */
-const LANDING_BACKGROUNDS = ['cream', 'grain', 'salmon_band'] as const
+export const LANDING_BACKGROUNDS = ['cream', 'grain', 'salmon_band'] as const
 export type LandingBackground = (typeof LANDING_BACKGROUNDS)[number]
 
 function asBackground(value: string): LandingBackground {

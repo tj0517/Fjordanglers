@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
+// `next dev` only (FA-7.02, tj 2026-12-06): photos uploaded to the local Supabase stack
+// (http://127.0.0.1:54421/storage/…) render through next/image, so a page built from sections can be
+// walked locally with its photos. Next 16 refuses to optimise images from a local IP unless
+// `dangerouslyAllowLocalIP` is set, so that is development-only as well. `next build` / production
+// run with NODE_ENV=production and get neither — the production image config is unchanged.
+const isDev = process.env.NODE_ENV === "development";
+const localSupabaseImages = isDev
+  ? [
+      { protocol: "http" as const, hostname: "127.0.0.1", port: "54421", pathname: "/storage/v1/object/public/**" },
+      { protocol: "http" as const, hostname: "localhost", port: "54421", pathname: "/storage/v1/object/public/**" },
+    ]
+  : [];
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.1.62'],
   async redirects() {
@@ -16,7 +29,9 @@ const nextConfig: NextConfig = {
     ]
   },
   images: {
+    ...(isDev ? { dangerouslyAllowLocalIP: true } : {}),
     remotePatterns: [
+      ...localSupabaseImages,
       // Unsplash — demo/seed images
       {
         protocol: "https",
