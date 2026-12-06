@@ -1,0 +1,68 @@
+---
+id: FA-7.07
+title: `/iceland/trips` — strona zbiorcza + formularz „Get my suggestion” (4 pytania) jako zapytanie, treść startowa migracją (strona ukryta)
+stage: 7
+status: todo
+difficulty: M
+model: sonnet
+model_approved:
+effort: medium
+agent: fa-web
+branch: feat/fa-7.07-iceland-trips
+depends_on: [FA-7.04]
+blocked_by_questions: [O-58]
+touches_db: true
+touches_prod: true
+estimate_h: 6
+owner: tj
+---
+
+# FA-7.07 — `/iceland/trips` + „Get my suggestion”
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne (zwłaszcza 4, 5)
+- `docs/03-conventions.md` — konwencje kodu i migracji
+- `docs/design/iceland-2026-12/PAGES.md` — „Zasady”, §1 `/iceland/trips`, „Czego makieta nie rozstrzyga”
+- `docs/design/iceland-2026-12/mockups/iceland-trips.html` — **źródło prawdy** treści i kolejności sekcji
+- `docs/tasks/FA-7.04.md` — typy sekcji, migracja z danymi, skrypt zdjęć; reużywasz
+- `src/app/api/inquiries/route.ts`, agent zapytań (`src/lib/ai/*`) — jak zapytanie wchodzi w lejek i kwalifikację; **gorąca ścieżka**
+- `docs/01-architecture.md` §3–4 — zdarzenia
+- `docs/04-open-questions.md` O-58 — **blokuje**: pytania formularza i czy zgłoszenie idzie przez agenta AI
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Strona zbiorcza „Fly fishing in Iceland with local guides” jako strona ukryta, gotowa do włączenia: trzy karty tripów prowadzące do day-trips, salmon-day i multi-day, blok „Not sure which trip?” z krótkim formularzem „Get my suggestion”, który tworzy zapytanie w zwykłym lejku (sposób wg O-58), oraz sekcje wspólne z FA-7.04.
+
+## Zakres
+- [ ] Odczyt stanu: makieta → sekcje → istniejące typy (raport); jak zapytanie bez oferty przechodzi przez API i agenta.
+- [ ] Sekcje wg PAGES §1 z typów z FA-7.04 (karty tripów pełnej szerokości, miesiąc + gatunki, przewodnicy, opinia, kroki, FAQ, pasek CTA, journal).
+- [ ] „Get my suggestion”: przycisk `.b3d-cr` otwiera formularz z 4 pytaniami wg O-58; zapis przez istniejącą ścieżkę zapytań z `source`/`trip_type` wg O-58, `page_slug`, `landing_path`; zdarzenie w tej samej transakcji.
+- [ ] Migracja z danymi: strona `iceland/trips` (`visible = false`) + sekcje; zaślepki jako puste pola; to samo w `seed.sql`; zdjęcia — do skryptu z FA-7.04.
+
+## Gotowe, gdy
+- [ ] Zrzuty (desktop, mobile, podgląd admina) obok plansz makiety — wklejone.
+- [ ] Test: „Get my suggestion” tworzy zapytanie z polami wg O-58 i zdarzeniem; brak wymaganego pola odrzucony (red proof); limit/ochrona formularza taka sama jak dla formularza oferty (test lub grep wklejony).
+- [ ] Test: zachowanie agenta AI dla zgłoszenia zgodne z O-58 (przechodzi / omija) — dowód.
+- [ ] `curl` HTML: zaślepki = 0; ukryta strona bez podglądu = 404.
+- [ ] Testy API zapytań i formularza oferty v2 zielone bez zmian asercji.
+- [ ] CI na head PR zielone — lista wklejona.
+
+## Poza zakresem
+- Zmiany promptu/reguł agenta zapytań poza tym, czego wymaga O-58.
+- Strony docelowe kart → FA-7.04, 7.06, 7.08.
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- Stan bazy ustalasz bieżącym odczytem, nigdy z pamięci, notatek ani pliku typów.
+- Migracja z danymi na prod wyłącznie przez `deploy-db.yml` (zatwierdza tj); kolejność migracja → kod.
+- Dowód formularza tylko lokalnie z `RESEND_DEV_FAKE=1`; żadnej wysyłki formularza na prod; agent AI w testach na atrapie.
+- Zmiana enuma/wartości `source` lub `trip_type` wołanej z RLS — pokaż diff względem baseline przed migracją.
+
+## Weryfikacja
+```
+pnpm typecheck && pnpm lint && pnpm test
+```
+
+## Notatki z realizacji
+- **2026-12-06, tj (/wf-plan „strony Islandii”):** jak FA-7.04 — treść migracją, strona ukryta. Zablokowane do odpowiedzi na O-58.

@@ -1,0 +1,64 @@
+---
+id: FA-7.03
+title: Styl 3D — klasy `.b3d`/`.b3d-o`/`.b3d-cr` i komponenty ze STYLE §5 + wdrożenie na obecnych stronach wg STYLE §6
+stage: 7
+status: todo
+difficulty: L
+model: opus
+model_approved:
+effort: high
+agent: fa-web
+branch: feat/fa-7.03-style-3d
+depends_on: []
+blocked_by_questions: []
+touches_db: false
+touches_prod: false
+estimate_h: 8
+owner: tj
+---
+
+# FA-7.03 — Styl 3D: system i obecne strony
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md` — konwencje kodu
+- `docs/design/iceland-2026-12/STYLE.md` — **źródło prawdy**: paleta, typografia, ramka 3D i dobór koloru, komponenty (§5), tabela zmian (§6), kontrola po wdrożeniu
+- `docs/design/iceland-2026-12/mockups/*.html` — jak komponenty wyglądają w użyciu
+- `src/components/site/*` (`ui.tsx`, `trip-card.tsx`, `faq.tsx`, `grain.module.css`, `buttons.module.css`) — obecne klocki; rozszerzasz je, nie piszesz równoległych
+- `src/app/globals.css` (lub odpowiednik) — globalny CSS
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Jeden system wyglądu na całej stronie: ramka 3D jako główny akcent, wspólne komponenty (przycisk główny, karta kroku, karta z ikoną, karta tripu, portret przewodnika, sekcja split, strzałki slidera) i ich wdrożenie na obecnych podstronach wg STYLE §6. Strony Islandii (FA-7.04+) składają się z tych komponentów, więc to zadanie zmienia tylko wygląd — treść i układ sekcji obecnych stron zostają.
+
+## Zakres
+- [ ] Odczyt stanu: obecne klocki w `src/components/site/`, przyciski, karty kroków na stronie głównej („How it works” = wzorzec), karuzele; lista w raporcie: komponent STYLE §5 → istniejący plik / nowy.
+- [ ] Globalnie: `.b3d`, `.b3d-o`, `.b3d-cr` (STYLE §3); paleta tylko z STYLE §1.
+- [ ] Komponenty STYLE §5: przycisk główny/drugorzędny, strzałki slidera (kwadrat, SVG), karta kroku, karta z ikoną, karta tripu, portret przewodnika (same imiona), sekcja split z pływającymi kartami, wybór miesiąca + kafle gatunków, slider (scroll-snap, ukryty scrollbar). Komponenty przyjmują dane z propsów (bez treści na sztywno).
+- [ ] Wdrożenie wg STYLE §6: globalnie, strona główna, huby, oferta v2, blog/artykuł (tylko CTA), `/for-guides`, stopka.
+- [ ] Kontrola po wdrożeniu z końca STYLE §6 dla każdej zmienionej strony.
+
+## Gotowe, gdy
+- [ ] Zrzuty przed/po (desktop 1440, mobile 390): strona główna, `/iceland` (hub), oferta v2 (`/experiences/iceland-guided-fly-fishing-reykjavik` lokalnie z seeda albo odpowiednik), `/blog/<slug>`, `/for-guides`, stopka — wklejone.
+- [ ] Lista kontrolna STYLE §6 („ramka 3D w 2–4 miejscach, nigdy na zdjęciu ani na ziarnie poza `.b3d-cr`; żadna siatka 3+1/4+1; tylko kolory z palety; same imiona”) odhaczona per strona w raporcie.
+- [ ] `grep -rnE '#[0-9A-Fa-f]{6}' src/components/site` — każdy kolor spoza STYLE §1 wyjaśniony albo usunięty (wynik wklejony).
+- [ ] Testy istniejących stron zielone; `curl` 200 dla każdej zmienionej trasy (FA-1.54: komponent `'use client'` w serwerowym).
+- [ ] CI na head PR zielone — lista wklejona.
+
+## Poza zakresem
+- Komponenty specyficzne dla stron Islandii (sekcje, kalendarz tygodni łososia, slider planów z talią) → FA-7.04, 7.06, 7.08.
+- Zmiany treści, układu sekcji lub nawigacji obecnych stron.
+- Mapa → FA-7.05.
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+brak
+
+## Weryfikacja
+```
+pnpm typecheck && pnpm lint && pnpm test
+```
+
+## Notatki z realizacji
+- **2026-12-06, tj (/wf-plan „strony Islandii”):** restyle obecnych stron w planie, scalony z systemem stylu w jedno zadanie (mniej zadań); poza ścieżką krytyczną.

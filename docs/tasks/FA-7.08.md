@@ -1,0 +1,68 @@
+---
+id: FA-7.08
+title: `/iceland/multi-day` — slider przykładowych planów (filtry, talia), „Where you stay” (sekcja split), formularz bez budżetu, treść startowa migracją (strona ukryta)
+stage: 7
+status: todo
+difficulty: L
+model: opus
+model_approved:
+effort: high
+agent: fa-web
+branch: feat/fa-7.08-iceland-multi-day
+depends_on: [FA-7.04]
+blocked_by_questions: []
+touches_db: true
+touches_prod: true
+estimate_h: 10
+owner: tj
+---
+
+# FA-7.08 — `/iceland/multi-day`
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md` — konwencje kodu i migracji
+- `docs/design/iceland-2026-12/PAGES.md` — „Zasady” (FA nie jest organizatorem, nocleg = część planu przewodnika, bez budżetu w formularzu), §4 `/iceland/multi-day`, „Czego makieta nie rozstrzyga” (filtry, talia, mobile)
+- `docs/design/iceland-2026-12/mockups/iceland-multi-day.html` — **źródło prawdy** treści i kolejności sekcji
+- `docs/design/iceland-2026-12/STYLE.md` §5 — slider, sekcja split, karta z ikoną
+- `docs/tasks/FA-7.04.md` — typy sekcji, formularz, migracja z danymi, skrypt zdjęć; reużywasz
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Strona tygodniowych wyjazdów jako strona ukryta, gotowa do włączenia: przykładowe plany pokazane jako **oferty konkretnych przewodników** („Planned by …”), slider z filtrami All/Lodge/Mixed/Salmon i talią kolejnych kart, sekcja noclegów bez nazw obiektów, formularz „Plan your trip” bez pola budżetu, prowadzący do zwykłego zapytania.
+
+## Zakres
+- [ ] Odczyt stanu: makieta → sekcje → istniejące typy (raport).
+- [ ] Typ sekcji „Sample plans”: element = przewodnik (id z `guides`), typ (Lodge/Mixed/Salmon), tytuł, zdjęcie, dni, noce, wiersze planu, cena „from”, widoczność, kolejność; opcjonalnie oferta (`experience_pages`), do której prowadzi „A plan like this”.
+- [ ] Slider: scroll-snap, filtry działające (nie statyczne), kropki + strzałki, talia 2 kolejnych kart znika na ostatniej opcji; mobile: zdjęcie nad planem.
+- [ ] „Where you stay”: sekcja split ze zdjęciem i pływającą kartą „In an offer”; bez nazw obiektów.
+- [ ] Formularz „Plan your trip”: bez budżetu; zapis przez istniejącą ścieżkę zapytań (`page_slug`, `landing_path`, oferta z planu, jeśli wybrana); „Book a call” wg makiety.
+- [ ] Migracja z danymi: strona `iceland/multi-day` (`visible = false`) + sekcje; zaślepki (`[X] fishing days`, `[Y] nights`, `[GUIDE]`) jako puste pola; to samo w `seed.sql`; zdjęcia — do skryptu z FA-7.04.
+
+## Gotowe, gdy
+- [ ] Zrzuty (desktop, mobile, podgląd admina) obok plansz makiety + zrzut ostatniego slajdu bez talii — wklejone.
+- [ ] Test: filtr „Lodge” pokazuje tylko plany typu Lodge; filtr bez planów chowa slider zamiast pustego (red proof).
+- [ ] Test: formularz nie ma pola budżetu i tworzy zapytanie ze zdarzeniem; brak wymaganego pola odrzucony (red proof).
+- [ ] `curl` HTML: zaślepki = 0, każdy plan ma „Planned by <imię>” (bez nazwiska); ukryta strona bez podglądu = 404.
+- [ ] CI na head PR zielone — lista wklejona.
+
+## Poza zakresem
+- „Pakiet FA” złożony z usług różnych dostawców — nigdy.
+- Uzupełnienie planów, cen i noclegów → tj w panelu.
+- Rezerwacja rozmowy (kalendarz) poza linkiem z makiety.
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- Stan bazy ustalasz bieżącym odczytem, nigdy z pamięci, notatek ani pliku typów.
+- Migracja z danymi na prod wyłącznie przez `deploy-db.yml` (zatwierdza tj); kolejność migracja → kod.
+- Wgranie zdjęć do Storage na prod robi tj skryptem.
+- Dowód formularza tylko lokalnie z flagami fake.
+
+## Weryfikacja
+```
+pnpm typecheck && pnpm lint && pnpm test
+```
+
+## Notatki z realizacji
+- **2026-12-06, tj (/wf-plan „strony Islandii”):** jak FA-7.04 — treść migracją, strona ukryta do włączenia w panelu.
