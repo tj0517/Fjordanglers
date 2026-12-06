@@ -2,7 +2,7 @@
 id: FA-7.01
 title: Strony z sekcji — model treści (`landing_pages`, `landing_sections`, bucket `landing`), trasa `/[destination]/[page]` i renderer sekcji; strona ukryta = 404
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -82,3 +82,4 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/iceland/example
 - **2026-12-06, tj (wf-task):** admin preview on a hidden route /<hub>/<page>/preview (FA-1.52 pattern), not ?preview=1 on the cached route; bucket "landing" created by migration with policies (STOP before SQL).
 - **2026-12-06, tj:** bucket "landing" public by URL with no SELECT policy (no listing, A); three RESTRICTIVE no-browser-write policies kept; hub_slug FK to destination_hubs, backgrounds cream/grain/salmon_band, section body Markdown via react-markdown without raw HTML — accepted.
 - **2026-12-06, tj:** migration first (05 §3, FA-1.63 pattern) — separate PR #227 to main with the two migrations + regenerated `database.types.ts` (the `db` job's types check failed without it); after merge migrate-dev runs, tj dispatches migrate-prod from main; then #226 is rebased on main and marked ready.
+- **2026-12-06, tj (wf-review):** accepted. Proven: RLS and Storage red proofs, curl 200/404 matrix, preview route tests (admin 200 + noindex, others 404), renderer skip, sitemap, CI green on 15d4080; migrations applied to prod via #227 + migrate-prod and verified by read; preview screenshots checked by tj. Follow-up for FA-7.02: every save must revalidate CACHE_TAG_LANDING (data cache is 300 s).
