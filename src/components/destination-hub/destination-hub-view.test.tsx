@@ -152,10 +152,20 @@ describe('DestinationHubView — guides and articles (FA-1.82)', () => {
   it('FA-1.86: a guide links to /guides/<slug>; a guide without a slug is shown without any link', () => {
     const { container } = render(<DestinationHubView data={{ ...completeHub(), guides }} />)
     const block = container.querySelector('[data-block="guides"]')!
-    expect([...block.querySelectorAll('li a')].map(a => a.getAttribute('href'))).toEqual(['/guides/fixture-guide'])
+    expect([...block.querySelectorAll('a[href^="/guides/"]')].map(a => a.getAttribute('href'))).toEqual(['/guides/fixture-guide'])
     expect(block.innerHTML).not.toMatch(/22222222-2222-2222-2222-222222222222|\/guides\/(null|undefined)/)
-    expect(block.textContent).toContain('NSNo Slug Guide')
+    expect(block.querySelector('[data-guide-link="none"]')?.textContent).toBe('No')
     expect(block.textContent).toContain('Fixture tagline.')
+  })
+
+  it('FA-7.03: guides as portraits on a grain block, first names only (STYLE §5, D4)', () => {
+    const { container } = render(<DestinationHubView data={{ ...completeHub(), guides }} />)
+    const block = container.querySelector('[data-block="guides"]')!
+    expect(block.className).toMatch(/blur/)
+    expect(block.textContent).toContain('Fixture')
+    expect(block.textContent).not.toContain('Fixture Guide')
+    expect(block.textContent).not.toContain('Slug Guide')
+    expect(block.querySelector('.b3d, .b3d-o, .b3d-cr')).toBeNull()
   })
 
   it('at most the three newest articles, each linking to its post', () => {

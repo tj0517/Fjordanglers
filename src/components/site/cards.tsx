@@ -8,8 +8,8 @@
  */
 
 import Image from 'next/image'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { GuideLink } from '@/components/guides/guide-link'
 import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK, Tag, guideFirstName } from './ui'
 
 const cardTitleStyle = { margin: 0, fontWeight: 700, fontSize: 22, lineHeight: 1.2, letterSpacing: '-.01em' } as const
@@ -24,9 +24,15 @@ const GRID_CLASS = {
   4: 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4',
 } as const
 
-export function CardGrid({ count, narrow = false, children }: { count: number; narrow?: boolean; children: ReactNode }) {
+/** `as="ol"`/`"ul"` keeps a list a list: the children are then `<li>`s. */
+export function CardGrid({ count, narrow = false, as: Element = 'div', children }: {
+  count: number
+  narrow?: boolean
+  as?: 'div' | 'ol' | 'ul'
+  children: ReactNode
+}) {
   const columns = narrow || count === 2 || count > 4 ? 2 : count === 3 ? 3 : count === 4 ? 4 : 2
-  return <div className={GRID_CLASS[columns]} data-testid="card-grid">{children}</div>
+  return <Element className={`${GRID_CLASS[columns]} m-0 list-none p-0`} data-testid="card-grid">{children}</Element>
 }
 
 /** A step: number 01–04 in orange, an optional time tag, title and text. `navy` = the highlighted step. */
@@ -71,12 +77,12 @@ export type GuidePortraitData = {
   /** The full name: the alt text keeps it, the visible text shows the first name (STYLE §5, D4). */
   fullName: string
   photo:    string | null
-  /** Where the guide is based ("Reykjavík, Iceland"). */
+  /** The light line: where the guide is based ("Reykjavík, Iceland"), or the page's own short line. */
   base?:    string | null
   /** Waters or species, the orange line. */
   waters?:  string | null
-  /** A public profile to link to; without it the portrait is not a link. */
-  href?:    string | null
+  /** The profile's slug; without one the portrait is a plain block (GuideLink, FA-1.86). */
+  slug?:    string | null
 }
 
 /** A large portrait on a grain block: no frame, gradient from the bottom, first name, base, waters. */
@@ -99,11 +105,15 @@ export function GuidePortrait({ guide, square = false, sizes = '(min-width: 1024
       </span>
     </>
   )
-  const className = 'relative block overflow-hidden'
-  const style = { aspectRatio: square ? '1 / 1' : '4 / 5', borderRadius: 18, background: NAVY, textDecoration: 'none' }
-  return guide.href != null && guide.href !== ''
-    ? <Link href={guide.href} className={className} style={style} data-testid="guide-portrait">{body}</Link>
-    : <div className={className} style={style} data-testid="guide-portrait">{body}</div>
+  return (
+    <GuideLink
+      slug={guide.slug}
+      className="relative block overflow-hidden"
+      style={{ aspectRatio: square ? '1 / 1' : '4 / 5', borderRadius: 18, background: NAVY, textDecoration: 'none' }}
+    >
+      {body}
+    </GuideLink>
+  )
 }
 
 /** Columns for `n` portraits so the last row is never a single one: 4, else 3, else 2. */
@@ -125,7 +135,7 @@ export function GuidePortraitGrid({ guides, square = false }: { guides: readonly
   const columns = square ? Math.min(2, portraitColumns(guides.length)) as 1 | 2 : portraitColumns(guides.length)
   return (
     <div className={PORTRAIT_GRID[columns]}>
-      {guides.map(g => <GuidePortrait key={g.fullName + (g.href ?? '')} guide={g} square={square} />)}
+      {guides.map(g => <GuidePortrait key={g.fullName + (g.slug ?? '')} guide={g} square={square} />)}
     </div>
   )
 }
