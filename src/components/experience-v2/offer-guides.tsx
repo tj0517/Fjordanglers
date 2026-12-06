@@ -20,7 +20,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import OfferSection from './offer-section'
 import { languageNames } from '@/lib/experience-v2-content'
-import { NAVY, ON_DARK_SOFT, SALMON_ON_DARK, initials } from '@/components/site/ui'
+import { NAVY, ON_DARK, SALMON_ON_DARK, guideFirstName, initials } from '@/components/site/ui'
 
 type OfferGuide = {
   id:                string
@@ -113,12 +113,12 @@ function GuideCard({ guide, photoUrl, responseSlaHours }: { guide: OfferGuide; p
       )}
 
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
-        <h3 className="f-display text-[22px] font-bold leading-tight text-white sm:text-[24px]">{guide.fullName}</h3>
+        <h3 className="f-display text-[22px] font-bold leading-tight text-white sm:text-[24px]">{guideFirstName(guide.fullName)}</h3>
         {facts.length > 0 && (
-          <p className="text-[15px]" style={{ color: ON_DARK_SOFT }}>{facts.join(' · ')}</p>
+          <p className="text-[15px]" style={{ color: ON_DARK }}>{facts.join(' · ')}</p>
         )}
         {guide.bio != null && guide.bio.trim() !== '' && (
-          <p className="text-[15px] leading-relaxed" style={{ color: ON_DARK_SOFT }}>{shorten(guide.bio, BIO_MAX_CHARS)}</p>
+          <p className="text-[15px] leading-relaxed" style={{ color: ON_DARK }}>{shorten(guide.bio, BIO_MAX_CHARS)}</p>
         )}
         <p className="mt-1 text-[14.5px]" style={{ color: SALMON_ON_DARK }}>Answers within {responseSlaHours} h</p>
       </div>

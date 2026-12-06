@@ -10,7 +10,6 @@
 import OfferSection from './offer-section'
 import { Box, BulletList, ListRow, mutedStyle } from './offer-box'
 import { LINE } from '@/components/site/ui'
-import grain from '@/components/site/grain.module.css'
 import { optionPriceText } from './option-price'
 import type { LicenseInfo } from '@/lib/experience-v2-content'
 
@@ -42,12 +41,13 @@ export default function OfferIncluded({
 
   return (
     <OfferSection section="S4" eyebrow="What's covered" title="Included / Not included" accordion={{ defaultOpen: false }}>
+      {/* Two light cards with the thin line, one look for both (STYLE §6): no grain, no 3D edge. */}
       <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
         {includes.length > 0 && (
-          <div className={`${grain.blur} ${grain.fjord} flex flex-col gap-3 rounded-2xl px-6 py-[22px]`}>
-            <h3 className="text-lg font-bold text-white">Included</h3>
-            <BulletList items={includes} mark="dark" />
-          </div>
+          <Box className="flex flex-col gap-3 !rounded-2xl">
+            <h3 className="text-lg font-bold">Included</h3>
+            <BulletList items={includes} />
+          </Box>
         )}
 
         {hasNotIncluded && (

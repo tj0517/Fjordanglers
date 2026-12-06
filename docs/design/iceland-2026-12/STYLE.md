@@ -13,14 +13,15 @@ Wzorzec: makiety w `mockups/` (otwierają się w przeglądarce, zdjęcia z `asse
 | Tło strony | `#F3EDE4` krem | całe body |
 | Tło kart | `#FDFAF7` jasny krem | karty, pola, przyciski drugorzędne |
 | Granat | `#0A2E4D` | nagłówki, tekst, ramki 3D, kółka z numerami |
-| Pomarańcz | `#E67E50` | główne przyciski, eyebrow, numery, akcenty |
+| Pomarańcz | `#E67E50` | eyebrow, numery, akcenty |
+| Pomarańcz przycisku | `#D9703F` | wypełnienie głównego przycisku (biały tekst) |
 | Brzoskwinia | `#F6B596` | eyebrow i akcenty na ciemnym tle |
 | Beż etykiet | `#E9DFCF` | tagi uppercase, tła małych statystyk |
 | Linia | `#E3DBCE` | cienkie ramki i separatory |
 | Tekst pomocniczy | `#33485C`, `#4F6275` | opisy, meta |
 | Na ciemnym tle | `#FFFFFF`, `#EEF2F5`, `#C9D6E2` | tekst na ziarnie / granacie |
 
-Żadnych innych kolorów w UI. Wyjątek: kolory wód na mapach (każda rzeka/jezioro swój kolor).
+Żadnych innych kolorów w UI. Wyjątki: kolory map (wody i ląd; każda rzeka/jezioro swój kolor — FA-7.03 N3) oraz `#D9703F` jako wypełnienie głównego przycisku i pomarańczowego paska CTA z białym tekstem — biały tekst na `#E67E50` ma kontrast 2.8:1, poniżej 3:1 (FA-7.03 D1, N1).
 
 ## 2. Typografia
 
@@ -43,7 +44,7 @@ Wzorzec: makiety w `mockups/` (otwierają się w przeglądarce, zdjęcia z `asse
 |---|---|---|
 | Jasna karta `#FDFAF7` | krem | `.b3d` granat |
 | Pomarańczowy przycisk / pasek CTA | krem | `.b3d` granat |
-| Pomarańczowy przycisk | blok z ziarnem | `.b3d-cr` krem (tekst też kremowy) |
+| Pomarańczowy przycisk | blok z ziarnem lub ciemne zdjęcie (liczy się jak ziarno) | `.b3d-cr` krem (tekst też kremowy) |
 | Granatowa karta | dowolne | `.b3d-o` pomarańcz |
 
 **Gdzie TAK** (zdrowa dawka, 2–4 miejsca na stronę):
@@ -75,7 +76,7 @@ Wzorzec: makiety w `mockups/` (otwierają się w przeglądarce, zdjęcia z `asse
 ## 5. Komponenty
 
 **Przyciski**
-- Główny: `#E67E50`, tekst biały/kremowy, `border-radius 10–12px`, `min-height 44–54px`, 700, + `.b3d` (lub `.b3d-cr` na ziarnie).
+- Główny: `#D9703F` (wyjątek z §1), tekst biały/kremowy, `border-radius 10–12px`, `min-height 44–54px`, 700, + `.b3d` (lub `.b3d-cr` na ziarnie).
 - Drugorzędny: `#FDFAF7`, tekst granat, `border: 1.5px solid #0A2E4D` (bez 3D).
 - Strzałki slidera: kwadrat 52×52, `radius 12px`, ikona SVG (nie znak „→”); ← jasny + `.b3d`, → pomarańczowy + `.b3d`.
 
@@ -113,4 +114,4 @@ Do przejścia po kolei; zmieniamy tylko wygląd, nie treść ani układ sekcji (
 | **Strona dla przewodników** | Karty korzyści → karty z ikoną + `.b3d`. CTA → `.b3d`. |
 | **Stopka / nawigacja** | Przycisk „Plan your trip” w stopce na ziarnie → `.b3d-cr`. W nawigacji bez zmian. |
 
-**Kontrola po wdrożeniu (każda strona):** ramka 3D w 2–4 miejscach, nigdy na zdjęciu ani na ziarnie (poza przyciskiem `.b3d-cr`); żadna siatka nie łamie się 3+1 / 4+1; tylko kolory z palety; same imiona przewodników.
+**Kontrola po wdrożeniu (każda strona):** ramka 3D w 2–4 miejscach (jedna sekcja = jedno miejsce, choćby miała kilka kart lub przycisków z ramką; stopka to element całej strony i nie liczy się per stronę — FA-7.03 D3), nigdy na zdjęciu ani na ziarnie (poza przyciskiem `.b3d-cr`); żadna siatka nie łamie się 3+1 / 4+1; tylko kolory z palety; same imiona przewodników.

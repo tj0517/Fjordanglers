@@ -116,8 +116,9 @@ describe('getArticleRelated (article → offers, hub)', () => {
 
     const html = renderToStaticMarkup(<ArticleRelated related={r} country="Norway" />)
     expect([...html.matchAll(/href="(\/guides\/[^"]*)"/g)].map(m => m[1])).toEqual(['/guides/guide-public'])
-    expect(html.replace(/<!-- -->/g, '')).toContain('Guide: Guide hidden')
-    expect(html.replace(/<!-- -->/g, '')).toContain('Guide: Guide pending')
+    // First name only in visible text (FA-7.03 D4): "Guide hidden" → "Guide".
+    expect(html.replace(/<!-- -->/g, '').match(/Guide: Guide</g)).toHaveLength(2)
+    expect(html).not.toContain('Guide hidden')
   })
 
   it('a guide with no slug: the name, no link', async () => {
@@ -128,7 +129,7 @@ describe('getArticleRelated (article → offers, hub)', () => {
     expect(r.offers.pages[0]!.guide?.publicSlug).toBeNull()
     const html = renderToStaticMarkup(<ArticleRelated related={r} country="Norway" />)
     expect(html).not.toContain('/guides/')
-    expect(html).toContain('No Slug')
+    expect(html.replace(/<!-- -->/g, '')).toContain('Guide: No<')
   })
 
   it('group fallback: no offer in the country → offers from the same part of the world (Nordic), never further', async () => {

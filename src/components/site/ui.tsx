@@ -9,19 +9,20 @@ import type { CSSProperties, ReactNode } from 'react'
 import b from './buttons.module.css'
 
 export const NAVY      = '#0A2E4D'
-export const DEEP_NAVY = '#071C30'
 export const MUTED     = '#4F6275'
 export const SALMON    = '#E67E50'
-/** The fill under white text on an orange button: white on it is 3.3:1 (on SALMON 2.8:1) (tj, 2026-11-29). */
+/**
+ * The fill under white text on an orange button: white on it is 3.3:1 (on SALMON 2.8:1) (tj, 2026-11-29).
+ * The one colour outside the STYLE §1 palette, kept on purpose (FA-7.03 D1, STYLE §1).
+ */
 export const SALMON_CTA = '#D9703F'
 export const SALMON_ON_DARK = '#F6B596'
 export const CREAM     = '#FDFAF7'
 export const PAGE_BG   = '#F3EDE4'
 export const LINE      = '#E3DBCE'
 export const ON_DARK   = '#EEF2F5'
-/** Body copy on a light surface, and the softer line under a heading on a dark one. */
+/** Body copy on a light surface. */
 export const INK       = '#33485C'
-export const ON_DARK_SOFT = '#E3EAF0'
 /** The sand of tags and of the assurance strip. */
 export const SAND      = '#E9DFCF'
 
@@ -61,24 +62,28 @@ const buttonBase: CSSProperties = {
 const buttonLarge: CSSProperties = { minHeight: 54, padding: '0 28px', fontSize: '16.5px' }
 
 /**
- * Salmon fill, white text, navy outline — the main CTA on every page (README "Wspólne zasady").
- * White text on a darker salmon (SALMON_CTA), so the pair reaches 3:1 (tj, 2026-11-29).
+ * Salmon fill, white text — the main CTA on every page. White text on a darker salmon (SALMON_CTA),
+ * so the pair reaches 3:1 (tj, 2026-11-29). The 3D edge is not in the style: it comes from
+ * `buttonClass.primary` (`.b3d`, navy) or `buttonClass.primaryOnDark` (`.b3d-cr`, cream), STYLE §3.
  * Exported for a CTA that has to be a plain `<a>` with its own click handler (the offer page's
- * widget opens the inquiry form instead of navigating); such an anchor takes `buttonClass.primary`
- * for the hover.
+ * widget opens the inquiry form instead of navigating); such an anchor takes `buttonClass.primary`.
  */
 export const primaryButtonStyle: CSSProperties = {
-  ...buttonBase, fontWeight: 700, background: SALMON_CTA, color: '#FFFFFF', border: `1.5px solid ${NAVY}`,
+  ...buttonBase, fontWeight: 700, background: SALMON_CTA, color: '#FFFFFF',
 }
 
-/** On a photo or a dark block the navy outline disappears, so it turns white there (tj, 2026-11-20). */
-const onDarkOutline: CSSProperties = { border: '1.5px solid #FFFFFF' }
+/**
+ * On grain, or on a dark photo (FA-7.03 D2, which replaces the white outline of 2026-11-20): the
+ * cream 3D edge and cream text. CREAM, not PAGE_BG: on SALMON_CTA it is 3.2:1, PAGE_BG only 2.9:1.
+ */
+const onDarkText: CSSProperties = { color: CREAM }
 
-/** The hover classes (buttons.module.css) for buttons built outside the components below. */
+/** The 3D edge and hover classes (globals.css, buttons.module.css) for buttons built outside the components below. */
 export const buttonClass = {
-  primary:   `f-body ${b.btn} ${b.primary}`,
-  secondary: `f-body ${b.btn} ${b.secondary}`,
-  chip:      b.chip,
+  primary:       `f-body ${b.btn} ${b.primary} b3d`,
+  primaryOnDark: `f-body ${b.btn} ${b.primary} b3d-cr`,
+  secondary:     `f-body ${b.btn} ${b.secondary}`,
+  chip:          b.chip,
 } as const
 
 export function PrimaryButton({
@@ -87,8 +92,8 @@ export function PrimaryButton({
   return (
     <Link
       href={href}
-      className={buttonClass.primary}
-      style={{ ...primaryButtonStyle, ...(size === 'lg' ? buttonLarge : {}), ...(dark ? onDarkOutline : {}) }}
+      className={dark ? buttonClass.primaryOnDark : buttonClass.primary}
+      style={{ ...primaryButtonStyle, ...(size === 'lg' ? buttonLarge : {}), ...(dark ? onDarkText : {}) }}
     >
       {children}
     </Link>
@@ -146,6 +151,19 @@ export function HeadingLink({ href, children, dark = false }: { href: string; ch
       {children}<Arrow />
     </Link>
   )
+}
+
+/**
+ * The name a guide goes by in visible text: the first word of each name, so "Kristina Placko & Daryl
+ * Paskell" → "Kristina & Daryl" (STYLE §5, FA-7.03 D4). Alt text, structured data and the admin keep
+ * the full name; an odd record is fixed in the panel, not here.
+ */
+export function guideFirstName(fullName: string): string {
+  return fullName
+    .split(/\s*&\s*/)
+    .map(part => part.trim().split(/\s+/)[0] ?? '')
+    .filter(Boolean)
+    .join(' & ')
 }
 
 /** "Kristina Placko & Daryl Paskell" → "KP": the stand-in for a missing avatar. */

@@ -20,10 +20,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { HubFunnelProvider } from '@/components/analytics/hub-funnel'
-import { GuideLink } from '@/components/guides/guide-link'
-import { BlogImage } from '@/components/blog/article-blocks'
+import { ArticleCard } from '@/components/blog/article-card'
 import { anglerCountryName } from '@/lib/angler-countries'
-import { formatPostDate } from '@/lib/blog/post'
 import { getHubForSlug } from '@/lib/destinations'
 import { formatCents } from '@/lib/format-price'
 import { hubCrumbName } from '@/lib/seo/hub-jsonld'
@@ -31,10 +29,10 @@ import type { DestinationHubData } from '@/lib/supabase/queries'
 import HubTrips from './hub-trips'
 import { SiteNav, PLAN_YOUR_TRIP_HREF } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
+import { CardGrid, GuidePortraitGrid, StepCard } from '@/components/site/cards'
 import { FaqList } from '@/components/site/faq'
 import {
-  CREAM, DEEP_NAVY, Eyebrow, GhostButton, HeadingLink, MUTED, NAVY, ON_DARK, PrimaryButton,
-  SALMON_ON_DARK, SectionHeading, Tag, initials,
+  NAVY, Eyebrow, GhostButton, HeadingLink, ON_DARK, PrimaryButton, SALMON_ON_DARK, SectionHeading,
 } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 
@@ -49,9 +47,9 @@ const PLAN_HREF = PLAN_YOUR_TRIP_HREF
  * (docs/deferred-tasks.md, FA-1.85).
  */
 const HOW_IT_WORKS = [
-  { title: 'Tell us your dates',               body: 'Dates, group size, what you want to catch.', bg: s.iceland },
-  { title: 'We check with the guide',          body: 'We come back with availability and a price within two business days.', bg: s.guide },
-  { title: 'Deposit once dates are confirmed', body: 'You pay nothing to ask.', bg: s.fjord },
+  { title: 'Tell us your dates',               body: 'Dates, group size, what you want to catch.' },
+  { title: 'We check with the guide',          body: 'We come back with availability and a price within two business days.' },
+  { title: 'Deposit once dates are confirmed', body: 'You pay nothing to ask.' },
 ] as const
 
 /** Photos of the other hubs' tiles (from the mockup); a hub without one gets a navy tile. */
@@ -129,9 +127,9 @@ function Hero({ data, place }: { data: DestinationHubData; place: string }) {
       />
       <div className="relative mx-auto flex w-full flex-col gap-6 px-6" style={{ maxWidth: 1200 }}>
         <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-2 text-[14px]">
-          <Link href="/" style={{ color: '#E3EAF0', textDecoration: 'none' }}>Home</Link>
+          <Link href="/" style={{ color: '#EEF2F5', textDecoration: 'none' }}>Home</Link>
           <Chevron />
-          <Link href="/trips" style={{ color: '#E3EAF0', textDecoration: 'none' }}>All destinations</Link>
+          <Link href="/trips" style={{ color: '#EEF2F5', textDecoration: 'none' }}>All destinations</Link>
           <Chevron />
           <span aria-current="page" style={{ color: '#FFFFFF' }}>{place}</span>
         </nav>
@@ -143,7 +141,7 @@ function Hero({ data, place }: { data: DestinationHubData; place: string }) {
             >
               {hub.h1}
             </h1>
-            <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#F4F7F9' }}>{hub.intro}</p>
+            <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#EEF2F5' }}>{hub.intro}</p>
             <div className="flex flex-wrap gap-3">
               <PrimaryButton href={PLAN_HREF} dark>Plan your trip</PrimaryButton>
               {data.offers.length > 0 && <GhostButton href="#trips">Browse trips</GhostButton>}
@@ -200,7 +198,7 @@ function Season({ data, place }: { data: DestinationHubData; place: string }) {
       <SectionHeading eyebrow="When to go" title={`The fishing season in ${place}`} dark size={36} />
       <div className="flex flex-col gap-5" style={{ background: 'rgba(253,250,247,.97)', borderRadius: 16, padding: 24 }}>
         {/* Below `sm` the bar keeps readable cells and scrolls sideways instead of the page. */}
-        <div className="overflow-x-auto" data-testid="hub-season-scroll">
+        <div className="no-scrollbar overflow-x-auto" data-testid="hub-season-scroll">
           <div className="grid min-w-[480px] gap-[5px] sm:min-w-0" style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))' }}>
             {MONTHS.map((label, i) => {
               const m = i + 1
@@ -253,7 +251,7 @@ function Guides({ data }: { data: DestinationHubData }) {
   if (data.guides.length === 0) return null
 
   return (
-    <section data-block="guides" className="flex flex-col gap-7" style={{ background: NAVY, borderRadius: 24, padding: 'clamp(20px, 4vw, 48px)' }}>
+    <section data-block="guides" className={`${s.blur} ${s.guide} flex flex-col gap-7`} style={{ borderRadius: 24, padding: 'clamp(20px, 4vw, 48px)' }}>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="max-w-[560px]">
           <SectionHeading eyebrow="Who takes you out" title="Your guides" dark>
@@ -262,37 +260,9 @@ function Guides({ data }: { data: DestinationHubData }) {
         </div>
         <HeadingLink href="/guides" dark>All guides</HeadingLink>
       </div>
-      <ul className="m-0 grid list-none gap-[18px] p-0" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-        {data.guides.map(guide => (
-          <li key={guide.id}>
-            <GuideLink
-              slug={guide.slug}
-              className="flex h-full items-center gap-4 p-[18px]"
-              style={{ borderRadius: 16, textDecoration: 'none', background: 'rgba(253,250,247,.96)', border: '1px solid rgba(255,255,255,.6)', boxShadow: '0 12px 32px rgba(4,14,24,.28)' }}
-            >
-              {guide.avatarUrl != null ? (
-                <span className="relative block h-14 w-14 flex-none overflow-hidden rounded-full" style={{ background: NAVY }}>
-                  <Image src={guide.avatarUrl} alt="" fill sizes="56px" className="object-cover" />
-                </span>
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="f-body flex h-14 w-14 flex-none items-center justify-center rounded-full text-[17px] font-bold"
-                  style={{ background: NAVY, color: '#FFFFFF' }}
-                >
-                  {initials(guide.name)}
-                </span>
-              )}
-              <span className="flex min-w-0 flex-col gap-[3px]">
-                <span className="f-body text-[17px] font-bold" style={{ color: NAVY }}>{guide.name}</span>
-                {guide.tagline != null && guide.tagline.trim() !== '' && (
-                  <span className="f-body text-[14.5px]" style={{ color: MUTED }}>{guide.tagline}</span>
-                )}
-              </span>
-            </GuideLink>
-          </li>
-        ))}
-      </ul>
+      <GuidePortraitGrid
+        guides={data.guides.map(guide => ({ fullName: guide.name, photo: guide.avatarUrl, base: guide.tagline, slug: guide.slug }))}
+      />
     </section>
   )
 }
@@ -301,22 +271,13 @@ function HowItWorks() {
   return (
     <section data-block="how-it-works">
       <div className="mb-7"><SectionHeading eyebrow="Booking" title="How it works" /></div>
-      <ol className="m-0 grid list-none gap-5 p-0" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+      <CardGrid count={HOW_IT_WORKS.length} as="ol">
         {HOW_IT_WORKS.map((step, i) => (
-          <li
-            key={step.title}
-            data-step={i + 1}
-            className={`${s.blur} ${step.bg} flex flex-col justify-end gap-[10px]`}
-            style={{ minHeight: 280, padding: 28, borderRadius: 20 }}
-          >
-            <span aria-hidden="true" className="f-display" style={{ fontWeight: 600, fontSize: 64, lineHeight: 1, color: SALMON_ON_DARK, marginBottom: 'auto' }}>
-              {i + 1}
-            </span>
-            <h3 className="f-display m-0" style={{ fontWeight: 600, fontSize: 24, lineHeight: 1.15, color: '#FFFFFF' }}>{step.title}</h3>
-            <p className="f-body m-0 text-[15.5px]" style={{ lineHeight: 1.55, color: ON_DARK }}>{step.body}</p>
+          <li key={step.title} data-step={i + 1} className="flex flex-col [&>*]:flex-1">
+            <StepCard number={i + 1} title={step.title}>{step.body}</StepCard>
           </li>
         ))}
-      </ol>
+      </CardGrid>
     </section>
   )
 }
@@ -343,7 +304,7 @@ function AnglerQuote({ data }: { data: DestinationHubData }) {
       id="reviews"
       data-section="reviews"
       className="m-0 flex scroll-mt-24 flex-col gap-[18px]"
-      style={{ background: DEEP_NAVY, borderRadius: 20, padding: '44px clamp(24px, 4vw, 48px)' }}
+      style={{ background: NAVY, borderRadius: 20, padding: '44px clamp(24px, 4vw, 48px)' }}
     >
       <blockquote
         className="f-display m-0"
@@ -370,32 +331,7 @@ function Articles({ data, place }: { data: DestinationHubData; place: string }) 
         <HeadingLink href="/blog">All {place} articles</HeadingLink>
       </div>
       <div className="grid gap-x-8 gap-y-10" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
-        {articles.map(article => (
-          <article key={article.slug} className="flex flex-col gap-[14px]">
-            <Link
-              href={`/blog/${article.slug}`}
-              tabIndex={-1}
-              aria-hidden="true"
-              className="relative block overflow-hidden"
-              style={{ borderRadius: 16, aspectRatio: '4 / 3', background: CREAM }}
-            >
-              <BlogImage src={article.imageUrl} alt="" className="object-cover" />
-              <span className="absolute bottom-3 left-3 flex gap-1.5">
-                {article.category.trim() !== '' && <Tag tone="sand">{article.category}</Tag>}
-                {article.country != null && <Tag>{article.country}</Tag>}
-              </span>
-            </Link>
-            <div className="flex flex-col gap-2">
-              <h3 className="f-display m-0" style={{ fontWeight: 700, fontSize: 22, lineHeight: 1.2 }}>
-                <Link href={`/blog/${article.slug}`} style={{ color: NAVY, textDecoration: 'none' }}>{article.title}</Link>
-              </h3>
-              <p className="f-body m-0 text-[15px]" style={{ lineHeight: 1.55, color: MUTED }}>{article.description}</p>
-              <p className="f-body m-0 text-[13.5px]" style={{ color: MUTED }}>
-                {formatPostDate(article.publishedAt)} · {article.readMinutes} min read
-              </p>
-            </div>
-          </article>
-        ))}
+        {articles.map(article => <ArticleCard key={article.slug} post={article} />)}
       </div>
     </section>
   )

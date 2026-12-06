@@ -13,23 +13,23 @@ import type { ReactNode } from 'react'
 import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
 import { FaqList, type FaqEntry } from '@/components/site/faq'
+import { CardGrid, IconCard } from '@/components/site/cards'
 import { PhotoHero } from '@/components/site/photo-hero'
 import {
-  CREAM, Eyebrow, GhostButton, MUTED, NAVY, NavyButton, ON_DARK, ON_DARK_SOFT, PrimaryButton, SALMON,
-  SALMON_ON_DARK, SectionHeading,
+  CREAM, Eyebrow, GhostButton, MUTED, NAVY, NavyButton, ON_DARK, PrimaryButton, SALMON, SALMON_ON_DARK, SectionHeading,
 } from '@/components/site/ui'
 import { JOIN_ANCHOR, PARTNER_LINKS, partnerHref } from '@/lib/partner-links'
 import s from '@/components/site/grain.module.css'
 
 const HERO_IMAGE = '/hub/iceland.jpg'
 
-type Reason = { title: string; mark: ReactNode; bg: string; points: readonly string[] }
+/** `icon` sits in the navy circle of an IconCard (STYLE §5): 22 px, drawn in `currentColor`. */
+type Reason = { title: string; icon: ReactNode; points: readonly string[] }
 
 const REASONS: readonly Reason[] = [
   {
     title: 'It costs you nothing',
-    mark: <span className="f-display" style={{ fontWeight: 700, fontSize: 64, lineHeight: 1, color: SALMON_ON_DARK }}>0</span>,
-    bg: s.nz,
+    icon: <span className="f-display" style={{ fontWeight: 700, fontSize: 22, lineHeight: 1 }}>0</span>,
     points: [
       'No sign-up fee, no monthly fee.',
       'Only when a client books: 10% of the guiding part. Accommodation and licences stay 100% yours.',
@@ -38,12 +38,11 @@ const REASONS: readonly Reason[] = [
   },
   {
     title: 'We take the work off you',
-    mark: (
-      <svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke={SALMON_ON_DARK} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    icon: (
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" />
       </svg>
     ),
-    bg: s.iceland,
     points: [
       'We answer every inquiry, ask the questions and write the offer in your name.',
       'You get one request with the full brief and answer with one tap.',
@@ -52,12 +51,11 @@ const REASONS: readonly Reason[] = [
   },
   {
     title: 'We bring you clients',
-    mark: (
-      <svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke={SALMON_ON_DARK} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    icon: (
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7" /><path d="M18.5 14a6.5 6.5 0 0 1 3 6" />
       </svg>
     ),
-    bg: s.fjord,
     points: [
       'We find anglers through ads, our blog and Instagram, at our cost.',
       'They reach you knowing the dates, the price and what the day looks like.',
@@ -98,7 +96,7 @@ function Hero({ inquiryCount }: { inquiryCount: number | null }) {
         >
           You guide. <span style={{ fontStyle: 'italic', color: SALMON_ON_DARK }}>We bring the anglers.</span>
         </h1>
-        <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#F4F7F9' }}>
+        <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#EEF2F5' }}>
           Free to join. We find the clients, answer them, sell the trip and hand you a confirmed booking. You set your prices and fish.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
@@ -106,7 +104,7 @@ function Hero({ inquiryCount }: { inquiryCount: number | null }) {
           <GhostButton href="#how">How it works</GhostButton>
         </div>
         {inquiryCount != null && inquiryCount > 0 && (
-          <p className="f-body m-0 inline-flex flex-wrap items-center gap-2 text-[15px]" style={{ lineHeight: 1.4, color: ON_DARK_SOFT }} data-testid="for-guides-inquiries">
+          <p className="f-body m-0 inline-flex flex-wrap items-center gap-2 text-[15px]" style={{ lineHeight: 1.4, color: ON_DARK }} data-testid="for-guides-inquiries">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={SALMON_ON_DARK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
             </svg>
@@ -124,26 +122,20 @@ function Why() {
   return (
     <section data-block="why" className="flex flex-col gap-8">
       <div className="max-w-[720px]"><SectionHeading eyebrow="Why guides work with us" title="Three reasons. That's the whole offer." size={44} /></div>
-      <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))' }}>
+      <CardGrid count={REASONS.length}>
         {REASONS.map(reason => (
-          <article
-            key={reason.title}
-            className={`${s.blur} ${reason.bg} flex flex-col gap-4`}
-            style={{ minHeight: 460, padding: 'clamp(24px, 3vw, 32px)', borderRadius: 24 }}
-          >
-            {reason.mark}
-            <h3 className="f-display m-0" style={{ fontWeight: 700, fontSize: 28, lineHeight: 1.12, color: '#FFFFFF' }}>{reason.title}</h3>
-            <ul className="m-0 mt-auto flex list-none flex-col gap-3 p-0">
+          <IconCard key={reason.title} icon={reason.icon} title={reason.title}>
+            <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {reason.points.map(point => (
-                <li key={point} className="f-body flex gap-3 text-[16px]" style={{ lineHeight: 1.5, color: ON_DARK }}>
+                <li key={point} className="flex gap-3 text-[16px]" style={{ lineHeight: 1.5 }}>
                   <span aria-hidden="true" className="mt-2 h-2 w-2 flex-none rounded-full" style={{ background: SALMON }} />
                   <span>{point}</span>
                 </li>
               ))}
             </ul>
-          </article>
+          </IconCard>
         ))}
-      </div>
+      </CardGrid>
     </section>
   )
 }
@@ -152,7 +144,8 @@ function HowItWorks() {
   return (
     <section id="how" data-block="how-it-works" className="flex scroll-mt-28 flex-col gap-8">
       <div className="max-w-[720px]"><SectionHeading eyebrow="How it works" title="Your part is one tap and the trip." size={44} /></div>
-      <ol className="m-0 grid list-none gap-5 p-0" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))' }}>
+      {/* Four steps: 1, 2×2 or 4 columns — never 3+1 (STYLE §6 check). */}
+      <CardGrid count={STEPS.length} as="ol">
         {STEPS.map((step, i) => {
           const highlight = 'highlight' in step && step.highlight
           return (
@@ -171,7 +164,7 @@ function HowItWorks() {
             </li>
           )
         })}
-      </ol>
+      </CardGrid>
     </section>
   )
 }

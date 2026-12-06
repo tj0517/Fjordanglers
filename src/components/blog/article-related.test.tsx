@@ -30,7 +30,7 @@ describe('ArticleRelated', () => {
     const html = render({ offers: { tier: 'country', pages: [page(1, 'Norway', 'Nor Guide'), page(2, 'Norway')] }, hub: HUB }, 'Norway')
     expect(h2s(html)).toEqual(['Trips in Norway'])
     expect(hrefs(html)).toEqual(['/trips?country=Norway', '/experiences/trip-1', '/experiences/trip-2'])
-    expect(html).toContain('Guide: Nor Guide')
+    expect(html.replace(/<!-- -->/g, '')).toContain('Guide: Nor<') // first name only (FA-7.03 D4)
     expect(html).toContain('All Norway trips')
     expect(html).not.toContain('data-part="guides"')
     expect(html).not.toContain('Guides in')
@@ -39,8 +39,8 @@ describe('ArticleRelated', () => {
   it('FA-1.97 (tj review): "Guide:" links to /guides/<slug> when the profile is public, otherwise it is text', () => {
     const html = render({ offers: { tier: 'country', pages: [page(1, 'Norway', 'Public Guide', 'public-guide'), page(2, 'Norway', 'Private Guide', null)] }, hub: HUB }, 'Norway')
     expect(hrefs(html)).toEqual(['/trips?country=Norway', '/experiences/trip-1', '/guides/public-guide', '/experiences/trip-2'])
-    expect(html).toMatch(/<a [^>]*href="\/guides\/public-guide"[^>]*>Public Guide<\/a>/)
-    expect(html.replace(/<!-- -->/g, '')).toContain('Guide: Private Guide')
+    expect(html).toMatch(/<a [^>]*href="\/guides\/public-guide"[^>]*>Public<\/a>/)
+    expect(html.replace(/<!-- -->/g, '')).toContain('Guide: Private<')
     // The guide's link is not inside the card's own links.
     expect(html).not.toMatch(/<a [^>]*href="\/experiences\/[^"]*"[^>]*>(?:(?!<\/a>)[\s\S])*href="\/guides\//)
   })
@@ -67,6 +67,17 @@ describe('ArticleRelated', () => {
     expect(relatedTripsHeading('group', 'Iceland')).toBe('Trips near Iceland')
     expect(relatedTripsHeading('anywhere', 'Iceland')).toBe('Trips we guide')
     expect(relatedTripsHeading('anywhere', null)).toBe('Trips we guide')
+  })
+})
+
+describe('ArticleHubCta — the orange bar (FA-7.03, STYLE §4.3/§6)', () => {
+  it('is the orange bar with the navy 3D edge, not a grain block; the hub link is the light button', () => {
+    const html = renderToStaticMarkup(<ArticleHubCta hub={HUB} country="Norway" />)
+    const section = /<section[^>]*>/.exec(html)![0]
+    expect(section).toMatch(/class="b3d /)
+    expect(section).toMatch(/background:#D9703F/)
+    expect(section).not.toMatch(/blur/)
+    expect(html).not.toMatch(/b3d-cr/)
   })
 })
 

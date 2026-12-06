@@ -12,7 +12,7 @@
  */
 
 import OfferSection from './offer-section'
-import { CREAM, LINE, MUTED, NAVY, ON_DARK_SOFT, SALMON } from '@/components/site/ui'
+import { CardGrid, StepCard } from '@/components/site/cards'
 
 export type OfferHowItWorksProps = {
   offerEtaText: string | null
@@ -61,32 +61,18 @@ export default function OfferHowItWorks({ offerEtaText, feePct }: OfferHowItWork
 type Step = { title: string; body: string; highlight?: boolean }
 
 /**
- * The numbered steps, one under the other (2026-11 mockup): cream rows, the deposit step navy —
- * it is the one where money moves.
+ * The steps as 3D cards in a 2×2 grid (STYLE §6, offer page): cream with the navy edge, the deposit
+ * step navy with the orange edge — it is the one where money moves. The page column sits next to the
+ * sidebar, so the grid stops at two columns.
  */
 function StepCards({ steps }: { steps: Step[] }) {
   return (
-    <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+    <CardGrid count={steps.length} narrow as="ol">
       {steps.map((step, i) => (
-        <li
-          key={step.title}
-          data-step={i + 1}
-          className="flex gap-4 rounded-[14px] px-5 py-[18px]"
-          style={step.highlight
-            ? { background: NAVY, color: '#FFFFFF' }
-            : { background: CREAM, border: `1px solid ${LINE}`, color: NAVY }}
-        >
-          <b aria-hidden className="f-display w-9 flex-none text-[26px] font-bold leading-none" style={{ color: SALMON }}>
-            {String(i + 1).padStart(2, '0')}
-          </b>
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="text-[16.5px] font-bold">{step.title}</span>
-            <span className="text-[15px] leading-[1.55]" style={{ color: step.highlight ? ON_DARK_SOFT : MUTED }}>
-              {step.body}
-            </span>
-          </span>
+        <li key={step.title} data-step={i + 1} className="flex flex-col [&>*]:flex-1">
+          <StepCard number={i + 1} title={step.title} navy={step.highlight}>{step.body}</StepCard>
         </li>
       ))}
-    </ol>
+    </CardGrid>
   )
 }

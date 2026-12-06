@@ -10,7 +10,7 @@ import { PLAN_YOUR_TRIP_HREF } from '@/components/layout/nav'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { hasCategory } from '@/lib/blog/list'
 import { formatPostDate, type BlogPostSummary } from '@/lib/blog/post'
-import { Arrow, Eyebrow, NAVY, ON_DARK, ON_DARK_SOFT, PrimaryButton, SecondaryButton, SectionHeading } from '@/components/site/ui'
+import { Arrow, Eyebrow, NAVY, ON_DARK, PrimaryButton, SecondaryButton, SectionHeading } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 import { BlogImage } from './article-blocks'
 import { PostPills } from './article-card'
@@ -34,7 +34,7 @@ export function FeaturedPost({ post }: { post: BlogPostSummary }) {
           {post.title}
         </h2>
         <p className="f-body m-0 max-w-[520px] text-[17px]" style={{ lineHeight: 1.55, color: ON_DARK }}>{post.description}</p>
-        <p className="f-body m-0 text-[14px]" style={{ color: ON_DARK_SOFT }}>
+        <p className="f-body m-0 text-[14px]" style={{ color: ON_DARK }}>
           {formatPostDate(post.publishedAt)} · {post.readMinutes} min read
         </p>
         <div><SecondaryButton href={href}>Read the guide</SecondaryButton></div>
@@ -115,7 +115,7 @@ export function DestinationTiles() {
             <span aria-hidden="true" className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(7,22,36,0) 40%, rgba(7,22,36,.78) 100%)' }} />
             <span className="relative flex flex-col gap-0.5 p-4">
               <span className="f-display text-[22px]" style={{ color: '#FFFFFF' }}>{tile.name}</span>
-              <span className="f-body text-[13.5px]" style={{ color: ON_DARK_SOFT }}>{tile.line}</span>
+              <span className="f-body text-[13.5px]" style={{ color: ON_DARK }}>{tile.line}</span>
             </span>
           </Link>
         ))}

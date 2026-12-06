@@ -15,7 +15,7 @@ import { retiredGuideTarget } from '@/lib/guide-redirects'
 import { PhotoHero } from '@/components/site/photo-hero'
 import { TripCard } from '@/components/site/trip-card'
 import {
-  CREAM, Eyebrow, INK, LINE, MUTED, NAVY, ON_DARK_SOFT, SALMON_ON_DARK, SAND, Tag, buttonClass, initials, primaryButtonStyle,
+  CREAM, Eyebrow, INK, LINE, MUTED, NAVY, ON_DARK, SALMON_ON_DARK, SAND, Tag, buttonClass, initials, primaryButtonStyle,
 } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 
@@ -258,8 +258,8 @@ export default async function GuideProfilePage({
       {/* ─── HERO ────────────────────────────────────────────────── */}
       <PhotoHero image={landscapeUrl} minHeight={540}>
         <div className="flex flex-col gap-[18px]">
-          <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-2 text-[14px]" style={{ color: ON_DARK_SOFT }}>
-            <Link href="/guides" style={{ color: ON_DARK_SOFT, textDecoration: 'none' }}>Guides</Link>
+          <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-2 text-[14px]" style={{ color: ON_DARK }}>
+            <Link href="/guides" style={{ color: ON_DARK, textDecoration: 'none' }}>Guides</Link>
             <span aria-hidden="true">›</span>
             <span aria-current="page" style={{ color: '#FFFFFF' }}>{guide.full_name}</span>
           </nav>
@@ -281,11 +281,11 @@ export default async function GuideProfilePage({
               <p className="f-body m-0 text-[17px]" style={{ color: '#F4F7F9' }}>
                 {place}
                 {guide.average_rating != null && (
-                  <span style={{ color: ON_DARK_SOFT }}> · ★ {guide.average_rating.toFixed(1)} ({guide.total_reviews} reviews)</span>
+                  <span style={{ color: ON_DARK }}> · ★ {guide.average_rating.toFixed(1)} ({guide.total_reviews} reviews)</span>
                 )}
               </p>
               {guide.tagline != null && (
-                <p className="f-body m-0 text-[17px] italic" style={{ color: ON_DARK_SOFT }}>&ldquo;{guide.tagline}&rdquo;</p>
+                <p className="f-body m-0 text-[17px] italic" style={{ color: ON_DARK }}>&ldquo;{guide.tagline}&rdquo;</p>
               )}
             </div>
           </div>
@@ -342,7 +342,7 @@ export default async function GuideProfilePage({
                           <span className="f-body text-[15.5px] font-semibold" style={{ color: '#FFFFFF' }}>
                             ★ {guide.google_rating.toFixed(1)}
                             {guide.google_review_count != null && (
-                              <span className="font-normal" style={{ color: ON_DARK_SOFT }}> ({guide.google_review_count} reviews)</span>
+                              <span className="font-normal" style={{ color: ON_DARK }}> ({guide.google_review_count} reviews)</span>
                             )}
                           </span>
                         )
@@ -401,7 +401,7 @@ export default async function GuideProfilePage({
               <Avatar guide={guide} size={60} radius="50%" border="3px solid rgba(255,255,255,.8)" />
               <div className="flex min-w-0 flex-col gap-[3px]">
                 <h3 className="f-display" style={{ margin: 0, fontWeight: 700, fontSize: 19, lineHeight: 1.2, color: '#FFFFFF' }}>{guide.full_name}</h3>
-                <span className="f-body text-[14px]" style={{ color: ON_DARK_SOFT }}>{place}</span>
+                <span className="f-body text-[14px]" style={{ color: ON_DARK }}>{place}</span>
               </div>
             </div>
             <div className="flex flex-col gap-[18px]" style={{ padding: '20px 24px 24px' }}>

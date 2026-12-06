@@ -17,7 +17,7 @@
 import { useState } from 'react'
 import OfferSection from './offer-section'
 import { Box, mutedStyle } from './offer-box'
-import { CREAM, LINE, NAVY, ON_DARK_SOFT, SALMON_ON_DARK } from '@/components/site/ui'
+import { CREAM, LINE, NAVY, ON_DARK, SALMON_ON_DARK } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { optionPriceText, durationText } from './option-price'
 import type { DayStep, ItineraryDay } from '@/lib/experience-v2-content'
@@ -122,7 +122,7 @@ export default function OfferDay({ offerMode, daySchedule, archetypes, currency 
               <div className="flex min-w-0 flex-col gap-1">
                 <p className="text-[16.5px] font-semibold text-white" style={{ fontWeight: 700 }}>{step.title}</p>
                 {step.description != null && (
-                  <p className="whitespace-pre-line text-[15px] leading-[1.55]" style={{ color: ON_DARK_SOFT }}>
+                  <p className="whitespace-pre-line text-[15px] leading-[1.55]" style={{ color: ON_DARK }}>
                     {step.description}
                   </p>
                 )}

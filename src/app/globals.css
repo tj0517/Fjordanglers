@@ -280,7 +280,17 @@ body {
 .f-display { font-family: var(--font-fraunces), Georgia, serif; }
 .f-body { font-family: var(--font-dm-sans), system-ui, sans-serif; }
 
+/* ─── 3D EDGE (docs/design/iceland-2026-12/STYLE.md §3) ─── */
+/* Navy on a light card or an orange button on cream; orange on a navy card; cream on grain or a dark photo. */
+.b3d    { border: 1.5px solid #0A2E4D; border-right-width: 5px; border-bottom-width: 5px; }
+.b3d-o  { border: 1.5px solid #E67E50; border-right-width: 5px; border-bottom-width: 5px; }
+.b3d-cr { border: 1.5px solid #F3EDE4; border-right-width: 5px; border-bottom-width: 5px; }
+
 /* ─── SCROLLBAR ─────────────────────────────────────────── */
+/* A carousel or a scrolling row keeps its scroll, without the bar (STYLE §5 "Slider"). */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 .styled-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(230, 126, 80, 0.35) transparent;

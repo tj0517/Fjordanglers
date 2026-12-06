@@ -80,12 +80,12 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pt-6" style={{ borderTop: '1px solid rgba(255,255,255,.22)' }}>
           <Image src="/brand/white-logo.png" alt="FjordAnglers" width={143} height={28} style={{ height: 28, width: 'auto' }} />
-          <p className="f-body m-0 flex flex-wrap gap-x-6 gap-y-1.5 text-[14px]" style={{ color: '#E3EAF0' }}>
+          <p className="f-body m-0 flex flex-wrap gap-x-6 gap-y-1.5 text-[14px]" style={{ color: '#EEF2F5' }}>
             <span>© 2026 FjordAnglers</span>
-            <Link href="/legal/terms-of-service" style={{ color: '#E3EAF0', textDecoration: 'none' }}>Terms</Link>
-            <Link href="/legal/privacy-policy" style={{ color: '#E3EAF0', textDecoration: 'none' }}>Privacy</Link>
-            <Link href="/legal/cookie-policy" style={{ color: '#E3EAF0', textDecoration: 'none' }}>Cookie Policy</Link>
-            <Link href="/legal/legal-notice" style={{ color: '#E3EAF0', textDecoration: 'none' }}>Legal Notice</Link>
+            <Link href="/legal/terms-of-service" style={{ color: '#EEF2F5', textDecoration: 'none' }}>Terms</Link>
+            <Link href="/legal/privacy-policy" style={{ color: '#EEF2F5', textDecoration: 'none' }}>Privacy</Link>
+            <Link href="/legal/cookie-policy" style={{ color: '#EEF2F5', textDecoration: 'none' }}>Cookie Policy</Link>
+            <Link href="/legal/legal-notice" style={{ color: '#EEF2F5', textDecoration: 'none' }}>Legal Notice</Link>
           </p>
         </div>
       </div>

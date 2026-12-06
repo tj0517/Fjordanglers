@@ -100,7 +100,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
               <>
                 <button
                   onClick={e => { e.stopPropagation(); slidePrev() }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-[7px] flex items-center justify-center"
                   style={{ background: 'rgba(243,237,228,0.92)', color: '#0A2E4D', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
                   aria-label="Previous photo"
                 >
@@ -108,7 +108,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
                 </button>
                 <button
                   onClick={e => { e.stopPropagation(); slideNext() }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-[7px] flex items-center justify-center"
                   style={{ background: 'rgba(243,237,228,0.92)', color: '#0A2E4D', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
                   aria-label="Next photo"
                 >
@@ -216,7 +216,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
             <>
               <button
                 onClick={e => { e.stopPropagation(); slidePrev() }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-[8px] flex items-center justify-center"
                 style={{ background: 'rgba(255,255,255,0.92)', color: '#0A2E4D' }}
                 aria-label="Previous photo"
               >
@@ -224,7 +224,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
               </button>
               <button
                 onClick={e => { e.stopPropagation(); slideNext() }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-[8px] flex items-center justify-center"
                 style={{ background: 'rgba(255,255,255,0.92)', color: '#0A2E4D' }}
                 aria-label="Next photo"
               >
@@ -265,7 +265,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
           {sorted.length > 1 && (
             <button
               onClick={e => { e.stopPropagation(); prev() }}
-              className="absolute left-4 w-11 h-11 rounded-full flex items-center justify-center transition-colors hover:bg-white/10"
+              className="absolute left-4 w-11 h-11 rounded-[10px] flex items-center justify-center transition-colors hover:bg-white/10"
               style={{ color: 'rgba(255,255,255,0.6)' }}
             >
               <ChevronLeft size={22} strokeWidth={2} />
@@ -286,7 +286,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
           {sorted.length > 1 && (
             <button
               onClick={e => { e.stopPropagation(); next() }}
-              className="absolute right-4 w-11 h-11 rounded-full flex items-center justify-center transition-colors hover:bg-white/10"
+              className="absolute right-4 w-11 h-11 rounded-[10px] flex items-center justify-center transition-colors hover:bg-white/10"
               style={{ color: 'rgba(255,255,255,0.6)' }}
             >
               <ChevronRight size={22} strokeWidth={2} />
