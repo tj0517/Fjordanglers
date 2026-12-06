@@ -2,13 +2,14 @@
 id: FA-7.02
 title: Panel `/admin/pages` — edycja strony i sekcji, kolejność, pokaż/ukryj, tło z listy, „Podmień zdjęcie” (alt, kadr), audit_log
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-7.02-admin-pages
+pr: 228
 depends_on: [FA-7.01]
 blocked_by_questions: []
 touches_db: true
