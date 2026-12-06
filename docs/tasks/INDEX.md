@@ -157,6 +157,19 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.14 | Poprawki panelu przewodnika po teście — banery (i), logo, bez blokady sezonu, „Open FjordAnglers app” po podłączeniu kalendarza z linku, link zaproszenia z ekranu bez listingu, logowanie Google schowane | M | sonnet | done (PR #221) | — |
 | FA-M.15 | Reset hasła z `await` na wysyłce + strona lądowania (GET nie zużywa tokenu); retry z `Idempotency-Key` we wspólnym `sendEmail`; maile po depozycie do wędkarza/przewodnika wyłączone | M | sonnet | done (PR #220) | — |
 
+## Stage 7 — front: strony z sekcji (Islandia, grudzień 2026)
+
+| id | title | diff | model | status | depends |
+|---|---|---|---|---|---|
+| FA-7.01 | Strony z sekcji — model treści (`landing_pages`, `landing_sections`, bucket `landing`), trasa `/[destination]/[page]`, renderer; ukryta = 404 | L | opus | todo | — |
+| FA-7.02 | Panel `/admin/pages` — edycja, kolejność, pokaż/ukryj, tło z listy, „Podmień zdjęcie” (alt, kadr), audit_log | L | opus | todo | FA-7.01 |
+| FA-7.03 | Styl 3D — `.b3d*` + komponenty STYLE §5 + wdrożenie na obecnych stronach (STYLE §6) | L | opus | todo | — |
+| FA-7.04 | `/iceland/day-trips` + wspólne sekcje; formularz przypina zapytanie do oferty (O-56 c); treść migracją, strona ukryta | L | opus | todo | FA-7.01, FA-7.03 |
+| FA-7.05 | Mapa wód — `WaterMap` (MapLibre + MapTiler), GeoJSON z OSM, edycja wód w panelu | L | opus | todo | FA-7.04 |
+| FA-7.06 | `/iceland/salmon-day` — rzeki, tygodnie łososia z ceną „from” (bez dostępności); treść migracją, ukryta | M | sonnet | todo | FA-7.04 |
+| FA-7.07 | `/iceland/trips` + „Get my suggestion” jako zapytanie; treść migracją, ukryta | M | sonnet | todo (pyt. O-58) | FA-7.04 |
+| FA-7.08 | `/iceland/multi-day` — slider planów (filtry, talia), noclegi, formularz bez budżetu; treść migracją, ukryta | L | opus | todo | FA-7.04 |
+
 ## Stages 2–8
 
 Tasks are written when the preceding stage reaches `review`. Stage outlines: `REBUILD_PLAN.md` §8.
@@ -187,3 +200,5 @@ FA-M.01–M.13 dopisane 10 XI 2026 (/wf-plan fa „MVP aplikacji przewodników�
 FA-1.96 dopisane 17 XI 2026 (/wf-plan fa po review FA-M.04) — przeciek tokenów z adresu do Google/Meta/Clarity na pozostałych stronach z tokenem. Decyzje tj: D1 (a) wszystkie cztery trasy, D2 (a) bez unieważniania. Zależy od merge FA-M.04 (#200).
 
 FA-1.97–1.98 dopisane 23 XI 2026 — makieta bloga z kanwy Claude Design (`docs/design/blog-2026-11/`) + błąd spisu treści (fixed nad hero i stopką) + ręczny upload zdjęć artykułu o NZ do bucketu. Decyzje tj: „Topic hubs” → `/blog?category=…`; FAQ + `FAQPage`; `:::summary`, `::quote{…}`; `last_checked_at` osobno; autor per wpis; `mailto:` do zgłoszeń.
+
+FA-7.01–7.08 dopisane 6 XII 2026 (/wf-plan fa „strony Islandii”, paczka `docs/design/iceland-2026-12/`, PR #224). Decyzje tj: O-07 → (b) tabele + panel; O-56 (c) strona z sekcji, formularz wskazuje ofertę przewodnika; treść startowa na prod migracją z danymi, strona `visible = false`, włącza tj w panelu; O-57 MapLibre + MapTiler; numeracja FA-7; publikacja strona po stronie (day-trips pierwsza); mniej zadań (wspólne sekcje przy day-trips, styl + restyle w jednym). Ścieżka: FA-7.01 → FA-7.04 (+ FA-7.02 przed włączeniem, FA-7.03 przed 7.04) → tj włącza day-trips; potem 7.05, 7.06, 7.08; 7.07 po O-58. Przed włączeniem stron: O-59 (zgody na zdjęcia).
