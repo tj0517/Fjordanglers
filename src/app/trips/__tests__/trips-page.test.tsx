@@ -75,7 +75,7 @@ describe('/trips', () => {
     const html = await render()
     const cards = html.split('<article').slice(1)
     for (const card of cards) {
-      expect(card).toMatch(/<h3 class="[^"]*line-clamp-2[^"]*"[^>]*height:49px/)
+      expect(card).toMatch(/<h3 class="[^"]*line-clamp-2[^"]*"[^>]*height:60px/) // 26 px title, STYLE §5 (FA-7.03)
       expect(card).toMatch(/<p class="[^"]*h-\[22px\] truncate/)
     }
   })

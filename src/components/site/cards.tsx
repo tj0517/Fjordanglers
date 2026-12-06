@@ -144,7 +144,7 @@ export function GuidePortraitGrid({ guides, square = false }: { guides: readonly
   )
 }
 
-export type SplitFloatingCard = { title: string; text?: string }
+type SplitFloatingCard = { title: string; text?: string }
 
 /**
  * The explanatory section (STYLE §5 "split", after the home page's "How it works"): label pill, h2

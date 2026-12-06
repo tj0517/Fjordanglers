@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 import { CREAM, PrimaryButton, guideFirstName, primaryButtonStyle } from '../ui'
-import { CardGrid, GuidePortrait, StepCard, portraitColumns } from '../cards'
+import { CardGrid, GuidePortrait, SplitSection, StepCard, portraitColumns } from '../cards'
 import { Slider } from '../slider'
 import { SeasonPicker } from '../season-picker'
 
@@ -162,5 +162,26 @@ describe('SeasonPicker (STYLE §5 "Kalendarz")', () => {
     const ratings = Array.from(container.querySelectorAll('[data-rating]')).map(t => t.getAttribute('data-rating'))
     expect(ratings).toEqual(['good', 'best'])
     expect(container.textContent).toContain('June')
+  })
+})
+
+describe('SplitSection (STYLE §5 "split")', () => {
+  it('numbered list with navy circles and the last one orange; one photo with at most two floating cards; no 3D edge', () => {
+    const { container } = render(
+      <SplitSection
+        label="Where you stay"
+        title="Lodges"
+        items={[{ title: 'One' }, { title: 'Two', text: 'T' }, { title: 'Three' }]}
+        photo={{ src: '/hub/nz-trout-net.jpg', alt: 'Photo' }}
+        cards={[{ title: 'Card A' }, { title: 'Card B', text: 'x' }, { title: 'Card C' }]}
+      />,
+    )
+    const circles = Array.from(container.querySelectorAll('ol li > span[aria-hidden="true"]')) as HTMLElement[]
+    expect(circles.map(c => c.textContent)).toEqual(['1', '2', '3'])
+    expect(circles.map(c => c.style.background)).toEqual(['rgb(10, 46, 77)', 'rgb(10, 46, 77)', 'rgb(230, 126, 80)'])
+    expect(container.textContent).toContain('Card B')
+    expect(container.textContent).not.toContain('Card C')
+    expect(container.querySelectorAll('img')).toHaveLength(1)
+    expect(container.querySelector('.b3d, .b3d-o, .b3d-cr')).toBeNull()
   })
 })

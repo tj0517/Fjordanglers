@@ -66,6 +66,7 @@ describe('home — "People you\'ll fish with"', () => {
     const html = renderToStaticMarkup(await Home())
     expect(guideHrefs(html)).toEqual(['/guides/has-slug-iceland'])
     assertNoUuid(html)
-    expect(html).toContain('No Slug')
+    // The visible name is the first word (FA-7.03 D4); the photo's alt keeps the full name.
+    expect(html).toMatch(/>No<\/span>/)
   })
 })

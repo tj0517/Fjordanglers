@@ -15,7 +15,7 @@ import { CREAM, INK, LINE, MUTED, NAVY, SALMON, SALMON_CTA, Tag } from './ui'
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 const MONTH_LONG  = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
 
-export type SeasonRating = 'best' | 'good'
+type SeasonRating = 'best' | 'good'
 
 export type SeasonSpecies = {
   name:  string

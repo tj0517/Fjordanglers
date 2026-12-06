@@ -17,8 +17,8 @@ function Chevron({ direction }: { direction: 'prev' | 'next' }) {
   )
 }
 
-/** The 52×52 square arrow. Exported for a page that drives its own scroll (FA-7.08's deck). */
-export function SliderArrow({ direction, onClick, disabled = false, label }: {
+/** The 52×52 square arrow. */
+function SliderArrow({ direction, onClick, disabled = false, label }: {
   direction: 'prev' | 'next'
   onClick: () => void
   disabled?: boolean
