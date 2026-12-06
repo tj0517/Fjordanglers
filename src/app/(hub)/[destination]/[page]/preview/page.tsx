@@ -1,0 +1,35 @@
+/**
+ * /<hub>/<page>/preview — admin-only preview of a page built from sections (FA-7.01), the FA-1.52
+ * pattern: a separate route, so the public page stays cacheable.
+ *
+ * Shows the page whether it is visible or not, with its hidden sections marked. The route checks
+ * the session itself — anyone who is not an admin (anonymous included) gets the same 404 as a page
+ * that does not exist, so the URL reveals nothing. force-dynamic because the answer depends on the
+ * caller; noindex because it must never enter the index next to the public page.
+ */
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { isAdminRequest } from '@/lib/auth/guards'
+import { getLandingPagePreview } from '@/lib/supabase/landing-queries'
+import LandingPageView from '@/components/landing/landing-page-view'
+
+export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = {
+  title: 'Page preview',
+  robots: { index: false, follow: false },
+}
+
+export default async function LandingPagePreviewRoute({
+  params,
+}: {
+  params: Promise<{ destination: string; page: string }>
+}) {
+  if (!(await isAdminRequest())) notFound()
+
+  const { destination, page: slug } = await params
+  const page = await getLandingPagePreview(destination, slug)
+  if (page == null) notFound()
+
+  return <LandingPageView page={page} preview />
+}

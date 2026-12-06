@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getBlogPosts } from '@/lib/supabase/queries'
+import { getVisibleLandingPages } from '@/lib/supabase/landing-queries'
+import { landingPagePath } from '@/lib/landing/page'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { SITE_URL } from '@/lib/site'
 import { guideProfilePath } from '@/lib/guide-url'
@@ -52,6 +54,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] blog posts unavailable:', err instanceof Error ? err.message : err)
   }
 
+  // ── Pages built from sections (FA-7.01): visible ones only — a hidden page is a 404 ──
+  let landingPages: MetadataRoute.Sitemap = []
+  try {
+    landingPages = (await getVisibleLandingPages()).map(page => ({
+      url:             `${SITE_URL}${landingPagePath(page.hubSlug, page.slug)}`,
+      ...lastModifiedFrom(page.updatedAt),
+      changeFrequency: 'weekly' as const,
+      priority:        0.85,
+    }))
+  } catch (err) {
+    console.error('[sitemap] landing pages unavailable:', err instanceof Error ? err.message : err)
+  }
+
   // ── Dynamic: active experience pages & active guides ─────────────────────
   let experiencePages: MetadataRoute.Sitemap = []
   let guidePages: MetadataRoute.Sitemap = []
@@ -93,5 +108,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Fail silently — sitemap degrades to static pages only
   }
 
-  return [...staticPages, ...destinationHubPages, ...blogPages, ...experiencePages, ...guidePages]
+  return [...staticPages, ...destinationHubPages, ...landingPages, ...blogPages, ...experiencePages, ...guidePages]
 }
