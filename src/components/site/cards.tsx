@@ -116,12 +116,15 @@ export function GuidePortrait({ guide, square = false, sizes = '(min-width: 1024
   )
 }
 
-/** Columns for `n` portraits so the last row is never a single one: 4, else 3, else 2. */
+/**
+ * Columns for `n` portraits so the last row is never a single one: 4, else 3, else 2. A count one
+ * above a multiple of 12 (13, 25…) leaves one alone with any of them; it gets 4 (docs/deferred-tasks.md).
+ */
 export function portraitColumns(n: number): 1 | 2 | 3 | 4 {
   if (n <= 1) return 1
   if (n <= 4) return n as 2 | 3 | 4
   for (const c of [4, 3, 2] as const) if (n % c !== 1) return c
-  return 2
+  return 4
 }
 
 const PORTRAIT_GRID = {
