@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import type { LandingPage, LandingSection } from '@/lib/landing/page'
+import { EMPTY_LANDING_REFS, type LandingPage, type LandingSection } from '@/lib/landing/page'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
@@ -32,7 +32,7 @@ function page(sections: LandingSection[], overrides: Partial<LandingPage> = {}):
   return {
     id: 'p', hubSlug: 'iceland', slug: 'example', metaTitle: 'T', metaDescription: 'D', h1: 'Example page',
     heroDescription: null, heroGallery: [], cta: null, visible: true, updatedAt: '2026-12-06T00:00:00Z',
-    sections, ...overrides,
+    sections, refs: EMPTY_LANDING_REFS, ...overrides,
   }
 }
 

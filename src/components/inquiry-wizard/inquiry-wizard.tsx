@@ -80,6 +80,12 @@ export interface InquiryWizardPage extends WizardPageInfo {
    * carries the card's "Write to us on WhatsApp" line under "Next" (FA-1.99, D5).
    */
   whatsappUrl?:     string | null
+  /**
+   * FA-7.04 — the page the form sits on when it is not an offer page (a page built from sections,
+   * `iceland/day-trips`), sent as `page_slug`. On an offer page the funnel provider supplies it
+   * (with `page_version`) and this stays unset.
+   */
+  pageSlug?:        string | null
 }
 
 type SubmitState = 'idle' | 'sending' | 'done' | 'error'
@@ -140,7 +146,16 @@ export function useInquiryWizardOptional(): WizardValue | null {
   return useContext(WizardContext)
 }
 
-export function InquiryWizardProvider({ page, children }: { page: InquiryWizardPage; children: ReactNode }) {
+/**
+ * `guard` (FA-7.04): asked before the form moves on from step 1, opens, or sends. It returns false
+ * when the page has something still to answer outside the form — on a page built from sections, the
+ * offer the inquiry is pinned to — and shows that itself; the form then stays where it is.
+ */
+export function InquiryWizardProvider({ page, guard, children }: {
+  page: InquiryWizardPage
+  guard?: () => boolean
+  children: ReactNode
+}) {
   const rules: WizardPageRules = useMemo(() => ({
     offerMode:  page.offerMode,
     minDays:    page.minDays,
@@ -228,6 +243,7 @@ export function InquiryWizardProvider({ page, children }: { page: InquiryWizardP
   useEffect(() => { answersRef.current = answers }, [answers])
 
   const startFromWidget = useCallback((trip: WidgetTrip) => {
+    if (guard != null && !guard()) return
     started()
     const merged = { ...answersRef.current, ...trip }
     setAnswers(merged)
@@ -235,19 +251,21 @@ export function InquiryWizardProvider({ page, children }: { page: InquiryWizardP
     setAttempted(a => ({ ...a, 1: a[1] || !stepOneDone }))
     setStep(stepOneDone ? 2 : 1)
     setIsOpen(true)
-  }, [rules, started])
+  }, [rules, started, guard])
 
   const continueFromInline = useCallback(() => {
+    if (guard != null && !guard()) return
     started()
     setAttempted(a => ({ ...a, 1: true }))
     const stepOneDone = Object.keys(validateStep(1, answersRef.current, rules)).length === 0
     // Invalid: stay on step 1 so the inline form shows step-1 errors, not a stale step's.
     setStep(stepOneDone ? 2 : 1)
     if (stepOneDone) setIsOpen(true)
-  }, [rules, started])
+  }, [rules, started, guard])
 
   const submit = useCallback(async () => {
     if (sending.current) return
+    if (guard != null && !guard()) return
     setAttempted(a => ({ ...a, 3: true }))
     const errors = validateStep(3, answers, rules)
     if (Object.keys(errors).length > 0) {
@@ -281,7 +299,7 @@ export function InquiryWizardProvider({ page, children }: { page: InquiryWizardP
           gclid:      getStoredGclid() ?? null,
           utm:        getStoredUtm() ?? null,
           ...firstTouchInquiryFields(),
-          ...(funnel != null ? funnel.inquiryFields : {}),
+          ...(funnel != null ? funnel.inquiryFields : page.pageSlug != null ? { page_slug: page.pageSlug } : {}),
           [TRAP_FIELD_NAME]: trapRef.current?.value ?? '',
           form_elapsed_ms:   elapsedSinceShown(shownAt.current, performance.now()),
         }),
@@ -316,9 +334,10 @@ export function InquiryWizardProvider({ page, children }: { page: InquiryWizardP
       setErrorMessage('We could not send that. Please try again, or write to us directly.')
       sending.current = false
     }
-  }, [answers, page.experiencePageId, page.country, page.experienceName, rules, funnel, sendToFirstError])
+  }, [answers, page.experiencePageId, page.country, page.experienceName, page.pageSlug, rules, funnel, sendToFirstError, guard])
 
   const next = useCallback(() => {
+    if (guard != null && !guard()) return
     setAttempted(a => ({ ...a, [step]: true }))
     const errors = validateStep(step, answers, rules)
     if (Object.keys(errors).length > 0) {
@@ -332,7 +351,7 @@ export function InquiryWizardProvider({ page, children }: { page: InquiryWizardP
     const target = (step + 1) as WizardStep
     setStep(target)
     setIsOpen(true)
-  }, [step, answers, rules, submit, sendToFirstError])
+  }, [step, answers, rules, submit, sendToFirstError, guard])
 
   const back = useCallback(() => {
     setStep(current => (current > 1 ? ((current - 1) as WizardStep) : current))
