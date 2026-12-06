@@ -114,8 +114,10 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
           Admin preview{page.visible ? '' : ' — this page is hidden: the public gets a 404'}
         </div>
       )}
-      <OfferChoiceProvider choices={choices}>
-        <main className="bg-[#F3EDE4] pb-24 text-[#0A2E4D]">
+      {/* The client components (the offer choice, the bottom bar) stay inside <main>: as siblings
+          of SiteNav they shifted its useId on hydration (measured: a mismatch on every load). */}
+      <main className="bg-[#F3EDE4] pb-24 text-[#0A2E4D]">
+        <OfferChoiceProvider choices={choices}>
           <div className="mx-auto flex w-full flex-col gap-14 px-5 pt-28 sm:px-6" style={{ maxWidth: 1200 }}>
             <div className="flex flex-col gap-6">
               <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px]">
@@ -143,14 +145,16 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
             {before.length > 0 && <SectionList sections={before} preview={preview} gap="gap-14" />}
 
             {summary != null && (
-              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+              // The v2 offer page's breakpoint: the sidebar from md, the bottom bar (md:hidden) below it.
+              <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
                 <div className="flex min-w-0 flex-col gap-11">
                   {summary.section.node != null && <SectionFrame section={summary.section} preview={preview} first />}
                   {column.length > 0 && <SectionList sections={column} preview={preview} gap="gap-11" firstHasLine={summary.section.node != null} />}
                 </div>
                 {summary.aside != null && (
-                  <aside className="hidden lg:block">
-                    <div className="sticky top-28">{summary.aside}</div>
+                  <aside className="hidden md:block">
+                    {/* Follows the auto-hiding nav, as on the v2 offer page. */}
+                    <div className="sticky" style={{ top: 'var(--nav-offset, 92px)', transition: 'top 0.3s ease' }}>{summary.aside}</div>
                   </aside>
                 )}
               </div>
@@ -158,9 +162,10 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
 
             {after.length > 0 && <SectionList sections={after} preview={preview} gap="gap-14" />}
           </div>
-        </main>
-      </OfferChoiceProvider>
-      {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
+        </OfferChoiceProvider>
+        {/* Fixed to the bottom of the screen: where it sits in the DOM does not show. */}
+        {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
+      </main>
       <SiteFooter />
     </>
   )

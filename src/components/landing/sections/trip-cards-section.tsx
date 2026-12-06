@@ -12,7 +12,8 @@ import { INQUIRY_ANCHOR, SectionHead, has, moneyText, photoUrl, type SectionCont
 
 export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
   const cards = data.items
-  const columns = ctx.narrow ? 'sm:grid-cols-2' : cards.length >= 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'
+  // Next to the sidebar two columns; full width three, so two cards keep the card size (mockup).
+  const columns = ctx.narrow ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'
   return {
     node: (
       <div className="flex flex-col gap-6">

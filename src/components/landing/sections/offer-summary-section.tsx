@@ -16,12 +16,23 @@ import { has, moneyText, type SectionContext } from './shared'
 
 type Summary = OfferSummaryData['items'][number]
 
-function PriceLine({ s, compact = false }: { s: Summary; compact?: boolean }) {
+function PriceLine({ s }: { s: Summary }) {
   if (s.price_from_cents == null) return null
   return (
-    <span className="f-display font-bold" style={{ fontSize: compact ? 20 : 30, lineHeight: 1.1, color: compact ? NAVY : '#FFFFFF' }}>
+    <span className="f-display font-bold" style={{ fontSize: 30, lineHeight: 1.1, color: '#FFFFFF' }}>
       from {moneyText(s.price_from_cents, s.currency)}
-      {has(s.price_unit) && <span className="f-body text-[15px] font-semibold" style={{ color: compact ? MUTED : ON_DARK }}> {s.price_unit}</span>}
+      {has(s.price_unit) && <span className="f-body text-[15px] font-semibold" style={{ color: ON_DARK }}> {s.price_unit}</span>}
+    </span>
+  )
+}
+
+/** The phone's bottom bar: the price and its unit on two lines, no label — the button needs the width. */
+function CompactPrice({ s }: { s: Summary }) {
+  if (s.price_from_cents == null) return null
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="f-display truncate text-[20px] font-bold leading-tight" style={{ color: NAVY }}>from {moneyText(s.price_from_cents, s.currency)}</span>
+      {has(s.price_unit) && <span className="f-body truncate text-[13.5px] font-semibold" style={{ color: MUTED }}>{s.price_unit}</span>}
     </span>
   )
 }
@@ -68,11 +79,8 @@ export function renderOfferSummary(data: OfferSummaryData, ctx: SectionContext) 
 
   const mobile = ctx.cta != null ? (
     <div className="flex w-full items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-col">
-        {has(s.price_label) && hasPrice && <span className="f-body text-[12px] font-bold uppercase tracking-[0.1em]" style={{ color: MUTED }}>{s.price_label}</span>}
-        <PriceLine s={s} compact />
-      </div>
-      <div className="flex-none" style={{ minWidth: 170 }}>
+      <CompactPrice s={s} />
+      <div className="flex-none" style={{ minWidth: 168 }}>
         <FormLink href={ctx.cta.href}>{ctx.cta.label}</FormLink>
       </div>
     </div>
