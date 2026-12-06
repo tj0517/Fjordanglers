@@ -480,3 +480,36 @@ VALUES
    'direct', NULL,
    now(), 'SEED — fictional. Consent by reply to our e-mail.', true, 1)
 ON CONFLICT (id) DO NOTHING;
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- FA-7.01 — pages built from sections, for local tests
+-- /iceland/example — visible, one visible rich_text section and one hidden one (the hidden one
+-- must not reach the public page; the admin preview shows it).
+-- /iceland/example-hidden — hidden page with one section: 404 for the public, admin preview only.
+-- No photos: a seed cannot put a file into Storage. Copy is placeholder text for local use only.
+-- ═════════════════════════════════════════════════════════════════════════════
+INSERT INTO landing_pages (id, hub_slug, slug, meta_title, meta_description, h1, hero_description,
+                           cta_label, cta_href, visible)
+VALUES
+  ('a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a17010', 'iceland', 'example',
+   'Example page — Iceland', 'SEED — a visible page built from sections, for local tests of FA-7.01.',
+   'Example page', 'SEED — the hero description of a visible page.',
+   'Send an inquiry', '#inquiry', true),
+  ('a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a27010', 'iceland', 'example-hidden',
+   'Hidden example — Iceland', 'SEED — a hidden page: 404 for the public, admin preview only.',
+   'Hidden example page', NULL,
+   NULL, NULL, false)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, body)
+VALUES
+  ('a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a17011', 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a17010',
+   'rich_text', 0, true, 'cream', 'About this trip', 'A visible section',
+   E'SEED — the first paragraph of a **visible** section.\n\nA second paragraph with [a link](/iceland).'),
+  ('a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a17012', 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a17010',
+   'rich_text', 1, false, 'grain', NULL, 'A hidden section',
+   'SEED — a hidden section on a visible page. The public must never see this text.'),
+  ('a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a27011', 'a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a27010',
+   'rich_text', 0, true, 'cream', NULL, 'Section of a hidden page',
+   'SEED — a section on a hidden page. The public must never see this text.')
+ON CONFLICT (id) DO NOTHING;
