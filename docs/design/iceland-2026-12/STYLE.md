@@ -21,7 +21,7 @@ Wzorzec: makiety w `mockups/` (otwierają się w przeglądarce, zdjęcia z `asse
 | Tekst pomocniczy | `#33485C`, `#4F6275` | opisy, meta |
 | Na ciemnym tle | `#FFFFFF`, `#EEF2F5`, `#C9D6E2` | tekst na ziarnie / granacie |
 
-Żadnych innych kolorów w UI. Wyjątki: kolory wód na mapach (każda rzeka/jezioro swój kolor) oraz `#D9703F` jako wypełnienie głównego przycisku — biały tekst na `#E67E50` ma kontrast 2.8:1, poniżej 3:1 (FA-7.03 D1).
+Żadnych innych kolorów w UI. Wyjątki: kolory map (wody i ląd; każda rzeka/jezioro swój kolor — FA-7.03 N3) oraz `#D9703F` jako wypełnienie głównego przycisku i pomarańczowego paska CTA z białym tekstem — biały tekst na `#E67E50` ma kontrast 2.8:1, poniżej 3:1 (FA-7.03 D1, N1).
 
 ## 2. Typografia
 

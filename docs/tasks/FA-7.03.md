@@ -2,7 +2,7 @@
 id: FA-7.03
 title: Styl 3D — klasy `.b3d`/`.b3d-o`/`.b3d-cr` i komponenty ze STYLE §5 + wdrożenie na obecnych stronach wg STYLE §6
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -71,3 +71,10 @@ pnpm typecheck && pnpm lint && pnpm test
   - D5: kalendarz sezonów na hubie bez zmian, tylko ukryty scrollbar; wybór miesiąca + kafle gatunków jako komponent, nieumieszczony na hubie.
   - D6: strzałki galerii i lightboxa → kwadratowe z ikoną SVG, obecny rozmiar, bez ramki 3D; ukryty scrollbar w mobilnym rzędzie opinii; strzałki 52px w komponencie slidera, nieużywane do FA-7.04.
 - **2026-12-06, tj — dodatki do tego PR:** (1) poprawić `docs/design/iceland-2026-12/STYLE.md`: §1/§5 wypełnienie głównego przycisku `#D9703F` (jedyny wyjątek), §3 ciemne zdjęcie liczy się jak ziarno dla ramki przycisku, §6 sposób liczenia „2–4 miejsc” (D3) — tylko te linie. (2) komponenty bez konsumenta (slider, wybór miesiąca + kafle gatunków, sekcja split, portret przewodnika) wyrenderować na tymczasowej lokalnej stronie z danymi z fixture, zrzuty 1440 i 390 do `.playwright-mcp/fa-7.03/`, ścieżki w raporcie; strony nie commitować; jeśli to > ~30 min — stop i powiedzieć.
+- **2026-12-06, tj — decyzje N1–N4 (review PR #229):**
+  - N1: pomarańczowy pasek CTA w artykule bloga zostaje `#D9703F`; pasek dopisany do linii wyjątków w STYLE §1 (ten sam powód co D1).
+  - N2: układ 3+1 galerii oferty przy czterech zdjęciach nie jest poprawiany w tym PR; zostaje w `docs/deferred-tasks.md`, tj zaplanuje osobne małe zadanie.
+  - N3: wyjątek map w STYLE §1 poszerzony z kolorów wód na „kolory map” (wody i ląd).
+  - N4: `/guides` i profil przewodnika zostają z pełnymi nazwami w tym PR; wiersz w `docs/deferred-tasks.md` (karta tripu pokazuje imię, a linkuje do profilu z pełną nazwą — do decyzji).
+  - Przyjęte wybory agenta: tekst `#FDFAF7` na pomarańczowych przyciskach na ciemnym tle; portrety przy 1–3 przewodnikach na hubie zachowują rozmiar z rzędu czterech.
+- 2026-12-06, tj (wf-review): accepted, PR #229. Proven: CI green on 71f326e (check, db, knip, secrets); palette grep — 7 off-palette colours, all covered by STYLE exceptions after N1/N3; diff clean on the inquiry → offer → deposit path. Screenshots viewed by tj on the PC. Known gap: offer gallery 3+1 with four photos (deferred, N2).

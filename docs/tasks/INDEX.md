@@ -163,7 +163,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 |---|---|---|---|---|---|
 | FA-7.01 | Strony z sekcji — model treści (`landing_pages`, `landing_sections`, bucket `landing`), trasa `/[destination]/[page]`, renderer; ukryta = 404 | L | opus | done | — |
 | FA-7.02 | Panel `/admin/pages` — edycja, kolejność, pokaż/ukryj, tło z listy, „Podmień zdjęcie” (alt, kadr), audit_log | L | opus | done | FA-7.01 |
-| FA-7.03 | Styl 3D — `.b3d*` + komponenty STYLE §5 + wdrożenie na obecnych stronach (STYLE §6) | L | opus | review | — |
+| FA-7.03 | Styl 3D — `.b3d*` + komponenty STYLE §5 + wdrożenie na obecnych stronach (STYLE §6) | L | opus | done | — |
 | FA-7.04 | `/iceland/day-trips` + wspólne sekcje; formularz przypina zapytanie do oferty (O-56 c); treść migracją, strona ukryta | L | opus | todo | FA-7.01, FA-7.03 |
 | FA-7.05 | Mapa wód — `WaterMap` (MapLibre + MapTiler), GeoJSON z OSM, edycja wód w panelu | L | opus | todo | FA-7.04 |
 | FA-7.06 | `/iceland/salmon-day` — rzeki, tygodnie łososia z ceną „from” (bez dostępności); treść migracją, ukryta | M | sonnet | todo | FA-7.04 |
