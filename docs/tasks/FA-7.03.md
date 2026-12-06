@@ -2,13 +2,14 @@
 id: FA-7.03
 title: Styl 3D — klasy `.b3d`/`.b3d-o`/`.b3d-cr` i komponenty ze STYLE §5 + wdrożenie na obecnych stronach wg STYLE §6
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.03-style-3d
+pr: 229
 depends_on: []
 blocked_by_questions: []
 touches_db: false
