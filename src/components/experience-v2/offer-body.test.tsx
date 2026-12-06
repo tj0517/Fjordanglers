@@ -169,7 +169,9 @@ describe('S7 — guides', () => {
     const card = container.querySelector('[data-testid="guide-card"]')!
     expect(card.tagName).toBe('A')
     expect(card.getAttribute('href')).toBe('/guides/alex-rivers')
-    expect(card.textContent).toContain('Alex Rivers')
+    // First name only in visible text (FA-7.03 D4); the photo's alt keeps the full name.
+    expect(card.querySelector('h3')?.textContent).toBe('Alex')
+    expect(card.textContent).not.toContain('Rivers')
   })
 
   it('FA-1.62: a guide without a slug is the same card, not a link', () => {
@@ -177,7 +179,7 @@ describe('S7 — guides', () => {
     const card = container.querySelector('[data-testid="guide-card"]')!
     expect(card.tagName).toBe('DIV')
     expect(container.querySelector('[data-section="S7"] a')).toBeNull()
-    expect(card.textContent).toContain('Alex Rivers')
+    expect(card.querySelector('h3')?.textContent).toBe('Alex')
   })
 
   it('shortens a long bio on a word boundary', () => {

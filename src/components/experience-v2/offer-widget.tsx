@@ -44,7 +44,7 @@ import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
 import { useCurrency } from './currency-context'
 import { useInquiryWizardOptional } from '@/components/inquiry-wizard/inquiry-wizard'
 import { DateRangeCalendar, SegmentedControl, rangeLabel } from '@/components/inquiry-wizard/wizard-fields'
-import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK, buttonClass, guideFirstName, primaryButtonStyle } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { cardShadow } from './offer-box'
 import WhatsAppLine from './whatsapp-line'
@@ -636,7 +636,7 @@ function GuideLine({ guide }: { guide: OfferWidgetGuide | null }) {
         />
       )}
       <span className="text-sm">
-        Guide: {guide.fullName}
+        Guide: {guideFirstName(guide.fullName)}
         {guide.googleRating != null && <> · <Stars rating={guide.googleRating} count={guide.googleReviewCount} /></>}
       </span>
     </div>

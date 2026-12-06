@@ -61,7 +61,7 @@ export function PhotoLightbox({ title, name, photos, index, step }: {
           type="button"
           aria-label="Previous photo"
           onClick={() => step(-1)}
-          className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-[var(--fa-navy)] shadow outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[9px] bg-white/90 text-[var(--fa-navy)] shadow outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <ChevronLeft aria-hidden size={20} />
         </button>
@@ -69,7 +69,7 @@ export function PhotoLightbox({ title, name, photos, index, step }: {
           type="button"
           aria-label="Next photo"
           onClick={() => step(1)}
-          className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-[var(--fa-navy)] shadow outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[9px] bg-white/90 text-[var(--fa-navy)] shadow outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <ChevronRight aria-hidden size={20} />
         </button>

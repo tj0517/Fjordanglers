@@ -37,7 +37,7 @@ export type OfferReviewsProps = {
 function ReviewCardList({ reviews }: { reviews: ExperienceV2Review[] }) {
   return (
     <div
-      className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
+      className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
       data-testid="offer-reviews"
     >
       {reviews.map(review => <OfferReviewCard key={review.id} review={review} />)}
