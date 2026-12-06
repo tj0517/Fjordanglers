@@ -10,13 +10,14 @@
  * `storage-api` (the real upload is proven in landing-upload-storage.test.ts).
  *
  * The section type registry gets one test-only type, `fa702_cards` (tj, 2026-12-06, option A):
- * an item list with a photo per item — the production registry has `rich_text` only, which takes no
- * items. The test works on its own page `iceland/fa702-test` and deletes it and its audit rows.
+ * an item list with a photo per item — written when the production registry had `rich_text` only.
+ * FA-7.04 adds real item types; their references (guide / offer ids) are checked at the end. The test works on its own page `iceland/fa702-test` and deletes it and its audit rows.
  *
  * Red proofs (each refusal asserted, and the rows read back to show nothing changed):
  *   non-admin / signed-out caller on every action · items failing the type schema (field-level
  *   message) · a photo without alt · a photo from another page's folder · an upload URL for a
- *   non-admin · a non-image / oversize upload · a reorder that drops a section
+ *   non-admin · a non-image / oversize upload · a reorder that drops a section ·
+ *   FA-7.04: an offer that is not active or does not exist, a guide that does not exist
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
@@ -427,5 +428,67 @@ describe('requestLandingUploadUrl', () => {
     expect(await requestLandingUploadUrl(pageId, { contentType: 'image/svg+xml', size: 1000 })).toEqual({ success: false, error: 'Use a JPG, PNG or WebP photo.' })
     expect(await requestLandingUploadUrl(pageId, { contentType: 'image/png', size: 10 * 1024 * 1024 + 1 })).toEqual({ success: false, error: 'The photo must be at most 10 MB.' })
     expect(h.signedUploadCalls).toHaveLength(0)
+  })
+})
+
+// FA-7.04 (D8): the panel offers a list, but the ids come from the browser — the save checks each
+// one against the database (exists and active; a guide also not hidden). Last in the file: the
+// tests above count positions.
+describe('saveLandingSection — guide and offer references (FA-7.04)', () => {
+  const ACTIVE_OFFER = 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202'
+  const DRAFT_OFFER = 'e3e3e3e3-e3e3-4e3e-8e3e-e3e3e3e3e303'
+  const NO_SUCH = '00000000-0000-4000-8000-00000000f704'
+  const ACTIVE_GUIDE = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
+
+  const formSection = (items: unknown): LandingSectionPayload => ({
+    type: 'inquiry_form',
+    background: 'grain',
+    visible: true,
+    content: { eyebrow: 'Next step', heading: 'Send your inquiry', subtitle: null, body: null, photos: [], items },
+  })
+  const guidesSection = (items: unknown): LandingSectionPayload => ({
+    type: 'guide_portraits',
+    background: 'cream',
+    visible: true,
+    content: { eyebrow: null, heading: 'Your guides', subtitle: null, body: null, photos: [], items },
+  })
+
+  it('an offer that is not active, or does not exist, is refused at its field; nothing changes (red proof)', async () => {
+    const before = await snapshot()
+    const result = await saveLandingSection(pageId, null, formSection([
+      { label: 'Classic', offer_id: ACTIVE_OFFER },
+      { label: 'Draft', offer_id: DRAFT_OFFER },
+      { label: 'Gone', offer_id: NO_SUCH },
+    ]))
+    expect(result).toEqual({
+      success: false,
+      error: 'Some fields need fixing.',
+      fieldErrors: {
+        'content.items.1.offer_id': 'This offer is not active — pick one from the list.',
+        'content.items.2.offer_id': 'This offer is not active — pick one from the list.',
+      },
+    })
+    expect(await snapshot()).toBe(before)
+  })
+
+  it('a guide that does not exist is refused at its field; nothing changes (red proof)', async () => {
+    const before = await snapshot()
+    const result = await saveLandingSection(pageId, null, guidesSection([
+      { guide_id: ACTIVE_GUIDE, waters: null },
+      { guide_id: NO_SUCH, waters: 'Sog' },
+    ]))
+    expect(result).toEqual({
+      success: false,
+      error: 'Some fields need fixing.',
+      fieldErrors: { 'content.items.1.guide_id': 'This guide is not active (or hidden) — pick one from the list.' },
+    })
+    expect(await snapshot()).toBe(before)
+  })
+
+  it('active references are saved as sent', async () => {
+    const result = await saveLandingSection(pageId, null, formSection([{ label: 'Classic', offer_id: ACTIVE_OFFER }]))
+    expect(result).toMatchObject({ success: true, changed: true })
+    const created = (await sectionRows()).at(-1)!
+    expect(created).toMatchObject({ type: 'inquiry_form', items: [{ label: 'Classic', offer_id: ACTIVE_OFFER }] })
   })
 })

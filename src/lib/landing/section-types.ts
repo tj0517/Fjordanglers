@@ -7,24 +7,77 @@
  *
  * A schema sees a section's content: `{ eyebrow, heading, subtitle, body, photos, items }`. Text
  * fields arrive as null when empty (the read's `nonEmpty`; the save action applies the same rule).
+ * A content field a schema does not declare is not shown in the panel and is cleared on save.
  *
- * Adding a type (FA-7.04+): write its schema here and its component in the registry. The form reads
+ * Adding a type: write its schema here and its component in the registry. The form reads
  * from the schema:
  *   - `.meta({ title })`          the field's label (otherwise the key, humanised)
  *   - `.meta({ description })`    the hint under the field
  *   - `.meta({ 'x-widget': 'markdown' })`  a multi-line Markdown box instead of a one-line input
+ *   - `.meta({ 'x-widget': 'guide-ref' | 'offer-ref' })`  a dropdown of active guides / offers (FA-7.04 D8)
  *   - `landingPhotoInputSchema`   a photo field ("Replace", alt, crop point)
  *   - `.max(0)` on an array       the field is not shown (the type does not use it)
  *   - arrays of objects           an item list: add, remove, move up / down
  * Photo fields in a type schema drop the read-time `url` (zod strips unknown keys); a component
  * that draws them builds the URL with `landingPhotoUrl` from photo.ts.
+ *
+ * FA-7.04 types (the Iceland pages, reusable on any hub — no name says "iceland"): every word,
+ * price and photo is a field; an empty field is not drawn (PAGES.md "Zaślepki"). Money is integer
+ * cents + a currency picked from a list (CLAUDE.md rule 6). Guides and offers are pointed at by id;
+ * what the page shows of them (first name, photo, base; the offer's guide) is read from their own
+ * rows at render, never copied into the section.
  */
 import { z } from 'zod'
+import { landingPhotoInputSchema } from './photo'
+
+// ─── Shared field builders ───────────────────────────────────────────────────
+
+const eyebrowField = z.string().max(60).nullable().meta({ title: 'Eyebrow', description: 'Small line above the heading (optional).' })
+const headingField = z.string().max(160).nullable().meta({ title: 'Heading (H2)' })
+const subtitleField = z.string().max(400).nullable().meta({ title: 'Subtitle' })
+const noPhotos = (type: string) => z.array(z.unknown()).max(0, `${type} takes no section photos`)
+
+/** A text an entry cannot do without. */
+const requiredText = (label: string, max: number) =>
+  z.string().trim().min(1, `${label} is required`).max(max, `${label}: at most ${max} characters`)
+
+/** A text that may stay empty — then it is not drawn. Absent in stored JSON = null. */
+const optionalText = (max: number, meta?: { title?: string; description?: string }) =>
+  z.string().trim().max(max, `At most ${max} characters`).nullable().default(null).meta(meta ?? {})
+
+/** An optional photo of an entry. */
+const optionalPhoto = (title: string) => landingPhotoInputSchema.nullable().default(null).meta({ title })
+
+/** A link target the page may use: a site path, an anchor on the page, or an https URL (the CTA rule of landing_pages). */
+const LINK_TARGET = /^(\/(?!\/)\S*|#[A-Za-z0-9_-]+|https:\/\/\S+)$/
+const optionalLink = (title: string) =>
+  z.string().trim().max(300).regex(LINK_TARGET, 'A site path (/iceland), an anchor (#zapytanie) or an https:// link')
+    .nullable().default(null).meta({ title, description: 'Empty = no link.' })
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A pointer at an active guide (`guides.id`). The save checks it exists and is active (src/actions/landing.ts). */
+const guideRef = z.string().regex(UUID, 'Pick a guide from the list').meta({ title: 'Guide', 'x-widget': 'guide-ref' })
+/** A pointer at an active offer (`experience_pages.id`); empty = not set yet. */
+const optionalOfferRef = (description: string) =>
+  z.string().regex(UUID, 'Pick an offer from the list').nullable().default(null)
+    .meta({ title: 'Offer', description, 'x-widget': 'offer-ref' })
+
+/** The currencies a price on a page can be in. */
+const LANDING_CURRENCIES = ['USD', 'EUR', 'ISK', 'GBP', 'NOK', 'SEK', 'NZD'] as const
+const currencyField = z.enum(LANDING_CURRENCIES).default('USD').meta({ title: 'Currency' })
+const optionalCents = (title: string) =>
+  z.number().int('Whole cents').min(0).max(100_000_000).nullable().default(null)
+    .meta({ title, description: 'In cents: 100000 = 1,000.00. Empty = not shown.' })
+
+const MONTH = z.number().int().min(1, 'A month is 1–12').max(12, 'A month is 1–12')
+
+// ─── rich_text (FA-7.01) ─────────────────────────────────────────────────────
 
 export const richTextSchema = z.object({
-  eyebrow: z.string().max(60).nullable().meta({ title: 'Eyebrow', description: 'Small line above the heading (optional).' }),
-  heading: z.string().max(160).nullable().meta({ title: 'Heading (H2)' }),
-  subtitle: z.string().max(400).nullable().meta({ title: 'Subtitle' }),
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
   // Empty fields arrive as null (nonEmpty): a rich_text section without a body has nothing to show.
   body: z.string({ error: 'The text is required' }).min(1, 'The text is required').max(10000).meta({
     title: 'Text',
@@ -34,19 +87,271 @@ export const richTextSchema = z.object({
   photos: z.array(z.unknown()).max(0, 'rich_text takes no photos'),
   items: z.array(z.unknown()).max(0, 'rich_text takes no items'),
 })
-
 export type RichTextData = z.output<typeof richTextSchema>
 
-type SectionType = { label: string; description: string; schema: z.ZodType }
+// ─── offer_summary — chips, ticked lines and the sidebar's "from" price ──────
+
+export const offerSummarySchema = z.object({
+  photos: noPhotos('offer_summary'),
+  items: z.array(z.object({
+    facts: z.array(requiredText('Fact', 60)).max(8).meta({ title: 'Facts', description: 'Short chips under the hero: region, length, group, season.' }),
+    promises: z.array(requiredText('Line', 140)).max(5).meta({ title: 'Promises', description: 'Ticked lines: free inquiry, deposit only after the guide confirms…' }),
+    price_label: optionalText(30, { title: 'Price label', description: 'Above the price in the sidebar, e.g. "From".' }),
+    price_from_cents: optionalCents('Price from'),
+    currency: currencyField,
+    price_unit: optionalText(40, { title: 'Price unit', description: 'After the price, e.g. "/ 2 anglers".' }),
+    cta_note: optionalText(140, { title: 'Line under the button' }),
+    footnote: optionalText(160, { title: 'Footnote', description: 'Under the sidebar box.' }),
+  })).max(1).meta({ title: 'Summary', description: 'The button in the sidebar is the page’s CTA (page settings).' }),
+})
+export type OfferSummaryData = z.output<typeof offerSummarySchema>
+
+// ─── trip_cards — "What kind of day?", "Want more than one day?" ─────────────
+
+export const tripCardsSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('trip_cards'),
+  items: z.array(z.object({
+    title: requiredText('Title', 90),
+    text: optionalText(300, { title: 'Description' }),
+    photo: optionalPhoto('Photo'),
+    tags: z.array(requiredText('Tag', 30)).max(2).meta({ title: 'Tags on the photo' }),
+    species: optionalText(120, { title: 'Species line' }),
+    meta: optionalText(80, { title: 'Meta line', description: 'e.g. "1 day · hotel pickup".' }),
+    price_from_cents: optionalCents('Price from'),
+    currency: currencyField,
+    price_unit: optionalText(40, { title: 'Price unit', description: 'e.g. "/ 2 anglers".' }),
+    offer_id: optionalOfferRef('Whose offer this card is. Its guide is named on the card; the button pre-selects it in the inquiry form.'),
+    link_href: optionalLink('Link (when the card has no offer)'),
+    cta_label: optionalText(30, { title: 'Button label', description: 'e.g. "Check dates". Empty = no button.' }),
+  })).min(1, 'Add at least one card').max(6),
+})
+export type TripCardsData = z.output<typeof tripCardsSchema>
+
+// ─── fact_grid — "At a glance" ───────────────────────────────────────────────
+
+export const factGridSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  photos: noPhotos('fact_grid'),
+  items: z.array(z.object({
+    label: requiredText('Label', 40),
+    value: optionalText(200, { title: 'Value', description: 'Empty = the fact is not shown.' }),
+  })).min(1, 'Add at least one fact').max(12),
+})
+export type FactGridData = z.output<typeof factGridSchema>
+
+// ─── species_cards — "What you fish for" ─────────────────────────────────────
+
+export const speciesCardsSchema = z.object({
+  heading: headingField,
+  photos: noPhotos('species_cards'),
+  items: z.array(z.object({
+    name: requiredText('Name', 60),
+    season: optionalText(40, { title: 'Season', description: 'e.g. "Apr – Oct".' }),
+    text: optionalText(300, { title: 'Text' }),
+    photo: optionalPhoto('Photo'),
+  })).min(1, 'Add at least one species').max(8),
+})
+export type SpeciesCardsData = z.output<typeof speciesCardsSchema>
+
+// ─── guide_portraits — "Your guides" ─────────────────────────────────────────
+
+export const guidePortraitsSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  body: z.string().max(1000).nullable().meta({ title: 'Note under the guides', description: 'Plain text.' }),
+  photos: noPhotos('guide_portraits'),
+  items: z.array(z.object({
+    guide_id: guideRef,
+    waters: optionalText(200, {
+      title: 'Waters (interim)',
+      description: 'Interim until the waters list (FA-7.05) names them. Empty = no line.',
+    }),
+  })).min(1, 'Add at least one guide').max(8).meta({ title: 'Guides', description: 'First name, photo and base come from the guide’s profile.' }),
+})
+export type GuidePortraitsData = z.output<typeof guidePortraitsSchema>
+
+// ─── timeline — "The day" ────────────────────────────────────────────────────
+
+export const timelineSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  photos: noPhotos('timeline'),
+  items: z.array(z.object({
+    time: optionalText(20, { title: 'Time', description: 'e.g. "~1 hour". Empty = no time shown.' }),
+    title: requiredText('Title', 90),
+    text: optionalText(300, { title: 'Text' }),
+  })).min(1, 'Add at least one step').max(12),
+})
+export type TimelineData = z.output<typeof timelineSchema>
+
+// ─── checklist — "What to bring" ─────────────────────────────────────────────
+
+export const checklistSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  photos: noPhotos('checklist'),
+  items: z.array(requiredText('Line', 160)).min(1, 'Add at least one line').max(20).meta({ title: 'Lines' }),
+})
+export type ChecklistData = z.output<typeof checklistSchema>
+
+// ─── included — "Included / Not included" ────────────────────────────────────
+
+export const includedSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  photos: noPhotos('included'),
+  items: z.array(z.object({
+    kind: z.enum(['included', 'not_included']).meta({ title: 'List' }),
+    text: requiredText('Text', 200),
+  })).min(1, 'Add at least one line').max(20).meta({ title: 'Lines' }),
+})
+export type IncludedData = z.output<typeof includedSchema>
+
+// ─── step_cards — "How booking works" ────────────────────────────────────────
+
+export const stepCardsSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  photos: noPhotos('step_cards'),
+  items: z.array(z.object({
+    title: requiredText('Title', 90),
+    text: optionalText(400, { title: 'Text' }),
+    label: optionalText(30, { title: 'Time label', description: 'A small tag, e.g. "24 h".' }),
+  })).min(1, 'Add at least one step').max(4, 'At most four steps'),
+})
+export type StepCardsData = z.output<typeof stepCardsSchema>
+
+// ─── price_list — "Price" ────────────────────────────────────────────────────
+
+export const priceListSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('price_list'),
+  items: z.array(z.object({
+    label: requiredText('Label', 90),
+    from_prefix: z.boolean().default(false).meta({ title: 'Say "from" before the amount' }),
+    amount_cents: optionalCents('Amount'),
+    amount_to_cents: optionalCents('Up to (for a range)'),
+    currency: currencyField,
+  })).min(1, 'Add at least one row').max(12).meta({ title: 'Rows', description: 'A row without an amount is not shown.' }),
+})
+export type PriceListData = z.output<typeof priceListSchema>
+
+// ─── testimonial — "What anglers said" ───────────────────────────────────────
+
+export const testimonialSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  photos: noPhotos('testimonial'),
+  items: z.array(z.unknown()).max(0, 'testimonial takes no items'),
+}).meta({ description: 'Shows the active testimonial for this hub’s country (Testimonials in the admin). None = the section is not drawn.' })
+export type TestimonialSectionData = z.output<typeof testimonialSchema>
+
+// ─── where_when — info cards + month picker ──────────────────────────────────
+
+export const whereWhenSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('where_when'),
+  items: z.array(z.object({
+    info: z.array(z.object({
+      icon: z.enum(['pin', 'not_covered', 'calendar']).meta({ title: 'Icon' }),
+      title: requiredText('Title', 60),
+      text: optionalText(200, { title: 'Text' }),
+    })).max(4).meta({ title: 'Info cards' }),
+    months: z.array(z.object({
+      month: MONTH.meta({ title: 'Month (1–12)' }),
+      note: optionalText(200, { title: 'Note for the month' }),
+      link_label: optionalText(40, { title: 'Link label' }),
+      link_href: optionalLink('Link'),
+    })).max(12).meta({ title: 'Months to pick from', description: 'In the order shown.' }),
+    initial_month: MONTH.nullable().default(null).meta({ title: 'Month picked when the page opens' }),
+    species: z.array(z.object({
+      name: requiredText('Name', 60),
+      photo: optionalPhoto('Photo'),
+      best_months: z.array(MONTH).max(12).meta({ title: 'Best months (1–12)' }),
+      good_months: z.array(MONTH).max(12).meta({ title: 'Good months (1–12)', description: 'Months in neither list show "Out of season".' }),
+      notes: z.array(z.object({ month: MONTH.meta({ title: 'Month (1–12)' }), text: requiredText('Note', 120) })).max(12).meta({ title: 'Notes per month' }),
+    })).max(8).meta({ title: 'Species tiles', description: 'A species without a photo is not shown.' }),
+  })).max(1).meta({ title: 'Content' }),
+})
+export type WhereWhenData = z.output<typeof whereWhenSchema>
+
+// ─── faq ─────────────────────────────────────────────────────────────────────
+
+export const faqSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('faq'),
+  items: z.array(z.object({
+    question: requiredText('Question', 200),
+    answer: requiredText('Answer', 2000),
+  })).min(1, 'Add at least one question').max(20).meta({ title: 'Questions' }),
+})
+export type FaqData = z.output<typeof faqSchema>
+
+// ─── inquiry_form — the offer choice over the v2 inquiry form ────────────────
+
+export const inquiryFormSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('inquiry_form'),
+  items: z.array(z.object({
+    label: requiredText('Label', 40),
+    offer_id: optionalOfferRef('The guide’s offer an inquiry for this choice is filed against. Empty = the choice is not shown.'),
+  })).max(6).meta({
+    title: 'Offers to choose from',
+    description: 'The visitor must pick one; the inquiry is pinned to its offer. No offer set = the form is not shown.',
+  }),
+})
+export type InquiryFormData = z.output<typeof inquiryFormSchema>
+
+// ─── The registry of types ───────────────────────────────────────────────────
+
+/**
+ * `flow`: the section can sit in the page column next to the sidebar (after an `offer_summary`);
+ * `full`: it always spans the page and ends that column.
+ */
+export type SectionWidth = 'flow' | 'full'
+
+type SectionType = { label: string; description: string; schema: z.ZodType; width: SectionWidth }
 
 // A Map, not an object literal: a type such as "constructor" must not resolve to Object.prototype.
-const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map([
-  ['rich_text', { label: 'Text', description: 'Eyebrow, heading and subtitle over a Markdown text.', schema: richTextSchema }],
+const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionType>([
+  ['rich_text', { label: 'Text', description: 'Eyebrow, heading and subtitle over a Markdown text.', schema: richTextSchema, width: 'flow' }],
+  ['offer_summary', { label: 'Summary + price box', description: 'Chips and ticked lines under the hero; the sidebar with the “from” price and the page’s CTA runs next to the sections after it.', schema: offerSummarySchema, width: 'full' }],
+  ['trip_cards', { label: 'Trip cards', description: 'Cards with a photo, tags, price “from” and a button; a card can point at a guide’s offer.', schema: tripCardsSchema, width: 'flow' }],
+  ['fact_grid', { label: 'Facts at a glance', description: 'Label + value tiles on grain.', schema: factGridSchema, width: 'flow' }],
+  ['species_cards', { label: 'Species cards', description: 'Light cards with a photo, name, season and a line.', schema: speciesCardsSchema, width: 'flow' }],
+  ['guide_portraits', { label: 'Guides', description: 'Portraits on grain, picked from the guides’ profiles (first names only).', schema: guidePortraitsSchema, width: 'flow' }],
+  ['timeline', { label: 'Day timeline', description: 'Time, title and text per step, on grain.', schema: timelineSchema, width: 'flow' }],
+  ['checklist', { label: 'Checklist', description: 'Ticked lines on grain (“What to bring”).', schema: checklistSchema, width: 'flow' }],
+  ['included', { label: 'Included / not included', description: 'Two light cards: ticks and crosses.', schema: includedSchema, width: 'flow' }],
+  ['step_cards', { label: 'Steps', description: 'Numbered 3D cards (“How booking works”).', schema: stepCardsSchema, width: 'flow' }],
+  ['price_list', { label: 'Price list', description: 'Label + amount rows on grain.', schema: priceListSchema, width: 'flow' }],
+  ['testimonial', { label: 'Review', description: 'The active testimonial for this hub’s country; none = nothing drawn.', schema: testimonialSchema, width: 'full' }],
+  ['where_when', { label: 'Where and when', description: 'Info cards and the month picker with species tiles.', schema: whereWhenSchema, width: 'full' }],
+  ['faq', { label: 'FAQ', description: 'Questions and answers, each in its own block.', schema: faqSchema, width: 'full' }],
+  ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an offer, then the inquiry form; the inquiry is pinned to that offer.', schema: inquiryFormSchema, width: 'full' }],
 ])
 
 /** The content schema of a type, or null for a type the code does not know. */
 export function sectionSchema(type: string): z.ZodType | null {
   return SECTION_TYPES.get(type)?.schema ?? null
+}
+
+/** Whether a type can sit in the column next to the sidebar; null for an unknown type. */
+export function sectionWidth(type: string): SectionWidth | null {
+  return SECTION_TYPES.get(type)?.width ?? null
 }
 
 /** The types the panel offers in "Add section", in registry order. */
@@ -69,4 +374,25 @@ export function sectionFormSchema(type: string): Record<string, unknown> | null 
   // Through JSON text: a Client Component prop must be a plain object, and toJSONSchema's result is
   // not one under the Next server bundle ("Only plain objects can be passed to Client Components").
   return JSON.parse(JSON.stringify(z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }))) as Record<string, unknown>
+}
+
+/**
+ * The ids a section's items point at, wherever they sit: `guide_id` → guides, `offer_id` → offers.
+ * Read from the raw JSON (not through a type's schema), so the data layer can collect what to load
+ * before anything renders, and the save can check every pointer it is about to store.
+ */
+export function referencedIds(items: unknown): { guideIds: string[]; offerIds: string[] } {
+  const guideIds = new Set<string>()
+  const offerIds = new Set<string>()
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) { value.forEach(walk); return }
+    if (value == null || typeof value !== 'object') return
+    for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
+      if (key === 'guide_id' && typeof v === 'string' && UUID.test(v)) guideIds.add(v.toLowerCase())
+      else if (key === 'offer_id' && typeof v === 'string' && UUID.test(v)) offerIds.add(v.toLowerCase())
+      else walk(v)
+    }
+  }
+  walk(items)
+  return { guideIds: [...guideIds], offerIds: [...offerIds] }
 }

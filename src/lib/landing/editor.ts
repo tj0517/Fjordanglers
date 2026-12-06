@@ -151,6 +151,23 @@ export function pagePhotoFolder(hubSlug: string, slug: string): string {
 }
 
 /**
+ * Every guide / offer pointer inside a validated section content (FA-7.04 D8), with where it sits —
+ * `guide_id` and `offer_id` keys holding a string, wherever they are. The save checks each one.
+ */
+export function referencesIn(value: unknown, path: string[] = []): { kind: 'guide' | 'offer'; id: string; at: string }[] {
+  if (Array.isArray(value)) return value.flatMap((v, i) => referencesIn(v, [...path, String(i)]))
+  if (value != null && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).flatMap(([k, v]) => {
+      const at = [...path, k]
+      if (k === 'guide_id' && typeof v === 'string') return [{ kind: 'guide' as const, id: v.toLowerCase(), at: at.join('.') }]
+      if (k === 'offer_id' && typeof v === 'string') return [{ kind: 'offer' as const, id: v.toLowerCase(), at: at.join('.') }]
+      return referencesIn(v, at)
+    })
+  }
+  return []
+}
+
+/**
  * JSON text with object keys in a fixed order: jsonb hands keys back in its own order, so a photo
  * read back and the same photo as the form sends it must not count as a change (the hubs' rule).
  */

@@ -35,6 +35,7 @@ import { revalidatePath, updateTag } from 'next/cache'
 import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import { CACHE_TAG_LANDING } from '@/lib/supabase/landing-queries'
+import { invalidLandingReferences } from '@/lib/supabase/landing-admin'
 import type { Json } from '@/lib/supabase/database.types'
 import { requireAdmin } from '@/lib/auth/guards'
 import { env } from '@/lib/env'
@@ -56,6 +57,7 @@ import {
   landingSectionPayloadSchema,
   pagePhotoFolder,
   photosIn,
+  referencesIn,
   sectionContentForSave,
   type FieldErrors,
   type LandingPagePayload,
@@ -216,6 +218,16 @@ export async function saveLandingSection(
 
   const foreign = foreignPhotos(photosIn(content.data), page, 'content')
   if (foreign != null) return fail('Some fields need fixing.', foreign)
+
+  // FA-7.04 D8: a guide / offer pointer comes from the browser — it must exist and be active now.
+  let badRefs: FieldErrors
+  try {
+    badRefs = await invalidLandingReferences(referencesIn(content.data, ['content']))
+  } catch (err) {
+    console.error('[saveLandingSection references]', err instanceof Error ? err.message : err)
+    return fail(`The section could not be saved. ${AGAIN}`)
+  }
+  if (Object.keys(badRefs).length > 0) return fail('Some fields need fixing.', badRefs)
 
   const out = (content.data ?? {}) as Record<string, unknown>
   const columns = {

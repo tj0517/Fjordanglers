@@ -11,6 +11,7 @@ import { createServiceClient } from './server'
 import { env } from '@/lib/env'
 import { requireAdmin } from '@/lib/auth/guards'
 import { landingPageFromRows, type LandingPage } from '@/lib/landing/page'
+import { guideFirstName } from '@/lib/guide-first-name'
 
 export type LandingPageListItem = {
   id: string
@@ -63,4 +64,88 @@ export async function getLandingPageForAdmin(id: string): Promise<LandingPage | 
   if (sectionsError != null) throw new Error(`[getLandingPageForAdmin] sections: ${sectionsError.message}`)
 
   return landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL)
+}
+
+/** An entry of the panel's guide / offer dropdowns (FA-7.04 D8). */
+type LandingRefOption = { id: string; label: string }
+export type LandingRefOptions = { guides: LandingRefOption[]; offers: LandingRefOption[] }
+
+/**
+ * What a section may point at (FA-7.04 D8): active guides that are not hidden, by first name (with
+ * the city, so two guides of the same name can be told apart), and active offers by title with their
+ * guide's first name. The same rule the page and the save apply (landing-queries `withRefs`,
+ * `invalidReferences` below), so the panel never offers a pointer that would not resolve.
+ */
+export async function listLandingRefOptions(): Promise<LandingRefOptions> {
+  await requireAdmin()
+  const db = createServiceClient()
+
+  const { data: guides, error } = await db
+    .from('guides')
+    .select('id, full_name, city')
+    .eq('status', 'active')
+    .eq('is_hidden', false)
+  if (error != null) throw new Error(`[listLandingRefOptions] guides: ${error.message}`)
+
+  const { data: offers, error: offersError } = await db
+    .from('experience_pages')
+    .select('id, experience_name, country, guide_id')
+    .eq('status', 'active')
+  if (offersError != null) throw new Error(`[listLandingRefOptions] offers: ${offersError.message}`)
+
+  // An offer's guide may be inactive or hidden — its first name is still the useful hint here.
+  const offerGuideIds = [...new Set((offers ?? []).map(o => o.guide_id).filter((id): id is string => id != null))]
+  const { data: offerGuides, error: offerGuidesError } = offerGuideIds.length === 0
+    ? { data: [], error: null }
+    : await db.from('guides').select('id, full_name').in('id', offerGuideIds)
+  if (offerGuidesError != null) throw new Error(`[listLandingRefOptions] offer guides: ${offerGuidesError.message}`)
+  const firstNameOf = new Map((offerGuides ?? []).map(g => [g.id, guideFirstName(g.full_name)]))
+
+  const byLabel = (a: LandingRefOption, b: LandingRefOption) => a.label.localeCompare(b.label)
+  return {
+    guides: (guides ?? [])
+      .map(g => ({ id: g.id, label: g.city != null && g.city.trim() !== '' ? `${guideFirstName(g.full_name)} (${g.city.trim()})` : guideFirstName(g.full_name) }))
+      .sort(byLabel),
+    offers: (offers ?? [])
+      .map(o => {
+        const guide = o.guide_id != null ? firstNameOf.get(o.guide_id) : undefined
+        return { id: o.id, label: `${o.country}: ${o.experience_name}${guide != null ? ` — ${guide}` : ''}` }
+      })
+      .sort(byLabel),
+  }
+}
+
+/**
+ * The pointers in a section's content that would not resolve on the page (FA-7.04 D8): a guide that
+ * does not exist, is not active or is hidden; an offer that does not exist or is not active. Keyed
+ * by field path, the panel's error map. The ids come from the browser, so this runs on every save.
+ * Throws on a failed read (the caller answers "try again").
+ */
+export async function invalidLandingReferences(refs: { kind: 'guide' | 'offer'; id: string; at: string }[]): Promise<Record<string, string>> {
+  await requireAdmin()
+  if (refs.length === 0) return {}
+  const db = createServiceClient()
+
+  const guideIds = [...new Set(refs.filter(r => r.kind === 'guide').map(r => r.id))]
+  const offerIds = [...new Set(refs.filter(r => r.kind === 'offer').map(r => r.id))]
+
+  const okGuides = new Set<string>()
+  if (guideIds.length > 0) {
+    const { data, error } = await db.from('guides').select('id').in('id', guideIds).eq('status', 'active').eq('is_hidden', false)
+    if (error != null) throw new Error(`[invalidLandingReferences] guides: ${error.message}`)
+    for (const g of data ?? []) okGuides.add(g.id)
+  }
+  const okOffers = new Set<string>()
+  if (offerIds.length > 0) {
+    const { data, error } = await db.from('experience_pages').select('id').in('id', offerIds).eq('status', 'active')
+    if (error != null) throw new Error(`[invalidLandingReferences] offers: ${error.message}`)
+    for (const o of data ?? []) okOffers.add(o.id)
+  }
+
+  const errors: Record<string, string> = {}
+  for (const r of refs) {
+    if (r.kind === 'guide' && !okGuides.has(r.id)) errors[r.at] = 'This guide is not active (or hidden) — pick one from the list.'
+    if (r.kind === 'offer' && !okOffers.has(r.id)) errors[r.at] = 'This offer is not active — pick one from the list.'
+  }
+  return errors
 }
