@@ -62,14 +62,16 @@ describe('ForGuidesView', () => {
     for (const cta of ctas) expect(cta.getAttribute('href')).toBe('#join')
   })
 
-  it('why: three photo cards with their titles and points', () => {
+  it('why: three icon cards (light, navy 3D edge — FA-7.03) with their titles and points', () => {
     const { container } = render(<ForGuidesView inquiryCount={93} />)
     const why = container.querySelector<HTMLElement>('[data-block="why"]')!
     expect(why.textContent).toContain("Three reasons. That's the whole offer.")
     expect(Array.from(why.querySelectorAll('h3')).map(h => h.textContent)).toEqual([
       'It costs you nothing', 'We take the work off you', 'We bring you clients',
     ])
-    expect(why.querySelectorAll('article li')).toHaveLength(9)
+    expect(why.querySelectorAll('li')).toHaveLength(9)
+    expect(why.querySelectorAll('.b3d')).toHaveLength(3)
+    expect(why.querySelector('[class*="blur"]')).toBeNull()
     expect(why.textContent).toContain('Only when a client books: 10% of the guiding part. Accommodation and licences stay 100% yours.')
   })
 
