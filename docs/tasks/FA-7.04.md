@@ -2,13 +2,14 @@
 id: FA-7.04
 title: `/iceland/day-trips` — wspólne sekcje stron Islandii + strona wg makiety, formularz przypina zapytanie do wybranej oferty, treść startowa migracją (strona ukryta)
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.04-iceland-day-trips
+pr: https://github.com/tj0517/Fjordanglers/pull/230
 depends_on: [FA-7.01, FA-7.03]
 blocked_by_questions: []
 touches_db: true
