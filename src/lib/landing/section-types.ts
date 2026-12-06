@@ -65,5 +65,8 @@ export function sectionTypeLabel(type: string): string {
  */
 export function sectionFormSchema(type: string): Record<string, unknown> | null {
   const schema = sectionSchema(type)
-  return schema == null ? null : (z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>)
+  if (schema == null) return null
+  // Through JSON text: a Client Component prop must be a plain object, and toJSONSchema's result is
+  // not one under the Next server bundle ("Only plain objects can be passed to Client Components").
+  return JSON.parse(JSON.stringify(z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }))) as Record<string, unknown>
 }

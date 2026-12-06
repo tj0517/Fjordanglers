@@ -187,6 +187,8 @@ async function cleanup() {
   if (data == null) return
   const { data: sections } = await svc().from('landing_sections').select('id').eq('page_id', data.id)
   await svc().from('audit_log').delete().in('record_id', [data.id, ...(sections ?? []).map(s => s.id)])
+  // Rows of sections that no longer exist (the DELETE row of a deleted section) carry the page in their data.
+  await svc().from('audit_log').delete().like('table_name', 'landing_%').or(`old_data->>page_id.eq.${data.id},new_data->>page_id.eq.${data.id}`)
   await svc().from('landing_pages').delete().eq('id', data.id)
 }
 

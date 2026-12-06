@@ -19,7 +19,7 @@ export default async function EditLandingSectionPage({
 
   return (
     <SectionEditorPage
-      key={`${section.id}-${page.updatedAt}`}
+      key={section.id}
       page={page}
       sectionId={section.id}
       type={section.type}

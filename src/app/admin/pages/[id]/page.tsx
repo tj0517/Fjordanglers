@@ -74,7 +74,6 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
           <section aria-labelledby="page-heading" className="lg:order-1">
             <h2 id="page-heading" className="text-[#0A2E4D] text-lg font-bold f-display mb-4">Page</h2>
             <LandingPageForm
-              key={page.updatedAt}
               pageId={page.id}
               initial={{
                 metaTitle: page.metaTitle,
