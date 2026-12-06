@@ -290,4 +290,22 @@ describe('page_version and page_slug — the page the form was sent from', () =>
     expect(args.pageVersionShown).toBeNull()
     expect(args.pageSlug).toBeNull()
   })
+
+  // FA-7.04 (P1): a page built from sections sends `<hub>/<page>`.
+  it('a page built from sections: `iceland/day-trips` is stored as sent', async () => {
+    const response = await post(v2Body(BRIEF, { page_slug: 'iceland/day-trips' }))
+    expect(response.status).toBe(201)
+    const args = createInquiryMock.mock.calls[0][0]
+    expect(args.pageSlug).toBe('iceland/day-trips')
+    expect(args.pageVersionShown).toBeNull()
+  })
+
+  it.each([
+    ['/iceland/day-trips'], ['iceland/day-trips/'], ['iceland//day-trips'], ['iceland/../admin'],
+    ['Iceland/Day-Trips'], ['iceland/day trips'], ['iceland\\day-trips'], ['iceland/day-trips?x=1'],
+  ])('red: the slash opens nothing else — %s is dropped to NULL, never a 400', async (slug) => {
+    const response = await post(v2Body(BRIEF, { page_slug: slug }))
+    expect(response.status).toBe(201)
+    expect(createInquiryMock.mock.calls[0][0].pageSlug).toBeNull()
+  })
 })
