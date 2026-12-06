@@ -2,7 +2,7 @@
 id: FA-7.01
 title: Strony z sekcji — model treści (`landing_pages`, `landing_sections`, bucket `landing`), trasa `/[destination]/[page]` i renderer sekcji; strona ukryta = 404
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -78,3 +78,4 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/iceland/example
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** O-07 → (b) tabele + panel; treść stron Islandii na prod wchodzi migracją z danymi (seed) ze stroną ukrytą, włącza tj w panelu; numeracja FA-7.xx; publikacja strona po stronie; mniej zadań (wspólne sekcje przy day-trips).
+- **2026-12-06, tj (wf-task):** admin preview on a hidden route /<hub>/<page>/preview (FA-1.52 pattern), not ?preview=1 on the cached route; bucket "landing" created by migration with policies (STOP before SQL).
