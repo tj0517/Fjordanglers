@@ -127,10 +127,11 @@ export function portraitColumns(n: number): 1 | 2 | 3 | 4 {
   return 4
 }
 
+/** Fewer than four keep the width a portrait has in a row of four, so one guide is not a wall-sized photo. */
 const PORTRAIT_GRID = {
-  1: 'grid grid-cols-1 gap-4',
-  2: 'grid grid-cols-1 gap-4 sm:grid-cols-2',
-  3: 'grid grid-cols-1 gap-4 md:grid-cols-3',
+  1: 'grid grid-cols-1 gap-4 max-w-[300px]',
+  2: 'grid grid-cols-1 gap-4 sm:grid-cols-2 max-w-[616px]',
+  3: 'grid grid-cols-1 gap-4 md:grid-cols-3 max-w-[932px]',
   4: 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4',
 } as const
 
