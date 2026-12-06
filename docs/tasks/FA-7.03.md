@@ -62,3 +62,11 @@ pnpm typecheck && pnpm lint && pnpm test
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** restyle obecnych stron w planie, scalony z systemem stylu w jedno zadanie (mniej zadań); poza ścieżką krytyczną.
+- **2026-12-06, tj — decyzje D1–D6 (wszystkie wariant a):**
+  - D1: główny przycisk zostaje `#D9703F` z białym tekstem (jedyny wyjątek od §1 — biały na `#E67E50` ma 2.8:1); test kontrastu zostaje.
+  - D2: pomarańczowy przycisk na ciemnym zdjęciu = jak na ziarnie: `.b3d-cr` i kremowy tekst; zastępuje białą obwódkę z 2026-11-20 na tych przyciskach.
+  - D3: jedna sekcja = jedno miejsce; stopka to element strony (chrome), nie liczy się per stronę; liczba w raporcie per strona na tej podstawie.
+  - D4: w widocznym tekście pierwsze słowo imienia przewodnika na każdej zmienionej stronie, jednym wspólnym helperem; alt, dane strukturalne i panel zostają z pełnymi nazwami; rekordów przewodników nie ruszamy (dziwne przypadki tj poprawia w panelu).
+  - D5: kalendarz sezonów na hubie bez zmian, tylko ukryty scrollbar; wybór miesiąca + kafle gatunków jako komponent, nieumieszczony na hubie.
+  - D6: strzałki galerii i lightboxa → kwadratowe z ikoną SVG, obecny rozmiar, bez ramki 3D; ukryty scrollbar w mobilnym rzędzie opinii; strzałki 52px w komponencie slidera, nieużywane do FA-7.04.
+- **2026-12-06, tj — dodatki do tego PR:** (1) poprawić `docs/design/iceland-2026-12/STYLE.md`: §1/§5 wypełnienie głównego przycisku `#D9703F` (jedyny wyjątek), §3 ciemne zdjęcie liczy się jak ziarno dla ramki przycisku, §6 sposób liczenia „2–4 miejsc” (D3) — tylko te linie. (2) komponenty bez konsumenta (slider, wybór miesiąca + kafle gatunków, sekcja split, portret przewodnika) wyrenderować na tymczasowej lokalnej stronie z danymi z fixture, zrzuty 1440 i 390 do `.playwright-mcp/fa-7.03/`, ścieżki w raporcie; strony nie commitować; jeśli to > ~30 min — stop i powiedzieć.
