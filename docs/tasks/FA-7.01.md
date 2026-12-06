@@ -79,3 +79,4 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/iceland/example
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** O-07 → (b) tabele + panel; treść stron Islandii na prod wchodzi migracją z danymi (seed) ze stroną ukrytą, włącza tj w panelu; numeracja FA-7.xx; publikacja strona po stronie; mniej zadań (wspólne sekcje przy day-trips).
 - **2026-12-06, tj (wf-task):** admin preview on a hidden route /<hub>/<page>/preview (FA-1.52 pattern), not ?preview=1 on the cached route; bucket "landing" created by migration with policies (STOP before SQL).
+- **2026-12-06, tj:** bucket "landing" public by URL with no SELECT policy (no listing, A); three RESTRICTIVE no-browser-write policies kept; hub_slug FK to destination_hubs, backgrounds cream/grain/salmon_band, section body Markdown via react-markdown without raw HTML — accepted.
