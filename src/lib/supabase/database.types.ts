@@ -2484,6 +2484,121 @@ export type Database = {
           },
         ]
       }
+      landing_pages: {
+        Row: {
+          created_at: string
+          cta_href: string | null
+          cta_label: string | null
+          h1: string
+          hero_description: string | null
+          hero_gallery: Json
+          hub_slug: string
+          id: string
+          meta_description: string
+          meta_title: string
+          slug: string
+          updated_at: string
+          visible: boolean
+        }
+        Insert: {
+          created_at?: string
+          cta_href?: string | null
+          cta_label?: string | null
+          h1: string
+          hero_description?: string | null
+          hero_gallery?: Json
+          hub_slug: string
+          id?: string
+          meta_description: string
+          meta_title: string
+          slug: string
+          updated_at?: string
+          visible?: boolean
+        }
+        Update: {
+          created_at?: string
+          cta_href?: string | null
+          cta_label?: string | null
+          h1?: string
+          hero_description?: string | null
+          hero_gallery?: Json
+          hub_slug?: string
+          id?: string
+          meta_description?: string
+          meta_title?: string
+          slug?: string
+          updated_at?: string
+          visible?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "landing_pages_hub_slug_fkey"
+            columns: ["hub_slug"]
+            isOneToOne: false
+            referencedRelation: "destination_hubs"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      landing_sections: {
+        Row: {
+          background: string
+          body: string | null
+          created_at: string
+          eyebrow: string | null
+          heading: string | null
+          id: string
+          items: Json
+          page_id: string
+          photos: Json
+          position: number
+          subtitle: string | null
+          type: string
+          updated_at: string
+          visible: boolean
+        }
+        Insert: {
+          background?: string
+          body?: string | null
+          created_at?: string
+          eyebrow?: string | null
+          heading?: string | null
+          id?: string
+          items?: Json
+          page_id: string
+          photos?: Json
+          position: number
+          subtitle?: string | null
+          type: string
+          updated_at?: string
+          visible?: boolean
+        }
+        Update: {
+          background?: string
+          body?: string | null
+          created_at?: string
+          eyebrow?: string | null
+          heading?: string | null
+          id?: string
+          items?: Json
+          page_id?: string
+          photos?: Json
+          position?: number
+          subtitle?: string | null
+          type?: string
+          updated_at?: string
+          visible?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "landing_sections_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "landing_pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manual_cost_entries: {
         Row: {
           amount_pln: number
