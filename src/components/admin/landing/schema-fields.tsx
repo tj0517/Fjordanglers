@@ -284,11 +284,18 @@ function RefField({ value, onChange, path, label, errors, kind, nullable, descri
   )
 }
 
-/** A one-line name for a list entry: its first non-empty text field. */
-function entryName(value: FormValue | undefined): string | null {
+/**
+ * A one-line name for a list entry: its first non-empty text field, in the schema's field order —
+ * not the stored object's: jsonb keeps keys sorted by length, so "meta" would come before "title".
+ */
+function entryName(value: FormValue | undefined, itemSchema: JsonSchema): string | null {
   if (typeof value === 'string') return value.trim() === '' ? null : value
   if (isRecord(value)) {
-    for (const v of Object.values(value)) if (typeof v === 'string' && v.trim() !== '' && !v.includes('/')) return v
+    const keys = [...Object.keys(unwrap(itemSchema).node.properties ?? {}), ...Object.keys(value)]
+    for (const k of keys) {
+      const v = value[k]
+      if (typeof v === 'string' && v.trim() !== '' && !v.includes('/')) return v
+    }
   }
   return null
 }
@@ -340,7 +347,7 @@ function ArrayField({ schema, value, onChange, path, label, errors }: FieldProps
             <li key={i} data-testid={`entry-${entryPath}`} className="rounded-2xl p-4 flex flex-col gap-4" style={{ border: `1.5px solid ${errors[entryPath] != null ? RED : 'rgba(10,46,77,0.1)'}`, background: '#FFFFFF' }}>
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <span className="text-sm font-semibold f-body" style={{ color: '#0A2E4D' }}>
-                  {i + 1}. {entryName(entry) ?? <span style={{ color: 'rgba(10,46,77,0.4)' }}>(empty)</span>}
+                  {i + 1}. {entryName(entry, itemSchema) ?? <span style={{ color: 'rgba(10,46,77,0.4)' }}>(empty)</span>}
                 </span>
                 {controls}
               </div>
