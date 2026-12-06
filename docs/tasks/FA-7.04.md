@@ -2,7 +2,7 @@
 id: FA-7.04
 title: `/iceland/day-trips` — wspólne sekcje stron Islandii + strona wg makiety, formularz przypina zapytanie do wybranej oferty, treść startowa migracją (strona ukryta)
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -79,3 +79,4 @@ curl -s http://localhost:3000/iceland/day-trips?preview=1 | grep -cE '\[[A-Z ,/]
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** O-56 → (c) strona z sekcji, formularz wskazuje ofertę przewodnika; treść startowa migracją, strona ukryta; wspólne sekcje budowane przy tej stronie (mniej zadań); publikacja strona po stronie, day-trips pierwsza.
+- **2026-12-06, tj (decyzje do promptu):** P1 — w walidacji `page_slug` API zapytań dozwolony ukośnik, wartość `iceland/day-trips` (zmiana tylko tej reguły + test, że inne znaki dalej są odrzucane). P2 — sprawdzenie HTML przez zalogowany podgląd admina (`/iceland/day-trips/preview`) zapisany Playwrightem; regex poszerzony do `\[[A-Z][^]]*\]`. P3 — jeden PR; `migrate-prod` (deploy-db.yml) po merge'u, uruchamia tj; scalony kod musi działać bez wiersza strony (404, bez błędu). P4 — wskaźniki ofert w elementach formularza/kart tripów puste w migracji; tj ustawia je w panelu.
