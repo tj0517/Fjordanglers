@@ -2,13 +2,14 @@
 id: FA-7.01
 title: Strony z sekcji — model treści (`landing_pages`, `landing_sections`, bucket `landing`), trasa `/[destination]/[page]` i renderer sekcji; strona ukryta = 404
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-7.01-landing-pages-model
+pr: 226
 depends_on: []
 blocked_by_questions: []
 touches_db: true
