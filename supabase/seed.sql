@@ -513,3 +513,24 @@ VALUES
    'rich_text', 0, true, 'cream', NULL, 'Section of a hidden page',
    'SEED — a section on a hidden page. The public must never see this text.')
 ON CONFLICT (id) DO NOTHING;
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- FA-7.04 — /iceland/day-trips for local tests. The page and its sections come from the migration
+-- 20261206000000_fa_704_iceland_day_trips_page.sql (hidden, offer pointers empty, guides by prod
+-- id — none of which exist here). The seed does NOT insert the page; it only points the sections'
+-- guide and offer references at the seed rows, so the preview draws the guides and the form:
+--   guides  Jon Seed (Iceland) and Hana Seed (NZ)
+--   offers  Classic → e2e2… (Iceland, active, custom) · Big fish → e1e1… (NZ, active, fixed)
+-- Each UPDATE matches the migration's fixed section id; with no such row it changes nothing.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03", "waters": "SEED — Þingvallavatn, Sog"},
+              {"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04", "waters": null}]'::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000006' AND type = 'guide_portraits';
+
+UPDATE landing_sections
+SET items = jsonb_set(jsonb_set(items,
+              '{0,offer_id}', '"e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202"'),
+              '{1,offer_id}', '"e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101"')
+WHERE id IN ('f7040000-7040-4704-8704-000000000002', 'f7040000-7040-4704-8704-000000000015')
+  AND type IN ('trip_cards', 'inquiry_form');
