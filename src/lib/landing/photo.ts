@@ -13,11 +13,11 @@
  */
 import { z } from 'zod'
 
-export const LANDING_BUCKET = 'landing'
+const LANDING_BUCKET = 'landing'
 
 const PERCENT = '(?:100|[1-9]?[0-9])(?:\\.[0-9]+)?%'
 
-export const landingPhotoSchema = z.object({
+const landingPhotoSchema = z.object({
   path: z.string()
     .min(1)
     .max(300)
@@ -27,13 +27,13 @@ export const landingPhotoSchema = z.object({
   focus: z.string().regex(new RegExp(`^${PERCENT} ${PERCENT}$`), 'focus must be "<x>% <y>%"').default('50% 50%'),
 })
 
-export type LandingPhotoData = z.infer<typeof landingPhotoSchema>
+type LandingPhotoData = z.infer<typeof landingPhotoSchema>
 
 /** A photo ready to render: the stored fields plus its public URL. */
 export type LandingPhoto = LandingPhotoData & { url: string }
 
 /** Public URL of an object in the `landing` bucket (public by URL, no listing — tj 2026-12-06). */
-export function landingPhotoUrl(supabaseUrl: string, path: string): string {
+function landingPhotoUrl(supabaseUrl: string, path: string): string {
   const encoded = path.split('/').map(encodeURIComponent).join('/')
   return new URL(`/storage/v1/object/public/${LANDING_BUCKET}/${encoded}`, supabaseUrl).href
 }

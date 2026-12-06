@@ -13,7 +13,7 @@ type PageRow = Database['public']['Tables']['landing_pages']['Row']
 type SectionRow = Database['public']['Tables']['landing_sections']['Row']
 
 /** The closed background list (CHECK landing_sections_background_valid, STYLE.md §4). */
-export const LANDING_BACKGROUNDS = ['cream', 'grain', 'salmon_band'] as const
+const LANDING_BACKGROUNDS = ['cream', 'grain', 'salmon_band'] as const
 export type LandingBackground = (typeof LANDING_BACKGROUNDS)[number]
 
 function asBackground(value: string): LandingBackground {
@@ -52,11 +52,11 @@ export type LandingPage = {
 }
 
 /** '' and whitespace-only count as empty: an empty field is never rendered (PAGES.md). */
-export function nonEmpty(value: string | null | undefined): string | null {
+function nonEmpty(value: string | null | undefined): string | null {
   return value == null || value.trim() === '' ? null : value
 }
 
-export function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSection {
+function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSection {
   return {
     id: row.id,
     type: row.type,

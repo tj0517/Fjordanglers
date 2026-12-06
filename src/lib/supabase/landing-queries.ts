@@ -21,8 +21,8 @@ import { requireAdmin } from '@/lib/auth/guards'
 import { getHubForSlug } from '@/lib/destinations'
 import { landingPageFromRows, type LandingPage } from '@/lib/landing/page'
 
-/** Cache tag of every landing page read — FA-7.02 revalidates it on save. */
-export const CACHE_TAG_LANDING = 'landing'
+/** Cache tag of every landing page read — FA-7.02 exports it and revalidates it on save. */
+const CACHE_TAG_LANDING = 'landing'
 
 /** Same rule as the slug CHECK (landing_pages_slug_format): anything else cannot be a page. */
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
