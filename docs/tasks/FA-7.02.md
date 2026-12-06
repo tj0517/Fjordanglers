@@ -2,7 +2,7 @@
 id: FA-7.02
 title: Panel `/admin/pages` — edycja strony i sekcji, kolejność, pokaż/ukryj, tło z listy, „Podmień zdjęcie” (alt, kadr), audit_log
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -68,3 +68,4 @@ grep -rn '\.from(' src/app/admin/pages
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** panel konieczny przed włączeniem pierwszej strony — tj podmienia w nim zaślepki i zdjęcia `PLACEHOLDER-*`.
+- **2026-12-06, tj (wf-task):** uploads to "landing" via a signed upload URL issued by a server action after requireAdmin() — STOP with proof before building it, no policy loosening; local Supabase host allowed in images.remotePatterns in development only (closes the FA-7.01 deferred row); every save revalidates CACHE_TAG_LANDING (from the FA-7.01 review).
