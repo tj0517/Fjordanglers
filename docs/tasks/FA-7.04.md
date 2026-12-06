@@ -55,6 +55,7 @@ Pierwsza strona Islandii działa na produkcji jako strona ukryta, gotowa do wł�
 - [ ] Ukryta strona: `curl` bez podglądu = 404 (lokalnie, po migracji).
 - [ ] Ścieżka zapytanie → oferta → depozyt: testy formularza oferty v2 i API zapytań zielone bez zmian asercji.
 - [ ] CI na head PR zielone — lista wklejona.
+- [ ] Zrzut edycji sekcji z listą elementów w /admin/pages (pierwszy prawdziwy typ z items; przeniesione z FA-7.02, decyzja tj 2026-12-06)
 
 ## Poza zakresem
 - Mapa wód → FA-7.05.
