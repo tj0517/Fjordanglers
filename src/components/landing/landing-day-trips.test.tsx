@@ -122,6 +122,10 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     expect(radios.every(r => !r.checked)).toBe(true)
     expect(screen.getByText('Jon’s offer')).toBeTruthy()
     expect(screen.getByText('Free inquiry · Deposit once confirmed by your guide')).toBeTruthy()
+    // Nothing picked, so the form's summary names no trip yet.
+    expect(within(screen.getByTestId('inquiry-summary')).getByText('Pick a trip above')).toBeTruthy()
+    fireEvent.click(offerRadios()[1]!)
+    expect(within(screen.getByTestId('inquiry-summary')).getByText('Big fish')).toBeTruthy()
   })
 
   it('red: Continue with no offer picked moves nothing, sends nothing and says why', () => {

@@ -33,6 +33,8 @@ type ChoiceValue = {
   missing: boolean
   requireChoice: () => boolean
   groupRef: React.RefObject<HTMLDivElement | null>
+  /** What the form runs on before a choice (D1): the first offer's rules, no trip named. */
+  unpicked: InquiryWizardPage | null
 }
 
 const Ctx = createContext<ChoiceValue | null>(null)
@@ -61,9 +63,15 @@ export function OfferChoiceProvider({ choices, children }: { choices: readonly O
     return false
   }, [chosen])
 
+  // Memoised: the form recomputes its rules when its page object changes.
+  const unpicked = useMemo(() => {
+    const first = choices[0]
+    return first == null ? null : { ...first.wizard, experienceName: 'Pick a trip above' }
+  }, [choices])
+
   const value = useMemo(
-    () => ({ choices, chosen, choose, missing, requireChoice, groupRef }),
-    [choices, chosen, choose, missing, requireChoice],
+    () => ({ choices, chosen, choose, missing, requireChoice, groupRef, unpicked }),
+    [choices, chosen, choose, missing, requireChoice, unpicked],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
@@ -90,9 +98,8 @@ export function ChooseOfferButton({ offerId, children }: { offerId: string; chil
 export function OfferChoiceForm() {
   const ctx = useContext(Ctx)
   if (ctx == null || ctx.choices.length === 0) return null
-  const { choices, chosen, choose, missing, requireChoice, groupRef } = ctx
-  const first = choices[0]
-  if (first == null) return null
+  const { choices, chosen, choose, missing, requireChoice, groupRef, unpicked } = ctx
+  if (unpicked == null) return null
 
   return (
     <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
@@ -145,9 +152,13 @@ export function OfferChoiceForm() {
         )}
       </div>
 
-      <InquiryWizardProvider page={chosen?.wizard ?? first.wizard} guard={requireChoice}>
-        <InquiryInline />
-      </InquiryWizardProvider>
+      {/* The v2 form inherits its text colour (on the offer page it sits on cream); here it sits on
+          the grain block, whose white would make its headings white on its own cream card. */}
+      <div style={{ color: NAVY }}>
+        <InquiryWizardProvider page={chosen?.wizard ?? unpicked} guard={requireChoice}>
+          <InquiryInline />
+        </InquiryWizardProvider>
+      </div>
 
       <p className="f-body m-0 text-[14px]" style={{ color: ON_DARK }}>Free inquiry · Deposit once confirmed by your guide</p>
     </div>
