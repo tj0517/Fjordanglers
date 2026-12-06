@@ -38,7 +38,8 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
     <>
       <SiteNav />
       {preview && (
-        <div role="status" className="f-body bg-[#0A2E4D] px-6 py-3 text-center text-[14px] font-semibold text-white">
+        // Fixed at the bottom: at the top it would sit under the fixed SiteNav.
+        <div role="status" className="f-body fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0A2E4D] px-5 py-2.5 text-center text-[14px] font-semibold text-white shadow-lg">
           Admin preview{page.visible ? '' : ' — this page is hidden: the public gets a 404'}
         </div>
       )}
