@@ -22,6 +22,22 @@ const CTA_HREF_MAX = 300
 /** Positions are 0…999 (landing_sections_position_range); reordering stays well inside it. */
 export const SECTIONS_MAX = 100
 
+/** A value in the panel's generated forms: plain JSON. */
+export type FormValue = string | number | boolean | null | FormValue[] | { [key: string]: FormValue }
+
+/** JSON read from the database → a form value (anything that is not JSON becomes null). */
+export function toFormValue(value: unknown): FormValue {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (Array.isArray(value)) return value.map(toFormValue)
+  if (typeof value === 'object') {
+    const out: { [key: string]: FormValue } = {}
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = toFormValue(v)
+    return out
+  }
+  return null
+}
+
 /** Field path → the first message for it, e.g. `content.items.0.title`. The form shows each under its field. */
 export type FieldErrors = Record<string, string>
 
@@ -160,4 +176,22 @@ export function auditDiff<K extends string>(
     newData[key] = after[key]
   }
   return Object.keys(newData).length === 0 ? null : { old_data: oldData, new_data: newData }
+}
+
+/**
+ * The page's photo library (O-41: per page): every photo already on it — hero gallery, section
+ * photos, photos inside items — each once, with the first alt text it was given.
+ */
+export function pagePhotoLibrary(page: {
+  heroGallery: { path: string; alt: string }[]
+  sections: { photos: { path: string; alt: string }[]; items: unknown }[]
+}): { path: string; alt: string }[] {
+  const seen = new Map<string, string>()
+  const add = (path: string, alt: string) => { if (!seen.has(path)) seen.set(path, alt) }
+  for (const p of page.heroGallery) add(p.path, p.alt)
+  for (const s of page.sections) {
+    for (const p of s.photos) add(p.path, p.alt)
+    for (const p of photosIn(s.items)) add(p.path, '')
+  }
+  return [...seen].map(([path, alt]) => ({ path, alt }))
 }

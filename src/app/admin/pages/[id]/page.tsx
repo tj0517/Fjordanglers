@@ -1,0 +1,95 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { ExternalLink } from 'lucide-react'
+import { env } from '@/lib/env'
+import { getLandingPageForAdmin } from '@/lib/supabase/landing-admin'
+import { landingPagePath, type LandingSection } from '@/lib/landing/page'
+import { pagePhotoLibrary } from '@/lib/landing/editor'
+import { sectionSchema, sectionTypeLabel, sectionTypeOptions } from '@/lib/landing/section-types'
+import { LandingEditorProvider } from '@/components/admin/landing/editor-context'
+import { LandingPageForm } from '@/components/admin/landing/page-form'
+import { LandingSectionList } from '@/components/admin/landing/section-list'
+
+/** Would the page draw this section? The same check as the renderer: its type's schema over its content. */
+function renders(s: LandingSection): boolean {
+  const schema = sectionSchema(s.type)
+  return schema != null && schema.safeParse({
+    eyebrow: s.eyebrow, heading: s.heading, subtitle: s.subtitle, body: s.body, photos: s.photos, items: s.items,
+  }).success
+}
+
+/** /admin/pages/<id> (FA-7.02): the page's fields, then its sections. */
+export default async function EditLandingPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const page = await getLandingPageForAdmin(id)
+  if (page == null) notFound()
+  const path = landingPagePath(page.hubSlug, page.slug)
+
+  return (
+    <LandingEditorProvider pageId={page.id} supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL} library={pagePhotoLibrary(page)}>
+      <div className="px-4 sm:px-6 lg:px-10 py-6 lg:py-10 max-w-[1100px]">
+        <div className="flex items-center gap-2 mb-8">
+          <Link href="/admin" className="text-xs f-body" style={{ color: 'rgba(10,46,77,0.38)' }}>Admin</Link>
+          <span style={{ color: 'rgba(10,46,77,0.22)' }}>›</span>
+          <Link href="/admin/pages" className="text-xs f-body" style={{ color: 'rgba(10,46,77,0.38)' }}>Pages</Link>
+          <span style={{ color: 'rgba(10,46,77,0.22)' }}>›</span>
+          <span className="text-xs f-body font-semibold" style={{ color: '#0A2E4D' }}>{path}</span>
+        </div>
+
+        <div className="flex items-start justify-between gap-4 flex-wrap mb-8">
+          <div>
+            <h1 className="text-[#0A2E4D] text-xl font-bold f-display mb-1">Edit page</h1>
+            <p className="text-sm f-body" style={{ color: 'rgba(10,46,77,0.5)' }}>
+              {path} — {page.visible ? 'public' : 'hidden: the public gets a 404'}
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <Link href={`${path}/preview`} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
+              Preview <ExternalLink size={12} />
+            </Link>
+            {page.visible && (
+              <Link href={path} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
+                Live page <ExternalLink size={12} />
+              </Link>
+            )}
+          </div>
+        </div>
+
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <section aria-labelledby="sections-heading" className="lg:order-2">
+            <h2 id="sections-heading" className="text-[#0A2E4D] text-lg font-bold f-display mb-4">Sections</h2>
+            <LandingSectionList
+              pageId={page.id}
+              types={sectionTypeOptions()}
+              sections={page.sections.map(s => ({
+                id: s.id,
+                typeLabel: sectionTypeLabel(s.type),
+                heading: s.heading,
+                background: s.background,
+                visible: s.visible,
+                renders: renders(s),
+              }))}
+            />
+          </section>
+          <section aria-labelledby="page-heading" className="lg:order-1">
+            <h2 id="page-heading" className="text-[#0A2E4D] text-lg font-bold f-display mb-4">Page</h2>
+            <LandingPageForm
+              key={page.updatedAt}
+              pageId={page.id}
+              initial={{
+                metaTitle: page.metaTitle,
+                metaDescription: page.metaDescription,
+                h1: page.h1,
+                heroDescription: page.heroDescription ?? '',
+                heroGallery: page.heroGallery.map(p => ({ path: p.path, alt: p.alt, focus: p.focus })),
+                ctaLabel: page.cta?.label ?? '',
+                ctaHref: page.cta?.href ?? '',
+                visible: page.visible,
+              }}
+            />
+          </section>
+        </div>
+      </div>
+    </LandingEditorProvider>
+  )
+}
