@@ -13,7 +13,7 @@
  */
 
 import { InquiryInline } from '@/components/inquiry-wizard/inquiry-wizard'
-import { Eyebrow, NAVY, ON_DARK_SOFT } from '@/components/site/ui'
+import { Eyebrow, NAVY, ON_DARK } from '@/components/site/ui'
 
 export default function OfferInquiry() {
   return (
@@ -26,7 +26,7 @@ export default function OfferInquiry() {
       <div className="flex max-w-[560px] flex-col gap-3 px-2 pt-2 sm:px-0 sm:pt-0">
         <Eyebrow dark>Next step</Eyebrow>
         <h2 className="f-display text-[30px] font-bold leading-[1.12] tracking-[-0.01em] text-white sm:text-[36px]">Send your inquiry</h2>
-        <p className="text-[16px] leading-relaxed" style={{ color: ON_DARK_SOFT }}>Two minutes, free, no obligation.</p>
+        <p className="text-[16px] leading-relaxed" style={{ color: ON_DARK }}>Two minutes, free, no obligation.</p>
       </div>
       <InquiryInline />
     </section>

@@ -15,8 +15,7 @@ import { SiteFooter } from '@/components/layout/footer'
 import { FaqList, type FaqEntry } from '@/components/site/faq'
 import { PhotoHero } from '@/components/site/photo-hero'
 import {
-  CREAM, Eyebrow, GhostButton, MUTED, NAVY, NavyButton, ON_DARK, ON_DARK_SOFT, PrimaryButton, SALMON,
-  SALMON_ON_DARK, SectionHeading,
+  CREAM, Eyebrow, GhostButton, MUTED, NAVY, NavyButton, ON_DARK, PrimaryButton, SALMON, SALMON_ON_DARK, SectionHeading,
 } from '@/components/site/ui'
 import { JOIN_ANCHOR, PARTNER_LINKS, partnerHref } from '@/lib/partner-links'
 import s from '@/components/site/grain.module.css'
@@ -98,7 +97,7 @@ function Hero({ inquiryCount }: { inquiryCount: number | null }) {
         >
           You guide. <span style={{ fontStyle: 'italic', color: SALMON_ON_DARK }}>We bring the anglers.</span>
         </h1>
-        <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#F4F7F9' }}>
+        <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#EEF2F5' }}>
           Free to join. We find the clients, answer them, sell the trip and hand you a confirmed booking. You set your prices and fish.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
@@ -106,7 +105,7 @@ function Hero({ inquiryCount }: { inquiryCount: number | null }) {
           <GhostButton href="#how">How it works</GhostButton>
         </div>
         {inquiryCount != null && inquiryCount > 0 && (
-          <p className="f-body m-0 inline-flex flex-wrap items-center gap-2 text-[15px]" style={{ lineHeight: 1.4, color: ON_DARK_SOFT }} data-testid="for-guides-inquiries">
+          <p className="f-body m-0 inline-flex flex-wrap items-center gap-2 text-[15px]" style={{ lineHeight: 1.4, color: ON_DARK }} data-testid="for-guides-inquiries">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={SALMON_ON_DARK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
             </svg>

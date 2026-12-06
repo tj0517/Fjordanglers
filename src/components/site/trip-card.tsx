@@ -1,9 +1,10 @@
 /**
- * The trip card — one component for the hub, the home page, the offer page's "More trips" and the
+ * The trip card (STYLE §5 "Karta tripu") — one component for the hub, the home page, the offer page's "More trips" and the
  * guide profile (docs/design/site-2026-11/README.md). Photo with the region tag, name, species, the
  * guide when the caller passes one (the offer page's "More trips", tj 2026-11-17) — a link to the
  * guide's profile only when the caller also passes a checked slug (under a blog article, FA-1.97), the price
- * exactly as the offer page prints it, and "View trip". Every card is the same height (tj,
+ * exactly as the offer page prints it, and "View trip" with the navy 3D edge; the card itself has no
+ * frame (its main content is the photo, STYLE §3). Every card is the same height (tj,
  * 2026-11-18): the name is cut at two lines, species, guide and price at one, and the species line
  * keeps its height when a page lists none.
  *
@@ -13,7 +14,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { HubOffer } from '@/lib/supabase/queries'
-import { CREAM, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass } from './ui'
+import { CREAM, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass, guideFirstName } from './ui'
 
 export type TripCardData = {
   slug:      string
@@ -22,7 +23,7 @@ export type TripCardData = {
   cover:     string | null
   species:   readonly string[]
   priceText: string
-  /** Optional: a card without it draws no guide line. */
+  /** Optional: a card without it draws no guide line. Shown by first name (`guideFirstName`, FA-7.03 D4). */
   guideName?: string | null
   /**
    * Optional: the guide's slug when the caller has checked that the profile is public
@@ -63,7 +64,7 @@ export function TripCard({
       <h3
         className="f-display line-clamp-2"
         title={trip.name}
-        style={{ margin: 0, fontWeight: 700, fontSize: 20, lineHeight: 1.22, color: NAVY, height: 49 }}
+        style={{ margin: 0, fontWeight: 700, fontSize: 26, lineHeight: 1.15, letterSpacing: '-.01em', color: NAVY, height: 60 }}
       >
         {trip.name}
       </h3>
@@ -75,9 +76,9 @@ export function TripCard({
           Guide:{' '}
           {trip.guideSlug != null && trip.guideSlug !== '' ? (
             <Link href={`/guides/${trip.guideSlug}`} style={{ color: NAVY, textDecoration: 'underline', textDecorationColor: SALMON, textUnderlineOffset: 3 }}>
-              {trip.guideName}
+              {guideFirstName(trip.guideName)}
             </Link>
-          ) : trip.guideName}
+          ) : guideFirstName(trip.guideName)}
         </p>
       )}
       <div className="mt-auto flex items-center justify-between gap-3">
@@ -87,8 +88,8 @@ export function TripCard({
         <Link
           href={href}
           onClick={onClick}
-          className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-4 text-[14px] font-bold`}
-          style={{ borderRadius: 9, border: `1.5px solid ${NAVY}`, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
+          className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-5 text-[14.5px] font-bold`}
+          style={{ borderRadius: 10, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
         >
           View trip
         </Link>

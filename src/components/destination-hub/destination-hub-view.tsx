@@ -33,8 +33,7 @@ import { SiteNav, PLAN_YOUR_TRIP_HREF } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
 import { FaqList } from '@/components/site/faq'
 import {
-  CREAM, DEEP_NAVY, Eyebrow, GhostButton, HeadingLink, MUTED, NAVY, ON_DARK, PrimaryButton,
-  SALMON_ON_DARK, SectionHeading, Tag, initials,
+  CREAM, NAVY, Eyebrow, GhostButton, HeadingLink, MUTED, ON_DARK, PrimaryButton, SALMON_ON_DARK, SectionHeading, Tag, initials,
 } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 
@@ -129,9 +128,9 @@ function Hero({ data, place }: { data: DestinationHubData; place: string }) {
       />
       <div className="relative mx-auto flex w-full flex-col gap-6 px-6" style={{ maxWidth: 1200 }}>
         <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-2 text-[14px]">
-          <Link href="/" style={{ color: '#E3EAF0', textDecoration: 'none' }}>Home</Link>
+          <Link href="/" style={{ color: '#EEF2F5', textDecoration: 'none' }}>Home</Link>
           <Chevron />
-          <Link href="/trips" style={{ color: '#E3EAF0', textDecoration: 'none' }}>All destinations</Link>
+          <Link href="/trips" style={{ color: '#EEF2F5', textDecoration: 'none' }}>All destinations</Link>
           <Chevron />
           <span aria-current="page" style={{ color: '#FFFFFF' }}>{place}</span>
         </nav>
@@ -143,7 +142,7 @@ function Hero({ data, place }: { data: DestinationHubData; place: string }) {
             >
               {hub.h1}
             </h1>
-            <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#F4F7F9' }}>{hub.intro}</p>
+            <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#EEF2F5' }}>{hub.intro}</p>
             <div className="flex flex-wrap gap-3">
               <PrimaryButton href={PLAN_HREF} dark>Plan your trip</PrimaryButton>
               {data.offers.length > 0 && <GhostButton href="#trips">Browse trips</GhostButton>}
@@ -343,7 +342,7 @@ function AnglerQuote({ data }: { data: DestinationHubData }) {
       id="reviews"
       data-section="reviews"
       className="m-0 flex scroll-mt-24 flex-col gap-[18px]"
-      style={{ background: DEEP_NAVY, borderRadius: 20, padding: '44px clamp(24px, 4vw, 48px)' }}
+      style={{ background: NAVY, borderRadius: 20, padding: '44px clamp(24px, 4vw, 48px)' }}
     >
       <blockquote
         className="f-display m-0"

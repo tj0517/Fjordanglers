@@ -26,7 +26,7 @@ import { ContactExpertButton } from '@/components/ui/contact-expert-button'
 import { FaqList } from '@/components/site/faq'
 import { TripCard, tripCardFromOffer } from '@/components/site/trip-card'
 import {
-  CREAM, LINE, MUTED, NAVY, ON_DARK, PAGE_BG, PrimaryButton, SALMON, SALMON_ON_DARK, SecondaryButton, SectionHeading,
+  CREAM, LINE, MUTED, NAVY, ON_DARK, PAGE_BG, PrimaryButton, SALMON, SALMON_CTA, SALMON_ON_DARK, SecondaryButton, SectionHeading, guideFirstName,
 } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { GlobeHero, type GlobeDestination } from './globe-hero'
@@ -159,7 +159,7 @@ function CountryTile({ tile, hub, month }: { tile: Tile; hub: DestinationHubData
       )}
       <span className={s.cap}>
         <span className="f-display" style={nameStyle}>{name}</span>
-        {tripsLine(hub, ' · ') != null && <span className="f-body text-[14.5px]" style={{ color: '#E3EAF0' }}>{tripsLine(hub, ' · ')}</span>}
+        {tripsLine(hub, ' · ') != null && <span className="f-body text-[14.5px]" style={{ color: '#EEF2F5' }}>{tripsLine(hub, ' · ')}</span>}
       </span>
       <span className={`${s.ov} ${tile.overlay}`} aria-hidden="true">
         <span className="f-display" style={nameStyle}>{name}</span>
@@ -174,8 +174,8 @@ function CountryTile({ tile, hub, month }: { tile: Tile; hub: DestinationHubData
           </span>
         )}
         <span
-          className="f-body inline-flex min-h-[44px] items-center self-start px-4"
-          style={{ borderRadius: 10, background: SALMON, color: PAGE_BG, border: `1.5px solid ${NAVY}`, fontWeight: 700, fontSize: '14.5px' }}
+          className="b3d-cr f-body inline-flex min-h-[44px] items-center self-start px-4"
+          style={{ borderRadius: 10, background: SALMON_CTA, color: CREAM, fontWeight: 700, fontSize: '14.5px' }}
         >
           Explore {name} →
         </span>
@@ -215,8 +215,8 @@ function Countries({ hubs }: { hubs: Map<string, DestinationHubData> }) {
               <span className="f-body text-[16px]" style={{ lineHeight: 1.5, color: ON_DARK }}>We ask the guides and come back with one clear offer.</span>
             </span>
             <span
-              className="f-body inline-flex min-h-[50px] items-center whitespace-nowrap px-6"
-              style={{ borderRadius: 10, background: SALMON, color: PAGE_BG, border: `1.5px solid ${NAVY}`, fontWeight: 700, fontSize: '15.5px' }}
+              className="b3d-cr f-body inline-flex min-h-[50px] items-center whitespace-nowrap px-6"
+              style={{ borderRadius: 10, background: SALMON_CTA, color: CREAM, fontWeight: 700, fontSize: '15.5px' }}
             >
               Plan a trip →
             </span>
@@ -385,7 +385,7 @@ function LockIcon() {
 function HeroTrust({ testimonial }: { testimonial: Testimonial | null }) {
   const rating = testimonial?.rating ?? null
   return (
-    <ul className="f-body m-0 flex list-none flex-wrap items-center gap-x-6 gap-y-3 p-0 text-[14px]" style={{ color: '#E3EAF0' }} data-testid="hero-trust">
+    <ul className="f-body m-0 flex list-none flex-wrap items-center gap-x-6 gap-y-3 p-0 text-[14px]" style={{ color: '#EEF2F5' }} data-testid="hero-trust">
       {testimonial != null && rating != null && (
         <li>
           <a href="#reviews" className="inline-flex items-center gap-2" style={{ color: 'inherit', textDecoration: 'none' }}>
@@ -444,9 +444,9 @@ function Review({ testimonial }: { testimonial: Testimonial | null }) {
             <figcaption className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
               <span className="flex flex-col gap-0.5">
                 <span className="f-body text-[16px] font-bold" style={{ color: '#FFFFFF' }}>{testimonial.authorName}</span>
-                {where !== '' && <span className="f-body text-[14px]" style={{ color: '#E3EAF0' }}>{where}</span>}
+                {where !== '' && <span className="f-body text-[14px]" style={{ color: '#EEF2F5' }}>{where}</span>}
               </span>
-              <span className="f-body" style={{ fontSize: '11.5px', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#E3EAF0' }}>
+              <span className="f-body" style={{ fontSize: '11.5px', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#EEF2F5' }}>
                 {testimonial.source === 'trustpilot' ? 'Trustpilot' : 'Direct'}
               </span>
             </figcaption>
@@ -489,8 +489,8 @@ function Guides({ guides }: { guides: FeaturedGuide[] }) {
                 {photo != null && <Image src={photo} alt={guide.full_name} fill sizes="(min-width: 1080px) 300px, 100vw" className="object-cover" style={{ objectPosition: 'center 25%' }} />}
                 <span aria-hidden="true" className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(6,20,34,.85) 0%, rgba(6,20,34,0) 50%)' }} />
                 <span className="absolute bottom-5 left-5 right-5 flex flex-col gap-1">
-                  <span className="f-display text-[22px] font-bold">{guide.full_name}</span>
-                  {place !== '' && <span className="f-body text-[14px]" style={{ color: '#E3EAF0' }}>{place}</span>}
+                  <span className="f-display text-[22px] font-bold">{guideFirstName(guide.full_name)}</span>
+                  {place !== '' && <span className="f-body text-[14px]" style={{ color: '#EEF2F5' }}>{place}</span>}
                 </span>
               </GuideLink>
             )
@@ -558,7 +558,7 @@ function ClosingCta() {
               Southern season is open
             </span>
             <h2 className={`${s.h2} f-display m-0 max-w-[760px]`}>The best weeks are filling now.</h2>
-            <p className="f-body m-0 max-w-[480px] text-[18px]" style={{ lineHeight: 1.6, color: '#DCE5EC' }}>
+            <p className="f-body m-0 max-w-[480px] text-[18px]" style={{ lineHeight: 1.6, color: '#EEF2F5' }}>
               Peak weeks go fast. Write to us before the dates you want are gone.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -604,7 +604,7 @@ export default function HomeView({ data }: { data: HomeData }) {
         <h1 className={`${s.h1} f-display m-0`} style={{ fontWeight: 700, letterSpacing: '-.02em', color: '#FFFFFF' }}>
           Where do you want to fish next?
         </h1>
-        <p className="f-body m-0 max-w-[540px] text-[18px]" style={{ lineHeight: 1.55, color: '#F4F7F9' }}>
+        <p className="f-body m-0 max-w-[540px] text-[18px]" style={{ lineHeight: 1.55, color: '#EEF2F5' }}>
           Guided fishing trips with local guides in seven countries. Pick a place, we ask the guide, you get one clear offer.
         </p>
         <PrimaryButton href={PLAN_YOUR_TRIP_HREF} size="lg" dark>Find your trip →</PrimaryButton>

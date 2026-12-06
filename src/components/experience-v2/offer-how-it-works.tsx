@@ -12,7 +12,7 @@
  */
 
 import OfferSection from './offer-section'
-import { CREAM, LINE, MUTED, NAVY, ON_DARK_SOFT, SALMON } from '@/components/site/ui'
+import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON } from '@/components/site/ui'
 
 export type OfferHowItWorksProps = {
   offerEtaText: string | null
@@ -81,7 +81,7 @@ function StepCards({ steps }: { steps: Step[] }) {
           </b>
           <span className="flex min-w-0 flex-col gap-1">
             <span className="text-[16.5px] font-bold">{step.title}</span>
-            <span className="text-[15px] leading-[1.55]" style={{ color: step.highlight ? ON_DARK_SOFT : MUTED }}>
+            <span className="text-[15px] leading-[1.55]" style={{ color: step.highlight ? ON_DARK : MUTED }}>
               {step.body}
             </span>
           </span>

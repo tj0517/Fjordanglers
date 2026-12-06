@@ -63,7 +63,7 @@ export function GlobeHero({
               <GlobeCanvas destinations={destinations} selected={selected} onPick={slug => router.push(`/${slug}`)} />
             </div>
             {current != null && (
-              <p className="f-body m-0 flex flex-wrap items-center justify-center gap-x-[14px] gap-y-[6px] text-[15px]" style={{ color: '#E3EAF0' }}>
+              <p className="f-body m-0 flex flex-wrap items-center justify-center gap-x-[14px] gap-y-[6px] text-[15px]" style={{ color: '#EEF2F5' }}>
                 <span className="f-display text-[22px] font-bold" style={{ color: '#FFFFFF' }}>{current.name}</span>
                 {current.tripCount > 0 && <span>{current.tripCount} {current.tripCount === 1 ? 'trip' : 'trips'}</span>}
                 {current.priceFrom != null && <span>{current.priceFrom}</span>}
