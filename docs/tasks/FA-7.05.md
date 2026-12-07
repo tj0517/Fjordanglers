@@ -2,7 +2,7 @@
 id: FA-7.05
 title: Mapa wód — komponent `WaterMap` (MapLibre GL + MapTiler), GeoJSON z OSM, kolory i przewodnicy per woda, atrybucja; na day-trips i salmon-day
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -70,3 +70,11 @@ pnpm typecheck && pnpm lint && pnpm test
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** O-57 → MapLibre GL + MapTiler (jak spec).
+- **2026-12-07, tj (prompt startowy FA-7.05):** podkład zmieniony — **samodzielnie hostowany plik Protomaps PMTiles zamiast MapTiler**; silnik zostaje MapLibre GL. Bez klucza API, bez zewnętrznego serwisu mapowego (płatni i kluczowani dostawcy poza zakresem). Podkład Esri z makiet (`map-daytrips.jpg`, `map-salmon.jpg`) **nie jest** stylem docelowym — makiety są wzorem tylko dla warstwy wód (kolory, litery przewodników, kropki, etykiety, podziałka). Styl podkładu wybiera tj z 2–3 jasnych motywów Protomaps (bramka STOP).
+- **2026-12-07, tj — kryteria „Gotowe, gdy” zmienione:**
+  - „brak klucza MapTiler” → **„podkład niedostępny”**: strona publiczna odpowiada 200, sekcja mapy nie psuje renderu; dowód na lokalnym publicznym URL (strona widoczna tylko w lokalnej bazie) + test renderu, z red proof. Klucza już nie ma, a ukryta strona daje 404.
+  - „LCP ±10%” → **dowód strukturalny**: log sieci pierwszego wczytania bez przewijania nie zawiera kodu mapy ani pliku podkładu, a największy element pierwszego ekranu jest ten sam przed i po (oba wyniki wklejone). Progu czasowego nie da się tu wiarygodnie zmierzyć.
+  - **nowe:** brak zewnętrznego hosta map — log sieci pełnego wczytania mapy pokazuje podkład, fonty i sprite’y wyłącznie z naszego originu lub storage.
+  - **nowe (w zakresie):** „Your guides” bierze wody przewodnika z listy wód mapy; pole przejściowe `waters` znika ze schematu, panelu i renderera; `grep` w `src/` nic nie zwraca. Usunięcie wartości z zapisanych danych sekcji na prod — po bramce STOP z mapowaniem.
+  - jeśli powstaje tabela: RLS w tej samej migracji + wklejona odmowa zapisu anonimowego i odczytu niepublicznej wody.
+  - CI na head PR (`check`, `knip`, `db`, `secrets`) — lista wklejona.
