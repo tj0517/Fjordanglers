@@ -129,8 +129,15 @@ GRANT  ALL    ON TABLE public.map_waters, public.map_water_pages TO   service_ro
 --   create policy "offer photos public read"  on storage.objects as permissive for select to public using ((bucket_id = 'offer-photos'::text));
 --   create policy "offer-photos public read"  on storage.objects as permissive for select to public using ((bucket_id = 'offer-photos'::text));
 -- The app writes to these buckets only by upload with upsert:false from admin screens (browser client)
--- and by the service role (FA-7.05 grep, pasted in the PR); uploads and deletes as a signed-in user
--- were checked locally after this migration (PR, storage-policy proofs).
+-- and by the service role (FA-7.05 grep, pasted in the PR).
+--
+-- CONSEQUENCE (checked locally, tj decision A, 2026-12-07): with the public SELECT policies gone, the
+-- owner UPDATE/DELETE policies on guide-photos and offer-photos no longer work for signed-in users —
+-- an overwrite (upload upsert:true or update()) fails with an RLS error, and a delete (remove()) returns
+-- success but removes nothing. Uploads with upsert:false, public URLs and service-role writes are
+-- unaffected. Any future overwrite or delete must go through a server action after the role check
+-- (requireAdmin() / requireGuide()) with the service role. The now-inert policies are left in place
+-- (docs/deferred-tasks.md, FA-7.05).
 DROP POLICY IF EXISTS "Public read guide photos" ON storage.objects;
 DROP POLICY IF EXISTS "guide-photos public read" ON storage.objects;
 DROP POLICY IF EXISTS "Public read videos"       ON storage.objects;
