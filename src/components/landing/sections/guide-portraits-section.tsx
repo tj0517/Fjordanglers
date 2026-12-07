@@ -2,35 +2,41 @@
  * `guide_portraits` (FA-7.04) — "Your guides": portraits on grain (STYLE §5), the guides picked in
  * the panel by id. First name, photo and base come from each guide's own profile through the data
  * layer, which hands out first names only (PAGES.md rule 3); a guide that is not active or is hidden
- * does not resolve and is not drawn. The waters line is the panel's interim text (D5) until FA-7.05.
+ * does not resolve and is not drawn. The orange waters line names the page's waters (FA-7.05) whose
+ * guides include this one, in the page's order; a guide on none has no line.
  *
- * No profile link: a guide's profile address carries the surname. The water map (FA-7.05) goes in
- * the `map` slot between the portraits and the note; without one the section is complete as it is.
+ * No profile link: a guide's profile address carries the surname. The water map and its cards
+ * (FA-7.05) go in the `map` slot between the portraits and the note; a page with no waters has none.
  */
-import type { ReactNode } from 'react'
 import { GuidePortraitGrid, type GuidePortraitData } from '@/components/site/cards'
 import grain from '@/components/site/grain.module.css'
 import { INK } from '@/components/site/ui'
 import type { GuidePortraitsData } from '@/lib/landing/section-types'
+import { WaterSection } from '@/components/landing/water-map/water-section'
 import { SectionHead, has, type SectionContext } from './shared'
 
-export function renderGuidePortraits(data: GuidePortraitsData, ctx: SectionContext, map: ReactNode = null) {
+export function renderGuidePortraits(data: GuidePortraitsData, ctx: SectionContext) {
   const guides: GuidePortraitData[] = data.items.flatMap(item => {
     const g = ctx.refs.guides[item.guide_id.toLowerCase()]
     if (g == null) return []
+    const waters = ctx.refs.waters.filter(w => w.guideIds.includes(g.id)).map(w => w.name).join(', ')
     // `fullName` is the first name here: it is also the alt text, and the full name stays out of the page.
-    return [{ fullName: g.firstName, photo: g.photo, base: g.base, waters: item.waters, slug: null }]
+    return [{ fullName: g.firstName, photo: g.photo, base: g.base, waters: waters === '' ? null : waters, slug: null }]
   })
-  if (guides.length === 0) return null
+  if (guides.length === 0 && ctx.refs.waters.length === 0) return null
 
   return {
     node: (
       <div className="flex flex-col gap-6">
         <div className={`${grain.blur} ${grain.iceland} flex flex-col gap-7 rounded-3xl`} style={{ padding: 'clamp(20px, 4vw, 40px)' }}>
           <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark />
-          <GuidePortraitGrid guides={guides} square={ctx.narrow} />
+          {guides.length > 0 && <GuidePortraitGrid guides={guides} square={ctx.narrow} />}
         </div>
-        {map != null && <div data-slot="water-map">{map}</div>}
+        {ctx.refs.waters.length > 0 && (
+          <div data-slot="water-map">
+            <WaterSection waters={ctx.refs.waters} guides={ctx.refs.guides} pagePath={`/${ctx.pageSlug}`} preview={ctx.preview} narrow={ctx.narrow} />
+          </div>
+        )}
         {has(data.body) && <p className="f-body m-0 text-[15.5px]" style={{ lineHeight: 1.6, color: INK }}>{data.body}</p>}
       </div>
     ),

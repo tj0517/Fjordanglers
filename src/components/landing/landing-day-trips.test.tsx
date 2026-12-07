@@ -38,10 +38,16 @@ function offer(id: string, guideFirstName: string) {
   }
 }
 
+/** A water of the page's map (FA-7.05): no geometry here — the map fetches it. */
+function water(id: string, name: string, guideIds: string[]) {
+  return { id, name, kind: 'river' as const, marker: [-21, 64] as [number, number], description: null, photos: [], guideIds }
+}
+
 const REFS: LandingRefs = {
   guides: { [JON]: { id: JON, firstName: 'Jon', base: 'Reykjavik', photo: null } },
   offers: { [CLASSIC]: offer(CLASSIC, 'Jon'), [BIG_FISH]: offer(BIG_FISH, 'Hana') },
   testimonial: null,
+  waters: [],
 }
 
 let n = 0
@@ -196,18 +202,21 @@ describe('empty is absent', () => {
   it('guides: first name only, no profile link; a guide that does not resolve is not drawn', () => {
     const { container } = render(<LandingPageView page={page([section('guide_portraits', {
       heading: 'Your guides',
-      items: [{ guide_id: JON, waters: 'Sog' }, { guide_id: '0d9721e8-b825-41c5-a502-e1dac5f8224c', waters: 'Somewhere' }],
-    })])} />)
+      items: [{ guide_id: JON }, { guide_id: '0d9721e8-b825-41c5-a502-e1dac5f8224c' }],
+    })], { ...REFS, waters: [water('w-sog', 'Sog', [JON]), water('w-x', 'Somewhere', ['0d9721e8-b825-41c5-a502-e1dac5f8224c'])] })} />)
     const guides = container.querySelector('[data-section-type="guide_portraits"]')!
     expect(guides.textContent).toContain('Jon')
     expect(guides.textContent).toContain('Sog')
-    expect(guides.textContent).not.toContain('Somewhere')
+    // The water of a guide that does not resolve still has its card — without that guide.
+    expect(guides.querySelector('#water-w-x')!.textContent).toContain('Somewhere')
+    expect(guides.querySelector('#water-w-x')!.textContent).not.toContain('Guides here')
+    expect(guides.querySelector('#water-w-sog')!.textContent).toContain('Jon')
     expect(guides.querySelector('a[href^="/guides/"]')).toBeNull()
   })
 
   it('no guide resolves: the section is not drawn, heading included', () => {
     const { container } = render(<LandingPageView page={page([section('guide_portraits', {
-      heading: 'Your guides', items: [{ guide_id: '0d9721e8-b825-41c5-a502-e1dac5f8224c', waters: null }],
+      heading: 'Your guides', items: [{ guide_id: '0d9721e8-b825-41c5-a502-e1dac5f8224c' }],
     })])} />)
     expect(container.textContent).not.toContain('Your guides')
   })

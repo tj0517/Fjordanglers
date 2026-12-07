@@ -8,6 +8,7 @@
  */
 import type { Database } from '@/lib/supabase/database.types'
 import type { Testimonial } from '@/lib/supabase/testimonials'
+import type { PageWater } from '@/lib/map/water'
 import { parseLandingPhotos, type LandingPhoto } from './photo'
 
 type PageRow = Database['public']['Tables']['landing_pages']['Row']
@@ -68,9 +69,14 @@ export type LandingRefs = {
   offers: Record<string, LandingOfferRef>
   /** The hub's testimonial, read only when the page has a `testimonial` section. */
   testimonial: Testimonial | null
+  /**
+   * The page's waters on the water map (FA-7.05), in order — read only when the page has a
+   * `guide_portraits` section, where the map and the water cards are drawn. Their guides are in `guides`.
+   */
+  waters: PageWater[]
 }
 
-export const EMPTY_LANDING_REFS: LandingRefs = { guides: {}, offers: {}, testimonial: null }
+export const EMPTY_LANDING_REFS: LandingRefs = { guides: {}, offers: {}, testimonial: null, waters: [] }
 
 export type LandingPage = {
   id: string

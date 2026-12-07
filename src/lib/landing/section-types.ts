@@ -167,11 +167,10 @@ export const guidePortraitsSchema = z.object({
   photos: noPhotos('guide_portraits'),
   items: z.array(z.object({
     guide_id: guideRef,
-    waters: optionalText(200, {
-      title: 'Waters (interim)',
-      description: 'Interim until the waters list (FA-7.05) names them. Empty = no line.',
-    }),
-  })).min(1, 'Add at least one guide').max(8).meta({ title: 'Guides', description: 'First name, photo and base come from the guide’s profile.' }),
+  })).min(1, 'Add at least one guide').max(8).meta({
+    title: 'Guides',
+    description: 'First name, photo and base come from the guide’s profile; the waters line from the page’s waters (Waters on the map).',
+  }),
 })
 export type GuidePortraitsData = z.output<typeof guidePortraitsSchema>
 
