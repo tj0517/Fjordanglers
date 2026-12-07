@@ -2,8 +2,10 @@
 --
 -- Data only. Seven waters from the OSM catalog (data/map/iceland-catalog.json, Geofabrik
 -- iceland-261206, built by scripts/map/build-iceland-catalog.py), their geometry copied as the panel
--- copies it, all attached to the day-trips page (FA-7.04, f7040000-…-000000000000) in the mockup's
--- order. Descriptions and photos empty; "West Rangá" is the display name of Ytri-Rangá on day-trips.
+-- copies it. Six are attached to the day-trips page (FA-7.04, f7040000-…-000000000000) in the
+-- mockup's order; Eystri-Rangá is not (tj, 2026-12-07: the day-trips mockup has six waters, Eystri
+-- belongs to the salmon map) — its row waits here and FA-7.06 attaches it to salmon-day. Descriptions
+-- and photos empty; "West Rangá" is the display name of Ytri-Rangá.
 --
 -- Guides — no guessing (tj D3): only what prod already says. The interim waters line of guide
 -- 0d9721e8… in "Your guides" names five waters ("Þingvallavatn, Villingavatn, Sog, West Rangá,
@@ -50,8 +52,7 @@ FROM (VALUES
   ('f7050000-7050-4705-8705-000000000003', 2),
   ('f7050000-7050-4705-8705-000000000004', 3),
   ('f7050000-7050-4705-8705-000000000005', 4),
-  ('f7050000-7050-4705-8705-000000000006', 5),
-  ('f7050000-7050-4705-8705-000000000007', 6)
+  ('f7050000-7050-4705-8705-000000000006', 5)
 ) AS w (id, position)
 JOIN public.landing_pages p ON p.id = 'f7040000-7040-4704-8704-000000000000'
 WHERE EXISTS (SELECT 1 FROM public.map_waters m WHERE m.id = w.id::uuid)
