@@ -1,6 +1,6 @@
 ---
 id: FA-7.05
-title: Mapa wód — komponent `WaterMap` (MapLibre GL + MapTiler), GeoJSON z OSM, kolory i przewodnicy per woda, atrybucja; na day-trips i salmon-day
+title: Mapa wód — `WaterMap` (MapLibre GL + własny podkład Protomaps), katalog wód Islandii z OSM wybierany w panelu, jeden kolor (pomarańcz), znaczniki i karty wód; atrybucja; na day-trips i salmon-day + wybór zdjęć z Storage w panelu („Choose from storage”)
 stage: 7
 status: in_progress
 difficulty: L
@@ -32,29 +32,45 @@ owner: tj
 Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
 
 ## Cel
-Strony day-trips i salmon-day pokazują jasną mapę wód, na których łowią przewodnicy: każda rzeka i jezioro w swoim kolorze, litery przewodników przy nazwach, atrybucja OSM i podkładu. Dane wód (nazwa, typ, kolor, przewodnicy, na których stronach) są edytowalne w panelu; geometria pochodzi z OSM. Na start bez interakcji poza zoomem.
+Strony day-trips i salmon-day pokazują jasną mapę wód, na których łowią przewodnicy: każde jezioro i rzeka jako cała woda (obszar), wszystkie w jednym pomarańczu marki, ze znacznikiem; klik w znacznik przewija do karty wody pod mapą (nazwa, krótki opis, zdjęcia, przewodnicy). Wody wybiera admin w panelu z katalogu nazwanych jezior i rzek Islandii (geometria z OSM); opis i zdjęcia edytowalne w panelu. Podkład samodzielnie hostowany (Protomaps), bez klucza i zewnętrznego serwisu. Każde pole zdjęcia w panelu stron dostaje „Choose from storage” obok uploadu.
 
 ## Zakres
-- [ ] Odczyt stanu: obecne mapy i zależności (`package.json`), tabela `waters` (`information_schema.columns` — wklej), czy klucz MapTiler istnieje w env (pytasz tj, nie czytasz `.env*`).
-- [ ] **Decyzja przed kodem (pokaż tj):** gdzie żyje geometria — plik w repo (`data/iceland-waters.geojson`, PAGES §Mapa) czy upload w panelu (PAGES §Edytowalność); spec przeczy sobie, propozycja z kosztem obu dróg.
-- [ ] Pobranie geometrii z OSM (Overpass) skryptem w repo, wynik zapisany; małe wody (Villingavatn, Hólaá) jako punkty. Kolory z PAGES.
-- [ ] Model danych wód mapy (osobna tabela albo typ sekcji — wg decyzji wyżej; **nie** tabela `waters` wypraw) + edycja w panelu z FA-7.02.
-- [ ] `WaterMap`: MapLibre GL, podkład MapTiler (styl jasny), ładowany tylko po stronie klienta, bez wpływu na LCP (lazy, poza pierwszym ekranem); atrybucja w rogu; zoom.
+- [x] Odczyt stanu: zależności map (`package.json`), tabela `waters` wypraw (`information_schema.columns`), bucket `landing`, przejściowe pole `waters` w `guide_portraits` (wartości z prod).
+- [x] Zależności (STOP): `maplibre-gl` 6.21.0 + dowód workera w buildzie produkcyjnym, `pmtiles` 4.5.0, `@protomaps/basemaps` 5.7.2 (dev).
+- [x] Wycinek podkładu PMTiles przypiętym CLI z sumą kontrolną.
+- [x] Hosting podkładu (STOP): **A — pliki statyczne `public/map/`, z10** (Range 206 na pliku statycznym www).
+- [ ] Styl podkładu (STOP): Protomaps `light`, bez etykiet poza nazwami Reykjavíku i większych miejscowości (próg do pokazania); bez etykiet dróg, wód, POI; bez etykiety Reykjavíku pod naszym znacznikiem — zrzut przed budową.
+- [ ] Katalog wód Islandii z wycinka Geofabrik (po id OSM, nazwa, geometria): najpierw pomiar (liczba i rozmiar jezior, rzek, strumieni); strumienie tylko przy rozsądnym rozmiarze — Minnivallalækur (strumień) musi być wybieralny. Geometria: jezioro = obszar; rzeka = obszar wody/riverbank z OSM, jeśli jest, inaczej linia rysowana szerokim półprzezroczystym pasem.
+- [ ] **STOP — decyzja przed kodem:** model danych katalogu i wybranych wód (tabele, RLS, jak wybór startowy trafia na prod), gdzie żyje katalog (baza czy plik) z pomiarami, odpowiedzi do wyboru zdjęć (niżej).
+- [ ] Panel: wyszukiwanie wody w katalogu po nazwie, dodawanie/usuwanie wód per strona; opis i zdjęcia wody; zapis z `requireAdmin()` i audytem jak w FA-7.02.
+- [ ] `WaterMap`: MapLibre GL, wybrany styl, tylko po stronie klienta i leniwie, poza pierwszym ekranem; wszystkie wody w jednym pomarańczu (CTA z STYLE.md); znacznik przy każdej wodzie, klik → karta wody w widoku; atrybucja w rogu; zoom.
+- [ ] Karty wód pod mapą: nazwa, krótki opis, zdjęcia, przewodnicy, którzy na niej łowią.
 - [ ] Sekcja mapy na `/iceland/day-trips` (w „Your guides”) i dane dla salmon-day (FA-7.06 tylko ją wstawia).
-- [ ] Brak klucza / błąd podkładu → sekcja pokazuje statyczny podgląd albo znika, strona działa.
+- [ ] „Your guides” bierze wody przewodnika z listy wód; przejściowe pole `waters` usunięte ze schematu, panelu i renderera (STOP przed usunięciem wartości z prod — mapowanie).
+- [ ] Podkład niedostępny → strona działa (wariant po STOP).
+- [ ] **Wybór zdjęć z Storage:** każde pole zdjęcia w panelu stron (wszystkie strony) dostaje „Choose from storage” obok uploadu — przeglądanie i wybór zdjęć już w Supabase Storage, bez uploadu z komputera. **STOP przed kodem:** lista bucketów na prod (publiczny/prywatny, liczba plików, co zawierają — same liczby), które buckety pokazuje wybór, co się dzieje przy zdjęciu z prywatnego bucketu (kopia do `landing`? odmowa?), jak listowanie jest ograniczone do adminów po stronie serwera.
 
 ## Gotowe, gdy
-- [ ] Zrzut mapy na day-trips (desktop + mobile) obok `map-daytrips.jpg` — wklejony.
-- [ ] Test/dowód: brak klucza MapTiler → strona 200, sekcja mapy nie wywala renderu (red proof).
-- [ ] Atrybucja „© OpenStreetMap contributors” + podkład widoczna na zrzucie.
-- [ ] Lighthouse/pomiar LCP day-trips przed i po — mapa nie pogarsza LCP o więcej niż 10% (wynik wklejony).
-- [ ] Zmiana koloru/przewodników wody w panelu widoczna na mapie po rewalidacji — zrzut.
-- [ ] CI na head PR zielone — lista wklejona.
+- [ ] Zrzut mapy na day-trips (desktop + mobile) obok `map-daytrips.jpg` — porównanie tylko warstwy wód (znaczniki, etykiety, podziałka); podkład i kolory różnią się z decyzji tj.
+- [ ] Podkład niedostępny → strona publiczna 200, sekcja mapy nie psuje renderu; dowód na lokalnym publicznym URL + test renderu, z red proof.
+- [ ] Atrybucja „© OpenStreetMap contributors” (+ Protomaps) widoczna na zrzucie.
+- [ ] Mapa nie dotyka pierwszego ekranu: log sieci pierwszego wczytania bez przewijania bez kodu mapy i pliku podkładu; największy element pierwszego ekranu ten sam przed i po (oba wyniki wklejone).
+- [ ] Brak zewnętrznego hosta map: log sieci pełnego wczytania mapy — podkład, fonty, sprite’y tylko z naszego originu.
+- [ ] Admin dodaje wodę z katalogu do day-trips i usuwa inną w panelu; mapa i karty zmieniają się po zapisie — zrzuty przed/po.
+- [ ] Każda woda w jednym pomarańczu; jezioro jako obszar, rzeka tylko-linia jako szeroki pas — zrzut.
+- [ ] Klik w znacznik wody przenosi jej kartę do widoku — zrzut albo krótkie nagranie.
+- [ ] Wybór zdjęć: admin wybiera istniejące zdjęcie i pokazuje się ono na stronie; żądanie listowania Storage od nie-admina odrzucone (red proof wklejony); zdjęcie z prywatnego bucketu zachowuje się wg decyzji tj ze STOP.
+- [ ] Portrety przewodników pokazują wody z listy wód; `grep` przejściowego pola w `src/` nic nie zwraca.
+- [ ] Jeśli powstaje tabela: RLS w tej samej migracji + wklejona odmowa zapisu anonimowego i odczytu niepublicznej wody.
+- [ ] Po wdrożeniu: Range na prawdziwym pliku `.pmtiles` na prod (follow-up dla tj).
+- [ ] CI na head PR zielone (`check`, `knip`, `db`, `secrets`) — lista wklejona.
 
 ## Poza zakresem
-- Klik w wodę → karta przewodnika (później).
 - Zamiana obecnych map Leaflet na MapLibre.
 - Mapa na innych krajach.
+- Budowa `/iceland/salmon-day` (FA-7.06).
+- Włączanie stron na prod, wgrywanie zdjęć, ceny i oferty w panelu (tj).
+- Płatni lub kluczowani dostawcy map.
 Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 
 ## Bramki STOP
@@ -90,3 +106,14 @@ pnpm typecheck && pnpm lint && pnpm test
 - **2026-12-07, tj — awaryjne źródło geometrii:** jeśli Overpass nadal leży po ostatniej próbie — **bez Nominatim i bez głównego API OSM**; zamiast tego wycinek Geofabrik Iceland: `iceland-latest.osm.pbf` z download.geofabrik.de, sprawdzony z opublikowanym md5, data i suma zapisane; wody wyciągane lokalnie osmium (przypięta wersja) **po id OSM** (po ich ustaleniu), nie po samej nazwie; `.pbf` i osmium poza repo; commit tylko skryptu i wynikowego GeoJSON, z datą źródła i sumą w nagłówku skryptu. Zmiana źródła Overpass → Geofabrik zapisywana tu z powodem. W raporcie lista id OSM dla każdej wody (kontrola, czy to nie imiennik).
 - **2026-12-07 — źródło geometrii zmienione: Overpass → Geofabrik** (reguła tj z tego dnia). Overpass (`overpass-api.de`) był przeciążony przez cały dzień (`502 … at capacity`); mirrory `overpass.kumi.systems` i `overpass.private.coffee` zwracały `runtime error: open64 … osm3s_osm_base`. Overpass odpowiedział tylko na zapytanie identyfikujące (osm_base `2026-12-07T13:22:01Z` i `13:24:09Z`); zapytanie o geometrię po id padło 4× po backoffie. Geometria z `https://download.geofabrik.de/europe/iceland/iceland-261206.osm.pbf` (`latest` przekierowuje na ten plik), md5 `10b58da3c1009b525068f1fc00d1fcb9` = opublikowane, sha256 `6e8aec499a444cedefa2cbe4e12b70b676917f63b95bad1752d5ebcd6691f146`, 65 023 568 B, replikacja `2026-12-06T21:21:20Z`; odczyt pyosmium 4.3.2 (libosmium 2.23.1) z koła PyPI sprawdzonego sha256 `97e6f185…be06d3` (brak pip/venv na maszynie — koło rozpakowane do scratchpada). Skrypt `scripts/map/extract-iceland-waters.py` wybiera wody **po id OSM** i sprawdza nazwę + wikidata: Þingvallavatn relation 37637 (Q335432), Villingavatn way 28694529 (kropka), Sog relation 9540496 (Q1066192), Hólaá way 193810798 (kropka), Minnivallalækur way 140114735, Ytri-Rangá relation 10221487 (Q1790505), Eystri-Rangá relation 13302742. Wszystkie w bbox podkładu.
 - **2026-12-07 — druga próba Range (jedyne dozwolone żądanie, zgoda tj):** `curl -s -D - -o /dev/null -H "Range: bytes=0-127" https://www.fjordanglers.com/favicon.ico` → **`HTTP/2 404`**, `content-type: text/html; charset=utf-8`, `x-vercel-cache: STALE`, brak `Content-Range`, brak `Content-Length` (plik `/favicon.ico` nie istnieje pod www). Wg reguły tj („cokolwiek innego → STOP, nie decydować”) **hosting nierozstrzygnięty — decyzja u tj**. Kontenery przy krokach przeglądarki (tj): **A — nic nie zatrzymywać**, oba inne stacki działają; padnięcie `next dev`/Chromium → STOP, bez zatrzymywania stacków. Incydent Seaclouds odnotowany przez tj, bez dalszych działań; reguła: najpierw sesje (osobno), działanie dopiero na wyniku.
+- **2026-12-07 — hosting rozstrzygnięty:** `curl -s -D - -o /dev/null -H "Range: bytes=0-127" https://www.fjordanglers.com/brand/og-default.png` → **`HTTP/2 206`**, `content-range: bytes 0-127/28957`, `content-length: 128`, `x-matched-path: /brand/og-default.png` → wg reguły tj **opcja A: pliki statyczne `public/map/`, max zoom 10**. Fallback „podkład niedostępny” obowiązkowy; po wdrożeniu sprawdzić Range na prawdziwym `.pmtiles` (follow-up tj). Bucket `basemap` (opcja C) nie powstaje.
+- **2026-12-07, tj — zmiana zakresu:**
+  1. Hosting jak wyżej.
+  2. Motyw: Protomaps **`light`** (kolorowy), etykiety podkładu usunięte poza nazwami Reykjavíku i większych miejscowości (np. Selfoss, Hveragerði, Hella — próg wybiera agent i pokazuje); bez etykiet dróg, wód i POI; bez etykiety Reykjavíku pod naszym znacznikiem. Zrzut przed budową.
+  3. Wody wybiera admin w panelu — **bez zaszytych siedmiu wód**. Katalog nazwanych jezior i rzek Islandii z wycinka Geofabrik (po id OSM, z nazwą i geometrią); panel: wyszukiwanie po nazwie, dodawanie/usuwanie wód per strona. Najpierw pomiar katalogu (liczba i rozmiar: jeziora, rzeki, strumienie); strumienie tylko przy rozsądnym rozmiarze — Minnivallalækur (strumień) musi być wybieralny.
+  4. **Jeden kolor:** każda woda w pomarańczu marki (CTA z STYLE.md). Kolor per woda znika z modelu i panelu; kolory z PAGES nie obowiązują.
+  5. **Cała woda, nie linia:** jeziora jako wypełnione obszary; rzeki jako obszar wody/riverbank z OSM, gdzie istnieje; gdzie jest tylko linia — szeroki półprzezroczysty pomarańczowy pas. Każda woda ma ikonę/znacznik; klik przewija do karty wody (albo ją otwiera).
+  6. **Karty wód pod mapą (w tym zadaniu):** nazwa, krótki opis, zdjęcia, przewodnicy łowiący na wodzie. Opis i zdjęcia edytowane w panelu.
+  7. **Wybór zdjęć (w tym zadaniu):** każde pole zdjęcia w panelu stron (wszystkie strony) dostaje „Choose from storage” obok uploadu — przeglądanie i wybór zdjęć już w Supabase Storage, bez uploadu z komputera. STOP przed kodem (buckety, zakres, prywatne zdjęcia, autoryzacja listowania).
+  - Następna bramka (zastępuje bramkę geometrii/modelu): model katalogu i wybranych wód (tabele, RLS, droga wyboru startowego na prod), miejsce katalogu (baza czy plik) z pomiarami, odpowiedzi do wyboru zdjęć.
+  - Nowe kryteria dopisane do „Gotowe, gdy”; „zmiana koloru wody w panelu” zastąpiona dodaniem/usunięciem wody; „Klik w wodę → karta przewodnika” usunięte z „Poza zakresem”.
