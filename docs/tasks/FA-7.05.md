@@ -78,3 +78,7 @@ pnpm typecheck && pnpm lint && pnpm test
   - **nowe (w zakresie):** „Your guides” bierze wody przewodnika z listy wód mapy; pole przejściowe `waters` znika ze schematu, panelu i renderera; `grep` w `src/` nic nie zwraca. Usunięcie wartości z zapisanych danych sekcji na prod — po bramce STOP z mapowaniem.
   - jeśli powstaje tabela: RLS w tej samej migracji + wklejona odmowa zapisu anonimowego i odczytu niepublicznej wody.
   - CI na head PR (`check`, `knip`, `db`, `secrets`) — lista wklejona.
+- **2026-12-07, tj — zależności (bramka STOP):**
+  1. MapLibre: **A — `maplibre-gl` 6.21.0**, pod warunkiem: zanim cokolwiek zostanie na nim zbudowane, dowód, że osobny plik workera przeżywa produkcyjny bundler — minimalna strona z pustą mapą (bez podkładu), `pnpm build` przy zatrzymanym stacku, `next start`, zrzut z narysowanym canvasem + konsola bez błędów workera (oba wklejone). Porażka → STOP i błąd dla tj; **bez samodzielnego przejścia na 5.x**. Strona testowa usunięta przed PR.
+  2. Styl podkładu: **A — `@protomaps/basemaps` tylko jako devDependency**, używany przez skrypt w repo, który zapisuje commitowany plik stylu; odwiedzający nigdy nie pobierają tej paczki. Wersje przypięte dokładnie (`maplibre-gl`, `pmtiles`, `@protomaps/basemaps`), lockfile w commicie.
+  - `pmtiles` 4.5.0 zatwierdzony (potrzebny, chyba że bramka hostingu to zmieni).
