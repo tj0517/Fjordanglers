@@ -8,7 +8,7 @@ import { env } from '@/lib/env'
 import { landingPagePath, type LandingBackground, type LandingPage } from '@/lib/landing/page'
 import { pagePhotoLibrary, type FormValue } from '@/lib/landing/editor'
 import { sectionFormSchema, sectionTypeLabel } from '@/lib/landing/section-types'
-import { LandingEditorProvider } from './editor-context'
+import { LandingEditorProvider, type RefOptions } from './editor-context'
 import { LandingSectionForm } from './section-form'
 
 export function SectionEditorPage({
@@ -17,18 +17,21 @@ export function SectionEditorPage({
   type,
   initial,
   note,
+  refOptions,
 }: {
   page: LandingPage
   sectionId: string | null
   type: string
   initial: { background: LandingBackground; visible: boolean; content: { [key: string]: FormValue } }
   note?: string
+  /** The guides / offers a pointer field may pick (FA-7.04 D8). */
+  refOptions?: RefOptions
 }) {
   const schema = sectionFormSchema(type)
   const path = landingPagePath(page.hubSlug, page.slug)
 
   return (
-    <LandingEditorProvider pageId={page.id} supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL} library={pagePhotoLibrary(page)}>
+    <LandingEditorProvider pageId={page.id} supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL} library={pagePhotoLibrary(page)} refOptions={refOptions}>
       <div className="px-4 sm:px-6 lg:px-10 py-6 lg:py-10 max-w-[900px]">
         <div className="flex items-center gap-2 mb-8 flex-wrap">
           <Link href="/admin" className="text-xs f-body" style={{ color: 'rgba(10,46,77,0.38)' }}>Admin</Link>

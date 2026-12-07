@@ -100,7 +100,9 @@ const InquirySchema = z.object({
   // reports them (analytics, like gclid/utm — nothing the inquiry depends on). An odd value
   // is stored as NULL, never a 400: a measurement must not cost an inquiry.
   page_version:    z.union([z.literal(1), z.literal(2)]).nullable().optional().catch(null),
-  page_slug:       z.string().max(200).regex(/^[a-z0-9-]+$/).nullable().optional().catch(null),
+  // FA-7.04 (tj P1): a page built from sections sends `<hub>/<page>` (`iceland/day-trips`), so one
+  // slash between segments is allowed; anything else is still dropped to NULL.
+  page_slug:       z.string().max(200).regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/).nullable().optional().catch(null),
   // FA-1.87 — the visitor's first touch as the browser stored it (src/lib/first-touch.ts).
   // Untrusted: reduced to a host / a site path / a plausible time; anything else is NULL,
   // never a 400 — same rule as page_slug above.

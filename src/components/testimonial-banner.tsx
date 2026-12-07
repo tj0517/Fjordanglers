@@ -43,7 +43,13 @@ function Stars({ rating }: { rating: number }) {
   )
 }
 
-export default function TestimonialBanner({ testimonial }: { testimonial: Testimonial | null }) {
+/**
+ * `eyebrow` / `heading`: a page built from sections (FA-7.04 `testimonial`) passes its own, from
+ * the panel; every other caller keeps "Reviews" / "What anglers said". A null drops that line.
+ */
+export default function TestimonialBanner({
+  testimonial, eyebrow = 'Reviews', heading = 'What anglers said',
+}: { testimonial: Testimonial | null; eyebrow?: string | null; heading?: string | null }) {
   if (testimonial == null) return null
 
   const vertical = testimonial.photoUrl != null && testimonial.photoLayout === 'vertical'
@@ -59,8 +65,8 @@ export default function TestimonialBanner({ testimonial }: { testimonial: Testim
       style={{ padding: 'clamp(24px, 4vw, 48px)' }}
     >
       <div className="flex max-w-[340px] flex-[1_1_240px] flex-col gap-2.5">
-        <Eyebrow dark>Reviews</Eyebrow>
-        <h2 className="f-display text-[30px] font-bold leading-[1.12] tracking-[-0.01em] sm:text-[36px]">What anglers said</h2>
+        {eyebrow != null && <Eyebrow dark>{eyebrow}</Eyebrow>}
+        {heading != null && <h2 className="f-display text-[30px] font-bold leading-[1.12] tracking-[-0.01em] sm:text-[36px]">{heading}</h2>}
       </div>
 
       <figure

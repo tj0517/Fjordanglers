@@ -1,92 +1,171 @@
 /**
- * A page built from sections (FA-7.01): hero from the page row, then each section through the
+ * A page built from sections (FA-7.01): the hero from the page row, then each section through the
  * registry. Layout only — every word, photo and link comes from the data. An empty field is never
  * drawn: no element instead of a placeholder (PAGES.md).
  *
- * The section styles here are deliberately plain; the 3D style and the Iceland components are
- * FA-7.03 / FA-7.04+.
+ * FA-7.04 — the v2 offer template for pages like /iceland/day-trips (PAGES.md "Szablon islandzki"):
+ *   - Hero v2: "← <hub>", the crumbs (the H1 is the last one, D7), H1, description, the 1+4 gallery
+ *     with "Show all photos";
+ *   - an `offer_summary` section opens a column with the sidebar beside it (the "from" price and the
+ *     page's CTA), which runs next to the `flow` sections after it; the rest spans the page;
+ *   - on a phone the sidebar is the v2 bottom bar, and every grid is one column;
+ *   - one offer choice for the whole page, so a trip card can pick the offer the form files against.
  *
  * `preview` (admin preview route only) adds a banner and marks hidden sections; the public route
  * never receives hidden ones.
  */
-import Image from 'next/image'
 import Link from 'next/link'
 import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
+import OfferMobileBar from '@/components/experience-v2/offer-mobile-bar'
 import s from '@/components/site/grain.module.css'
-import type { LandingBackground, LandingPage } from '@/lib/landing/page'
-import { resolveSections } from './section-registry'
+import { INK, LINE, NAVY, SALMON, SALMON_CTA, buttonClass } from '@/components/site/ui'
+import { getHubCountries, getHubForSlug } from '@/lib/destinations'
+import type { LandingPage } from '@/lib/landing/page'
+import { env } from '@/lib/env'
+import { HeroGallery } from './hero-gallery'
+import { OfferChoiceProvider } from './sections/offer-choice'
+import { pageOfferChoices, resolveSections, type ResolvedSection } from './section-registry'
 
-const BACKGROUND_CLASS: Record<LandingBackground, string> = {
-  cream: 'bg-[#F3EDE4] text-[#0A2E4D]',
-  grain: `${s.blur} ${s.iceland} text-white`,
-  salmon_band: 'bg-[#E67E50] text-white',
+/** The hub's name in the crumbs: its one country ("Iceland"), else its region group ("Patagonia"). */
+function hubLabel(hubSlug: string): string {
+  const hub = getHubForSlug(hubSlug)
+  if (hub == null) return hubSlug
+  const countries = getHubCountries(hub)
+  return countries.length === 1 && countries[0] != null ? countries[0] : hub.group
 }
 
-function CtaLink({ href, label }: { href: string; label: string }) {
-  const className = 'f-body inline-flex min-h-[48px] items-center rounded-xl bg-[#E67E50] px-6 text-[16px] font-bold text-white'
-  // External links leave the site as plain anchors; site paths and anchors use the router.
-  return href.startsWith('https://')
-    ? <a href={href} className={className} rel="noopener">{label}</a>
-    : <Link href={href} className={className}>{label}</Link>
+function HiddenMark() {
+  return (
+    <p className="f-body mb-4 w-fit rounded bg-[#0A2E4D] px-3 py-1 text-[12px] font-bold uppercase tracking-[0.1em] text-white">
+      Hidden section
+    </p>
+  )
+}
+
+/** One section in its frame: cream with a separator line, grain block, or the orange band (STYLE §4). */
+function SectionFrame({ section, preview, first }: { section: ResolvedSection; preview: boolean; first: boolean }) {
+  const mark = preview && !section.visible ? <HiddenMark /> : null
+  const common = { id: section.anchor, 'data-section-type': section.type }
+
+  if (section.frame === 'none') {
+    return <div {...common} className="scroll-mt-24">{mark}{section.node}</div>
+  }
+  if (section.background === 'grain') {
+    return (
+      <section {...common} className={`${s.blur} ${s.guide} scroll-mt-24 rounded-3xl text-white`} style={{ padding: 'clamp(20px, 4vw, 48px)' }}>
+        {mark}{section.node}
+      </section>
+    )
+  }
+  if (section.background === 'salmon_band') {
+    return (
+      <section {...common} className="b3d scroll-mt-24 rounded-2xl text-white" style={{ background: SALMON_CTA, padding: 'clamp(20px, 3vw, 32px)' }}>
+        {mark}{section.node}
+      </section>
+    )
+  }
+  const line = !first && !section.continues
+  return (
+    <section
+      {...common}
+      className={`scroll-mt-24 ${line ? 'border-t pt-11' : ''}`}
+      style={line ? { borderColor: LINE } : undefined}
+    >
+      {mark}{section.node}
+    </section>
+  )
+}
+
+function SectionList({ sections, preview, gap, firstHasLine = false }: {
+  sections: ResolvedSection[]
+  preview: boolean
+  gap: string
+  firstHasLine?: boolean
+}) {
+  return (
+    <div className={`flex flex-col ${gap}`}>
+      {sections.map((section, i) => (
+        <SectionFrame key={section.id} section={section} preview={preview} first={i === 0 && !firstHasLine} />
+      ))}
+    </div>
+  )
 }
 
 export default function LandingPageView({ page, preview = false }: { page: LandingPage; preview?: boolean }) {
-  const sections = resolveSections(page.sections, `${page.hubSlug}/${page.slug}`)
+  const pageSlug = `${page.hubSlug}/${page.slug}`
+  const ctx = {
+    refs: page.refs,
+    supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+    preview,
+    cta: page.cta,
+    pageSlug,
+  }
+  const { before, summary, column, after } = resolveSections(page.sections, pageSlug, ctx)
+  const choices = pageOfferChoices(page.sections, page.refs, pageSlug)
+  const hub = hubLabel(page.hubSlug)
 
   return (
     <>
       <SiteNav />
       {preview && (
-        // Fixed at the bottom: at the top it would sit under the fixed SiteNav.
-        <div role="status" className="f-body fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0A2E4D] px-5 py-2.5 text-center text-[14px] font-semibold text-white shadow-lg">
+        // Fixed at the bottom: at the top it would sit under the fixed SiteNav. On a phone with the
+        // offer bar it sits above that bar, so the admin sees the bar as anglers do.
+        <div role="status" className={`f-body fixed ${summary?.mobile != null ? 'bottom-24 md:bottom-4' : 'bottom-4'} left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0A2E4D] px-5 py-2.5 text-center text-[14px] font-semibold text-white shadow-lg`}>
           Admin preview{page.visible ? '' : ' — this page is hidden: the public gets a 404'}
         </div>
       )}
-      <main className="bg-[#F3EDE4] text-[#0A2E4D]">
-        <header className="mx-auto flex w-full flex-col gap-6 px-6 pb-12 pt-28" style={{ maxWidth: 1200 }}>
-          <h1 className="f-display text-[40px] leading-[1.1] md:text-[52px]">{page.h1}</h1>
-          {page.heroDescription != null && (
-            <p className="f-body max-w-[720px] text-[18px] leading-relaxed">{page.heroDescription}</p>
-          )}
-          {page.cta != null && (
-            <div>
-              <CtaLink href={page.cta.href} label={page.cta.label} />
+      {/* The client components (the offer choice, the bottom bar) stay inside <main>: as siblings
+          of SiteNav they shifted its useId on hydration (measured: a mismatch on every load). */}
+      <main className="bg-[#F3EDE4] pb-24 text-[#0A2E4D]">
+        <OfferChoiceProvider choices={choices}>
+          <div className="mx-auto flex w-full flex-col gap-14 px-5 pt-28 sm:px-6" style={{ maxWidth: 1200 }}>
+            <div className="flex flex-col gap-6">
+              <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px]">
+                <Link href={`/${page.hubSlug}`} className="font-semibold" style={{ color: NAVY, textDecorationColor: SALMON, textUnderlineOffset: 3 }}>← {hub}</Link>
+                <span style={{ color: INK }}>{hub} › {page.h1}</span>
+              </nav>
+              <header className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
+                  <h1 className="f-display text-[38px] font-bold leading-[1.08] tracking-[-0.01em] md:text-[50px]">{page.h1}</h1>
+                  {page.heroDescription != null && (
+                    <p className="f-body m-0 max-w-[760px] text-[17.5px]" style={{ lineHeight: 1.55, color: INK }}>{page.heroDescription}</p>
+                  )}
+                </div>
+                {page.heroGallery.length > 0 && <HeroGallery photos={page.heroGallery} title={page.h1} />}
+                {summary == null && page.cta != null && (
+                  <div>
+                    <a href={page.cta.href} className={`${buttonClass.primary} inline-flex min-h-[48px] items-center rounded-xl px-6 text-[16px] font-bold text-white`} style={{ background: SALMON_CTA }}>
+                      {page.cta.label}
+                    </a>
+                  </div>
+                )}
+              </header>
             </div>
-          )}
-          {page.heroGallery.length > 0 && (
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Photos">
-              {page.heroGallery.map((photo, i) => (
-                <li key={`${photo.path}-${i}`} className={`relative overflow-hidden rounded-xl ${i === 0 ? 'col-span-2 row-span-2 aspect-[4/3]' : 'aspect-square'}`}>
-                  <Image
-                    src={photo.url}
-                    alt={photo.alt}
-                    fill
-                    priority={i === 0}
-                    sizes={i === 0 ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 25vw, 50vw'}
-                    className="object-cover"
-                    style={{ objectPosition: photo.focus }}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </header>
 
-        {sections.map(section => (
-          <section
-            key={section.id}
-            data-section-type={section.type}
-            className={`px-6 py-14 ${BACKGROUND_CLASS[section.background]}`}
-          >
-            {preview && !section.visible && (
-              <p className="f-body mx-auto mb-4 w-fit rounded bg-[#0A2E4D] px-3 py-1 text-[12px] font-bold uppercase tracking-[0.1em] text-white">
-                Hidden section
-              </p>
+            {before.length > 0 && <SectionList sections={before} preview={preview} gap="gap-14" />}
+
+            {summary != null && (
+              // The v2 offer page's breakpoint: the sidebar from md, the bottom bar (md:hidden) below it.
+              <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+                <div className="flex min-w-0 flex-col gap-11">
+                  {summary.section.node != null && <SectionFrame section={summary.section} preview={preview} first />}
+                  {column.length > 0 && <SectionList sections={column} preview={preview} gap="gap-11" firstHasLine={summary.section.node != null} />}
+                </div>
+                {summary.aside != null && (
+                  <aside className="hidden md:block">
+                    {/* Follows the auto-hiding nav, as on the v2 offer page. */}
+                    <div className="sticky" style={{ top: 'var(--nav-offset, 92px)', transition: 'top 0.3s ease' }}>{summary.aside}</div>
+                  </aside>
+                )}
+              </div>
             )}
-            {section.node}
-          </section>
-        ))}
+
+            {after.length > 0 && <SectionList sections={after} preview={preview} gap="gap-14" />}
+          </div>
+        </OfferChoiceProvider>
+        {/* Fixed to the bottom of the screen: where it sits in the DOM does not show. */}
+        {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
       </main>
       <SiteFooter />
     </>

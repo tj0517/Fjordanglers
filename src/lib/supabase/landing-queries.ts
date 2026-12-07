@@ -13,13 +13,22 @@
  * keeps the last good page (ISR serves the stale one) and is not cached.
  */
 import { unstable_cache } from 'next/cache'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { createServiceClient } from './server'
+import { getTestimonial } from './testimonials'
 import { env } from '@/lib/env'
 import { requireAdmin } from '@/lib/auth/guards'
-import { getHubForSlug } from '@/lib/destinations'
-import { landingPageFromRows, type LandingPage } from '@/lib/landing/page'
+import { getHubCountries, getHubForSlug } from '@/lib/destinations'
+import {
+  landingPageFromRows,
+  type LandingGuideRef,
+  type LandingOfferRef,
+  type LandingPage,
+  type LandingRefs,
+} from '@/lib/landing/page'
+import { referencedIds } from '@/lib/landing/section-types'
+import { guideFirstName } from '@/lib/guide-first-name'
 
 /** Cache tag of every landing page read — every save in the panel expires it (src/actions/landing.ts). */
 export const CACHE_TAG_LANDING = 'landing'
@@ -66,7 +75,7 @@ export async function getLandingPage(hubSlug: string, slug: string): Promise<Lan
         .order('position')
       if (sectionsError != null) throw new Error(`[getLandingPage] sections: ${sectionsError.message}`)
 
-      return landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL)
+      return withRefs(db, landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL))
     },
     ['landing-page', hubSlug, slug],
     { revalidate: 300, tags: [CACHE_TAG_LANDING] },
@@ -135,5 +144,85 @@ export async function getLandingPagePreview(hubSlug: string, slug: string): Prom
     .order('position')
   if (sectionsError != null) throw new Error(`[getLandingPagePreview] sections: ${sectionsError.message}`)
 
-  return landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL)
+  return withRefs(db, landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL))
+}
+
+/**
+ * The guides, offers and testimonial a page's sections point at (FA-7.04), loaded with the page's
+ * own client (anon for the public page, service role for the preview) and filtered the same way for
+ * both, so the preview shows what the public will see:
+ *   - a guide resolves when it is active and not hidden (the "Public reads active guides" rule —
+ *     the anon read policy on `guides` is wider, so the filter is here, not left to RLS);
+ *   - an offer resolves when it is active (the inquiry API refuses anything else);
+ *   - the testimonial only when the page has a `testimonial` section (the hub's countries, O-46 a).
+ * Only the first name of a guide leaves this function (PAGES.md rule 3). A failed read throws, like
+ * the page read itself: a page built from half its data must not be cached.
+ */
+async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promise<LandingPage> {
+  const guideIds = new Set<string>()
+  const offerIds = new Set<string>()
+  for (const section of page.sections) {
+    const ids = referencedIds(section.items)
+    ids.guideIds.forEach(id => guideIds.add(id))
+    ids.offerIds.forEach(id => offerIds.add(id))
+  }
+
+  const offers: Record<string, LandingOfferRef> = {}
+  const offerGuide = new Map<string, string>()
+  if (offerIds.size > 0) {
+    const { data, error } = await db
+      .from('experience_pages')
+      .select('id, guide_id, country, offer_mode, currency, price_from_cents, price_to_cents, min_days, max_days, max_anglers_per_guide, response_sla_hours')
+      .in('id', [...offerIds])
+      .eq('status', 'active')
+    if (error != null) throw new Error(`[landing refs] offers: ${error.message}`)
+    for (const o of data ?? []) {
+      offers[o.id] = {
+        id: o.id,
+        guideFirstName: null,
+        country: o.country,
+        offerMode: o.offer_mode === 'fixed' ? 'fixed' : 'custom',
+        currency: o.currency,
+        priceFromCents: o.price_from_cents,
+        priceToCents: o.price_to_cents,
+        minDays: o.min_days,
+        maxDays: o.max_days,
+        maxAnglersPerGuide: o.max_anglers_per_guide,
+        responseSlaHours: o.response_sla_hours,
+      }
+      if (o.guide_id != null) offerGuide.set(o.id, o.guide_id)
+    }
+  }
+
+  const guides: Record<string, LandingGuideRef> = {}
+  const wanted = [...new Set([...guideIds, ...offerGuide.values()])]
+  if (wanted.length > 0) {
+    const { data, error } = await db
+      .from('guides')
+      .select('id, full_name, city, avatar_url')
+      .in('id', wanted)
+      .eq('status', 'active')
+      .eq('is_hidden', false)
+    if (error != null) throw new Error(`[landing refs] guides: ${error.message}`)
+    const byId = new Map((data ?? []).map(g => [g.id, g]))
+    for (const id of guideIds) {
+      const g = byId.get(id)
+      if (g == null) continue
+      const city = g.city?.trim() ?? ''
+      guides[id] = { id, firstName: guideFirstName(g.full_name), base: city === '' ? null : city, photo: g.avatar_url }
+    }
+    for (const [offerId, guideId] of offerGuide) {
+      const g = byId.get(guideId)
+      const offer = offers[offerId]
+      if (g != null && offer != null) offer.guideFirstName = guideFirstName(g.full_name)
+    }
+  }
+
+  const hub = getHubForSlug(page.hubSlug)
+  const testimonial = hub != null && page.sections.some(s => s.type === 'testimonial')
+    ? await getTestimonial(getHubCountries(hub))
+    : null
+
+  const refs: LandingRefs = { guides, offers, testimonial }
+  return { ...page, refs }
 }

@@ -1,6 +1,7 @@
 /**
  * `rich_text` — the first, technical section type (FA-7.01): optional eyebrow, H2 and subtitle over
- * a Markdown body. The Iceland section types come in FA-7.04+.
+ * a Markdown body. FA-7.04: the heading block is the one every section type uses (`SectionHead`), and the
+ * text keeps the reading width of the page column.
  *
  * The body is Markdown without raw HTML (tj, 2026-12-06): react-markdown builds React elements —
  * no dangerouslySetInnerHTML — `skipHtml` drops any HTML typed into it, and react-markdown's default
@@ -9,6 +10,7 @@
  */
 import ReactMarkdown, { type Components } from 'react-markdown'
 import type { RichTextData } from '@/lib/landing/section-types'
+import { SectionHead } from './shared'
 
 const markdown: Components = {
   p: ({ children }) => <p className="f-body text-[17px] leading-relaxed">{children}</p>,
@@ -21,12 +23,8 @@ const markdown: Components = {
 
 export function RichTextSection({ data }: { data: RichTextData }) {
   return (
-    <div className="mx-auto flex w-full flex-col gap-4" style={{ maxWidth: 760 }}>
-      {data.eyebrow != null && (
-        <p className="f-body text-[12px] font-bold uppercase tracking-[0.12em] opacity-80">{data.eyebrow}</p>
-      )}
-      {data.heading != null && <h2 className="f-display text-[32px] leading-tight">{data.heading}</h2>}
-      {data.subtitle != null && <p className="f-body text-[19px] opacity-85">{data.subtitle}</p>}
+    <div className="flex w-full flex-col gap-4" style={{ maxWidth: 760 }}>
+      <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} />
       <div className="flex flex-col gap-4">
         <ReactMarkdown components={markdown} skipHtml disallowedElements={['img']} unwrapDisallowed>
           {data.body}

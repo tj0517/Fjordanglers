@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getLandingPageForAdmin } from '@/lib/supabase/landing-admin'
+import { getLandingPageForAdmin, listLandingRefOptions } from '@/lib/supabase/landing-admin'
 import { toFormValue } from '@/lib/landing/editor'
 import { SectionEditorPage } from '@/components/admin/landing/section-editor-page'
 
@@ -19,6 +19,7 @@ export default async function EditLandingSectionPage({
 
   return (
     <SectionEditorPage
+      refOptions={await listLandingRefOptions()}
       key={section.id}
       page={page}
       sectionId={section.id}

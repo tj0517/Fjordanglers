@@ -2,13 +2,14 @@
 id: FA-7.04
 title: `/iceland/day-trips` — wspólne sekcje stron Islandii + strona wg makiety, formularz przypina zapytanie do wybranej oferty, treść startowa migracją (strona ukryta)
 stage: 7
-status: todo
+status: done
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.04-iceland-day-trips
+pr: https://github.com/tj0517/Fjordanglers/pull/230
 depends_on: [FA-7.01, FA-7.03]
 blocked_by_questions: []
 touches_db: true
@@ -79,3 +80,8 @@ curl -s http://localhost:3000/iceland/day-trips?preview=1 | grep -cE '\[[A-Z ,/]
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** O-56 → (c) strona z sekcji, formularz wskazuje ofertę przewodnika; treść startowa migracją, strona ukryta; wspólne sekcje budowane przy tej stronie (mniej zadań); publikacja strona po stronie, day-trips pierwsza.
+- **2026-12-06, tj (decyzje do promptu):** P1 — w walidacji `page_slug` API zapytań dozwolony ukośnik, wartość `iceland/day-trips` (zmiana tylko tej reguły + test, że inne znaki dalej są odrzucane). P2 — sprawdzenie HTML przez zalogowany podgląd admina (`/iceland/day-trips/preview`) zapisany Playwrightem; regex poszerzony do `\[[A-Z][^]]*\]`. P3 — jeden PR; `migrate-prod` (deploy-db.yml) po merge'u, uruchamia tj; scalony kod musi działać bez wiersza strony (404, bez błędu). P4 — wskaźniki ofert w elementach formularza/kart tripów puste w migracji; tj ustawia je w panelu.
+- **2026-12-06, tj (decyzje D1–D8 po odczycie stanu):** D1 (A) wybór oferty w formularzu wymagany, nic nie jest zaznaczone z góry; „Check dates” na karcie tripu zaznacza ofertę tej karty. D2 (A) bez skonfigurowanych ofert sekcja formularza nie jest rysowana na stronie publicznej, podgląd admina pokazuje ostrzeżenie; CTA zostają. D3 (B) wszystko oznaczone `[CONFIRM]` albo z dziurą jest pomijane; wartość `[CONFIRM]` = puste pole; pytanie FAQ z pustą odpowiedzią pominięte; każdy pominięty fragment dosłownie w PR. D4 (A) formularz v2 bez zmian + wybór oferty nad nim; „Where are you staying?” i sprzęt jako pola wspólnego formularza → deferred (osobne zadanie, zmienia ścieżkę zapytań). D5 (A) opcjonalny tekst „Waters” per przewodnik w sekcji, oznaczony jako tymczasowy; Brynjar z makiety, reszta pusta; deferred dla FA-7.05: wyprowadzić z tabeli `waters` i usunąć pole. D6 (A) bez „From the journal” teraz; artykuł zostaje kartą w „Want more than one day?”; typ kart bloga w FA-7.07. D7 (A) ostatni okruszek = H1, bez zmiany schematu. D8 (B) w panelu lista wyboru aktywnych ofert i przewodników po imieniu (z tytułem oferty); zapis dalej sprawdza na serwerze, że id istnieje i jest aktywne. Domyślne propozycje agenta przyjęte z uwagami: ceny jako centy + waluta, USD z makiety, waluta edytowalna w panelu (oferty są w EUR — rozbieżność USD/EUR do „Needs a decision” w PR); pusta sekcja opinii nie rysuje niczego (bez osieroconego nagłówka) — pokazać w podglądzie bez aktywnej opinii; przewodnik bez miasta = karta bez linii bazy (nie pusta linia).
+- **2026-12-06, tj (stos lokalny):** A — restart stosu z `storage-api` na czas lokalnego wgrania zdjęć skryptem i zrzutów ze zdjęciami (zdjęcia stron żyją w buckecie `landing`), potem powrót do odchudzonego stosu (`-x …,storage-api,…`). Wykonane: po zrzutach i buildzie stos znowu bez `storage-api`.
+- **2026-12-07, tj (decyzje z PR #230, „Needs a decision”):** (1) USD/EUR — zostaje jak w migracji; tj przełączy stronę na EUR w panelu przed jej włączeniem. (2) „$1,000” — zostaje jak w migracji; tj potwierdzi z przewodnikami albo wyczyści w panelu przed włączeniem strony. (3) „Licence and gear included” — zostaje jak w migracji; tj poprawi w panelu, gdy licencja i sprzęt zostaną potwierdzone.
+- 2026-12-07, tj (wf-review): accepted, PR #230. Proven: CI green on 07879cc (check, db, knip, secrets); inquiry API and v2 form tests pass with no existing assertion changed; migration is data-only, page hidden, offer pointers empty, no placeholders or surnames; mockup copy absent from src/. Screenshots viewed by tj on the PC. Open for tj after merge: migrate-prod, photo upload, panel (offers, prices and currency, testimonial, placeholder photos and their alt texts).

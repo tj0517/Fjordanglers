@@ -9,6 +9,10 @@
  * moved and removed and the save sends them in that order; an entry starts with an empty photo; the
  * server's field-level messages show under the field they name; rich_text renders from the real
  * registry with its Markdown box and no photo / item fields.
+ *
+ * FA-7.04 — real item types: an entry is named by its first text field in the schema's order (the
+ * stored jsonb sorts keys by length, so "meta" came before "title"); a guide / offer field is a list
+ * of the active ones (D8), and a stored id the list no longer holds stays visible as "(not active)".
  */
 import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
@@ -43,9 +47,14 @@ const cardsSchema = z.toJSONSchema(z.object({
 
 const card = (title: string, price: number | null = null) => ({ title, price, photo: { path: `iceland/x/${title}.jpg`, alt: `${title} alt`, focus: '50% 50%' } })
 
+const REF_OPTIONS = {
+  guides: [{ id: '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03', label: 'Jon (Reykjavik)' }],
+  offers: [{ id: 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202', label: 'Iceland: Seed Salmon Week — Jon' }],
+}
+
 function renderForm(schema: JsonSchema, content: Record<string, unknown>, type = 'fa702_cards') {
   return render(
-    <LandingEditorProvider pageId="11111111-1111-4111-8111-111111111111" supabaseUrl="http://127.0.0.1:54421" library={[]}>
+    <LandingEditorProvider pageId="11111111-1111-4111-8111-111111111111" supabaseUrl="http://127.0.0.1:54421" library={[]} refOptions={REF_OPTIONS}>
       <LandingSectionForm
         pageId="11111111-1111-4111-8111-111111111111"
         sectionId="22222222-2222-4222-8222-222222222222"
@@ -134,5 +143,36 @@ describe('rich_text from the real registry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save section' }))
     await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1))
     expect(h.save.mock.calls[0]![2]).toMatchObject({ type: 'rich_text', content: { eyebrow: null, heading: 'Hello', body: 'Some **text**' } })
+  })
+})
+
+describe('real item types (FA-7.04)', () => {
+  // The order Postgres hands a jsonb object back in: keys sorted by length, so "meta" before "title".
+  const storedCard = (title: string, offerId: string | null) => ({
+    meta: '1 day · hotel pickup', tags: [], text: null, photo: null, title, species: null, currency: 'USD',
+    cta_label: 'Check dates', link_href: null, offer_id: offerId, price_unit: '/ 2 anglers', price_from_cents: null,
+  })
+
+  it('names each entry by its title, not by the field jsonb happens to store first', () => {
+    renderForm(sectionFormSchema('trip_cards') as JsonSchema, {
+      eyebrow: null, heading: 'What kind of day?', subtitle: null, body: null, photos: [],
+      items: [storedCard('Classic', null), storedCard('Big fish', null)],
+    }, 'trip_cards')
+    const list = screen.getByTestId('list-content.items')
+    expect(within(list).getByText('1. Classic')).toBeTruthy()
+    expect(within(list).getByText('2. Big fish')).toBeTruthy()
+    expect(within(list).queryByText(/1 day · hotel pickup$/, { selector: 'p, span, h3, div' })).toBeNull()
+  })
+
+  it('an offer field lists the active offers; a stored id no longer among them shows as "(not active)"', () => {
+    const gone = 'e3e3e3e3-e3e3-4e3e-8e3e-e3e3e3e3e303'
+    renderForm(sectionFormSchema('inquiry_form') as JsonSchema, {
+      eyebrow: null, heading: 'Send your inquiry', subtitle: null, body: null, photos: [],
+      items: [{ label: 'Classic', offer_id: 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202' }, { label: 'Draft', offer_id: gone }],
+    }, 'inquiry_form')
+    const selects = within(screen.getByTestId('list-content.items')).getAllByRole('combobox') as HTMLSelectElement[]
+    expect(selects.map(s => s.value)).toEqual(['e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202', gone])
+    expect([...selects[0]!.options].map(o => o.text)).toEqual(['— none —', 'Iceland: Seed Salmon Week — Jon'])
+    expect(selects[1]!.selectedOptions[0]!.text).toBe(`(not active) ${gone}`)
   })
 })

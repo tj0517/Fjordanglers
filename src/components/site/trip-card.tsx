@@ -13,6 +13,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import type { HubOffer } from '@/lib/supabase/queries'
 import { CREAM, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass, guideFirstName } from './ui'
 
@@ -31,6 +32,18 @@ export type TripCardData = {
    * text. Only the cards under a blog article pass it (FA-1.97, tj).
    */
   guideSlug?: string | null
+  /**
+   * FA-7.04 — a card of a page built from sections, whose every word comes from the panel. All
+   * optional; a card without them is the card above, unchanged.
+   *   href         where the photo links: replaces `/experiences/<slug>`; null = the photo links nowhere
+   *   tags         the tags on the photo, in place of the region
+   *   description  a paragraph under the name
+   *   meta         a line under the species ("1 day · hotel pickup")
+   */
+  href?:        string | null
+  tags?:        readonly string[]
+  description?: string | null
+  meta?:        string | null
 }
 
 /** The photo's `sizes` on the hub, the home page and the offer page's "More trips". */
@@ -38,29 +51,41 @@ const DEFAULT_PHOTO_SIZES = '(min-width: 1024px) 280px, (min-width: 640px) 50vw,
 
 /** `sizes`: a page whose grid is not the hub's passes its own, so next/image picks a sharp enough file (/trips). */
 export function TripCard({
-  trip, priority = false, onClick, sizes = DEFAULT_PHOTO_SIZES,
-}: { trip: TripCardData; priority?: boolean; onClick?: () => void; sizes?: string }) {
-  const href = `/experiences/${trip.slug}`
+  trip, priority = false, onClick, sizes = DEFAULT_PHOTO_SIZES, cta,
+}: {
+  trip: TripCardData
+  priority?: boolean
+  onClick?: () => void
+  sizes?: string
+  /** FA-7.04: the card's own button in place of "View trip"; null = no button. Omitted = "View trip". */
+  cta?: ReactNode
+}) {
+  const href = trip.href !== undefined ? trip.href : `/experiences/${trip.slug}`
+  const tags = trip.tags ?? (trip.region.trim() !== '' ? [trip.region] : [])
+
+  const photo = (
+    <>
+      {trip.cover != null && (
+        <Image src={trip.cover} alt="" fill priority={priority} sizes={sizes} className="object-cover" />
+      )}
+      {tags.length > 0 && (
+        <span className="absolute bottom-3 right-3 flex flex-wrap justify-end gap-1.5">
+          {tags.map(tag => <Tag key={tag}>{tag}</Tag>)}
+        </span>
+      )}
+    </>
+  )
+  const photoStyle = { borderRadius: 16, aspectRatio: '8 / 7', background: trip.cover == null ? NAVY : CREAM }
 
   return (
-    <article id={trip.slug} className="flex scroll-mt-24 flex-col gap-[14px]">
-      <Link
-        href={href}
-        onClick={onClick}
-        className="relative block overflow-hidden"
-        style={{ borderRadius: 16, aspectRatio: '8 / 7', background: trip.cover == null ? NAVY : CREAM }}
-        tabIndex={-1}
-        aria-hidden="true"
-      >
-        {trip.cover != null && (
-          <Image src={trip.cover} alt="" fill priority={priority} sizes={sizes} className="object-cover" />
-        )}
-        {trip.region.trim() !== '' && (
-          <span className="absolute bottom-3 right-3 flex flex-wrap justify-end gap-1.5">
-            <Tag>{trip.region}</Tag>
-          </span>
-        )}
-      </Link>
+    <article id={trip.slug === '' ? undefined : trip.slug} className="flex scroll-mt-24 flex-col gap-[14px]">
+      {href != null ? (
+        <Link href={href} onClick={onClick} className="relative block overflow-hidden" style={photoStyle} tabIndex={-1} aria-hidden="true">
+          {photo}
+        </Link>
+      ) : (
+        <div className="relative block overflow-hidden" style={photoStyle} aria-hidden="true">{photo}</div>
+      )}
       <h3
         className="f-display line-clamp-2"
         title={trip.name}
@@ -68,9 +93,15 @@ export function TripCard({
       >
         {trip.name}
       </h3>
+      {trip.description != null && trip.description.trim() !== '' && (
+        <p className="f-body m-0 -mt-1 text-[15.5px]" style={{ color: MUTED, lineHeight: 1.5 }}>{trip.description}</p>
+      )}
       <p className="f-body m-0 h-[22px] truncate text-[14.5px] font-semibold" style={{ color: NAVY, lineHeight: '22px' }} title={trip.species.join(', ') || undefined}>
         {trip.species.join(', ')}
       </p>
+      {trip.meta != null && trip.meta.trim() !== '' && (
+        <p className="f-body m-0 -mt-2 truncate text-[14.5px]" style={{ color: MUTED }}>{trip.meta}</p>
+      )}
       {trip.guideName != null && trip.guideName.trim() !== '' && (
         <p className="f-body m-0 -mt-2 truncate text-[14.5px]" style={{ color: MUTED }} data-testid="trip-card-guide">
           Guide:{' '}
@@ -85,14 +116,16 @@ export function TripCard({
         <p className="f-body m-0 min-w-0 truncate text-[15px] font-bold" style={{ color: NAVY }} title={trip.priceText} data-testid="hub-card-price">
           {trip.priceText}
         </p>
-        <Link
-          href={href}
-          onClick={onClick}
-          className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-5 text-[14.5px] font-bold`}
-          style={{ borderRadius: 10, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
-        >
-          View trip
-        </Link>
+        {cta !== undefined ? cta : href != null && (
+          <Link
+            href={href}
+            onClick={onClick}
+            className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-5 text-[14.5px] font-bold`}
+            style={{ borderRadius: 10, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
+          >
+            View trip
+          </Link>
+        )}
       </div>
     </article>
   )

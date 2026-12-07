@@ -1,0 +1,245 @@
+// @vitest-environment jsdom
+/**
+ * FA-7.04 — the section types of /iceland/day-trips, drawn the way a visitor gets them.
+ *
+ *   - The inquiry form is pinned to an offer the visitor picks (O-56 c, D1): nothing is picked to
+ *     begin with, and the v2 form does not move on until something is — red: Continue without a
+ *     choice sends nothing and says why. Picked, it sends the picked offer's id and the page's
+ *     `page_slug` ('iceland/day-trips') through the one inquiry endpoint.
+ *   - A trip card's "Check dates" picks its offer in the form.
+ *   - A form whose offers do not resolve (none set, or no longer active: the data layer leaves them
+ *     out of refs) is not drawn for the public; the admin preview gets a warning (D2).
+ *   - Empty means absent: no testimonial → no "What anglers said"; a guide that does not resolve
+ *     is not drawn; an empty price is not drawn.
+ *   - First names only, and no guide profile links (a profile address carries the surname).
+ *
+ * The server side of the choice — an offer id that is missing or not active is refused with 404 and
+ * no inquiry — is proven against the local database (.fa-proofs/FA-7.04/form-walk.txt): the API's
+ * mocked unit tests cannot prove a status filter.
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
+
+vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
+vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
+
+import LandingPageView from './landing-page-view'
+
+const CLASSIC = 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202'
+const BIG_FISH = 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101'
+const GONE = 'e3e3e3e3-e3e3-4e3e-8e3e-e3e3e3e3e303'
+const JON = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
+
+function offer(id: string, guideFirstName: string) {
+  return {
+    id, guideFirstName, country: 'Iceland', offerMode: 'custom' as const, currency: 'EUR',
+    priceFromCents: null, priceToCents: null, minDays: 1, maxDays: 1, maxAnglersPerGuide: 3, responseSlaHours: 24,
+  }
+}
+
+const REFS: LandingRefs = {
+  guides: { [JON]: { id: JON, firstName: 'Jon', base: 'Reykjavik', photo: null } },
+  offers: { [CLASSIC]: offer(CLASSIC, 'Jon'), [BIG_FISH]: offer(BIG_FISH, 'Hana') },
+  testimonial: null,
+}
+
+let n = 0
+function section(type: string, overrides: Partial<LandingSection>): LandingSection {
+  n += 1
+  return {
+    id: `s${n}`, type, position: n, visible: true, background: 'cream',
+    eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], ...overrides,
+  }
+}
+
+const tripCards = () => section('trip_cards', {
+  heading: 'What kind of day?',
+  items: [
+    { title: 'Classic', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers', offer_id: CLASSIC, cta_label: 'Check dates', tags: [] },
+    { title: 'Big fish', price_from_cents: null, currency: 'USD', price_unit: '/ 2 anglers', offer_id: null, cta_label: 'Check dates', tags: [] },
+  ],
+})
+const form = (items: unknown[]) => section('inquiry_form', {
+  background: 'grain', eyebrow: 'Next step', heading: 'Send your inquiry', items,
+})
+
+function page(sections: LandingSection[], refs: LandingRefs = REFS): LandingPage {
+  return {
+    id: 'p', hubSlug: 'iceland', slug: 'day-trips', metaTitle: 'T', metaDescription: 'D',
+    h1: 'Guided Fishing Day Trips from Reykjavík', heroDescription: null, heroGallery: [],
+    cta: { label: 'Check availability', href: '#zapytanie' }, visible: true, updatedAt: '2026-12-06T00:00:00Z',
+    sections, refs,
+  }
+}
+
+let fetchMock: ReturnType<typeof vi.fn>
+let errorSpy: ReturnType<typeof vi.spyOn>
+beforeEach(() => {
+  window.sessionStorage.clear()
+  Element.prototype.scrollIntoView = vi.fn()
+  fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'inq-1', status: 'new' }) })
+  vi.stubGlobal('fetch', fetchMock)
+  errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); errorSpy.mockRestore() })
+
+function completeStepOne() {
+  const now = new Date()
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
+  const month = next.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+  const year = String(next.getUTCFullYear())
+  const tile = [...screen.getAllByText(month)].find(el => el.parentElement?.textContent === `${month}${year}`)
+  if (tile == null) throw new Error(`no month tile for ${month} ${year}`)
+  fireEvent.click(tile)
+}
+
+/** The offer choice's radios only — the v2 form has radios of its own. */
+function offerRadios(): HTMLInputElement[] {
+  return within(screen.getByRole('radiogroup', { name: 'Pick your trip' })).getAllByRole('radio') as HTMLInputElement[]
+}
+
+async function sendRestOfForm() {
+  fireEvent.click(screen.getByText(/Continue →/))
+  for (const text of [/I cast 15 m/, /One big fish/, /A few kilometres/, 'Yes']) fireEvent.click(screen.getByText(text))
+  fireEvent.click(screen.getByTestId('wizard-next'))
+  fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Anna' } })
+  fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: 'Angler' } })
+  fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'anna@angler.test' } })
+  fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
+  fireEvent.click(screen.getByTestId('wizard-next'))
+  await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+  return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<string, unknown>
+}
+
+describe('the inquiry form pins the inquiry to the offer the visitor picks', () => {
+  const choices = [{ label: 'Classic', offer_id: CLASSIC }, { label: 'Big fish', offer_id: BIG_FISH }]
+
+  it('offers the resolved offers by label and guide first name, none picked', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const radios = offerRadios()
+    expect(radios.map(r => r.value)).toEqual([CLASSIC, BIG_FISH])
+    expect(radios.every(r => !r.checked)).toBe(true)
+    expect(screen.getByText('Jon’s offer')).toBeTruthy()
+    expect(screen.getByText('Free inquiry · Deposit once confirmed by your guide')).toBeTruthy()
+    // Nothing picked, so the form's summary names no trip yet.
+    expect(within(screen.getByTestId('inquiry-summary')).getByText('Pick a trip above')).toBeTruthy()
+    fireEvent.click(offerRadios()[1]!)
+    expect(within(screen.getByTestId('inquiry-summary')).getByText('Big fish')).toBeTruthy()
+  })
+
+  it('red: Continue with no offer picked moves nothing, sends nothing and says why', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    completeStepOne()
+    fireEvent.click(screen.getByText(/Continue →/))
+    expect(screen.getByRole('alert').textContent).toBe('Pick the trip your inquiry is for.')
+    expect(screen.queryByTestId('wizard-next')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('picked: sends the picked offer and page_slug iceland/day-trips to the one endpoint', async () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    fireEvent.click(offerRadios()[1]!)
+    completeStepOne()
+    const body = await sendRestOfForm()
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/inquiries')
+    expect(body.experience_page_id).toBe(BIG_FISH)
+    expect(body.page_slug).toBe('iceland/day-trips')
+    expect(body).not.toHaveProperty('page_version')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('a trip card’s "Check dates" picks its offer in the form', () => {
+    render(<LandingPageView page={page([tripCards(), form(choices)])} />)
+    const button = screen.getByRole('link', { name: 'Check dates' })
+    expect(button.getAttribute('href')).toBe('#zapytanie')
+    fireEvent.click(button)
+    expect(offerRadios().find(r => r.checked)?.value).toBe(CLASSIC)
+  })
+
+  it('a card with no offer and no link has no button and no price', () => {
+    const { container } = render(<LandingPageView page={page([tripCards(), form(choices)])} />)
+    const big = screen.getByText('Big fish', { selector: 'h3' }).closest('article')!
+    expect(within(big).queryByRole('link')).toBeNull()
+    expect(within(big).getByTestId('hub-card-price').textContent).toBe('')
+    expect(container.textContent).toContain('From $1,000 / 2 anglers')
+  })
+})
+
+describe('a form with no offer that resolves (D2)', () => {
+  // Not set (P4: prod starts this way), or set to an offer that is not active (refs leave it out).
+  const unresolved = [{ label: 'Classic', offer_id: null }, { label: 'Big fish', offer_id: GONE }]
+
+  it('red: the public page draws no form section at all', () => {
+    const { container } = render(<LandingPageView page={page([form(unresolved)])} />)
+    expect(container.querySelector('#zapytanie')).toBeNull()
+    expect(container.textContent).not.toContain('Send your inquiry')
+    expect(screen.queryByRole('radiogroup', { name: 'Pick your trip' })).toBeNull()
+  })
+
+  it('the admin preview draws a warning in its place', () => {
+    render(<LandingPageView page={page([form(unresolved)])} preview />)
+    expect(screen.getByTestId('inquiry-form-warning').textContent).toContain('No offers set')
+    expect(screen.queryByRole('radiogroup', { name: 'Pick your trip' })).toBeNull()
+  })
+})
+
+describe('empty is absent', () => {
+  it('no active testimonial: no section, no "What anglers said"', () => {
+    const { container } = render(<LandingPageView page={page([
+      section('testimonial', { eyebrow: 'Reviews', heading: 'What anglers said' }),
+    ])} />)
+    expect(container.querySelector('[data-section-type="testimonial"]')).toBeNull()
+    expect(container.textContent).not.toContain('What anglers said')
+  })
+
+  it('guides: first name only, no profile link; a guide that does not resolve is not drawn', () => {
+    const { container } = render(<LandingPageView page={page([section('guide_portraits', {
+      heading: 'Your guides',
+      items: [{ guide_id: JON, waters: 'Sog' }, { guide_id: '0d9721e8-b825-41c5-a502-e1dac5f8224c', waters: 'Somewhere' }],
+    })])} />)
+    const guides = container.querySelector('[data-section-type="guide_portraits"]')!
+    expect(guides.textContent).toContain('Jon')
+    expect(guides.textContent).toContain('Sog')
+    expect(guides.textContent).not.toContain('Somewhere')
+    expect(guides.querySelector('a[href^="/guides/"]')).toBeNull()
+  })
+
+  it('no guide resolves: the section is not drawn, heading included', () => {
+    const { container } = render(<LandingPageView page={page([section('guide_portraits', {
+      heading: 'Your guides', items: [{ guide_id: '0d9721e8-b825-41c5-a502-e1dac5f8224c', waters: null }],
+    })])} />)
+    expect(container.textContent).not.toContain('Your guides')
+  })
+
+  it('a price row without an amount is not drawn; a fact without a value is not drawn', () => {
+    const { container } = render(<LandingPageView page={page([
+      section('price_list', { heading: 'Price', items: [
+        { label: '1 angler, 1 day', amount_cents: null, currency: 'USD' },
+        { label: 'Typical day for two', amount_cents: 100000, amount_to_cents: 150000, currency: 'USD' },
+      ] }),
+      section('fact_grid', { heading: 'At a glance', items: [{ label: 'Day length', value: null }, { label: 'Pickup', value: 'Your hotel' }] }),
+    ])} />)
+    expect(container.textContent).not.toContain('1 angler, 1 day')
+    expect(container.textContent).toContain('$1,000–1,500')
+    expect(container.textContent).not.toContain('Day length')
+    expect(container.textContent).toContain('Your hotel')
+  })
+})
+
+describe('the summary opens the column with the sidebar', () => {
+  it('flow sections after it sit next to the sidebar; the first full one ends the column', () => {
+    const { container } = render(<LandingPageView page={page([
+      section('offer_summary', { items: [{ facts: ['1 day'], promises: ['We answer within 24 h'], price_label: 'From', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
+      section('fact_grid', { heading: 'At a glance', items: [{ label: 'Pickup', value: 'Your hotel' }] }),
+      section('faq', { heading: 'Questions anglers ask', background: 'grain', items: [{ question: 'Q?', answer: 'A.' }] }),
+    ])} />)
+    const aside = container.querySelector('aside')!
+    expect(within(aside).getByTestId('landing-sidebar').textContent).toContain('from $1,000')
+    expect(within(aside).getByRole('link', { name: 'Check availability' }).getAttribute('href')).toBe('#zapytanie')
+    const column = aside.previousElementSibling!
+    expect(column.querySelector('[data-section-type="fact_grid"]')).not.toBeNull()
+    expect(column.querySelector('[data-section-type="faq"]')).toBeNull()
+    expect(container.querySelector('[data-section-type="faq"]')).not.toBeNull()
+  })
+})

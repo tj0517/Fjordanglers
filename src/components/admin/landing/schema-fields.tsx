@@ -11,6 +11,7 @@
  *   integer / number (| null)      a number input; emptied → null
  *   boolean                        a checkbox
  *   object with `x-widget: photo`  a photo field (Replace, alt, crop point)
+ *   string with `x-widget: guide-ref` / `offer-ref`   a dropdown of active guides / offers (FA-7.04 D8)
  *   array, `maxItems: 0`           not shown — the type does not use it
  *   array of photos                a photo list
  *   array of objects / strings     an item list: add, remove, move up / down
@@ -24,6 +25,7 @@ import { useId } from 'react'
 import { Counter, FieldLabel, Hint, RED, SelectInput, TextArea, TextInput } from '@/components/admin/editor-fields'
 import type { FormValue } from '@/lib/landing/editor'
 import { PhotoField, type PhotoValue } from './photo-field'
+import { useLandingEditor } from './editor-context'
 
 export type JsonSchema = {
   type?: string | string[]
@@ -182,6 +184,12 @@ function SchemaField(props: FieldProps) {
 
   const required = props.required && !nullable && (node.type !== 'string' || (node.minLength ?? 0) > 0)
 
+  // The mark may sit on the nullable wrapper or on the string inside it.
+  const widget = node['x-widget'] ?? schema['x-widget']
+  if (widget === 'guide-ref' || widget === 'offer-ref') {
+    return <RefField {...props} kind={widget === 'guide-ref' ? 'guides' : 'offers'} nullable={nullable} description={description ?? schema.description} />
+  }
+
   if (node.enum != null) {
     return (
       <div>
@@ -247,11 +255,47 @@ function SchemaField(props: FieldProps) {
   return null
 }
 
-/** A one-line name for a list entry: its first non-empty text field. */
-function entryName(value: FormValue | undefined): string | null {
+/**
+ * A pointer at a guide or an offer (FA-7.04 D8): a dropdown of the active ones, by name. A stored id
+ * the list no longer holds (the guide went inactive) stays selectable as "not active", so opening a
+ * section never silently changes it — the save then refuses it with a message at this field.
+ */
+function RefField({ value, onChange, path, label, errors, kind, nullable, description }: FieldProps & {
+  kind: 'guides' | 'offers'
+  nullable: boolean
+  description: string | undefined
+}) {
+  const id = useId()
+  const options = useLandingEditor().refOptions[kind]
+  const current = typeof value === 'string' ? value : ''
+  const known = current === '' || options.some(o => o.id === current)
+  const error = errors[path]
+  return (
+    <div>
+      <FieldLabel htmlFor={id} required={!nullable}>{label}</FieldLabel>
+      <SelectInput id={id} value={current} onChange={e => onChange(e.target.value === '' ? (nullable ? null : '') : e.target.value)} aria-invalid={error != null}>
+        <option value="">{nullable ? '— none —' : '— pick one —'}</option>
+        {!known && <option value={current}>(not active) {current}</option>}
+        {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+      </SelectInput>
+      {description != null && <Hint>{description}</Hint>}
+      <FieldError message={error} />
+    </div>
+  )
+}
+
+/**
+ * A one-line name for a list entry: its first non-empty text field, in the schema's field order —
+ * not the stored object's: jsonb keeps keys sorted by length, so "meta" would come before "title".
+ */
+function entryName(value: FormValue | undefined, itemSchema: JsonSchema): string | null {
   if (typeof value === 'string') return value.trim() === '' ? null : value
   if (isRecord(value)) {
-    for (const v of Object.values(value)) if (typeof v === 'string' && v.trim() !== '' && !v.includes('/')) return v
+    const keys = [...Object.keys(unwrap(itemSchema).node.properties ?? {}), ...Object.keys(value)]
+    for (const k of keys) {
+      const v = value[k]
+      if (typeof v === 'string' && v.trim() !== '' && !v.includes('/')) return v
+    }
   }
   return null
 }
@@ -303,7 +347,7 @@ function ArrayField({ schema, value, onChange, path, label, errors }: FieldProps
             <li key={i} data-testid={`entry-${entryPath}`} className="rounded-2xl p-4 flex flex-col gap-4" style={{ border: `1.5px solid ${errors[entryPath] != null ? RED : 'rgba(10,46,77,0.1)'}`, background: '#FFFFFF' }}>
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <span className="text-sm font-semibold f-body" style={{ color: '#0A2E4D' }}>
-                  {i + 1}. {entryName(entry) ?? <span style={{ color: 'rgba(10,46,77,0.4)' }}>(empty)</span>}
+                  {i + 1}. {entryName(entry, itemSchema) ?? <span style={{ color: 'rgba(10,46,77,0.4)' }}>(empty)</span>}
                 </span>
                 {controls}
               </div>

@@ -153,18 +153,8 @@ export function HeadingLink({ href, children, dark = false }: { href: string; ch
   )
 }
 
-/**
- * The name a guide goes by in visible text: the first word of each name, so "Kristina Placko & Daryl
- * Paskell" → "Kristina & Daryl" (STYLE §5, FA-7.03 D4). Alt text, structured data and the admin keep
- * the full name; an odd record is fixed in the panel, not here.
- */
-export function guideFirstName(fullName: string): string {
-  return fullName
-    .split(/\s*&\s*/)
-    .map(part => part.trim().split(/\s+/)[0] ?? '')
-    .filter(Boolean)
-    .join(' & ')
-}
+/** First names in visible text (STYLE §5, FA-7.03 D4) — lives in src/lib since FA-7.04. */
+export { guideFirstName } from '@/lib/guide-first-name'
 
 /** "Kristina Placko & Daryl Paskell" → "KP": the stand-in for a missing avatar. */
 export function initials(name: string): string {

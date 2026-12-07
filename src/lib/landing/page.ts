@@ -7,6 +7,7 @@
  * Here a section only carries its common fields and its photos parsed into the shared shape.
  */
 import type { Database } from '@/lib/supabase/database.types'
+import type { Testimonial } from '@/lib/supabase/testimonials'
 import { parseLandingPhotos, type LandingPhoto } from './photo'
 
 type PageRow = Database['public']['Tables']['landing_pages']['Row']
@@ -35,6 +36,42 @@ export type LandingSection = {
   items: unknown
 }
 
+/**
+ * A guide a section points at (FA-7.04), as the page may show it: the first name only (PAGES.md rule
+ * 3 — the full name never leaves the data layer, so it cannot reach the HTML or the RSC payload),
+ * the profile photo and the city as the base line. Only active guides that are not hidden resolve.
+ */
+export type LandingGuideRef = { id: string; firstName: string; base: string | null; photo: string | null }
+
+/**
+ * An offer (`experience_pages`) a section points at (FA-7.04): what the inquiry form needs to file
+ * an inquiry against it, and the first name of its guide — every card says whose offer it is
+ * (PAGES.md rule 1). Only active offers resolve; the inquiry API checks that again on submit.
+ */
+export type LandingOfferRef = {
+  id: string
+  guideFirstName: string | null
+  country: string
+  offerMode: 'fixed' | 'custom'
+  currency: string
+  priceFromCents: number | null
+  priceToCents: number | null
+  minDays: number
+  maxDays: number | null
+  maxAnglersPerGuide: number
+  responseSlaHours: number
+}
+
+/** What the page's sections point at, loaded by the data layer before render. Unresolved ids are absent. */
+export type LandingRefs = {
+  guides: Record<string, LandingGuideRef>
+  offers: Record<string, LandingOfferRef>
+  /** The hub's testimonial, read only when the page has a `testimonial` section. */
+  testimonial: Testimonial | null
+}
+
+export const EMPTY_LANDING_REFS: LandingRefs = { guides: {}, offers: {}, testimonial: null }
+
 export type LandingPage = {
   id: string
   hubSlug: string
@@ -49,6 +86,8 @@ export type LandingPage = {
   updatedAt: string
   /** Ordered by position. The public read holds visible sections only; the admin preview all. */
   sections: LandingSection[]
+  /** Guides, offers and the testimonial the sections point at (FA-7.04); empty until the data layer loads them. */
+  refs: LandingRefs
 }
 
 /** '' and whitespace-only count as empty: an empty field is never rendered (PAGES.md). */
@@ -91,6 +130,7 @@ export function landingPageFromRows(page: PageRow, sections: SectionRow[], supab
       .filter(s => s.page_id === page.id)
       .sort((a, b) => a.position - b.position)
       .map(s => landingSectionFromRow(s, supabaseUrl)),
+    refs: EMPTY_LANDING_REFS,
   }
 }
 

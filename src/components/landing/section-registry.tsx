@@ -1,25 +1,74 @@
 /**
- * Section type registry (FA-7.01): `landing_sections.type` → the zod schema of its content + the
- * component that draws it. The database does not close the list of types; this file and
+ * Section type registry (FA-7.01): `landing_sections.type` → the zod schema of its content + what
+ * draws it. The database does not close the list of types; this file and
  * src/lib/landing/section-types.ts do — the schemas live there (client-safe, FA-7.02), so the admin
  * panel validates saves and generates its forms from the very schema this file renders with.
  *
  * A section the registry cannot render — a type it does not know, or content that fails the type's
  * schema — is skipped and logged; the rest of the page renders. One bad row in the panel must never
- * take a live page down.
+ * take a live page down. A section with nothing to draw (no guide resolves, no testimonial, a form
+ * with no offer) is skipped without a log: an empty field is never drawn, a heading included.
  *
- * Adding a type (FA-7.04+): write its schema in section-types.ts and its component, add one
- * `defineSection` line below.
+ * FA-7.04: a type renders with a context — what the sections point at (refs), whether it sits in the
+ * column next to the sidebar (`offer_summary` starts that column; the `flow` types after it fill it
+ * until the first `full` one), whether its background is grain. `offer_summary` also draws the
+ * sidebar and the phone's bottom bar.
+ *
+ * Adding a type: write its schema in section-types.ts and its renderer, add one `defineSection` line.
  */
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
-import type { LandingBackground, LandingSection } from '@/lib/landing/page'
-import { richTextSchema } from '@/lib/landing/section-types'
+import type { LandingBackground, LandingRefs, LandingSection } from '@/lib/landing/page'
+import {
+  checklistSchema,
+  factGridSchema,
+  faqSchema,
+  guidePortraitsSchema,
+  includedSchema,
+  inquiryFormSchema,
+  offerSummarySchema,
+  priceListSchema,
+  richTextSchema,
+  sectionWidth,
+  speciesCardsSchema,
+  stepCardsSchema,
+  testimonialSchema,
+  timelineSchema,
+  tripCardsSchema,
+  whereWhenSchema,
+} from '@/lib/landing/section-types'
 import { RichTextSection } from './sections/rich-text-section'
+import { renderOfferSummary } from './sections/offer-summary-section'
+import { renderTripCards } from './sections/trip-cards-section'
+import { renderGuidePortraits } from './sections/guide-portraits-section'
+import { renderWhereWhen } from './sections/where-when-section'
+import { inquiryChoices, renderInquiryForm } from './sections/inquiry-form-section'
+import {
+  renderChecklist,
+  renderFactGrid,
+  renderFaq,
+  renderIncluded,
+  renderPriceList,
+  renderSpeciesCards,
+  renderStepCards,
+  renderTestimonial,
+  renderTimeline,
+} from './sections/simple-sections'
+import { INQUIRY_ANCHOR, type SectionContext } from './sections/shared'
+import type { OfferChoice } from './sections/offer-choice'
 
-type Prepared = { ok: true; node: ReactNode } | { ok: false; reason: string }
+type Drawn = { node: ReactNode; aside?: ReactNode; mobile?: ReactNode }
+type Prepared = { ok: true; drawn: Drawn | null } | { ok: false; reason: string }
 
-type SectionEntry = { prepare: (section: LandingSection) => Prepared }
+type SectionEntry = {
+  prepare: (section: LandingSection, ctx: SectionContext) => Prepared
+  /** `none`: the section draws its own block (the testimonial band); the page adds no frame. */
+  frame: 'section' | 'none'
+  /** The section's anchor on the page. */
+  anchor?: string
+  /** Continues the section above it: no separator line (species cards under "About this trip"). */
+  continues?: boolean
+}
 
 /** What a schema sees: the section's content fields. Common fields (id, background…) are the wrapper's. */
 function contentOf(section: LandingSection) {
@@ -33,27 +82,45 @@ function contentOf(section: LandingSection) {
   }
 }
 
+function parse<S extends z.ZodType>(schema: S, section: LandingSection): { ok: true; data: z.output<S> } | { ok: false; reason: string } {
+  const parsed = schema.safeParse(contentOf(section))
+  if (parsed.success) return { ok: true, data: parsed.data }
+  return { ok: false, reason: parsed.error.issues.map(i => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ') }
+}
+
 function defineSection<S extends z.ZodType>(
   schema: S,
-  Component: (props: { data: z.output<S> }) => ReactNode,
+  render: (data: z.output<S>, ctx: SectionContext) => Drawn | null,
+  options: Omit<SectionEntry, 'prepare' | 'frame'> & { frame?: SectionEntry['frame'] } = {},
 ): SectionEntry {
   return {
-    prepare: section => {
-      const parsed = schema.safeParse(contentOf(section))
-      if (!parsed.success) {
-        return {
-          ok: false,
-          reason: parsed.error.issues.map(i => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; '),
-        }
-      }
-      return { ok: true, node: <Component data={parsed.data} /> }
+    frame: options.frame ?? 'section',
+    anchor: options.anchor,
+    continues: options.continues,
+    prepare: (section, ctx) => {
+      const parsed = parse(schema, section)
+      return parsed.ok ? { ok: true, drawn: render(parsed.data, ctx) } : parsed
     },
   }
 }
 
 // A Map, not an object literal: a type such as "constructor" must not resolve to Object.prototype.
 const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
-  ['rich_text', defineSection(richTextSchema, RichTextSection)],
+  ['rich_text', defineSection(richTextSchema, data => ({ node: <RichTextSection data={data} /> }))],
+  ['offer_summary', defineSection(offerSummarySchema, renderOfferSummary)],
+  ['trip_cards', defineSection(tripCardsSchema, renderTripCards)],
+  ['fact_grid', defineSection(factGridSchema, renderFactGrid)],
+  ['species_cards', defineSection(speciesCardsSchema, renderSpeciesCards, { continues: true })],
+  ['guide_portraits', defineSection(guidePortraitsSchema, (data, ctx) => renderGuidePortraits(data, ctx), { anchor: 'guides' })],
+  ['timeline', defineSection(timelineSchema, renderTimeline)],
+  ['checklist', defineSection(checklistSchema, renderChecklist)],
+  ['included', defineSection(includedSchema, renderIncluded)],
+  ['step_cards', defineSection(stepCardsSchema, renderStepCards, { anchor: 'booking' })],
+  ['price_list', defineSection(priceListSchema, renderPriceList, { anchor: 'price' })],
+  ['testimonial', defineSection(testimonialSchema, renderTestimonial, { frame: 'none' })],
+  ['where_when', defineSection(whereWhenSchema, renderWhereWhen)],
+  ['faq', defineSection(faqSchema, renderFaq, { anchor: 'faq' })],
+  ['inquiry_form', defineSection(inquiryFormSchema, renderInquiryForm, { anchor: INQUIRY_ANCHOR })],
 ])
 
 export type ResolvedSection = {
@@ -62,24 +129,82 @@ export type ResolvedSection = {
   background: LandingBackground
   visible: boolean
   node: ReactNode
+  frame: SectionEntry['frame']
+  anchor?: string
+  continues: boolean
 }
 
+export type ResolvedPage = {
+  /** Sections before the summary (full width). */
+  before: ResolvedSection[]
+  /** The summary's sidebar and bottom bar, when the page has one that draws. */
+  summary: { section: ResolvedSection; aside: ReactNode; mobile: ReactNode } | null
+  /** The `flow` sections right after the summary: the column next to the sidebar. */
+  column: ResolvedSection[]
+  /** Everything after the column (full width). */
+  after: ResolvedSection[]
+}
+
+type PageContext = Omit<SectionContext, 'narrow' | 'dark'>
+
 /**
- * The sections the page can draw, in order. Each skipped one is logged with the page it belongs
- * to, its id, type and the reason — the log is how a broken row in the panel gets found.
+ * The sections the page can draw, in order and in their places. Each skipped one is logged with
+ * the page it belongs to, its id, type and the reason — the log is how a broken row in the panel
+ * gets found.
  */
-export function resolveSections(sections: LandingSection[], pageLabel: string): ResolvedSection[] {
-  return sections.flatMap(section => {
+export function resolveSections(sections: LandingSection[], pageLabel: string, pageCtx: PageContext): ResolvedPage {
+  const out: ResolvedPage = { before: [], summary: null, column: [], after: [] }
+  let place: 'before' | 'column' | 'after' = 'before'
+
+  for (const section of sections) {
     const entry = SECTION_REGISTRY.get(section.type)
     if (entry == null) {
       console.error(`[landing] ${pageLabel}: section ${section.id} skipped — unknown type "${section.type}"`)
-      return []
+      continue
     }
-    const prepared = entry.prepare(section)
+    const isSummary = section.type === 'offer_summary' && out.summary == null && place === 'before'
+    // The column runs while the sections are `flow`; the first `full` one ends it for good.
+    if (place === 'column' && sectionWidth(section.type) !== 'flow') place = 'after'
+
+    const ctx: SectionContext = { ...pageCtx, narrow: place === 'column', dark: section.background === 'grain' }
+    const prepared = entry.prepare(section, ctx)
     if (!prepared.ok) {
       console.error(`[landing] ${pageLabel}: section ${section.id} (${section.type}) skipped — ${prepared.reason}`)
-      return []
+      continue
     }
-    return [{ id: section.id, type: section.type, background: section.background, visible: section.visible, node: prepared.node }]
-  })
+    const drawn = prepared.drawn
+    if (drawn == null) continue
+
+    const resolved: ResolvedSection = {
+      id: section.id,
+      type: section.type,
+      background: section.background,
+      visible: section.visible,
+      node: drawn.node,
+      frame: entry.frame,
+      anchor: entry.anchor,
+      continues: entry.continues === true,
+    }
+    if (isSummary) {
+      out.summary = { section: resolved, aside: drawn.aside ?? null, mobile: drawn.mobile ?? null }
+      place = 'column'
+      continue
+    }
+    out[place].push(resolved)
+  }
+  return out
+}
+
+/**
+ * The choices of the page's first inquiry form that parses — what the page-wide offer choice holds,
+ * so a trip card above the form can pick for it (D1). Empty when the page has no form or no offer
+ * in it resolves.
+ */
+export function pageOfferChoices(sections: LandingSection[], refs: LandingRefs, pageSlug: string): OfferChoice[] {
+  for (const section of sections) {
+    if (section.type !== 'inquiry_form') continue
+    const parsed = parse(inquiryFormSchema, section)
+    if (parsed.ok) return inquiryChoices(parsed.data, refs, pageSlug)
+  }
+  return []
 }
