@@ -12,7 +12,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
-import { MAP_WATER_KINDS, OSM_REF, foldName, previewPaths, waterGeometrySchema, type MapWaterKind, type WaterGeometry } from './water'
+import { MAP_WATER_KINDS, OSM_REF, foldName, previewPaths, waterGeometrySchema, type MapWaterKind } from './water'
 
 const CATALOG_FILE = path.join(process.cwd(), 'data', 'map', 'iceland-catalog.json')
 
@@ -57,7 +57,7 @@ export type CatalogHit = {
   preview: { area: string; line: string }
 }
 
-export const CATALOG_HITS_MAX = 20
+const CATALOG_HITS_MAX = 20
 
 /**
  * Waters whose name matches `query` (accents and Icelandic letters folded, see foldName): the whole
@@ -88,4 +88,3 @@ export async function catalogEntry(ref: string): Promise<CatalogEntry | null> {
   return (await catalog()).byRef.get(ref) ?? null
 }
 
-export type { WaterGeometry }
