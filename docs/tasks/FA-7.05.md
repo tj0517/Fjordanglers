@@ -13,7 +13,7 @@ depends_on: [FA-7.04]
 blocked_by_questions: []
 touches_db: true
 touches_prod: false
-estimate_h: 8
+estimate_h: 16
 owner: tj
 ---
 
@@ -117,3 +117,13 @@ pnpm typecheck && pnpm lint && pnpm test
   7. **Wybór zdjęć (w tym zadaniu):** każde pole zdjęcia w panelu stron (wszystkie strony) dostaje „Choose from storage” obok uploadu — przeglądanie i wybór zdjęć już w Supabase Storage, bez uploadu z komputera. STOP przed kodem (buckety, zakres, prywatne zdjęcia, autoryzacja listowania).
   - Następna bramka (zastępuje bramkę geometrii/modelu): model katalogu i wybranych wód (tabele, RLS, droga wyboru startowego na prod), miejsce katalogu (baza czy plik) z pomiarami, odpowiedzi do wyboru zdjęć.
   - Nowe kryteria dopisane do „Gotowe, gdy”; „zmiana koloru wody w panelu” zastąpiona dodaniem/usunięciem wody; „Klik w wodę → karta przewodnika” usunięte z „Poza zakresem”.
+- **2026-12-07, tj — decyzje bramki modelu:**
+  - **D1: B** — katalog jako plik w repo, uproszczenie ~30 m, czytany wyłącznie przez akcje serwerowe admina po `requireAdmin()`; dodanie wody kopiuje jej geometrię do bazy. Strumienie w katalogu. Wyniki wyszukiwania pokazują najbliższą miejscowość i mały podgląd (183 powtórzone nazwy jezior). Pomiar (cała Islandia, nazwane): jeziora 1 636 (1,16 MB), rzeki 1 480 (1,65 MB), strumienie 1 422 (0,85 MB), obszary rzek 7 nazwanych + 415 bez nazwy (0,99 MB); razem ~4,7 MB, gzip ~1,25 MB. Minnivallalækur w OSM to `waterway=river` (way 140114735).
+  - **D2: A** — dwie tabele `map_waters`, `map_water_pages`; RLS i `audit_log` jak zaproponowano (publiczny odczyt tylko wód przypiętych do widocznej strony; zapis wyłącznie service role po `requireAdmin()`).
+  - **D3: A** — migracja danych z 7 wodami i geometrią, przypiętymi do day-trips, opisy puste, nazwa wyświetlana „West Rangá” dla Ytri-Rangá na day-trips. **Przypisania przewodników bez zgadywania:** tylko to, co mówi prod — przejściowa linia wód przewodnika `0d9721e8…` wymienia pięć wód, więc ten przewodnik dostaje te pięć; pozostałe przypisania puste (ustawia tj w panelu); Hólaá bez przewodnika. To rozstrzyga też bramkę pola przejściowego: przeniesienie pokazane w raporcie, potem pole usunięte.
+  - **D4:** jak zaproponowano — allowlista w kodzie (`landing`, `landscapes`, `guide-photos`, `Blog`); wybór = kopia do `landing` sprawdzona jego limitami; buckety niepubliczne odrzucane nawet z allowlisty; `requireAdmin()` przed service role; red proof jako `angler@seed.test`.
+  - **Polityki odczytu Storage: (b)** — usunięcie pięciu polityk „public read” SELECT na `storage.objects` w migracji tego zadania. Warunek (w Supabase usunięcie/nadpisanie obiektu przez zalogowanego użytkownika wymaga też SELECT, a prod ma polityki owner update/delete dla `guide-photos` i „guides delete offer photos”): (1) grep całego repo (src/, kod aplikacji przewodnika, skrypty) po klienckich `.remove/.update/.move/.copy/upload z upsert:true` na `guide-photos`, `offer-photos`, `videos` — wynik wklejony; (2) lokalnie po migracji: jako przewodnik z seeda upload do `guide-photos` i `offer-photos`, potem usunięcie i (dla `guide-photos`) nadpisanie przez klienta przeglądarki jak w aplikacji; wyniki + sprawdzenie w `storage.objects`, że plik naprawdę zniknął („sukces” bez usunięcia = porażka); (3) jeśli coś się psuje — STOP, bez samodzielnego dodawania polityk zastępczych; (4) listowanie jako anon i `angler@seed.test` odrzucone (red proof), plik publiczny nadal ładuje się z URL.
+  - **Kolor:** `#E67E50` (akcent) dla każdej wody. Pas rzeki dostrojony (krycie albo cienka pełna linia pod spodem), żeby nie brązowiał na podkładzie — pokazany na następnym zrzucie.
+  - **STYLE.md:** linia o kolorach map zaktualizowana w tym PR (jeden pomarańcz dla wszystkich wód).
+  - **estimate_h: 16** (w INDEX nie ma kolumny szacunku — zmienione tylko w pliku zadania).
+  - Dalej: bramka STOP wariantu „podkład niedostępny”, potem budowa.
