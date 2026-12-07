@@ -524,9 +524,17 @@ ON CONFLICT (id) DO NOTHING;
 -- Each UPDATE matches the migration's fixed section id; with no such row it changes nothing.
 -- ═════════════════════════════════════════════════════════════════════════════
 UPDATE landing_sections
-SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03", "waters": "SEED — Þingvallavatn, Sog"},
-              {"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04", "waters": null}]'::jsonb
+SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03"},
+              {"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04"}]'::jsonb
 WHERE id = 'f7040000-7040-4704-8704-000000000006' AND type = 'guide_portraits';
+
+-- FA-7.05 — the map waters of day-trips come from the migration 20261207010000 (7 waters, guides by
+-- prod id, none of which exist here). Jon Seed fishes Þingvallavatn and Sog (his former interim
+-- "waters" line in "Your guides"), so the local cards and portraits show a guide. Matches the
+-- migration's fixed water ids; with no such row it changes nothing.
+UPDATE map_waters
+SET guide_ids = ARRAY['9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03']::uuid[]
+WHERE id IN ('f7050000-7050-4705-8705-000000000001', 'f7050000-7050-4705-8705-000000000003');
 
 UPDATE landing_sections
 SET items = jsonb_set(jsonb_set(items,
