@@ -610,9 +610,10 @@ VALUES
    E'SEED — a published post for the journal cards of /iceland/trips.\n\nApril to October.',
    '/iceland.jpg', 'A river in Iceland', 'Seasons', 'Iceland', 'published', '2026-12-01T09:00:00Z'),
   ('b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702', 'seed-iceland-licences-draft',
-   'SEED DRAFT — How fishing licences work in Iceland', NULL, NULL,
+   'SEED DRAFT — How fishing licences work in Iceland', 'SEED DRAFT — Fishing licences in Iceland',
+   'SEED — a draft, complete in every field: only its status keeps its card off the page.',
    'SEED — a draft. Its card must never be drawn.',
-   NULL, NULL, 'Planning', 'Iceland', 'draft', NULL)
+   '/iceland.jpg', 'A river in Iceland', 'Planning', 'Iceland', 'draft', '2026-12-02T09:00:00Z')
 ON CONFLICT (id) DO NOTHING;
 
 UPDATE landing_sections
