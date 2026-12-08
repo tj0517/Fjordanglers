@@ -2,7 +2,7 @@
  * The plain section types of pages built from sections (FA-7.04), each drawn with the component the
  * v2 offer page or the 3D style already has — the words come from the panel instead of the offer:
  *
- *   fact_grid      "At a glance"            → small light cards, three to a row (design pass)
+ *   fact_grid      "At a glance"            → GlanceGrid (offer-at-a-glance.tsx)
  *   species_cards  "What you fish for"      → light 3D cards, the photo on top (STYLE §5)
  *   timeline       "The day"                → DayTimeline (day-timeline.tsx)
  *   checklist      "What to bring"          → BulletList on grain (offer-bring.tsx's look)
@@ -15,12 +15,13 @@
  * Each returns null when it has nothing to draw, so no heading is left over an empty block.
  */
 import Image from 'next/image'
+import { GlanceGrid } from '@/components/experience-v2/offer-at-a-glance'
 import { DayTimeline } from '@/components/experience-v2/day-timeline'
 import { Box, BulletList, ListRow } from '@/components/experience-v2/offer-box'
 import { CardGrid, StepCard } from '@/components/site/cards'
 import { FaqList } from '@/components/site/faq'
 import grain from '@/components/site/grain.module.css'
-import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, Tag } from '@/components/site/ui'
+import { CREAM, LINE, MUTED, NAVY, ON_DARK, Tag } from '@/components/site/ui'
 import TestimonialBanner from '@/components/testimonial-banner'
 import type {
   ChecklistData,
@@ -37,29 +38,10 @@ import { SectionHead, has, moneyRangeText, moneyText, photoUrl, type SectionCont
 
 const stack = 'flex flex-col gap-5'
 
-/**
- * "At a glance" — the one place on the page with the trip's facts (tj 2026-12-08): small light cards,
- * label over value, three to a row (one on a phone). The panel's items, in its order; a card with no
- * value is not drawn.
- */
 export function renderFactGrid(data: FactGridData, ctx: SectionContext) {
   const cards = data.items.flatMap(f => (has(f.value) ? [{ label: f.label, value: f.value }] : []))
   if (cards.length === 0) return null
-  return {
-    node: (
-      <div className="flex flex-col gap-4">
-        <SectionHead eyebrow={data.eyebrow} heading={data.heading} dark={ctx.dark} />
-        <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="glance-cards">
-          {cards.map(card => (
-            <div key={card.label} className="flex min-w-0 flex-col gap-1 rounded-2xl" style={{ background: CREAM, border: `1px solid ${LINE}`, padding: '12px 16px' }}>
-              <dt className="f-body text-[11.5px] font-bold uppercase tracking-[0.1em]" style={{ color: SALMON }}>{card.label}</dt>
-              <dd className="f-body m-0 whitespace-pre-line text-[15px] font-semibold leading-[1.35]" style={{ color: NAVY }}>{card.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    ),
-  }
+  return { node: <div className={stack}><SectionHead eyebrow={data.eyebrow} heading={data.heading} dark={ctx.dark} /><GlanceGrid cards={cards} /></div> }
 }
 
 /**
