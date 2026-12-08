@@ -351,7 +351,8 @@ export const salmonWeeksSchema = z.object({
     weeks: z.array(z.object({
       label: requiredText('Week', 40).meta({ title: 'Week', description: 'As the guide names it, e.g. "1–7 Jul".' }),
       price_from_cents: optionalCents('Price from'),
-      currency: currencyField,
+      // EUR, not the shared USD default: the salmon season is priced in EUR (tj 2026-12-08, decision 3).
+      currency: z.enum(LANDING_CURRENCIES).default('EUR').meta({ title: 'Currency' }),
       note: optionalText(160, { title: 'Note', description: 'e.g. "Peak week". Empty = no note.' }),
     })).max(26).meta({ title: 'Weeks', description: 'In the order shown. A week without a price shows no price.' }),
   })).max(1).meta({ title: 'Content' }),
