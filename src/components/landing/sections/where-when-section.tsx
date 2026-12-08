@@ -2,11 +2,17 @@
  * `where_when` (FA-7.04) — "Where it is, and when": info cards (pickup, what a day trip does not
  * cover, the season) and the month picker with species tiles (`SeasonPicker`, STYLE §5 "Kalendarz").
  * Months, notes, ratings and photos all come from the panel; a species without a photo is not drawn.
+ *
+ * Design pass (tj 2026-12-08): the info cards are 3D cards (.b3d) with their icon in the site's
+ * orange (SALMON), and the tiles of the chosen month are ordered best → good → out of season.
  */
 import { SeasonPicker, type SeasonSpecies } from '@/components/site/season-picker'
-import { CREAM, LINE, MUTED, NAVY, SALMON_ON_DARK } from '@/components/site/ui'
+import { CREAM, MUTED, NAVY, SALMON } from '@/components/site/ui'
 import type { WhereWhenData } from '@/lib/landing/section-types'
 import { SectionHead, has, photoUrl, type SectionContext } from './shared'
+
+/** The icon's disc: the accent at 12% on cream. */
+const SALMON_TINT = 'rgba(230, 126, 80, 0.12)'
 
 const ICONS = {
   pin: <><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>,
@@ -42,8 +48,8 @@ export function renderWhereWhen(data: WhereWhenData, ctx: SectionContext) {
         {info.length > 0 && (
           <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 ${info.length === 2 || info.length === 4 ? 'sm:grid-cols-2' : 'md:grid-cols-3'}`}>
             {info.map(card => (
-              <li key={card.title} className="flex gap-3.5 rounded-2xl p-5" style={{ background: CREAM, border: `1px solid ${LINE}`, color: NAVY }}>
-                <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full" style={{ background: NAVY, color: SALMON_ON_DARK }}>
+              <li key={card.title} className="b3d flex gap-3.5 rounded-2xl p-5" style={{ background: CREAM, color: NAVY }}>
+                <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full" style={{ background: SALMON_TINT, color: SALMON }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[card.icon]}</svg>
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">

@@ -5,6 +5,9 @@
  * with the 3D edge) and one tile per species with a photo. For the chosen month a species is
  * "best" (3D edge, orange tag), "good" (thin line, sand tag) or out of season (dashed line,
  * faded). Everything — months, notes, species, photos, ratings — comes from props.
+ *
+ * The tiles of the chosen month are ordered best → good → out of season (tj 2026-12-08); within a
+ * rating they keep the panel's order.
  */
 
 import Image from 'next/image'
@@ -16,6 +19,13 @@ const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 const MONTH_LONG  = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
 
 type SeasonRating = 'best' | 'good'
+
+const RATING_ORDER = { best: 0, good: 1, off: 2 } as const
+
+/** The month's tiles, best first; a stable sort, so equal ratings keep the panel's order. */
+export function orderForMonth<T extends { ratings: Partial<Record<number, SeasonRating>> }>(species: readonly T[], month: number): T[] {
+  return [...species].sort((a, b) => RATING_ORDER[a.ratings[month] ?? 'off'] - RATING_ORDER[b.ratings[month] ?? 'off'])
+}
 
 export type SeasonSpecies = {
   name:  string
@@ -80,7 +90,7 @@ export function SeasonPicker({ months, species, initialMonth }: {
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="season-species">
-        {species.map(sp => {
+        {orderForMonth(species, month).map(sp => {
           const rating = sp.ratings[month]
           const line = sp.notes?.[month] ?? sp.text
           return (

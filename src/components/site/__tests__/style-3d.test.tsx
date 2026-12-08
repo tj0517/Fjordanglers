@@ -156,11 +156,11 @@ describe('SeasonPicker (STYLE §5 "Kalendarz")', () => {
     expect((tiles[1] as HTMLElement).style.border).toContain('dashed')
   })
 
-  it('picking another month re-rates the tiles', () => {
+  it('picking another month re-rates the tiles, best first (design pass 2026-12-08)', () => {
     const { container } = render(<SeasonPicker months={months} species={species} initialMonth={7} />)
     fireEvent.click(screen.getByRole('button', { name: 'Jun' }))
     const ratings = Array.from(container.querySelectorAll('[data-rating]')).map(t => t.getAttribute('data-rating'))
-    expect(ratings).toEqual(['good', 'best'])
+    expect(ratings).toEqual(['best', 'good'])
     expect(container.textContent).toContain('June')
   })
 })
