@@ -3,6 +3,9 @@
  * (STYLE §5) with the panel's words. A card that points at an offer names that offer's guide
  * (PAGES.md rule 1: every offer is a guide's offer) and its button picks the offer in the inquiry
  * form (D1); a card without an offer links where the panel says, or has no button.
+ *
+ * Drawn as the /iceland/trips card (`TripCard dense`, design pass tj 2026-12-08): the name takes
+ * the lines it needs, species / meta / guide as one tight block — no reserved empty lines.
  */
 import { TripCard } from '@/components/site/trip-card'
 import { SALMON_CTA, buttonClass } from '@/components/site/ui'
@@ -18,7 +21,7 @@ export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
     node: (
       <div className="flex flex-col gap-6">
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark={ctx.dark} />
-        <div className={`grid grid-cols-1 gap-x-5 gap-y-9 ${columns}`}>
+        <div className={`grid grid-cols-1 gap-x-5 gap-y-8 ${columns}`}>
           {cards.map((card, i) => {
             const offer = card.offer_id != null ? ctx.refs.offers[card.offer_id.toLowerCase()] : undefined
             const price = card.price_from_cents != null
@@ -57,6 +60,7 @@ export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
                 }}
                 sizes={ctx.narrow ? '(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw' : '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw'}
                 cta={cta}
+                dense
               />
             )
           })}
