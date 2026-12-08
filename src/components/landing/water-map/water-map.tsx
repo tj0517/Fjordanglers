@@ -10,8 +10,8 @@
  *   waters    the page's geometry from its `waters` route, every water in one orange (tj,
  *             2026-12-07): lakes and river areas filled, river and stream lines as a wide
  *             translucent band with a thin solid line down its middle
- *   markers   one per water (name), Reykjavík as the start point; the small FA pin by default, the
- *             orange dot under ?pins=color (pin-style.ts, design pass 3)
+ *   markers   one per water (name), Reykjavík as the start point; the small FA pin (design pass 3,
+ *             tj's pick at the PR's close)
  *   picking   a click on a marker or on a water's shape picks it: the slider below scrolls to its
  *             card (water-select.ts); a card picked in the slider lights its water up here (navy
  *             outline over the orange) and the map eases to it when it is out of view
@@ -43,7 +43,6 @@ import type { WaterFeatureCollection } from '@/lib/map/water'
 import { reportWaterMapFailure } from './report'
 import { basemapBase, fetchBasemapStyle, fetchWaterFeatures } from './prefetch'
 import { onWaterSelect, selectWater } from './water-select'
-import { pinStyleFrom, type PinStyle } from './pin-style'
 import type { MarkerWater } from './water-map-loader'
 
 /** The accent (STYLE.md) — every water on the map (tj, 2026-12-07). */
@@ -104,30 +103,25 @@ function pickOnMap(map: MlMap, waterId: string | null): void {
 }
 
 /**
- * The FA pin (navy disc, white ring, the sygnet; design pass 3: the size of the old dot, 18 px, so
- * names stay readable on a phone) or the orange dot (FA-7.05, `?pins=color`). A plain element — no
- * Leaflet here. Tailwind's border-box applies: the width includes the ring.
+ * The FA pin (navy disc, white ring, the sygnet; design pass 3: 18 px, so names stay readable on a
+ * phone). A plain element — no Leaflet here. Tailwind's border-box applies: the width includes the ring.
  */
-function pinElement(style: PinStyle): HTMLSpanElement {
+function pinElement(): HTMLSpanElement {
   const pin = document.createElement('span')
-  if (style === 'fa') {
-    pin.style.cssText = `width:18px;height:18px;border-radius:50%;background:${NAVY};border:1.5px solid #fff;box-shadow:0 1px 4px rgba(10,46,77,.45);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none`
-    const sygnet = document.createElement('img')
-    sygnet.src = '/brand/sygnet.png'
-    sygnet.alt = ''
-    sygnet.draggable = false
-    sygnet.style.cssText = 'width:11px;height:11px;object-fit:contain'
-    pin.append(sygnet)
-  } else {
-    pin.style.cssText = `width:14px;height:14px;border-radius:50%;background:${ORANGE};border:2px solid #fff;box-shadow:0 1px 3px rgba(10,46,77,.45);flex:none`
-  }
+  pin.style.cssText = `width:18px;height:18px;border-radius:50%;background:${NAVY};border:1.5px solid #fff;box-shadow:0 1px 4px rgba(10,46,77,.45);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none`
+  const sygnet = document.createElement('img')
+  sygnet.src = '/brand/sygnet.png'
+  sygnet.alt = ''
+  sygnet.draggable = false
+  sygnet.style.cssText = 'width:11px;height:11px;object-fit:contain'
+  pin.append(sygnet)
   return pin
 }
 
 /** Half the pin's width: the marker is anchored on the pin's centre, the name to its right. */
-const PIN_HALF: Record<PinStyle, number> = { fa: 9, color: 7 }
+const PIN_HALF = 9
 
-function markerElement(water: MarkerWater, style: PinStyle): HTMLButtonElement {
+function markerElement(water: MarkerWater): HTMLButtonElement {
   const el = document.createElement('button')
   el.type = 'button'
   el.className = 'f-body'
@@ -137,7 +131,7 @@ function markerElement(water: MarkerWater, style: PinStyle): HTMLButtonElement {
   const label = document.createElement('span')
   label.textContent = water.name
   label.style.cssText = `font-weight:700;font-size:14px;color:${NAVY};white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff`
-  el.append(pinElement(style), label)
+  el.append(pinElement(), label)
   el.addEventListener('click', () => selectWater({ id: water.id, from: 'map' }))
   return el
 }
@@ -256,8 +250,7 @@ export default function WaterMap({ featuresUrl, waters, onGone }: {
         }
       })
 
-      const pins = pinStyleFrom(window.location.search)
-      for (const w of waters) new Marker({ element: markerElement(w, pins), anchor: 'left', offset: [-PIN_HALF[pins], 0] }).setLngLat(w.marker).addTo(m)
+      for (const w of waters) new Marker({ element: markerElement(w), anchor: 'left', offset: [-PIN_HALF, 0] }).setLngLat(w.marker).addTo(m)
       new Marker({ element: reykjavikElement(), anchor: 'left', offset: [-5, 0] }).setLngLat(REYKJAVIK).addTo(m)
     })()
 

@@ -3,10 +3,9 @@
 /**
  * Month picker + species tiles (STYLE §5 "Kalendarz"): a row of month chips (the chosen one orange
  * with the 3D edge) and one tile per species with a photo. For the chosen month a species is
- * "best" (navy 3D edge `.b3d`, white on orange tag), "good" (navy 3D edge, navy tag with a navy
- * line) or out of season (dashed line, faded) — tj 2026-12-08, design passes 2–3: a white card never
- * has an orange edge. `?best=navy` in the address draws the best tiles on Fjord Navy with white
- * text instead (a variant to compare, design pass 3).
+ * "best" (a Fjord Navy card with white text and the 3D edge in the standard full orange, `.b3d-o`;
+ * white on orange tag — tj's pick at the design PR's close, 2026-12-08), "good" (a white card with
+ * the navy 3D edge `.b3d`, navy tag with a navy line) or out of season (dashed line, faded).
  * Everything — months, notes, species, photos, ratings — comes from props.
  *
  * The tiles of the chosen month are ordered best → good → out of season (tj 2026-12-08); within a
@@ -15,18 +14,8 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { CREAM, INK, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_CTA, Tag } from './ui'
-
-/** How a best tile is drawn: a white card with the navy 3D edge, or (`?best=navy`) a navy card. */
-type BestLook = 'edge' | 'navy'
-
-/** The address does not change while the page is open, so there is nothing to subscribe to. */
-const noSubscribe = () => () => {}
-
-export function bestLookFrom(search: string): BestLook {
-  return new URLSearchParams(search).get('best') === 'navy' ? 'navy' : 'edge'
-}
 
 /** The rating label on the photo: white on the CTA orange (as the chosen month), or navy on cream with a navy line. */
 function RatingTag({ rating }: { rating: SeasonRating | undefined }) {
@@ -87,8 +76,6 @@ export function SeasonPicker({ months, species, initialMonth }: {
 }) {
   const [month, setMonth] = useState(initialMonth ?? months[0]?.month ?? 1)
   const current = months.find(m => m.month === month)
-  // The server draws the default; in the browser the address can switch it for the comparison.
-  const bestLook = useSyncExternalStore(noSubscribe, () => bestLookFrom(window.location.search), () => 'edge' as const)
 
   return (
     <div className="flex flex-col gap-4">
@@ -129,13 +116,12 @@ export function SeasonPicker({ months, species, initialMonth }: {
         {orderForMonth(species, month).map(sp => {
           const rating = sp.ratings[month]
           const line = sp.notes?.[month] ?? sp.text
-          const onNavy = rating === 'best' && bestLook === 'navy'
+          const onNavy = rating === 'best'
           return (
             <div
               key={sp.name}
-              className={`flex flex-col gap-[10px] ${rating != null ? 'b3d' : ''}`}
+              className={`flex flex-col gap-[10px] ${onNavy ? 'b3d-o' : rating != null ? 'b3d' : ''}`}
               data-rating={rating ?? 'off'}
-              data-look={onNavy ? 'navy' : undefined}
               style={{
                 padding: 18, borderRadius: 16, background: onNavy ? NAVY : CREAM,
                 ...(rating == null ? { border: `1.5px dashed ${LINE}`, opacity: 0.7 } : {}),

@@ -32,7 +32,8 @@ export function StickyCtaBar({ title, price, primary, secondary, heroId }: {
 
   useEffect(() => {
     const hero = document.getElementById(heroId)
-    if (hero == null) return
+    // No observer (an old browser, jsdom): the bar stays out of the way rather than over the page.
+    if (hero == null || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(entries => setPastHero(entries.every(e => !e.isIntersecting && e.boundingClientRect.bottom < 0)))
     observer.observe(hero)
     return () => observer.disconnect()
@@ -41,7 +42,7 @@ export function StickyCtaBar({ title, price, primary, secondary, heroId }: {
   useEffect(() => {
     const id = primary.href.startsWith('#') ? primary.href.slice(1) : null
     const form = id != null && id !== '' ? document.getElementById(id) : null
-    if (form == null) return
+    if (form == null || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(entries => setAtForm(entries.some(e => e.isIntersecting)))
     observer.observe(form)
     return () => observer.disconnect()

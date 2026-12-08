@@ -19,8 +19,8 @@
  *     rating links to #reviews. Red: no review → no stars there either.
  *   - pkt 2: "Planned by <first name>" from the card's own guide (guide_id), never the offer's guide;
  *     a card never links to an offer page.
- *   - pkt 5: the pins default to the small FA pin; `?pins=color` is the old dot.
- *   - pkt 7: `?best=navy` draws best tiles on navy; otherwise a white card with the navy edge.
+ *   (pkt 5 and 7, the ?pins and ?best comparisons, were closed by tj's picks at the PR's close: the
+ *   small FA pin only; best tiles navy with the orange edge — style-3d.test.tsx.)
  *
  * Design pass 4 (tj 2026-12-08):
  *   - pkt 1: a "What kind of day?" card with a pop-up gallery or points opens its pop-up from the photo
@@ -33,9 +33,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
 import type { Testimonial } from '@/lib/supabase/testimonials'
-import { bestLookFrom, orderForMonth } from '@/components/site/season-picker'
+import { orderForMonth } from '@/components/site/season-picker'
 import { TripCard } from '@/components/site/trip-card'
-import { pinStyleFrom } from './water-map/pin-style'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
@@ -186,23 +185,6 @@ describe('design pass 2 — pkt 2: the dense trip card', () => {
     }} />)
     expect(container.textContent).toContain('hotel pickup')
     expect(container.querySelector('[data-testid="trip-card-guide"]')).not.toBeNull()
-  })
-})
-
-describe('design pass 3 — pkt 5: the pin look from the address', () => {
-  it('the small FA pin by default; ?pins=color is the old dot; anything else → the default', () => {
-    expect(pinStyleFrom('')).toBe('fa')
-    expect(pinStyleFrom('?pins=color')).toBe('color')
-    expect(pinStyleFrom('?pins=fa')).toBe('fa')
-    expect(pinStyleFrom('?pins=dot')).toBe('fa')
-  })
-})
-
-describe('design pass 3 — pkt 7: ?best=navy', () => {
-  it('navy only for ?best=navy', () => {
-    expect(bestLookFrom('?best=navy')).toBe('navy')
-    expect(bestLookFrom('')).toBe('edge')
-    expect(bestLookFrom('?best=orange')).toBe('edge')
   })
 })
 

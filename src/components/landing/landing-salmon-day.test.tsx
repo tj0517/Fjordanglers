@@ -49,19 +49,19 @@ beforeEach(() => { errorSpy = vi.spyOn(console, 'error').mockImplementation(() =
 afterEach(() => { cleanup(); errorSpy.mockRestore() })
 
 describe('salmon_weeks — season and a "from" price, no availability', () => {
-  it('red: a week without a price (null or 0) draws neither "from €0" nor an empty price', () => {
+  it('the weeks are not drawn (design pass 8): no week row and no week price, even for a priced week', () => {
     const { container } = render(<LandingPageView page={page([weeks([
       { label: '20–26 Jun', price_from_cents: null, currency: 'EUR', note: 'Opening week' },
-      { label: '27 Jun – 3 Jul', price_from_cents: 0, currency: 'EUR', note: null },
       { label: '18–24 Jul', price_from_cents: 120000, currency: 'EUR', note: 'Peak' },
     ])])} />)
-    const rows = within(container.querySelector('[data-section-type="salmon_weeks"]') as HTMLElement).getAllByTestId('salmon-week')
-    expect(rows.map(r => r.textContent)).toEqual(['20–26 JunOpening week', '27 Jun – 3 Jul', '18–24 JulPeakfrom €1,200'])
-    expect(within(rows[0]).queryByTestId('salmon-week-price')).toBeNull()
-    expect(within(rows[1]).queryByTestId('salmon-week-price')).toBeNull()
-    expect(container.textContent).not.toMatch(/from\s*€?0\b/)
-    expect(container.textContent).not.toMatch(/from\s*$/m)
-    expect(within(rows[2]).getByTestId('salmon-week-price').textContent).toBe('from €1,200')
+    const block = container.querySelector('[data-section-type="salmon_weeks"]') as HTMLElement
+    expect(block).not.toBeNull()
+    expect(within(block).queryAllByTestId('salmon-week')).toHaveLength(0)
+    expect(within(block).queryAllByTestId('salmon-week-price')).toHaveLength(0)
+    expect(block.textContent).not.toContain('18–24 Jul')
+    expect(block.textContent).not.toContain('€1,200')
+    // The season grid stays.
+    expect(block.textContent).toContain('Atlantic salmon')
   })
 
   it('never says "available" or "availability"', () => {

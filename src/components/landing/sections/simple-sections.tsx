@@ -2,13 +2,13 @@
  * The plain section types of pages built from sections (FA-7.04), each drawn with the component the
  * v2 offer page or the 3D style already has — the words come from the panel instead of the offer:
  *
- *   fact_grid      "At a glance"            → GlanceGrid (offer-at-a-glance.tsx)
+ *   fact_grid      "At a glance"            → cream 3D cards with icons (`.b3d-cream`, design pass 5)
  *   species_cards  "What you fish for"      → light 3D cards, the photo on top (STYLE §5)
  *   timeline       "The day"                → DayTimeline (day-timeline.tsx)
  *   checklist      "What to bring"          → BulletList on grain (offer-bring.tsx's look)
- *   included       "Included / Not included" → grain + BulletList / Box + ListRow (two looks)
+ *   included       "Included / Not included" → grain + BulletList / a cream 3D card + ListRow (two looks)
  *   step_cards     "How booking works"      → CardGrid + StepCard (site/cards.tsx)
- *   price_list     "Price"                  → label / amount rows on grain
+ *   price_list     "Price"                  → the price cards (design pass 8), else label / amount rows on grain
  *   faq            "Questions anglers ask"  → FaqList (site/faq.tsx)
  *   testimonial    "What anglers said"      → TestimonialBanner
  *
@@ -17,6 +17,7 @@
 import { Backpack, CalendarDays, Car, Clock, Fish, Gauge, MapPin, MessageCircle, ShieldCheck, Ticket, UserRound, Users, Wallet, Waves, type LucideIcon } from 'lucide-react'
 import { DayTimeline } from '@/components/experience-v2/day-timeline'
 import { BulletList, ListRow } from '@/components/experience-v2/offer-box'
+import { CardGrid, StepCard } from '@/components/site/cards'
 import { FaqList } from '@/components/site/faq'
 import grain from '@/components/site/grain.module.css'
 import { CREAM, MUTED, NAVY, ON_DARK, SALMON, Tag, PAGE_BG } from '@/components/site/ui'
@@ -35,8 +36,6 @@ import type {
 import type { FACT_ICONS, PRICE_ICONS } from '@/lib/landing/section-types'
 import { SectionHead, galleryPhotos, has, moneyRangeText, moneyText, type SectionContext } from './shared'
 import { GalleryCover } from '../gallery'
-import { StepCardsGrid } from './step-cards-look'
-import { PriceLook } from './price-look'
 
 const stack = 'flex flex-col gap-5'
 
@@ -164,8 +163,13 @@ export function renderStepCards(data: StepCardsData, ctx: SectionContext) {
     node: (
       <div className={stack}>
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} dark={ctx.dark} />
-        {/* Design pass 5: ?hbw=cream shows the same cards as cream 3D cards, for comparing. */}
-        <StepCardsGrid steps={data.items.map(s => ({ title: s.title, label: s.label, text: has(s.text) ? s.text : null }))} narrow={ctx.narrow} />
+        <CardGrid count={data.items.length} narrow={ctx.narrow} as="ol">
+          {data.items.map((step, i) => (
+            <li key={`${i}-${step.title}`} data-step={i + 1} className="flex flex-col [&>*]:flex-1">
+              <StepCard number={i + 1} title={step.title} label={step.label ?? undefined}>{has(step.text) ? step.text : undefined}</StepCard>
+            </li>
+          ))}
+        </CardGrid>
       </div>
     ),
   }
@@ -190,8 +194,9 @@ export function renderPriceList(data: PriceListData, ctx: SectionContext) {
     const amount = priceAmountText(row)
     return amount == null ? [] : [{ label: row.label, amount }]
   })
-  // The card look (design pass 8, ?price=cards): the first "main" row with an amount is the big card;
-  // up to three "part" rows are the small cards under it. Every word and amount is from the panel.
+  // The cards (design pass 8, tj's pick at the PR's close): the first "main" row with an amount is the
+  // big card; up to three "part" rows are the small cards under it. A section with no card rows (no
+  // "main" with an amount, no "part") keeps the list on grain. Every word and amount is from the panel.
   const mainRow = data.items.find(row => row.card === 'main' && row.amount_cents != null)
   const parts = data.items.filter(row => row.card === 'part').slice(0, 3)
   if (rows.length === 0 && mainRow == null && parts.length === 0 && !has(data.heading) && !has(data.subtitle)) return null
@@ -256,7 +261,7 @@ export function renderPriceList(data: PriceListData, ctx: SectionContext) {
     node: (
       <div className={stack}>
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark={ctx.dark} />
-        <PriceLook list={list === false ? null : list} cards={cards} />
+        {cards ?? (list === false ? null : list)}
       </div>
     ),
   }

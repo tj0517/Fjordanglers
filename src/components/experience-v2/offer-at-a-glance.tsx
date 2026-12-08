@@ -61,7 +61,7 @@ export default function OfferAtAGlance(props: OfferAtAGlanceProps) {
  * Label + value tiles on grain — the body of S3, exported for the `fact_grid` section of pages built
  * from sections (FA-7.04), so both draw the same tiles.
  */
-export function GlanceGrid({ cards }: { cards: readonly { label: string; value: string }[] }) {
+function GlanceGrid({ cards }: { cards: readonly { label: string; value: string }[] }) {
   return (
     <div
       className={`${grain.blur} ${grain.nz} grid gap-2.5 rounded-[20px] p-3.5 sm:p-5`}
