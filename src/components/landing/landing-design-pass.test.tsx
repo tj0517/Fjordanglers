@@ -9,14 +9,21 @@
  *   - pkt 4: "Check availability" opens the page's full-screen form with a trip picked (the first
  *     choice), without leaving its place on the page. Red: with no offer to choose there is no form
  *     to open — the link stays a link to the form section.
- *   - pkt 6: species cards with the photo on top, three to a row.
+ *   - pkt 6: species cards with the photo on top, two to a row (design pass 2).
  *   - pkt 11: the month's species tiles go best → good → out of season, panel order within a rating.
+ *
+ * Design pass 2 (tj 2026-12-08):
+ *   - pkt 2: the dense trip card draws no meta line and no guide; the data stays on the card.
+ *   - pkt 4: the water map's pins follow `?pins=` (fa / dot), anything else is the default dot.
+ *   - pkt 6: under the sidebar's CTA the page's review, small. Red: no review → nothing there.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
 import type { Testimonial } from '@/lib/supabase/testimonials'
 import { orderForMonth } from '@/components/site/season-picker'
+import { TripCard } from '@/components/site/trip-card'
+import { pinStyleFrom } from './water-map/pin-style'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
@@ -131,7 +138,7 @@ describe('pkt 4 — "Check availability" opens the full-screen form', () => {
 })
 
 describe('pkt 6 — species cards', () => {
-  it('the photo on top of each card, three to a row', () => {
+  it('the photo on top of each card, two to a row (2×2)', () => {
     render(<LandingPageView page={page([
       section('species_cards', { heading: 'What you fish for', items: [
         { name: 'Brown trout', season: 'Apr – Oct', text: 'Wild fish.', photo: { path: 'iceland/day-trips/fish-brown-trout.jpg', alt: 'Brown trout', focus: '50% 50%' } },
@@ -139,7 +146,7 @@ describe('pkt 6 — species cards', () => {
       ] }),
     ])} />)
     const list = screen.getByTestId('species-cards')
-    expect(list.className).toContain('sm:grid-cols-3')
+    expect(list.className).toContain('sm:grid-cols-2')
     const [first, second] = [...list.querySelectorAll(':scope > li')]
     expect(first!.firstElementChild!.querySelector('img')).not.toBeNull()
     expect(first!.firstElementChild!.nextElementSibling!.textContent).toContain('Brown trout')
@@ -152,5 +159,51 @@ describe('pkt 11 — the month’s tiles, best first', () => {
     const sp = (name: string, july?: 'best' | 'good') => ({ name, ratings: july == null ? {} : { 7: july } })
     const ordered = orderForMonth([sp('Brown trout', 'good'), sp('Arctic char'), sp('Salmon', 'best'), sp('Sea trout', 'good')], 7)
     expect(ordered.map(s => s.name)).toEqual(['Salmon', 'Brown trout', 'Sea trout', 'Arctic char'])
+  })
+})
+
+describe('design pass 2 — pkt 2: the dense trip card', () => {
+  it('no meta line, no guide; description and species stay', () => {
+    const { container } = render(<TripCard dense trip={{
+      slug: 'x', name: 'Classic', region: '', cover: null, species: ['Brown trout'], priceText: 'From $1,000',
+      description: 'Lakes near Reykjavík.', meta: '1 day · hotel pickup', guideName: 'Jon Seed', href: null,
+    }} />)
+    expect(container.textContent).toContain('Lakes near Reykjavík.')
+    expect(container.textContent).toContain('Brown trout')
+    expect(container.textContent).not.toContain('hotel pickup')
+    expect(container.querySelector('[data-testid="trip-card-guide"]')).toBeNull()
+  })
+
+  it('red: the card without `dense` still draws them (/hub cards)', () => {
+    const { container } = render(<TripCard trip={{
+      slug: 'x', name: 'Classic', region: '', cover: null, species: ['Brown trout'], priceText: 'From $1,000',
+      meta: '1 day · hotel pickup', guideName: 'Jon Seed', href: null,
+    }} />)
+    expect(container.textContent).toContain('hotel pickup')
+    expect(container.querySelector('[data-testid="trip-card-guide"]')).not.toBeNull()
+  })
+})
+
+describe('design pass 2 — pkt 4: the pin look from the address', () => {
+  it('?pins=fa → fa, ?pins=dot → dot; none or anything else → the default dot', () => {
+    expect(pinStyleFrom('?pins=fa')).toBe('fa')
+    expect(pinStyleFrom('?pins=dot')).toBe('dot')
+    expect(pinStyleFrom('')).toBe('dot')
+    expect(pinStyleFrom('?pins=<script>')).toBe('dot')
+  })
+})
+
+describe('design pass 2 — pkt 6: the review under the sidebar CTA', () => {
+  it('stars, the quote, the first name and the country — from the page’s review', () => {
+    render(<LandingPageView page={page([summary([])], { ...REFS, testimonial: REVIEW })} />)
+    const review = within(document.querySelector('aside')!).getByTestId('sidebar-review')
+    expect(within(review).getByRole('img', { name: '5 out of 5' })).toBeTruthy()
+    expect(review.textContent).toContain('“They found us a guide.”')
+    expect(review.querySelector('figcaption')!.textContent).toBe('Jonas · Germany')
+  })
+
+  it('red: no review on the page → nothing under the CTA', () => {
+    render(<LandingPageView page={page([summary([])])} />)
+    expect(document.querySelector('[data-testid="sidebar-review"]')).toBeNull()
   })
 })
