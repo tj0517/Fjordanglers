@@ -48,6 +48,13 @@ const optionalText = (max: number, meta?: { title?: string; description?: string
 
 /** An optional photo of an entry. */
 const optionalPhoto = (title: string) => landingPhotoInputSchema.nullable().default(null).meta({ title })
+/** An entry's photo list (design pass 4); absent in stored JSON = none. */
+const photoList = (max: number, title: string, description: string) =>
+  z.array(landingPhotoInputSchema).max(max, `At most ${max} photos`).default([]).meta({ title, description })
+
+const TRIP_CARD_PHOTOS_MAX = 8
+const TRIP_CARD_DETAILS_MAX = 4
+const SPECIES_PHOTOS_MAX = 8
 
 /** A link target the page may use: a site path, an anchor on the page, or an https URL (the CTA rule of landing_pages). */
 const LINK_TARGET = /^(\/(?!\/)\S*|#[A-Za-z0-9_-]+|https:\/\/\S+)$/
@@ -131,6 +138,17 @@ export const tripCardsSchema = z.object({
     offer_id: optionalOfferRef('Whose offer the card’s button picks in the inquiry form.'),
     link_href: optionalLink('Link (when the card has no offer)'),
     cta_label: optionalText(30, { title: 'Button label', description: 'e.g. "Check dates". Empty = no button.' }),
+    // Design pass 4: the card's pop-up (a click on its photo or name) — its gallery, up to four points
+    // and a button that opens the inquiry with the card's offer picked. No photos and no points = no pop-up.
+    photos: photoList(TRIP_CARD_PHOTOS_MAX, 'Pop-up gallery', 'Photos in the card’s pop-up; a click opens them in the lightbox. The card’s own photo stays the one above.'),
+    details: z.array(z.object({
+      label: requiredText('Label', 40),
+      text: requiredText('Text', 300),
+    })).max(TRIP_CARD_DETAILS_MAX).default([]).meta({
+      title: 'Pop-up points',
+      description: 'Up to four, e.g. “The water”, “What you catch”, “A typical day”, “Who it suits”.',
+    }),
+    ask_label: optionalText(30, { title: 'Pop-up button', description: 'e.g. “Ask about this day”: opens the inquiry with this card’s offer picked. Empty = no button.' }),
   })).min(1, 'Add at least one card').max(6),
 })
 export type TripCardsData = z.output<typeof tripCardsSchema>
@@ -157,7 +175,8 @@ export const speciesCardsSchema = z.object({
     name: requiredText('Name', 60),
     season: optionalText(40, { title: 'Season', description: 'e.g. "Apr – Oct".' }),
     text: optionalText(300, { title: 'Text' }),
-    photo: optionalPhoto('Photo'),
+    // Design pass 4: a list instead of one photo — the first is the card's, a click opens them all.
+    photos: photoList(SPECIES_PHOTOS_MAX, 'Photos', 'The first is on the card; a click opens them all in the lightbox.'),
   })).min(1, 'Add at least one species').max(8),
 })
 export type SpeciesCardsData = z.output<typeof speciesCardsSchema>

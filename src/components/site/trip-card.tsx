@@ -51,7 +51,7 @@ const DEFAULT_PHOTO_SIZES = '(min-width: 1024px) 280px, (min-width: 640px) 50vw,
 
 /** `sizes`: a page whose grid is not the hub's passes its own, so next/image picks a sharp enough file (/trips). */
 export function TripCard({
-  trip, priority = false, onClick, sizes = DEFAULT_PHOTO_SIZES, cta, dense = false,
+  trip, priority = false, onClick, sizes = DEFAULT_PHOTO_SIZES, cta, dense = false, opens = false,
 }: {
   trip: TripCardData
   priority?: boolean
@@ -65,6 +65,12 @@ export function TripCard({
    * "Planned by <guide>", then the species — no meta line (design passes 2–3). Empty lines are not drawn.
    */
   dense?: boolean
+  /**
+   * Design pass 4: the card opens a pop-up (landing/sections/trip-day-popup) — its photo and name
+   * become buttons marked `data-trip-open`, which the pop-up's wrapper listens for. The photo is then
+   * no link.
+   */
+  opens?: boolean
 }) {
   const href = trip.href !== undefined ? trip.href : `/experiences/${trip.slug}`
   const tags = trip.tags ?? (trip.region.trim() !== '' ? [trip.region] : [])
@@ -85,7 +91,11 @@ export function TripCard({
 
   return (
     <article id={trip.slug === '' ? undefined : trip.slug} className="flex scroll-mt-24 flex-col gap-[14px]">
-      {href != null ? (
+      {opens ? (
+        <button type="button" data-trip-open="" className="relative block w-full cursor-pointer overflow-hidden p-0 text-left" style={photoStyle} tabIndex={-1} aria-hidden="true">
+          {photo}
+        </button>
+      ) : href != null ? (
         <Link href={href} onClick={onClick} className="relative block overflow-hidden" style={photoStyle} tabIndex={-1} aria-hidden="true">
           {photo}
         </Link>
@@ -97,7 +107,17 @@ export function TripCard({
         title={trip.name}
         style={{ margin: 0, fontWeight: 700, fontSize: dense ? 24 : 26, lineHeight: 1.15, letterSpacing: '-.01em', color: NAVY, height: dense ? undefined : 60 }}
       >
-        {trip.name}
+        {opens ? (
+          <button
+            type="button"
+            data-trip-open=""
+            aria-haspopup="dialog"
+            className="cursor-pointer p-0 text-left underline-offset-4 outline-none hover:underline focus-visible:underline"
+            style={{ font: 'inherit', color: 'inherit', textDecorationColor: NAVY }}
+          >
+            {trip.name}
+          </button>
+        ) : trip.name}
       </h3>
       {dense ? <DenseDetails trip={trip} /> : (
         <>

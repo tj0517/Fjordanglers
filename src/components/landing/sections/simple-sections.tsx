@@ -14,14 +14,13 @@
  *
  * Each returns null when it has nothing to draw, so no heading is left over an empty block.
  */
-import Image from 'next/image'
 import { GlanceGrid } from '@/components/experience-v2/offer-at-a-glance'
 import { DayTimeline } from '@/components/experience-v2/day-timeline'
 import { Box, BulletList, ListRow } from '@/components/experience-v2/offer-box'
 import { CardGrid, StepCard } from '@/components/site/cards'
 import { FaqList } from '@/components/site/faq'
 import grain from '@/components/site/grain.module.css'
-import { CREAM, LINE, MUTED, NAVY, ON_DARK, Tag } from '@/components/site/ui'
+import { CREAM, MUTED, NAVY, ON_DARK, Tag } from '@/components/site/ui'
 import TestimonialBanner from '@/components/testimonial-banner'
 import type {
   ChecklistData,
@@ -34,7 +33,8 @@ import type {
   TestimonialSectionData,
   TimelineData,
 } from '@/lib/landing/section-types'
-import { SectionHead, has, moneyRangeText, moneyText, photoUrl, type SectionContext } from './shared'
+import { SectionHead, galleryPhotos, has, moneyRangeText, moneyText, type SectionContext } from './shared'
+import { GalleryCover } from '../gallery'
 
 const stack = 'flex flex-col gap-5'
 
@@ -47,7 +47,8 @@ export function renderFactGrid(data: FactGridData, ctx: SectionContext) {
 /**
  * "What you fish for" (design pass, tj 2026-12-08): the light 3D card stays, the fish photo leads —
  * large across the top of the card — then the name, the season tag and the line. Two to a row (2×2,
- * design pass 2), one on a phone. A species without a photo keeps its card, text only.
+ * design pass 2), one on a phone. A species without a photo keeps its card, text only. Each species
+ * has a photo list (design pass 4): the first is on the card, a click opens them all in the lightbox.
  */
 export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) {
   return {
@@ -58,14 +59,10 @@ export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) 
         )}
         <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2" data-testid="species-cards">
           {data.items.map(sp => {
-            const src = photoUrl(ctx, sp.photo)
+            const photos = galleryPhotos(ctx, sp.photos)
             return (
               <li key={sp.name} className="b3d flex flex-col overflow-hidden" style={{ background: CREAM, borderRadius: 16, color: NAVY }}>
-                {src != null && (
-                  <div className="relative w-full" style={{ aspectRatio: '4 / 3', background: LINE }}>
-                    <Image src={src} alt={sp.photo?.alt ?? sp.name} fill sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" className="object-cover" style={{ objectPosition: sp.photo?.focus }} />
-                  </div>
-                )}
+                <GalleryCover photos={photos} name={sp.name} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />
                 <div className="flex min-w-0 flex-col gap-1.5" style={{ padding: '16px 18px 18px' }}>
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="f-display m-0 text-[22px] font-bold leading-tight">{sp.name}</h4>

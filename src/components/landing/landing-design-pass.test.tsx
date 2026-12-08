@@ -21,6 +21,13 @@
  *     a card never links to an offer page.
  *   - pkt 5: the pins default to the small FA pin; `?pins=color` is the old dot.
  *   - pkt 7: `?best=navy` draws best tiles on navy; otherwise a white card with the navy edge.
+ *
+ * Design pass 4 (tj 2026-12-08):
+ *   - pkt 1: a "What kind of day?" card with a pop-up gallery or points opens its pop-up from the photo
+ *     or the name: the gallery, the points, "Ask about this day" → the form with the card's offer
+ *     picked. Red: a card with neither has no pop-up and no trigger.
+ *   - pkt 2: a species has a photo list; the first is on the card, a click opens them all.
+ *   - pkt 7: the hero's back button leads where the page's `back_href` says; none → no button.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
@@ -139,8 +146,8 @@ describe('pkt 6 — species cards', () => {
   it('the photo on top of each card, two to a row (2×2)', () => {
     render(<LandingPageView page={page([
       section('species_cards', { heading: 'What you fish for', items: [
-        { name: 'Brown trout', season: 'Apr – Oct', text: 'Wild fish.', photo: { path: 'iceland/day-trips/fish-brown-trout.jpg', alt: 'Brown trout', focus: '50% 50%' } },
-        { name: 'Arctic char', season: null, text: null, photo: null },
+        { name: 'Brown trout', season: 'Apr – Oct', text: 'Wild fish.', photos: [{ path: 'iceland/day-trips/fish-brown-trout.jpg', alt: 'Brown trout', focus: '50% 50%' }] },
+        { name: 'Arctic char', season: null, text: null, photos: [] },
       ] }),
     ])} />)
     const list = screen.getByTestId('species-cards')
@@ -250,5 +257,91 @@ describe('design pass 3 — pkt 2: "What kind of day?" cards', () => {
     const hrefs = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'))
     expect(hrefs.some(h => h != null && h.startsWith('/experiences/'))).toBe(false)
     expect(screen.getByRole('link', { name: 'See salmon day' }).getAttribute('href')).toBe('/iceland/salmon-day')
+  })
+})
+
+describe('design pass 4 — pkt 1: the pop-up of a "What kind of day?" card', () => {
+  const PHOTOS = [
+    { path: 'iceland/day-trips/a.jpg', alt: 'A lake', focus: '50% 50%' },
+    { path: 'iceland/day-trips/b.jpg', alt: 'A river', focus: '50% 50%' },
+  ]
+  const POINTS = [
+    { label: 'The water', text: 'Lakes near Reykjavík.' },
+    { label: 'What you catch', text: 'Brown trout and char.' },
+    { label: 'A typical day', text: 'Seven hours on the water.' },
+    { label: 'Who it suits', text: 'Anyone with a rod.' },
+  ]
+  const card = (over: Record<string, unknown>) => ({
+    title: 'Classic', text: 'Lakes and streams.', photo: null, tags: [], species: null, price_from_cents: 100000, currency: 'USD',
+    price_unit: '/ 2 anglers', guide_id: JON, offer_id: CLASSIC, link_href: null, cta_label: 'Check dates', ...over,
+  })
+  const cards = (items: unknown[]) => section('trip_cards', { heading: 'What kind of day?', items })
+
+  it('a click on the name opens the gallery, the four points and "Ask about this day"; no offer-page link', async () => {
+    render(<LandingPageView page={page([cards([card({ photos: PHOTOS, details: POINTS, ask_label: 'Ask about this day' })]), form()])} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
+    const popup = await screen.findByTestId('trip-day-popup')
+    expect(within(popup).getByRole('heading', { name: 'Classic' })).toBeTruthy()
+    expect(within(popup).getByText('Planned by').textContent).toBe('Planned by Jon')
+    expect(within(popup).getAllByRole('button', { name: /^Classic — photo \d of 2$/ })).toHaveLength(2)
+    expect([...popup.querySelectorAll('dt')].map(d => d.textContent)).toEqual(POINTS.map(p => p.label))
+    expect(within(popup).getByRole('link', { name: 'Ask about this day' }).getAttribute('href')).toBe('#zapytanie')
+    expect([...popup.querySelectorAll('a')].some(a => (a.getAttribute('href') ?? '').startsWith('/experiences/'))).toBe(false)
+  })
+
+  it('"Ask about this day" closes the pop-up and opens the form with this card’s offer (Big fish) picked', async () => {
+    render(<LandingPageView page={page([cards([card({ title: 'Big fish', offer_id: BIG_FISH, details: POINTS, ask_label: 'Ask about this day' })]), form()])} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Big fish' }))
+    fireEvent.click(within(await screen.findByTestId('trip-day-popup')).getByRole('link', { name: 'Ask about this day' }))
+    await waitFor(() => expect(screen.queryByTestId('trip-day-popup')).toBeNull())
+    const bigFish = document.querySelector<HTMLInputElement>(`input[type="radio"][value="${BIG_FISH}"]`)
+    expect(bigFish?.checked).toBe(true)
+  })
+
+  it('red: a card with no pop-up photos and no points has no pop-up and no trigger', () => {
+    render(<LandingPageView page={page([cards([card({ photos: [], details: [] })]), form()])} />)
+    expect(document.querySelector('[data-trip-open]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Classic' })).toBeNull()
+  })
+})
+
+describe('design pass 4 — pkt 2: a species’ photos', () => {
+  it('the first photo on the card with "1 / n"; a click opens the lightbox with all of them', async () => {
+    render(<LandingPageView page={page([section('species_cards', { heading: 'What you fish for', items: [
+      { name: 'Brown trout', season: null, text: null, photos: [
+        { path: 'iceland/day-trips/a.jpg', alt: 'One', focus: '50% 50%' },
+        { path: 'iceland/day-trips/b.jpg', alt: 'Two', focus: '50% 50%' },
+        { path: 'iceland/day-trips/c.jpg', alt: 'Three', focus: '50% 50%' },
+      ] },
+      { name: 'Arctic char', season: null, text: null, photos: [{ path: 'iceland/day-trips/d.jpg', alt: 'Char', focus: '50% 50%' }] },
+    ] })])} />)
+    const [trout, char] = screen.getAllByTestId('gallery-cover')
+    expect(trout!.getAttribute('aria-label')).toBe('Brown trout — show all 3 photos')
+    expect(trout!.textContent).toContain('1 / 3')
+    expect(char!.textContent).not.toContain('1 /')
+    fireEvent.click(trout!)
+    expect((await screen.findByTestId('story-lightbox-counter')).textContent).toBe('1 / 3')
+  })
+
+  it('red: a species without photos has no photo button (text-only card)', () => {
+    render(<LandingPageView page={page([section('species_cards', { items: [{ name: 'Sea trout', season: null, text: 'Late summer.', photos: [] }] })])} />)
+    expect(screen.queryByTestId('gallery-cover')).toBeNull()
+    expect(screen.getByText('Sea trout')).toBeTruthy()
+  })
+})
+
+describe('design pass 4 — pkt 7: the hero’s back button', () => {
+  it('a small cream button with an arrow, leading where the page says', () => {
+    render(<LandingPageView page={{ ...page([]), backHref: '/iceland/trips' }} />)
+    const back = screen.getByTestId('hero-back')
+    expect(back.getAttribute('href')).toBe('/iceland/trips')
+    expect(back.textContent).toBe('Iceland')
+    expect(back.querySelector('svg')).not.toBeNull()
+  })
+
+  it('red: no back link on the page → no button (it is never built from the hub)', () => {
+    render(<LandingPageView page={{ ...page([]), backHref: null }} />)
+    expect(screen.queryByTestId('hero-back')).toBeNull()
+    expect(document.querySelector('a[href="/iceland"]')).toBeNull()
   })
 })

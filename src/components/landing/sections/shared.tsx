@@ -38,6 +38,14 @@ export function photoUrl(ctx: SectionContext, photo: { path: string } | null): s
   return photo == null ? null : landingPhotoUrl(ctx.supabaseUrl, photo.path)
 }
 
+/** A panel photo list → the gallery's photos with URLs (design pass 4). Alt text is required by the photo schema. */
+export function galleryPhotos(
+  ctx: SectionContext,
+  photos: readonly { path: string; alt: string; focus: string }[],
+): { url: string; alt: string; focus: string }[] {
+  return photos.map(p => ({ url: landingPhotoUrl(ctx.supabaseUrl, p.path), alt: p.alt, focus: p.focus }))
+}
+
 /** "$1,000" — integer cents + currency (CLAUDE.md rule 6), the offer page's format. */
 export function moneyText(cents: number, currency: string): string {
   return formatCents(cents, currency)
