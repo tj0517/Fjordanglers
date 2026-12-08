@@ -624,3 +624,325 @@ UPDATE landing_sections
 SET items = '[{"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702"},
               {"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701"}]'::jsonb
 WHERE id = 'f7070000-7070-4707-8707-000000000009' AND type = 'blog_cards';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Design pass of /iceland/day-trips (tj 2026-12-08, passes 2–4) — so a fresh local database shows
+-- the page in its full look. Sample words and photos only (the page's own Storage folder), no
+-- production data, no real reviews (the rating is the seed testimonial above):
+--   "What kind of day?"  subtitle · "Planned by" Jon / Hana · Premium salmon → /iceland/salmon-day ·
+--                        the pop-up gallery, four points and "Ask about this day" on Classic and Big fish
+--   sidebar             promises (Stripe first)
+--   "What you fish for" two or three photos per species
+--   "Want more than one day?"  the /iceland/trips cards for the salmon day and multi-day
+--   "From the journal"  a blog_cards section after it (the SEED posts of FA-7.07 above)
+--   the waters          a description and a photo per water
+-- Each statement matches a fixed id from the migrations; with no such row it changes nothing.
+-- Runs after the FA-7.04 offer pointers above, so the trip cards keep them.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET subtitle = NULL,
+    items = $j$[
+    {
+        "facts": [
+            "South & West Iceland",
+            "1 day",
+            "1–3 anglers per guide",
+            "April – October",
+            "Gear available"
+        ],
+        "cta_note": "Licence and gear included · price set by your guide",
+        "currency": "USD",
+        "footnote": "No payment until your guide confirms the date.",
+        "promises": [
+            "Secure payment through Stripe",
+            "Deposit only after your guide confirms the date",
+            "We answer within 24 h"
+        ],
+        "price_unit": "/ 2 anglers",
+        "price_label": "From",
+        "price_from_cents": 100000
+    }
+]$j$::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000001' AND type = 'offer_summary';
+
+UPDATE landing_sections
+SET subtitle = 'Pick the kind of day you want — each one is planned and run by a local guide.',
+    items = $j$[
+    {
+        "meta": "1 day · hotel pickup",
+        "tags": [
+            "Most popular",
+            "Apr - Oct"
+        ],
+        "text": "Lakes and spring-fed streams close to Reykjavík. Plenty of action, good for beginners and families.",
+        "photo": {
+            "alt": "Classic",
+            "path": "iceland/day-trips/fish-arctic-char.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Classic",
+        "photos": [
+            {
+                "alt": "A lake under a waterfall",
+                "path": "iceland/day-trips/PLACEHOLDER-lake-waterfall.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "An Arctic char in the net",
+                "path": "iceland/day-trips/fish-arctic-char.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A brown trout before release",
+                "path": "iceland/day-trips/fish-brown-trout.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A clear river",
+                "path": "iceland/day-trips/PLACEHOLDER-not-iceland-forest-river.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "details": [
+            {
+                "text": "Lakes and spring-fed rivers within an hour of Reykjavík — Þingvallavatn, Sog, Hólaá.",
+                "label": "The water"
+            },
+            {
+                "text": "Brown trout and Arctic char, on the fly. Catch and release on most waters.",
+                "label": "What you catch"
+            },
+            {
+                "text": "Pick-up at 8, about seven hours on the water with lunch by the river, back in town by evening.",
+                "label": "A typical day"
+            },
+            {
+                "text": "Anyone with a rod: first-timers learn the cast, experienced anglers fish the hard water.",
+                "label": "Who it suits"
+            }
+        ],
+        "species": "Brown trout, Arctic char",
+        "currency": "USD",
+        "guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03",
+        "offer_id": "e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202",
+        "ask_label": "Ask about this day",
+        "cta_label": "Check dates",
+        "link_href": null,
+        "price_unit": "/ 2 anglers",
+        "price_from_cents": 100000
+    },
+    {
+        "meta": "1 day · hotel pickup",
+        "tags": [
+            "Experienced",
+            "Apr - Oct"
+        ],
+        "text": "Sea trout and big brown trout on rivers like the West Rangá trout beat. Fewer fish, a real shot at a trophy.",
+        "photo": {
+            "alt": "Big fish",
+            "path": "iceland/day-trips/fish-big-brown-trout.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Big fish",
+        "photos": [
+            {
+                "alt": "A big brown trout",
+                "path": "iceland/day-trips/fish-big-brown-trout.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A river in a canyon",
+                "path": "iceland/day-trips/photo-canyon-river-iceland.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A fjord at dawn",
+                "path": "iceland/day-trips/PLACEHOLDER-not-iceland-norway-fjord.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "details": [
+            {
+                "text": "The big-fish lakes and the spring creeks where the trout grow largest.",
+                "label": "The water"
+            },
+            {
+                "text": "Large brown trout — fish over 70 cm are possible. Catch and release.",
+                "label": "What you catch"
+            },
+            {
+                "text": "An early start for the first light, long sessions on few spots, lunch on the bank.",
+                "label": "A typical day"
+            },
+            {
+                "text": "Anglers who can cast well and want one big fish more than many small ones.",
+                "label": "Who it suits"
+            }
+        ],
+        "species": "Brown trout, sea trout",
+        "currency": "USD",
+        "guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04",
+        "offer_id": "e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101",
+        "ask_label": "Ask about this day",
+        "cta_label": "Check dates",
+        "link_href": null,
+        "price_unit": "/ 2 anglers",
+        "price_from_cents": null
+    },
+    {
+        "meta": "1 day · price by week",
+        "tags": [
+            "Jun - Sep",
+            "Ytri Rangá"
+        ],
+        "text": "A day on Ytri Rangá and other top salmon rivers, on a beat with fixed rods. Has its own page.",
+        "photo": {
+            "alt": "Premium salmon",
+            "path": "iceland/day-trips/fish-salmon-net.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Premium salmon",
+        "species": "Atlantic salmon",
+        "currency": "USD",
+        "offer_id": null,
+        "cta_label": "See salmon day",
+        "link_href": "/iceland/salmon-day",
+        "price_unit": "/ rod",
+        "price_from_cents": null
+    }
+]$j$::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000002' AND type = 'trip_cards';
+
+UPDATE landing_sections
+SET subtitle = NULL,
+    items = $j$[
+    {
+        "name": "Brown trout",
+        "text": "The main target on day trips. Wild fish in lakes and spring-fed rivers, often bigger than anglers expect.",
+        "photos": [
+            {
+                "alt": "Brown trout",
+                "path": "iceland/day-trips/fish-brown-trout.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A big brown trout",
+                "path": "iceland/day-trips/fish-big-brown-trout.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A trout river",
+                "path": "iceland/day-trips/PLACEHOLDER-not-iceland-forest-river.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "season": "Apr – Oct"
+    },
+    {
+        "name": "Arctic char",
+        "text": "Iceland's native fish, strong in the lakes near Reykjavík. Hardest to catch in late summer, when it spawns.",
+        "photos": [
+            {
+                "alt": "Arctic char",
+                "path": "iceland/day-trips/fish-arctic-char.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A char lake",
+                "path": "iceland/day-trips/PLACEHOLDER-lake-waterfall.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "season": "Apr – Jul"
+    },
+    {
+        "name": "Atlantic salmon",
+        "text": "From about 20 June. Salmon water costs more, because the licences do.",
+        "photos": [
+            {
+                "alt": "Atlantic salmon",
+                "path": "iceland/day-trips/fish-salmon-net.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A salmon river in a canyon",
+                "path": "iceland/day-trips/photo-canyon-river-iceland.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "season": "late Jun – Sep"
+    },
+    {
+        "name": "Sea trout",
+        "text": "Sea-run browns. Late summer and autumn are the best time for size.",
+        "photos": [
+            {
+                "alt": "Sea trout",
+                "path": "iceland/day-trips/fish-sea-trout.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "season": "Jul – Oct"
+    }
+]$j$::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000005' AND type = 'species_cards';
+
+UPDATE landing_sections
+SET subtitle = NULL,
+    items = $j$[
+    {
+        "meta": "1 day · top salmon rivers",
+        "tags": [
+            "Late Jun - Sep",
+            "South Iceland"
+        ],
+        "text": "Atlantic salmon on rivers like Ytri Rangá, with a local guide who holds the rods. For experienced anglers after salmon.",
+        "photo": {
+            "alt": "A salmon river in a canyon in South Iceland",
+            "path": "iceland/day-trips/photo-canyon-river-iceland.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Premium Salmon Day",
+        "species": "Atlantic salmon",
+        "currency": "EUR",
+        "offer_id": null,
+        "cta_label": "View trip",
+        "link_href": "/iceland/salmon-day",
+        "price_unit": "/ rod",
+        "price_from_cents": null
+    },
+    {
+        "meta": "3–7 days · one guide",
+        "tags": [
+            "Apr - Oct",
+            "All Iceland"
+        ],
+        "text": "One guide plans the water, the licences and where you stay, around your dates. For a trip built around fishing.",
+        "photo": {
+            "alt": "A lake at dusk",
+            "path": "iceland/day-trips/PLACEHOLDER-not-iceland-finland-lake.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Multi-Day Trips",
+        "species": "Brown trout, Arctic char, salmon",
+        "currency": "EUR",
+        "offer_id": null,
+        "cta_label": "View trip",
+        "link_href": "/iceland/multi-day",
+        "price_unit": "/ person",
+        "price_from_cents": null
+    }
+]$j$::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000016' AND type = 'trip_cards';
+
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, items)
+SELECT 'f7040000-7040-4704-8704-000000000017', p.id, 'blog_cards', 16, true, 'cream', 'Read before you go', 'From the journal', $j$[{"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702"}, {"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701"}]$j$::jsonb
+  FROM landing_pages p WHERE p.hub_slug = 'iceland' AND p.slug = 'day-trips'
+ON CONFLICT (id) DO NOTHING;
+
+UPDATE map_waters SET description = 'Iceland''s largest natural lake, inside Þingvellir National Park. Big brown trout in spring and Arctic char all summer.', photos = $j$[{"alt": "Arctic char from Þingvallavatn", "path": "iceland/day-trips/fish-arctic-char.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000001';
+UPDATE map_waters SET description = 'A small, sheltered lake south of Þingvallavatn. Quiet water with brown trout and char, good for a first day on the fly.', photos = $j$[{"alt": "Brown trout from Villingavatn", "path": "iceland/day-trips/fish-big-brown-trout.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000002';
+UPDATE map_waters SET description = 'The river that drains Þingvallavatn. Strong current and some of the biggest brown trout within an hour of Reykjavík.', photos = $j$[{"alt": "Brown trout from the Sog", "path": "iceland/day-trips/fish-brown-trout.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000003';
+UPDATE map_waters SET description = 'A clear, slow river through open grassland. Char and trout, easy wading, room to cast.', photos = $j$[{"alt": "Hólaá river", "path": "iceland/multi-day/photo-holaa-river.jpg", "focus": "50% 60%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000004';
+UPDATE map_waters SET description = 'A spring-fed creek known for very large brown trout. Small water, careful casting, catch and release.', photos = $j$[{"alt": "Trout from Minnivallalækur", "path": "iceland/day-trips/fish-sea-trout.jpg", "focus": "50% 40%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000005';
+UPDATE map_waters SET description = 'One of Iceland''s best-known salmon rivers, with a sea trout run in late summer.', photos = $j$[{"alt": "Salmon from the West Rangá", "path": "iceland/day-trips/fish-salmon-net.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000006';
