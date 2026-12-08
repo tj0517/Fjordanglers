@@ -1086,3 +1086,10 @@ SET body = 'Exact price in your offer once the guide confirms the date.',
                {"label": "Paid separately", "currency": "EUR", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "separate", "text": "Gear rental, lunch and tips."}]'::jsonb
 WHERE id = 'f7060000-7060-4706-8706-000000000009' AND type = 'price_list'
   AND NOT items @> '[{"card": "main"}]'::jsonb;
+
+-- Design pass 9 (tj 2026-12-08), /iceland/multi-day: "Your guides" on cream like day-trips (the
+-- section's own grain block only, no grain around it); the second button "Book a call" for the
+-- hero and the pinned CTA bar. SEED — the call link is the page's form until FA has a booking link.
+-- A plan's "Offer PDF" is not seeded: the file lives in Storage, upload one in /admin.
+UPDATE public.landing_sections SET background = 'cream' WHERE id = 'f7080000-7080-4708-8708-000000000005';
+UPDATE public.landing_pages SET cta2_label = 'Book a call', cta2_href = '#ask' WHERE id = 'f7080000-7080-4708-8708-000000000000';

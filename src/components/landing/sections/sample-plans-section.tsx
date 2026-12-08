@@ -51,6 +51,7 @@ function sliderPlans(data: SamplePlansData, ctx: SectionContext): SliderPlan[] {
       lines: plan.lines,
       price: plan.price_from_cents != null ? `${prefix != null ? `${prefix} ` : ''}${moneyText(plan.price_from_cents, plan.currency)}` : null,
       offerId: offer?.id ?? null,
+      pdfUrl: plan.offer_pdf != null ? photoUrl(ctx, { path: plan.offer_pdf }) : null,
     }]
   })
 }
@@ -74,8 +75,6 @@ export function renderSamplePlans(data: SamplePlansData, ctx: SectionContext) {
 
   const labels: PlanSliderLabels = {
     plannedBy: text(content.planned_by_label),
-    planHeading: text(content.plan_heading),
-    counter: text(content.counter_label),
     priceNote: text(content.price_note),
     planCta: text(content.plan_cta_label),
     ownTrip: has(content.own_trip_label) && content.own_trip_href != null ? { label: content.own_trip_label.trim(), href: content.own_trip_href } : null,

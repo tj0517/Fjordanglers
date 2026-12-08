@@ -66,14 +66,19 @@ export function renderPhotoSplit(data: PhotoSplitData, ctx: SectionContext) {
         </div>
 
         {(photo != null || hasCard || hasNote) && item != null && (
-          <div className="flex flex-col gap-4 lg:relative lg:pb-10">
+          // The mockup's layout (multi-day "Where you stay", design pass 9): on a wide screen both cards
+          // sit inside the photo (600 px, radius 32) — the offer card top left, 24 px in, at most 380 px
+          // wide; the note bottom left — with a dark fade at the top. On a phone the photo comes first
+          // and the cards follow it, one under the other.
+          <div className="relative flex flex-col gap-4 lg:block lg:h-[600px] lg:overflow-hidden lg:rounded-[32px]" data-testid="photo-split-media">
             {photo != null && item.photo != null && (
-              <div className="relative overflow-hidden rounded-[32px]" style={{ aspectRatio: '6 / 5' }}>
+              <div className="relative aspect-[6/5] overflow-hidden rounded-[32px] lg:absolute lg:inset-0 lg:aspect-auto lg:rounded-none">
                 <Image src={photo} alt={item.photo.alt} fill sizes="(min-width: 1024px) 620px, 100vw" className="object-cover" style={{ objectPosition: item.photo.focus }} />
+                <span aria-hidden="true" className="absolute inset-0 hidden lg:block" style={{ background: 'linear-gradient(to bottom, rgba(6,20,34,.4) 0%, rgba(6,20,34,0) 45%)' }} />
               </div>
             )}
             {hasCard && (
-              <div className={`${floating} flex flex-col gap-3 p-5 lg:absolute lg:-left-8 lg:bottom-24 lg:w-[330px]`} style={{ background: PAGE_BG, color: NAVY }} data-testid="photo-split-card">
+              <div className={`${floating} flex flex-col gap-3 p-5 lg:absolute lg:left-6 lg:right-6 lg:top-6 lg:z-10 lg:max-w-[380px]`} style={{ background: PAGE_BG, color: NAVY }} data-testid="photo-split-card">
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex flex-col gap-0.5">
                     {has(item.card_title) && <span className="f-display text-[18px] font-bold leading-tight">{item.card_title}</span>}
@@ -98,7 +103,7 @@ export function renderPhotoSplit(data: PhotoSplitData, ctx: SectionContext) {
               </div>
             )}
             {hasNote && (
-              <div className={`${floating} flex items-center gap-3 px-5 py-4 lg:absolute lg:-right-4 lg:bottom-0 lg:w-[300px]`} style={{ background: PAGE_BG, color: NAVY }}>
+              <div className={`${floating} flex items-center gap-3 px-5 py-4 lg:absolute lg:bottom-6 lg:left-6 lg:z-10 lg:max-w-[340px]`} style={{ background: PAGE_BG, color: NAVY }}>
                 <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px] font-bold" style={{ background: NAVY, color: '#FFFFFF' }}>✓</span>
                 <span className="flex flex-col">
                   {has(item.note_title) && <span className="f-body text-[15px] font-bold">{item.note_title}</span>}

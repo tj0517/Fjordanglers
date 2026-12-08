@@ -45,6 +45,7 @@ import {
   LANDING_BUCKET,
   LANDING_UPLOAD_MAX_BYTES,
   LANDING_UPLOAD_TYPES,
+  LANDING_PDF_TYPE,
   landingPhotoUrl,
   type LandingUploadType,
 } from '@/lib/landing/photo'
@@ -439,18 +440,20 @@ export async function requestLandingUploadUrl(
   if (!IdSchema.safeParse(pageId).success) return { success: false, error: 'Unknown page' }
   const parsed = UploadRequestSchema.safeParse(file)
   if (!parsed.success) return { success: false, error: 'The file could not be read.' }
-  if (!Object.hasOwn(LANDING_UPLOAD_TYPES, parsed.data.contentType)) {
-    return { success: false, error: 'Use a JPG, PNG or WebP photo.' }
+  // A photo, or a plan's offer PDF (design pass 9) — the bucket's own MIME list allows both.
+  const isPdf = parsed.data.contentType === LANDING_PDF_TYPE
+  if (!isPdf && !Object.hasOwn(LANDING_UPLOAD_TYPES, parsed.data.contentType)) {
+    return { success: false, error: 'Use a JPG, PNG or WebP photo, or a PDF.' }
   }
   if (parsed.data.size <= 0 || parsed.data.size > LANDING_UPLOAD_MAX_BYTES) {
-    return { success: false, error: 'The photo must be at most 10 MB.' }
+    return { success: false, error: isPdf ? 'The PDF must be at most 10 MB.' : 'The photo must be at most 10 MB.' }
   }
 
   const page = await readPage(pageId)
   if (page === 'error') return { success: false, error: `The upload could not start. ${AGAIN}` }
   if (page == null) return { success: false, error: 'The page was not found. Reload and try again.' }
 
-  const ext = LANDING_UPLOAD_TYPES[parsed.data.contentType as LandingUploadType]
+  const ext = isPdf ? 'pdf' : LANDING_UPLOAD_TYPES[parsed.data.contentType as LandingUploadType]
   const path = `${pagePhotoFolder(page.hub_slug, page.slug)}${crypto.randomUUID()}.${ext}`
 
   const { data, error } = await createServiceClient().storage.from(LANDING_BUCKET).createSignedUploadUrl(path, { upsert: false })

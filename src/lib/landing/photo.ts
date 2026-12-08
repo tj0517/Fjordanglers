@@ -24,6 +24,16 @@ export const LANDING_UPLOAD_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', '
 export type LandingUploadType = keyof typeof LANDING_UPLOAD_TYPES
 export const LANDING_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
 
+/** A plan's offer PDF (design pass 9; migration 20261212000100 adds the type to the bucket). */
+export const LANDING_PDF_TYPE = 'application/pdf'
+
+/** An object path in the `landing` bucket: relative, no "..", no "//". */
+export const landingObjectPathSchema = z.string()
+  .min(1)
+  .max(300)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._\-/]*$/, 'path must be a relative object path')
+  .refine(p => !p.split('/').includes('..') && !p.includes('//'), 'path must not contain ".." or "//"')
+
 const PERCENT = '(?:100|[1-9]?[0-9])(?:\\.[0-9]+)?%'
 
 const landingPhotoSchema = z.object({

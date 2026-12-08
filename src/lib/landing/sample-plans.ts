@@ -21,6 +21,8 @@ export type SliderPlan = {
   price: string | null
   /** The guide's active offer the plan points at, or null (an inquiry without an offer). */
   offerId: string | null
+  /** The plan's offer PDF (design pass 9), or null: no "See details" on the card. */
+  pdfUrl?: string | null
 }
 
 export type PlanFilterKey = 'all' | PlanKind
@@ -42,13 +44,3 @@ export function shownFilters(allLabel: string, filters: readonly { kind: PlanKin
   return [{ key: 'all', label: allLabel }, ...kinds.map(f => ({ key: f.kind, label: f.label }))]
 }
 
-/** "Option {n} of {total}" → "Option 2 of 4"; null without a template. */
-export function counterText(template: string | null, n: number, total: number): string | null {
-  if (template == null || template.trim() === '') return null
-  return template.replaceAll('{n}', String(n)).replaceAll('{total}', String(total))
-}
-
-/** The deck under the current card: the next two real cards; none on the last one. */
-export function deckOf<T>(list: readonly T[], index: number): T[] {
-  return list.slice(index + 1, index + 3)
-}

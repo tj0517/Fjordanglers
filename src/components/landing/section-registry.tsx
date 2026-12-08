@@ -71,7 +71,7 @@ import {
   renderTestimonial,
   renderTimeline,
 } from './sections/simple-sections'
-import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, type SectionContext } from './sections/shared'
+import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, moneyText, type SectionContext } from './sections/shared'
 import type { OfferChoice } from './sections/offer-choice'
 
 type Drawn = { node: ReactNode; aside?: ReactNode; mobile?: ReactNode }
@@ -234,4 +234,33 @@ export function pageOfferChoices(sections: LandingSection[], refs: LandingRefs, 
     if (parsed.ok) return inquiryChoices(parsed.data, refs, pageSlug)
   }
   return []
+}
+
+/**
+ * The page's "from" price for the pinned CTA bar (design pass 9): the price section's main card
+ * ("What a trip costs", a row marked "main" with an amount), else the lowest price of the shown
+ * sample plans in one currency, with the plans' own prefix ("from"). Null when the page has neither.
+ */
+export function pageFromPrice(sections: LandingSection[], refs: LandingRefs): string | null {
+  for (const section of sections) {
+    if (!section.visible || section.type !== 'price_list') continue
+    const parsed = parse(priceListSchema, section)
+    const main = parsed.ok ? parsed.data.items.find(r => r.card === 'main' && r.amount_cents != null) : undefined
+    if (main?.amount_cents != null) return `${main.from_prefix ? 'from ' : ''}${moneyText(main.amount_cents, main.currency)}`
+  }
+  for (const section of sections) {
+    if (!section.visible || section.type !== 'sample_plans') continue
+    const parsed = parse(samplePlansSchema, section)
+    const content = parsed.ok ? parsed.data.items[0] : undefined
+    if (content == null) continue
+    const shown = content.plans.filter(p => p.visible && p.guide_id != null && refs.guides[p.guide_id.toLowerCase()] != null && p.price_from_cents != null)
+    // Amounts in different currencies are not compared: the lowest among the first priced plan's currency.
+    const priced = shown.filter(p => p.currency === shown[0]?.currency)
+    const lowest = priced.reduce<(typeof priced)[number] | null>((low, p) => low == null || (p.price_from_cents ?? 0) < (low.price_from_cents ?? 0) ? p : low, null)
+    if (lowest?.price_from_cents != null) {
+      const prefix = content.price_prefix?.trim()
+      return `${prefix != null && prefix !== '' ? `${prefix} ` : ''}${moneyText(lowest.price_from_cents, lowest.currency)}`
+    }
+  }
+  return null
 }

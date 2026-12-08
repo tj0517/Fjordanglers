@@ -28,7 +28,8 @@ import { env } from '@/lib/env'
 import { HeroGallery } from './hero-gallery'
 import { OfferChoiceProvider } from './sections/offer-choice'
 import { PlanPickProvider } from './sections/plan-pick'
-import { pageOfferChoices, resolveSections, type ResolvedSection } from './section-registry'
+import { pageFromPrice, pageOfferChoices, resolveSections, type ResolvedSection } from './section-registry'
+import { StickyCtaBar } from './sticky-cta-bar'
 
 /** The hub's name in the crumbs: its one country ("Iceland"), else its region group ("Patagonia"). */
 function hubLabel(hubSlug: string): string {
@@ -107,6 +108,8 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
   const { before, summary, column, after } = resolveSections(page.sections, pageSlug, ctx)
   const choices = pageOfferChoices(page.sections, page.refs, pageSlug)
   const hub = hubLabel(page.hubSlug)
+  // A page without a sidebar gets the pinned CTA bar (design pass 9) for its main button.
+  const ctaBar = summary == null && page.cta != null
 
   return (
     <>
@@ -114,7 +117,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
       {preview && (
         // Fixed at the bottom: at the top it would sit under the fixed SiteNav. On a phone with the
         // offer bar it sits above that bar, so the admin sees the bar as anglers do.
-        <div role="status" className={`f-body fixed ${summary?.mobile != null ? 'bottom-24 md:bottom-4' : 'bottom-4'} left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0A2E4D] px-5 py-2.5 text-center text-[14px] font-semibold text-white shadow-lg`}>
+        <div role="status" className={`f-body fixed ${ctaBar ? 'bottom-24' : summary?.mobile != null ? 'bottom-24 md:bottom-4' : 'bottom-4'} left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0A2E4D] px-5 py-2.5 text-center text-[14px] font-semibold text-white shadow-lg`}>
           Admin preview{page.visible ? '' : ' — this page is hidden: the public gets a 404'}
         </div>
       )}
@@ -140,7 +143,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
                 )}
                 <span style={{ color: INK }}>{hub} › {page.h1}</span>
               </nav>
-              <header className="flex flex-col gap-6">
+              <header id="page-hero" className="flex flex-col gap-6">
                 <div className="flex flex-col gap-4">
                   <h1 className="f-display text-[38px] font-bold leading-[1.08] tracking-[-0.01em] md:text-[50px]">{page.h1}</h1>
                   {page.heroDescription != null && (
@@ -191,6 +194,9 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
           {/* Fixed to the bottom of the screen: where it sits in the DOM does not show. Inside the
               offer choice, so its button opens the page's form as the sidebar's does. */}
           {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
+          {ctaBar && page.cta != null && (
+            <StickyCtaBar title={page.h1} price={pageFromPrice(page.sections, page.refs)} primary={page.cta} secondary={page.cta2 ?? null} heroId="page-hero" />
+          )}
         </OfferChoiceProvider>
       </main>
       <SiteFooter />

@@ -67,13 +67,24 @@ export function StepCard({
   )
 }
 
-/** A card with a navy circle and an icon instead of a number ("One guide, start to finish"). */
+/**
+ * The site's icon tile (design pass 9, tj 2026-12-08): the icon in the standard orange on a light
+ * orange circle — the info cards of "Where it is, and when" and the "One guide, start to finish"
+ * cards draw the same one.
+ */
+export function IconTile({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full" style={{ background: 'rgba(230, 126, 80, 0.12)', color: SALMON }}>
+      {children}
+    </span>
+  )
+}
+
+/** A card with the icon tile instead of a number ("One guide, start to finish"). */
 export function IconCard({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="b3d flex flex-col gap-4" style={{ background: PAGE_BG, color: NAVY, borderRadius: 16, padding: '22px 22px 24px' }}>
-      <span aria-hidden="true" className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full" style={{ background: NAVY, color: SALMON }}>
-        {icon}
-      </span>
+      <IconTile>{icon}</IconTile>
       <h3 className="f-display" style={cardTitleStyle}>{title}</h3>
       {children != null && <div className="f-body text-[15.5px]" style={{ lineHeight: 1.55, color: MUTED }}>{children}</div>}
     </div>

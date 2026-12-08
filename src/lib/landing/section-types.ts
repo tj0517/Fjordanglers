@@ -19,6 +19,7 @@
  *   - `landingPhotoInputSchema`   a photo field ("Replace", alt, crop point)
  *   - `.max(0)` on an array       the field is not shown (the type does not use it)
  *   - `.meta({ 'x-widget': 'hidden' })`  the field is not shown, but its stored value is kept on save
+ *   - `.meta({ 'x-widget': 'pdf' })`  a PDF upload into the page's folder of the `landing` bucket (the path is stored)
  *   - arrays of objects           an item list: add, remove, move up / down
  * Photo fields in a type schema drop the read-time `url` (zod strips unknown keys); a component
  * that draws them builds the URL with `landingPhotoUrl` from photo.ts.
@@ -30,7 +31,7 @@
  * rows at render, never copied into the section.
  */
 import { z } from 'zod'
-import { landingPhotoInputSchema } from './photo'
+import { landingObjectPathSchema, landingPhotoInputSchema } from './photo'
 
 // ─── Shared field builders ───────────────────────────────────────────────────
 
@@ -44,7 +45,7 @@ const requiredText = (label: string, max: number) =>
   z.string().trim().min(1, `${label} is required`).max(max, `${label}: at most ${max} characters`)
 
 /** A text that may stay empty — then it is not drawn. Absent in stored JSON = null. */
-const optionalText = (max: number, meta?: { title?: string; description?: string }) =>
+const optionalText = (max: number, meta?: { title?: string; description?: string; 'x-widget'?: 'hidden' }) =>
   z.string().trim().max(max, `At most ${max} characters`).nullable().default(null).meta(meta ?? {})
 
 /** An optional photo of an entry. */
@@ -426,6 +427,9 @@ const planSchema = z.object({
   // tj 2026-12-08: a new plan starts in EUR (the shared field's default is USD for the other sections).
   currency: z.enum(LANDING_CURRENCIES).default('EUR').meta({ title: 'Currency' }),
   offer_id: optionalOfferRef('The guide’s offer “A plan like this” files the inquiry against. Empty = an inquiry without an offer, the plan named in it.'),
+  // Design pass 9: the plan's full offer as a PDF in the `landing` bucket, opened from the card's
+  // "See details" in a pop-up. Empty = no "See details" on the card.
+  offer_pdf: landingObjectPathSchema.nullable().default(null).meta({ title: 'Offer PDF', description: 'The plan’s full offer. Opens in a pop-up from the card. Empty = no “See details” button.', 'x-widget': 'pdf' }),
   visible: z.boolean().default(true).meta({ title: 'Shown on the page' }),
 })
 
@@ -442,12 +446,13 @@ export const samplePlansSchema = z.object({
       tag: requiredText('Tag on the photo', 20),
     })).max(PLAN_KINDS.length).meta({ title: 'Filters', description: 'In the order shown. A filter with no plan shown is not drawn.' }),
     planned_by_label: optionalText(30, { title: '“Planned by” label' }),
-    plan_heading: optionalText(40, { title: 'Heading over the plan lines', description: 'e.g. "The plan".' }),
+    // Design pass 9: the plan card is the trip card — no heading over its lines, no counter on the photo. Kept, not shown.
+    plan_heading: optionalText(40, { title: 'Heading over the plan lines', 'x-widget': 'hidden' }),
     days_label: optionalText(30, { title: 'Days unit', description: 'After the number, e.g. "fishing days".' }),
     nights_label: optionalText(30, { title: 'Nights unit', description: 'After the number, e.g. "nights".' }),
-    counter_label: optionalText(40, { title: 'Counter on the photo', description: '{n} and {total} are replaced, e.g. "Option {n} of {total}". Empty = none.' }),
+    counter_label: optionalText(40, { title: 'Counter on the photo', 'x-widget': 'hidden' }),
     price_prefix: optionalText(20, { title: 'Before the price', description: 'e.g. "from".' }),
-    price_note: optionalText(140, { title: 'After the price', description: 'e.g. "per person · an example from a real trip".' }),
+    price_note: optionalText(140, { title: 'Note under the plans', description: 'Explains the prices, e.g. "Prices per person · examples from real trips".' }),
     plan_cta_label: optionalText(30, { title: 'Button on a plan', description: 'Goes to the form with the plan picked. Empty = no button.' }),
     own_trip_label: optionalText(40, { title: 'Link under the slider', description: 'e.g. "Or build your own trip →".' }),
     own_trip_href: optionalLink('Its link'),

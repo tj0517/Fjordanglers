@@ -6,13 +6,13 @@
  * Design pass (tj 2026-12-08): the info cards are 3D cards (.b3d) with their icon in the site's
  * orange (SALMON), and the tiles of the chosen month are ordered best → good → out of season.
  */
+import { IconTile } from '@/components/site/cards'
 import { SeasonPicker, type SeasonSpecies } from '@/components/site/season-picker'
-import { MUTED, NAVY, SALMON, PAGE_BG } from '@/components/site/ui'
+import { MUTED, NAVY, PAGE_BG } from '@/components/site/ui'
 import type { WhereWhenData } from '@/lib/landing/section-types'
 import { SectionHead, has, photoUrl, type SectionContext } from './shared'
 
 /** The icon's disc: the accent at 12% on cream. */
-const SALMON_TINT = 'rgba(230, 126, 80, 0.12)'
 
 const ICONS = {
   pin: <><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>,
@@ -49,9 +49,9 @@ export function renderWhereWhen(data: WhereWhenData, ctx: SectionContext) {
           <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 ${info.length === 2 || info.length === 4 ? 'sm:grid-cols-2' : 'md:grid-cols-3'}`}>
             {info.map(card => (
               <li key={card.title} className="b3d flex gap-3.5 rounded-2xl p-5" style={{ background: PAGE_BG, color: NAVY }}>
-                <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full" style={{ background: SALMON_TINT, color: SALMON }}>
+                <IconTile>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[card.icon]}</svg>
-                </span>
+                </IconTile>
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="f-body text-[16px] font-bold">{card.title}</span>
                   {has(card.text) && <span className="f-body text-[14.5px]" style={{ lineHeight: 1.5, color: MUTED }}>{card.text}</span>}
