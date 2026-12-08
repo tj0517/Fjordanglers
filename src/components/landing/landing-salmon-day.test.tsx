@@ -34,7 +34,7 @@ function page(sections: LandingSection[]): LandingPage {
     id: 'p', hubSlug: 'iceland', slug: 'salmon-day', metaTitle: 'T', metaDescription: 'D',
     h1: "A Day on Iceland's Best Salmon Rivers", heroDescription: null, heroGallery: [],
     cta: null, visible: true, updatedAt: '2026-12-08T00:00:00Z',
-    sections, refs: { guides: {}, offers: {}, testimonial: null },
+    sections, refs: { guides: {}, offers: {}, testimonial: null, waters: [] },
   }
 }
 

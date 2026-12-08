@@ -115,7 +115,7 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['trip_cards', defineSection(tripCardsSchema, renderTripCards)],
   ['fact_grid', defineSection(factGridSchema, renderFactGrid)],
   ['species_cards', defineSection(speciesCardsSchema, renderSpeciesCards, { continues: true })],
-  ['guide_portraits', defineSection(guidePortraitsSchema, (data, ctx) => renderGuidePortraits(data, ctx), { anchor: 'guides' })],
+  ['guide_portraits', defineSection(guidePortraitsSchema, renderGuidePortraits, { anchor: 'guides' })],
   ['timeline', defineSection(timelineSchema, renderTimeline)],
   ['checklist', defineSection(checklistSchema, renderChecklist)],
   ['included', defineSection(includedSchema, renderIncluded)],

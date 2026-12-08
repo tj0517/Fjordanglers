@@ -29,9 +29,10 @@ import {
 } from '@/lib/landing/page'
 import { referencedIds } from '@/lib/landing/section-types'
 import { guideFirstName } from '@/lib/guide-first-name'
+import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
+import { loadPageWaters } from './map-waters'
 
-/** Cache tag of every landing page read — every save in the panel expires it (src/actions/landing.ts). */
-export const CACHE_TAG_LANDING = 'landing'
+export { CACHE_TAG_LANDING } from '@/lib/landing/cache'
 
 /** Same rule as the slug CHECK (landing_pages_slug_format): anything else cannot be a page. */
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -167,6 +168,12 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
     ids.offerIds.forEach(id => offerIds.add(id))
   }
 
+  // FA-7.05: the water map and its cards live in "Your guides"; a water's guides resolve like the portraits'.
+  const waters = page.sections.some(s => s.type === 'guide_portraits')
+    ? await loadPageWaters(db, page.id, env.NEXT_PUBLIC_SUPABASE_URL)
+    : []
+  for (const w of waters) w.guideIds.forEach(id => guideIds.add(id))
+
   const offers: Record<string, LandingOfferRef> = {}
   const offerGuide = new Map<string, string>()
   if (offerIds.size > 0) {
@@ -223,6 +230,6 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
     ? await getTestimonial(getHubCountries(hub))
     : null
 
-  const refs: LandingRefs = { guides, offers, testimonial }
+  const refs: LandingRefs = { guides, offers, testimonial, waters }
   return { ...page, refs }
 }

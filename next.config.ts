@@ -16,6 +16,10 @@ const localSupabaseImages = isDev
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.1.62'],
+  // FA-7.05: the OSM waters catalog is read from disk by the admin's water actions (src/lib/map/catalog.ts).
+  outputFileTracingIncludes: {
+    '/admin/pages/**': ['./data/map/iceland-catalog.json'],
+  },
   async redirects() {
     return [
       { source: '/terms',        destination: '/legal/terms-of-service', permanent: true },
