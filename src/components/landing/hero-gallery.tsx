@@ -10,7 +10,7 @@ import Image from 'next/image'
 import { useState } from 'react'
 import { Dialog } from '@/components/ui/dialog-root'
 import { PhotoLightbox, useLightboxIndex } from '@/components/site/photo-lightbox-loader'
-import { CREAM, NAVY } from '@/components/site/ui'
+import { buttonClass } from '@/components/site/ui'
 import type { LandingPhoto } from '@/lib/landing/photo'
 
 function ShowAll({ onClick }: { onClick: () => void }) {
@@ -18,8 +18,7 @@ function ShowAll({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="f-body absolute bottom-3 right-3 inline-flex min-h-[40px] items-center rounded-[10px] px-4 text-[14px] font-bold"
-      style={{ background: CREAM, color: NAVY, border: `1.5px solid ${NAVY}` }}
+      className={`${buttonClass.cream} absolute bottom-3 right-3 inline-flex min-h-[42px] items-center rounded-[10px] px-4 text-[14px] font-bold`}
     >
       Show all photos
     </button>

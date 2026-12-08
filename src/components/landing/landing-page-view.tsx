@@ -145,7 +145,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
                       </a>
                     )}
                     {page.cta2 != null && (
-                      <a href={page.cta2.href} data-testid="hero-cta2" className={`${buttonClass.secondary} inline-flex min-h-[48px] items-center rounded-xl px-6 text-[16px] font-bold`} style={{ background: '#FDFAF7', color: NAVY, border: `1.5px solid ${NAVY}` }}>
+                      <a href={page.cta2.href} data-testid="hero-cta2" className={`${buttonClass.cream} inline-flex min-h-[48px] items-center rounded-xl px-6 text-[16px] font-bold`}>
                         {page.cta2.label}
                       </a>
                     )}

@@ -83,6 +83,8 @@ export const buttonClass = {
   primary:       `f-body ${b.btn} ${b.primary} b3d`,
   primaryOnDark: `f-body ${b.btn} ${b.primary} b3d-cr`,
   secondary:     `f-body ${b.btn} ${b.secondary}`,
+  /** Page cream (PAGE_BG), navy outline and the navy 3D edge — a secondary button on or beside a photo. */
+  cream:         `f-body ${b.btn} ${b.secondary} ${b.cream} b3d`,
   chip:          b.chip,
 } as const
 
