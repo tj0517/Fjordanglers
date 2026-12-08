@@ -57,6 +57,7 @@ vi.mock('@/lib/rate-limit/inquiries', async (orig) => {
 
 import { applyBaseFilters, type BaseFilterParams, type InquiryRow } from '@/app/admin/inquiries/InquiriesClient'
 import { NO_OFFER_SKIP_REASON } from '@/lib/ai/auto-send-guards'
+import { planFormBody } from '@/components/landing/sections/plan-form'
 
 const db = createSupabase<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -72,18 +73,17 @@ const PAGES = {
 } as const
 const EMAIL_DOMAIN = `fa708-${RUN}.seed.test`
 
+/** What the "Plan your trip" form sends (its own body builder), plus what the browser adds. */
 function body(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    angler_name:     'Plan Tester',
-    angler_email:    `plan@${EMAIL_DOMAIN}`,
-    party_size:      2,
-    requested_dates: [],
-    message:         'Date window: mid-June, 5–7 days\nNot fishing: 1\nWhere to stay: Lodge, arranged by the guide',
-    angler_phone:    '+48 600 000 000',
-    angler_country:  'pl',
-    page_slug:       `iceland/${PAGES.plan.slug}`,
-    landing_path:    `/iceland/${PAGES.plan.slug}`,
-    form_elapsed_ms: 9000,
+    ...planFormBody({
+      name: 'Plan Tester', email: `plan@${EMAIL_DOMAIN}`, country: 'PL', dateWindow: 'mid-June, 5–7 days',
+      anglers: '2', nonAnglers: '1', experience: 'Some experience', fish: 'brown trout, char',
+      stay: 'Lodge, arranged by the guide', phone: '+48 600 000 000',
+    }, null, `iceland/${PAGES.plan.slug}`),
+    landing_path:     `/iceland/${PAGES.plan.slug}`,
+    trip_notes_extra: '',
+    form_elapsed_ms:  9000,
     ...over,
   }
 }
@@ -164,7 +164,15 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
       source:             'web_form',
       brief:              null,
     })
-    expect(row!.message).toContain('Where to stay: Lodge, arranged by the guide')
+    // Decision 6: no brief; one labelled message with every answer that is not a column.
+    expect(row!.message).toBe([
+      'Date window: mid-June, 5–7 days',
+      'Not fishing: 1',
+      'Experience: Some experience',
+      'Fish you want: brown trout, char',
+      'Where to stay: Lodge, arranged by the guide',
+    ].join('\n'))
+    expect(JSON.stringify(row)).not.toMatch(/budget/i)
 
     const events = await eventsOf(row!.id)
     expect(events.map(e => e.type)).toEqual(['inquiry.created', 'agent.auto_send_decided'])

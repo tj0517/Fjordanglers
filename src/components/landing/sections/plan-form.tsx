@@ -86,6 +86,26 @@ export function planFormMessage(v: PlanFormValues, plan: { title: string; guideF
   return lines.join('\n')
 }
 
+/**
+ * The request body for `POST /api/inquiries` from the answers (attribution and the trap field are
+ * added by the form): no `brief` (decision 6), the plan's offer when it has one, `page_slug` always.
+ */
+export function planFormBody(v: PlanFormValues, plan: { title: string; guideFirstName: string; offerId: string | null } | null, pageSlug: string) {
+  return {
+    experience_page_id: plan?.offerId ?? null,
+    angler_name: v.name.trim(),
+    angler_email: v.email.trim(),
+    angler_country: v.country === '' ? null : v.country,
+    angler_phone: v.phone.trim() === '' ? null : v.phone.trim(),
+    // 'ZZ' is "somewhere else" — not a dialling region.
+    angler_phone_country: v.country === '' || v.country === 'ZZ' ? null : v.country,
+    party_size: wholeNumber(v.anglers) ?? 1,
+    requested_dates: [] as string[],
+    message: planFormMessage(v, plan),
+    page_slug: pageSlug,
+  }
+}
+
 const inputClass = 'f-body w-full rounded-xl px-3.5 py-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-[#E67E50]'
 const inputStyle = (bad: boolean) => ({ background: '#FFFFFF', border: `1.5px solid ${bad ? '#B42318' : LINE}`, color: NAVY, minHeight: 48 })
 
@@ -114,25 +134,17 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
     }
     sending.current = true
     setState('sending')
-    const anglers = wholeNumber(values.anglers) ?? 1
+    const body = planFormBody(values, picked, pageSlug)
+    const anglers = body.party_size
     try {
       const response = await fetch('/api/inquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          experience_page_id: picked?.offerId ?? null,
-          angler_name: values.name.trim(),
-          angler_email: values.email.trim(),
-          angler_country: values.country === '' ? null : values.country,
-          angler_phone: values.phone.trim() === '' ? null : values.phone.trim(),
-          angler_phone_country: values.country === '' || values.country === 'ZZ' ? null : values.country,
-          party_size: anglers,
-          requested_dates: [],
-          message: planFormMessage(values, picked),
+          ...body,
           gclid: getStoredGclid() ?? null,
           utm: getStoredUtm() ?? null,
           ...firstTouchInquiryFields(),
-          page_slug: pageSlug,
           [TRAP_FIELD_NAME]: trapRef.current?.value ?? '',
           form_elapsed_ms: elapsedSinceShown(shownAt.current, performance.now()),
         }),

@@ -1,0 +1,299 @@
+// @vitest-environment jsdom
+/**
+ * FA-7.08 — /iceland/multi-day's sections, drawn by the real page view with fixture data:
+ *
+ *   ‣ sample plans: the "Lodge" filter shows only Lodge plans; a kind with no plan gets no chip;
+ *     a filter with no plans hides the slider instead of drawing it empty; the deck of the next
+ *     two cards is gone on the last card; every plan reads "Planned by <first name>"; a plan with
+ *     no guide is not drawn (public: nothing; preview: a warning).
+ *   ‣ "Plan your trip": no budget field; it sends no brief, page_slug, a labelled message, and the
+ *     picked plan's offer; a missing required field is refused before anything is sent.
+ *   ‣ the hero's second button is not drawn without its link.
+ *   ‣ "Where you stay": no empty card, amounts as cents + currency.
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
+import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
+
+vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
+vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
+vi.mock('@/lib/gtag', () => ({ trackSubmitLeadForm: vi.fn() }))
+
+import LandingPageView from './landing-page-view'
+import { PlanSlider } from './sections/plan-slider'
+import type { SliderPlan } from '@/lib/landing/sample-plans'
+
+const JON = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
+const HANA = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04'
+const HIDDEN_GUIDE = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c99'
+const OFFER = 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202'
+
+const REFS: LandingRefs = {
+  // What the data layer hands out: first names only (the full name never leaves it).
+  guides: {
+    [JON]: { id: JON, firstName: 'Jon', base: 'Reykjavik', photo: null },
+    [HANA]: { id: HANA, firstName: 'Hana', base: null, photo: null },
+  },
+  offers: {
+    [OFFER]: {
+      id: OFFER, guideFirstName: 'Jon', country: 'Iceland', offerMode: 'custom', currency: 'EUR',
+      priceFromCents: null, priceToCents: null, minDays: 3, maxDays: 7, maxAnglersPerGuide: 3, responseSlaHours: 24,
+    },
+  },
+  testimonial: null,
+}
+
+let n = 0
+function section(type: string, overrides: Partial<LandingSection>): LandingSection {
+  n += 1
+  return {
+    id: `s${n}`, type, position: n, visible: true, background: 'cream',
+    eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], ...overrides,
+  }
+}
+
+type PlanIn = { title: string; kind: 'lodge' | 'mixed' | 'salmon'; guide_id: string | null; offer_id?: string | null; visible?: boolean; days?: number | null; nights?: number | null; base_label?: string | null; price_from_cents?: number | null }
+
+function plansSection(plans: PlanIn[], filters = [
+  { kind: 'lodge', label: 'Lodge', tag: 'Lodge' },
+  { kind: 'mixed', label: 'Mixed: guided + DIY', tag: 'Mixed' },
+  { kind: 'salmon', label: 'Salmon', tag: 'Salmon' },
+]) {
+  return section('sample_plans', {
+    heading: 'Trips from this season',
+    items: [{
+      all_label: 'All plans', filters,
+      planned_by_label: 'Planned by', plan_heading: 'The plan', days_label: 'fishing days', nights_label: 'nights',
+      counter_label: 'Option {n} of {total}', price_prefix: 'from', price_note: 'per person',
+      plan_cta_label: 'A plan like this', own_trip_label: 'Or build your own trip →', own_trip_href: '#ask',
+      plans: plans.map(p => ({
+        photo: null, lines: [{ label: 'Base', text: 'a lodge by the river' }], currency: 'EUR',
+        days: null, nights: null, base_label: null, price_from_cents: null, offer_id: null, visible: true, ...p,
+      })),
+    }],
+  })
+}
+
+const PLANS: PlanIn[] = [
+  { title: 'A private trout stream and a riverside lodge', kind: 'lodge', guide_id: JON, days: 5, nights: 6, price_from_cents: 400000, offer_id: OFFER },
+  { title: 'The Highlands and the south coast', kind: 'mixed', guide_id: HANA, days: 4, base_label: 'hotels' },
+  { title: 'A lodge week on the lakes', kind: 'lodge', guide_id: HANA },
+  { title: 'Two guided days, two on your own', kind: 'mixed', guide_id: null },        // no guide → not drawn
+  { title: 'A hidden lodge plan', kind: 'lodge', guide_id: JON, visible: false },       // hidden → not drawn
+  { title: 'A plan of a guide who is not active', kind: 'lodge', guide_id: HIDDEN_GUIDE }, // unresolved → not drawn
+]
+
+const planForm = () => section('plan_form', { heading: 'Plan your trip', background: 'grain', body: 'Each trip is offered and run by an independent local guide.' })
+
+function page(sections: LandingSection[], over: Partial<LandingPage> = {}): LandingPage {
+  return {
+    id: 'p1', hubSlug: 'iceland', slug: 'multi-day', metaTitle: 't', metaDescription: 'd', h1: 'Multi-day fishing trips in Iceland',
+    heroDescription: null, heroGallery: [], cta: { label: 'Plan your trip', href: '#ask' }, cta2: null,
+    visible: false, updatedAt: '2026-12-08T00:00:00Z', sections, refs: REFS, ...over,
+  }
+}
+
+const slides = () => screen.queryAllByTestId('plan-slide')
+const kinds = () => slides().map(s => s.querySelector('article')!.getAttribute('data-plan-kind'))
+const chip = (name: string) => within(screen.getByTestId('plan-filters')).getByRole('button', { name })
+
+beforeEach(() => { n = 0 })
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+describe('sample_plans — filters', () => {
+  it('"Lodge" shows only the Lodge plans; "All" shows every drawn plan again', () => {
+    render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
+    expect(kinds()).toEqual(['lodge', 'mixed', 'lodge'])
+
+    fireEvent.click(chip('Lodge'))
+    expect(kinds()).toEqual(['lodge', 'lodge'])
+    expect(chip('Lodge').getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(chip('Mixed: guided + DIY'))
+    expect(kinds()).toEqual(['mixed'])
+
+    fireEvent.click(chip('All plans'))
+    expect(kinds()).toEqual(['lodge', 'mixed', 'lodge'])
+  })
+
+  it('a kind with no plan shown gets no chip (Salmon here)', () => {
+    render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
+    const names = within(screen.getByTestId('plan-filters')).getAllByRole('button').map(b => b.textContent)
+    expect(names).toEqual(['All plans', 'Lodge', 'Mixed: guided + DIY'])
+  })
+
+  it('a filter with no plans hides the slider instead of drawing it empty', () => {
+    const plan = (kind: SliderPlan['kind'], title: string): SliderPlan => ({
+      key: title, kind, tag: null, title, photo: null, guideFirstName: 'Jon', guidePhoto: null, chips: [], lines: [], price: null, offerId: null,
+    })
+    // Chips handed in directly, including one for a kind with no plan (the section never draws one).
+    render(
+      <PlanSlider
+        plans={[plan('lodge', 'L1'), plan('mixed', 'M1')]}
+        filters={[{ key: 'all', label: 'All plans' }, { key: 'lodge', label: 'Lodge' }, { key: 'salmon', label: 'Salmon' }]}
+        labels={{ plannedBy: 'Planned by', planHeading: null, counter: null, priceNote: null, planCta: null, ownTrip: null }}
+        formHref="#ask"
+      />,
+    )
+    expect(screen.getByTestId('plan-slider')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Salmon' }))
+    expect(screen.queryByTestId('plan-slider')).toBeNull()
+    expect(screen.queryByTestId('plan-dots')).toBeNull()
+    expect(slides()).toEqual([])
+  })
+})
+
+describe('sample_plans — the deck, dots, guide names', () => {
+  it('shows the next two cards under the current one, one on the second-to-last, none on the last', () => {
+    render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
+    const deck = () => screen.queryAllByTestId('plan-deck-card')
+    expect(deck()).toHaveLength(2)
+    expect(screen.getByText('Option 1 of 3')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next plan' }))
+    expect(deck()).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Next plan' }))
+    expect(deck()).toHaveLength(0)
+    expect((screen.getByRole('button', { name: 'Next plan' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByTestId('plan-slider').getAttribute('data-index')).toBe('2')
+
+    fireEvent.click(screen.getByRole('button', { name: '1 / 3' }))
+    expect(deck()).toHaveLength(2)
+  })
+
+  it('every plan reads "Planned by <first name>", and the chips are built from the panel\'s units', () => {
+    render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
+    expect(screen.getAllByTestId('planned-by').filter(el => el.closest('[aria-hidden="true"]') == null).map(el => el.textContent))
+      .toEqual(['Planned by Jon', 'Planned by Hana', 'Planned by Hana'])
+    const first = slides()[0]!
+    expect(within(first).getByText('5 fishing days')).toBeTruthy()
+    expect(within(first).getByText('6 nights')).toBeTruthy()
+    expect(within(first).getByText('from €4,000')).toBeTruthy()
+    expect(within(slides()[1]!).getByText('hotels')).toBeTruthy()
+  })
+
+  it('no plan with a guide: the public page draws nothing, the preview a warning', () => {
+    const none = plansSection([{ title: 'Two guided days', kind: 'mixed', guide_id: null }])
+    const { unmount } = render(<LandingPageView page={page([none])} />)
+    expect(screen.queryByText('Trips from this season')).toBeNull()
+    expect(screen.queryByTestId('sample-plans-warning')).toBeNull()
+    unmount()
+    render(<LandingPageView page={page([none])} preview />)
+    expect(screen.getByTestId('sample-plans-warning')).toBeTruthy()
+  })
+})
+
+describe('plan_form — "Plan your trip"', () => {
+  const fill = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+  function fillRequired() {
+    fill(/Date window/, 'mid-June, 5–7 days')
+    fill(/^Anglers/, '2')
+    fill(/Your name/, 'Anna Angler')
+    fill(/E-mail/, 'anna@example.com')
+  }
+
+  it('has no budget field', () => {
+    render(<LandingPageView page={page([planForm()])} />)
+    const form = screen.getByTestId('plan-form')
+    expect(form.textContent).not.toMatch(/budget|price/i)
+    const names = Array.from(form.querySelectorAll('input, select, textarea')).map(el => el.getAttribute('name'))
+    expect(names).toEqual(['trip_notes_extra', 'dateWindow', 'anglers', 'nonAnglers', 'experience', 'fish', 'stay', 'name', 'email', 'phone', 'country'])
+  })
+
+  it('RED: a missing required field is refused before anything is sent', () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    render(<LandingPageView page={page([planForm()])} />)
+    fill(/Date window/, 'mid-June')
+    fill(/^Anglers/, '2')
+    fill(/E-mail/, 'anna@example.com')           // no name
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByText('Your name.')).toBeTruthy()
+
+    fill(/Your name/, 'Anna Angler')
+    fill(/^Anglers/, '0')                        // out of range
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
+  })
+
+  it('sends an inquiry with no offer and no brief: page_slug, party_size, a labelled message', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 'i1', status: 'new' }), { status: 201 }))
+    render(<LandingPageView page={page([planForm()])} />)
+    fillRequired()
+    fireEvent.change(screen.getByLabelText(/Where to stay/), { target: { value: 'Not sure yet' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await screen.findByTestId('plan-form-done')
+
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/inquiries')
+    expect(body).toMatchObject({
+      experience_page_id: null, page_slug: 'iceland/multi-day', party_size: 2,
+      angler_name: 'Anna Angler', angler_email: 'anna@example.com', trip_notes_extra: '',
+      message: 'Date window: mid-June, 5–7 days\nWhere to stay: Not sure yet',
+    })
+    expect(body).not.toHaveProperty('brief')
+    expect(typeof body.form_elapsed_ms).toBe('number')
+  })
+
+  it('"A plan like this" names the plan in the form and files it against the plan\'s offer', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
+    fireEvent.click(within(slides()[0]!).getByRole('link', { name: 'A plan like this' }))
+    expect(within(screen.getByTestId('plan-form-picked')).getByText('A private trout stream and a riverside lodge')).toBeTruthy()
+
+    fillRequired()
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await screen.findByTestId('plan-form-done')
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
+    expect(body.experience_page_id).toBe(OFFER)
+    expect(body.message).toBe('Plan: A private trout stream and a riverside lodge (planned by Jon)\nDate window: mid-June, 5–7 days')
+  })
+
+  it('a plan without an offer: no offer sent, the plan named in the message', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
+    fireEvent.click(within(slides()[1]!).getByRole('link', { name: 'A plan like this' }))
+    fillRequired()
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await screen.findByTestId('plan-form-done')
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
+    expect(body.experience_page_id).toBeNull()
+    expect(String(body.message)).toMatch(/^Plan: The Highlands and the south coast \(planned by Hana\)\n/)
+  })
+})
+
+describe('hero — the second button (decision 3)', () => {
+  it('RED: an empty link draws no second button; a set one draws it', () => {
+    const { unmount } = render(<LandingPageView page={page([], { cta2: null })} />)
+    expect(screen.queryByTestId('hero-cta2')).toBeNull()
+    expect(within(screen.getByTestId('hero-buttons')).getAllByRole('link').map(a => a.textContent)).toEqual(['Plan your trip'])
+    unmount()
+    render(<LandingPageView page={page([], { cta2: { label: 'Book a call', href: '#ask' } })} />)
+    expect(screen.getByTestId('hero-cta2').getAttribute('href')).toBe('#ask')
+    expect(within(screen.getByTestId('hero-buttons')).getAllByRole('link').map(a => a.textContent)).toEqual(['Plan your trip', 'Book a call'])
+  })
+})
+
+describe('photo_split — "Where you stay"', () => {
+  it('draws the points and the card; an amount is cents + currency; a row with nothing is not drawn', () => {
+    render(<LandingPageView page={page([section('photo_split', {
+      eyebrow: 'Where you stay', heading: 'Your guide picks the place.',
+      items: [{
+        points: [{ title: 'A house by the water', text: null }, { title: 'Or keep your own base', text: 'Your guide plans around it.' }],
+        photo: null, card_title: 'A house by the river', card_meta: null, card_badge: 'In an offer',
+        card_rows: [
+          { label: 'Kitchen, Wi-Fi, washing', value: 'Included', amount_cents: null, currency: 'EUR', approx: false },
+          { label: 'Extra night before', value: null, amount_cents: 25000, currency: 'EUR', approx: true },
+          { label: 'Empty row', value: null, amount_cents: null, currency: 'EUR', approx: false },
+        ],
+        note_title: null, note_text: null,
+      }],
+    })])} />)
+    const card = screen.getByTestId('photo-split-card')
+    expect(within(card).getByText('~€250')).toBeTruthy()
+    expect(within(card).queryByText('Empty row')).toBeNull()
+    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(['1A house by the water', '2Or keep your own baseYour guide plans around it.'])
+  })
+})
