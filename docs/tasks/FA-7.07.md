@@ -2,7 +2,7 @@
 id: FA-7.07
 title: `/iceland/trips` — strona zbiorcza + formularz „Get my suggestion” (4 pytania) jako zapytanie, treść startowa migracją (strona ukryta)
 stage: 7
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
@@ -10,7 +10,7 @@ effort: medium
 agent: fa-web
 branch: feat/fa-7.07-iceland-trips
 depends_on: [FA-7.04]
-blocked_by_questions: [O-58]
+blocked_by_questions: []
 touches_db: true
 touches_prod: true
 estimate_h: 6
@@ -66,3 +66,4 @@ pnpm typecheck && pnpm lint && pnpm test
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** jak FA-7.04 — treść migracją, strona ukryta. Zablokowane do odpowiedzi na O-58.
+- **2026-12-08, tj (O-58 rozstrzygnięte, w prompcie zadania):** cztery pytania: (1) kiedy — miesiąc albo okno dat, (2) ile dni, (3) jakie ryby / styl, (4) doświadczenie; do tego imię i e-mail (wymagane przez API) i opcjonalny kraj wędkarza. Obsługa: (b) kwalifikacja działa, auto-odpowiedź AI nie, zdarzenie pominięcia zapisane; te same reguły co formularz planu z FA-7.08. Domyślnie zgłoszenia „suggestion” rozpoznaje `page_slug = iceland/trips` (bez nowej wartości `source` ani kolumny).
