@@ -35,6 +35,8 @@ const DEFAULT_AUTO_SEND_DAILY_CAP = 20
 const MIN_FILL_MS = 2000
 
 export const REPEAT_SKIP_REASON  = 'repeat submission from same e-mail within 24 h'
+/** FA-7.08: an inquiry with no offer (a page's "Plan your trip" form) — no guide or offer to write from; FA replies. */
+export const NO_OFFER_SKIP_REASON = 'no offer on the inquiry: FA replies by hand (no guide or offer for the agent to write from)'
 const TRAP_SKIP_REASON    = 'trap field filled'
 const FAST_SKIP_REASON    = 'form submitted less than 2 s after it was shown'
 export const CAP_REACHED_REASON  = 'daily auto-send cap reached'
