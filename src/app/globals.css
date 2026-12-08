@@ -286,8 +286,9 @@ body {
 .b3d-o  { border: 1.5px solid #E67E50; border-right-width: 5px; border-bottom-width: 5px; }
 .b3d-cr { border: 1.5px solid #F3EDE4; border-right-width: 5px; border-bottom-width: 5px; }
 /* The cream 3D card (design pass 5, tj 2026-12-08): the page's own background, set apart only by the
-   orange edge — the hero's "← Iceland" button's geometry (1.5 / 5 px, radius 10) in full orange. */
-.b3d-cream { background: #F3EDE4; border: 1.5px solid #E67E50; border-right-width: 5px; border-bottom-width: 5px; border-radius: 10px; }
+   navy 3D edge (tj: the border is blue, not orange) — the hero's "← Iceland" button's geometry
+   (1.5 / 5 px, radius 10). */
+.b3d-cream { background: #F3EDE4; border: 1.5px solid #0A2E4D; border-right-width: 5px; border-bottom-width: 5px; border-radius: 10px; }
 
 /* ─── SCROLLBAR ─────────────────────────────────────────── */
 /* A carousel or a scrolling row keeps its scroll, without the bar (STYLE §5 "Slider"). */

@@ -45,7 +45,7 @@ const FACT_ICON: Record<(typeof FACT_ICONS)[number], LucideIcon> = {
 
 /**
  * "At a glance" (design pass 5, tj 2026-12-08): the cream 3D cards (`.b3d-cream`) — the page's own
- * background with the orange edge — label over value, the panel's icon in orange. Empty values are
+ * background with the navy 3D edge — label over value, the panel's icon in orange. Empty values are
  * not drawn. (The v2 offer page keeps its tiles on grain, GlanceGrid.)
  */
 export function renderFactGrid(data: FactGridData, ctx: SectionContext) {
