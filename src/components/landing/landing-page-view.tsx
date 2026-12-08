@@ -176,9 +176,10 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
             {after.length > 0 && <SectionList sections={after} preview={preview} gap="gap-14" />}
           </div>
           </PlanPickProvider>
+          {/* Fixed to the bottom of the screen: where it sits in the DOM does not show. Inside the
+              offer choice, so its button opens the page's form as the sidebar's does. */}
+          {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
         </OfferChoiceProvider>
-        {/* Fixed to the bottom of the screen: where it sits in the DOM does not show. */}
-        {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
       </main>
       <SiteFooter />
     </>

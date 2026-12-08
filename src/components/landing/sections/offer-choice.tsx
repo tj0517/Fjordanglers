@@ -11,10 +11,15 @@
  *
  * The browser only ever holds ids and what the form needs; the server checks the id again on
  * submit (the API refuses an offer that does not exist or is not active).
+ *
+ * Design pass (tj 2026-12-08): the form's provider wraps the whole page, as on the v2 offer page,
+ * so the sidebar's "Check availability", the phone's bottom bar and a trip card's button open the
+ * same full-screen form the v2 page opens — with their trip picked — instead of scrolling down to
+ * the form. Without a choice to make (no offer resolves) they stay anchors to the form.
  */
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
-import { InquiryInline, InquiryWizardProvider, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { InquiryInline, InquiryWizardProvider, useInquiryWizardOptional, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
 import { CREAM, NAVY, ON_DARK, SALMON_CTA, SALMON_ON_DARK, buttonClass, primaryButtonStyle } from '@/components/site/ui'
 import { INQUIRY_ANCHOR } from './shared'
 
@@ -73,19 +78,51 @@ export function OfferChoiceProvider({ choices, children }: { choices: readonly O
     () => ({ choices, chosen, choose, missing, requireChoice, groupRef, unpicked }),
     [choices, chosen, choose, missing, requireChoice, unpicked],
   )
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  // One form for the page: the inline step 1 in the inquiry section and the full-screen wizard every
+  // CTA opens share its answers. No choice → no form anywhere on the page.
+  return (
+    <Ctx.Provider value={value}>
+      {unpicked == null ? children : (
+        <InquiryWizardProvider page={chosen?.wizard ?? unpicked} guard={requireChoice}>
+          {children}
+        </InquiryWizardProvider>
+      )}
+    </Ctx.Provider>
+  )
 }
 
 /**
- * A trip card's button (D1): picks the card's offer in the form and goes to it. When the card's
+ * Opens the page's full-screen form with an offer picked: `offerId` when it is one of the choices,
+ * else the one already picked, else the first (the page's main trip). False when there is no form
+ * to open — the caller's link then does what links do.
+ */
+function useOpenForm(): (offerId?: string) => boolean {
+  const ctx = useContext(Ctx)
+  const wizard = useInquiryWizardOptional()
+  return useCallback((offerId?: string) => {
+    if (ctx == null || wizard == null || ctx.choices.length === 0) return false
+    const target = (offerId != null && ctx.choices.some(c => c.offerId === offerId) ? offerId : null)
+      ?? ctx.chosen?.offerId
+      ?? ctx.choices[0]?.offerId
+    if (target == null || !ctx.choose(target)) return false
+    wizard.openAt(1)
+    return true
+  }, [ctx, wizard])
+}
+
+/**
+ * A trip card's button (D1): picks the card's offer and opens the form with it. When the card's
  * offer is not one of the form's choices it only goes to the form.
  */
 export function ChooseOfferButton({ offerId, children }: { offerId: string; children: ReactNode }) {
   const ctx = useContext(Ctx)
+  const openForm = useOpenForm()
   return (
     <a
       href={`#${INQUIRY_ANCHOR}`}
-      onClick={() => { ctx?.choose(offerId) }}
+      onClick={(event: MouseEvent) => {
+        if (ctx?.choices.some(c => c.offerId === offerId) === true && openForm(offerId)) event.preventDefault()
+      }}
       className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-5 text-[14.5px] font-bold`}
       style={{ borderRadius: 10, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
     >
@@ -155,9 +192,8 @@ export function OfferChoiceForm() {
       {/* The v2 form inherits its text colour (on the offer page it sits on cream); here it sits on
           the grain block, whose white would make its headings white on its own cream card. */}
       <div style={{ color: NAVY }}>
-        <InquiryWizardProvider page={chosen?.wizard ?? unpicked} guard={requireChoice}>
-          <InquiryInline />
-        </InquiryWizardProvider>
+        {/* The provider is the page's (OfferChoiceProvider): this is its inline step 1. */}
+        <InquiryInline />
       </div>
 
       <p className="f-body m-0 text-[14px]" style={{ color: ON_DARK }}>Free inquiry · Deposit once confirmed by your guide</p>
@@ -165,10 +201,20 @@ export function OfferChoiceForm() {
   )
 }
 
-/** The sidebar / bottom-bar button: goes to the form (no availability is shown or checked, PAGES.md rule 2). */
+/**
+ * The sidebar / bottom-bar button (no availability is shown or checked, PAGES.md rule 2): opens the
+ * page's form full-screen with the picked trip — the first one when none is picked yet — as the v2
+ * offer page's widget does. A page whose CTA points elsewhere, or with no form, keeps the plain link.
+ */
 export function FormLink({ href, children }: { href: string; children: ReactNode }) {
+  const openForm = useOpenForm()
   return (
-    <a href={href} className={`${buttonClass.primary} w-full`} style={{ ...primaryButtonStyle, minHeight: 52, fontSize: 16.5, width: '100%' }}>
+    <a
+      href={href}
+      onClick={(event: MouseEvent) => { if (href === `#${INQUIRY_ANCHOR}` && openForm()) event.preventDefault() }}
+      className={`${buttonClass.primary} w-full`}
+      style={{ ...primaryButtonStyle, minHeight: 52, fontSize: 16.5, width: '100%' }}
+    >
       {children}
     </a>
   )
