@@ -954,3 +954,38 @@ SET items = (SELECT jsonb_agg(it || jsonb_build_object('icon', CASE it->>'label'
                 WHEN 'Techniques' THEN 'rod' WHEN 'Guides speak' THEN 'language' WHEN 'Experience' THEN 'level' END) ORDER BY ord)
              FROM jsonb_array_elements(s.items) WITH ORDINALITY AS e(it, ord))
 WHERE id = 'f7040000-7040-4704-8704-000000000003' AND type = 'fact_grid';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Design pass 6 — /iceland/salmon-day matches day-trips (same components; only the words differ):
+-- the Stripe promise first in the sidebar, "At a glance" icons, the "More than one day?" cards
+-- link to their pages, and "From the journal" under them (the SEED posts of FA-7.07 above).
+-- Each statement matches a fixed id from the migrations; with no such row it changes nothing.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET items = jsonb_set(items, '{0,promises}', '["Secure payment through Stripe", "Deposit only after your guide confirms the date", "We answer within 24 h"]'::jsonb)
+WHERE id = 'f7060000-7060-4706-8706-000000000001' AND type = 'offer_summary';
+
+UPDATE landing_sections s
+SET items = (SELECT jsonb_agg(it || jsonb_build_object('icon', CASE it->>'label'
+                WHEN 'Pickup' THEN 'pin' WHEN 'Fishing hours' THEN 'clock' WHEN 'Rods' THEN 'group'
+                WHEN 'Technique' THEN 'rod' WHEN 'Guide speaks' THEN 'language' WHEN 'Level' THEN 'level' END) ORDER BY ord)
+             FROM jsonb_array_elements(s.items) WITH ORDINALITY AS e(it, ord))
+WHERE id = 'f7060000-7060-4706-8706-000000000004' AND type = 'fact_grid';
+
+UPDATE landing_sections s
+SET items = (SELECT jsonb_agg(it || jsonb_build_object('link_href', CASE it->>'title'
+                WHEN 'Multi-day trips' THEN '/iceland/multi-day' WHEN 'Day trips from Reykjavík' THEN '/iceland/day-trips' END) ORDER BY ord)
+             FROM jsonb_array_elements(s.items) WITH ORDINALITY AS e(it, ord))
+WHERE id = 'f7060000-7060-4706-8706-000000000014' AND type = 'trip_cards';
+
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, items)
+SELECT 'f7060000-7060-4706-8706-000000000015', p.id, 'blog_cards', 14, true, 'cream', 'Read before you go', 'From the journal',
+       '[{"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702"}, {"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701"}]'::jsonb
+  FROM landing_pages p WHERE p.hub_slug = 'iceland' AND p.slug = 'salmon-day'
+ON CONFLICT (id) DO NOTHING;
+
+-- Design pass 6 — a sample "From" price in the salmon-day sidebar, so the local page shows the price
+-- card day-trips has (the SEED peak week's price, see salmon_weeks above). On prod tj sets it in /admin.
+UPDATE landing_sections
+SET items = jsonb_set(items, '{0,price_from_cents}', '120000')
+WHERE id = 'f7060000-7060-4706-8706-000000000001' AND type = 'offer_summary';

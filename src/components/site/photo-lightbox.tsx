@@ -14,7 +14,7 @@
  * Loaded on demand through ./photo-lightbox-loader — import that, not this file.
  */
 
-import { useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import Image from 'next/image'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -65,6 +65,19 @@ export function PhotoLightbox({ title, name, photos, thumbs, index, step, go }: 
   const ratio  = current != null ? (ratios[current] ?? 1.5) : 1.5
   const maxH   = count > 1 ? 'var(--lb-h-thumbs)' : 'var(--lb-h)'
 
+  // A swipe on touch moves a photo (design pass 6): horizontal pans are ours (touch-action below).
+  const swipe = useRef<{ x: number; y: number } | null>(null)
+  function onPointerDown(event: PointerEvent) {
+    if (event.pointerType === 'touch') swipe.current = { x: event.clientX, y: event.clientY }
+  }
+  function onPointerUp(event: PointerEvent) {
+    const start = swipe.current
+    swipe.current = null
+    if (start == null || count < 2) return
+    const dx = event.clientX - start.x
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(event.clientY - start.y)) step(dx < 0 ? 1 : -1)
+  }
+
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'ArrowLeft')  { event.preventDefault(); step(-1) }
     if (event.key === 'ArrowRight') { event.preventDefault(); step(1) }
@@ -76,7 +89,10 @@ export function PhotoLightbox({ title, name, photos, thumbs, index, step, go }: 
       <DialogPrimitive.Popup
         data-testid="story-lightbox"
         onKeyDown={onKeyDown}
-        className="fixed inset-0 z-[10001] flex items-center justify-center outline-none [--lb-w:100vw] sm:[--lb-w:92vw]"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => { swipe.current = null }}
+        className="fixed inset-0 z-[10001] touch-pan-y flex items-center justify-center outline-none [--lb-w:100vw] sm:[--lb-w:92vw]"
         style={LIMITS}
       >
         {/* Beside the photo: a click closes, as in the old gallery. Not a tab stop — Esc and the X do that. */}
