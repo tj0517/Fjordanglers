@@ -96,6 +96,8 @@ export type LandingPage = {
   cta: { label: string; href: string } | null
   /** FA-7.08: the second hero button (secondary style), e.g. "Book a call"; null = not drawn. */
   cta2?: { label: string; href: string } | null
+  /** Where the hero's back button ("← <hub>") leads (design pass 4, `back_href`); null = no button. */
+  backHref?: string | null
   visible: boolean
   updatedAt: string
   /** Ordered by position. The public read holds visible sections only; the admin preview all. */
@@ -141,6 +143,7 @@ export function landingPageFromRows(page: PageRow, sections: SectionRow[], supab
     heroGallery: parseLandingPhotos(page.hero_gallery, supabaseUrl, `page ${page.hub_slug}/${page.slug} hero`),
     cta: label != null && href != null ? { label, href } : null,
     cta2: label2 != null && href2 != null ? { label: label2, href: href2 } : null,
+    backHref: nonEmpty(page.back_href),
     visible: page.visible,
     updatedAt: page.updated_at,
     sections: sections

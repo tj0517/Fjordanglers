@@ -4,7 +4,8 @@
  * drawn: no element instead of a placeholder (PAGES.md).
  *
  * FA-7.04 — the v2 offer template for pages like /iceland/day-trips (PAGES.md "Szablon islandzki"):
- *   - Hero v2: "← <hub>", the crumbs (the H1 is the last one, D7), H1, description, the 1+4 gallery
+ *   - Hero v2: the back button ("← <hub>", a small cream button; where it leads is the page's
+ *     `back_href` in /admin/pages — none = no button, design pass 4), the crumbs (the H1 is the last one, D7), H1, description, the 1+4 gallery
  *     with "Show all photos";
  *   - an `offer_summary` section opens a column with the sidebar beside it (the "from" price and the
  *     page's CTA), which runs next to the `flow` sections after it; the rest spans the page;
@@ -19,7 +20,8 @@ import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
 import OfferMobileBar from '@/components/experience-v2/offer-mobile-bar'
 import s from '@/components/site/grain.module.css'
-import { INK, LINE, NAVY, SALMON, SALMON_CTA, buttonClass } from '@/components/site/ui'
+import { ArrowLeft } from 'lucide-react'
+import { INK, LINE, SALMON_CTA, buttonClass } from '@/components/site/ui'
 import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import type { LandingPage } from '@/lib/landing/page'
 import { env } from '@/lib/env'
@@ -125,7 +127,17 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
           <div className="mx-auto flex w-full flex-col gap-14 px-5 pt-28 sm:px-6" style={{ maxWidth: 1200 }}>
             <div className="flex flex-col gap-6">
               <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px]">
-                <Link href={`/${page.hubSlug}`} className="font-semibold" style={{ color: NAVY, textDecorationColor: SALMON, textUnderlineOffset: 3 }}>← {hub}</Link>
+                {page.backHref != null && (
+                  <Link
+                    href={page.backHref}
+                    data-testid="hero-back"
+                    className={`${buttonClass.cream} inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] px-3.5 text-[14px] font-bold`}
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <ArrowLeft aria-hidden size={15} strokeWidth={2.4} />
+                    {hub}
+                  </Link>
+                )}
                 <span style={{ color: INK }}>{hub} › {page.h1}</span>
               </nav>
               <header className="flex flex-col gap-6">

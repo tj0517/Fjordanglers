@@ -60,6 +60,8 @@ const requiredText = (label: string, max: number) =>
 
 /** CTA link — the shapes landing_pages_cta_complete allows: a site path, an anchor, or https. */
 const CTA_HREF = /^(\/$|\/[^/]|#[A-Za-z0-9_-]+$|https:\/\/)/
+/** Back link — what landing_pages_back_href_shape allows: a site path or https (it leaves the page, so no anchor). */
+const BACK_HREF = /^(\/$|\/[^/]|https:\/\/)/
 
 export const landingPagePayloadSchema = z.object({
   metaTitle: requiredText('SEO title', META_TITLE_MAX),
@@ -73,6 +75,8 @@ export const landingPagePayloadSchema = z.object({
   // Absent = empty (a payload from before FA-7.08 sets no second button).
   cta2Label: z.string().trim().max(CTA_LABEL_MAX, `Button text: at most ${CTA_LABEL_MAX} characters`).default(''),
   cta2Href: z.string().trim().max(CTA_HREF_MAX, `Button link: at most ${CTA_HREF_MAX} characters`).default(''),
+  // Design pass 4: the hero's back button (CHECK landing_pages_back_href_shape). Empty = no button.
+  backHref: z.string().trim().max(CTA_HREF_MAX, `Back link: at most ${CTA_HREF_MAX} characters`).default(''),
   visible: z.boolean(),
 }).superRefine((v, ctx) => {
   for (const [label, href] of [['ctaLabel', 'ctaHref'], ['cta2Label', 'cta2Href']] as const) {
@@ -81,6 +85,9 @@ export const landingPagePayloadSchema = z.object({
     if (v[href] !== '' && !CTA_HREF.test(v[href])) {
       ctx.addIssue({ code: 'custom', path: [href], message: 'Use a site path (/iceland), an anchor (#inquiry) or an https:// address' })
     }
+  }
+  if (v.backHref !== '' && !BACK_HREF.test(v.backHref)) {
+    ctx.addIssue({ code: 'custom', path: ['backHref'], message: 'Use a site path (/iceland/trips) or an https:// address' })
   }
 })
 
@@ -98,6 +105,7 @@ export function landingPageColumns(v: z.output<typeof landingPagePayloadSchema>)
     cta_href: v.ctaHref === '' ? null : v.ctaHref,
     cta2_label: v.cta2Label === '' ? null : v.cta2Label,
     cta2_href: v.cta2Href === '' ? null : v.cta2Href,
+    back_href: v.backHref === '' ? null : v.backHref,
     visible: v.visible,
   }
 }

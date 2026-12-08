@@ -163,6 +163,7 @@ export async function saveLandingPage(pageId: string, payload: LandingPagePayloa
     cta_href: current.cta_href,
     cta2_label: current.cta2_label,
     cta2_href: current.cta2_href,
+    back_href: current.back_href,
     visible: current.visible,
   }
   const diff = auditDiff<keyof typeof before>(before, columns)
