@@ -45,11 +45,6 @@ export type TripCardData = {
   tags?:        readonly string[]
   description?: string | null
   meta?:        string | null
-  /**
-   * Design pass 9: short labelled lines under the description on the dense card (a sample plan's
-   * "Base / Food / Fishing"). Omitted or empty = none.
-   */
-  lines?:       readonly { label: string; text: string }[]
 }
 
 /** The photo's `sizes` on the hub, the home page and the offer page's "More trips". */
@@ -217,16 +212,6 @@ function DenseDetails({ trip }: { trip: TripCardData }) {
       )}
       {species !== '' && (
         <p className="f-body m-0 truncate text-[14.5px] font-semibold" style={{ color: NAVY }} title={species}>{species}</p>
-      )}
-      {trip.lines != null && trip.lines.length > 0 && (
-        <dl className="m-0 flex flex-col" data-testid="trip-card-lines">
-          {trip.lines.map((l, i) => (
-            <div key={`${i}-${l.label}`} className="f-body grid grid-cols-[84px_minmax(0,1fr)] gap-3 py-1.5 text-[14.5px]" style={{ borderTop: i === 0 ? undefined : '1px solid #E3DBCE' }}>
-              <dt className="font-bold" style={{ color: NAVY }}>{l.label}</dt>
-              <dd className="m-0" style={{ color: MUTED, lineHeight: 1.45 }}>{l.text}</dd>
-            </div>
-          ))}
-        </dl>
       )}
     </>
   )

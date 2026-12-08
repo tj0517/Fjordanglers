@@ -66,10 +66,10 @@ export function renderPhotoSplit(data: PhotoSplitData, ctx: SectionContext) {
         </div>
 
         {(photo != null || hasCard || hasNote) && item != null && (
-          // The mockup's layout (multi-day "Where you stay", design pass 9): on a wide screen both cards
-          // sit inside the photo (600 px, radius 32) — the offer card top left, 24 px in, at most 380 px
-          // wide; the note bottom left — with a dark fade at the top. On a phone the photo comes first
-          // and the cards follow it, one under the other.
+          // The mockup's layout (multi-day "Where you stay", design pass 9) with the cards swapped (pass
+          // 10, tj): on a wide screen both cards sit inside the photo (600 px, radius 32) — the small
+          // note top left, 24 px in; the offer card bottom left, at most 380 px wide — with a dark fade
+          // at the top. On a phone the photo comes first, then the note, then the offer card.
           <div className="relative flex flex-col gap-4 lg:block lg:h-[600px] lg:overflow-hidden lg:rounded-[32px]" data-testid="photo-split-media">
             {photo != null && item.photo != null && (
               <div className="relative aspect-[6/5] overflow-hidden rounded-[32px] lg:absolute lg:inset-0 lg:aspect-auto lg:rounded-none">
@@ -77,8 +77,17 @@ export function renderPhotoSplit(data: PhotoSplitData, ctx: SectionContext) {
                 <span aria-hidden="true" className="absolute inset-0 hidden lg:block" style={{ background: 'linear-gradient(to bottom, rgba(6,20,34,.4) 0%, rgba(6,20,34,0) 45%)' }} />
               </div>
             )}
+            {hasNote && (
+              <div className={`${floating} flex items-center gap-3 px-5 py-4 lg:absolute lg:left-6 lg:top-6 lg:z-10 lg:max-w-[340px]`} style={{ background: PAGE_BG, color: NAVY }}>
+                <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px] font-bold" style={{ background: NAVY, color: '#FFFFFF' }}>✓</span>
+                <span className="flex flex-col">
+                  {has(item.note_title) && <span className="f-body text-[15px] font-bold">{item.note_title}</span>}
+                  {has(item.note_text) && <span className="f-body text-[13.5px]" style={{ color: MUTED }}>{item.note_text}</span>}
+                </span>
+              </div>
+            )}
             {hasCard && (
-              <div className={`${floating} flex flex-col gap-3 p-5 lg:absolute lg:left-6 lg:right-6 lg:top-6 lg:z-10 lg:max-w-[380px]`} style={{ background: PAGE_BG, color: NAVY }} data-testid="photo-split-card">
+              <div className={`${floating} flex flex-col gap-3 p-5 lg:absolute lg:bottom-6 lg:left-6 lg:right-6 lg:z-10 lg:max-w-[380px]`} style={{ background: PAGE_BG, color: NAVY }} data-testid="photo-split-card">
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex flex-col gap-0.5">
                     {has(item.card_title) && <span className="f-display text-[18px] font-bold leading-tight">{item.card_title}</span>}
@@ -100,15 +109,6 @@ export function renderPhotoSplit(data: PhotoSplitData, ctx: SectionContext) {
                     ))}
                   </dl>
                 )}
-              </div>
-            )}
-            {hasNote && (
-              <div className={`${floating} flex items-center gap-3 px-5 py-4 lg:absolute lg:bottom-6 lg:left-6 lg:z-10 lg:max-w-[340px]`} style={{ background: PAGE_BG, color: NAVY }}>
-                <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px] font-bold" style={{ background: NAVY, color: '#FFFFFF' }}>✓</span>
-                <span className="flex flex-col">
-                  {has(item.note_title) && <span className="f-body text-[15px] font-bold">{item.note_title}</span>}
-                  {has(item.note_text) && <span className="f-body text-[13.5px]" style={{ color: MUTED }}>{item.note_text}</span>}
-                </span>
               </div>
             )}
           </div>

@@ -1,28 +1,31 @@
 'use client'
 
 /**
- * The sample-plans slider (FA-7.08; design pass 9, tj 2026-12-08). Each plan is the site's trip card
- * — the same `TripCard dense` as "What kind of day?": photo with the kind's tag, the title, "Planned
- * by <first name>", the stay chips, the plan lines, the price, the plan's button and, when the plan
- * has an offer PDF, the expand mark and "See details", which open the PDF pop-up (PlanPdfPopup).
+ * The sample-plans slider (FA-7.08, STYLE §5 "Slider"): native horizontal scroll with scroll-snap,
+ * hidden scrollbar, dots and arrows under it. Each slide is [photo | plan] (photo above the plan on
+ * a phone). Under the current card the next two real cards show, shifted 20 and 40 px right and
+ * down — the deck; it is gone on the last card. The filters work: a chip shows only its kind, and
+ * the slider starts again from the first plan of that kind.
  *
- * Native horizontal scroll with scroll-snap (one card on a phone, two on a tablet, three on a wide
- * screen), hidden scrollbar, dots and arrows under it. The filters work: a filter shows only its kind,
- * and the slider starts again from the first plan of that kind.
+ * Design pass 9–10 (tj 2026-12-08): a plan with an offer PDF has "See details" next to its button,
+ * which opens the PDF pop-up (PlanPdfPopup); the filters are rounded rectangles like the buttons.
  *
  * Everything drawn is text the server built (sample-plans-section.tsx); the browser gets no
  * surname and no id but the offer's, which the inquiry API checks again.
  */
 
+import Image from 'next/image'
+import { FileText } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { TripCard } from '@/components/site/trip-card'
-import { CREAM, MUTED, NAVY, SALMON, SALMON_CTA, buttonClass, PAGE_BG } from '@/components/site/ui'
-import { plansFor, type PlanFilter, type PlanFilterKey, type SliderPlan } from '@/lib/landing/sample-plans'
+import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, SAND, Tag, buttonClass, PAGE_BG } from '@/components/site/ui'
+import { counterText, deckOf, plansFor, type PlanFilter, type PlanFilterKey, type SliderPlan } from '@/lib/landing/sample-plans'
 import { usePlanPick } from './plan-pick'
 import { PlanPdfPopup } from './plan-pdf-popup'
 
 export type PlanSliderLabels = {
   plannedBy: string | null
+  planHeading: string | null
+  counter: string | null
   priceNote: string | null
   planCta: string | null
   ownTrip: { label: string; href: string } | null
@@ -34,49 +37,117 @@ const arrowIcon = (dir: 'left' | 'right') => (
   </svg>
 )
 
-function PlanCard({ plan, labels, formHref }: { plan: SliderPlan; labels: PlanSliderLabels; formHref: string }) {
+function PlanCard({ plan, n, total, labels, formHref, hidden = false }: {
+  plan: SliderPlan
+  n: number
+  total: number
+  labels: PlanSliderLabels
+  formHref: string
+  hidden?: boolean
+}) {
   const { pick } = usePlanPick()
-  const cta = labels.planCta == null ? null : (
-    <a
-      href={formHref}
-      onClick={() => pick({ title: plan.title, guideFirstName: plan.guideFirstName, offerId: plan.offerId })}
-      className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-5 text-[14.5px] font-bold`}
-      style={{ borderRadius: 10, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
+  const counter = counterText(labels.counter, n, total)
+  return (
+    <article
+      aria-hidden={hidden || undefined}
+      aria-roledescription={hidden ? undefined : 'slide'}
+      aria-label={hidden ? undefined : plan.title}
+      data-plan-kind={plan.kind}
+      className="b3d grid h-full grid-cols-1 overflow-hidden md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+      style={{ background: PAGE_BG, borderRadius: 20 }}
     >
-      {labels.planCta}
-    </a>
+      <div className="relative min-h-[240px] md:min-h-[460px]" style={{ background: SAND }}>
+        {plan.photo != null && (
+          <Image src={plan.photo.url} alt={hidden ? '' : plan.photo.alt} fill sizes="(min-width: 768px) 600px, 100vw" className="object-cover" style={{ objectPosition: plan.photo.focus }} />
+        )}
+        {counter != null && (
+          <span className="f-body absolute left-4 top-4 rounded-full px-3 py-1 text-[12.5px] font-bold" style={{ background: 'rgba(253,250,247,.92)', color: NAVY }}>{counter}</span>
+        )}
+        {plan.tag != null && <span className="absolute bottom-4 right-4"><Tag>{plan.tag}</Tag></span>}
+      </div>
+      <div className="flex flex-col gap-4 p-6 md:p-8">
+        <div className="flex items-center gap-3">
+          {plan.guidePhoto != null ? (
+            <span className="relative h-10 w-10 flex-none overflow-hidden rounded-full">
+              <Image src={plan.guidePhoto} alt="" fill sizes="40px" className="object-cover" />
+            </span>
+          ) : (
+            <span aria-hidden="true" className="f-body flex h-10 w-10 flex-none items-center justify-center rounded-full text-[15px] font-bold" style={{ background: NAVY, color: '#FFFFFF' }}>
+              {plan.guideFirstName.slice(0, 1)}
+            </span>
+          )}
+          <span className="f-body text-[15px]" style={{ color: INK }} data-testid="planned-by">
+            {labels.plannedBy != null ? `${labels.plannedBy} ` : ''}<b style={{ color: NAVY }}>{plan.guideFirstName}</b>
+          </span>
+        </div>
+        <h3 className="f-display m-0 text-[26px] font-bold leading-[1.15]" style={{ color: NAVY }}>{plan.title}</h3>
+        {plan.chips.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {plan.chips.map(c => (
+              <span key={c} className="f-body rounded-full px-3 py-1 text-[13.5px] font-semibold" style={{ background: SAND, color: NAVY }}>{c}</span>
+            ))}
+          </div>
+        )}
+        {plan.lines.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {labels.planHeading != null && (
+              <p className="f-body m-0 text-[12.5px] font-bold uppercase tracking-[0.12em]" style={{ color: SALMON }}>{labels.planHeading}</p>
+            )}
+            <ul className="m-0 flex list-none flex-col p-0">
+              {plan.lines.map((l, i) => (
+                <li key={`${i}-${l.label}`} className="f-body grid grid-cols-[96px_minmax(0,1fr)] gap-3 py-2 text-[15px]" style={{ borderTop: i === 0 ? undefined : '1px solid #E3DBCE' }}>
+                  <span className="font-bold" style={{ color: NAVY }}>{l.label}</span>
+                  <span style={{ color: MUTED, lineHeight: 1.5 }}>{l.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-2">
+          {/* The note explains the price ("per person · …"): no price, no note. */}
+          {plan.price != null && (
+            <p className="f-body m-0 flex flex-col" data-testid="plan-price">
+              <span className="f-display text-[22px] font-bold" style={{ color: NAVY }}>{plan.price}</span>
+              {labels.priceNote != null && <span className="text-[13.5px]" style={{ color: MUTED }}>{labels.priceNote}</span>}
+            </p>
+          )}
+          {!hidden && (labels.planCta != null || plan.pdfUrl != null) && (
+            <div className="flex flex-wrap items-center gap-2.5">
+          {plan.pdfUrl != null && (
+            <PlanPdfPopup title={plan.title} plannedBy={plan.guideFirstName} pdfUrl={plan.pdfUrl}>
+              <button
+                type="button"
+                data-trip-open=""
+                aria-haspopup="dialog"
+                data-testid="plan-pdf-details"
+                className={`${buttonClass.cream} inline-flex min-h-[44px] flex-none items-center gap-1.5 px-4 text-[14.5px] font-bold`}
+                style={{ borderRadius: 10 }}
+              >
+                <FileText aria-hidden size={15} strokeWidth={2.4} />
+                See details
+              </button>
+            </PlanPdfPopup>
+          )}
+          {labels.planCta != null && (
+            <a
+              href={formHref}
+              onClick={() => pick({ title: plan.title, guideFirstName: plan.guideFirstName, offerId: plan.offerId })}
+              className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-5 text-[14.5px] font-bold`}
+              style={{ borderRadius: 10, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
+            >
+              {labels.planCta}
+            </a>
+          )}
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
   )
-  const card = (
-    <TripCard
-      trip={{
-        slug: '',
-        name: plan.title,
-        region: '',
-        cover: plan.photo?.url ?? null,
-        species: plan.chips.length > 0 ? [plan.chips.join(' · ')] : [],
-        priceText: plan.price ?? '',
-        guideName: plan.guideFirstName,
-        href: null,
-        tags: plan.tag != null ? [plan.tag] : [],
-        lines: plan.lines,
-      }}
-      sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 90vw"
-      cta={cta}
-      dense
-      opens={plan.pdfUrl != null}
-    />
-  )
-  if (plan.pdfUrl == null) return card
-  return <PlanPdfPopup title={plan.title} plannedBy={plan.guideFirstName} pdfUrl={plan.pdfUrl}>{card}</PlanPdfPopup>
 }
 
-/** One card's step in the track: its width plus the gap. */
-function stepOf(track: HTMLElement | null): number {
-  const first = track?.querySelector<HTMLElement>('[data-testid="plan-slide"]')
-  if (first == null) return 0
-  const second = first.nextElementSibling as HTMLElement | null
-  return second != null ? second.offsetLeft - first.offsetLeft : first.offsetWidth
-}
+/** How far each deck card sits down and right of the one above it. */
+const DECK_STEP = 20
 
 export function PlanSlider({ plans, filters, labels, formHref }: {
   plans: SliderPlan[]
@@ -86,35 +157,30 @@ export function PlanSlider({ plans, filters, labels, formHref }: {
 }) {
   const [filter, setFilter] = useState<PlanFilterKey>('all')
   const [index, setIndex] = useState(0)
-  const [lastStart, setLastStart] = useState(0)
   const trackRef = useRef<HTMLDivElement | null>(null)
   const list = plansFor(plans, filter)
 
   const go = useCallback((i: number) => {
     const track = trackRef.current
     setIndex(i)
-    track?.scrollTo?.({ left: i * stepOf(track), behavior: 'smooth' })
+    track?.scrollTo?.({ left: i * track.clientWidth, behavior: 'smooth' })
   }, [])
 
-  // The card at the left edge follows the scroll (a swipe, the trackpad), not only the buttons. The
-  // last index a scroll can reach depends on how many cards fit: no dot past it.
-  const measure = useCallback(() => {
+  // The card in view follows the scroll (a swipe, the trackpad), not only the buttons.
+  const onScroll = useCallback(() => {
     const track = trackRef.current
-    const step = stepOf(track)
-    if (track == null || step === 0) return
-    const maxIndex = Math.max(0, Math.round((track.scrollWidth - track.clientWidth) / step))
-    setLastStart(maxIndex)
-    setIndex(Math.min(maxIndex, Math.max(0, Math.round(track.scrollLeft / step))))
-  }, [])
+    if (track == null || track.clientWidth === 0) return
+    setIndex(Math.min(list.length - 1, Math.max(0, Math.round(track.scrollLeft / track.clientWidth))))
+  }, [list.length])
 
   // A new filter starts from its first plan.
-  useEffect(() => { trackRef.current?.scrollTo?.({ left: 0 }); measure() }, [filter, measure])
-  useEffect(() => {
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [measure])
+  useEffect(() => { trackRef.current?.scrollTo?.({ left: 0 }) }, [filter])
 
-  const current = Math.min(index, lastStart)
+  const deck = deckOf(list, index)
+  // Room for the deck is kept while there is more than one plan, also on the last card: the track
+  // must not change width under a scroll (it would stop short of the last card).
+  const gutter = list.length > 1 ? DECK_STEP * 2 : 0
+  const current = Math.min(index, Math.max(0, list.length - 1))
 
   return (
     <div className="flex flex-col gap-6" data-testid="plan-slider-root">
@@ -141,77 +207,74 @@ export function PlanSlider({ plans, filters, labels, formHref }: {
       {/* A filter with no plan hides the slider instead of drawing it empty. */}
       {list.length > 0 && (
         <>
-          <div
-            ref={trackRef}
-            onScroll={measure}
-            className="-mx-1 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            aria-roledescription="carousel"
-            data-testid="plan-slider"
-            data-index={current}
-          >
-            {list.map(plan => (
+          <div className="relative" style={{ paddingRight: gutter, paddingBottom: gutter }} data-testid="plan-slider" data-index={current}>
+            {/* The deck: the next real cards, behind the current one (presentational only). */}
+            {deck.map((plan, k) => (
               <div
-                key={plan.key}
-                className="flex w-[86%] flex-none snap-start sm:w-[calc((100%-20px)/2)] lg:w-[calc((100%-40px)/3)]"
-                aria-roledescription="slide"
-                aria-label={plan.title}
-                data-plan-kind={plan.kind}
-                data-testid="plan-slide"
+                key={`deck-${plan.key}`}
+                aria-hidden="true"
+                data-testid="plan-deck-card"
+                className="pointer-events-none absolute left-0 top-0"
+                style={{ transform: `translate(${(k + 1) * DECK_STEP}px, ${(k + 1) * DECK_STEP}px)`, zIndex: 2 - k, right: gutter, bottom: gutter, opacity: 1 - (k + 1) * 0.12 }}
               >
-                <PlanCard plan={plan} labels={labels} formHref={formHref} />
+                <PlanCard plan={plan} n={current + k + 2} total={list.length} labels={labels} formHref={formHref} hidden />
               </div>
             ))}
+            <div
+              ref={trackRef}
+              onScroll={onScroll}
+              className="relative flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={{ zIndex: 3 }}
+              aria-roledescription="carousel"
+              aria-label={labels.planHeading ?? undefined}
+            >
+              {list.map((plan, i) => (
+                <div key={plan.key} className="w-full flex-none snap-start" data-testid="plan-slide">
+                  <PlanCard plan={plan} n={i + 1} total={list.length} labels={labels} formHref={formHref} />
+                </div>
+              ))}
+            </div>
           </div>
 
-          {labels.priceNote != null && list.some(p => p.price != null) && (
-            <p className="f-body m-0 -mt-2 text-[13.5px]" style={{ color: MUTED }} data-testid="plan-price-note">{labels.priceNote}</p>
-          )}
-
           <div className="flex flex-wrap items-center justify-between gap-4">
-            {lastStart > 0 ? (
-              <div className="flex items-center gap-2" data-testid="plan-dots">
-                {Array.from({ length: lastStart + 1 }, (_, i) => (
-                  <button
-                    key={`dot-${i}`}
-                    type="button"
-                    aria-label={`${i + 1} / ${lastStart + 1}`}
-                    aria-current={i === current || undefined}
-                    onClick={() => go(i)}
-                    className="flex h-6 w-6 items-center justify-center"
-                  >
-                    <span className="block rounded-full" style={{ width: i === current ? 22 : 9, height: 9, background: i === current ? SALMON : '#C9BBA6', transition: 'width .2s' }} />
-                  </button>
-                ))}
-              </div>
-            ) : <span />}
+            <div className="flex items-center gap-2" data-testid="plan-dots">
+              {list.map((plan, i) => (
+                <button
+                  key={`dot-${plan.key}`}
+                  type="button"
+                  aria-label={`${i + 1} / ${list.length}`}
+                  aria-current={i === current || undefined}
+                  onClick={() => go(i)}
+                  className="flex h-6 w-6 items-center justify-center"
+                >
+                  <span className="block rounded-full" style={{ width: i === current ? 22 : 9, height: 9, background: i === current ? SALMON : '#C9BBA6', transition: 'width .2s' }} />
+                </button>
+              ))}
+            </div>
             <div className="flex items-center gap-4">
               {labels.ownTrip != null && (
                 <a href={labels.ownTrip.href} className="f-body text-[15px] font-bold" style={{ color: NAVY, textDecorationColor: SALMON, textUnderlineOffset: 3 }}>{labels.ownTrip.label}</a>
               )}
-              {lastStart > 0 && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Previous plan"
-                    disabled={current === 0}
-                    onClick={() => go(current - 1)}
-                    className="b3d flex h-[52px] w-[52px] items-center justify-center disabled:opacity-40"
-                    style={{ background: PAGE_BG, color: NAVY, borderRadius: 12 }}
-                  >
-                    {arrowIcon('left')}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next plan"
-                    disabled={current >= lastStart}
-                    onClick={() => go(current + 1)}
-                    className="b3d flex h-[52px] w-[52px] items-center justify-center disabled:opacity-40"
-                    style={{ background: SALMON_CTA, color: '#FFFFFF', borderRadius: 12 }}
-                  >
-                    {arrowIcon('right')}
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                aria-label="Previous plan"
+                disabled={current === 0}
+                onClick={() => go(current - 1)}
+                className="b3d flex h-[52px] w-[52px] items-center justify-center disabled:opacity-40"
+                style={{ background: PAGE_BG, color: NAVY, borderRadius: 12 }}
+              >
+                {arrowIcon('left')}
+              </button>
+              <button
+                type="button"
+                aria-label="Next plan"
+                disabled={current >= list.length - 1}
+                onClick={() => go(current + 1)}
+                className="b3d flex h-[52px] w-[52px] items-center justify-center disabled:opacity-40"
+                style={{ background: SALMON_CTA, color: '#FFFFFF', borderRadius: 12 }}
+              >
+                {arrowIcon('right')}
+              </button>
             </div>
           </div>
         </>

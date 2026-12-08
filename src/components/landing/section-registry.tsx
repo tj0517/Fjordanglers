@@ -123,7 +123,7 @@ function defineSection<S extends z.ZodType>(
 
 // A Map, not an object literal: a type such as "constructor" must not resolve to Object.prototype.
 const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
-  ['rich_text', defineSection(richTextSchema, data => ({ node: <RichTextSection data={data} /> }))],
+  ['rich_text', defineSection(richTextSchema, (data, ctx) => ({ node: <RichTextSection data={data} ctx={ctx} /> }))],
   ['offer_summary', defineSection(offerSummarySchema, renderOfferSummary)],
   ['trip_cards', defineSection(tripCardsSchema, renderTripCards)],
   ['fact_grid', defineSection(factGridSchema, renderFactGrid)],

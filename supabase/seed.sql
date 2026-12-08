@@ -1093,3 +1093,34 @@ WHERE id = 'f7060000-7060-4706-8706-000000000009' AND type = 'price_list'
 -- A plan's "Offer PDF" is not seeded: the file lives in Storage, upload one in /admin.
 UPDATE public.landing_sections SET background = 'cream' WHERE id = 'f7080000-7080-4708-8708-000000000005';
 UPDATE public.landing_pages SET cta2_label = 'Book a call', cta2_href = '#ask' WHERE id = 'f7080000-7080-4708-8708-000000000000';
+
+-- Design pass 10 (tj 2026-12-08), /iceland/multi-day: "About this trip" (rich_text, now with a photo
+-- row) and "What you fish for" (species_cards, the same species as day-trips: names and seasons as
+-- there) right after "Trips from this season", before the calendar. SEED — every text and photo here
+-- is to be completed in /admin; the photos marked PLACEHOLDER are not from Iceland.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.landing_sections WHERE id = 'f7080000-7080-4708-8708-000000000011') THEN
+    SET CONSTRAINTS landing_sections_page_position_key DEFERRED;
+    UPDATE public.landing_sections SET position = position + 2
+     WHERE page_id = 'f7080000-7080-4708-8708-000000000000' AND position >= 2;
+    INSERT INTO public.landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, subtitle, body, photos, items) VALUES
+    ('f7080000-7080-4708-8708-000000000011', 'f7080000-7080-4708-8708-000000000000', 'rich_text', 2, true, 'cream',
+     'The trip', 'About this trip', NULL,
+     E'SEED — to be written: what a multi-day trip is. Several days on Iceland''s rivers and lakes with one local guide, who plans the water, the licences and where you stay around what you want to catch.\n\nSEED — a typical day, how the days are split between fishing, travel and rest, and who the trip suits go here.',
+     '[{"alt": "SEED — a river in South Iceland", "path": "iceland/multi-day/photo-holaa-river.jpg", "focus": "50% 50%"},
+       {"alt": "SEED — a house by the river", "path": "iceland/multi-day/stay-house-exterior.jpg", "focus": "50% 50%"},
+       {"alt": "SEED — placeholder, not Iceland: a lake", "path": "iceland/multi-day/PLACEHOLDER-not-iceland-finland-lake.jpg", "focus": "50% 50%"}]'::jsonb,
+     '[]'::jsonb),
+    ('f7080000-7080-4708-8708-000000000012', 'f7080000-7080-4708-8708-000000000000', 'species_cards', 3, true, 'cream',
+     NULL, 'What you fish for', NULL, NULL, '[]'::jsonb,
+     '[{"name": "Brown trout", "season": "Apr – Oct", "text": "SEED — to be written: brown trout on a multi-day trip.",
+        "photos": [{"alt": "Brown trout", "path": "iceland/multi-day/fish-brown-trout.jpg", "focus": "50% 50%"}, {"alt": "A big brown trout", "path": "iceland/multi-day/fish-big-brown-trout.jpg", "focus": "50% 50%"}]},
+       {"name": "Arctic char", "season": "Apr – Jul", "text": "SEED — to be written: Arctic char on a multi-day trip.",
+        "photos": [{"alt": "Arctic char", "path": "iceland/multi-day/fish-arctic-char.jpg", "focus": "50% 50%"}]},
+       {"name": "Atlantic salmon", "season": "late Jun – Sep", "text": "SEED — to be written: salmon on a multi-day trip.",
+        "photos": [{"alt": "Atlantic salmon", "path": "iceland/multi-day/fish-salmon-net.jpg", "focus": "50% 50%"}]},
+       {"name": "Sea trout", "season": "Jul – Oct", "text": "SEED — to be written: sea trout on a multi-day trip.",
+        "photos": [{"alt": "Sea trout", "path": "iceland/multi-day/fish-sea-trout.jpg", "focus": "50% 50%"}]}]'::jsonb);
+  END IF;
+END $$;

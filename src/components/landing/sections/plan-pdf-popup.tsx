@@ -2,14 +2,14 @@
 
 /**
  * The pop-up of a sample plan's card (design pass 9, tj 2026-12-08): the plan's full offer, as the
- * PDF uploaded in the panel ("Offer PDF"). A click on the card's photo, name or "See details" (the
- * TripCard's `data-trip-open` marks) opens it.
+ * PDF uploaded in the panel ("Offer PDF"). A click on anything inside it marked `data-trip-open` (the
+ * slide's "See details") opens it.
  *
  *   desktop  the PDF in the browser's own viewer (an iframe), "Download PDF" under it
  *   phone    no embed (phones do not show a PDF inside a page well): "Open the PDF" in a new tab
  *            and "Download PDF"
  *
- * A plan without a PDF has no pop-up and no "See details" (the caller does not wrap it).
+ * A plan without a PDF has no pop-up and no "See details" (the slider does not draw them).
  */
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
