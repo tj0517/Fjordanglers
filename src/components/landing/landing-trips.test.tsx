@@ -197,7 +197,7 @@ describe('blog_cards — "From the journal"', () => {
   })
 
   it('RED: a page whose refs carry no posts at all (no blog_cards read) draws nothing', () => {
-    const { posts: _unused, ...withoutPosts } = REFS
+    const withoutPosts: LandingRefs = { guides: {}, offers: {}, testimonial: null, waters: [] }
     render(<LandingPageView page={page([journal([PUBLISHED])], withoutPosts)} />)
     expect(document.querySelector('[data-section-type="blog_cards"]')).toBeNull()
   })

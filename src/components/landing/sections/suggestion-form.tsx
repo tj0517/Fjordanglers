@@ -73,7 +73,7 @@ function tripLength(value: string): TripLength | null {
 }
 
 /** What the form refuses before it sends (the API checks again). */
-export function validateSuggestion(v: SuggestionValues): Errors {
+function validateSuggestion(v: SuggestionValues): Errors {
   const e: Errors = {}
   if (v.when.trim() === '') e.when = 'A month or rough dates.'
   else if (v.when.trim().length > 120) e.when = 'At most 120 characters.'
