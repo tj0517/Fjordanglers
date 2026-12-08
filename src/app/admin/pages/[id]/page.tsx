@@ -47,6 +47,9 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
             <Link href={`${path}/preview`} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
               Preview <ExternalLink size={12} />
             </Link>
+            <Link href={`/admin/pages/${page.id}/waters`} className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
+              Waters on the map
+            </Link>
             {page.visible && (
               <Link href={path} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
                 Live page <ExternalLink size={12} />

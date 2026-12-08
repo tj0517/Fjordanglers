@@ -32,6 +32,8 @@ import {
   planFormSchema,
   priceListSchema,
   richTextSchema,
+  riverCardsSchema,
+  salmonWeeksSchema,
   samplePlansSchema,
   sectionWidth,
   speciesCardsSchema,
@@ -47,6 +49,8 @@ import { renderTripCards } from './sections/trip-cards-section'
 import { renderGuidePortraits } from './sections/guide-portraits-section'
 import { renderWhereWhen } from './sections/where-when-section'
 import { inquiryChoices, renderInquiryForm } from './sections/inquiry-form-section'
+import { renderRiverCards } from './sections/river-cards-section'
+import { renderSalmonWeeks } from './sections/salmon-weeks-section'
 import { renderIconCards } from './sections/icon-cards-section'
 import { renderSamplePlans } from './sections/sample-plans-section'
 import { renderPhotoSplit } from './sections/photo-split-section'
@@ -119,7 +123,7 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['trip_cards', defineSection(tripCardsSchema, renderTripCards)],
   ['fact_grid', defineSection(factGridSchema, renderFactGrid)],
   ['species_cards', defineSection(speciesCardsSchema, renderSpeciesCards, { continues: true })],
-  ['guide_portraits', defineSection(guidePortraitsSchema, (data, ctx) => renderGuidePortraits(data, ctx), { anchor: 'guides' })],
+  ['guide_portraits', defineSection(guidePortraitsSchema, renderGuidePortraits, { anchor: 'guides' })],
   ['timeline', defineSection(timelineSchema, renderTimeline)],
   ['checklist', defineSection(checklistSchema, renderChecklist)],
   ['included', defineSection(includedSchema, renderIncluded)],
@@ -129,6 +133,8 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['where_when', defineSection(whereWhenSchema, renderWhereWhen)],
   ['faq', defineSection(faqSchema, renderFaq, { anchor: 'faq' })],
   ['inquiry_form', defineSection(inquiryFormSchema, renderInquiryForm, { anchor: INQUIRY_ANCHOR })],
+  ['river_cards', defineSection(riverCardsSchema, renderRiverCards, { anchor: 'rivers' })],
+  ['salmon_weeks', defineSection(salmonWeeksSchema, renderSalmonWeeks, { anchor: 'season' })],
   // FA-7.08
   ['icon_cards', defineSection(iconCardsSchema, renderIconCards)],
   ['sample_plans', defineSection(samplePlansSchema, renderSamplePlans, { anchor: 'plans' })],

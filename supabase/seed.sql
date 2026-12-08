@@ -524,9 +524,17 @@ ON CONFLICT (id) DO NOTHING;
 -- Each UPDATE matches the migration's fixed section id; with no such row it changes nothing.
 -- ═════════════════════════════════════════════════════════════════════════════
 UPDATE landing_sections
-SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03", "waters": "SEED — Þingvallavatn, Sog"},
-              {"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04", "waters": null}]'::jsonb
+SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03"},
+              {"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04"}]'::jsonb
 WHERE id = 'f7040000-7040-4704-8704-000000000006' AND type = 'guide_portraits';
+
+-- FA-7.05 — the map waters of day-trips come from the migration 20261207010000 (7 waters, guides by
+-- prod id, none of which exist here). Jon Seed fishes Þingvallavatn and Sog (his former interim
+-- "waters" line in "Your guides"), so the local cards and portraits show a guide. Matches the
+-- migration's fixed water ids; with no such row it changes nothing.
+UPDATE map_waters
+SET guide_ids = ARRAY['9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03']::uuid[]
+WHERE id IN ('f7050000-7050-4705-8705-000000000001', 'f7050000-7050-4705-8705-000000000003');
 
 UPDATE landing_sections
 SET items = jsonb_set(jsonb_set(items,
@@ -534,6 +542,30 @@ SET items = jsonb_set(jsonb_set(items,
               '{1,offer_id}', '"e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101"')
 WHERE id IN ('f7040000-7040-4704-8704-000000000002', 'f7040000-7040-4704-8704-000000000015')
   AND type IN ('trip_cards', 'inquiry_form');
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- FA-7.06 — /iceland/salmon-day for local tests. The page and its sections come from the migration
+-- 20261208000000_fa_706_iceland_salmon_day_page.sql (hidden, no guide, offer pointer empty, no weeks).
+-- The seed does NOT insert the page; it points the guide and the form at the seed rows and adds two
+-- fictional weeks — one without a price, one with — so the preview draws the guide card, the form
+-- and both kinds of week:
+--   guide  Jon Seed (Iceland) · offer  Premium salmon day → e2e2… (Seed Salmon Week, Iceland, active)
+-- Each UPDATE matches the migration's fixed section id; with no such row it changes nothing.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03", "waters": null}]'::jsonb
+WHERE id = 'f7060000-7060-4706-8706-000000000005' AND type = 'guide_portraits';
+
+UPDATE landing_sections
+SET items = jsonb_set(items, '{0,offer_id}', '"e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202"')
+WHERE id = 'f7060000-7060-4706-8706-000000000013' AND type = 'inquiry_form';
+
+UPDATE landing_sections
+SET items = jsonb_set(items, '{0,weeks}', '[
+  {"label": "SEED 20–26 Jun", "price_from_cents": null, "currency": "EUR", "note": "SEED — a week without a price"},
+  {"label": "SEED 18–24 Jul", "price_from_cents": 120000, "currency": "EUR", "note": "SEED — peak week"}
+]'::jsonb)
+WHERE id = 'f7060000-7060-4706-8706-000000000003' AND type = 'salmon_weeks';
 
 -- ═════════════════════════════════════════════════════════════════════════════
 -- FA-7.08 — /iceland/multi-day for local tests. As for day-trips above: the page and its sections
@@ -557,5 +589,5 @@ SET items = jsonb_set(items, '{0,plans}', (
 WHERE id = 'f7080000-7080-4708-8708-000000000002' AND type = 'sample_plans';
 
 UPDATE landing_sections
-SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03", "waters": "SEED — Lodge trips, Rangá rivers"}]'::jsonb
+SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03"}]'::jsonb
 WHERE id = 'f7080000-7080-4708-8708-000000000005' AND type = 'guide_portraits';

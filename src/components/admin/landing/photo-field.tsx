@@ -3,8 +3,9 @@
 /**
  * One photo of a page built from sections (FA-7.02): "Replace" (upload into the page's folder of the
  * `landing` bucket through a signed upload URL), "Choose from this page" (the per-page library, O-41),
- * alt text (required) and the crop point (CSS object-position) with a live preview of how the photo
- * is cut in a wide and a square frame.
+ * "Choose from storage" (FA-7.05: a photo already in an allowlisted public bucket, copied into the
+ * page's folder on the server), alt text (required) and the crop point (CSS object-position) with a
+ * live preview of how the photo is cut in a wide and a square frame.
  *
  * The upload URL is asked for only after a file has been picked (tj, 2026-12-06), and the server
  * checks the type and size again before issuing it.
@@ -16,6 +17,7 @@ import { uploadLandingPhoto } from '@/lib/supabase/landing-upload'
 import { LANDING_UPLOAD_MAX_BYTES, LANDING_UPLOAD_TYPES, landingPhotoUrl } from '@/lib/landing/photo'
 import { FieldLabel, Hint, RED, TextInput } from '@/components/admin/editor-fields'
 import { useLandingEditor } from './editor-context'
+import { StoragePicker } from './storage-picker'
 
 export type PhotoValue = { path: string; alt: string; focus: string }
 
@@ -54,6 +56,7 @@ export function PhotoField({
   const [busy, setBusy] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [showLibrary, setShowLibrary] = useState(false)
+  const [showStorage, setShowStorage] = useState(false)
   const [aspect, setAspect] = useState(4 / 3)
 
   const [x, y] = parseFocus(value?.focus ?? '50% 50%')
@@ -104,6 +107,9 @@ export function PhotoField({
               Choose from this page
             </button>
           )}
+          <button type="button" className={smallButton} style={smallButtonStyle} disabled={busy} onClick={() => setShowStorage(s => !s)} aria-expanded={showStorage}>
+            Choose from storage
+          </button>
           {onRemove != null && (
             <button type="button" className={smallButton} style={smallButtonStyle} disabled={busy} onClick={onRemove}>Remove</button>
           )}
@@ -121,6 +127,17 @@ export function PhotoField({
       {hint != null && <Hint>{hint}</Hint>}
       {uploadError != null && <p role="alert" className="text-xs f-body" style={{ color: RED }}>{uploadError}</p>}
       {fieldError != null && <p className="text-xs f-body" style={{ color: RED }}>{fieldError}</p>}
+
+      {showStorage && (
+        <StoragePicker
+          onClose={() => setShowStorage(false)}
+          onPick={path => {
+            onChange({ path, alt: value?.alt ?? '', focus: '50% 50%' })
+            addToLibrary({ path, alt: value?.alt ?? '' })
+            setShowStorage(false)
+          }}
+        />
+      )}
 
       {showLibrary && (
         <ul className="grid grid-cols-4 sm:grid-cols-6 gap-2" aria-label="Photos already on this page">

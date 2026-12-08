@@ -2635,6 +2635,90 @@ export type Database = {
         }
         Relationships: []
       }
+      map_water_pages: {
+        Row: {
+          created_at: string
+          page_id: string
+          position: number
+          water_id: string
+        }
+        Insert: {
+          created_at?: string
+          page_id: string
+          position: number
+          water_id: string
+        }
+        Update: {
+          created_at?: string
+          page_id?: string
+          position?: number
+          water_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "map_water_pages_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "landing_pages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "map_water_pages_water_id_fkey"
+            columns: ["water_id"]
+            isOneToOne: false
+            referencedRelation: "map_waters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      map_waters: {
+        Row: {
+          created_at: string
+          description: string | null
+          geometry: Json
+          guide_ids: string[]
+          id: string
+          kind: string
+          marker_lat: number
+          marker_lng: number
+          name: string
+          osm_name: string
+          osm_ref: string
+          photos: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          geometry: Json
+          guide_ids?: string[]
+          id?: string
+          kind: string
+          marker_lat: number
+          marker_lng: number
+          name: string
+          osm_name: string
+          osm_ref: string
+          photos?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          geometry?: Json
+          guide_ids?: string[]
+          id?: string
+          kind?: string
+          marker_lat?: number
+          marker_lng?: number
+          name?: string
+          osm_name?: string
+          osm_ref?: string
+          photos?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           body: string

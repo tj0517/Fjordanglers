@@ -41,6 +41,7 @@ const REFS: LandingRefs = {
     },
   },
   testimonial: null,
+  waters: [],
 }
 
 let n = 0

@@ -21,7 +21,7 @@ Wzorzec: makiety w `mockups/` (otwierają się w przeglądarce, zdjęcia z `asse
 | Tekst pomocniczy | `#33485C`, `#4F6275` | opisy, meta |
 | Na ciemnym tle | `#FFFFFF`, `#EEF2F5`, `#C9D6E2` | tekst na ziarnie / granacie |
 
-Żadnych innych kolorów w UI. Wyjątki: kolory map (wody i ląd; każda rzeka/jezioro swój kolor — FA-7.03 N3) oraz `#D9703F` jako wypełnienie głównego przycisku i pomarańczowego paska CTA z białym tekstem — biały tekst na `#E67E50` ma kontrast 2.8:1, poniżej 3:1 (FA-7.03 D1, N1).
+Żadnych innych kolorów w UI. Wyjątki: kolory podkładu mapy (ląd, morze — styl Protomaps `light`; wszystkie wody z mapy wód jednym pomarańczem `#E67E50`, tj 2026-12-07, FA-7.05 — wcześniej każda woda swój kolor, FA-7.03 N3) oraz `#D9703F` jako wypełnienie głównego przycisku i pomarańczowego paska CTA z białym tekstem — biały tekst na `#E67E50` ma kontrast 2.8:1, poniżej 3:1 (FA-7.03 D1, N1).
 
 ## 2. Typografia
 
@@ -98,7 +98,7 @@ Wzorzec: makiety w `mockups/` (otwierają się w przeglądarce, zdjęcia z `asse
 
 **Slider** — natywny `overflow-x: auto` + `scroll-snap`, ukryty scrollbar (`scrollbar-width: none`), kropki + strzałki pod spodem. Przy slajdach na pełną szerokość: pod aktualną kartą widać 2 kolejne prawdziwe karty przesunięte o 20 i 40px w prawo i w dół (efekt talii); na ostatniej opcji talia znika.
 
-**Mapa wód** — jasny podkład (Esri Light Gray / MapTiler), każda woda innym kolorem (linie rzek z OpenStreetMap, jeziora wypełnione), litery przewodników przy nazwach, podziałka. Docelowo MapLibre GL + GeoJSON w repo.
+**Mapa wód** — jasny podkład Protomaps `light` hostowany u nas (bez etykiet poza większymi miejscowościami), **wszystkie wody jednym pomarańczem `#E67E50`** (tj 2026-12-07, FA-7.05): jeziora jako wypełnione obszary, rzeki jako obszar wody z OpenStreetMap albo — gdy OSM ma tylko linię — szeroki pas wzdłuż niej; przy każdej wodzie znacznik, klik przewija do karty wody pod mapą; podziałka, atrybucja OSM + Protomaps. MapLibre GL; wody wybierane w panelu z katalogu OSM.
 
 ## 6. Wdrożenie na obecnych stronach
 

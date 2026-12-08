@@ -13,7 +13,8 @@
 --     is not drawn (PAGES.md rule 1), so the public slider stays hidden until tj sets them in the
 --     panel, which checks that each guide/offer exists and is active (D8). No surname is written.
 --   - "Your guides": prod guides by id, only those that exist (FA-7.04 pattern); Tryggvi from the
---     mockup is not a guide in the database and is left out. First names are read at render.
+--     mockup is not a guide in the database and is left out. First names are read at render. No
+--     waters line here: since FA-7.05 it comes from the page's waters on the map (none for this page yet).
 --   - The second hero button ("Book a call") is left empty (tj decision 3): not drawn until set.
 --   - Photo paths are objects in the `landing` bucket under iceland/multi-day/, put there by
 --     scripts/upload-landing-photos.mjs — on prod tj runs it.
@@ -68,12 +69,12 @@ CROSS JOIN (VALUES
    $t$Who takes you out$t$, $t$Your guides$t$, $t$Talk to your guide before you book.$t$,
    $t$Each trip is offered and run by the guide who plans it. Your trip agreement is with that guide; FjordAnglers books it on their behalf.$t$,
    COALESCE((
-    SELECT jsonb_agg(jsonb_build_object('guide_id', g.id, 'waters', v.waters) ORDER BY v.ord)
+    SELECT jsonb_agg(jsonb_build_object('guide_id', g.id) ORDER BY v.ord)
     FROM (VALUES
-      (1, '0d9721e8-b825-41c5-a502-e1dac5f8224c'::uuid, $t$Lodge trips, Rangá rivers, Minnivallalækur$t$),
-      (2, '0ccf4edb-1481-4b52-adc7-e7cd44ada447'::uuid, NULL),
-      (3, 'fb355428-49c7-46ca-85b3-df5dca4ba2c0'::uuid, NULL)
-    ) AS v(ord, id, waters)
+      (1, '0d9721e8-b825-41c5-a502-e1dac5f8224c'::uuid),
+      (2, '0ccf4edb-1481-4b52-adc7-e7cd44ada447'::uuid),
+      (3, 'fb355428-49c7-46ca-85b3-df5dca4ba2c0'::uuid)
+    ) AS v(ord, id)
     JOIN public.guides g ON g.id = v.id
   ), '[]'::jsonb)),
   -- 05 step_cards

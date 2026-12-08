@@ -167,11 +167,10 @@ export const guidePortraitsSchema = z.object({
   photos: noPhotos('guide_portraits'),
   items: z.array(z.object({
     guide_id: guideRef,
-    waters: optionalText(200, {
-      title: 'Waters (interim)',
-      description: 'Interim until the waters list (FA-7.05) names them. Empty = no line.',
-    }),
-  })).min(1, 'Add at least one guide').max(8).meta({ title: 'Guides', description: 'First name, photo and base come from the guide’s profile.' }),
+  })).min(1, 'Add at least one guide').max(8).meta({
+    title: 'Guides',
+    description: 'First name, photo and base come from the guide’s profile; the waters line from the page’s waters (Waters on the map).',
+  }),
 })
 export type GuidePortraitsData = z.output<typeof guidePortraitsSchema>
 
@@ -314,6 +313,50 @@ export const inquiryFormSchema = z.object({
   }),
 })
 export type InquiryFormData = z.output<typeof inquiryFormSchema>
+
+// ─── river_cards — "Rivers and where they are" (FA-7.06) ─────────────────────
+
+export const riverCardsSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('river_cards'),
+  items: z.array(z.object({
+    name: requiredText('River', 60).meta({ title: 'River' }),
+    photo: optionalPhoto('Photo'),
+    rods: optionalText(40, { title: 'Rods', description: 'A chip, e.g. "18 rods a day". Empty = no chip.' }),
+    best_weeks: optionalText(60, { title: 'Best weeks', description: 'A chip after "Best:", e.g. "late July – August". Empty = no chip.' }),
+    text: optionalText(400, { title: 'Text' }),
+  })).min(1, 'Add at least one river').max(6).meta({ title: 'Rivers' }),
+})
+export type RiverCardsData = z.output<typeof riverCardsSchema>
+
+// ─── salmon_weeks — "The salmon season" (FA-7.06, tj 2026-12-08) ─────────────
+// The month grid's species carry the same fields, titles and meaning as `where_when.species`
+// (best_months, good_months; a month in neither list is closed), so a season is entered the same way
+// on every page. The weeks show the season and a "from" price — never availability (PAGES.md rule 2).
+
+export const salmonWeeksSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('salmon_weeks'),
+  items: z.array(z.object({
+    species: z.array(z.object({
+      name: requiredText('Name', 60),
+      best_months: z.array(MONTH).max(12).meta({ title: 'Best months (1–12)' }),
+      good_months: z.array(MONTH).max(12).meta({ title: 'Good months (1–12)', description: 'Months in neither list show "Closed".' }),
+    })).max(8).meta({ title: 'Season by month', description: 'One row of the month grid per species. None = no grid.' }),
+    weeks: z.array(z.object({
+      label: requiredText('Week', 40).meta({ title: 'Week', description: 'As the guide names it, e.g. "1–7 Jul".' }),
+      price_from_cents: optionalCents('Price from'),
+      // EUR, not the shared USD default: the salmon season is priced in EUR (tj 2026-12-08, decision 3).
+      currency: z.enum(LANDING_CURRENCIES).default('EUR').meta({ title: 'Currency' }),
+      note: optionalText(160, { title: 'Note', description: 'e.g. "Peak week". Empty = no note.' }),
+    })).max(26).meta({ title: 'Weeks', description: 'In the order shown. A week without a price shows no price.' }),
+  })).max(1).meta({ title: 'Content' }),
+})
+export type SalmonWeeksData = z.output<typeof salmonWeeksSchema>
 
 // ─── FA-7.08 types (/iceland/multi-day, reusable on any hub) ─────────────────
 
@@ -461,6 +504,9 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['where_when', { label: 'Where and when', description: 'Info cards and the month picker with species tiles.', schema: whereWhenSchema, width: 'full' }],
   ['faq', { label: 'FAQ', description: 'Questions and answers, each in its own block.', schema: faqSchema, width: 'full' }],
   ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an offer, then the inquiry form; the inquiry is pinned to that offer.', schema: inquiryFormSchema, width: 'full' }],
+  ['river_cards', { label: 'Rivers', description: 'Light cards per river: photo, name, rods and best-weeks chips, a line.', schema: riverCardsSchema, width: 'flow' }],
+  ['salmon_weeks', { label: 'Season + weeks', description: 'A month grid per species (best / in season / closed) and the season’s weeks with a “from” price. No availability.', schema: salmonWeeksSchema, width: 'flow' }],
+
   ['icon_cards', { label: 'Cards with icons', description: 'Light 3D cards, an icon from a list, a title and a text (“One guide, start to finish”).', schema: iconCardsSchema, width: 'flow' }],
   ['sample_plans', { label: 'Sample plans', description: 'A slider of guides’ example plans with filters (Lodge / Mixed / Salmon); each plan names the guide who planned it.', schema: samplePlansSchema, width: 'full' }],
   ['photo_split', { label: 'Text + photo with cards', description: 'Numbered points beside one photo with floating cards (“Where you stay”).', schema: photoSplitSchema, width: 'full' }],
