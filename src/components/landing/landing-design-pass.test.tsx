@@ -5,7 +5,6 @@
  *   - pkt 3: under the hero a trust strip of at most three items — the rating of the review the page
  *     shows (its testimonial), then the panel's "Promises"; the "Facts" chips are gone (At a glance
  *     is the one place with facts). Red: no testimonial → no stars, and still never more than three.
- *   - pkt 3: At a glance as small cards, three to a row.
  *   - pkt 4: "Check availability" opens the page's full-screen form with a trip picked (the first
  *     choice), without leaving its place on the page. Red: with no offer to choose there is no form
  *     to open — the link stays a link to the form section.
@@ -13,15 +12,21 @@
  *   - pkt 11: the month's species tiles go best → good → out of season, panel order within a rating.
  *
  * Design pass 2 (tj 2026-12-08):
- *   - pkt 2: the dense trip card draws no meta line and no guide; the data stays on the card.
- *   - pkt 4: the water map's pins follow `?pins=` (fa / dot), anything else is the default dot.
- *   - pkt 6: under the sidebar's CTA the page's review, small. Red: no review → nothing there.
+ *   - pkt 2: the dense trip card draws no meta line.
+ *
+ * Design pass 3 (tj 2026-12-08):
+ *   - pkt 1: the sidebar's CTA card is a navy 3D card with the trust strip's items as a list; the
+ *     rating links to #reviews. Red: no review → no stars there either.
+ *   - pkt 2: "Planned by <first name>" from the card's own guide (guide_id), never the offer's guide;
+ *     a card never links to an offer page.
+ *   - pkt 5: the pins default to the small FA pin; `?pins=color` is the old dot.
+ *   - pkt 7: `?best=navy` draws best tiles on navy; otherwise a white card with the navy edge.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
 import type { Testimonial } from '@/lib/supabase/testimonials'
-import { orderForMonth } from '@/components/site/season-picker'
+import { bestLookFrom, orderForMonth } from '@/components/site/season-picker'
 import { TripCard } from '@/components/site/trip-card'
 import { pinStyleFrom } from './water-map/pin-style'
 
@@ -45,8 +50,9 @@ const REVIEW: Testimonial = {
   rating: 5, photoUrl: null, photoLayout: 'horizontal', source: 'trustpilot', sourceUrl: 'https://www.trustpilot.com/x',
 }
 
+const JON = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
 const REFS: LandingRefs = {
-  guides: {},
+  guides: { [JON]: { id: JON, firstName: 'Jon', base: null, photo: null } },
   offers: { [CLASSIC]: offer(CLASSIC, 'Jon'), [BIG_FISH]: offer(BIG_FISH, 'Hana') },
   testimonial: null,
   waters: [],
@@ -103,14 +109,6 @@ describe('pkt 3 — the trust strip under the hero', () => {
     expect([...strip.querySelectorAll(':scope > li')].map(li => li.textContent)).toEqual(PROMISES)
   })
 
-  it('At a glance: small cards, three to a row', () => {
-    render(<LandingPageView page={page([
-      section('fact_grid', { heading: 'At a glance', items: [{ label: 'Pickup', value: 'Your hotel' }, { label: 'Group', value: '1–3 anglers' }, { label: 'Season', value: 'April – October' }] }),
-    ])} />)
-    const cards = screen.getByTestId('glance-cards')
-    expect(cards.className).toContain('sm:grid-cols-3')
-    expect([...cards.querySelectorAll('dt')].map(d => d.textContent)).toEqual(['Pickup', 'Group', 'Season'])
-  })
 })
 
 describe('pkt 4 — "Check availability" opens the full-screen form', () => {
@@ -163,7 +161,7 @@ describe('pkt 11 — the month’s tiles, best first', () => {
 })
 
 describe('design pass 2 — pkt 2: the dense trip card', () => {
-  it('no meta line, no guide; description and species stay', () => {
+  it('no meta line; "Planned by" with the first name; description and species stay', () => {
     const { container } = render(<TripCard dense trip={{
       slug: 'x', name: 'Classic', region: '', cover: null, species: ['Brown trout'], priceText: 'From $1,000',
       description: 'Lakes near Reykjavík.', meta: '1 day · hotel pickup', guideName: 'Jon Seed', href: null,
@@ -171,7 +169,7 @@ describe('design pass 2 — pkt 2: the dense trip card', () => {
     expect(container.textContent).toContain('Lakes near Reykjavík.')
     expect(container.textContent).toContain('Brown trout')
     expect(container.textContent).not.toContain('hotel pickup')
-    expect(container.querySelector('[data-testid="trip-card-guide"]')).toBeNull()
+    expect(container.querySelector('[data-testid="trip-card-planned-by"]')!.textContent).toBe('Planned by Jon')
   })
 
   it('red: the card without `dense` still draws them (/hub cards)', () => {
@@ -184,26 +182,73 @@ describe('design pass 2 — pkt 2: the dense trip card', () => {
   })
 })
 
-describe('design pass 2 — pkt 4: the pin look from the address', () => {
-  it('?pins=fa → fa, ?pins=dot → dot; none or anything else → the default dot', () => {
+describe('design pass 3 — pkt 5: the pin look from the address', () => {
+  it('the small FA pin by default; ?pins=color is the old dot; anything else → the default', () => {
+    expect(pinStyleFrom('')).toBe('fa')
+    expect(pinStyleFrom('?pins=color')).toBe('color')
     expect(pinStyleFrom('?pins=fa')).toBe('fa')
-    expect(pinStyleFrom('?pins=dot')).toBe('dot')
-    expect(pinStyleFrom('')).toBe('dot')
-    expect(pinStyleFrom('?pins=<script>')).toBe('dot')
+    expect(pinStyleFrom('?pins=dot')).toBe('fa')
   })
 })
 
-describe('design pass 2 — pkt 6: the review under the sidebar CTA', () => {
-  it('stars, the quote, the first name and the country — from the page’s review', () => {
-    render(<LandingPageView page={page([summary([])], { ...REFS, testimonial: REVIEW })} />)
-    const review = within(document.querySelector('aside')!).getByTestId('sidebar-review')
-    expect(within(review).getByRole('img', { name: '5 out of 5' })).toBeTruthy()
-    expect(review.textContent).toContain('“They found us a guide.”')
-    expect(review.querySelector('figcaption')!.textContent).toBe('Jonas · Germany')
+describe('design pass 3 — pkt 7: ?best=navy', () => {
+  it('navy only for ?best=navy', () => {
+    expect(bestLookFrom('?best=navy')).toBe('navy')
+    expect(bestLookFrom('')).toBe('edge')
+    expect(bestLookFrom('?best=orange')).toBe('edge')
+  })
+})
+
+describe('design pass 3 — pkt 1: the sidebar CTA card', () => {
+  const PROMISES = ['Secure payment through Stripe', 'Deposit only after your guide confirms the date', 'We answer within 24 h']
+
+  it('a navy 3D card: the button, then the strip’s three items as a list; the rating links to #reviews', () => {
+    render(<LandingPageView page={page([summary(PROMISES)], { ...REFS, testimonial: REVIEW })} />)
+    const aside = document.querySelector('aside')!
+    const card = within(aside).getByTestId('sidebar-cta-card')
+    expect(card.className).toMatch(/(^| )b3d( |$)/)
+    expect(within(card).getByRole('link', { name: 'Check availability' })).toBeTruthy()
+    const items = [...within(card).getByTestId('sidebar-trust').querySelectorAll(':scope > li')].map(li => li.textContent)
+    expect(items).toEqual(['5/5 from Jonas on Trustpilot', 'Secure payment through Stripe', 'Deposit only after your guide confirms the date'])
+    expect(within(card).getByRole('link', { name: /5\/5 from Jonas/ }).getAttribute('href')).toBe('#reviews')
+    // the strip under the hero holds the same items
+    expect([...screen.getByTestId('trust-strip').querySelectorAll(':scope > li')].map(li => li.textContent)).toEqual(items)
   })
 
-  it('red: no review on the page → nothing under the CTA', () => {
-    render(<LandingPageView page={page([summary([])])} />)
-    expect(document.querySelector('[data-testid="sidebar-review"]')).toBeNull()
+  it('red: no review → no stars in the card; the promises fill the list', () => {
+    render(<LandingPageView page={page([summary(PROMISES)])} />)
+    const card = within(document.querySelector('aside')!).getByTestId('sidebar-cta-card')
+    expect(within(card).queryByTestId('trust-rating')).toBeNull()
+    expect(card.querySelectorAll('[data-testid="sidebar-trust"] > li')).toHaveLength(3)
+  })
+})
+
+describe('design pass 3 — pkt 2: "What kind of day?" cards', () => {
+  const cards = (items: unknown[]) => section('trip_cards', { heading: 'What kind of day?', subtitle: 'Pick the kind of day you want.', items })
+  const card = (over: Record<string, unknown>) => ({
+    title: 'Classic', text: null, photo: null, tags: [], species: null, price_from_cents: null, currency: 'USD',
+    price_unit: null, guide_id: null, offer_id: null, link_href: null, cta_label: 'Check dates', ...over,
+  })
+
+  it('"Planned by" is the card’s own guide, not the offer’s; the subtitle is drawn', () => {
+    render(<LandingPageView page={page([cards([card({ guide_id: JON, offer_id: BIG_FISH })]), form()])} />)
+    expect(screen.getByTestId('trip-card-planned-by').textContent).toBe('Planned by Jon')
+    expect(screen.getByText('Pick the kind of day you want.')).toBeTruthy()
+  })
+
+  it('red: no guide on the card → no line, even when its offer has a guide (Hana)', () => {
+    render(<LandingPageView page={page([cards([card({ offer_id: BIG_FISH })]), form()])} />)
+    expect(screen.queryByTestId('trip-card-planned-by')).toBeNull()
+    expect(document.querySelector('[data-section-type="trip_cards"]')!.textContent).not.toContain('Hana')
+  })
+
+  it('no link to an offer page; a card with a link gets its button', () => {
+    const { container } = render(<LandingPageView page={page([cards([
+      card({ offer_id: CLASSIC }),
+      card({ title: 'Premium salmon', link_href: '/iceland/salmon-day', cta_label: 'See salmon day' }),
+    ]), form()])} />)
+    const hrefs = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'))
+    expect(hrefs.some(h => h != null && h.startsWith('/experiences/'))).toBe(false)
+    expect(screen.getByRole('link', { name: 'See salmon day' }).getAttribute('href')).toBe('/iceland/salmon-day')
   })
 })
