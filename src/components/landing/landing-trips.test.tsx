@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+/**
+ * FA-7.07 — /iceland/trips's new sections, drawn by the real page view with fixture data:
+ *
+ *   ‣ "Get my suggestion": the button opens the short form (and `#suggest` opens it too); the four
+ *     questions + anglers + name + e-mail (+ optional country), no budget; a missing required field
+ *     is refused before anything is sent (RED); a valid form sends no offer, no brief, `page_slug`,
+ *     anglers → party_size, days → trip_length (the column's values), the rest in one labelled message.
+ *   ‣ CTA band: drawn with a label and a link; with either empty nothing is drawn (RED).
+ *   ‣ Journal cards: only the posts the data layer resolved (published) are drawn, in the panel's
+ *     order; with none resolved there is no section at all, heading included (RED).
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, cleanup, screen, fireEvent, act } from '@testing-library/react'
+import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
+import type { BlogPostSummary } from '@/lib/blog/post'
+
+vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
+vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
+vi.mock('@/lib/gtag', () => ({ trackSubmitLeadForm: vi.fn() }))
+
+import LandingPageView from './landing-page-view'
+
+const PUBLISHED = 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701'
+const DRAFT = 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702'
+const SECOND = 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b703'
+
+const post = (slug: string, title: string): BlogPostSummary => ({
+  slug, title, description: `About ${title}.`, imageUrl: '/iceland.jpg', imageAlt: title, category: 'Seasons',
+  country: 'Iceland', publishedAt: '2026-12-01T09:00:00.000Z', updatedAt: '2026-12-01T09:00:00.000Z', readMinutes: 4,
+})
+
+// What the data layer hands out: published posts only — the draft is absent (landing-queries `withRefs`).
+const REFS: LandingRefs = {
+  guides: {}, offers: {}, testimonial: null, waters: [],
+  posts: { [PUBLISHED]: post('month-by-month', 'When to fish in Iceland'), [SECOND]: post('licences', 'How licences work') },
+}
+
+let n = 0
+function section(type: string, overrides: Partial<LandingSection>): LandingSection {
+  n += 1
+  return {
+    id: `s${n}`, type, position: n, visible: true, background: 'cream',
+    eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], ...overrides,
+  }
+}
+
+const suggestion = () => section('suggestion', {
+  background: 'grain', eyebrow: 'Not sure which trip?', heading: 'Let a local guide pick the trip for you',
+  subtitle: 'Answer four quick questions.',
+  items: [{
+    button_label: 'Get my suggestion', button_note: '4 questions · about a minute',
+    benefits: [
+      { icon: 'clock', title: 'A suggestion soon', text: 'One trip that fits.' },
+      { icon: 'list', title: 'Guide, water and price', text: null },
+      { icon: 'check', title: 'Free, no obligation', text: 'Nothing to pay.' },
+    ],
+  }],
+})
+
+const band = (label: string | null, href: string | null) => section('cta_band', {
+  background: 'salmon_band', heading: 'Still not sure which trip fits?', subtitle: 'Tell us and we will suggest one.',
+  items: [{ label, href }],
+})
+
+const journal = (ids: string[]) => section('blog_cards', {
+  eyebrow: 'Read before you go', heading: 'From the journal', items: ids.map(post_id => ({ post_id })),
+})
+
+function page(sections: LandingSection[], refs: LandingRefs = REFS): LandingPage {
+  return {
+    id: 'p1', hubSlug: 'iceland', slug: 'trips', metaTitle: 't', metaDescription: 'd', h1: 'Fly fishing in Iceland with local guides',
+    heroDescription: null, heroGallery: [], cta: null, cta2: null,
+    visible: false, updatedAt: '2026-12-08T00:00:00Z', sections, refs,
+  }
+}
+
+const fill = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+beforeEach(() => { n = 0; window.location.hash = '' })
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+describe('suggestion — the block and its short form', () => {
+  it('draws the heading, button, note and three benefits; the form is closed until the button is pressed', () => {
+    render(<LandingPageView page={page([suggestion()])} />)
+    expect(screen.getByRole('heading', { name: 'Let a local guide pick the trip for you' })).toBeTruthy()
+    expect(screen.getByText('4 questions · about a minute')).toBeTruthy()
+    expect(screen.getByTestId('suggestion-benefits').querySelectorAll('li')).toHaveLength(3)
+    expect(screen.queryByTestId('suggestion-form')).toBeNull()
+
+    const open = screen.getByTestId('suggestion-open')
+    expect(open.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(open)
+    expect(open.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByTestId('suggestion-form')).toBeTruthy()
+    expect(document.getElementById('suggest')?.getAttribute('data-section-type')).toBe('suggestion')
+  })
+
+  it('opens when the page moves to #suggest (the CTA band\'s link)', () => {
+    render(<LandingPageView page={page([suggestion(), band('Suggest a trip', '#suggest')])} />)
+    expect(screen.queryByTestId('suggestion-form')).toBeNull()
+    act(() => {
+      window.location.hash = '#suggest'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(screen.getByTestId('suggestion-form')).toBeTruthy()
+  })
+
+  it('asks the four questions, anglers, name, e-mail and an optional country — no budget', () => {
+    render(<LandingPageView page={page([suggestion()])} />)
+    fireEvent.click(screen.getByTestId('suggestion-open'))
+    const form = screen.getByTestId('suggestion-form')
+    const labels = [...form.querySelectorAll('label > span:first-child')].map(s => s.textContent?.replace(' *', ''))
+    expect(labels).toEqual([
+      'When are you coming?', 'How many days of fishing?', 'Which fish, or what kind of fishing?', 'Your experience',
+      'How many anglers?', 'Your name', 'E-mail', 'Travelling from',
+    ])
+    expect(form.textContent).not.toMatch(/budget/i)
+    const days = screen.getByLabelText(/How many days of fishing/) as HTMLSelectElement
+    expect([...days.options].map(o => o.value)).toEqual(['', '1', '2-3', '4-7', '7+'])
+  })
+
+  it('RED: a missing required field (when, days, anglers) is refused and nothing is sent', () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    render(<LandingPageView page={page([suggestion()])} />)
+    fireEvent.click(screen.getByTestId('suggestion-open'))
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByText('A month or rough dates.')).toBeTruthy()
+    expect(screen.getByText('How many days of fishing.')).toBeTruthy()
+    expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
+  })
+
+  it('sends no offer and no brief: page_slug, party_size, trip_length, country, one labelled message', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 'i1', status: 'new' }), { status: 201 }))
+    render(<LandingPageView page={page([suggestion()])} />)
+    fireEvent.click(screen.getByTestId('suggestion-open'))
+    fill(/When are you coming/, 'July')
+    fireEvent.change(screen.getByLabelText(/How many days of fishing/), { target: { value: '2-3' } })
+    fill(/Which fish/, 'brown trout')
+    fireEvent.change(screen.getByLabelText(/Your experience/), { target: { value: 'New to fly fishing' } })
+    fill(/How many anglers/, '2')
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'GB' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send' })) })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/inquiries')
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
+    expect(body).toMatchObject({
+      experience_page_id: null, page_slug: 'iceland/trips', party_size: 2, trip_length: '2-3', angler_country: 'GB',
+      angler_name: 'Ann Angler', angler_email: 'ann@example.com', requested_dates: [],
+      message: 'Get my suggestion\nWhen: July\nFish / style: brown trout\nExperience: New to fly fishing',
+    })
+    expect(body).not.toHaveProperty('brief')
+    expect(body).not.toHaveProperty('trip_id')
+    expect(screen.getByTestId('suggestion-done')).toBeTruthy()
+  })
+})
+
+describe('cta_band', () => {
+  it('draws the line, the text and the button with its link', () => {
+    render(<LandingPageView page={page([band('Suggest a trip', '#suggest')])} />)
+    const link = screen.getByRole('link', { name: 'Suggest a trip' })
+    expect(link.getAttribute('href')).toBe('#suggest')
+    expect(screen.getByText('Still not sure which trip fits?')).toBeTruthy()
+  })
+
+  it.each([
+    ['no label', null, '#suggest'],
+    ['no link', 'Suggest a trip', null],
+  ])('RED: %s → nothing drawn, not even the line', (_, label, href) => {
+    render(<LandingPageView page={page([band(label, href)])} />)
+    expect(screen.queryByTestId('cta-band')).toBeNull()
+    expect(screen.queryByText('Still not sure which trip fits?')).toBeNull()
+    expect(document.querySelector('[data-section-type="cta_band"]')).toBeNull()
+  })
+})
+
+describe('blog_cards — "From the journal"', () => {
+  it('draws only the resolved (published) posts, in the panel\'s order; the draft\'s card is not drawn', () => {
+    render(<LandingPageView page={page([journal([DRAFT, SECOND, PUBLISHED])])} />)
+    const titles = [...screen.getByTestId('blog-cards').querySelectorAll('h3')].map(h => h.textContent)
+    expect(titles).toEqual(['How licences work', 'When to fish in Iceland'])
+    expect(screen.getByRole('link', { name: 'When to fish in Iceland' }).getAttribute('href')).toBe('/blog/month-by-month')
+    expect(screen.getAllByText('December 1, 2026 · 4 min read')).toHaveLength(2)
+  })
+
+  it('RED: no post resolves → no section at all, heading included', () => {
+    render(<LandingPageView page={page([journal([DRAFT])])} />)
+    expect(screen.queryByTestId('blog-cards')).toBeNull()
+    expect(screen.queryByText('From the journal')).toBeNull()
+    expect(document.querySelector('[data-section-type="blog_cards"]')).toBeNull()
+  })
+
+  it('RED: a page whose refs carry no posts at all (no blog_cards read) draws nothing', () => {
+    const withoutPosts: LandingRefs = { guides: {}, offers: {}, testimonial: null, waters: [] }
+    render(<LandingPageView page={page([journal([PUBLISHED])], withoutPosts)} />)
+    expect(document.querySelector('[data-section-type="blog_cards"]')).toBeNull()
+  })
+})

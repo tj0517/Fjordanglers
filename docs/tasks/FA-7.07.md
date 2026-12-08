@@ -2,15 +2,16 @@
 id: FA-7.07
 title: `/iceland/trips` — strona zbiorcza + formularz „Get my suggestion” (4 pytania) jako zapytanie, treść startowa migracją (strona ukryta)
 stage: 7
-status: todo
+status: done
 difficulty: M
 model: sonnet
 model_approved:
 effort: medium
 agent: fa-web
 branch: feat/fa-7.07-iceland-trips
+pr: https://github.com/tj0517/Fjordanglers/pull/234
 depends_on: [FA-7.04]
-blocked_by_questions: [O-58]
+blocked_by_questions: []
 touches_db: true
 touches_prod: true
 estimate_h: 6
@@ -66,3 +67,8 @@ pnpm typecheck && pnpm lint && pnpm test
 
 ## Notatki z realizacji
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** jak FA-7.04 — treść migracją, strona ukryta. Zablokowane do odpowiedzi na O-58.
+- **2026-12-08, tj (O-58 rozstrzygnięte, w prompcie zadania):** cztery pytania: (1) kiedy — miesiąc albo okno dat, (2) ile dni, (3) jakie ryby / styl, (4) doświadczenie; do tego imię i e-mail (wymagane przez API) i opcjonalny kraj wędkarza. Obsługa: (b) kwalifikacja działa, auto-odpowiedź AI nie, zdarzenie pominięcia zapisane; te same reguły co formularz planu z FA-7.08. Domyślnie zgłoszenia „suggestion” rozpoznaje `page_slug = iceland/trips` (bez nowej wartości `source` ani kolumny).
+- **2026-12-08, tj (decyzje po odczycie stanu):** (1) A — nowy typ sekcji „Suggestion”; sprawdzenie bez oferty przyjmuje widoczną sekcję `plan_form` LUB `suggestion` na widocznej stronie. Red proof: widoczna strona bez żadnej z nich → 404; ukryta strona z widoczną sekcją suggestion → 404. `plan_form` na multi-day nietknięty (jego testy przechodzą bez edycji asercji). (2) A — wymagane „How many anglers?” → `party_size`. (3) A — 1 day / 2–3 / 4–7 / 7+ → `trip_length`, dokładnie w formacie wartości, który dziś zapisuje formularz v2 (odczytać najpierw; CHECK/enum — zostać w nim); jeśli formaty się nie zgadzają — stop i pokazać. (4) A — istniejący hero z jednym zdjęciem; hero pełnej szerokości → wiersz deferred. (5) B — mały typ „CTA band”: nagłówek, linia, etykieta przycisku, link (te same reguły linku co CTA strony); ukryty, gdy etykieta lub link puste. Domyślne kwoty przyjęte (karta Day trips $1,000 USD jak na day-trips; puste kwoty EUR). Do zapisania jako treść panelu dla tj: „Tell us three things” (pytań jest więcej) i „within 24 hours” (SLA 48 h).
+- **2026-12-08 — status review, PR #234.** Built: types `suggestion`, `cta_band`, `blog_cards`; the no-offer check accepts a visible `plan_form` or `suggestion` section on a visible page; migration 20261210000000 (page hidden, 9 sections); seed block; photo script entry. Defaults applied, for tj to confirm (PR "Needs a decision"): required = when, days, anglers, name, e-mail (fish / style and experience optional, as on FA-7.08's plan form); no hero button and no note under the form (neither is in the mockup). Open: screenshots with photos wait for the STOP on the photo upload to local Storage. Local DB: the FA-7.07 seed block was run by hand (no `db reset`); one test inquiry was written for the hidden page during a deliberate red-proof mutation (test e-mail domain, local only).
+- **2026-12-08, tj (decyzje po raporcie):** (1) zostaje — wymagane „kiedy” i „ile dni”, ryby/styl i doświadczenie opcjonalne; (2) zostaje — standardowy e-mail z potwierdzeniem przyjęcia zapytania; bez uploadu zdjęć lokalnie — tj ogląda podgląd na prod po merge'u.
+- **2026-12-08, tj (wf-review):** accepted, PR #234 at 155c0c9. Proven: CI green (check, db, knip, secrets); route.ts unchanged, no-offer check extended to the suggestion section with the visible-page rule kept (red proofs); CTA band and blog cards hide when empty/unpublished (red proofs); migration data-only, page hidden. Open for tj after merge: migrate-prod, photo upload, panel content ("within 24 hours" vs 48 h SLA, "Tell us three things", Tryggvi, day-trips card price).

@@ -10,9 +10,9 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 
 export type LibraryPhoto = { path: string; alt: string }
 
-/** The dropdowns of guide / offer pointers (FA-7.04 D8): active guides and active offers. */
+/** The dropdowns of guide / offer pointers (FA-7.04 D8): active guides and active offers; FA-7.07: published blog posts. */
 type RefOption = { id: string; label: string }
-export type RefOptions = { guides: RefOption[]; offers: RefOption[] }
+export type RefOptions = { guides: RefOption[]; offers: RefOption[]; posts?: RefOption[] }
 
 type EditorContext = {
   pageId: string
