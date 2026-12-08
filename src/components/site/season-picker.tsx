@@ -3,8 +3,9 @@
 /**
  * Month picker + species tiles (STYLE §5 "Kalendarz"): a row of month chips (the chosen one orange
  * with the 3D edge) and one tile per species with a photo. For the chosen month a species is
- * "best" (3D edge, orange tag), "good" (thin line, sand tag) or out of season (dashed line,
- * faded). Everything — months, notes, species, photos, ratings — comes from props.
+ * "best" (orange 3D edge `.b3d-o`, white on orange tag), "good" (navy 3D edge `.b3d`, navy tag
+ * with a navy line) or out of season (dashed line, faded) — tj 2026-12-08, design pass 2.
+ * Everything — months, notes, species, photos, ratings — comes from props.
  *
  * The tiles of the chosen month are ordered best → good → out of season (tj 2026-12-08); within a
  * rating they keep the panel's order.
@@ -14,6 +15,30 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { CREAM, INK, LINE, MUTED, NAVY, SALMON, SALMON_CTA, Tag } from './ui'
+
+/** The tile's 3D edge per rating: orange for best, Fjord Navy (the tokens' one blue) for good. */
+const EDGE = { best: 'b3d-o', good: 'b3d' } as const
+
+/** The rating label on the photo: white on the CTA orange (as the chosen month), or navy on cream with a navy line. */
+function RatingTag({ rating }: { rating: SeasonRating | undefined }) {
+  if (rating == null) return <Tag>Out of season</Tag>
+  const best = rating === 'best'
+  return (
+    <span
+      className="f-body"
+      data-testid="season-rating-tag"
+      style={{
+        display: 'inline-block', padding: '5px 8px', borderRadius: 5, lineHeight: 1.1,
+        fontSize: '11.5px', fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase',
+        ...(best
+          ? { background: SALMON_CTA, color: '#FFFFFF', border: `1px solid ${SALMON_CTA}` }
+          : { background: CREAM, color: NAVY, border: `1px solid ${NAVY}` }),
+      }}
+    >
+      {best ? 'Best' : 'Good'}
+    </span>
+  )
+}
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 const MONTH_LONG  = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
@@ -96,18 +121,17 @@ export function SeasonPicker({ months, species, initialMonth }: {
           return (
             <div
               key={sp.name}
-              className={`flex flex-col gap-[10px] ${rating === 'best' ? 'b3d' : ''}`}
+              className={`flex flex-col gap-[10px] ${rating != null ? EDGE[rating] : ''}`}
               data-rating={rating ?? 'off'}
               style={{
                 padding: 18, borderRadius: 16, background: CREAM,
-                ...(rating === 'good' ? { border: `1px solid ${LINE}` } : {}),
                 ...(rating == null ? { border: `1.5px dashed ${LINE}`, opacity: 0.7 } : {}),
               }}
             >
               <div className="relative overflow-hidden" style={{ margin: '-6px -6px 2px', height: 150, borderRadius: 12 }}>
                 <Image src={sp.photo} alt={sp.name} fill sizes="(min-width: 1280px) 280px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
                 <span className="absolute left-[10px] top-[10px]">
-                  {rating === 'best' ? <Tag tone="salmon">Best</Tag> : rating === 'good' ? <Tag tone="sand">Good</Tag> : <Tag>Out of season</Tag>}
+                  <RatingTag rating={rating} />
                 </span>
               </div>
               <h3 className="f-display" style={{ margin: 0, fontWeight: 700, fontSize: 22, lineHeight: 1.15, color: NAVY }}>{sp.name}</h3>
