@@ -2,7 +2,7 @@
 id: FA-7.06
 title: `/iceland/salmon-day` — rzeki, kalendarz tygodni łososia z ceną „from” (bez dostępności), formularz do oferty przewodnika, treść startowa migracją (strona ukryta)
 stage: 7
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
