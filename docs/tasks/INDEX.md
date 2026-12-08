@@ -165,7 +165,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.02 | Panel `/admin/pages` — edycja, kolejność, pokaż/ukryj, tło z listy, „Podmień zdjęcie” (alt, kadr), audit_log | L | opus | done | FA-7.01 |
 | FA-7.03 | Styl 3D — `.b3d*` + komponenty STYLE §5 + wdrożenie na obecnych stronach (STYLE §6) | L | opus | done | — |
 | FA-7.04 | `/iceland/day-trips` + wspólne sekcje; formularz przypina zapytanie do oferty (O-56 c); treść migracją, strona ukryta | L | opus | done | FA-7.01, FA-7.03 |
-| FA-7.05 | Mapa wód — `WaterMap` (MapLibre + Protomaps self-hosted), katalog wód z OSM wybierany w panelu, jeden kolor, znaczniki + karty wód; wybór zdjęć z Storage w panelu | L | opus | in_progress | FA-7.04 |
+| FA-7.05 | Mapa wód — `WaterMap` (MapLibre + Protomaps self-hosted), katalog wód z OSM wybierany w panelu, jeden kolor, znaczniki + karty wód; wybór zdjęć z Storage w panelu | L | opus | review | FA-7.04 |
 | FA-7.06 | `/iceland/salmon-day` — rzeki, tygodnie łososia z ceną „from” (bez dostępności); treść migracją, ukryta | M | sonnet | todo | FA-7.04 |
 | FA-7.07 | `/iceland/trips` + „Get my suggestion” jako zapytanie; treść migracją, ukryta | M | sonnet | todo (pyt. O-58) | FA-7.04 |
 | FA-7.08 | `/iceland/multi-day` — slider planów (filtry, talia), noclegi, formularz bez budżetu; treść migracją, ukryta | L | opus | todo | FA-7.04 |

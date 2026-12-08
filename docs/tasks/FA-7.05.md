@@ -2,13 +2,14 @@
 id: FA-7.05
 title: Mapa wód — `WaterMap` (MapLibre GL + własny podkład Protomaps), katalog wód Islandii z OSM wybierany w panelu, jeden kolor (pomarańcz), znaczniki i karty wód; atrybucja; na day-trips i salmon-day + wybór zdjęć z Storage w panelu („Choose from storage”)
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.05-water-map
+pr: https://github.com/tj0517/Fjordanglers/pull/231
 depends_on: [FA-7.04]
 blocked_by_questions: []
 touches_db: true
