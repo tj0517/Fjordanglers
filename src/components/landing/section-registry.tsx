@@ -24,11 +24,15 @@ import {
   factGridSchema,
   faqSchema,
   guidePortraitsSchema,
+  iconCardsSchema,
   includedSchema,
   inquiryFormSchema,
   offerSummarySchema,
+  photoSplitSchema,
+  planFormSchema,
   priceListSchema,
   richTextSchema,
+  samplePlansSchema,
   sectionWidth,
   speciesCardsSchema,
   stepCardsSchema,
@@ -43,6 +47,10 @@ import { renderTripCards } from './sections/trip-cards-section'
 import { renderGuidePortraits } from './sections/guide-portraits-section'
 import { renderWhereWhen } from './sections/where-when-section'
 import { inquiryChoices, renderInquiryForm } from './sections/inquiry-form-section'
+import { renderIconCards } from './sections/icon-cards-section'
+import { renderSamplePlans } from './sections/sample-plans-section'
+import { renderPhotoSplit } from './sections/photo-split-section'
+import { PLAN_FORM_ANCHOR, renderPlanForm } from './sections/plan-form-section'
 import {
   renderChecklist,
   renderFactGrid,
@@ -121,6 +129,11 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['where_when', defineSection(whereWhenSchema, renderWhereWhen)],
   ['faq', defineSection(faqSchema, renderFaq, { anchor: 'faq' })],
   ['inquiry_form', defineSection(inquiryFormSchema, renderInquiryForm, { anchor: INQUIRY_ANCHOR })],
+  // FA-7.08
+  ['icon_cards', defineSection(iconCardsSchema, renderIconCards)],
+  ['sample_plans', defineSection(samplePlansSchema, renderSamplePlans, { anchor: 'plans' })],
+  ['photo_split', defineSection(photoSplitSchema, renderPhotoSplit, { anchor: 'stay' })],
+  ['plan_form', defineSection(planFormSchema, renderPlanForm, { anchor: PLAN_FORM_ANCHOR })],
 ])
 
 export type ResolvedSection = {

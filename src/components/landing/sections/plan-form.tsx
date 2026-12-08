@@ -1,0 +1,238 @@
+'use client'
+
+/**
+ * "Plan your trip" (FA-7.08, tj 2026-12-08 option A) — the short form of the multi-day mockup. No
+ * offer to pick and no budget question (PAGES.md rule 4). It files an ordinary inquiry through the
+ * one inquiry path (`POST /api/inquiries` → `createInquiry` → `inquiry.created`), so the rate limit,
+ * the honeypot and the minimum fill time apply exactly as to the v2 form:
+ *   - a plan picked with "A plan like this" that points at a guide's active offer → filed against
+ *     that offer (`experience_page_id`), the plan named in the message;
+ *   - otherwise → no offer, `page_slug` names this page; the API accepts that only for a page with
+ *     a visible "Plan your trip" section and takes the country from the page's hub.
+ *
+ * Decision 6: no `brief`. Anglers → `party_size`, phone and country → their columns, the rest → one
+ * labelled `message`. Name and e-mail are added to the mockup's fields (decision, condition 1): the
+ * API cannot file an inquiry without them, and FA could not reply.
+ *
+ * The form's fields and messages are code (PAGES.md "Edytowalność": forms stay in code); the
+ * section's heading, subtitle and note are the panel's.
+ */
+
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
+import { CREAM, INK, LINE, MUTED, NAVY, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
+import { firstTouchInquiryFields } from '@/lib/first-touch'
+import { getStoredGclid } from '@/lib/gclid'
+import { trackSubmitLeadForm } from '@/lib/gtag'
+import { estimateLeadValue } from '@/lib/leadValue'
+import { getStoredUtm } from '@/lib/utm'
+import { usePlanPick } from './plan-pick'
+
+export const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
+export const STAY_OPTIONS = ['Lodge, arranged by the guide', 'Own base (hotel, campervan)', 'Not sure yet'] as const
+
+export type PlanFormValues = {
+  name: string
+  email: string
+  country: string
+  dateWindow: string
+  anglers: string
+  nonAnglers: string
+  experience: string
+  fish: string
+  stay: string
+  phone: string
+}
+
+type Errors = Partial<Record<keyof PlanFormValues, string>>
+
+const EMPTY: PlanFormValues = { name: '', email: '', country: '', dateWindow: '', anglers: '', nonAnglers: '', experience: '', fish: '', stay: '', phone: '' }
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MAX_PEOPLE = 20
+
+function wholeNumber(value: string): number | null {
+  return /^\d{1,3}$/.test(value.trim()) ? Number(value.trim()) : null
+}
+
+/** What the form refuses before it sends (the API checks again). */
+export function validatePlanForm(v: PlanFormValues): Errors {
+  const e: Errors = {}
+  if (v.name.trim() === '') e.name = 'Your name.'
+  else if (v.name.trim().length > 100) e.name = 'At most 100 characters.'
+  if (!EMAIL_RE.test(v.email.trim())) e.email = 'An address we can reply to.'
+  if (v.dateWindow.trim() === '') e.dateWindow = 'Roughly when, and for how long.'
+  else if (v.dateWindow.trim().length > 120) e.dateWindow = 'At most 120 characters.'
+  const anglers = wholeNumber(v.anglers)
+  if (anglers == null || anglers < 1 || anglers > MAX_PEOPLE) e.anglers = `How many anglers (1–${MAX_PEOPLE}).`
+  if (v.nonAnglers.trim() !== '') {
+    const n = wholeNumber(v.nonAnglers)
+    if (n == null || n > MAX_PEOPLE) e.nonAnglers = `0–${MAX_PEOPLE}.`
+  }
+  if (v.fish.trim().length > 200) e.fish = 'At most 200 characters.'
+  if (v.phone.trim().length > 50) e.phone = 'At most 50 characters.'
+  return e
+}
+
+/** Decision 6: one labelled message — the plan first, then every answer that is not a column. */
+export function planFormMessage(v: PlanFormValues, plan: { title: string; guideFirstName: string } | null): string {
+  const lines: string[] = []
+  if (plan != null) lines.push(`Plan: ${plan.title} (planned by ${plan.guideFirstName})`)
+  lines.push(`Date window: ${v.dateWindow.trim()}`)
+  if (v.nonAnglers.trim() !== '') lines.push(`Not fishing: ${v.nonAnglers.trim()}`)
+  if (v.experience !== '') lines.push(`Experience: ${v.experience}`)
+  if (v.fish.trim() !== '') lines.push(`Fish you want: ${v.fish.trim()}`)
+  if (v.stay !== '') lines.push(`Where to stay: ${v.stay}`)
+  return lines.join('\n')
+}
+
+const inputClass = 'f-body w-full rounded-xl px-3.5 py-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-[#E67E50]'
+const inputStyle = (bad: boolean) => ({ background: '#FFFFFF', border: `1.5px solid ${bad ? '#B42318' : LINE}`, color: NAVY, minHeight: 48 })
+
+export function PlanForm({ pageSlug, country, note }: { pageSlug: string; country: string | null; note: string | null }) {
+  const { picked, clear } = usePlanPick()
+  const [values, setValues] = useState<PlanFormValues>(EMPTY)
+  const [errors, setErrors] = useState<Errors>({})
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const trapRef = useRef<HTMLInputElement | null>(null)
+  const shownAt = useRef<number | null>(null)
+  const sending = useRef(false)
+
+  useEffect(() => { shownAt.current = performance.now() }, [])
+
+  const set = (key: keyof PlanFormValues) => (e: { target: { value: string } }) => setValues(v => ({ ...v, [key]: e.target.value }))
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (sending.current) return
+    const found = validatePlanForm(values)
+    setErrors(found)
+    if (Object.keys(found).length > 0) {
+      const first = Object.keys(found)[0]
+      document.getElementById(`plan-${first}`)?.focus()
+      return
+    }
+    sending.current = true
+    setState('sending')
+    const anglers = wholeNumber(values.anglers) ?? 1
+    try {
+      const response = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          experience_page_id: picked?.offerId ?? null,
+          angler_name: values.name.trim(),
+          angler_email: values.email.trim(),
+          angler_country: values.country === '' ? null : values.country,
+          angler_phone: values.phone.trim() === '' ? null : values.phone.trim(),
+          angler_phone_country: values.country === '' || values.country === 'ZZ' ? null : values.country,
+          party_size: anglers,
+          requested_dates: [],
+          message: planFormMessage(values, picked),
+          gclid: getStoredGclid() ?? null,
+          utm: getStoredUtm() ?? null,
+          ...firstTouchInquiryFields(),
+          page_slug: pageSlug,
+          [TRAP_FIELD_NAME]: trapRef.current?.value ?? '',
+          form_elapsed_ms: elapsedSinceShown(shownAt.current, performance.now()),
+        }),
+      })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      setState('done')
+      // Same Ads/GA call as the v2 form; the trip name is the plan's title or the page — never a guide's name.
+      trackSubmitLeadForm({
+        value: estimateLeadValue({ tripLength: '4-7', groupSize: anglers, location: country ?? undefined }),
+        trip_name: picked?.title ?? pageSlug,
+      })
+      setValues(EMPTY)
+      clear()
+    } catch (err) {
+      console.error('[plan-form] submit failed:', err instanceof Error ? err.message : 'unknown error')
+      setState('error')
+      sending.current = false
+    }
+  }
+
+  if (state === 'done') {
+    return (
+      <div role="status" className="f-body flex flex-col gap-2 rounded-[20px] p-6" style={{ background: CREAM, color: NAVY }} data-testid="plan-form-done">
+        <p className="f-display m-0 text-[22px] font-bold">Thank you — your inquiry is in.</p>
+        <p className="m-0 text-[15.5px]" style={{ color: MUTED }}>We will write back by e-mail, usually within a working day. Nothing to pay until your guide confirms the dates.</p>
+      </div>
+    )
+  }
+
+  const field = (key: keyof PlanFormValues, label: string, input: ReactNode, required = false) => (
+    <label className="flex min-w-0 flex-col gap-1.5" htmlFor={`plan-${key}`}>
+      <span className="f-body text-[14px] font-bold" style={{ color: NAVY }}>{label}{required && <span aria-hidden="true" style={{ color: '#B42318' }}> *</span>}</span>
+      {input}
+      {errors[key] != null && <span id={`plan-${key}-error`} className="f-body text-[13.5px] font-semibold" style={{ color: '#B42318' }}>{errors[key]}</span>}
+    </label>
+  )
+  const text = (key: keyof PlanFormValues, type: string, placeholder: string, required = false, autoComplete?: string) => (
+    <input
+      id={`plan-${key}`}
+      name={key}
+      type={type}
+      value={values[key]}
+      onChange={set(key)}
+      placeholder={placeholder}
+      autoComplete={autoComplete}
+      required={required}
+      aria-invalid={errors[key] != null || undefined}
+      aria-describedby={errors[key] != null ? `plan-${key}-error` : undefined}
+      className={inputClass}
+      style={inputStyle(errors[key] != null)}
+    />
+  )
+  const select = (key: keyof PlanFormValues, options: readonly string[]) => (
+    <select id={`plan-${key}`} name={key} value={values[key]} onChange={set(key)} className={inputClass} style={inputStyle(false)}>
+      <option value="">Choose…</option>
+      {options.map(o => <option key={o} value={o}>{o}</option>)}
+    </select>
+  )
+
+  return (
+    <form onSubmit={submit} noValidate className="relative flex flex-col gap-5 rounded-[20px] p-5 sm:p-7" style={{ background: CREAM, color: NAVY }} data-testid="plan-form">
+      <InquiryTrapField inputRef={trapRef} />
+      {picked != null && (
+        <div className="f-body flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[15px]" style={{ background: '#F3EDE4' }} data-testid="plan-form-picked">
+          <span>Plan: <b>{picked.title}</b> <span style={{ color: MUTED }}>· planned by {picked.guideFirstName}</span></span>
+          <button type="button" onClick={clear} className="text-[14px] font-semibold underline" style={{ color: NAVY }}>Remove</button>
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="sm:col-span-1">{field('dateWindow', 'Date window', text('dateWindow', 'text', 'e.g. mid-June, 5–7 days', true), true)}</div>
+        {field('anglers', 'Anglers', text('anglers', 'text', '2', true), true)}
+        {field('nonAnglers', 'Not fishing', text('nonAnglers', 'text', '0'))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {field('experience', 'Experience', select('experience', EXPERIENCE_OPTIONS))}
+        {field('fish', 'Fish you want', text('fish', 'text', 'e.g. brown trout, char'))}
+        {field('stay', 'Where to stay', select('stay', STAY_OPTIONS))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {field('name', 'Your name', text('name', 'text', 'First and last name', true, 'name'), true)}
+        {field('email', 'E-mail', text('email', 'email', 'you@example.com', true, 'email'), true)}
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {field('phone', 'Phone, for a short call', text('phone', 'tel', '+1 …', false, 'tel'))}
+        {field('country', 'Travelling from', (
+          <select id="plan-country" name="country" value={values.country} onChange={set('country')} autoComplete="country" className={inputClass} style={inputStyle(false)}>
+            <option value="">Choose…</option>
+            {ANGLER_COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+          </select>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        {note != null && <p className="f-body m-0 max-w-[560px] text-[14px]" style={{ lineHeight: 1.5, color: INK }}>{note}</p>}
+        <button type="submit" disabled={state === 'sending'} className={`${buttonClass.primary} min-w-[160px]`} style={{ ...primaryButtonStyle, minHeight: 52 }}>
+          {state === 'sending' ? 'Sending…' : 'Send'}
+        </button>
+      </div>
+      {state === 'error' && (
+        <p role="alert" className="f-body m-0 text-[14.5px] font-semibold" style={{ color: '#B42318' }}>We could not send that. Please try again, or write to us directly.</p>
+      )}
+    </form>
+  )
+}

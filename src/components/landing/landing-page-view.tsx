@@ -25,6 +25,7 @@ import type { LandingPage } from '@/lib/landing/page'
 import { env } from '@/lib/env'
 import { HeroGallery } from './hero-gallery'
 import { OfferChoiceProvider } from './sections/offer-choice'
+import { PlanPickProvider } from './sections/plan-pick'
 import { pageOfferChoices, resolveSections, type ResolvedSection } from './section-registry'
 
 /** The hub's name in the crumbs: its one country ("Iceland"), else its region group ("Patagonia"). */
@@ -119,6 +120,8 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
           of SiteNav they shifted its useId on hydration (measured: a mismatch on every load). */}
       <main className="bg-[#F3EDE4] pb-24 text-[#0A2E4D]">
         <OfferChoiceProvider choices={choices}>
+          {/* FA-7.08: "A plan like this" names its plan in the "Plan your trip" form. */}
+          <PlanPickProvider>
           <div className="mx-auto flex w-full flex-col gap-14 px-5 pt-28 sm:px-6" style={{ maxWidth: 1200 }}>
             <div className="flex flex-col gap-6">
               <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px]">
@@ -172,6 +175,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
 
             {after.length > 0 && <SectionList sections={after} preview={preview} gap="gap-14" />}
           </div>
+          </PlanPickProvider>
         </OfferChoiceProvider>
         {/* Fixed to the bottom of the screen: where it sits in the DOM does not show. */}
         {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
