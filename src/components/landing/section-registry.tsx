@@ -73,7 +73,7 @@ import {
   renderTestimonial,
   renderTimeline,
 } from './sections/simple-sections'
-import { INQUIRY_ANCHOR, type SectionContext } from './sections/shared'
+import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, type SectionContext } from './sections/shared'
 import type { OfferChoice } from './sections/offer-choice'
 
 type Drawn = { node: ReactNode; aside?: ReactNode; mobile?: ReactNode }
@@ -136,7 +136,7 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['included', defineSection(includedSchema, renderIncluded)],
   ['step_cards', defineSection(stepCardsSchema, renderStepCards, { anchor: 'booking' })],
   ['price_list', defineSection(priceListSchema, renderPriceList, { anchor: 'price' })],
-  ['testimonial', defineSection(testimonialSchema, renderTestimonial, { frame: 'none' })],
+  ['testimonial', defineSection(testimonialSchema, renderTestimonial, { frame: 'none', anchor: REVIEWS_ANCHOR })],
   ['where_when', defineSection(whereWhenSchema, renderWhereWhen)],
   ['faq', defineSection(faqSchema, renderFaq, { anchor: 'faq' })],
   ['inquiry_form', defineSection(inquiryFormSchema, renderInquiryForm, { anchor: INQUIRY_ANCHOR })],

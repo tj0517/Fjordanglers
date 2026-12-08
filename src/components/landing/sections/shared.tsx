@@ -10,6 +10,9 @@ import { Eyebrow, INK, NAVY, ON_DARK } from '@/components/site/ui'
 /** The inquiry form's anchor: the page's CTA, the trip cards and the v2 bottom bar point at it. */
 export const INQUIRY_ANCHOR = 'zapytanie'
 
+/** The review section's anchor: the rating in the trust strip and the sidebar links to it (design pass 3). */
+export const REVIEWS_ANCHOR = 'reviews'
+
 export type SectionContext = {
   refs: LandingRefs
   supabaseUrl: string

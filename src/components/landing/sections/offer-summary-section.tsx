@@ -9,21 +9,21 @@
  * panel's "Promises" lines. The "Facts" chips are no longer drawn: "At a glance" is the one place
  * with the trip's facts.
  *
- * Under the price and the CTA (design pass 2, tj 2026-12-08): the same review, small — stars, one or
- * two lines of the quote, the angler's first name and country. Same source as the "What anglers said"
- * section (the page's testimonial, loaded only when that section is on the page); no review → nothing.
+ * The sidebar (design pass 3, tj 2026-12-08): the price label in the system's orange; the CTA in a
+ * navy 3D card with the trust strip's own items under it as a list — the same three points the strip
+ * shows on the left. The rating links to the page's review section (#reviews).
  *
  * No availability, no calculator (PAGES.md rule 2): a price "from", set in the panel, and a button
  * that opens the inquiry form.
  */
 import { ShieldCheck } from 'lucide-react'
+import type { ReactNode } from 'react'
 import grain from '@/components/site/grain.module.css'
-import { CREAM, INK, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK } from '@/components/site/ui'
+import { CREAM, INK, MUTED, NAVY, ON_DARK, SALMON } from '@/components/site/ui'
 import type { Testimonial } from '@/lib/supabase/testimonials'
-import { anglerCountryName } from '@/lib/angler-countries'
 import type { OfferSummaryData } from '@/lib/landing/section-types'
 import { FormLink } from './offer-choice'
-import { has, moneyText, type SectionContext } from './shared'
+import { REVIEWS_ANCHOR, has, moneyText, type SectionContext } from './shared'
 
 type Summary = OfferSummaryData['items'][number]
 
@@ -71,47 +71,40 @@ function Stars({ rating }: { rating: number }) {
 function RatingItem({ testimonial }: { testimonial: Testimonial & { rating: number } }) {
   return (
     <li className="inline-flex items-center gap-2" data-testid="trust-rating">
-      <Stars rating={testimonial.rating} />
-      <span>
-        {Math.round(testimonial.rating)}/5 from {testimonial.authorName}
-        {testimonial.source === 'trustpilot' && ' on Trustpilot'}
-      </span>
+      <a href={`#${REVIEWS_ANCHOR}`} className="inline-flex items-center gap-2" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Stars rating={testimonial.rating} />
+        <span style={{ textDecoration: 'underline', textDecorationColor: 'rgba(10,46,77,.25)', textUnderlineOffset: 3 }}>
+          {Math.round(testimonial.rating)}/5 from {testimonial.authorName}
+          {testimonial.source === 'trustpilot' && ' on Trustpilot'}
+        </span>
+      </a>
     </li>
   )
 }
 
-/** The page's review, small, under the sidebar's CTA. */
-function SidebarReview({ testimonial }: { testimonial: Testimonial }) {
-  const from = anglerCountryName(testimonial.authorCountry)
-  return (
-    <figure className="m-0 flex flex-col gap-2 px-1 pt-2" style={{ borderTop: `1px solid ${LINE}` }} data-testid="sidebar-review">
-      <span className="flex items-center justify-between gap-3">
-        <span className="f-body text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: MUTED }}>Angler review</span>
-        {testimonial.rating != null && <Stars rating={testimonial.rating} />}
-      </span>
-      <blockquote className="f-body m-0 line-clamp-2 text-[14.5px] italic" style={{ color: INK, lineHeight: 1.5 }}>
-        “{testimonial.quote}”
-      </blockquote>
-      <figcaption className="f-body text-[13.5px] font-semibold" style={{ color: NAVY }}>
-        {testimonial.authorName}{from != null && <span style={{ color: MUTED, fontWeight: 400 }}> · {from}</span>}
-      </figcaption>
-    </figure>
-  )
-}
-
-function trustStrip({ testimonial, promises }: { testimonial: Testimonial | null; promises: readonly string[] }) {
+/**
+ * The trust strip's items: the rating of the page's review (none → no stars), then the panel's
+ * "Promises", at most TRUST_MAX together. Drawn twice — in a line under the hero, as a list in the sidebar.
+ */
+function trustItems(testimonial: Testimonial | null, promises: readonly string[]): ReactNode[] {
   const rated = testimonial != null && testimonial.rating != null ? { ...testimonial, rating: testimonial.rating } : null
   const lines = promises.filter(has).slice(0, TRUST_MAX - (rated != null ? 1 : 0))
-  if (rated == null && lines.length === 0) return null
+  return [
+    ...(rated != null ? [<RatingItem key="rating" testimonial={rated} />] : []),
+    ...lines.map(line => (
+      <li key={line} className="inline-flex items-start gap-2">
+        <ShieldCheck aria-hidden size={17} strokeWidth={2} style={{ color: SALMON, flex: 'none', marginTop: 2 }} />
+        {line}
+      </li>
+    )),
+  ]
+}
+
+function trustStrip(items: ReactNode[]) {
+  if (items.length === 0) return null
   return (
     <ul className="f-body m-0 flex list-none flex-wrap items-center gap-x-6 gap-y-3 p-0 text-[14.5px] font-semibold" style={{ color: NAVY }} data-testid="trust-strip">
-      {rated != null && <RatingItem testimonial={rated} />}
-      {lines.map(line => (
-        <li key={line} className="inline-flex items-center gap-2">
-          <ShieldCheck aria-hidden size={17} strokeWidth={2} style={{ color: SALMON, flex: 'none' }} />
-          {line}
-        </li>
-      ))}
+      {items}
     </ul>
   )
 }
@@ -121,25 +114,29 @@ export function renderOfferSummary(data: OfferSummaryData, ctx: SectionContext) 
   if (s == null) return null
 
   // Only a visible testimonial section brings the review (refs.testimonial is loaded for it).
-  const node = trustStrip({ testimonial: ctx.refs.testimonial, promises: s.promises })
+  const trust = trustItems(ctx.refs.testimonial, s.promises)
+  const node = trustStrip(trust)
 
   const hasPrice = s.price_from_cents != null
   const aside = (hasPrice || ctx.cta != null || has(s.footnote)) ? (
     <div className="flex flex-col gap-3" data-testid="landing-sidebar">
       {hasPrice && (
         <div className={`${grain.blur} ${grain.iceland} flex flex-col gap-1.5 rounded-[20px] px-6 py-5`}>
-          {has(s.price_label) && <span className="f-body text-[12.5px] font-bold uppercase tracking-[0.12em]" style={{ color: SALMON_ON_DARK }}>{s.price_label}</span>}
+          {has(s.price_label) && <span className="f-body text-[12.5px] font-bold uppercase tracking-[0.12em]" style={{ color: SALMON }}>{s.price_label}</span>}
           <PriceLine s={s} />
         </div>
       )}
-      {(ctx.cta != null || has(s.cta_note)) && (
-        <div className="flex flex-col gap-3 rounded-[20px] p-5" style={{ background: CREAM, border: `1px solid ${LINE}` }}>
+      {(ctx.cta != null || trust.length > 0) && (
+        <div className="b3d flex flex-col gap-4 rounded-[20px] p-5" style={{ background: CREAM }} data-testid="sidebar-cta-card">
           {ctx.cta != null && <FormLink href={ctx.cta.href}>{ctx.cta.label}</FormLink>}
-          {has(s.cta_note) && <p className="f-body m-0 text-center text-[14px]" style={{ color: MUTED }}>{s.cta_note}</p>}
+          {trust.length > 0 && (
+            <ul className="f-body m-0 flex list-none flex-col gap-2.5 p-0 text-[14.5px] font-semibold" style={{ color: NAVY }} data-testid="sidebar-trust">
+              {trust}
+            </ul>
+          )}
         </div>
       )}
       {has(s.footnote) && <p className="f-body m-0 text-center text-[14px]" style={{ color: INK }}>{s.footnote}</p>}
-      {ctx.refs.testimonial != null && <SidebarReview testimonial={ctx.refs.testimonial} />}
     </div>
   ) : null
 
