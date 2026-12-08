@@ -19,7 +19,7 @@
 import { ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import grain from '@/components/site/grain.module.css'
-import { CREAM, INK, MUTED, NAVY, ON_DARK, SALMON } from '@/components/site/ui'
+import { INK, MUTED, NAVY, ON_DARK, SALMON, PAGE_BG } from '@/components/site/ui'
 import type { Testimonial } from '@/lib/supabase/testimonials'
 import type { OfferSummaryData } from '@/lib/landing/section-types'
 import { FormLink } from './offer-choice'
@@ -127,7 +127,7 @@ export function renderOfferSummary(data: OfferSummaryData, ctx: SectionContext) 
         </div>
       )}
       {(ctx.cta != null || trust.length > 0) && (
-        <div className="b3d flex flex-col gap-4 rounded-[20px] p-5" style={{ background: CREAM }} data-testid="sidebar-cta-card">
+        <div className="b3d flex flex-col gap-4 rounded-[20px] p-5" style={{ background: PAGE_BG }} data-testid="sidebar-cta-card">
           {ctx.cta != null && <FormLink href={ctx.cta.href}>{ctx.cta.label}</FormLink>}
           {trust.length > 0 && (
             <ul className="f-body m-0 flex list-none flex-col gap-2.5 p-0 text-[14.5px] font-semibold" style={{ color: NAVY }} data-testid="sidebar-trust">

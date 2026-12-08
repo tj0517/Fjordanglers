@@ -10,7 +10,7 @@
 import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { GuideLink } from '@/components/guides/guide-link'
-import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK, Tag, guideFirstName } from './ui'
+import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK, Tag, guideFirstName, PAGE_BG } from './ui'
 
 const cardTitleStyle = { margin: 0, fontWeight: 700, fontSize: 22, lineHeight: 1.2, letterSpacing: '-.01em' } as const
 
@@ -44,7 +44,7 @@ export function StepCard({
 }: { number: number; title: string; label?: string; navy?: boolean; cream?: boolean; children?: ReactNode }) {
   const look = cream && !navy
     ? { className: 'b3d-cream', style: { color: NAVY } }
-    : { className: navy ? 'b3d-o' : 'b3d', style: { background: navy ? NAVY : CREAM, color: navy ? '#FFFFFF' : NAVY, borderRadius: 16 } }
+    : { className: navy ? 'b3d-o' : 'b3d', style: { background: navy ? NAVY : PAGE_BG, color: navy ? '#FFFFFF' : NAVY, borderRadius: 16 } }
   return (
     <div
       className={`${look.className} flex flex-col gap-3`}
@@ -70,7 +70,7 @@ export function StepCard({
 /** A card with a navy circle and an icon instead of a number ("One guide, start to finish"). */
 export function IconCard({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
-    <div className="b3d flex flex-col gap-4" style={{ background: CREAM, color: NAVY, borderRadius: 16, padding: '22px 22px 24px' }}>
+    <div className="b3d flex flex-col gap-4" style={{ background: PAGE_BG, color: NAVY, borderRadius: 16, padding: '22px 22px 24px' }}>
       <span aria-hidden="true" className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full" style={{ background: NAVY, color: SALMON_ON_DARK }}>
         {icon}
       </span>

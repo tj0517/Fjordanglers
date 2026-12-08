@@ -7,7 +7,7 @@
  * orange (SALMON), and the tiles of the chosen month are ordered best → good → out of season.
  */
 import { SeasonPicker, type SeasonSpecies } from '@/components/site/season-picker'
-import { CREAM, MUTED, NAVY, SALMON } from '@/components/site/ui'
+import { MUTED, NAVY, SALMON, PAGE_BG } from '@/components/site/ui'
 import type { WhereWhenData } from '@/lib/landing/section-types'
 import { SectionHead, has, photoUrl, type SectionContext } from './shared'
 
@@ -48,7 +48,7 @@ export function renderWhereWhen(data: WhereWhenData, ctx: SectionContext) {
         {info.length > 0 && (
           <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 ${info.length === 2 || info.length === 4 ? 'sm:grid-cols-2' : 'md:grid-cols-3'}`}>
             {info.map(card => (
-              <li key={card.title} className="b3d flex gap-3.5 rounded-2xl p-5" style={{ background: CREAM, color: NAVY }}>
+              <li key={card.title} className="b3d flex gap-3.5 rounded-2xl p-5" style={{ background: PAGE_BG, color: NAVY }}>
                 <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full" style={{ background: SALMON_TINT, color: SALMON }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[card.icon]}</svg>
                 </span>

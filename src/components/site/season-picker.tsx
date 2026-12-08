@@ -16,7 +16,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState, useSyncExternalStore } from 'react'
-import { CREAM, INK, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_CTA, Tag } from './ui'
+import { CREAM, INK, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_CTA, Tag, PAGE_BG } from './ui'
 
 /** How a best tile is drawn: a white card with the navy 3D edge, or (`?best=navy`) a navy card. */
 type BestLook = 'edge' | 'navy'
@@ -137,7 +137,7 @@ export function SeasonPicker({ months, species, initialMonth }: {
               data-rating={rating ?? 'off'}
               data-look={onNavy ? 'navy' : undefined}
               style={{
-                padding: 18, borderRadius: 16, background: onNavy ? NAVY : CREAM,
+                padding: 18, borderRadius: 16, background: onNavy ? NAVY : PAGE_BG,
                 ...(rating == null ? { border: `1.5px dashed ${LINE}`, opacity: 0.7 } : {}),
               }}
             >

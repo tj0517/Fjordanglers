@@ -19,7 +19,7 @@ import { DayTimeline } from '@/components/experience-v2/day-timeline'
 import { Box, BulletList, ListRow } from '@/components/experience-v2/offer-box'
 import { FaqList } from '@/components/site/faq'
 import grain from '@/components/site/grain.module.css'
-import { CREAM, MUTED, NAVY, ON_DARK, SALMON, Tag } from '@/components/site/ui'
+import { MUTED, NAVY, ON_DARK, SALMON, Tag, PAGE_BG } from '@/components/site/ui'
 import TestimonialBanner from '@/components/testimonial-banner'
 import type {
   ChecklistData,
@@ -91,7 +91,7 @@ export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) 
           {data.items.map(sp => {
             const photos = galleryPhotos(ctx, sp.photos)
             return (
-              <li key={sp.name} className="b3d flex flex-col overflow-hidden" style={{ background: CREAM, borderRadius: 16, color: NAVY }}>
+              <li key={sp.name} className="b3d flex flex-col overflow-hidden" style={{ background: PAGE_BG, borderRadius: 16, color: NAVY }}>
                 <GalleryCover photos={photos} name={sp.name} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />
                 <div className="flex min-w-0 flex-col gap-1.5" style={{ padding: '16px 18px 18px' }}>
                   <div className="flex flex-wrap items-center gap-2">

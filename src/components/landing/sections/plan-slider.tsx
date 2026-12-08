@@ -13,7 +13,7 @@
 
 import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, SAND, Tag, buttonClass } from '@/components/site/ui'
+import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, SAND, Tag, buttonClass, PAGE_BG } from '@/components/site/ui'
 import { counterText, deckOf, plansFor, type PlanFilter, type PlanFilterKey, type SliderPlan } from '@/lib/landing/sample-plans'
 import { usePlanPick } from './plan-pick'
 
@@ -49,7 +49,7 @@ function PlanCard({ plan, n, total, labels, formHref, hidden = false }: {
       aria-label={hidden ? undefined : plan.title}
       data-plan-kind={plan.kind}
       className="b3d grid h-full grid-cols-1 overflow-hidden md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
-      style={{ background: CREAM, borderRadius: 20 }}
+      style={{ background: PAGE_BG, borderRadius: 20 }}
     >
       <div className="relative min-h-[240px] md:min-h-[460px]" style={{ background: SAND }}>
         {plan.photo != null && (
@@ -237,7 +237,7 @@ export function PlanSlider({ plans, filters, labels, formHref }: {
                 disabled={current === 0}
                 onClick={() => go(current - 1)}
                 className="b3d flex h-[52px] w-[52px] items-center justify-center disabled:opacity-40"
-                style={{ background: CREAM, color: NAVY, borderRadius: 12 }}
+                style={{ background: PAGE_BG, color: NAVY, borderRadius: 12 }}
               >
                 {arrowIcon('left')}
               </button>
