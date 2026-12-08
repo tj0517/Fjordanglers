@@ -2,7 +2,7 @@
 id: FA-7.08
 title: `/iceland/multi-day` — slider przykładowych planów (filtry, talia), „Where you stay” (sekcja split), formularz bez budżetu, treść startowa migracją (strona ukryta)
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
