@@ -135,7 +135,7 @@ export function ChooseOfferButton({ offerId, children }: { offerId: string; chil
 export function OfferChoiceForm() {
   const ctx = useContext(Ctx)
   if (ctx == null || ctx.choices.length === 0) return null
-  const { choices, chosen, choose, missing, requireChoice, groupRef, unpicked } = ctx
+  const { choices, chosen, choose, missing, groupRef, unpicked } = ctx
   if (unpicked == null) return null
 
   return (

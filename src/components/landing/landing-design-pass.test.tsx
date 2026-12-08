@@ -1,0 +1,156 @@
+// @vitest-environment jsdom
+/**
+ * Design pass of /iceland/day-trips (tj 2026-12-08), what the sections now draw:
+ *
+ *   - pkt 3: under the hero a trust strip of at most three items — the rating of the review the page
+ *     shows (its testimonial), then the panel's "Promises"; the "Facts" chips are gone (At a glance
+ *     is the one place with facts). Red: no testimonial → no stars, and still never more than three.
+ *   - pkt 3: At a glance as small cards, three to a row.
+ *   - pkt 4: "Check availability" opens the page's full-screen form with a trip picked (the first
+ *     choice), without leaving its place on the page. Red: with no offer to choose there is no form
+ *     to open — the link stays a link to the form section.
+ *   - pkt 6: species cards with the photo on top, three to a row.
+ *   - pkt 11: the month's species tiles go best → good → out of season, panel order within a rating.
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
+import type { Testimonial } from '@/lib/supabase/testimonials'
+import { orderForMonth } from '@/components/site/season-picker'
+
+vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
+vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
+
+import LandingPageView from './landing-page-view'
+
+const CLASSIC = 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202'
+const BIG_FISH = 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101'
+
+function offer(id: string, guideFirstName: string) {
+  return {
+    id, guideFirstName, country: 'Iceland', offerMode: 'custom' as const, currency: 'EUR',
+    priceFromCents: null, priceToCents: null, minDays: 1, maxDays: 1, maxAnglersPerGuide: 3, responseSlaHours: 24,
+  }
+}
+
+const REVIEW: Testimonial = {
+  id: 't1', quote: 'They found us a guide.', authorName: 'Jonas', authorCountry: 'DE', tripCountry: 'Iceland',
+  rating: 5, photoUrl: null, photoLayout: 'horizontal', source: 'trustpilot', sourceUrl: 'https://www.trustpilot.com/x',
+}
+
+const REFS: LandingRefs = {
+  guides: {},
+  offers: { [CLASSIC]: offer(CLASSIC, 'Jon'), [BIG_FISH]: offer(BIG_FISH, 'Hana') },
+  testimonial: null,
+  waters: [],
+}
+
+let n = 0
+function section(type: string, overrides: Partial<LandingSection>): LandingSection {
+  n += 1
+  return {
+    id: `s${n}`, type, position: n, visible: true, background: 'cream',
+    eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], ...overrides,
+  }
+}
+
+const summary = (promises: string[]) => section('offer_summary', {
+  items: [{ facts: ['South & West Iceland', '1 day'], promises, price_label: 'From', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }],
+})
+const form = () => section('inquiry_form', {
+  background: 'grain', heading: 'Send your inquiry',
+  items: [{ label: 'Classic', offer_id: CLASSIC }, { label: 'Big fish', offer_id: BIG_FISH }],
+})
+
+function page(sections: LandingSection[], refs: LandingRefs = REFS): LandingPage {
+  return {
+    id: 'p', hubSlug: 'iceland', slug: 'day-trips', metaTitle: 'T', metaDescription: 'D',
+    h1: 'Guided Fishing Day Trips from Reykjavík', heroDescription: null, heroGallery: [],
+    cta: { label: 'Check availability', href: '#zapytanie' }, visible: true, updatedAt: '2026-12-08T00:00:00Z',
+    sections, refs,
+  }
+}
+
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+describe('pkt 3 — the trust strip under the hero', () => {
+  const PROMISES = ['Secure payment through Stripe', 'Deposit only once the guide confirms', 'We answer within 24 h']
+
+  it('the review’s stars first, then the promises, three items at most; no fact chips', () => {
+    const { container } = render(<LandingPageView page={page([summary(PROMISES)], { ...REFS, testimonial: REVIEW })} />)
+    const strip = screen.getByTestId('trust-strip')
+    const items = strip.querySelectorAll(':scope > li')
+    expect(items).toHaveLength(3)
+    expect(items[0]!.textContent).toBe('5/5 from Jonas on Trustpilot')
+    expect(within(strip).getByRole('img', { name: '5 out of 5' })).toBeTruthy()
+    expect(items[1]!.textContent).toBe('Secure payment through Stripe')
+    expect(items[2]!.textContent).toBe('Deposit only once the guide confirms')
+    expect(container.textContent).not.toContain('We answer within 24 h')
+    expect(container.textContent).not.toContain('South & West Iceland')
+  })
+
+  it('red: no review on the page → no stars, the promises fill the three places', () => {
+    render(<LandingPageView page={page([summary(PROMISES)])} />)
+    const strip = screen.getByTestId('trust-strip')
+    expect(within(strip).queryByTestId('trust-rating')).toBeNull()
+    expect([...strip.querySelectorAll(':scope > li')].map(li => li.textContent)).toEqual(PROMISES)
+  })
+
+  it('At a glance: small cards, three to a row', () => {
+    render(<LandingPageView page={page([
+      section('fact_grid', { heading: 'At a glance', items: [{ label: 'Pickup', value: 'Your hotel' }, { label: 'Group', value: '1–3 anglers' }, { label: 'Season', value: 'April – October' }] }),
+    ])} />)
+    const cards = screen.getByTestId('glance-cards')
+    expect(cards.className).toContain('sm:grid-cols-3')
+    expect([...cards.querySelectorAll('dt')].map(d => d.textContent)).toEqual(['Pickup', 'Group', 'Season'])
+  })
+})
+
+describe('pkt 4 — "Check availability" opens the full-screen form', () => {
+  // The wizard's month strip watches its own scroll; jsdom has no IntersectionObserver.
+  beforeEach(() => {
+    vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } })
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('opens the v2 wizard with the first trip picked, and the page does not jump to the form', async () => {
+    render(<LandingPageView page={page([summary([]), form()])} />)
+    const cta = within(document.querySelector('aside')!).getByRole('link', { name: 'Check availability' })
+    expect(fireEvent.click(cta)).toBe(false) // default (the jump to #zapytanie) prevented
+    await waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+    const picked = document.querySelector<HTMLInputElement>('input[name="offer-choice"]:checked')
+    expect(picked?.value).toBe(CLASSIC)
+  })
+
+  it('red: no offer to choose → no form to open, the link stays a link', () => {
+    render(<LandingPageView page={page([summary([]), section('inquiry_form', { heading: 'Send your inquiry', items: [{ label: 'Classic', offer_id: null }] })])} />)
+    const cta = within(document.querySelector('aside')!).getByRole('link', { name: 'Check availability' })
+    expect(fireEvent.click(cta)).toBe(true)
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+})
+
+describe('pkt 6 — species cards', () => {
+  it('the photo on top of each card, three to a row', () => {
+    render(<LandingPageView page={page([
+      section('species_cards', { heading: 'What you fish for', items: [
+        { name: 'Brown trout', season: 'Apr – Oct', text: 'Wild fish.', photo: { path: 'iceland/day-trips/fish-brown-trout.jpg', alt: 'Brown trout', focus: '50% 50%' } },
+        { name: 'Arctic char', season: null, text: null, photo: null },
+      ] }),
+    ])} />)
+    const list = screen.getByTestId('species-cards')
+    expect(list.className).toContain('sm:grid-cols-3')
+    const [first, second] = [...list.querySelectorAll(':scope > li')]
+    expect(first!.firstElementChild!.querySelector('img')).not.toBeNull()
+    expect(first!.firstElementChild!.nextElementSibling!.textContent).toContain('Brown trout')
+    expect(second!.querySelector('img')).toBeNull()
+  })
+})
+
+describe('pkt 11 — the month’s tiles, best first', () => {
+  it('best → good → out of season; equal ratings keep the panel’s order', () => {
+    const sp = (name: string, july?: 'best' | 'good') => ({ name, ratings: july == null ? {} : { 7: july } })
+    const ordered = orderForMonth([sp('Brown trout', 'good'), sp('Arctic char'), sp('Salmon', 'best'), sp('Sea trout', 'good')], 7)
+    expect(ordered.map(s => s.name)).toEqual(['Salmon', 'Brown trout', 'Sea trout', 'Arctic char'])
+  })
+})
