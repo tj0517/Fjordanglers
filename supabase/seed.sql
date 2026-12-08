@@ -946,3 +946,11 @@ UPDATE map_waters SET description = 'The river that drains Þingvallavatn. Stron
 UPDATE map_waters SET description = 'A clear, slow river through open grassland. Char and trout, easy wading, room to cast.', photos = $j$[{"alt": "Hólaá river", "path": "iceland/multi-day/photo-holaa-river.jpg", "focus": "50% 60%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000004';
 UPDATE map_waters SET description = 'A spring-fed creek known for very large brown trout. Small water, careful casting, catch and release.', photos = $j$[{"alt": "Trout from Minnivallalækur", "path": "iceland/day-trips/fish-sea-trout.jpg", "focus": "50% 40%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000005';
 UPDATE map_waters SET description = 'One of Iceland''s best-known salmon rivers, with a sea trout run in late summer.', photos = $j$[{"alt": "Salmon from the West Rangá", "path": "iceland/day-trips/fish-salmon-net.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000006';
+
+-- Design pass 5 — "At a glance" icons on day-trips (cream 3D cards), by the fact's label.
+UPDATE landing_sections s
+SET items = (SELECT jsonb_agg(it || jsonb_build_object('icon', CASE it->>'label'
+                WHEN 'Pickup' THEN 'pin' WHEN 'Day length' THEN 'clock' WHEN 'Group' THEN 'group'
+                WHEN 'Techniques' THEN 'rod' WHEN 'Guides speak' THEN 'language' WHEN 'Experience' THEN 'level' END) ORDER BY ord)
+             FROM jsonb_array_elements(s.items) WITH ORDINALITY AS e(it, ord))
+WHERE id = 'f7040000-7040-4704-8704-000000000003' AND type = 'fact_grid';

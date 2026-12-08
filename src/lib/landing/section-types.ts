@@ -155,6 +155,9 @@ export type TripCardsData = z.output<typeof tripCardsSchema>
 
 // ─── fact_grid — "At a glance" ───────────────────────────────────────────────
 
+/** The icons a fact can carry (design pass 5). */
+export const FACT_ICONS = ['pin', 'clock', 'group', 'rod', 'language', 'level', 'calendar', 'fish'] as const
+
 export const factGridSchema = z.object({
   eyebrow: eyebrowField,
   heading: headingField,
@@ -162,6 +165,8 @@ export const factGridSchema = z.object({
   items: z.array(z.object({
     label: requiredText('Label', 40),
     value: optionalText(200, { title: 'Value', description: 'Empty = the fact is not shown.' }),
+    // Design pass 5: an icon from a list (never free SVG), drawn in orange on the cream 3D card.
+    icon: z.enum(FACT_ICONS).nullable().default(null).meta({ title: 'Icon', description: 'Empty = no icon.' }),
   })).min(1, 'Add at least one fact').max(12),
 })
 export type FactGridData = z.output<typeof factGridSchema>

@@ -14,13 +14,12 @@
  *
  * Each returns null when it has nothing to draw, so no heading is left over an empty block.
  */
-import { GlanceGrid } from '@/components/experience-v2/offer-at-a-glance'
+import { CalendarDays, Clock, Fish, Gauge, MapPin, MessageCircle, Users, Waves, type LucideIcon } from 'lucide-react'
 import { DayTimeline } from '@/components/experience-v2/day-timeline'
 import { Box, BulletList, ListRow } from '@/components/experience-v2/offer-box'
-import { CardGrid, StepCard } from '@/components/site/cards'
 import { FaqList } from '@/components/site/faq'
 import grain from '@/components/site/grain.module.css'
-import { CREAM, MUTED, NAVY, ON_DARK, Tag } from '@/components/site/ui'
+import { CREAM, MUTED, NAVY, ON_DARK, SALMON, Tag } from '@/components/site/ui'
 import TestimonialBanner from '@/components/testimonial-banner'
 import type {
   ChecklistData,
@@ -33,15 +32,46 @@ import type {
   TestimonialSectionData,
   TimelineData,
 } from '@/lib/landing/section-types'
+import type { FACT_ICONS } from '@/lib/landing/section-types'
 import { SectionHead, galleryPhotos, has, moneyRangeText, moneyText, type SectionContext } from './shared'
 import { GalleryCover } from '../gallery'
+import { StepCardsGrid } from './step-cards-look'
 
 const stack = 'flex flex-col gap-5'
 
+const FACT_ICON: Record<(typeof FACT_ICONS)[number], LucideIcon> = {
+  pin: MapPin, clock: Clock, group: Users, rod: Waves, language: MessageCircle, level: Gauge, calendar: CalendarDays, fish: Fish,
+}
+
+/**
+ * "At a glance" (design pass 5, tj 2026-12-08): the cream 3D cards (`.b3d-cream`) — the page's own
+ * background with the orange edge — label over value, the panel's icon in orange. Empty values are
+ * not drawn. (The v2 offer page keeps its tiles on grain, GlanceGrid.)
+ */
 export function renderFactGrid(data: FactGridData, ctx: SectionContext) {
-  const cards = data.items.flatMap(f => (has(f.value) ? [{ label: f.label, value: f.value }] : []))
+  const cards = data.items.filter(f => has(f.value))
   if (cards.length === 0) return null
-  return { node: <div className={stack}><SectionHead eyebrow={data.eyebrow} heading={data.heading} dark={ctx.dark} /><GlanceGrid cards={cards} /></div> }
+  return {
+    node: (
+      <div className={stack}>
+        <SectionHead eyebrow={data.eyebrow} heading={data.heading} dark={ctx.dark} />
+        <ul className="m-0 grid list-none gap-3 p-0" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }} data-testid="fact-cards">
+          {cards.map(f => {
+            const Icon = f.icon != null ? FACT_ICON[f.icon] : null
+            return (
+              <li key={f.label} className="b3d-cream flex min-w-0 items-start gap-3" style={{ padding: '14px 16px', color: NAVY }}>
+                {Icon != null && <Icon aria-hidden size={22} strokeWidth={2} className="mt-0.5 flex-none" style={{ color: SALMON }} />}
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="f-body block text-[11.5px] font-bold uppercase tracking-[0.1em]" style={{ color: MUTED }}>{f.label}</span>
+                  <span className="f-body block whitespace-pre-line text-[15.5px] font-semibold leading-[1.35]">{f.value}</span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    ),
+  }
 }
 
 /**
@@ -133,13 +163,8 @@ export function renderStepCards(data: StepCardsData, ctx: SectionContext) {
     node: (
       <div className={stack}>
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} dark={ctx.dark} />
-        <CardGrid count={data.items.length} narrow={ctx.narrow} as="ol">
-          {data.items.map((step, i) => (
-            <li key={`${i}-${step.title}`} data-step={i + 1} className="flex flex-col [&>*]:flex-1">
-              <StepCard number={i + 1} title={step.title} label={step.label ?? undefined}>{has(step.text) ? step.text : undefined}</StepCard>
-            </li>
-          ))}
-        </CardGrid>
+        {/* Design pass 5: ?hbw=cream shows the same cards as cream 3D cards, for comparing. */}
+        <StepCardsGrid steps={data.items.map(s => ({ title: s.title, label: s.label, text: has(s.text) ? s.text : null }))} narrow={ctx.narrow} />
       </div>
     ),
   }

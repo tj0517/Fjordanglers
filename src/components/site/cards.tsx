@@ -35,14 +35,21 @@ export function CardGrid({ count, narrow = false, as: Element = 'div', children 
   return <Element className={`${GRID_CLASS[columns]} m-0 list-none p-0`} data-testid="card-grid">{children}</Element>
 }
 
-/** A step: number 01–04 in orange, an optional time tag, title and text. `navy` = the highlighted step. */
+/**
+ * A step: number 01–04 in orange, an optional time tag, title and text. `navy` = the highlighted step;
+ * `cream` = the cream 3D card (`.b3d-cream`, design pass 5 — on /iceland/day-trips behind ?hbw=cream).
+ */
 export function StepCard({
-  number, title, label, navy = false, children,
-}: { number: number; title: string; label?: string; navy?: boolean; children?: ReactNode }) {
+  number, title, label, navy = false, cream = false, children,
+}: { number: number; title: string; label?: string; navy?: boolean; cream?: boolean; children?: ReactNode }) {
+  const look = cream && !navy
+    ? { className: 'b3d-cream', style: { color: NAVY } }
+    : { className: navy ? 'b3d-o' : 'b3d', style: { background: navy ? NAVY : CREAM, color: navy ? '#FFFFFF' : NAVY, borderRadius: 16 } }
   return (
     <div
-      className={`${navy ? 'b3d-o' : 'b3d'} flex flex-col gap-3`}
-      style={{ background: navy ? NAVY : CREAM, color: navy ? '#FFFFFF' : NAVY, borderRadius: 16, padding: '22px 22px 24px' }}
+      className={`${look.className} flex flex-col gap-3`}
+      data-look={cream && !navy ? 'cream' : undefined}
+      style={{ ...look.style, padding: '22px 22px 24px' }}
     >
       <div className="flex items-start justify-between gap-3">
         <span aria-hidden="true" className="f-display" style={{ fontWeight: 700, fontSize: 40, lineHeight: 1, color: navy ? SALMON_ON_DARK : SALMON }}>

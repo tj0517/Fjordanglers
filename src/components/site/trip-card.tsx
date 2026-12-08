@@ -14,6 +14,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { Maximize2 } from 'lucide-react'
 import type { HubOffer } from '@/lib/supabase/queries'
 import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass, guideFirstName } from './ui'
 
@@ -92,8 +93,16 @@ export function TripCard({
   return (
     <article id={trip.slug === '' ? undefined : trip.slug} className="flex scroll-mt-24 flex-col gap-[14px]">
       {opens ? (
-        <button type="button" data-trip-open="" className="relative block w-full cursor-pointer overflow-hidden p-0 text-left" style={photoStyle} tabIndex={-1} aria-hidden="true">
+        <button type="button" data-trip-open="" className="group relative block w-full cursor-pointer overflow-hidden p-0 text-left" style={photoStyle} tabIndex={-1} aria-hidden="true">
           {photo}
+          {/* The card opens (design pass 5): an expand mark on the photo, top right. */}
+          <span
+            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full transition-colors group-hover:bg-[#0A2E4D] group-hover:text-white"
+            style={{ background: CREAM, color: NAVY, boxShadow: '0 2px 8px rgba(10,46,77,0.25)' }}
+            data-testid="trip-card-opens"
+          >
+            <Maximize2 aria-hidden size={16} strokeWidth={2.4} />
+          </span>
         </button>
       ) : href != null ? (
         <Link href={href} onClick={onClick} className="relative block overflow-hidden" style={photoStyle} tabIndex={-1} aria-hidden="true">
@@ -142,6 +151,29 @@ export function TripCard({
           )}
         </>
       )}
+      {opens ? (
+        // Design pass 5: a card that opens has two buttons — its own CTA and "See details" (the
+        // pop-up) — on one row under the price, so both fit on a phone without squeezing the price.
+        <div className="mt-auto flex flex-col gap-3">
+          <p className="f-body m-0 min-w-0 truncate text-[15px] font-bold" style={{ color: NAVY }} title={trip.priceText} data-testid="hub-card-price">
+            {trip.priceText}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {cta}
+            <button
+              type="button"
+              data-trip-open=""
+              aria-haspopup="dialog"
+              data-testid="trip-card-details"
+              className={`${buttonClass.cream} inline-flex min-h-[44px] flex-none items-center gap-1.5 px-4 text-[14.5px] font-bold`}
+              style={{ borderRadius: 10 }}
+            >
+              <Maximize2 aria-hidden size={15} strokeWidth={2.4} />
+              See details
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="mt-auto flex items-center justify-between gap-3">
         <p className="f-body m-0 min-w-0 truncate text-[15px] font-bold" style={{ color: NAVY }} title={trip.priceText} data-testid="hub-card-price">
           {trip.priceText}
@@ -157,6 +189,7 @@ export function TripCard({
           </Link>
         )}
       </div>
+      )}
     </article>
   )
 }
