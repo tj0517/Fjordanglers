@@ -13,6 +13,7 @@
  *   iceland/day-trips   supabase/migrations/20261206000000_fa_704_iceland_day_trips_page.sql   (11 photos)
  *   iceland/salmon-day  supabase/migrations/20261208000000_fa_706_iceland_salmon_day_page.sql  (8 photos, FA-7.06)
  *   iceland/multi-day   supabase/migrations/20261209010000_fa_708_iceland_multi_day_page.sql  (9 photos, FA-7.08)
+ *   iceland/trips       supabase/migrations/20261210000000_fa_707_iceland_trips_page.sql      (7 photos, FA-7.07)
  *
  * - The key is read from the environment only; nothing is read from a file and no key is printed.
  *   The script prints the target host and the object paths.

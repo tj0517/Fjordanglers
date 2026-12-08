@@ -591,3 +591,35 @@ WHERE id = 'f7080000-7080-4708-8708-000000000002' AND type = 'sample_plans';
 UPDATE landing_sections
 SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03"}]'::jsonb
 WHERE id = 'f7080000-7080-4708-8708-000000000005' AND type = 'guide_portraits';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- FA-7.07 — /iceland/trips for local tests. As for the pages above: the page and its sections come
+-- from the migration 20261210000000_fa_707_iceland_trips_page.sql (hidden, trip cards by link,
+-- "Independent local guides" by prod id and the journal card by a prod post id — none of which
+-- exist here). The seed adds two fictional Iceland posts — one published, one a draft — and points
+-- the sections at seed rows, so the preview draws the guides and the journal, and the draft's card
+-- shows that an unpublished post is not drawn:
+--   "Independent local guides" → Jon Seed · journal → SEED draft, then SEED published
+-- Each UPDATE matches the migration's fixed section id; with no such row it changes nothing.
+-- ═════════════════════════════════════════════════════════════════════════════
+INSERT INTO blog_posts (id, slug, title, seo_title, description, body_md, image_url, image_alt, category, country, status, published_at)
+VALUES
+  ('b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701', 'seed-iceland-month-by-month',
+   'SEED — When to fish in Iceland: month by month', 'SEED — When to fish in Iceland',
+   'SEED — what fishes well from April to October.',
+   E'SEED — a published post for the journal cards of /iceland/trips.\n\nApril to October.',
+   '/iceland.jpg', 'A river in Iceland', 'Seasons', 'Iceland', 'published', '2026-12-01T09:00:00Z'),
+  ('b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702', 'seed-iceland-licences-draft',
+   'SEED DRAFT — How fishing licences work in Iceland', NULL, NULL,
+   'SEED — a draft. Its card must never be drawn.',
+   NULL, NULL, 'Planning', 'Iceland', 'draft', NULL)
+ON CONFLICT (id) DO NOTHING;
+
+UPDATE landing_sections
+SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03"}]'::jsonb
+WHERE id = 'f7070000-7070-4707-8707-000000000004' AND type = 'guide_portraits';
+
+UPDATE landing_sections
+SET items = '[{"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702"},
+              {"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701"}]'::jsonb
+WHERE id = 'f7070000-7070-4707-8707-000000000009' AND type = 'blog_cards';

@@ -531,7 +531,7 @@ export const blogCardsSchema = z.object({
   photos: noPhotos('blog_cards'),
   items: z.array(z.object({
     post_id: postRef,
-  })).min(1, 'Add at least one article').max(6).meta({
+  })).max(6).meta({
     title: 'Articles',
     description: 'Photo, title, description and date come from the article. An article that is not published is not shown; none shown = no section.',
   }),
