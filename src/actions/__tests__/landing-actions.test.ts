@@ -474,8 +474,8 @@ describe('saveLandingSection — guide and offer references (FA-7.04)', () => {
   it('a guide that does not exist is refused at its field; nothing changes (red proof)', async () => {
     const before = await snapshot()
     const result = await saveLandingSection(pageId, null, guidesSection([
-      { guide_id: ACTIVE_GUIDE, waters: null },
-      { guide_id: NO_SUCH, waters: 'Sog' },
+      { guide_id: ACTIVE_GUIDE },
+      { guide_id: NO_SUCH },
     ]))
     expect(result).toEqual({
       success: false,
