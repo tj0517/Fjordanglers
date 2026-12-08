@@ -624,3 +624,503 @@ UPDATE landing_sections
 SET items = '[{"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702"},
               {"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701"}]'::jsonb
 WHERE id = 'f7070000-7070-4707-8707-000000000009' AND type = 'blog_cards';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Design pass of /iceland/day-trips (tj 2026-12-08, passes 2–4) — so a fresh local database shows
+-- the page in its full look. Sample words and photos only (the page's own Storage folder), no
+-- production data, no real reviews (the rating is the seed testimonial above):
+--   "What kind of day?"  subtitle · "Planned by" Jon / Hana · Premium salmon → /iceland/salmon-day ·
+--                        the pop-up gallery, four points and "Ask about this day" on Classic and Big fish
+--   sidebar             promises (Stripe first)
+--   "What you fish for" two or three photos per species
+--   "Want more than one day?"  the /iceland/trips cards for the salmon day and multi-day
+--   "From the journal"  a blog_cards section after it (the SEED posts of FA-7.07 above)
+--   the waters          a description and a photo per water
+-- Each statement matches a fixed id from the migrations; with no such row it changes nothing.
+-- Runs after the FA-7.04 offer pointers above, so the trip cards keep them.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET subtitle = NULL,
+    items = $j$[
+    {
+        "facts": [
+            "South & West Iceland",
+            "1 day",
+            "1–3 anglers per guide",
+            "April – October",
+            "Gear available"
+        ],
+        "cta_note": "Licence and gear included · price set by your guide",
+        "currency": "USD",
+        "footnote": "No payment until your guide confirms the date.",
+        "promises": [
+            "Secure payment through Stripe",
+            "Deposit only after your guide confirms the date",
+            "We answer within 24 h"
+        ],
+        "price_unit": "/ 2 anglers",
+        "price_label": "From",
+        "price_from_cents": 100000
+    }
+]$j$::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000001' AND type = 'offer_summary';
+
+UPDATE landing_sections
+SET subtitle = 'Pick the kind of day you want — each one is planned and run by a local guide.',
+    items = $j$[
+    {
+        "meta": "1 day · hotel pickup",
+        "tags": [
+            "Most popular",
+            "Apr - Oct"
+        ],
+        "text": "Lakes and spring-fed streams close to Reykjavík. Plenty of action, good for beginners and families.",
+        "photo": {
+            "alt": "Classic",
+            "path": "iceland/day-trips/fish-arctic-char.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Classic",
+        "photos": [
+            {
+                "alt": "A lake under a waterfall",
+                "path": "iceland/day-trips/PLACEHOLDER-lake-waterfall.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "An Arctic char in the net",
+                "path": "iceland/day-trips/fish-arctic-char.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A brown trout before release",
+                "path": "iceland/day-trips/fish-brown-trout.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A clear river",
+                "path": "iceland/day-trips/PLACEHOLDER-not-iceland-forest-river.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "details": [
+            {
+                "text": "Lakes and spring-fed rivers within an hour of Reykjavík — Þingvallavatn, Sog, Hólaá.",
+                "label": "The water"
+            },
+            {
+                "text": "Brown trout and Arctic char, on the fly. Catch and release on most waters.",
+                "label": "What you catch"
+            },
+            {
+                "text": "Pick-up at 8, about seven hours on the water with lunch by the river, back in town by evening.",
+                "label": "A typical day"
+            },
+            {
+                "text": "Anyone with a rod: first-timers learn the cast, experienced anglers fish the hard water.",
+                "label": "Who it suits"
+            }
+        ],
+        "species": "Brown trout, Arctic char",
+        "currency": "USD",
+        "guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03",
+        "offer_id": "e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202",
+        "ask_label": "Ask about this day",
+        "cta_label": "Check dates",
+        "link_href": null,
+        "price_unit": "/ 2 anglers",
+        "price_from_cents": 100000
+    },
+    {
+        "meta": "1 day · hotel pickup",
+        "tags": [
+            "Experienced",
+            "Apr - Oct"
+        ],
+        "text": "Sea trout and big brown trout on rivers like the West Rangá trout beat. Fewer fish, a real shot at a trophy.",
+        "photo": {
+            "alt": "Big fish",
+            "path": "iceland/day-trips/fish-big-brown-trout.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Big fish",
+        "photos": [
+            {
+                "alt": "A big brown trout",
+                "path": "iceland/day-trips/fish-big-brown-trout.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A river in a canyon",
+                "path": "iceland/day-trips/photo-canyon-river-iceland.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A fjord at dawn",
+                "path": "iceland/day-trips/PLACEHOLDER-not-iceland-norway-fjord.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "details": [
+            {
+                "text": "The big-fish lakes and the spring creeks where the trout grow largest.",
+                "label": "The water"
+            },
+            {
+                "text": "Large brown trout — fish over 70 cm are possible. Catch and release.",
+                "label": "What you catch"
+            },
+            {
+                "text": "An early start for the first light, long sessions on few spots, lunch on the bank.",
+                "label": "A typical day"
+            },
+            {
+                "text": "Anglers who can cast well and want one big fish more than many small ones.",
+                "label": "Who it suits"
+            }
+        ],
+        "species": "Brown trout, sea trout",
+        "currency": "USD",
+        "guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04",
+        "offer_id": "e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101",
+        "ask_label": "Ask about this day",
+        "cta_label": "Check dates",
+        "link_href": null,
+        "price_unit": "/ 2 anglers",
+        "price_from_cents": null
+    },
+    {
+        "meta": "1 day · price by week",
+        "tags": [
+            "Jun - Sep",
+            "Ytri Rangá"
+        ],
+        "text": "A day on Ytri Rangá and other top salmon rivers, on a beat with fixed rods. Has its own page.",
+        "photo": {
+            "alt": "Premium salmon",
+            "path": "iceland/day-trips/fish-salmon-net.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Premium salmon",
+        "species": "Atlantic salmon",
+        "currency": "USD",
+        "offer_id": null,
+        "cta_label": "See salmon day",
+        "link_href": "/iceland/salmon-day",
+        "price_unit": "/ rod",
+        "price_from_cents": null
+    }
+]$j$::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000002' AND type = 'trip_cards';
+
+UPDATE landing_sections
+SET subtitle = NULL,
+    items = $j$[
+    {
+        "name": "Brown trout",
+        "text": "The main target on day trips. Wild fish in lakes and spring-fed rivers, often bigger than anglers expect.",
+        "photos": [
+            {
+                "alt": "Brown trout",
+                "path": "iceland/day-trips/fish-brown-trout.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A big brown trout",
+                "path": "iceland/day-trips/fish-big-brown-trout.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A trout river",
+                "path": "iceland/day-trips/PLACEHOLDER-not-iceland-forest-river.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "season": "Apr – Oct"
+    },
+    {
+        "name": "Arctic char",
+        "text": "Iceland's native fish, strong in the lakes near Reykjavík. Hardest to catch in late summer, when it spawns.",
+        "photos": [
+            {
+                "alt": "Arctic char",
+                "path": "iceland/day-trips/fish-arctic-char.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A char lake",
+                "path": "iceland/day-trips/PLACEHOLDER-lake-waterfall.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "season": "Apr – Jul"
+    },
+    {
+        "name": "Atlantic salmon",
+        "text": "From about 20 June. Salmon water costs more, because the licences do.",
+        "photos": [
+            {
+                "alt": "Atlantic salmon",
+                "path": "iceland/day-trips/fish-salmon-net.jpg",
+                "focus": "50% 50%"
+            },
+            {
+                "alt": "A salmon river in a canyon",
+                "path": "iceland/day-trips/photo-canyon-river-iceland.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "season": "late Jun – Sep"
+    },
+    {
+        "name": "Sea trout",
+        "text": "Sea-run browns. Late summer and autumn are the best time for size.",
+        "photos": [
+            {
+                "alt": "Sea trout",
+                "path": "iceland/day-trips/fish-sea-trout.jpg",
+                "focus": "50% 50%"
+            }
+        ],
+        "season": "Jul – Oct"
+    }
+]$j$::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000005' AND type = 'species_cards';
+
+UPDATE landing_sections
+SET subtitle = NULL,
+    items = $j$[
+    {
+        "meta": "1 day · top salmon rivers",
+        "tags": [
+            "Late Jun - Sep",
+            "South Iceland"
+        ],
+        "text": "Atlantic salmon on rivers like Ytri Rangá, with a local guide who holds the rods. For experienced anglers after salmon.",
+        "photo": {
+            "alt": "A salmon river in a canyon in South Iceland",
+            "path": "iceland/day-trips/photo-canyon-river-iceland.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Premium Salmon Day",
+        "species": "Atlantic salmon",
+        "currency": "EUR",
+        "offer_id": null,
+        "cta_label": "View trip",
+        "link_href": "/iceland/salmon-day",
+        "price_unit": "/ rod",
+        "price_from_cents": null
+    },
+    {
+        "meta": "3–7 days · one guide",
+        "tags": [
+            "Apr - Oct",
+            "All Iceland"
+        ],
+        "text": "One guide plans the water, the licences and where you stay, around your dates. For a trip built around fishing.",
+        "photo": {
+            "alt": "A lake at dusk",
+            "path": "iceland/day-trips/PLACEHOLDER-not-iceland-finland-lake.jpg",
+            "focus": "50% 50%"
+        },
+        "title": "Multi-Day Trips",
+        "species": "Brown trout, Arctic char, salmon",
+        "currency": "EUR",
+        "offer_id": null,
+        "cta_label": "View trip",
+        "link_href": "/iceland/multi-day",
+        "price_unit": "/ person",
+        "price_from_cents": null
+    }
+]$j$::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000016' AND type = 'trip_cards';
+
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, items)
+SELECT 'f7040000-7040-4704-8704-000000000017', p.id, 'blog_cards', 16, true, 'cream', 'Read before you go', 'From the journal', $j$[{"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702"}, {"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701"}]$j$::jsonb
+  FROM landing_pages p WHERE p.hub_slug = 'iceland' AND p.slug = 'day-trips'
+ON CONFLICT (id) DO NOTHING;
+
+UPDATE map_waters SET description = 'Iceland''s largest natural lake, inside Þingvellir National Park. Big brown trout in spring and Arctic char all summer.', photos = $j$[{"alt": "Arctic char from Þingvallavatn", "path": "iceland/day-trips/fish-arctic-char.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000001';
+UPDATE map_waters SET description = 'A small, sheltered lake south of Þingvallavatn. Quiet water with brown trout and char, good for a first day on the fly.', photos = $j$[{"alt": "Brown trout from Villingavatn", "path": "iceland/day-trips/fish-big-brown-trout.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000002';
+UPDATE map_waters SET description = 'The river that drains Þingvallavatn. Strong current and some of the biggest brown trout within an hour of Reykjavík.', photos = $j$[{"alt": "Brown trout from the Sog", "path": "iceland/day-trips/fish-brown-trout.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000003';
+UPDATE map_waters SET description = 'A clear, slow river through open grassland. Char and trout, easy wading, room to cast.', photos = $j$[{"alt": "Hólaá river", "path": "iceland/multi-day/photo-holaa-river.jpg", "focus": "50% 60%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000004';
+UPDATE map_waters SET description = 'A spring-fed creek known for very large brown trout. Small water, careful casting, catch and release.', photos = $j$[{"alt": "Trout from Minnivallalækur", "path": "iceland/day-trips/fish-sea-trout.jpg", "focus": "50% 40%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000005';
+UPDATE map_waters SET description = 'One of Iceland''s best-known salmon rivers, with a sea trout run in late summer.', photos = $j$[{"alt": "Salmon from the West Rangá", "path": "iceland/day-trips/fish-salmon-net.jpg", "focus": "50% 50%"}]$j$::jsonb WHERE id = 'f7050000-7050-4705-8705-000000000006';
+
+-- Design pass 5 — "At a glance" icons on day-trips (cream 3D cards), by the fact's label.
+UPDATE landing_sections s
+SET items = (SELECT jsonb_agg(it || jsonb_build_object('icon', CASE it->>'label'
+                WHEN 'Pickup' THEN 'pin' WHEN 'Day length' THEN 'clock' WHEN 'Group' THEN 'group'
+                WHEN 'Techniques' THEN 'rod' WHEN 'Guides speak' THEN 'language' WHEN 'Experience' THEN 'level' END) ORDER BY ord)
+             FROM jsonb_array_elements(s.items) WITH ORDINALITY AS e(it, ord))
+WHERE id = 'f7040000-7040-4704-8704-000000000003' AND type = 'fact_grid';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Design pass 6 — /iceland/salmon-day matches day-trips (same components; only the words differ):
+-- the Stripe promise first in the sidebar, "At a glance" icons, the "More than one day?" cards
+-- link to their pages, and "From the journal" under them (the SEED posts of FA-7.07 above).
+-- Each statement matches a fixed id from the migrations; with no such row it changes nothing.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET items = jsonb_set(items, '{0,promises}', '["Secure payment through Stripe", "Deposit only after your guide confirms the date", "We answer within 24 h"]'::jsonb)
+WHERE id = 'f7060000-7060-4706-8706-000000000001' AND type = 'offer_summary';
+
+UPDATE landing_sections s
+SET items = (SELECT jsonb_agg(it || jsonb_build_object('icon', CASE it->>'label'
+                WHEN 'Pickup' THEN 'pin' WHEN 'Fishing hours' THEN 'clock' WHEN 'Rods' THEN 'group'
+                WHEN 'Technique' THEN 'rod' WHEN 'Guide speaks' THEN 'language' WHEN 'Level' THEN 'level' END) ORDER BY ord)
+             FROM jsonb_array_elements(s.items) WITH ORDINALITY AS e(it, ord))
+WHERE id = 'f7060000-7060-4706-8706-000000000004' AND type = 'fact_grid';
+
+UPDATE landing_sections s
+SET items = (SELECT jsonb_agg(it || jsonb_build_object('link_href', CASE it->>'title'
+                WHEN 'Multi-day trips' THEN '/iceland/multi-day' WHEN 'Day trips from Reykjavík' THEN '/iceland/day-trips' END) ORDER BY ord)
+             FROM jsonb_array_elements(s.items) WITH ORDINALITY AS e(it, ord))
+WHERE id = 'f7060000-7060-4706-8706-000000000014' AND type = 'trip_cards';
+
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, items)
+SELECT 'f7060000-7060-4706-8706-000000000015', p.id, 'blog_cards', 14, true, 'cream', 'Read before you go', 'From the journal',
+       '[{"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702"}, {"post_id": "b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701"}]'::jsonb
+  FROM landing_pages p WHERE p.hub_slug = 'iceland' AND p.slug = 'salmon-day'
+ON CONFLICT (id) DO NOTHING;
+
+-- Design pass 6 — a sample "From" price in the salmon-day sidebar, so the local page shows the price
+-- card day-trips has (the SEED peak week's price, see salmon_weeks above). On prod tj sets it in /admin.
+UPDATE landing_sections
+SET items = jsonb_set(items, '{0,price_from_cents}', '120000')
+WHERE id = 'f7060000-7060-4706-8706-000000000001' AND type = 'offer_summary';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Design pass 7 — /iceland/salmon-day laid out like day-trips (tj 2026-12-08). The order is data
+-- (landing_sections.position, editable in /admin); "SEED —" marks text still to be written.
+-- The rivers are the water map under "Your guide" (map_water_pages), no longer river cards.
+-- ═════════════════════════════════════════════════════════════════════════════
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, body, items)
+SELECT 'f7060000-7060-4706-8706-000000000016', p.id, 'rich_text', 900, true, 'cream', 'The trip', 'About this trip',
+       E'SEED — to be written: a day on a salmon river. One guided day for Atlantic salmon on a river like Ytri Rangá, with a local guide who holds the rods. Pickup in Reykjavík, licence included, from late June to September.\n\nSEED — what the day on the beat is like (river rules, fishing hours, catch and release) goes here.',
+       '[]'::jsonb
+  FROM landing_pages p WHERE p.hub_slug = 'iceland' AND p.slug = 'salmon-day'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, items)
+SELECT 'f7060000-7060-4706-8706-000000000017', p.id, 'species_cards', 901, true, 'cream', 'The fish', 'What you fish for',
+       '[{"name": "Atlantic salmon", "season": "Jun – Sep", "text": "SEED — to be written: the salmon run on these rivers.",
+          "photos": [{"alt": "Atlantic salmon", "path": "iceland/salmon-day/fish-salmon-net.jpg", "focus": "50% 50%"},
+                     {"alt": "SEED — placeholder: a river in a canyon", "path": "iceland/salmon-day/photo-canyon-river-iceland.jpg", "focus": "50% 50%"}]},
+         {"name": "Sea trout", "season": "Jul – Oct", "text": "SEED — to be written: the sea trout run in late summer.",
+          "photos": [{"alt": "Sea trout", "path": "iceland/salmon-day/fish-sea-trout.jpg", "focus": "50% 50%"}]}]'::jsonb
+  FROM landing_pages p WHERE p.hub_slug = 'iceland' AND p.slug = 'salmon-day'
+ON CONFLICT (id) DO NOTHING;
+
+-- The order of day-trips: At a glance, About, the fish, the season, Your guide + the map, …
+UPDATE landing_sections s SET position = o.pos
+FROM (VALUES
+  ('f7060000-7060-4706-8706-000000000001'::uuid, 0),   -- offer_summary
+  ('f7060000-7060-4706-8706-000000000004'::uuid, 1),   -- At a glance
+  ('f7060000-7060-4706-8706-000000000016'::uuid, 2),   -- About this trip
+  ('f7060000-7060-4706-8706-000000000017'::uuid, 3),   -- What you fish for
+  ('f7060000-7060-4706-8706-000000000003'::uuid, 4),   -- The salmon season
+  ('f7060000-7060-4706-8706-000000000005'::uuid, 5),   -- Your guide (+ the water map)
+  ('f7060000-7060-4706-8706-000000000006'::uuid, 6),   -- The day
+  ('f7060000-7060-4706-8706-000000000007'::uuid, 7),   -- What to bring
+  ('f7060000-7060-4706-8706-000000000008'::uuid, 8),   -- Included / Not included
+  ('f7060000-7060-4706-8706-000000000009'::uuid, 9),   -- Price
+  ('f7060000-7060-4706-8706-000000000010'::uuid, 10),  -- How booking works
+  ('f7060000-7060-4706-8706-000000000011'::uuid, 11),  -- Reviews
+  ('f7060000-7060-4706-8706-000000000012'::uuid, 12),  -- FAQ
+  ('f7060000-7060-4706-8706-000000000013'::uuid, 13),  -- Check your dates
+  ('f7060000-7060-4706-8706-000000000014'::uuid, 14),  -- More than one day?
+  ('f7060000-7060-4706-8706-000000000015'::uuid, 15)   -- From the journal
+) AS o(id, pos)
+WHERE s.id = o.id;
+
+-- The rivers on the map: West Rangá (Ytri Rangá) and Eystri Rangá, the two rivers of the old river cards.
+INSERT INTO map_water_pages (page_id, water_id, position)
+SELECT p.id, w.id, w.pos
+  FROM landing_pages p,
+       (VALUES ('f7050000-7050-4705-8705-000000000006'::uuid, 0), ('f7050000-7050-4705-8705-000000000007'::uuid, 1)) AS w(id, pos)
+ WHERE p.hub_slug = 'iceland' AND p.slug = 'salmon-day'
+   AND EXISTS (SELECT 1 FROM map_waters m WHERE m.id = w.id)
+   AND NOT EXISTS (SELECT 1 FROM map_water_pages x WHERE x.page_id = p.id AND x.water_id = w.id);
+
+-- Eystri Rangá had no card text or photo: the old river card's line and its placeholder photo.
+UPDATE map_waters
+SET description = coalesce(description, 'The East Rangá, near Hvolsvöllur.'),
+    photos = CASE WHEN photos = '[]'::jsonb
+                  THEN '[{"alt": "SEED — placeholder photo, not Eystri Rangá", "path": "iceland/salmon-day/PLACEHOLDER-not-iceland-forest-river.jpg", "focus": "50% 50%"}]'::jsonb
+                  ELSE photos END
+WHERE id = 'f7050000-7050-4705-8705-000000000007';
+
+-- Design pass 8 — "Your guides" on salmon-day: an empty heading follows the count ("Your guide" with
+-- one, "Your guides" with more); a second SEED guide (Hana, who fishes West Rangá in the map data).
+UPDATE landing_sections
+SET heading = NULL,
+    items = CASE WHEN items @> '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04"}]'::jsonb THEN items
+                 ELSE items || '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04"}]'::jsonb END
+WHERE id = 'f7060000-7060-4706-8706-000000000005' AND type = 'guide_portraits';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Design pass 8 — the Price section's card look (?price=cards) on day-trips and salmon-day. Each row
+-- says which card it is (main / part), with a unit, a line and an icon; the note under the main price
+-- is the section's body. Every word comes from the page's own data (Included / Not included, the
+-- section's subtitle); the salmon "from" price is the SEED sample of the sidebar.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET body = 'Exact price in your offer once the guide confirms the date.',
+    items = (SELECT jsonb_agg(CASE WHEN it->>'label' = 'Typical day for two, licence and gear included'
+                                   THEN it || '{"card": "main", "unit": "per group, per day"}'::jsonb ELSE it END ORDER BY ord)
+               FROM jsonb_array_elements(items) WITH ORDINALITY AS e(it, ord))
+          || '[{"label": "Guide and transport", "currency": "USD", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "guide", "text": "A full day with your guide, pickup and drop-off in Reykjavík."},
+               {"label": "Licence", "currency": "USD", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "licence", "text": "Sold per rod per day. Two of you can share one rod and one licence."},
+               {"label": "Paid separately", "currency": "USD", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "separate", "text": "Lunch, on request, and tips."}]'::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000011' AND type = 'price_list'
+  AND NOT items @> '[{"card": "main"}]'::jsonb;
+
+UPDATE landing_sections
+SET body = 'Exact price in your offer once the guide confirms the date.',
+    items = (SELECT jsonb_agg(CASE WHEN it->>'label' = 'From, 1 angler, 1 day'
+                                   THEN it || '{"card": "main", "unit": "per rod, per day", "from_prefix": true, "amount_cents": 120000, "text": "The lowest week of the season; the price depends on the week."}'::jsonb ELSE it END ORDER BY ord)
+               FROM jsonb_array_elements(items) WITH ORDINALITY AS e(it, ord))
+          || '[{"label": "Guide and transport", "currency": "EUR", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "guide", "text": "A full day with your guide, pickup and drop-off in Reykjavík."},
+               {"label": "Rod licence on the beat", "currency": "EUR", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "licence", "text": "Sold per rod per day; its price depends on the week."},
+               {"label": "Paid separately", "currency": "EUR", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "separate", "text": "Gear rental, lunch and tips."}]'::jsonb
+WHERE id = 'f7060000-7060-4706-8706-000000000009' AND type = 'price_list'
+  AND NOT items @> '[{"card": "main"}]'::jsonb;
+
+-- Design pass 9 (tj 2026-12-08), /iceland/multi-day: "Your guides" on cream like day-trips (the
+-- section's own grain block only, no grain around it); the second button "Book a call" for the
+-- hero and the pinned CTA bar. SEED — the call link is the page's form until FA has a booking link.
+-- A plan's "Offer PDF" is not seeded: the file lives in Storage, upload one in /admin.
+UPDATE public.landing_sections SET background = 'cream' WHERE id = 'f7080000-7080-4708-8708-000000000005';
+UPDATE public.landing_pages SET cta2_label = 'Book a call', cta2_href = '#ask' WHERE id = 'f7080000-7080-4708-8708-000000000000';
+
+-- Design pass 10 (tj 2026-12-08), /iceland/multi-day: "About this trip" (rich_text, now with a photo
+-- row) and "What you fish for" (species_cards, the same species as day-trips: names and seasons as
+-- there) right after "Trips from this season", before the calendar. SEED — every text and photo here
+-- is to be completed in /admin; the photos marked PLACEHOLDER are not from Iceland.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.landing_sections WHERE id = 'f7080000-7080-4708-8708-000000000011') THEN
+    SET CONSTRAINTS landing_sections_page_position_key DEFERRED;
+    UPDATE public.landing_sections SET position = position + 2
+     WHERE page_id = 'f7080000-7080-4708-8708-000000000000' AND position >= 2;
+    INSERT INTO public.landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, subtitle, body, photos, items) VALUES
+    ('f7080000-7080-4708-8708-000000000011', 'f7080000-7080-4708-8708-000000000000', 'rich_text', 2, true, 'cream',
+     'The trip', 'About this trip', NULL,
+     E'SEED — to be written: what a multi-day trip is. Several days on Iceland''s rivers and lakes with one local guide, who plans the water, the licences and where you stay around what you want to catch.\n\nSEED — a typical day, how the days are split between fishing, travel and rest, and who the trip suits go here.',
+     '[{"alt": "SEED — a river in South Iceland", "path": "iceland/multi-day/photo-holaa-river.jpg", "focus": "50% 50%"},
+       {"alt": "SEED — a house by the river", "path": "iceland/multi-day/stay-house-exterior.jpg", "focus": "50% 50%"},
+       {"alt": "SEED — placeholder, not Iceland: a lake", "path": "iceland/multi-day/PLACEHOLDER-not-iceland-finland-lake.jpg", "focus": "50% 50%"}]'::jsonb,
+     '[]'::jsonb),
+    ('f7080000-7080-4708-8708-000000000012', 'f7080000-7080-4708-8708-000000000000', 'species_cards', 3, true, 'cream',
+     NULL, 'What you fish for', NULL, NULL, '[]'::jsonb,
+     '[{"name": "Brown trout", "season": "Apr – Oct", "text": "SEED — to be written: brown trout on a multi-day trip.",
+        "photos": [{"alt": "Brown trout", "path": "iceland/multi-day/fish-brown-trout.jpg", "focus": "50% 50%"}, {"alt": "A big brown trout", "path": "iceland/multi-day/fish-big-brown-trout.jpg", "focus": "50% 50%"}]},
+       {"name": "Arctic char", "season": "Apr – Jul", "text": "SEED — to be written: Arctic char on a multi-day trip.",
+        "photos": [{"alt": "Arctic char", "path": "iceland/multi-day/fish-arctic-char.jpg", "focus": "50% 50%"}]},
+       {"name": "Atlantic salmon", "season": "late Jun – Sep", "text": "SEED — to be written: salmon on a multi-day trip.",
+        "photos": [{"alt": "Atlantic salmon", "path": "iceland/multi-day/fish-salmon-net.jpg", "focus": "50% 50%"}]},
+       {"name": "Sea trout", "season": "Jul – Oct", "text": "SEED — to be written: sea trout on a multi-day trip.",
+        "photos": [{"alt": "Sea trout", "path": "iceland/multi-day/fish-sea-trout.jpg", "focus": "50% 50%"}]}]'::jsonb);
+  END IF;
+END $$;

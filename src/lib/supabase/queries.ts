@@ -1572,6 +1572,27 @@ export async function isAdminUser(
   return data?.role === 'admin'
 }
 
+/**
+ * Is the page built from sections at /<hubSlug>/<slug> visible to the public? For the proxy's page
+ * moves (src/lib/redirects/page-moves.ts): an old address redirects only onto a visible page. Filters
+ * on `visible` itself, so a signed-in admin (who may read hidden rows) gets the public answer. Never
+ * cached: publishing a page turns its redirects on at once. A failed read = not visible (no redirect).
+ */
+export async function isLandingPageVisible(
+  client: SupabaseClient<Database>,
+  hubSlug: string,
+  slug: string,
+): Promise<boolean> {
+  const { data, error } = await client
+    .from('landing_pages')
+    .select('id')
+    .eq('hub_slug', hubSlug)
+    .eq('slug', slug)
+    .eq('visible', true)
+    .maybeSingle()
+  return error == null && data != null
+}
+
 // ─── Blog ─────────────────────────────────────────────────────────────────────
 
 /**

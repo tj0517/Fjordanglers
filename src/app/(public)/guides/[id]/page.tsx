@@ -14,9 +14,7 @@ import { guideProfilePath } from '@/lib/guide-url'
 import { retiredGuideTarget } from '@/lib/guide-redirects'
 import { PhotoHero } from '@/components/site/photo-hero'
 import { TripCard } from '@/components/site/trip-card'
-import {
-  CREAM, Eyebrow, INK, LINE, MUTED, NAVY, ON_DARK, SALMON_ON_DARK, SAND, Tag, buttonClass, initials, primaryButtonStyle,
-} from '@/components/site/ui'
+import { CREAM, Eyebrow, INK, LINE, MUTED, NAVY, ON_DARK, SAND, Tag, buttonClass, initials, primaryButtonStyle, SALMON } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 
 /**
@@ -73,7 +71,7 @@ function Avatar({ guide, size, radius, border }: { guide: GuideWithImages; size:
   return (
     <span
       className="f-display relative flex flex-none items-center justify-center overflow-hidden"
-      style={{ width: size, height: size, borderRadius: radius, border, background: NAVY, color: SALMON_ON_DARK, fontWeight: 700, fontSize: Math.round(size / 3) }}
+      style={{ width: size, height: size, borderRadius: radius, border, background: NAVY, color: SALMON, fontWeight: 700, fontSize: Math.round(size / 3) }}
     >
       {guide.avatar_url != null
         ? <Image src={avatarImg(guide.avatar_url) ?? guide.avatar_url} alt={guide.full_name} fill sizes={`${size}px`} className="object-cover" />
@@ -86,7 +84,7 @@ function Avatar({ guide, size, radius, border }: { guide: GuideWithImages; size:
 function FactTile({ label, value }: { label: string; value: string }) {
   return (
     <div className={`${s.fq} flex flex-col gap-1`} style={{ padding: '13px 18px' }}>
-      <span className="f-body text-[11.5px] font-bold uppercase" style={{ letterSpacing: '.1em', color: SALMON_ON_DARK }}>{label}</span>
+      <span className="f-body text-[11.5px] font-bold uppercase" style={{ letterSpacing: '.1em', color: SALMON }}>{label}</span>
       <span className="f-body break-words text-[15.5px] font-semibold" style={{ lineHeight: 1.35, color: '#FFFFFF' }}>{value}</span>
     </div>
   )
@@ -323,20 +321,20 @@ export default async function GuideProfilePage({
               <div className={`${s.blur} ${s.guide} flex flex-col gap-5`} style={{ borderRadius: 20, padding: 24 }}>
                 <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
                   <div className="flex flex-col gap-[10px]">
-                    <Eyebrow dark>Target species</Eyebrow>
+                    <Eyebrow>Target species</Eyebrow>
                     <div className="flex flex-wrap gap-1.5">
                       {guide.fish_expertise.map(fish => <Tag key={fish}>{fish}</Tag>)}
                     </div>
                   </div>
                   <div className="flex flex-col gap-[10px]">
-                    <Eyebrow dark>Languages</Eyebrow>
+                    <Eyebrow>Languages</Eyebrow>
                     <div className="flex flex-wrap gap-1.5">
                       {languageNames(guide.languages).map(lang => <Tag key={lang}>{lang}</Tag>)}
                     </div>
                   </div>
                   {guide.google_rating != null && (
                     <div className="flex flex-col gap-[10px]" data-testid="google-reviews">
-                      <Eyebrow dark>Google reviews</Eyebrow>
+                      <Eyebrow>Google reviews</Eyebrow>
                       {(() => {
                         const text = (
                           <span className="f-body text-[15.5px] font-semibold" style={{ color: '#FFFFFF' }}>
@@ -347,7 +345,7 @@ export default async function GuideProfilePage({
                           </span>
                         )
                         return guide.google_profile_url != null
-                          ? <a href={guide.google_profile_url} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: '#FFFFFF', textDecorationColor: SALMON_ON_DARK }}>{text}</a>
+                          ? <a href={guide.google_profile_url} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: '#FFFFFF', textDecorationColor: SALMON }}>{text}</a>
                           : text
                       })()}
                     </div>

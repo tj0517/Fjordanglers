@@ -1,9 +1,13 @@
 'use client'
 
 /**
- * Where the water map goes (FA-7.05): an empty frame of the map's size until it scrolls near (400 px
- * ahead), then MapLibre and the map are loaded — never on the first screen. The frame is drawn on
- * the server, so the page does not move when the map arrives.
+ * Where the water map goes (FA-7.05): an empty frame of the map's size until it scrolls near, then
+ * MapLibre and the map are loaded — never on the first screen. The frame is drawn on the server, so
+ * the page does not move when the map arrives.
+ *
+ * Design pass (tj 2026-12-08, "the map loads slowly"): the loading starts further ahead (LOAD_AHEAD,
+ * was 400 px), and the page's waters and the basemap's style are requested at the same moment as the
+ * map's code (prefetch.ts) instead of after it — so the three downloads overlap.
  *
  * When the map cannot run at all (tj, 2026-12-07, A) — no WebGL, or its code fails to load — the
  * frame is removed and the water cards below stay; each failure is reported once (report.ts).
@@ -12,6 +16,10 @@ import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MapWaterKind } from '@/lib/map/water'
 import { reportWaterMapFailure } from './report'
+import { prefetchWaterMap } from './prefetch'
+
+/** How far below the screen the frame may still be when the map starts loading (about two screens). */
+const LOAD_AHEAD = '1600px 0px'
 
 /** What a marker needs: no geometry (the map fetches that), no description. */
 export type MarkerWater = { id: string; name: string; kind: MapWaterKind; marker: [number, number] }
@@ -54,15 +62,17 @@ export function WaterMapLoader({ featuresUrl, waters }: { featuresUrl: string; w
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(e => e.isIntersecting)) return
       observer.disconnect()
-      if (hasWebGL()) setState('map')
-      else {
+      if (hasWebGL()) {
+        prefetchWaterMap(featuresUrl)
+        setState('map')
+      } else {
         reportWaterMapFailure('webgl', 'no WebGL context')
         setState('gone')
       }
-    }, { rootMargin: '400px 0px' })
+    }, { rootMargin: LOAD_AHEAD })
     observer.observe(el)
     return () => observer.disconnect()
-  }, [state, observable])
+  }, [state, observable, featuresUrl])
 
   if (state === 'gone' || !observable) return null
   return (
@@ -71,7 +81,7 @@ export function WaterMapLoader({ featuresUrl, waters }: { featuresUrl: string; w
         {state === 'map' && <WaterMap featuresUrl={featuresUrl} waters={waters} onGone={gone} />}
       </div>
       <figcaption className="f-body" style={{ padding: '10px 16px', fontSize: 13, color: '#4F6275' }}>
-        Tap a water’s name to see it below.
+        Tap a water to see it below.
       </figcaption>
     </figure>
   )

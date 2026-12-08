@@ -10,6 +10,9 @@ import { Eyebrow, INK, NAVY, ON_DARK } from '@/components/site/ui'
 /** The inquiry form's anchor: the page's CTA, the trip cards and the v2 bottom bar point at it. */
 export const INQUIRY_ANCHOR = 'zapytanie'
 
+/** The review section's anchor: the rating in the trust strip and the sidebar links to it (design pass 3). */
+export const REVIEWS_ANCHOR = 'reviews'
+
 export type SectionContext = {
   refs: LandingRefs
   supabaseUrl: string
@@ -35,6 +38,14 @@ export function photoUrl(ctx: SectionContext, photo: { path: string } | null): s
   return photo == null ? null : landingPhotoUrl(ctx.supabaseUrl, photo.path)
 }
 
+/** A panel photo list → the gallery's photos with URLs (design pass 4). Alt text is required by the photo schema. */
+export function galleryPhotos(
+  ctx: SectionContext,
+  photos: readonly { path: string; alt: string; focus: string }[],
+): { url: string; alt: string; focus: string }[] {
+  return photos.map(p => ({ url: landingPhotoUrl(ctx.supabaseUrl, p.path), alt: p.alt, focus: p.focus }))
+}
+
 /** "$1,000" — integer cents + currency (CLAUDE.md rule 6), the offer page's format. */
 export function moneyText(cents: number, currency: string): string {
   return formatCents(cents, currency)
@@ -57,7 +68,7 @@ export function SectionHead({ eyebrow, heading, subtitle, dark = false }: {
   if (!has(eyebrow) && !has(heading) && !has(subtitle)) return null
   return (
     <div className="flex max-w-[720px] flex-col gap-2.5">
-      {has(eyebrow) && <Eyebrow dark={dark}>{eyebrow}</Eyebrow>}
+      {has(eyebrow) && <Eyebrow>{eyebrow}</Eyebrow>}
       {has(heading) && (
         <h2
           className="f-display"

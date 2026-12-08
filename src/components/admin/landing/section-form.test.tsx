@@ -130,14 +130,14 @@ describe('generated item list (test-only type with items + a photo per item)', (
 })
 
 describe('rich_text from the real registry', () => {
-  it('draws eyebrow, heading, subtitle and a Markdown text box — no photo or item fields', async () => {
+  it('draws eyebrow, heading, subtitle, a Markdown text box and a photo list (design pass 10) — no item fields', async () => {
     const schema = sectionFormSchema('rich_text') as JsonSchema
     renderForm(schema, { eyebrow: null, heading: 'Hello', subtitle: null, body: 'Some **text**', photos: [], items: [] }, 'rich_text')
     expect(screen.getByLabelText('Eyebrow')).toBeTruthy()
     expect(screen.getByLabelText('Heading (H2)')).toHaveProperty('value', 'Hello')
     expect(screen.getByLabelText(/^Text/).tagName).toBe('TEXTAREA')
     expect(screen.queryByTestId('list-content.items')).toBeNull()
-    expect(screen.queryByTestId('list-content.photos')).toBeNull()
+    expect(screen.getByTestId('list-content.photos')).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('Eyebrow'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save section' }))

@@ -2486,6 +2486,7 @@ export type Database = {
       }
       landing_pages: {
         Row: {
+          back_href: string | null
           created_at: string
           cta_href: string | null
           cta_label: string | null
@@ -2503,6 +2504,7 @@ export type Database = {
           visible: boolean
         }
         Insert: {
+          back_href?: string | null
           created_at?: string
           cta_href?: string | null
           cta_label?: string | null
@@ -2520,6 +2522,7 @@ export type Database = {
           visible?: boolean
         }
         Update: {
+          back_href?: string | null
           created_at?: string
           cta_href?: string | null
           cta_label?: string | null

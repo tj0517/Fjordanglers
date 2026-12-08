@@ -23,7 +23,7 @@ import OfferSection from './offer-section'
 import OfferStoryBlock from './offer-story-block'
 import OfferSpeciesCard from './offer-species-card'
 import { mutedStyle } from './offer-box'
-import { INK, SALMON_ON_DARK } from '@/components/site/ui'
+import { INK, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import type { SpeciesDetail, StoryBlock } from '@/lib/experience-v2-content'
 
@@ -112,7 +112,7 @@ export default function OfferStory({ storyText, contentBlocks, speciesDetails, c
 
       {catchesText != null && (
         <div className={`${grain.blur} ${grain.guide} mt-6 flex flex-col gap-2 rounded-[18px] px-6 py-6 sm:px-7`}>
-          <p className="text-[11.5px] font-bold uppercase tracking-[0.12em]" style={{ color: SALMON_ON_DARK }}>What anglers catch here</p>
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.12em]" style={{ color: SALMON }}>What anglers catch here</p>
           <p className="f-display text-[18px] font-medium leading-normal text-white sm:text-[19px]">{catchesText}</p>
         </div>
       )}

@@ -9,7 +9,7 @@
  */
 
 import OfferSection from './offer-section'
-import { SALMON_ON_DARK } from '@/components/site/ui'
+import { SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { languageNames, type HeroFacts } from '@/lib/experience-v2-content'
 import { anglersPerGuideLabel } from '@/lib/pricing/experience-price'
@@ -61,7 +61,7 @@ export default function OfferAtAGlance(props: OfferAtAGlanceProps) {
  * Label + value tiles on grain — the body of S3, exported for the `fact_grid` section of pages built
  * from sections (FA-7.04), so both draw the same tiles.
  */
-export function GlanceGrid({ cards }: { cards: readonly { label: string; value: string }[] }) {
+function GlanceGrid({ cards }: { cards: readonly { label: string; value: string }[] }) {
   return (
     <div
       className={`${grain.blur} ${grain.nz} grid gap-2.5 rounded-[20px] p-3.5 sm:p-5`}
@@ -69,7 +69,7 @@ export function GlanceGrid({ cards }: { cards: readonly { label: string; value: 
     >
       {cards.map(({ label, value }) => (
         <span key={label} className={`${grain.fq} flex min-w-0 flex-col gap-1`} style={{ padding: '13px 18px' }}>
-          <span className="block text-[11.5px] font-bold uppercase tracking-[0.1em]" style={{ color: SALMON_ON_DARK }}>{label}</span>
+          <span className="block text-[11.5px] font-bold uppercase tracking-[0.1em]" style={{ color: SALMON }}>{label}</span>
           <span className="block whitespace-pre-line text-[15.5px] font-semibold leading-[1.35] text-white">{value}</span>
         </span>
       ))}

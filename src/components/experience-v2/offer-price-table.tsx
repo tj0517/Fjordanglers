@@ -16,7 +16,7 @@
  */
 
 import OfferSection from './offer-section'
-import { ON_DARK, SALMON_ON_DARK } from '@/components/site/ui'
+import { ON_DARK, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { optionPriceText, durationText } from './option-price'
 import type { OfferArchetype } from './offer-day'
@@ -115,7 +115,7 @@ export default function OfferPriceTable(props: OfferPriceTableProps) {
                   {plural(defaultDays, 'day', 'days')}, {plural(defaultAnglers, 'angler', 'anglers')}
                 </span>
               </span>
-              <span className="f-display text-[26px] font-bold sm:text-[28px]" style={{ color: SALMON_ON_DARK }}>
+              <span className="f-display text-[26px] font-bold sm:text-[28px]" style={{ color: SALMON }}>
                 {formatCents(defaultQuote.totalCents, defaultQuote.currency)}
               </span>
             </div>
@@ -131,7 +131,7 @@ export default function OfferPriceTable(props: OfferPriceTableProps) {
           <div className="py-5 sm:py-6" style={rule}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <span className="text-[16px] font-medium" style={{ color: ON_DARK }}>Indicative rate</span>
-              <span className="f-display text-[26px] font-bold sm:text-[28px]" style={{ color: SALMON_ON_DARK }} data-testid="price-range">
+              <span className="f-display text-[26px] font-bold sm:text-[28px]" style={{ color: SALMON }} data-testid="price-range">
                 {range.toCents != null
                   ? `${formatCents(range.fromCents, range.currency)}–${formatCents(range.toCents, range.currency)}`
                   : `from ${formatCents(range.fromCents, range.currency)}`}

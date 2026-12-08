@@ -10,7 +10,7 @@
 import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { GuideLink } from '@/components/guides/guide-link'
-import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK, Tag, guideFirstName } from './ui'
+import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, Tag, guideFirstName, PAGE_BG } from './ui'
 
 const cardTitleStyle = { margin: 0, fontWeight: 700, fontSize: 22, lineHeight: 1.2, letterSpacing: '-.01em' } as const
 
@@ -45,7 +45,7 @@ export function StepCard({
       style={{ background: navy ? NAVY : CREAM, color: navy ? '#FFFFFF' : NAVY, borderRadius: 16, padding: '22px 22px 24px' }}
     >
       <div className="flex items-start justify-between gap-3">
-        <span aria-hidden="true" className="f-display" style={{ fontWeight: 700, fontSize: 40, lineHeight: 1, color: navy ? SALMON_ON_DARK : SALMON }}>
+        <span aria-hidden="true" className="f-display" style={{ fontWeight: 700, fontSize: 40, lineHeight: 1, color: navy ? SALMON : SALMON }}>
           {String(number).padStart(2, '0')}
         </span>
         {label != null && label !== '' && (
@@ -60,13 +60,24 @@ export function StepCard({
   )
 }
 
-/** A card with a navy circle and an icon instead of a number ("One guide, start to finish"). */
+/**
+ * The site's icon tile (design pass 9, tj 2026-12-08): the icon in the standard orange on a light
+ * orange circle — the info cards of "Where it is, and when" and the "One guide, start to finish"
+ * cards draw the same one.
+ */
+export function IconTile({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full" style={{ background: 'rgba(230, 126, 80, 0.12)', color: SALMON }}>
+      {children}
+    </span>
+  )
+}
+
+/** A card with the icon tile instead of a number ("One guide, start to finish"). */
 export function IconCard({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
-    <div className="b3d flex flex-col gap-4" style={{ background: CREAM, color: NAVY, borderRadius: 16, padding: '22px 22px 24px' }}>
-      <span aria-hidden="true" className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full" style={{ background: NAVY, color: SALMON_ON_DARK }}>
-        {icon}
-      </span>
+    <div className="b3d flex flex-col gap-4" style={{ background: PAGE_BG, color: NAVY, borderRadius: 16, padding: '22px 22px 24px' }}>
+      <IconTile>{icon}</IconTile>
       <h3 className="f-display" style={cardTitleStyle}>{title}</h3>
       {children != null && <div className="f-body text-[15.5px]" style={{ lineHeight: 1.55, color: MUTED }}>{children}</div>}
     </div>
@@ -101,7 +112,7 @@ export function GuidePortrait({ guide, square = false, sizes = '(min-width: 1024
       <span className="absolute bottom-5 left-5 right-5 flex flex-col gap-1">
         <span className="f-display text-[24px] font-bold leading-tight" style={{ color: '#FFFFFF' }}>{guideFirstName(guide.fullName)}</span>
         {guide.base != null && guide.base !== '' && <span className="f-body text-[14.5px]" style={{ color: ON_DARK }}>{guide.base}</span>}
-        {guide.waters != null && guide.waters !== '' && <span className="f-body text-[14px] font-semibold" style={{ color: SALMON_ON_DARK }}>{guide.waters}</span>}
+        {guide.waters != null && guide.waters !== '' && <span className="f-body text-[14px] font-semibold" style={{ color: SALMON }}>{guide.waters}</span>}
       </span>
     </>
   )

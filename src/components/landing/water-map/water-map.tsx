@@ -10,8 +10,15 @@
  *   waters    the page's geometry from its `waters` route, every water in one orange (tj,
  *             2026-12-07): lakes and river areas filled, river and stream lines as a wide
  *             translucent band with a thin solid line down its middle
- *   markers   one per water (name), a click scrolls its card into view; Reykjavík as the start point
+ *   markers   one per water (name), Reykjavík as the start point; the small FA pin (design pass 3,
+ *             tj's pick at the PR's close)
+ *   picking   a click on a marker or on a water's shape picks it: the slider below scrolls to its
+ *             card (water-select.ts); a card picked in the slider lights its water up here (navy
+ *             outline over the orange) and the map eases to it when it is out of view
  *   controls  zoom buttons, metric scale bar, attribution (Protomaps, © OpenStreetMap contributors)
+ *
+ * The style and the waters come from prefetch.ts: WaterMapLoader starts both when the frame comes
+ * near, together with this module's chunk, so they are usually here by the time the map mounts.
  *
  * Fallback B (tj, 2026-12-07): when the basemap fails — style, tiles (Range), fonts or sprites — the
  * map swaps to a plain light background and keeps our waters, markers and the OSM attribution, and
@@ -34,7 +41,8 @@ import { Protocol } from 'pmtiles'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { WaterFeatureCollection } from '@/lib/map/water'
 import { reportWaterMapFailure } from './report'
-import { waterCardId } from './water-card-id'
+import { basemapBase, fetchBasemapStyle, fetchWaterFeatures } from './prefetch'
+import { onWaterSelect, selectWater } from './water-select'
 import type { MarkerWater } from './water-map-loader'
 
 /** The accent (STYLE.md) — every water on the map (tj, 2026-12-07). */
@@ -61,7 +69,7 @@ function plainStyle(): StyleSpecification {
 }
 
 async function basemapStyle(base: string): Promise<StyleSpecification> {
-  const res = await fetch(`${base}/style.json`)
+  const res = await fetchBasemapStyle()
   if (!res.ok) throw new Error(`style.json ${res.status}`)
   return JSON.parse((await res.text()).replaceAll('__BASEMAP__', base)) as StyleSpecification
 }
@@ -79,30 +87,52 @@ function addWaters(map: MlMap, data: WaterFeatureCollection): void {
     paint: { 'line-color': ORANGE, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.2, 12, 2.5] } })
   map.addLayer({ id: 'fa-water-area', type: 'fill', source: 'fa-waters', filter: isArea, paint: { 'fill-color': ORANGE, 'fill-opacity': 0.75 } })
   map.addLayer({ id: 'fa-water-edge', type: 'line', source: 'fa-waters', filter: isArea, paint: { 'line-color': ORANGE, 'line-width': 1 } })
+  // The picked water (none to begin with): a navy outline over its orange.
+  const none: FilterSpecification = ['==', ['get', 'id'], '']
+  map.addLayer({ id: 'fa-water-picked-line', type: 'line', source: 'fa-waters', filter: ['all', isLine, none],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': NAVY, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3, 12, 5] } })
+  map.addLayer({ id: 'fa-water-picked-edge', type: 'line', source: 'fa-waters', filter: ['all', isArea, none], paint: { 'line-color': NAVY, 'line-width': 3 } })
 }
 
-function showCard(waterId: string): void {
-  const card = document.getElementById(waterCardId(waterId))
-  if (card == null) return
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
-  card.focus({ preventScroll: true })
-  if (!reduce) card.animate([{ boxShadow: `0 0 0 3px ${ORANGE}` }, { boxShadow: '0 0 0 0 transparent' }], { duration: 1600, easing: 'ease-out' })
+/** Lights one water up (or none, with null). */
+function pickOnMap(map: MlMap, waterId: string | null): void {
+  const id: FilterSpecification = ['==', ['get', 'id'], waterId ?? '']
+  if (map.getLayer('fa-water-picked-line') != null) map.setFilter('fa-water-picked-line', ['all', ['==', ['get', 'part'], 'line'], id])
+  if (map.getLayer('fa-water-picked-edge') != null) map.setFilter('fa-water-picked-edge', ['all', ['==', ['get', 'part'], 'area'], id])
 }
+
+/**
+ * The FA pin (navy disc, white ring, the sygnet; design pass 3: 18 px, so names stay readable on a
+ * phone). A plain element — no Leaflet here. Tailwind's border-box applies: the width includes the ring.
+ */
+function pinElement(): HTMLSpanElement {
+  const pin = document.createElement('span')
+  pin.style.cssText = `width:18px;height:18px;border-radius:50%;background:${NAVY};border:1.5px solid #fff;box-shadow:0 1px 4px rgba(10,46,77,.45);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none`
+  const sygnet = document.createElement('img')
+  sygnet.src = '/brand/sygnet.png'
+  sygnet.alt = ''
+  sygnet.draggable = false
+  sygnet.style.cssText = 'width:11px;height:11px;object-fit:contain'
+  pin.append(sygnet)
+  return pin
+}
+
+/** Half the pin's width: the marker is anchored on the pin's centre, the name to its right. */
+const PIN_HALF = 9
 
 function markerElement(water: MarkerWater): HTMLButtonElement {
   const el = document.createElement('button')
   el.type = 'button'
   el.className = 'f-body'
+  el.dataset.waterId = water.id
   el.setAttribute('aria-label', `${water.name} — show its card`)
   el.style.cssText = 'display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;cursor:pointer;'
-  const dot = document.createElement('span')
-  dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:${ORANGE};border:2px solid #fff;box-shadow:0 1px 3px rgba(10,46,77,.45);flex:none`
   const label = document.createElement('span')
   label.textContent = water.name
   label.style.cssText = `font-weight:700;font-size:14px;color:${NAVY};white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff`
-  el.append(dot, label)
-  el.addEventListener('click', () => showCard(water.id))
+  el.append(pinElement(), label)
+  el.addEventListener('click', () => selectWater({ id: water.id, from: 'map' }))
   return el
 }
 
@@ -140,7 +170,8 @@ export default function WaterMap({ featuresUrl, waters, onGone }: {
     let map: MlMap | null = null
     let cancelled = false
     let fallen = false
-    const base = `${window.location.origin}/map`
+    const base = basemapBase()
+    let unsubscribe: (() => void) | null = null
 
     void (async () => {
       setUpMapLibre()
@@ -150,7 +181,7 @@ export default function WaterMap({ featuresUrl, waters, onGone }: {
           fallen = true
           return plainStyle()
         }),
-        fetch(featuresUrl)
+        fetchWaterFeatures(featuresUrl)
           .then(async r => (r.ok ? ((await r.json()) as WaterFeatureCollection) : Promise.reject(new Error(`waters ${r.status}`))))
           .catch((err: unknown) => {
             // Our own route: a server-side failure is already in Sentry (server SDK); the markers still show.
@@ -196,16 +227,36 @@ export default function WaterMap({ featuresUrl, waters, onGone }: {
         const sourceId = (e as { sourceId?: unknown }).sourceId
         if (sourceId === BASEMAP_SOURCE || /glyph|sprite|\.pbf|pmtiles|range/i.test(message)) toPlain(`${String(sourceId ?? 'style')}: ${message}`)
       })
+      let picked: string | null = null
       m.on('style.load', () => {
         if (data != null) addWaters(m, data)
+        pickOnMap(m, picked)
+      })
+      // A click on a water's shape picks it, like its marker.
+      for (const layer of ['fa-water-area', 'fa-water-band']) {
+        m.on('click', layer, e => {
+          const id = e.features?.[0]?.properties?.id
+          if (typeof id === 'string') selectWater({ id, from: 'map' })
+        })
+        m.on('mouseenter', layer, () => { m.getCanvas().style.cursor = 'pointer' })
+        m.on('mouseleave', layer, () => { m.getCanvas().style.cursor = '' })
+      }
+      unsubscribe = onWaterSelect(({ id, from }) => {
+        picked = id
+        pickOnMap(m, id)
+        const water = waters.find(w => w.id === id)
+        if (from === 'card' && water != null && !m.getBounds().contains(water.marker)) {
+          m.easeTo({ center: water.marker, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 })
+        }
       })
 
-      for (const w of waters) new Marker({ element: markerElement(w), anchor: 'left', offset: [-7, 0] }).setLngLat(w.marker).addTo(m)
+      for (const w of waters) new Marker({ element: markerElement(w), anchor: 'left', offset: [-PIN_HALF, 0] }).setLngLat(w.marker).addTo(m)
       new Marker({ element: reykjavikElement(), anchor: 'left', offset: [-5, 0] }).setLngLat(REYKJAVIK).addTo(m)
     })()
 
     return () => {
       cancelled = true
+      unsubscribe?.()
       map?.remove()
     }
   }, [featuresUrl, waters, onGone])

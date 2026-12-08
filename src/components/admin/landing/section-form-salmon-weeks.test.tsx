@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
- * FA-7.06 — a week added in the panel starts in EUR (tj 2026-12-08: decision 3 applies to the page,
- * not only to the migration). Driven through the real generated form of `salmon_weeks`: "Add item"
- * under Weeks, fill the label, save — the week the save sends carries currency EUR. Red: with the
- * shared `currencyField` (default USD) back on the weeks, the new week goes out in USD.
+ * FA-7.06 / design pass 8 (tj 2026-12-08): the weeks are no longer drawn on the page and are hidden in
+ * the panel (`'x-widget': 'hidden'`), but nothing is deleted — the stored weeks go back unchanged on
+ * every save. Driven through the real generated form of `salmon_weeks`. Red: with the weeks field
+ * shown again, its list is in the form; with the hidden field dropped on save, the weeks are lost.
  */
 import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest'
-import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
 import { sectionFormSchema } from '@/lib/landing/section-types'
 
 const h = vi.hoisted(() => ({ save: vi.fn() }))
@@ -30,7 +30,8 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('salmon_weeks in the panel', () => {
-  it('red: a week added with "Add item" is saved in EUR, not the shared USD default', async () => {
+  it('the weeks are not in the form, and a save sends the stored weeks back unchanged', async () => {
+    const stored = [{ label: '1–7 Jul', price_from_cents: 120000, currency: 'EUR' }]
     render(
       <LandingEditorProvider pageId={PAGE} supabaseUrl="http://127.0.0.1:54421" library={[]} refOptions={{ guides: [], offers: [] }}>
         <LandingSectionForm
@@ -40,18 +41,16 @@ describe('salmon_weeks in the panel', () => {
           schema={sectionFormSchema('salmon_weeks') as JsonSchema}
           initial={{
             background: 'cream', visible: true,
-            content: { eyebrow: null, heading: 'The salmon season', subtitle: null, body: null, photos: [], items: [{ species: [], weeks: [] }] } as never,
+            content: { eyebrow: null, heading: 'The salmon season', subtitle: null, body: null, photos: [], items: [{ species: [], weeks: stored }] } as never,
           }}
         />
       </LandingEditorProvider>,
     )
-    const weeks = screen.getByTestId('list-content.items.0.weeks')
-    fireEvent.click(within(weeks.parentElement as HTMLElement).getAllByRole('button', { name: 'Add item' }).at(-1)!)
-    fireEvent.change(screen.getByLabelText(/^Week/), { target: { value: '1–7 Jul' } })
+    expect(screen.queryByTestId('list-content.items.0.weeks')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Save section' }))
 
     await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1))
-    const sent = h.save.mock.calls[0]![2] as { content: { items: { weeks: { label: string; currency: string }[] }[] } }
-    expect(sent.content.items[0]!.weeks).toEqual([expect.objectContaining({ label: '1–7 Jul', currency: 'EUR' })])
+    const sent = h.save.mock.calls[0]![2] as { content: { items: { weeks: unknown[] }[] } }
+    expect(sent.content.items[0]!.weeks).toEqual([expect.objectContaining({ label: '1–7 Jul', price_from_cents: 120000, currency: 'EUR' })])
   })
 })

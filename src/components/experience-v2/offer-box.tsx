@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { CREAM, INK, LINE, MUTED, SALMON, SALMON_ON_DARK } from '@/components/site/ui'
+import { CREAM, INK, LINE, MUTED, SALMON } from '@/components/site/ui'
 
 export const mutedStyle = { color: MUTED }
 
@@ -60,7 +60,7 @@ function CrossIcon() {
 export function ListRow({ children, mark }: { children: ReactNode; mark: 'dark' | 'light' | 'cross' }) {
   return (
     <li className="flex gap-2.5 text-[15.5px] leading-normal" style={{ color: mark === 'dark' ? '#FFFFFF' : INK }}>
-      {mark === 'cross' ? <CrossIcon /> : <CheckIcon color={mark === 'dark' ? SALMON_ON_DARK : '#0A2E4D'} />}
+      {mark === 'cross' ? <CrossIcon /> : <CheckIcon color={mark === 'dark' ? SALMON : '#0A2E4D'} />}
       <span className="min-w-0">{children}</span>
     </li>
   )

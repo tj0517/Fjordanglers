@@ -25,7 +25,7 @@ import { seasonLabel } from '@/lib/season-months'
 import { Box, mutedStyle } from './offer-box'
 import { INK, SAND } from '@/components/site/ui'
 import { INQUIRY_ANCHOR } from './inquiry-anchor'
-import { PhotoLightbox, useLightboxIndex } from './offer-photo-lightbox-loader'
+import { PhotoLightbox, useLightboxIndex } from '@/components/site/photo-lightbox-loader'
 
 /** Smooth-scrolls to the form; without JavaScript (or without the section) the href still jumps there. */
 function scrollToInquiry(event: MouseEvent<HTMLAnchorElement>) {
@@ -112,7 +112,7 @@ export default function OfferSpeciesCard({ species }: { species: SpeciesDetail }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {card}
-      <PhotoLightbox title={species.name} name={species.name} photos={species.imageUrls} index={lightbox.index} step={lightbox.step} />
+      <PhotoLightbox title={species.name} name={species.name} photos={species.imageUrls} index={lightbox.index} step={lightbox.step} go={lightbox.go} />
     </Dialog>
   )
 }

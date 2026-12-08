@@ -22,7 +22,7 @@ import {
 } from '@/lib/landing/editor'
 import { PhotoField, type PhotoValue } from './photo-field'
 
-type Values = Omit<LandingPagePayload, 'heroGallery' | 'cta2Label' | 'cta2Href'> & { heroGallery: (PhotoValue | null)[]; cta2Label: string; cta2Href: string }
+type Values = Omit<LandingPagePayload, 'heroGallery' | 'cta2Label' | 'cta2Href' | 'backHref'> & { heroGallery: (PhotoValue | null)[]; cta2Label: string; cta2Href: string; backHref: string }
 
 const smallButton = 'px-3 py-1.5 rounded-xl text-xs font-semibold f-body disabled:opacity-30 disabled:cursor-not-allowed'
 const smallButtonStyle = { border: '1.5px solid rgba(10,46,77,0.2)', color: '#0A2E4D', background: '#FDFAF7' }
@@ -68,7 +68,7 @@ export function LandingPageForm({ pageId, initial }: { pageId: string; initial: 
     })
   }
 
-  const text = (key: 'metaTitle' | 'metaDescription' | 'h1' | 'ctaLabel' | 'ctaHref' | 'cta2Label' | 'cta2Href', label: string, max: number | null, hint?: string, required = false) => (
+  const text = (key: 'metaTitle' | 'metaDescription' | 'h1' | 'ctaLabel' | 'ctaHref' | 'cta2Label' | 'cta2Href' | 'backHref', label: string, max: number | null, hint?: string, required = false) => (
     <div>
       <FieldLabel htmlFor={`page-${key}`} required={required}>{label}</FieldLabel>
       <TextInput id={`page-${key}`} value={values[key]} invalid={errors[key] != null} onChange={e => set(key, e.target.value)} />
@@ -151,6 +151,11 @@ export function LandingPageForm({ pageId, initial }: { pageId: string; initial: 
         <h2 className="text-sm font-bold uppercase tracking-[0.14em] f-body" style={{ color: '#0A2E4D' }}>Second button</h2>
         {text('cta2Label', 'Second button text', CTA_LABEL_MAX, 'A lighter button next to the first one, e.g. "Book a call". Leave both empty for none.')}
         {text('cta2Href', 'Second button link', null, 'A site path, an anchor on this page (#ask) or an https:// address.')}
+      </section>
+
+      <section className="flex flex-col gap-5" data-testid="page-back-link">
+        <h2 className="text-sm font-bold uppercase tracking-[0.14em] f-body" style={{ color: '#0A2E4D' }}>Back button</h2>
+        {text('backHref', 'Back button link', null, 'Where "← <hub>" above the title leads, e.g. /iceland/trips. Empty = no back button.')}
       </section>
 
       {formError != null && (

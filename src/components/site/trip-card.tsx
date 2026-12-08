@@ -14,8 +14,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { Maximize2 } from 'lucide-react'
 import type { HubOffer } from '@/lib/supabase/queries'
-import { CREAM, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass, guideFirstName } from './ui'
+import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass, guideFirstName } from './ui'
 
 export type TripCardData = {
   slug:      string
@@ -51,7 +52,7 @@ const DEFAULT_PHOTO_SIZES = '(min-width: 1024px) 280px, (min-width: 640px) 50vw,
 
 /** `sizes`: a page whose grid is not the hub's passes its own, so next/image picks a sharp enough file (/trips). */
 export function TripCard({
-  trip, priority = false, onClick, sizes = DEFAULT_PHOTO_SIZES, cta,
+  trip, priority = false, onClick, sizes = DEFAULT_PHOTO_SIZES, cta, dense = false, opens = false,
 }: {
   trip: TripCardData
   priority?: boolean
@@ -59,6 +60,18 @@ export function TripCard({
   sizes?: string
   /** FA-7.04: the card's own button in place of "View trip"; null = no button. Omitted = "View trip". */
   cta?: ReactNode
+  /**
+   * The /iceland/trips card (mockup iceland-trips.html; design pass, tj 2026-12-08), for pages built
+   * from sections: the name takes the lines it needs instead of a fixed two, and under the description
+   * "Planned by <guide>", then the species — no meta line (design passes 2–3). Empty lines are not drawn.
+   */
+  dense?: boolean
+  /**
+   * Design pass 4: the card opens a pop-up (landing/sections/trip-day-popup) — its photo and name
+   * become buttons marked `data-trip-open`, which the pop-up's wrapper listens for. The photo is then
+   * no link.
+   */
+  opens?: boolean
 }) {
   const href = trip.href !== undefined ? trip.href : `/experiences/${trip.slug}`
   const tags = trip.tags ?? (trip.region.trim() !== '' ? [trip.region] : [])
@@ -79,7 +92,19 @@ export function TripCard({
 
   return (
     <article id={trip.slug === '' ? undefined : trip.slug} className="flex scroll-mt-24 flex-col gap-[14px]">
-      {href != null ? (
+      {opens ? (
+        <button type="button" data-trip-open="" className="group relative block w-full cursor-pointer overflow-hidden p-0 text-left" style={photoStyle} tabIndex={-1} aria-hidden="true">
+          {photo}
+          {/* The card opens (design pass 5): an expand mark on the photo, top right. */}
+          <span
+            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full transition-colors group-hover:bg-[#0A2E4D] group-hover:text-white"
+            style={{ background: CREAM, color: NAVY, boxShadow: '0 2px 8px rgba(10,46,77,0.25)' }}
+            data-testid="trip-card-opens"
+          >
+            <Maximize2 aria-hidden size={16} strokeWidth={2.4} />
+          </span>
+        </button>
+      ) : href != null ? (
         <Link href={href} onClick={onClick} className="relative block overflow-hidden" style={photoStyle} tabIndex={-1} aria-hidden="true">
           {photo}
         </Link>
@@ -89,29 +114,66 @@ export function TripCard({
       <h3
         className="f-display line-clamp-2"
         title={trip.name}
-        style={{ margin: 0, fontWeight: 700, fontSize: 26, lineHeight: 1.15, letterSpacing: '-.01em', color: NAVY, height: 60 }}
+        style={{ margin: 0, fontWeight: 700, fontSize: dense ? 24 : 26, lineHeight: 1.15, letterSpacing: '-.01em', color: NAVY, height: dense ? undefined : 60 }}
       >
-        {trip.name}
+        {opens ? (
+          <button
+            type="button"
+            data-trip-open=""
+            aria-haspopup="dialog"
+            className="cursor-pointer p-0 text-left underline-offset-4 outline-none hover:underline focus-visible:underline"
+            style={{ font: 'inherit', color: 'inherit', textDecorationColor: NAVY }}
+          >
+            {trip.name}
+          </button>
+        ) : trip.name}
       </h3>
-      {trip.description != null && trip.description.trim() !== '' && (
-        <p className="f-body m-0 -mt-1 text-[15.5px]" style={{ color: MUTED, lineHeight: 1.5 }}>{trip.description}</p>
+      {dense ? <DenseDetails trip={trip} /> : (
+        <>
+          {trip.description != null && trip.description.trim() !== '' && (
+            <p className="f-body m-0 -mt-1 text-[15.5px]" style={{ color: MUTED, lineHeight: 1.5 }}>{trip.description}</p>
+          )}
+          <p className="f-body m-0 h-[22px] truncate text-[14.5px] font-semibold" style={{ color: NAVY, lineHeight: '22px' }} title={trip.species.join(', ') || undefined}>
+            {trip.species.join(', ')}
+          </p>
+          {trip.meta != null && trip.meta.trim() !== '' && (
+            <p className="f-body m-0 -mt-2 truncate text-[14.5px]" style={{ color: MUTED }}>{trip.meta}</p>
+          )}
+          {trip.guideName != null && trip.guideName.trim() !== '' && (
+            <p className="f-body m-0 -mt-2 truncate text-[14.5px]" style={{ color: MUTED }} data-testid="trip-card-guide">
+              Guide:{' '}
+              {trip.guideSlug != null && trip.guideSlug !== '' ? (
+                <Link href={`/guides/${trip.guideSlug}`} style={{ color: NAVY, textDecoration: 'underline', textDecorationColor: SALMON, textUnderlineOffset: 3 }}>
+                  {guideFirstName(trip.guideName)}
+                </Link>
+              ) : guideFirstName(trip.guideName)}
+            </p>
+          )}
+        </>
       )}
-      <p className="f-body m-0 h-[22px] truncate text-[14.5px] font-semibold" style={{ color: NAVY, lineHeight: '22px' }} title={trip.species.join(', ') || undefined}>
-        {trip.species.join(', ')}
-      </p>
-      {trip.meta != null && trip.meta.trim() !== '' && (
-        <p className="f-body m-0 -mt-2 truncate text-[14.5px]" style={{ color: MUTED }}>{trip.meta}</p>
-      )}
-      {trip.guideName != null && trip.guideName.trim() !== '' && (
-        <p className="f-body m-0 -mt-2 truncate text-[14.5px]" style={{ color: MUTED }} data-testid="trip-card-guide">
-          Guide:{' '}
-          {trip.guideSlug != null && trip.guideSlug !== '' ? (
-            <Link href={`/guides/${trip.guideSlug}`} style={{ color: NAVY, textDecoration: 'underline', textDecorationColor: SALMON, textUnderlineOffset: 3 }}>
-              {guideFirstName(trip.guideName)}
-            </Link>
-          ) : guideFirstName(trip.guideName)}
-        </p>
-      )}
+      {opens ? (
+        // Design pass 5: a card that opens has two buttons — its own CTA and "See details" (the
+        // pop-up) — on one row under the price, so both fit on a phone without squeezing the price.
+        <div className="mt-auto flex flex-col gap-3">
+          <p className="f-body m-0 min-w-0 truncate text-[15px] font-bold" style={{ color: NAVY }} title={trip.priceText} data-testid="hub-card-price">
+            {trip.priceText}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {cta}
+            <button
+              type="button"
+              data-trip-open=""
+              aria-haspopup="dialog"
+              data-testid="trip-card-details"
+              className={`${buttonClass.cream} inline-flex min-h-[44px] flex-none items-center gap-1.5 px-4 text-[14.5px] font-bold`}
+              style={{ borderRadius: 10 }}
+            >
+              <Maximize2 aria-hidden size={15} strokeWidth={2.4} />
+              See details
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="mt-auto flex items-center justify-between gap-3">
         <p className="f-body m-0 min-w-0 truncate text-[15px] font-bold" style={{ color: NAVY }} title={trip.priceText} data-testid="hub-card-price">
           {trip.priceText}
@@ -127,7 +189,31 @@ export function TripCard({
           </Link>
         )}
       </div>
+      )}
     </article>
+  )
+}
+
+/**
+ * The dense card's text (`dense`): "Planned by <first name>" under the title (design pass 3), the
+ * description, then the species. No meta line on the dense card (design pass 2).
+ */
+function DenseDetails({ trip }: { trip: TripCardData }) {
+  const species = trip.species.join(', ')
+  return (
+    <>
+      {trip.guideName != null && trip.guideName.trim() !== '' && (
+        <p className="f-body m-0 -mt-2 text-[14.5px] font-semibold" style={{ color: MUTED }} data-testid="trip-card-planned-by">
+          Planned by <span style={{ color: NAVY }}>{guideFirstName(trip.guideName)}</span>
+        </p>
+      )}
+      {trip.description != null && trip.description.trim() !== '' && (
+        <p className="f-body m-0 -mt-1.5 text-[15.5px]" style={{ color: INK, lineHeight: 1.5 }}>{trip.description}</p>
+      )}
+      {species !== '' && (
+        <p className="f-body m-0 truncate text-[14.5px] font-semibold" style={{ color: NAVY }} title={species}>{species}</p>
+      )}
+    </>
   )
 }
 

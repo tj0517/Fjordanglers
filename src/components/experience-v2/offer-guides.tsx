@@ -20,7 +20,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import OfferSection from './offer-section'
 import { languageNames } from '@/lib/experience-v2-content'
-import { NAVY, ON_DARK, SALMON_ON_DARK, guideFirstName, initials } from '@/components/site/ui'
+import { NAVY, ON_DARK, guideFirstName, initials, SALMON } from '@/components/site/ui'
 
 type OfferGuide = {
   id:                string
@@ -120,7 +120,7 @@ function GuideCard({ guide, photoUrl, responseSlaHours }: { guide: OfferGuide; p
         {guide.bio != null && guide.bio.trim() !== '' && (
           <p className="text-[15px] leading-relaxed" style={{ color: ON_DARK }}>{shorten(guide.bio, BIO_MAX_CHARS)}</p>
         )}
-        <p className="mt-1 text-[14.5px]" style={{ color: SALMON_ON_DARK }}>Answers within {responseSlaHours} h</p>
+        <p className="mt-1 text-[14.5px]" style={{ color: SALMON }}>Answers within {responseSlaHours} h</p>
       </div>
 
       {/* The whole block is the link; this is how it reads as one, not a second link. */}

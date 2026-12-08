@@ -24,7 +24,7 @@ export default function OfferInquiry() {
       style={{ background: NAVY, padding: 'clamp(16px, 4vw, 48px)' }}
     >
       <div className="flex max-w-[560px] flex-col gap-3 px-2 pt-2 sm:px-0 sm:pt-0">
-        <Eyebrow dark>Next step</Eyebrow>
+        <Eyebrow>Next step</Eyebrow>
         <h2 className="f-display text-[30px] font-bold leading-[1.12] tracking-[-0.01em] text-white sm:text-[36px]">Send your inquiry</h2>
         <p className="text-[16px] leading-relaxed" style={{ color: ON_DARK }}>Two minutes, free, no obligation.</p>
       </div>

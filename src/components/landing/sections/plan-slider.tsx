@@ -7,15 +7,20 @@
  * down — the deck; it is gone on the last card. The filters work: a chip shows only its kind, and
  * the slider starts again from the first plan of that kind.
  *
+ * Design pass 9–10 (tj 2026-12-08): a plan with an offer PDF has "See details" next to its button,
+ * which opens the PDF pop-up (PlanPdfPopup); the filters are rounded rectangles like the buttons.
+ *
  * Everything drawn is text the server built (sample-plans-section.tsx); the browser gets no
  * surname and no id but the offer's, which the inquiry API checks again.
  */
 
 import Image from 'next/image'
+import { FileText } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, SAND, Tag, buttonClass } from '@/components/site/ui'
+import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, SAND, Tag, buttonClass, PAGE_BG } from '@/components/site/ui'
 import { counterText, deckOf, plansFor, type PlanFilter, type PlanFilterKey, type SliderPlan } from '@/lib/landing/sample-plans'
 import { usePlanPick } from './plan-pick'
+import { PlanPdfPopup } from './plan-pdf-popup'
 
 export type PlanSliderLabels = {
   plannedBy: string | null
@@ -49,7 +54,7 @@ function PlanCard({ plan, n, total, labels, formHref, hidden = false }: {
       aria-label={hidden ? undefined : plan.title}
       data-plan-kind={plan.kind}
       className="b3d grid h-full grid-cols-1 overflow-hidden md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
-      style={{ background: CREAM, borderRadius: 20 }}
+      style={{ background: PAGE_BG, borderRadius: 20 }}
     >
       <div className="relative min-h-[240px] md:min-h-[460px]" style={{ background: SAND }}>
         {plan.photo != null && (
@@ -106,7 +111,24 @@ function PlanCard({ plan, n, total, labels, formHref, hidden = false }: {
               {labels.priceNote != null && <span className="text-[13.5px]" style={{ color: MUTED }}>{labels.priceNote}</span>}
             </p>
           )}
-          {labels.planCta != null && !hidden && (
+          {!hidden && (labels.planCta != null || plan.pdfUrl != null) && (
+            <div className="flex flex-wrap items-center gap-2.5">
+          {plan.pdfUrl != null && (
+            <PlanPdfPopup title={plan.title} plannedBy={plan.guideFirstName} pdfUrl={plan.pdfUrl}>
+              <button
+                type="button"
+                data-trip-open=""
+                aria-haspopup="dialog"
+                data-testid="plan-pdf-details"
+                className={`${buttonClass.cream} inline-flex min-h-[44px] flex-none items-center gap-1.5 px-4 text-[14.5px] font-bold`}
+                style={{ borderRadius: 10 }}
+              >
+                <FileText aria-hidden size={15} strokeWidth={2.4} />
+                See details
+              </button>
+            </PlanPdfPopup>
+          )}
+          {labels.planCta != null && (
             <a
               href={formHref}
               onClick={() => pick({ title: plan.title, guideFirstName: plan.guideFirstName, offerId: plan.offerId })}
@@ -115,6 +137,8 @@ function PlanCard({ plan, n, total, labels, formHref, hidden = false }: {
             >
               {labels.planCta}
             </a>
+          )}
+            </div>
           )}
         </div>
       </div>
@@ -170,8 +194,8 @@ export function PlanSlider({ plans, filters, labels, formHref }: {
                 type="button"
                 aria-pressed={on}
                 onClick={() => { setFilter(f.key); setIndex(0) }}
-                className={`f-body min-h-[40px] rounded-full px-4 text-[14.5px] font-semibold ${on ? 'b3d' : ''}`}
-                style={{ background: on ? SALMON_CTA : CREAM, color: on ? '#FFFFFF' : NAVY, border: on ? undefined : '1px solid #E3DBCE' }}
+                className={`f-body min-h-[40px] px-4 text-[14.5px] font-semibold ${on ? 'b3d' : ''}`}
+                style={{ borderRadius: 10, background: on ? SALMON_CTA : CREAM, color: on ? '#FFFFFF' : NAVY, border: on ? undefined : '1px solid #E3DBCE' }}
               >
                 {f.label}
               </button>
@@ -237,7 +261,7 @@ export function PlanSlider({ plans, filters, labels, formHref }: {
                 disabled={current === 0}
                 onClick={() => go(current - 1)}
                 className="b3d flex h-[52px] w-[52px] items-center justify-center disabled:opacity-40"
-                style={{ background: CREAM, color: NAVY, borderRadius: 12 }}
+                style={{ background: PAGE_BG, color: NAVY, borderRadius: 12 }}
               >
                 {arrowIcon('left')}
               </button>

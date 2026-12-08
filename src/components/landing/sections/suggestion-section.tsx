@@ -5,14 +5,14 @@
  * from a list, their SVGs (the mockup's) are layout and live here.
  */
 import type { ReactNode } from 'react'
-import { ON_DARK, SALMON_ON_DARK } from '@/components/site/ui'
+import { ON_DARK, SALMON } from '@/components/site/ui'
 import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import type { SuggestionData } from '@/lib/landing/section-types'
 import { SuggestionBlock } from './suggestion-form'
 import { SectionHead, has, type SectionContext } from './shared'
 
 const svg = (children: ReactNode) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={SALMON_ON_DARK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={SALMON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {children}
   </svg>
 )

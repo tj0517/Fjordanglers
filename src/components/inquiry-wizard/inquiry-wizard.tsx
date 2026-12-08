@@ -55,7 +55,7 @@ import { StepAngler, StepContact, StepTrip, asksBudget, type WizardPageInfo } fr
 import { Progress, mutedText, rangeLabel } from './wizard-fields'
 import WhatsAppLine from '@/components/experience-v2/whatsapp-line'
 import { cardShadow } from '@/components/experience-v2/offer-box'
-import { CREAM, LINE, NAVY, SAND, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { CREAM, LINE, PAGE_BG, NAVY, SAND, buttonClass, primaryButtonStyle } from '@/components/site/ui'
 
 const TOTAL_STEPS = 3
 
@@ -379,12 +379,16 @@ const backStyle   = { display: 'inline-flex', alignItems: 'center', justifyConte
 // ─── S14, inline on the page ──────────────────────────────────────────────────
 
 /** Step 1 in the page's own flow, with the CTA that opens step 2 full-screen. */
-export function InquiryInline() {
+export function InquiryInline({ cream3d = false }: {
+  /** Landing pages (design pass, tj 2026-12-08): the page's cream with the navy 3D edge. */
+  cream3d?: boolean
+} = {}) {
+  const surface = cream3d ? { className: 'b3d', style: { background: PAGE_BG } } : { className: '', style: formSurface }
   const { page, answers, errors, set, continueFromInline, submitState } = useInquiryWizard()
 
   if (submitState === 'done') {
     return (
-      <div className="rounded-[20px] p-6" style={formSurface}>
+      <div className={`${surface.className} rounded-[20px] p-6`} style={surface.style}>
         <ThankYou testId="inquiry-inline-done" />
       </div>
     )
@@ -392,8 +396,8 @@ export function InquiryInline() {
 
   return (
     <div
-      className="rounded-[20px] p-5 sm:p-8"
-      style={formSurface}
+      className={`${surface.className} rounded-[20px] p-5 sm:p-8`}
+      style={surface.style}
       data-testid="inquiry-inline"
     >
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_300px] md:gap-12">

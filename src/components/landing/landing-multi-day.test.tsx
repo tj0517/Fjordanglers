@@ -53,7 +53,7 @@ function section(type: string, overrides: Partial<LandingSection>): LandingSecti
   }
 }
 
-type PlanIn = { title: string; kind: 'lodge' | 'mixed' | 'salmon'; guide_id: string | null; offer_id?: string | null; visible?: boolean; days?: number | null; nights?: number | null; base_label?: string | null; price_from_cents?: number | null }
+type PlanIn = { title: string; kind: 'lodge' | 'mixed' | 'salmon'; guide_id: string | null; offer_id?: string | null; offer_pdf?: string | null; visible?: boolean; days?: number | null; nights?: number | null; base_label?: string | null; price_from_cents?: number | null }
 
 function plansSection(plans: PlanIn[], filters = [
   { kind: 'lodge', label: 'Lodge', tag: 'Lodge' },
@@ -288,7 +288,7 @@ describe('hero — the second button (decision 3)', () => {
 describe('hero — the second button from the page row', () => {
   const row = (cta2_label: string | null, cta2_href: string | null): Parameters<typeof landingPageFromRows>[0] => ({
     id: 'p1', hub_slug: 'iceland', slug: 'multi-day', meta_title: 't', meta_description: 'd', h1: 'h', hero_description: null,
-    hero_gallery: [], cta_label: 'Plan your trip', cta_href: '#ask', cta2_label, cta2_href, visible: false,
+    hero_gallery: [], cta_label: 'Plan your trip', cta_href: '#ask', cta2_label, cta2_href, back_href: null, visible: false,
     created_at: '2026-12-08T00:00:00Z', updated_at: '2026-12-08T00:00:00Z',
   })
   it('RED: a label with an empty link is no button (the starter content leaves both empty)', () => {
@@ -318,5 +318,48 @@ describe('photo_split — "Where you stay"', () => {
     expect(within(card).getByText('~€250')).toBeTruthy()
     expect(within(card).queryByText('Empty row')).toBeNull()
     expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(['1A house by the water', '2Or keep your own baseYour guide plans around it.'])
+  })
+})
+
+// Design pass 9–10 (tj 2026-12-08): the slide's "See details" opens the plan's offer PDF; no PDF, no button.
+describe('sample_plans — the offer PDF', () => {
+  it('a plan with a PDF has "See details", which opens the pop-up with the PDF and its download', () => {
+    render(<LandingPageView page={page([plansSection([
+      { ...PLANS[0]!, offer_pdf: 'iceland/multi-day/offer.pdf' },
+      PLANS[1]!,
+    ])])} />)
+    const [withPdf, withoutPdf] = slides()
+    expect(within(withoutPdf!).queryByTestId('plan-pdf-details')).toBeNull()
+    fireEvent.click(within(withPdf!).getByTestId('plan-pdf-details'))
+    const popup = screen.getByTestId('plan-pdf-popup')
+    expect(within(popup).getByTestId('plan-pdf-frame').getAttribute('src')).toMatch(/\/storage\/v1\/object\/public\/landing\/iceland\/multi-day\/offer\.pdf$/)
+    expect(within(popup).getByTestId('plan-pdf-open').getAttribute('target')).toBe('_blank')
+    expect(within(popup).getByTestId('plan-pdf-download').getAttribute('href')).toMatch(/offer\.pdf\?download=A-private-trout-stream-and-a-riverside-lodge\.pdf$/)
+  })
+
+  it('red: a path that is not a relative object path is refused by the schema, so the slide has no button', () => {
+    render(<LandingPageView page={page([plansSection([{ ...PLANS[0]!, offer_pdf: '../secret.pdf' }])], { visible: true })} />)
+    expect(screen.queryByTestId('plan-pdf-details')).toBeNull()
+  })
+})
+
+// Design pass 11 (tj 2026-12-08): without a sidebar, `flow` sections take the content column's width.
+describe('a page without a sidebar — the column width', () => {
+  it('flow sections (steps) are drawn at the column width; full ones (the plans) are not', () => {
+    const { container } = render(<LandingPageView page={page([
+      plansSection(PLANS),
+      section('step_cards', { heading: 'How we plan your trip', items: [{ title: 'Tell us the basics', label: null, text: null }, { title: 'A short call', label: null, text: null }] }),
+    ])} />)
+    const wrapped = (type: string) => container.querySelector(`[data-section-type="${type}"]`)!.parentElement!.hasAttribute('data-column-width')
+    expect(wrapped('step_cards')).toBe(true)
+    expect(wrapped('sample_plans')).toBe(false)
+  })
+
+  it('red: a page with a sidebar draws no section at the column width (the grid does it)', () => {
+    const { container } = render(<LandingPageView page={page([
+      section('offer_summary', { items: [{ chips: [], lines: [], price_from_cents: null, currency: 'EUR', price_unit: null, cta_note: null }] }),
+      section('step_cards', { heading: 'How we plan your trip', items: [{ title: 'Tell us the basics', label: null, text: null }] }),
+    ])} />)
+    expect(container.querySelector('[data-column-width]')).toBeNull()
   })
 })

@@ -142,7 +142,7 @@ describe('SeasonPicker (STYLE §5 "Kalendarz")', () => {
   ]
   const months = [{ month: 6, note: 'early fish' }, { month: 7, note: 'peak' }]
 
-  it('the chosen month is orange with the 3D edge; best = 3D, good = thin line, out of season = dashed and faded', () => {
+  it('the chosen month is orange with the 3D edge; best = a navy card with the orange 3D edge and white text, out of season = dashed and faded', () => {
     const { container } = render(<SeasonPicker months={months} species={species} initialMonth={7} />)
     const jul = screen.getByRole('button', { name: 'Jul' })
     expect(jul.getAttribute('aria-pressed')).toBe('true')
@@ -150,17 +150,33 @@ describe('SeasonPicker (STYLE §5 "Kalendarz")', () => {
     expect(screen.getByRole('button', { name: 'Jun' }).className).not.toMatch(/b3d/)
     const tiles = container.querySelectorAll('[data-rating]')
     expect(tiles[0]!.getAttribute('data-rating')).toBe('best')
-    expect(tiles[0]!.className).toMatch(/b3d/)
+    // tj's pick at the design PR's close (2026-12-08): navy, the standard full orange edge, white name.
+    expect(tiles[0]!.className).toMatch(/(^| )b3d-o( |$)/)
+    expect((tiles[0] as HTMLElement).style.background).toBe('rgb(10, 46, 77)')
+    expect(tiles[0]!.querySelector<HTMLElement>('h3')!.style.color).toBe('rgb(255, 255, 255)')
     expect(tiles[1]!.getAttribute('data-rating')).toBe('off')
+    expect(tiles[1]!.className).not.toMatch(/b3d/)
     expect((tiles[1] as HTMLElement).style.opacity).toBe('0.7')
     expect((tiles[1] as HTMLElement).style.border).toContain('dashed')
   })
 
-  it('picking another month re-rates the tiles', () => {
+  it('good = navy 3D edge and a navy label; best label white on orange (design pass 2)', () => {
+    const { container } = render(<SeasonPicker months={months} species={species} initialMonth={6} />)
+    const [best, good] = [...container.querySelectorAll<HTMLElement>('[data-rating]')]
+    expect(good!.getAttribute('data-rating')).toBe('good')
+    expect(good!.className).toMatch(/(^| )b3d( |$)/)
+    expect(good!.className).not.toMatch(/b3d-o/)
+    const tag = (tile: HTMLElement) => tile.querySelector<HTMLElement>('[data-testid="season-rating-tag"]')!.style
+    expect(tag(best!).color).toBe('rgb(255, 255, 255)')
+    expect(tag(best!).background).toBe('rgb(217, 112, 63)')
+    expect(tag(good!).color).toBe('rgb(10, 46, 77)')
+  })
+
+  it('picking another month re-rates the tiles, best first (design pass 2026-12-08)', () => {
     const { container } = render(<SeasonPicker months={months} species={species} initialMonth={7} />)
     fireEvent.click(screen.getByRole('button', { name: 'Jun' }))
     const ratings = Array.from(container.querySelectorAll('[data-rating]')).map(t => t.getAttribute('data-rating'))
-    expect(ratings).toEqual(['good', 'best'])
+    expect(ratings).toEqual(['best', 'good'])
     expect(container.textContent).toContain('June')
   })
 })

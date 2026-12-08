@@ -26,6 +26,7 @@ import { useId } from 'react'
 import { Counter, FieldLabel, Hint, RED, SelectInput, TextArea, TextInput } from '@/components/admin/editor-fields'
 import type { FormValue } from '@/lib/landing/editor'
 import { PhotoField, type PhotoValue } from './photo-field'
+import { PdfField } from './pdf-field'
 import { useLandingEditor } from './editor-context'
 
 export type JsonSchema = {
@@ -131,7 +132,8 @@ export function SchemaObjectFields({
   const required = new Set(schema.required ?? [])
   return (
     <div className="flex flex-col gap-6">
-      {Object.entries(schema.properties ?? {}).map(([key, child]) => (
+      {/* `x-widget: 'hidden'` = kept in the data, not shown (its value rides along in `value`). */}
+      {Object.entries(schema.properties ?? {}).filter(([, child]) => (child['x-widget'] ?? unwrap(child).node['x-widget']) !== 'hidden').map(([key, child]) => (
         <SchemaField
           key={key}
           schema={child}
@@ -153,6 +155,10 @@ function SchemaField(props: FieldProps) {
   const id = useId()
   const error = errors[path]
   const description = node.description
+
+  if ((node['x-widget'] ?? schema['x-widget']) === 'pdf') {
+    return <PdfField label={label} value={typeof value === 'string' && value !== '' ? value : null} onChange={onChange} error={error} hint={description ?? schema.description} />
+  }
 
   if (isPhotoSchema(node)) {
     return (

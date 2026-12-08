@@ -424,9 +424,17 @@ describe('requestLandingUploadUrl', () => {
     expect(call.options).toEqual({ upsert: false })
   })
 
-  it('a non-image or a file over 10 MB gets no URL (red proof)', async () => {
-    expect(await requestLandingUploadUrl(pageId, { contentType: 'image/svg+xml', size: 1000 })).toEqual({ success: false, error: 'Use a JPG, PNG or WebP photo.' })
+  it('a plan\'s offer PDF gets a URL too, its path ending in .pdf (design pass 9)', async () => {
+    const result = await requestLandingUploadUrl(pageId, { contentType: 'application/pdf', size: 500_000 })
+    expect(result).toMatchObject({ success: true, token: 'test-token' })
+    expect(h.signedUploadCalls[0]!.path).toMatch(new RegExp(`^${HUB}/${SLUG}/[0-9a-f-]{36}\\.pdf$`))
+  })
+
+  it('any other type, or a file over 10 MB, gets no URL (red proof)', async () => {
+    expect(await requestLandingUploadUrl(pageId, { contentType: 'image/svg+xml', size: 1000 })).toEqual({ success: false, error: 'Use a JPG, PNG or WebP photo, or a PDF.' })
+    expect(await requestLandingUploadUrl(pageId, { contentType: 'text/html', size: 1000 })).toEqual({ success: false, error: 'Use a JPG, PNG or WebP photo, or a PDF.' })
     expect(await requestLandingUploadUrl(pageId, { contentType: 'image/png', size: 10 * 1024 * 1024 + 1 })).toEqual({ success: false, error: 'The photo must be at most 10 MB.' })
+    expect(await requestLandingUploadUrl(pageId, { contentType: 'application/pdf', size: 10 * 1024 * 1024 + 1 })).toEqual({ success: false, error: 'The PDF must be at most 10 MB.' })
     expect(h.signedUploadCalls).toHaveLength(0)
   })
 })

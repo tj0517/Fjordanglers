@@ -4,7 +4,8 @@
  * drawn: no element instead of a placeholder (PAGES.md).
  *
  * FA-7.04 — the v2 offer template for pages like /iceland/day-trips (PAGES.md "Szablon islandzki"):
- *   - Hero v2: "← <hub>", the crumbs (the H1 is the last one, D7), H1, description, the 1+4 gallery
+ *   - Hero v2: the back button ("← <hub>", a small cream button; where it leads is the page's
+ *     `back_href` in /admin/pages — none = no button, design pass 4), the crumbs (the H1 is the last one, D7), H1, description, the 1+4 gallery
  *     with "Show all photos";
  *   - an `offer_summary` section opens a column with the sidebar beside it (the "from" price and the
  *     page's CTA), which runs next to the `flow` sections after it; the rest spans the page;
@@ -19,14 +20,16 @@ import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
 import OfferMobileBar from '@/components/experience-v2/offer-mobile-bar'
 import s from '@/components/site/grain.module.css'
-import { INK, LINE, NAVY, SALMON, SALMON_CTA, buttonClass } from '@/components/site/ui'
+import { ArrowLeft } from 'lucide-react'
+import { INK, LINE, SALMON_CTA, buttonClass } from '@/components/site/ui'
 import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import type { LandingPage } from '@/lib/landing/page'
 import { env } from '@/lib/env'
 import { HeroGallery } from './hero-gallery'
 import { OfferChoiceProvider } from './sections/offer-choice'
 import { PlanPickProvider } from './sections/plan-pick'
-import { pageOfferChoices, resolveSections, type ResolvedSection } from './section-registry'
+import { pageFromPrice, pageOfferChoices, resolveSections, type ResolvedSection } from './section-registry'
+import { StickyCtaBar } from './sticky-cta-bar'
 
 /** The hub's name in the crumbs: its one country ("Iceland"), else its region group ("Patagonia"). */
 function hubLabel(hubSlug: string): string {
@@ -78,6 +81,13 @@ function SectionFrame({ section, preview, first }: { section: ResolvedSection; p
   )
 }
 
+/**
+ * The sidebar pages' content column at its widest (the 1200 px page less its padding, the 340 px
+ * sidebar and the 48 px gap): a `flow` section of a page without a sidebar is drawn this wide,
+ * centred (design pass 11).
+ */
+const COLUMN_MAX = 1152 - 340 - 48
+
 function SectionList({ sections, preview, gap, firstHasLine = false }: {
   sections: ResolvedSection[]
   preview: boolean
@@ -86,9 +96,12 @@ function SectionList({ sections, preview, gap, firstHasLine = false }: {
 }) {
   return (
     <div className={`flex flex-col ${gap}`}>
-      {sections.map((section, i) => (
-        <SectionFrame key={section.id} section={section} preview={preview} first={i === 0 && !firstHasLine} />
-      ))}
+      {sections.map((section, i) => {
+        const frame = <SectionFrame key={section.id} section={section} preview={preview} first={i === 0 && !firstHasLine} />
+        return section.columnWidth
+          ? <div key={section.id} className="mx-auto w-full" style={{ maxWidth: COLUMN_MAX }} data-column-width="">{frame}</div>
+          : frame
+      })}
     </div>
   )
 }
@@ -105,6 +118,8 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
   const { before, summary, column, after } = resolveSections(page.sections, pageSlug, ctx)
   const choices = pageOfferChoices(page.sections, page.refs, pageSlug)
   const hub = hubLabel(page.hubSlug)
+  // A page without a sidebar gets the pinned CTA bar (design pass 9) for its main button.
+  const ctaBar = summary == null && page.cta != null
 
   return (
     <>
@@ -112,7 +127,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
       {preview && (
         // Fixed at the bottom: at the top it would sit under the fixed SiteNav. On a phone with the
         // offer bar it sits above that bar, so the admin sees the bar as anglers do.
-        <div role="status" className={`f-body fixed ${summary?.mobile != null ? 'bottom-24 md:bottom-4' : 'bottom-4'} left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0A2E4D] px-5 py-2.5 text-center text-[14px] font-semibold text-white shadow-lg`}>
+        <div role="status" className={`f-body fixed ${ctaBar ? 'bottom-24' : summary?.mobile != null ? 'bottom-24 md:bottom-4' : 'bottom-4'} left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0A2E4D] px-5 py-2.5 text-center text-[14px] font-semibold text-white shadow-lg`}>
           Admin preview{page.visible ? '' : ' — this page is hidden: the public gets a 404'}
         </div>
       )}
@@ -125,10 +140,20 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
           <div className="mx-auto flex w-full flex-col gap-14 px-5 pt-28 sm:px-6" style={{ maxWidth: 1200 }}>
             <div className="flex flex-col gap-6">
               <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px]">
-                <Link href={`/${page.hubSlug}`} className="font-semibold" style={{ color: NAVY, textDecorationColor: SALMON, textUnderlineOffset: 3 }}>← {hub}</Link>
+                {page.backHref != null && (
+                  <Link
+                    href={page.backHref}
+                    data-testid="hero-back"
+                    className={`${buttonClass.cream} inline-flex min-h-[36px] items-center gap-1.5 rounded-[10px] px-3.5 text-[14px] font-bold`}
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <ArrowLeft aria-hidden size={15} strokeWidth={2.4} />
+                    {hub}
+                  </Link>
+                )}
                 <span style={{ color: INK }}>{hub} › {page.h1}</span>
               </nav>
-              <header className="flex flex-col gap-6">
+              <header id="page-hero" className="flex flex-col gap-6">
                 <div className="flex flex-col gap-4">
                   <h1 className="f-display text-[38px] font-bold leading-[1.08] tracking-[-0.01em] md:text-[50px]">{page.h1}</h1>
                   {page.heroDescription != null && (
@@ -145,7 +170,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
                       </a>
                     )}
                     {page.cta2 != null && (
-                      <a href={page.cta2.href} data-testid="hero-cta2" className={`${buttonClass.secondary} inline-flex min-h-[48px] items-center rounded-xl px-6 text-[16px] font-bold`} style={{ background: '#FDFAF7', color: NAVY, border: `1.5px solid ${NAVY}` }}>
+                      <a href={page.cta2.href} data-testid="hero-cta2" className={`${buttonClass.cream} inline-flex min-h-[48px] items-center rounded-xl px-6 text-[16px] font-bold`}>
                         {page.cta2.label}
                       </a>
                     )}
@@ -176,9 +201,13 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
             {after.length > 0 && <SectionList sections={after} preview={preview} gap="gap-14" />}
           </div>
           </PlanPickProvider>
+          {/* Fixed to the bottom of the screen: where it sits in the DOM does not show. Inside the
+              offer choice, so its button opens the page's form as the sidebar's does. */}
+          {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
+          {ctaBar && page.cta != null && (
+            <StickyCtaBar title={page.h1} price={pageFromPrice(page.sections, page.refs)} primary={page.cta} secondary={page.cta2 ?? null} heroId="page-hero" />
+          )}
         </OfferChoiceProvider>
-        {/* Fixed to the bottom of the screen: where it sits in the DOM does not show. */}
-        {summary?.mobile != null && <OfferMobileBar>{summary.mobile}</OfferMobileBar>}
       </main>
       <SiteFooter />
     </>

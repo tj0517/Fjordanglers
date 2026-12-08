@@ -34,7 +34,6 @@ import {
   planFormSchema,
   priceListSchema,
   richTextSchema,
-  riverCardsSchema,
   salmonWeeksSchema,
   samplePlansSchema,
   sectionWidth,
@@ -52,7 +51,6 @@ import { renderTripCards } from './sections/trip-cards-section'
 import { renderGuidePortraits } from './sections/guide-portraits-section'
 import { renderWhereWhen } from './sections/where-when-section'
 import { inquiryChoices, renderInquiryForm } from './sections/inquiry-form-section'
-import { renderRiverCards } from './sections/river-cards-section'
 import { renderSalmonWeeks } from './sections/salmon-weeks-section'
 import { renderIconCards } from './sections/icon-cards-section'
 import { renderSamplePlans } from './sections/sample-plans-section'
@@ -73,7 +71,7 @@ import {
   renderTestimonial,
   renderTimeline,
 } from './sections/simple-sections'
-import { INQUIRY_ANCHOR, type SectionContext } from './sections/shared'
+import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, moneyText, type SectionContext } from './sections/shared'
 import type { OfferChoice } from './sections/offer-choice'
 
 type Drawn = { node: ReactNode; aside?: ReactNode; mobile?: ReactNode }
@@ -125,7 +123,7 @@ function defineSection<S extends z.ZodType>(
 
 // A Map, not an object literal: a type such as "constructor" must not resolve to Object.prototype.
 const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
-  ['rich_text', defineSection(richTextSchema, data => ({ node: <RichTextSection data={data} /> }))],
+  ['rich_text', defineSection(richTextSchema, (data, ctx) => ({ node: <RichTextSection data={data} ctx={ctx} /> }))],
   ['offer_summary', defineSection(offerSummarySchema, renderOfferSummary)],
   ['trip_cards', defineSection(tripCardsSchema, renderTripCards)],
   ['fact_grid', defineSection(factGridSchema, renderFactGrid)],
@@ -136,11 +134,10 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['included', defineSection(includedSchema, renderIncluded)],
   ['step_cards', defineSection(stepCardsSchema, renderStepCards, { anchor: 'booking' })],
   ['price_list', defineSection(priceListSchema, renderPriceList, { anchor: 'price' })],
-  ['testimonial', defineSection(testimonialSchema, renderTestimonial, { frame: 'none' })],
+  ['testimonial', defineSection(testimonialSchema, renderTestimonial, { frame: 'none', anchor: REVIEWS_ANCHOR })],
   ['where_when', defineSection(whereWhenSchema, renderWhereWhen)],
   ['faq', defineSection(faqSchema, renderFaq, { anchor: 'faq' })],
   ['inquiry_form', defineSection(inquiryFormSchema, renderInquiryForm, { anchor: INQUIRY_ANCHOR })],
-  ['river_cards', defineSection(riverCardsSchema, renderRiverCards, { anchor: 'rivers' })],
   ['salmon_weeks', defineSection(salmonWeeksSchema, renderSalmonWeeks, { anchor: 'season' })],
   // FA-7.08
   ['icon_cards', defineSection(iconCardsSchema, renderIconCards)],
@@ -162,6 +159,11 @@ export type ResolvedSection = {
   frame: SectionEntry['frame']
   anchor?: string
   continues: boolean
+  /**
+   * A `flow` section of a page without a sidebar (design pass 11, tj 2026-12-08): drawn at the width
+   * of the sidebar pages' content column, centred, so the same cards have the same size on every page.
+   */
+  columnWidth: boolean
 }
 
 export type ResolvedPage = {
@@ -185,6 +187,7 @@ type PageContext = Omit<SectionContext, 'narrow' | 'dark'>
 export function resolveSections(sections: LandingSection[], pageLabel: string, pageCtx: PageContext): ResolvedPage {
   const out: ResolvedPage = { before: [], summary: null, column: [], after: [] }
   let place: 'before' | 'column' | 'after' = 'before'
+  const sidebar = sections.some(s => s.type === 'offer_summary')
 
   for (const section of sections) {
     const entry = SECTION_REGISTRY.get(section.type)
@@ -196,7 +199,9 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
     // The column runs while the sections are `flow`; the first `full` one ends it for good.
     if (place === 'column' && sectionWidth(section.type) !== 'flow') place = 'after'
 
-    const ctx: SectionContext = { ...pageCtx, narrow: place === 'column', dark: section.background === 'grain' }
+    // Without a sidebar a `flow` section takes the column's width, and its narrow grids (pass 11).
+    const columnWidth = !sidebar && sectionWidth(section.type) === 'flow'
+    const ctx: SectionContext = { ...pageCtx, narrow: place === 'column' || columnWidth, dark: section.background === 'grain' }
     const prepared = entry.prepare(section, ctx)
     if (!prepared.ok) {
       console.error(`[landing] ${pageLabel}: section ${section.id} (${section.type}) skipped — ${prepared.reason}`)
@@ -214,6 +219,7 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
       frame: entry.frame,
       anchor: entry.anchor,
       continues: entry.continues === true,
+      columnWidth,
     }
     if (isSummary) {
       out.summary = { section: resolved, aside: drawn.aside ?? null, mobile: drawn.mobile ?? null }
@@ -237,4 +243,33 @@ export function pageOfferChoices(sections: LandingSection[], refs: LandingRefs, 
     if (parsed.ok) return inquiryChoices(parsed.data, refs, pageSlug)
   }
   return []
+}
+
+/**
+ * The page's "from" price for the pinned CTA bar (design pass 9): the price section's main card
+ * ("What a trip costs", a row marked "main" with an amount), else the lowest price of the shown
+ * sample plans in one currency, with the plans' own prefix ("from"). Null when the page has neither.
+ */
+export function pageFromPrice(sections: LandingSection[], refs: LandingRefs): string | null {
+  for (const section of sections) {
+    if (!section.visible || section.type !== 'price_list') continue
+    const parsed = parse(priceListSchema, section)
+    const main = parsed.ok ? parsed.data.items.find(r => r.card === 'main' && r.amount_cents != null) : undefined
+    if (main?.amount_cents != null) return `${main.from_prefix ? 'from ' : ''}${moneyText(main.amount_cents, main.currency)}`
+  }
+  for (const section of sections) {
+    if (!section.visible || section.type !== 'sample_plans') continue
+    const parsed = parse(samplePlansSchema, section)
+    const content = parsed.ok ? parsed.data.items[0] : undefined
+    if (content == null) continue
+    const shown = content.plans.filter(p => p.visible && p.guide_id != null && refs.guides[p.guide_id.toLowerCase()] != null && p.price_from_cents != null)
+    // Amounts in different currencies are not compared: the lowest among the first priced plan's currency.
+    const priced = shown.filter(p => p.currency === shown[0]?.currency)
+    const lowest = priced.reduce<(typeof priced)[number] | null>((low, p) => low == null || (p.price_from_cents ?? 0) < (low.price_from_cents ?? 0) ? p : low, null)
+    if (lowest?.price_from_cents != null) {
+      const prefix = content.price_prefix?.trim()
+      return `${prefix != null && prefix !== '' ? `${prefix} ` : ''}${moneyText(lowest.price_from_cents, lowest.currency)}`
+    }
+  }
+  return null
 }

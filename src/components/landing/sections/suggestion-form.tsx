@@ -25,7 +25,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type Ref, type RefObject } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
-import { CREAM, INK, LINE, MUTED, NAVY, SALMON_ON_DARK, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { CREAM, INK, LINE, MUTED, NAVY, buttonClass, primaryButtonStyle, SALMON } from '@/components/site/ui'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { firstTouchInquiryFields } from '@/lib/first-touch'
 import { getStoredGclid } from '@/lib/gclid'
@@ -302,7 +302,7 @@ export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageS
             >
               {buttonLabel}
             </button>
-            {buttonNote != null && <span className="f-body text-[14.5px]" style={{ color: SALMON_ON_DARK }}>{buttonNote}</span>}
+            {buttonNote != null && <span className="f-body text-[14.5px]" style={{ color: SALMON }}>{buttonNote}</span>}
           </div>
         </div>
         {benefits}

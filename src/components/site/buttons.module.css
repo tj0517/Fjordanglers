@@ -16,6 +16,11 @@
 .secondary { background: #FDFAF7; color: #0A2E4D; border: 1.5px solid #0A2E4D; }
 .secondary:hover { background: #0A2E4D; color: #FFFFFF; }
 
+/* The secondary button in the page's own cream (PAGE_BG), for buttons on a photo or next to one —
+   the hero's "Show all photos" and second CTA (design pass, tj 2026-12-08). Navy on hover, as .secondary. */
+.cream { background: #F3EDE4; border: 1.5px solid #0A2E4D; border-right-width: 5px; border-bottom-width: 5px; }
+.cream:hover { background: #0A2E4D; color: #FFFFFF; }
+
 .navy { background: #0A2E4D; color: #FFFFFF; border: 1.5px solid #0A2E4D; }
 .navy:hover { filter: brightness(1.25); box-shadow: 0 10px 24px rgba(10, 46, 77, .28); }
 

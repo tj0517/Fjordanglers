@@ -13,7 +13,7 @@
 import OfferSection from './offer-section'
 import { OfferLocationMap } from '@/components/offer/OfferLocationMap'
 import SeasonBar from './offer-season-bar'
-import { CREAM, ON_DARK, SALMON_ON_DARK } from '@/components/site/ui'
+import { CREAM, ON_DARK, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import type { LodgingSuggestion, SeasonPeriod } from '@/lib/experience-v2-content'
 
@@ -87,7 +87,7 @@ export default function OfferLogistics({
                       {suggestedLodging.map((place, i) => (
                         <li key={`${i}-${place.name}`}>
                           {place.url != null ? (
-                            <a href={place.url} target="_blank" rel="noopener noreferrer" className="text-white underline underline-offset-[3px]" style={{ textDecorationColor: SALMON_ON_DARK }}>
+                            <a href={place.url} target="_blank" rel="noopener noreferrer" className="text-white underline underline-offset-[3px]" style={{ textDecorationColor: SALMON }}>
                               {place.name}
                             </a>
                           ) : (
@@ -117,7 +117,7 @@ export default function OfferLogistics({
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className={`${grain.fq} flex min-w-0 flex-col gap-1`} style={{ padding: '13px 18px' }}>
-      <span className="text-[11.5px] font-bold uppercase tracking-[0.1em]" style={{ color: SALMON_ON_DARK }}>{label}</span>
+      <span className="text-[11.5px] font-bold uppercase tracking-[0.1em]" style={{ color: SALMON }}>{label}</span>
       <div className="text-[15.5px] font-semibold leading-[1.35] text-white">{children}</div>
     </div>
   )

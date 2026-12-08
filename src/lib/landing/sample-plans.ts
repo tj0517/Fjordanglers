@@ -21,6 +21,8 @@ export type SliderPlan = {
   price: string | null
   /** The guide's active offer the plan points at, or null (an inquiry without an offer). */
   offerId: string | null
+  /** The plan's offer PDF (design pass 9), or null: no "See details" on the slide. */
+  pdfUrl?: string | null
 }
 
 export type PlanFilterKey = 'all' | PlanKind

@@ -67,7 +67,7 @@ export default function OfferReviews({
     >
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12">
         <div>
-          <div className="mb-2.5"><Eyebrow dark>Reviews</Eyebrow></div>
+          <div className="mb-2.5"><Eyebrow>Reviews</Eyebrow></div>
           <h2 className="f-display text-[30px] font-bold leading-[1.12] tracking-[-0.01em] sm:text-[36px]">{title}</h2>
           {googleRating != null && (
             <p className="mt-2 text-[15px]" style={{ color: ON_DARK }}>What anglers said</p>

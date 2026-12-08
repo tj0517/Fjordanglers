@@ -51,6 +51,7 @@ function sliderPlans(data: SamplePlansData, ctx: SectionContext): SliderPlan[] {
       lines: plan.lines,
       price: plan.price_from_cents != null ? `${prefix != null ? `${prefix} ` : ''}${moneyText(plan.price_from_cents, plan.currency)}` : null,
       offerId: offer?.id ?? null,
+      pdfUrl: plan.offer_pdf != null ? photoUrl(ctx, { path: plan.offer_pdf }) : null,
     }]
   })
 }

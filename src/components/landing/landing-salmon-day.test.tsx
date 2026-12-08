@@ -7,7 +7,6 @@
  *     PR: drop the guard in weekPriceText and the first test fails). The month grid reads
  *     best_months / good_months the way `where_when.species` does (tj 2026-12-08); a month in
  *     neither list is closed.
- *   - `river_cards`: an empty field is not drawn (no rods → no chip, no photo → no image).
  *   - Nothing to draw → no section, heading included.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
@@ -50,19 +49,19 @@ beforeEach(() => { errorSpy = vi.spyOn(console, 'error').mockImplementation(() =
 afterEach(() => { cleanup(); errorSpy.mockRestore() })
 
 describe('salmon_weeks — season and a "from" price, no availability', () => {
-  it('red: a week without a price (null or 0) draws neither "from €0" nor an empty price', () => {
+  it('the weeks are not drawn (design pass 8): no week row and no week price, even for a priced week', () => {
     const { container } = render(<LandingPageView page={page([weeks([
       { label: '20–26 Jun', price_from_cents: null, currency: 'EUR', note: 'Opening week' },
-      { label: '27 Jun – 3 Jul', price_from_cents: 0, currency: 'EUR', note: null },
       { label: '18–24 Jul', price_from_cents: 120000, currency: 'EUR', note: 'Peak' },
     ])])} />)
-    const rows = within(container.querySelector('[data-section-type="salmon_weeks"]') as HTMLElement).getAllByTestId('salmon-week')
-    expect(rows.map(r => r.textContent)).toEqual(['20–26 JunOpening week', '27 Jun – 3 Jul', '18–24 JulPeakfrom €1,200'])
-    expect(within(rows[0]).queryByTestId('salmon-week-price')).toBeNull()
-    expect(within(rows[1]).queryByTestId('salmon-week-price')).toBeNull()
-    expect(container.textContent).not.toMatch(/from\s*€?0\b/)
-    expect(container.textContent).not.toMatch(/from\s*$/m)
-    expect(within(rows[2]).getByTestId('salmon-week-price').textContent).toBe('from €1,200')
+    const block = container.querySelector('[data-section-type="salmon_weeks"]') as HTMLElement
+    expect(block).not.toBeNull()
+    expect(within(block).queryAllByTestId('salmon-week')).toHaveLength(0)
+    expect(within(block).queryAllByTestId('salmon-week-price')).toHaveLength(0)
+    expect(block.textContent).not.toContain('18–24 Jul')
+    expect(block.textContent).not.toContain('€1,200')
+    // The season grid stays.
+    expect(block.textContent).toContain('Atlantic salmon')
   })
 
   it('never says "available" or "availability"', () => {
@@ -91,30 +90,14 @@ describe('salmon_weeks — season and a "from" price, no availability', () => {
   })
 })
 
-describe('river_cards — an empty field is not drawn', () => {
-  it('name, chips and line when filled; no chip and no image when empty', () => {
-    const { container } = render(<LandingPageView page={page([section('river_cards', {
-      eyebrow: 'The water', heading: 'Rivers and where they are',
-      items: [
-        { name: 'Ytri Rangá', photo: null, rods: '18 rods a day', best_weeks: 'late July', text: 'About 1.5 hours from Reykjavík.' },
-        { name: 'Eystri Rangá', photo: null, rods: null, best_weeks: null, text: null },
-      ],
-    })])} />)
-    const cards = within(container.querySelector('[data-section-type="river_cards"]') as HTMLElement).getByTestId('river-cards').children
-    expect(cards[0].textContent).toBe('Ytri Rangá18 rods a dayBest: late JulyAbout 1.5 hours from Reykjavík.')
-    expect(cards[1].textContent).toBe('Eystri Rangá')
-    expect(cards[1].querySelector('img')).toBeNull()
-    expect(container.textContent).not.toMatch(/Best:\s*$/m)
-  })
-})
-
-describe('the panel offers both types, and the season fields match where_when’s', () => {
+describe('the panel offers the season type, and the season fields match where_when’s', () => {
   it('both are listed, sit in the column next to the sidebar, and generate a form', () => {
     const types = sectionTypeOptions().map(o => o.type)
-    expect(types).toEqual(expect.arrayContaining(['river_cards', 'salmon_weeks']))
-    expect(sectionWidth('river_cards')).toBe('flow')
+    expect(types).toEqual(expect.arrayContaining(['salmon_weeks']))
+    // The rivers are the water map's cards now (design pass 7); the river_cards type is gone.
+    expect(types).not.toContain('river_cards')
     expect(sectionWidth('salmon_weeks')).toBe('flow')
-    expect(sectionFormSchema('river_cards')).not.toBeNull()
+    expect(sectionFormSchema('salmon_weeks')).not.toBeNull()
   })
 
   it('species rows: same keys and titles as where_when.species (name, best_months, good_months)', () => {

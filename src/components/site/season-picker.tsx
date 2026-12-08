@@ -3,19 +3,52 @@
 /**
  * Month picker + species tiles (STYLE §5 "Kalendarz"): a row of month chips (the chosen one orange
  * with the 3D edge) and one tile per species with a photo. For the chosen month a species is
- * "best" (3D edge, orange tag), "good" (thin line, sand tag) or out of season (dashed line,
- * faded). Everything — months, notes, species, photos, ratings — comes from props.
+ * "best" (a Fjord Navy card with white text and the 3D edge in the standard full orange, `.b3d-o`;
+ * white on orange tag — tj's pick at the design PR's close, 2026-12-08), "good" (a white card with
+ * the navy 3D edge `.b3d`, navy tag with a navy line) or out of season (dashed line, faded).
+ * Everything — months, notes, species, photos, ratings — comes from props.
+ *
+ * The tiles of the chosen month are ordered best → good → out of season (tj 2026-12-08); within a
+ * rating they keep the panel's order.
  */
 
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
-import { CREAM, INK, LINE, MUTED, NAVY, SALMON, SALMON_CTA, Tag } from './ui'
+import { CREAM, INK, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_CTA, Tag } from './ui'
+
+/** The rating label on the photo: white on the CTA orange (as the chosen month), or navy on cream with a navy line. */
+function RatingTag({ rating }: { rating: SeasonRating | undefined }) {
+  if (rating == null) return <Tag>Out of season</Tag>
+  const best = rating === 'best'
+  return (
+    <span
+      className="f-body"
+      data-testid="season-rating-tag"
+      style={{
+        display: 'inline-block', padding: '5px 8px', borderRadius: 5, lineHeight: 1.1,
+        fontSize: '11.5px', fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase',
+        ...(best
+          ? { background: SALMON_CTA, color: '#FFFFFF', border: `1px solid ${SALMON_CTA}` }
+          : { background: CREAM, color: NAVY, border: `1px solid ${NAVY}` }),
+      }}
+    >
+      {best ? 'Best' : 'Good'}
+    </span>
+  )
+}
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
 const MONTH_LONG  = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
 
 type SeasonRating = 'best' | 'good'
+
+const RATING_ORDER = { best: 0, good: 1, off: 2 } as const
+
+/** The month's tiles, best first; a stable sort, so equal ratings keep the panel's order. */
+export function orderForMonth<T extends { ratings: Partial<Record<number, SeasonRating>> }>(species: readonly T[], month: number): T[] {
+  return [...species].sort((a, b) => RATING_ORDER[a.ratings[month] ?? 'off'] - RATING_ORDER[b.ratings[month] ?? 'off'])
+}
 
 export type SeasonSpecies = {
   name:  string
@@ -80,28 +113,28 @@ export function SeasonPicker({ months, species, initialMonth }: {
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="season-species">
-        {species.map(sp => {
+        {orderForMonth(species, month).map(sp => {
           const rating = sp.ratings[month]
           const line = sp.notes?.[month] ?? sp.text
+          const onNavy = rating === 'best'
           return (
             <div
               key={sp.name}
-              className={`flex flex-col gap-[10px] ${rating === 'best' ? 'b3d' : ''}`}
+              className={`flex flex-col gap-[10px] ${onNavy ? 'b3d-o' : rating != null ? 'b3d' : ''}`}
               data-rating={rating ?? 'off'}
               style={{
-                padding: 18, borderRadius: 16, background: CREAM,
-                ...(rating === 'good' ? { border: `1px solid ${LINE}` } : {}),
+                padding: 18, borderRadius: 16, background: onNavy ? NAVY : CREAM,
                 ...(rating == null ? { border: `1.5px dashed ${LINE}`, opacity: 0.7 } : {}),
               }}
             >
               <div className="relative overflow-hidden" style={{ margin: '-6px -6px 2px', height: 150, borderRadius: 12 }}>
                 <Image src={sp.photo} alt={sp.name} fill sizes="(min-width: 1280px) 280px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
                 <span className="absolute left-[10px] top-[10px]">
-                  {rating === 'best' ? <Tag tone="salmon">Best</Tag> : rating === 'good' ? <Tag tone="sand">Good</Tag> : <Tag>Out of season</Tag>}
+                  <RatingTag rating={rating} />
                 </span>
               </div>
-              <h3 className="f-display" style={{ margin: 0, fontWeight: 700, fontSize: 22, lineHeight: 1.15, color: NAVY }}>{sp.name}</h3>
-              {line != null && <p className="f-body m-0 text-[14.5px]" style={{ lineHeight: 1.5, color: MUTED }}>{line}</p>}
+              <h3 className="f-display" style={{ margin: 0, fontWeight: 700, fontSize: 22, lineHeight: 1.15, color: onNavy ? '#FFFFFF' : NAVY }}>{sp.name}</h3>
+              {line != null && <p className="f-body m-0 text-[14.5px]" style={{ lineHeight: 1.5, color: onNavy ? ON_DARK : MUTED }}>{line}</p>}
             </div>
           )
         })}

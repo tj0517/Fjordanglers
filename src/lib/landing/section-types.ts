@@ -18,6 +18,8 @@
  *   - `.meta({ 'x-widget': 'post-ref' })`  a dropdown of published blog posts (FA-7.07)
  *   - `landingPhotoInputSchema`   a photo field ("Replace", alt, crop point)
  *   - `.max(0)` on an array       the field is not shown (the type does not use it)
+ *   - `.meta({ 'x-widget': 'hidden' })`  the field is not shown, but its stored value is kept on save
+ *   - `.meta({ 'x-widget': 'pdf' })`  a PDF upload into the page's folder of the `landing` bucket (the path is stored)
  *   - arrays of objects           an item list: add, remove, move up / down
  * Photo fields in a type schema drop the read-time `url` (zod strips unknown keys); a component
  * that draws them builds the URL with `landingPhotoUrl` from photo.ts.
@@ -29,7 +31,7 @@
  * rows at render, never copied into the section.
  */
 import { z } from 'zod'
-import { landingPhotoInputSchema } from './photo'
+import { landingObjectPathSchema, landingPhotoInputSchema } from './photo'
 
 // ─── Shared field builders ───────────────────────────────────────────────────
 
@@ -48,6 +50,13 @@ const optionalText = (max: number, meta?: { title?: string; description?: string
 
 /** An optional photo of an entry. */
 const optionalPhoto = (title: string) => landingPhotoInputSchema.nullable().default(null).meta({ title })
+/** An entry's photo list (design pass 4); absent in stored JSON = none. */
+const photoList = (max: number, title: string, description: string) =>
+  z.array(landingPhotoInputSchema).max(max, `At most ${max} photos`).default([]).meta({ title, description })
+
+const TRIP_CARD_PHOTOS_MAX = 8
+const TRIP_CARD_DETAILS_MAX = 4
+const SPECIES_PHOTOS_MAX = 8
 
 /** A link target the page may use: a site path, an anchor on the page, or an https URL (the CTA rule of landing_pages). */
 const LINK_TARGET = /^(\/(?!\/)\S*|#[A-Za-z0-9_-]+|https:\/\/\S+)$/
@@ -59,6 +68,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** A pointer at an active guide (`guides.id`). The save checks it exists and is active (src/actions/landing.ts). */
 const guideRef = z.string().regex(UUID, 'Pick a guide from the list').meta({ title: 'Guide', 'x-widget': 'guide-ref' })
+/** A pointer at a guide that may stay empty (the migration leaves it empty, tj P4). The save checks a set one. */
+const optionalGuideRef = (description: string, title = 'Guide') =>
+  z.string().regex(UUID, 'Pick a guide from the list').nullable().default(null)
+    .meta({ title, description, 'x-widget': 'guide-ref' })
 /** A pointer at an active offer (`experience_pages.id`); empty = not set yet. */
 const optionalOfferRef = (description: string) =>
   z.string().regex(UUID, 'Pick an offer from the list').nullable().default(null)
@@ -75,6 +88,8 @@ const MONTH = z.number().int().min(1, 'A month is 1–12').max(12, 'A month is 1
 
 // ─── rich_text (FA-7.01) ─────────────────────────────────────────────────────
 
+const RICH_TEXT_PHOTOS_MAX = 8
+
 export const richTextSchema = z.object({
   eyebrow: eyebrowField,
   heading: headingField,
@@ -85,7 +100,9 @@ export const richTextSchema = z.object({
     description: 'Markdown: **bold**, *italic*, [link](/path), lists. No HTML, no images.',
     'x-widget': 'markdown',
   }),
-  photos: z.array(z.unknown()).max(0, 'rich_text takes no photos'),
+  // Design pass 10 (tj 2026-12-08): "About this trip" may carry photos — a row under the text that
+  // opens the lightbox. Empty = no row (day-trips, salmon-day).
+  photos: photoList(RICH_TEXT_PHOTOS_MAX, 'Photos', 'A row under the text; a click opens them in the lightbox. Empty = no photos.'),
   items: z.array(z.unknown()).max(0, 'rich_text takes no items'),
 })
 export type RichTextData = z.output<typeof richTextSchema>
@@ -120,18 +137,32 @@ export const tripCardsSchema = z.object({
     photo: optionalPhoto('Photo'),
     tags: z.array(requiredText('Tag', 30)).max(2).meta({ title: 'Tags on the photo' }),
     species: optionalText(120, { title: 'Species line' }),
-    meta: optionalText(80, { title: 'Meta line', description: 'e.g. "1 day · hotel pickup".' }),
     price_from_cents: optionalCents('Price from'),
     currency: currencyField,
     price_unit: optionalText(40, { title: 'Price unit', description: 'e.g. "/ 2 anglers".' }),
-    offer_id: optionalOfferRef('Whose offer this card is. Its guide is named on the card; the button pre-selects it in the inquiry form.'),
+    guide_id: optionalGuideRef('“Planned by <first name>” under the card’s title (design pass 3). Empty = no line.', 'Planned by'),
+    offer_id: optionalOfferRef('Whose offer the card’s button picks in the inquiry form.'),
     link_href: optionalLink('Link (when the card has no offer)'),
     cta_label: optionalText(30, { title: 'Button label', description: 'e.g. "Check dates". Empty = no button.' }),
+    // Design pass 4: the card's pop-up (a click on its photo or name) — its gallery, up to four points
+    // and a button that opens the inquiry with the card's offer picked. No photos and no points = no pop-up.
+    photos: photoList(TRIP_CARD_PHOTOS_MAX, 'Pop-up gallery', 'Photos in the card’s pop-up; a click opens them in the lightbox. The card’s own photo stays the one above.'),
+    details: z.array(z.object({
+      label: requiredText('Label', 40),
+      text: requiredText('Text', 300),
+    })).max(TRIP_CARD_DETAILS_MAX).default([]).meta({
+      title: 'Pop-up points',
+      description: 'Up to four, e.g. “The water”, “What you catch”, “A typical day”, “Who it suits”.',
+    }),
+    ask_label: optionalText(30, { title: 'Pop-up button', description: 'e.g. “Ask about this day”: opens the inquiry with this card’s offer picked. Empty = no button.' }),
   })).min(1, 'Add at least one card').max(6),
 })
 export type TripCardsData = z.output<typeof tripCardsSchema>
 
 // ─── fact_grid — "At a glance" ───────────────────────────────────────────────
+
+/** The icons a fact can carry (design pass 5). */
+export const FACT_ICONS = ['pin', 'clock', 'group', 'rod', 'language', 'level', 'calendar', 'fish'] as const
 
 export const factGridSchema = z.object({
   eyebrow: eyebrowField,
@@ -140,6 +171,8 @@ export const factGridSchema = z.object({
   items: z.array(z.object({
     label: requiredText('Label', 40),
     value: optionalText(200, { title: 'Value', description: 'Empty = the fact is not shown.' }),
+    // Design pass 5: an icon from a list (never free SVG), drawn in orange on the cream 3D card.
+    icon: z.enum(FACT_ICONS).nullable().default(null).meta({ title: 'Icon', description: 'Empty = no icon.' }),
   })).min(1, 'Add at least one fact').max(12),
 })
 export type FactGridData = z.output<typeof factGridSchema>
@@ -153,7 +186,8 @@ export const speciesCardsSchema = z.object({
     name: requiredText('Name', 60),
     season: optionalText(40, { title: 'Season', description: 'e.g. "Apr – Oct".' }),
     text: optionalText(300, { title: 'Text' }),
-    photo: optionalPhoto('Photo'),
+    // Design pass 4: a list instead of one photo — the first is the card's, a click opens them all.
+    photos: photoList(SPECIES_PHOTOS_MAX, 'Photos', 'The first is on the card; a click opens them all in the lightbox.'),
   })).min(1, 'Add at least one species').max(8),
 })
 export type SpeciesCardsData = z.output<typeof speciesCardsSchema>
@@ -162,7 +196,7 @@ export type SpeciesCardsData = z.output<typeof speciesCardsSchema>
 
 export const guidePortraitsSchema = z.object({
   eyebrow: eyebrowField,
-  heading: headingField,
+  heading: headingField.meta({ title: 'Heading (H2)', description: 'Empty = "Your guide" with one guide, "Your guides" with more.' }),
   subtitle: subtitleField,
   body: z.string().max(1000).nullable().meta({ title: 'Note under the guides', description: 'Plain text.' }),
   photos: noPhotos('guide_portraits'),
@@ -228,10 +262,16 @@ export type StepCardsData = z.output<typeof stepCardsSchema>
 
 // ─── price_list — "Price" ────────────────────────────────────────────────────
 
+/** The icons a price part card can carry (design pass 8): a choice from a list, never free SVG. */
+export const PRICE_ICONS = ['guide', 'transport', 'licence', 'separate', 'deposit', 'gear', 'group'] as const
+
 export const priceListSchema = z.object({
   eyebrow: eyebrowField,
   heading: headingField,
   subtitle: subtitleField,
+  // The card look's line under the main price (design pass 8), e.g. "Exact price in your offer once the
+  // guide confirms the date". Empty = no line.
+  body: z.string().max(200).nullable().meta({ title: 'Note under the main price (card look)', description: 'Shown in the card look only. Empty = no note.' }),
   photos: noPhotos('price_list'),
   items: z.array(z.object({
     label: requiredText('Label', 90),
@@ -239,7 +279,12 @@ export const priceListSchema = z.object({
     amount_cents: optionalCents('Amount'),
     amount_to_cents: optionalCents('Up to (for a range)'),
     currency: currencyField,
-  })).min(1, 'Add at least one row').max(12).meta({ title: 'Rows', description: 'A row without an amount is not shown.' }),
+    // The card look (design pass 8, ?price=cards): which card the row is, and what that card says.
+    card: z.enum(['main', 'part']).nullable().default(null).meta({ title: 'In the card look', description: 'main = the big price card (needs an amount); part = a small card under it (up to 3). Empty = the list only.' }),
+    unit: optionalText(60, { title: 'What the price is for (card look)', description: 'e.g. "per group, per day" or "per rod, per day". Empty = not shown.' }),
+    text: optionalText(200, { title: 'Text (card look)', description: 'A part card\'s line, e.g. what the licence covers. Empty = not shown.' }),
+    icon: z.enum(PRICE_ICONS).nullable().default(null).meta({ title: 'Icon (part card)', description: 'Empty = no icon.' }),
+  })).min(1, 'Add at least one row').max(12).meta({ title: 'Rows', description: 'In the list look, a row without an amount is not shown. In the card look, a part card shows without an amount too.' }),
 })
 export type PriceListData = z.output<typeof priceListSchema>
 
@@ -315,23 +360,6 @@ export const inquiryFormSchema = z.object({
 })
 export type InquiryFormData = z.output<typeof inquiryFormSchema>
 
-// ─── river_cards — "Rivers and where they are" (FA-7.06) ─────────────────────
-
-export const riverCardsSchema = z.object({
-  eyebrow: eyebrowField,
-  heading: headingField,
-  subtitle: subtitleField,
-  photos: noPhotos('river_cards'),
-  items: z.array(z.object({
-    name: requiredText('River', 60).meta({ title: 'River' }),
-    photo: optionalPhoto('Photo'),
-    rods: optionalText(40, { title: 'Rods', description: 'A chip, e.g. "18 rods a day". Empty = no chip.' }),
-    best_weeks: optionalText(60, { title: 'Best weeks', description: 'A chip after "Best:", e.g. "late July – August". Empty = no chip.' }),
-    text: optionalText(400, { title: 'Text' }),
-  })).min(1, 'Add at least one river').max(6).meta({ title: 'Rivers' }),
-})
-export type RiverCardsData = z.output<typeof riverCardsSchema>
-
 // ─── salmon_weeks — "The salmon season" (FA-7.06, tj 2026-12-08) ─────────────
 // The month grid's species carry the same fields, titles and meaning as `where_when.species`
 // (best_months, good_months; a month in neither list is closed), so a season is entered the same way
@@ -354,17 +382,13 @@ export const salmonWeeksSchema = z.object({
       // EUR, not the shared USD default: the salmon season is priced in EUR (tj 2026-12-08, decision 3).
       currency: z.enum(LANDING_CURRENCIES).default('EUR').meta({ title: 'Currency' }),
       note: optionalText(160, { title: 'Note', description: 'e.g. "Peak week". Empty = no note.' }),
-    })).max(26).meta({ title: 'Weeks', description: 'In the order shown. A week without a price shows no price.' }),
+    })).max(26).meta({ title: 'Weeks', 'x-widget': 'hidden', description: 'Not shown on the page or in the panel since design pass 8 (tj 2026-12-08); the stored weeks are kept.' }),
   })).max(1).meta({ title: 'Content' }),
 })
 export type SalmonWeeksData = z.output<typeof salmonWeeksSchema>
 
 // ─── FA-7.08 types (/iceland/multi-day, reusable on any hub) ─────────────────
 
-/** A pointer at a guide that may stay empty (the migration leaves it empty, tj P4). The save checks a set one. */
-const optionalGuideRef = (description: string) =>
-  z.string().regex(UUID, 'Pick a guide from the list').nullable().default(null)
-    .meta({ title: 'Guide', description, 'x-widget': 'guide-ref' })
 
 // ─── icon_cards — "One guide, start to finish" ───────────────────────────────
 
@@ -407,6 +431,9 @@ const planSchema = z.object({
   // tj 2026-12-08: a new plan starts in EUR (the shared field's default is USD for the other sections).
   currency: z.enum(LANDING_CURRENCIES).default('EUR').meta({ title: 'Currency' }),
   offer_id: optionalOfferRef('The guide’s offer “A plan like this” files the inquiry against. Empty = an inquiry without an offer, the plan named in it.'),
+  // Design pass 9: the plan's full offer as a PDF in the `landing` bucket, opened from the slide's
+  // "See details" in a pop-up. Empty = no "See details" on the slide.
+  offer_pdf: landingObjectPathSchema.nullable().default(null).meta({ title: 'Offer PDF', description: 'The plan’s full offer. Opens in a pop-up from the slide. Empty = no “See details” button.', 'x-widget': 'pdf' }),
   visible: z.boolean().default(true).meta({ title: 'Shown on the page' }),
 })
 
@@ -565,7 +592,6 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['where_when', { label: 'Where and when', description: 'Info cards and the month picker with species tiles.', schema: whereWhenSchema, width: 'full' }],
   ['faq', { label: 'FAQ', description: 'Questions and answers, each in its own block.', schema: faqSchema, width: 'full' }],
   ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an offer, then the inquiry form; the inquiry is pinned to that offer.', schema: inquiryFormSchema, width: 'full' }],
-  ['river_cards', { label: 'Rivers', description: 'Light cards per river: photo, name, rods and best-weeks chips, a line.', schema: riverCardsSchema, width: 'flow' }],
   ['salmon_weeks', { label: 'Season + weeks', description: 'A month grid per species (best / in season / closed) and the season’s weeks with a “from” price. No availability.', schema: salmonWeeksSchema, width: 'flow' }],
 
   ['icon_cards', { label: 'Cards with icons', description: 'Light 3D cards, an icon from a list, a title and a text (“One guide, start to finish”).', schema: iconCardsSchema, width: 'flow' }],

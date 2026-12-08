@@ -1420,7 +1420,7 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
                       style={{ background: 'rgba(230,126,80,0.18)', color: '#E67E50' }}>
                       ★ {guide.average_rating.toFixed(1)}
                       {guide.total_reviews > 0 && (
-                        <span style={{ color: 'rgba(230,126,80,0.6)' }}>· {guide.total_reviews} reviews</span>
+                        <span style={{ color: '#E67E50' }}>· {guide.total_reviews} reviews</span>
                       )}
                     </span>
                   )}
