@@ -1,9 +1,11 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { heroFull, cardThumb, gallerySlide } from '@/lib/image'
-import { LayoutGrid, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { LayoutGrid, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Dialog } from '@/components/ui/dialog-root'
+import { PhotoLightbox, useLightboxIndex } from '@/components/site/photo-lightbox-loader'
 
 interface GalleryImage {
   id: string
@@ -27,7 +29,7 @@ interface Props {
 
 export function ExperienceGallery({ images, title, topMobile = false, square = false, mobileHeight, visibleAt }: Props) {
   const [current, setCurrent] = useState(0)
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
 
   const sorted = [...images].sort((a, b) => {
     if (a.is_cover && !b.is_cover) return -1
@@ -35,23 +37,12 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
     return 0
   })
 
-  const close = useCallback(() => setLightboxIndex(null), [])
-  const prev  = useCallback(() => setLightboxIndex(i => (i == null ? null : (i - 1 + sorted.length) % sorted.length)), [sorted.length])
-  const next  = useCallback(() => setLightboxIndex(i => (i == null ? null : (i + 1) % sorted.length)), [sorted.length])
-
   const slidePrev = () => setCurrent(i => (i - 1 + sorted.length) % sorted.length)
   const slideNext = () => setCurrent(i => (i + 1) % sorted.length)
 
-  useEffect(() => {
-    if (lightboxIndex == null) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape')     close()
-      if (e.key === 'ArrowLeft')  prev()
-      if (e.key === 'ArrowRight') next()
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [lightboxIndex, close, prev, next])
+  // The site's lightbox (site/photo-lightbox.tsx): it handles the arrow keys, Esc and focus itself.
+  const lightbox = useLightboxIndex(sorted.length)
+  const openAt = (i: number) => { lightbox.go(i); setLightboxOpen(true) }
 
   if (sorted.length === 0) return null
 
@@ -71,7 +62,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
           >
             <button
               className="w-full h-full block"
-              onClick={() => setLightboxIndex(current)}
+              onClick={() => openAt(current)}
               aria-label="Open photo"
             >
               <Image
@@ -144,7 +135,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
           <button
             className="relative overflow-hidden group"
             style={{ gridRow: secondary.length <= 1 ? '1' : '1 / 3' }}
-            onClick={() => setLightboxIndex(0)}
+            onClick={() => openAt(0)}
             aria-label="Open photo"
           >
             <Image
@@ -165,7 +156,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
               <button
                 key={img.id}
                 className="relative overflow-hidden group"
-                onClick={() => setLightboxIndex(i + 1)}
+                onClick={() => openAt(i + 1)}
                 aria-label={`Open photo ${i + 2}`}
               >
                 <Image
@@ -199,7 +190,7 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
         <div className="relative overflow-hidden rounded-3xl mb-3" style={{ height: '300px' }}>
           <button
             className="w-full h-full block group"
-            onClick={() => setLightboxIndex(current)}
+            onClick={() => openAt(current)}
             aria-label="Open photo"
           >
             <Image
@@ -244,75 +235,17 @@ export function ExperienceGallery({ images, title, topMobile = false, square = f
       </div>}
 
       {/* ─── LIGHTBOX ──────────────────────────────────────────────── */}
-      {lightboxIndex != null && (
-        <div
-          className="fixed inset-0 z-[10000] flex items-center justify-center"
-          style={{ background: 'rgba(3,8,15,0.94)', backdropFilter: 'blur(8px)' }}
-          onClick={close}
-        >
-          <div className="absolute top-5 left-1/2 -translate-x-1/2 text-white/50 text-sm f-body">
-            {lightboxIndex + 1} / {sorted.length}
-          </div>
-
-          <button
-            onClick={close}
-            className="absolute top-5 right-5 w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-white/10"
-            style={{ color: 'rgba(255,255,255,0.6)' }}
-          >
-            <X size={18} strokeWidth={2} />
-          </button>
-
-          {sorted.length > 1 && (
-            <button
-              onClick={e => { e.stopPropagation(); prev() }}
-              className="absolute left-4 w-11 h-11 rounded-[10px] flex items-center justify-center transition-colors hover:bg-white/10"
-              style={{ color: 'rgba(255,255,255,0.6)' }}
-            >
-              <ChevronLeft size={22} strokeWidth={2} />
-            </button>
-          )}
-
-          <div onClick={e => e.stopPropagation()}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              key={sorted[lightboxIndex].id}
-              src={gallerySlide(sorted[lightboxIndex].url) ?? sorted[lightboxIndex].url}
-              alt={`${title} photo ${lightboxIndex + 1}`}
-              className="block rounded-3xl"
-              style={{ maxWidth: 'min(90vw, 1200px)', maxHeight: '85vh', width: 'auto', height: 'auto' }}
-            />
-          </div>
-
-          {sorted.length > 1 && (
-            <button
-              onClick={e => { e.stopPropagation(); next() }}
-              className="absolute right-4 w-11 h-11 rounded-[10px] flex items-center justify-center transition-colors hover:bg-white/10"
-              style={{ color: 'rgba(255,255,255,0.6)' }}
-            >
-              <ChevronRight size={22} strokeWidth={2} />
-            </button>
-          )}
-
-          {sorted.length > 1 && (
-            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2">
-              {sorted.map((img, i) => (
-                <button
-                  key={img.id}
-                  onClick={e => { e.stopPropagation(); setLightboxIndex(i) }}
-                  className="relative overflow-hidden rounded-lg transition-all"
-                  style={{
-                    width: '52px', height: '36px',
-                    opacity: i === lightboxIndex ? 1 : 0.4,
-                    border: i === lightboxIndex ? '2px solid #E67E50' : '2px solid transparent',
-                  }}
-                >
-                  <Image src={cardThumb(img.url) ?? img.url} alt="" fill className="object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+        <PhotoLightbox
+          title={title}
+          name={title}
+          photos={sorted.map(img => gallerySlide(img.url) ?? img.url)}
+          thumbs={sorted.map(img => cardThumb(img.url) ?? img.url)}
+          index={lightbox.index}
+          step={lightbox.step}
+          go={lightbox.go}
+        />
+      </Dialog>
     </>
   )
 }

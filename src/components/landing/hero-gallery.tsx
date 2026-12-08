@@ -2,14 +2,14 @@
 
 /**
  * The hero gallery of a page built from sections (FA-7.04, "Hero v2"): one large photo and four
- * small ones, "Show all photos" on the last, opening the v2 offer page's lightbox
- * (offer-photo-lightbox-loader — loaded after hydration). A phone shows the large photo with the
+ * small ones, "Show all photos" on the last, opening the site's lightbox
+ * (site/photo-lightbox-loader — loaded after hydration). A phone shows the large photo with the
  * button on it. Photos, alt text and crop points come from the page's settings.
  */
 import Image from 'next/image'
 import { useState } from 'react'
 import { Dialog } from '@/components/ui/dialog-root'
-import { PhotoLightbox, useLightboxIndex } from '@/components/experience-v2/offer-photo-lightbox-loader'
+import { PhotoLightbox, useLightboxIndex } from '@/components/site/photo-lightbox-loader'
 import { CREAM, NAVY } from '@/components/site/ui'
 import type { LandingPhoto } from '@/lib/landing/photo'
 
@@ -48,7 +48,7 @@ export function HeroGallery({ photos, title }: { photos: readonly LandingPhoto[]
           </div>
         ))}
       </div>
-      <PhotoLightbox title={title} name={title} photos={photos.map(p => p.url)} index={lightbox.index} step={lightbox.step} />
+      <PhotoLightbox title={title} name={title} photos={photos.map(p => p.url)} index={lightbox.index} step={lightbox.step} go={lightbox.go} />
     </Dialog>
   )
 }

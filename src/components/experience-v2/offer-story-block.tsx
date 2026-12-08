@@ -8,7 +8,7 @@
  * button laid over the whole card with the badge inside it, so a click anywhere on the card
  * (or on the badge) opens the gallery, and the heading and text stay outside the button.
  *
- * The lightbox is ./offer-photo-lightbox.tsx, shared with the species cards since FA-1.62.
+ * The lightbox is the site's one lightbox (site/photo-lightbox.tsx), shared with every gallery.
  *
  * A block with 0–1 photos renders exactly as before and is not clickable.
  */
@@ -20,7 +20,7 @@ import { Dialog, DialogTrigger } from '@/components/ui/dialog-root'
 import type { StoryBlock } from '@/lib/experience-v2-content'
 import { Box } from './offer-box'
 import { INK } from '@/components/site/ui'
-import { PhotoLightbox, useLightboxIndex } from './offer-photo-lightbox-loader'
+import { PhotoLightbox, useLightboxIndex } from '@/components/site/photo-lightbox-loader'
 
 export default function OfferStoryBlock({ block, single }: { block: StoryBlock; single: boolean }) {
   const [open, setOpen] = useState(false)
@@ -70,7 +70,7 @@ export default function OfferStoryBlock({ block, single }: { block: StoryBlock; 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {card}
-      <PhotoLightbox title={block.headline ?? 'Photos'} name={name} photos={block.imageUrls} index={lightbox.index} step={lightbox.step} />
+      <PhotoLightbox title={block.headline ?? 'Photos'} name={name} photos={block.imageUrls} index={lightbox.index} step={lightbox.step} go={lightbox.go} />
     </Dialog>
   )
 }
