@@ -2,7 +2,7 @@
 id: FA-7.05
 title: Mapa wód — `WaterMap` (MapLibre GL + własny podkład Protomaps), katalog wód Islandii z OSM wybierany w panelu, jeden kolor (pomarańcz), znaczniki i karty wód; atrybucja; na day-trips i salmon-day + wybór zdjęć z Storage w panelu („Choose from storage”)
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -142,3 +142,4 @@ pnpm typecheck && pnpm lint && pnpm test
   1. **Sentry: B — poza tym PR.** Odkrycie z dowodów: przeglądarkowy Sentry nie startuje na całej stronie (Next 16 buduje Turbopackiem, który nie ładuje `sentry.client.config.ts`; w buildzie produkcyjnym 0 chunków z inicjalizacją, w przeglądarce brak klienta). Raportowanie awarii mapy jest poprawne — pod `next dev --webpack` zablokowany `.pmtiles` wysłał dokładnie jedno zdarzenie `Water map failure: basemap` z tagami `feature: water-map`, `failure: basemap` — ale na produkcji nic nie wysyła, dopóki poprawka nie wejdzie. Wiersz w `deferred-tasks.md` (przeniesienie do `instrumentation-client.ts`, sprawdzenie `tracesSampleRate` / limitu). Raport PR mówi to wprost.
   2. **Migracje przejrzane i przyjęte bez zmian:** `20261207000000_add_map_waters.sql`, `20261207010000_fa_705_day_trips_waters.sql`.
   - Dalej: PR do `main`, `status: review`. Przed merge tj uruchamia `deploy-db.yml` (PR ma migracje — bez tego nie mergować); po wdrożeniu sprawdzić Range na prawdziwym `.pmtiles`; przewodników do wód przypisuje tj w panelu.
+- **2026-12-08, tj — przyjęte i zamknięte:** accepted by tj 2026-12-08 after review of PR #231 — CI green on `8cde7b2` (check, knip, db, secrets); UI screenshots viewed by tj. Open follow-ups for tj: run `deploy-db.yml` (both migrations) before merge; verify Range on the real `.pmtiles` after deploy; assign guides to waters in the panel. Deferred: browser Sentry (site-wide), owner storage policies inert, split rivers in catalog, unused MapLibre dev worker.
