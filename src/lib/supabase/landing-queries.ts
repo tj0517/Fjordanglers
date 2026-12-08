@@ -27,10 +27,12 @@ import {
   type LandingPage,
   type LandingRefs,
 } from '@/lib/landing/page'
-import { referencedIds } from '@/lib/landing/section-types'
+import { NO_OFFER_FORM_TYPES, referencedIds } from '@/lib/landing/section-types'
+import { toBlogPost, toBlogPostSummary, type BlogPostSummary } from '@/lib/blog/post'
 import { guideFirstName } from '@/lib/guide-first-name'
 import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
 import { loadPageWaters } from './map-waters'
+import { CACHE_TAG_BLOG } from './queries'
 
 export { CACHE_TAG_LANDING } from '@/lib/landing/cache'
 
@@ -79,7 +81,8 @@ export async function getLandingPage(hubSlug: string, slug: string): Promise<Lan
       return withRefs(db, landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL))
     },
     ['landing-page', hubSlug, slug],
-    { revalidate: 300, tags: [CACHE_TAG_LANDING] },
+    // FA-7.07: the blog tag too — a journal card must go when its article is unpublished.
+    { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_BLOG] },
   )()
 }
 
@@ -148,10 +151,7 @@ export async function getLandingPagePreview(hubSlug: string, slug: string): Prom
   return withRefs(db, landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL))
 }
 
-/** The section type that takes an inquiry without an offer (FA-7.08, "Plan your trip"). */
-const PLAN_FORM_TYPE = 'plan_form'
-
-/** What an inquiry filed from a page's "Plan your trip" form, with no offer, is about. */
+/** What an inquiry filed from a page's "Plan your trip" or "Get my suggestion" form, with no offer, is about. */
 export type LandingInquiryTarget = {
   /** The page's H1 — the trip title in the e-mails and the AI context ("Multi-day fishing trips in Iceland"). */
   title: string
@@ -164,8 +164,9 @@ export type LandingInquiryTarget = {
  * offer. `pageSlug` (`iceland/multi-day`) must name a page that is visible AND carries a visible
  * "Plan your trip" section (tj decision 2: the page and its form) — so a page whose form pins every
  * inquiry to an offer (day-trips) does not open a way around it, and a hidden page (404 to the
- * public, shown only in the admin preview) takes no inquiries. The service role reads it,
- * server-side only.
+ * public, shown only in the admin preview) takes no inquiries. FA-7.07 (tj decision 1): a visible
+ * "Get my suggestion" section (`suggestion`, /iceland/trips) counts the same — NO_OFFER_FORM_TYPES.
+ * The service role reads it, server-side only.
  *
  * The country comes from the page's hub, never from the request (the rule of route.ts for offers).
  * Null when the slug names no such page; throws on a failed read (the route answers 500).
@@ -191,7 +192,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
     .from('landing_sections')
     .select('id')
     .eq('page_id', page.id)
-    .eq('type', PLAN_FORM_TYPE)
+    .in('type', [...NO_OFFER_FORM_TYPES])
     .eq('visible', true)
     .limit(1)
   if (formError != null) throw new Error(`[getLandingInquiryTarget] sections: ${formError.message}`)
@@ -203,7 +204,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
 }
 
 /**
- * The guides, offers and testimonial a page's sections point at (FA-7.04), loaded with the page's
+ * The guides, offers, testimonial and (FA-7.07) blog posts a page's sections point at (FA-7.04), loaded with the page's
  * own client (anon for the public page, service role for the preview) and filtered the same way for
  * both, so the preview shows what the public will see:
  *   - a guide resolves when it is active and not hidden (the "Public reads active guides" rule —
@@ -216,10 +217,12 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
 async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promise<LandingPage> {
   const guideIds = new Set<string>()
   const offerIds = new Set<string>()
+  const postIds = new Set<string>()
   for (const section of page.sections) {
     const ids = referencedIds(section.items)
     ids.guideIds.forEach(id => guideIds.add(id))
     ids.offerIds.forEach(id => offerIds.add(id))
+    ids.postIds.forEach(id => postIds.add(id))
   }
 
   // FA-7.05: the water map and its cards live in "Your guides"; a water's guides resolve like the portraits'.
@@ -284,6 +287,22 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
     ? await getTestimonial(getHubCountries(hub))
     : null
 
-  const refs: LandingRefs = { guides, offers, testimonial, waters }
+  // FA-7.07: journal cards — published posts only, filtered here for both clients (the anon policy
+  // returns published rows anyway; the preview's service role would return drafts too).
+  const posts: Record<string, BlogPostSummary> = {}
+  if (postIds.size > 0) {
+    const { data, error } = await db
+      .from('blog_posts')
+      .select('*')
+      .in('id', [...postIds])
+      .eq('status', 'published')
+    if (error != null) throw new Error(`[landing refs] posts: ${error.message}`)
+    for (const row of data ?? []) {
+      const post = toBlogPost(row)
+      if (post != null) posts[row.id] = toBlogPostSummary(post)
+    }
+  }
+
+  const refs: LandingRefs = { guides, offers, testimonial, waters, posts }
   return { ...page, refs }
 }
