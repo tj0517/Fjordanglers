@@ -148,6 +148,60 @@ export async function getLandingPagePreview(hubSlug: string, slug: string): Prom
   return withRefs(db, landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL))
 }
 
+/** The section type that takes an inquiry without an offer (FA-7.08, "Plan your trip"). */
+const PLAN_FORM_TYPE = 'plan_form'
+
+/** What an inquiry filed from a page's "Plan your trip" form, with no offer, is about. */
+export type LandingInquiryTarget = {
+  /** The page's H1 — the trip title in the e-mails and the AI context ("Multi-day fishing trips in Iceland"). */
+  title: string
+  /** `trip_country` in the column's format (a country name, e.g. "Iceland"): the hub's one country; null for a hub of several. */
+  country: string | null
+}
+
+/**
+ * FA-7.08 (tj, 2026-12-08, option A): the one case where the inquiry API takes an inquiry with no
+ * offer. `pageSlug` (`iceland/multi-day`) must name a page that is visible AND carries a visible
+ * "Plan your trip" section (tj decision 2: the page and its form) — so a page whose form pins every
+ * inquiry to an offer (day-trips) does not open a way around it, and a hidden page (404 to the
+ * public, shown only in the admin preview) takes no inquiries. The service role reads it,
+ * server-side only.
+ *
+ * The country comes from the page's hub, never from the request (the rule of route.ts for offers).
+ * Null when the slug names no such page; throws on a failed read (the route answers 500).
+ */
+export async function getLandingInquiryTarget(db: SupabaseClient<Database>, pageSlug: string): Promise<LandingInquiryTarget | null> {
+  const cut = pageSlug.indexOf('/')
+  if (cut < 0) return null
+  const hubSlug = pageSlug.slice(0, cut)
+  const slug = pageSlug.slice(cut + 1)
+  if (!isPageAddress(hubSlug, slug)) return null
+
+  const { data: page, error } = await db
+    .from('landing_pages')
+    .select('id, h1')
+    .eq('hub_slug', hubSlug)
+    .eq('slug', slug)
+    .eq('visible', true)
+    .maybeSingle()
+  if (error != null) throw new Error(`[getLandingInquiryTarget] ${error.message}`)
+  if (page == null) return null
+
+  const { data: forms, error: formError } = await db
+    .from('landing_sections')
+    .select('id')
+    .eq('page_id', page.id)
+    .eq('type', PLAN_FORM_TYPE)
+    .eq('visible', true)
+    .limit(1)
+  if (formError != null) throw new Error(`[getLandingInquiryTarget] sections: ${formError.message}`)
+  if ((forms ?? []).length === 0) return null
+
+  const hub = getHubForSlug(hubSlug)
+  const countries = hub == null ? [] : getHubCountries(hub)
+  return { title: page.h1, country: countries.length === 1 ? countries[0]! : null }
+}
+
 /**
  * The guides, offers and testimonial a page's sections point at (FA-7.04), loaded with the page's
  * own client (anon for the public page, service role for the preview) and filtered the same way for

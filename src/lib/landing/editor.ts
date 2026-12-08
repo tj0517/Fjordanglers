@@ -69,12 +69,18 @@ export const landingPagePayloadSchema = z.object({
   heroGallery: z.array(landingPhotoInputSchema).max(HERO_GALLERY_MAX, `At most ${HERO_GALLERY_MAX} photos`),
   ctaLabel: z.string().trim().max(CTA_LABEL_MAX, `Button text: at most ${CTA_LABEL_MAX} characters`),
   ctaHref: z.string().trim().max(CTA_HREF_MAX, `Button link: at most ${CTA_HREF_MAX} characters`),
+  // FA-7.08: the second hero button — the same rules as the first (CHECK landing_pages_cta2_complete).
+  // Absent = empty (a payload from before FA-7.08 sets no second button).
+  cta2Label: z.string().trim().max(CTA_LABEL_MAX, `Button text: at most ${CTA_LABEL_MAX} characters`).default(''),
+  cta2Href: z.string().trim().max(CTA_HREF_MAX, `Button link: at most ${CTA_HREF_MAX} characters`).default(''),
   visible: z.boolean(),
 }).superRefine((v, ctx) => {
-  if (v.ctaLabel === '' && v.ctaHref !== '') ctx.addIssue({ code: 'custom', path: ['ctaLabel'], message: 'A button with a link needs its text' })
-  if (v.ctaLabel !== '' && v.ctaHref === '') ctx.addIssue({ code: 'custom', path: ['ctaHref'], message: 'A button needs its link' })
-  if (v.ctaHref !== '' && !CTA_HREF.test(v.ctaHref)) {
-    ctx.addIssue({ code: 'custom', path: ['ctaHref'], message: 'Use a site path (/iceland), an anchor (#inquiry) or an https:// address' })
+  for (const [label, href] of [['ctaLabel', 'ctaHref'], ['cta2Label', 'cta2Href']] as const) {
+    if (v[label] === '' && v[href] !== '') ctx.addIssue({ code: 'custom', path: [label], message: 'A button with a link needs its text' })
+    if (v[label] !== '' && v[href] === '') ctx.addIssue({ code: 'custom', path: [href], message: 'A button needs its link' })
+    if (v[href] !== '' && !CTA_HREF.test(v[href])) {
+      ctx.addIssue({ code: 'custom', path: [href], message: 'Use a site path (/iceland), an anchor (#inquiry) or an https:// address' })
+    }
   }
 })
 
@@ -90,6 +96,8 @@ export function landingPageColumns(v: z.output<typeof landingPagePayloadSchema>)
     hero_gallery: v.heroGallery.map(canonicalPhoto),
     cta_label: v.ctaLabel === '' ? null : v.ctaLabel,
     cta_href: v.ctaHref === '' ? null : v.ctaHref,
+    cta2_label: v.cta2Label === '' ? null : v.cta2Label,
+    cta2_href: v.cta2Href === '' ? null : v.cta2Href,
     visible: v.visible,
   }
 }

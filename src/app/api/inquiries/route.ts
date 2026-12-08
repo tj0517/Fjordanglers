@@ -29,6 +29,12 @@
  * Accepts either:
  *   - trip_id (UUID) — experience linked to a guide via `experiences` table
  *   - experience_page_id (UUID) — editorial page without a linked guide yet
+ *   - neither, only from a page's "Plan your trip" form (FA-7.08, tj 2026-12-08 option A): then
+ *     `page_slug` must name a landing page with a visible `plan_form` section (checked here, server
+ *     side). The inquiry has no offer and no guide — FA matches one; `trip_country` is the page
+ *     hub's country, never the body's. Qualification runs, the AI auto-reply does not: it would
+ *     write without a guide or an offer behind it (tj decision 4) — an `agent.auto_send_decided`
+ *     event records the skip and why.
  *
  * No auth required — anglers do not need an account to submit an inquiry.
  *
@@ -62,7 +68,8 @@ import { normaliseFirstTouchAt, normaliseLandingPath, normaliseReferrerHost } fr
 import { env } from '@/lib/env'
 import { classifyInquiry } from '@/lib/ai/inquiry-agent'
 import { autoSendReply } from '@/lib/ai/auto-send'
-import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
+import { NO_OFFER_SKIP_REASON, REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
+import { getLandingInquiryTarget } from '@/lib/supabase/landing-queries'
 import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@/lib/supabase/queries'
 import { addBusinessDays, formatBusinessDay } from '@/lib/business-days'
 import { checkEmailLimit, checkIpLimit, clientIpFromHeaders } from '@/lib/rate-limit/inquiries'
@@ -121,7 +128,9 @@ const InquirySchema = z.object({
     utm_term:     z.string().max(200).optional(),
   }).optional().nullable(),
 }).refine(
-  d => d.trip_id != null || d.experience_page_id != null,
+  // FA-7.08: a page_slug alone is let through here; whether it names a page that takes inquiries
+  // without an offer is checked against the database below (unknown → 404, nothing written).
+  d => d.trip_id != null || d.experience_page_id != null || d.page_slug != null,
   { message: 'Either trip_id or experience_page_id is required' },
 )
 
@@ -188,6 +197,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     tripCountry = expPage.country
     pageId      = expPage.id
     pageVersion = expPage.page_version
+  } else if (parsed.data.experience_page_id == null) {
+    // FA-7.08: no offer — only from a page whose "Plan your trip" form takes one (page_slug is
+    // non-null here: the schema's refine let nothing else through).
+    let target: Awaited<ReturnType<typeof getLandingInquiryTarget>>
+    try {
+      target = await getLandingInquiryTarget(svc, parsed.data.page_slug!)
+    } catch (err) {
+      console.error('[inquiries/POST] Landing page lookup failed:', err)
+      return NextResponse.json({ error: 'Failed to save inquiry' }, { status: 500 })
+    }
+    if (target == null) {
+      return NextResponse.json({ error: 'Experience not found' }, { status: 404 })
+    }
+    tripTitle   = target.title
+    tripCountry = target.country
   } else {
     // Fetch experience page title
     const { data: expPage } = await svc
@@ -287,7 +311,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
   }
 
-  const skipReason = suspicion ?? (isRepeat ? REPEAT_SKIP_REASON : null)
+  // FA-7.08 (tj decision 4): no offer → no AI reply to the angler (qualification still runs).
+  const noOffer = parsed.data.trip_id == null && parsed.data.experience_page_id == null
+  const skipReason = suspicion ?? (isRepeat ? REPEAT_SKIP_REASON : null) ?? (noOffer ? NO_OFFER_SKIP_REASON : null)
   if (skipReason != null) {
     try {
       await emitAutoSendDecision(svc, inquiry.id, null, false, null, [skipReason])
@@ -337,7 +363,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     console.error('[inquiries/POST] Email error:', err)
   }
 
-  console.log(`[inquiries/POST] Created inquiry ${inquiry.id} (${parsed.data.trip_id ? `trip ${parsed.data.trip_id}` : `page ${parsed.data.experience_page_id}`})`)
+  console.log(`[inquiries/POST] Created inquiry ${inquiry.id} (${parsed.data.trip_id ? `trip ${parsed.data.trip_id}` : noOffer ? `landing ${parsed.data.page_slug}, no offer` : `page ${parsed.data.experience_page_id}`})`)
 
   if (env.AI_AUTO_REPLY_ENABLED && !isRepeat && !isSuspicious) {
     const inquiryId = inquiry.id
@@ -362,6 +388,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           console.error('[inquiries/POST] Agent error:', err)
         }
 
+        // No offer: the skip event is already written above; nothing goes to the angler.
+        if (noOffer) return
         try {
           await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' })
         } catch (err) {

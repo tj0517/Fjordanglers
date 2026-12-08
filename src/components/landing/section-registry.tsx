@@ -24,13 +24,17 @@ import {
   factGridSchema,
   faqSchema,
   guidePortraitsSchema,
+  iconCardsSchema,
   includedSchema,
   inquiryFormSchema,
   offerSummarySchema,
+  photoSplitSchema,
+  planFormSchema,
   priceListSchema,
   richTextSchema,
   riverCardsSchema,
   salmonWeeksSchema,
+  samplePlansSchema,
   sectionWidth,
   speciesCardsSchema,
   stepCardsSchema,
@@ -47,6 +51,10 @@ import { renderWhereWhen } from './sections/where-when-section'
 import { inquiryChoices, renderInquiryForm } from './sections/inquiry-form-section'
 import { renderRiverCards } from './sections/river-cards-section'
 import { renderSalmonWeeks } from './sections/salmon-weeks-section'
+import { renderIconCards } from './sections/icon-cards-section'
+import { renderSamplePlans } from './sections/sample-plans-section'
+import { renderPhotoSplit } from './sections/photo-split-section'
+import { PLAN_FORM_ANCHOR, renderPlanForm } from './sections/plan-form-section'
 import {
   renderChecklist,
   renderFactGrid,
@@ -127,6 +135,11 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['inquiry_form', defineSection(inquiryFormSchema, renderInquiryForm, { anchor: INQUIRY_ANCHOR })],
   ['river_cards', defineSection(riverCardsSchema, renderRiverCards, { anchor: 'rivers' })],
   ['salmon_weeks', defineSection(salmonWeeksSchema, renderSalmonWeeks, { anchor: 'season' })],
+  // FA-7.08
+  ['icon_cards', defineSection(iconCardsSchema, renderIconCards)],
+  ['sample_plans', defineSection(samplePlansSchema, renderSamplePlans, { anchor: 'plans' })],
+  ['photo_split', defineSection(photoSplitSchema, renderPhotoSplit, { anchor: 'stay' })],
+  ['plan_form', defineSection(planFormSchema, renderPlanForm, { anchor: PLAN_FORM_ANCHOR })],
 ])
 
 export type ResolvedSection = {

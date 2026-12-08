@@ -358,6 +358,125 @@ export const salmonWeeksSchema = z.object({
 })
 export type SalmonWeeksData = z.output<typeof salmonWeeksSchema>
 
+// ─── FA-7.08 types (/iceland/multi-day, reusable on any hub) ─────────────────
+
+/** A pointer at a guide that may stay empty (the migration leaves it empty, tj P4). The save checks a set one. */
+const optionalGuideRef = (description: string) =>
+  z.string().regex(UUID, 'Pick a guide from the list').nullable().default(null)
+    .meta({ title: 'Guide', description, 'x-widget': 'guide-ref' })
+
+// ─── icon_cards — "One guide, start to finish" ───────────────────────────────
+
+/** The icons a card can carry (STYLE §5 "card with icon"): a choice from a list, never free SVG. */
+const CARD_ICONS = ['person', 'water', 'calendar'] as const
+
+export const iconCardsSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('icon_cards'),
+  items: z.array(z.object({
+    icon: z.enum(CARD_ICONS).meta({ title: 'Icon' }),
+    title: requiredText('Title', 90),
+    text: optionalText(400, { title: 'Text' }),
+  })).min(1, 'Add at least one card').max(4, 'At most four cards'),
+})
+export type IconCardsData = z.output<typeof iconCardsSchema>
+
+// ─── sample_plans — "Trips from this season" (slider with filters) ──────────
+
+/** The kinds a plan is filtered by. Their labels on the page are fields (`filters`). */
+const PLAN_KINDS = ['lodge', 'mixed', 'salmon'] as const
+export type PlanKind = (typeof PLAN_KINDS)[number]
+
+// Title first: the panel names a list entry by its first text field (an id would head it otherwise).
+const planSchema = z.object({
+  title: requiredText('Title', 120),
+  guide_id: optionalGuideRef('Who planned it — every plan is a guide’s offer (PAGES.md rule 1). Empty = the plan is not shown.'),
+  kind: z.enum(PLAN_KINDS).meta({ title: 'Kind', description: 'The filter it shows under.' }),
+  photo: optionalPhoto('Photo'),
+  days: z.number().int().min(1).max(60).nullable().default(null).meta({ title: 'Fishing days', description: 'Empty = not shown.' }),
+  nights: z.number().int().min(0).max(60).nullable().default(null).meta({ title: 'Nights', description: 'Empty = not shown.' }),
+  base_label: optionalText(40, { title: 'Stay line', description: 'Shown next to the days when there is no number of nights, e.g. "hotels", "own base".' }),
+  lines: z.array(z.object({
+    label: requiredText('Label', 30),
+    text: requiredText('Text', 200),
+  })).max(6).meta({ title: 'Plan lines', description: 'e.g. Base / Food / Fishing.' }),
+  price_from_cents: optionalCents('Price from'),
+  // tj 2026-12-08: a new plan starts in EUR (the shared field's default is USD for the other sections).
+  currency: z.enum(LANDING_CURRENCIES).default('EUR').meta({ title: 'Currency' }),
+  offer_id: optionalOfferRef('The guide’s offer “A plan like this” files the inquiry against. Empty = an inquiry without an offer, the plan named in it.'),
+  visible: z.boolean().default(true).meta({ title: 'Shown on the page' }),
+})
+
+export const samplePlansSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('sample_plans'),
+  items: z.array(z.object({
+    all_label: requiredText('“All” filter label', 30),
+    filters: z.array(z.object({
+      kind: z.enum(PLAN_KINDS).meta({ title: 'Kind' }),
+      label: requiredText('Filter label', 40),
+      tag: requiredText('Tag on the photo', 20),
+    })).max(PLAN_KINDS.length).meta({ title: 'Filters', description: 'In the order shown. A filter with no plan shown is not drawn.' }),
+    planned_by_label: optionalText(30, { title: '“Planned by” label' }),
+    plan_heading: optionalText(40, { title: 'Heading over the plan lines', description: 'e.g. "The plan".' }),
+    days_label: optionalText(30, { title: 'Days unit', description: 'After the number, e.g. "fishing days".' }),
+    nights_label: optionalText(30, { title: 'Nights unit', description: 'After the number, e.g. "nights".' }),
+    counter_label: optionalText(40, { title: 'Counter on the photo', description: '{n} and {total} are replaced, e.g. "Option {n} of {total}". Empty = none.' }),
+    price_prefix: optionalText(20, { title: 'Before the price', description: 'e.g. "from".' }),
+    price_note: optionalText(140, { title: 'After the price', description: 'e.g. "per person · an example from a real trip".' }),
+    plan_cta_label: optionalText(30, { title: 'Button on a plan', description: 'Goes to the form with the plan picked. Empty = no button.' }),
+    own_trip_label: optionalText(40, { title: 'Link under the slider', description: 'e.g. "Or build your own trip →".' }),
+    own_trip_href: optionalLink('Its link'),
+    plans: z.array(planSchema).max(12).meta({ title: 'Plans', description: 'In the order shown.' }),
+  })).max(1).meta({ title: 'Content' }),
+})
+export type SamplePlansData = z.output<typeof samplePlansSchema>
+
+// ─── photo_split — "Where you stay" ──────────────────────────────────────────
+
+export const photoSplitSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  body: z.string().max(1000).nullable().meta({ title: 'Text under the list', description: 'Plain text.' }),
+  photos: noPhotos('photo_split'),
+  items: z.array(z.object({
+    points: z.array(z.object({
+      title: requiredText('Title', 80),
+      text: optionalText(300, { title: 'Text' }),
+    })).max(5).meta({ title: 'Numbered points' }),
+    photo: optionalPhoto('Photo'),
+    card_title: optionalText(60, { title: 'Card: title', description: 'No property names (PAGES.md §4).' }),
+    card_meta: optionalText(80, { title: 'Card: line under the title' }),
+    card_badge: optionalText(30, { title: 'Card: badge', description: 'e.g. "In an offer".' }),
+    card_rows: z.array(z.object({
+      label: requiredText('Label', 60),
+      value: optionalText(40, { title: 'Value (text)', description: 'Used when there is no amount.' }),
+      amount_cents: optionalCents('Value (amount)'),
+      currency: currencyField,
+      approx: z.boolean().default(false).meta({ title: 'Approximate (~)' }),
+    })).max(5).meta({ title: 'Card: rows', description: 'A row with neither a text nor an amount is not shown.' }),
+    note_title: optionalText(60, { title: 'Second card: line', description: 'e.g. "Price shown in your offer".' }),
+    note_text: optionalText(100, { title: 'Second card: small line' }),
+  })).max(1).meta({ title: 'Content' }),
+})
+export type PhotoSplitData = z.output<typeof photoSplitSchema>
+
+// ─── plan_form — "Plan your trip" (an inquiry without an offer) ──────────────
+
+export const planFormSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  body: z.string().max(600).nullable().meta({ title: 'Note under the form', description: 'Plain text, e.g. who the trip agreement is with.' }),
+  photos: noPhotos('plan_form'),
+  items: z.array(z.unknown()).max(0, 'plan_form takes no items'),
+})
+export type PlanFormData = z.output<typeof planFormSchema>
+
 // ─── The registry of types ───────────────────────────────────────────────────
 
 /**
@@ -387,6 +506,11 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an offer, then the inquiry form; the inquiry is pinned to that offer.', schema: inquiryFormSchema, width: 'full' }],
   ['river_cards', { label: 'Rivers', description: 'Light cards per river: photo, name, rods and best-weeks chips, a line.', schema: riverCardsSchema, width: 'flow' }],
   ['salmon_weeks', { label: 'Season + weeks', description: 'A month grid per species (best / in season / closed) and the season’s weeks with a “from” price. No availability.', schema: salmonWeeksSchema, width: 'flow' }],
+
+  ['icon_cards', { label: 'Cards with icons', description: 'Light 3D cards, an icon from a list, a title and a text (“One guide, start to finish”).', schema: iconCardsSchema, width: 'flow' }],
+  ['sample_plans', { label: 'Sample plans', description: 'A slider of guides’ example plans with filters (Lodge / Mixed / Salmon); each plan names the guide who planned it.', schema: samplePlansSchema, width: 'full' }],
+  ['photo_split', { label: 'Text + photo with cards', description: 'Numbered points beside one photo with floating cards (“Where you stay”).', schema: photoSplitSchema, width: 'full' }],
+  ['plan_form', { label: 'Plan-your-trip form', description: 'A short inquiry form with no offer to pick and no budget; a plan picked above is named in it.', schema: planFormSchema, width: 'full' }],
 ])
 
 /** The content schema of a type, or null for a type the code does not know. */
