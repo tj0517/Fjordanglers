@@ -61,8 +61,8 @@ export function TripCard({
   cta?: ReactNode
   /**
    * The /iceland/trips card (mockup iceland-trips.html; design pass, tj 2026-12-08), for pages built
-   * from sections: the name takes the lines it needs instead of a fixed two, and species, meta and
-   * guide sit together as one tight block under the description. Empty lines are not drawn.
+   * from sections: the name takes the lines it needs instead of a fixed two, and under the description
+   * only the species — no meta line, no guide (design pass 2). Empty lines are not drawn.
    */
   dense?: boolean
 }) {
@@ -141,22 +141,19 @@ export function TripCard({
   )
 }
 
-/** The dense card's text (`dense`): description, then species · meta · guide as one tight block. */
+/** The dense card's text (`dense`): the description, then the species. */
 function DenseDetails({ trip }: { trip: TripCardData }) {
+  // The meta line ("1 day · hotel pickup") and the guide are not drawn on the dense card (tj
+  // 2026-12-08, design pass 2); the data stays on the card for the pages that draw it.
   const species = trip.species.join(', ')
-  const lines = [
-    species !== '' ? <p key="s" className="f-body m-0 truncate text-[14.5px] font-semibold" style={{ color: NAVY }} title={species}>{species}</p> : null,
-    trip.meta != null && trip.meta.trim() !== '' ? <p key="m" className="f-body m-0 truncate text-[14.5px]" style={{ color: MUTED }}>{trip.meta}</p> : null,
-    trip.guideName != null && trip.guideName.trim() !== ''
-      ? <p key="g" className="f-body m-0 truncate text-[14.5px]" style={{ color: MUTED }} data-testid="trip-card-guide">Guide: {guideFirstName(trip.guideName)}</p>
-      : null,
-  ].filter(line => line != null)
   return (
     <>
       {trip.description != null && trip.description.trim() !== '' && (
         <p className="f-body m-0 -mt-1.5 text-[15.5px]" style={{ color: INK, lineHeight: 1.5 }}>{trip.description}</p>
       )}
-      {lines.length > 0 && <div className="flex flex-col gap-0.5">{lines}</div>}
+      {species !== '' && (
+        <p className="f-body m-0 truncate text-[14.5px] font-semibold" style={{ color: NAVY }} title={species}>{species}</p>
+      )}
     </>
   )
 }
