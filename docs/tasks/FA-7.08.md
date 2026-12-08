@@ -77,3 +77,10 @@ pnpm typecheck && pnpm lint && pnpm test
 2. No-offer inquiries only from a page with a visible "Plan your trip" form — accepted.
 3. Filter chips only for kinds with plans, none below two kinds — accepted.
 4. Currency EUR, not USD — for the starter content (plans and price list in migration 20261209010000) and as the default of a new plan in the panel (`planSchema.currency` default `EUR`; the shared `currencyField` of other sections stays USD). Red proof: `section-form.test.tsx` "a new plan" fails with the shared default.
+
+**Decisions (tj, 2026-12-08, session resumed):**
+- Types after the merge: option A, `pnpm supabase:types:local` (the earlier `supabase:types` generates from prod, which lacks this PR's columns until migrate-prod). FA-7.05 (#231) is on main, FA-7.06 (#232) merges next; then merge `origin/main`, keep both sides everywhere except `database.types.ts`, regenerate it; stop if it holds anything not from main + this branch's migrations.
+- Before review: show what a landing route and `/admin/pages` do against a database without `cta2_label` / `cta2_href` (the window between merge = deploy and migrate-prod); stop on any 500.
+  Result (local, real PostgREST, client wrapped so rows come back without the two keys and the update names two unknown columns): the preview of multi-day and day-trips loads and renders with no second button; `/admin/pages` list and editor read fine; an unchanged page save succeeds; a changed **page** save (h1, CTA, gallery, visible) is refused with "The page could not be saved…" (PGRST204), nothing written, no 500. Section saves do not touch `landing_pages` and are unaffected.
+- No deleting rows from the local migration history on the shared stack without asking first. Disclosure: before this rule, at 2026-12-08 ~10:00, I deleted this page's rows and the `schema_migrations` row `20261209010000` on the shared local DB and re-ran `supabase migration up` to apply the EUR content; nothing else was touched.
+- Work only in ~/fjordanglers-7.08 (screenshots now in its `.playwright-mcp/fa-7.08/`).
