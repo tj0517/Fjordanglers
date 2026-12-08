@@ -10,7 +10,7 @@
  *     node scripts/upload-landing-photos.mjs <migration.sql> <assets-dir> [--dry-run]
  *
  * The pages so far, each run once with the assets of docs/design/iceland-2026-12/assets:
- *   iceland/day-trips   supabase/migrations/20261206000000_fa_704_iceland_day_trips_page.sql   (16 photos)
+ *   iceland/day-trips   supabase/migrations/20261206000000_fa_704_iceland_day_trips_page.sql   (11 photos)
  *   iceland/salmon-day  supabase/migrations/20261208000000_fa_706_iceland_salmon_day_page.sql  (8 photos, FA-7.06)
  *
  * - The key is read from the environment only; nothing is read from a file and no key is printed.
