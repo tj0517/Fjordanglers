@@ -2,13 +2,14 @@
 id: FA-7.08
 title: `/iceland/multi-day` — slider przykładowych planów (filtry, talia), „Where you stay” (sekcja split), formularz bez budżetu, treść startowa migracją (strona ukryta)
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.08-iceland-multi-day
+pr: https://github.com/tj0517/Fjordanglers/pull/233
 depends_on: [FA-7.04]
 blocked_by_questions: []
 touches_db: true
@@ -68,3 +69,5 @@ pnpm typecheck && pnpm lint && pnpm test
 - **2026-12-06, tj (/wf-plan „strony Islandii”):** jak FA-7.04 — treść migracją, strona ukryta do włączenia w panelu.
 - **2026-12-08, tj (bramka STOP „zapytanie bez oferty”):** opcja A — krótki osobny formularz wg makiety + jedna wąska reguła API: brak oferty dozwolony tylko, gdy `page_slug` wskazuje istniejącą stronę landingową (sprawdzane na serwerze). Warunki: (1) formularz dodaje imię i e-mail (wymagane przez API); kraj wędkarza opcjonalny jak w formularzu v2 — w PR jako odstępstwo od makiety. (2) Bez oferty `trip_country` wyprowadzany na serwerze z destynacji strony (`iceland/...` → IS), nigdy z body (zasada jak `route.ts:166`); test: zapytanie bez oferty z `iceland/multi-day` ma `trip_country = IS`; red proof dla nieznanego slugu (odrzucone, nic nie zapisane). (3) Pola makiety pasujące do `briefSchema` idą jako `brief` i są walidowane jak dziś; reszta do `message`; `briefSchema` bez zmian; tabela mapowania pole po polu w PR. (4) Przed zmianą API pokazać, co pipeline AI po wysłaniu (kwalifikacja + auto-odpowiedź, FA-1.72) robi z zapytaniem bez oferty — lokalny test z flagami fake, wklejony; jeśli wysłałby wędkarzowi szkic bez wiedzy o przewodniku/ofercie — STOP i opcje, bez zmian w pipeline w tym zadaniu. Reszta bez zmian: rate limit, honeypot, zdarzenie `inquiry.created`, formularz v2 i day-trips nietknięte (ich testy przechodzą bez edycji asercji).
 - **2026-12-08, tj (decyzje 3–6 po odczycie pipeline'u AI):** (3) „Book a call” — (a) migracja dodaje dwie nullable kolumny drugiego CTA w `landing_pages`, edytowalne w panelu; przycisk nie jest rysowany przy pustym linku; treść startowa zostawia go pustym; red proof: pusty link → brak drugiego przycisku. (4) Zapytania bez oferty: auto-odpowiedź pominięta; kwalifikacja (sama klasyfikacja, nic do wędkarza) zostaje, chyba że test pokaże, że bez oferty nie działa — wtedy też pominięta i zgłoszone; w obu przypadkach zdarzenie, że auto-odpowiedź pominięto i dlaczego (wzór FA-1.40); licznik SLA 48 h jak dla każdego zapytania; test z flagami fake: brak wiadomości do wędkarza, zdarzenie pominięcia, w adminie „czeka na nas”. (5) `trip_country` = 'Iceland' (istniejący format kolumny; „IS” wcześniej było błędem); test + red proof dla nieznanego slugu. (6) Brief: A — bez briefu; wędkarze → `party_size`, telefon i kraj do kolumn, reszta do jednego opisanego `message` + wybrany plan; tabela mapowania w PR.
+
+**2026-12-08 — status review, PR #233.** Defaults applied, for tj to confirm (PR "Needs a decision"): a plan with no resolved guide is not drawn; a no-offer inquiry is accepted only from a page with a visible "Plan your trip" section; no chip for a kind with no plan (none below 2 kinds); plan currency USD. Open: screenshots with photos wait for the STOP on starting `storage-api` on the shared stack.
