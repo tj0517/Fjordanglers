@@ -1050,3 +1050,39 @@ SET description = coalesce(description, 'The East Rangá, near Hvolsvöllur.'),
                   THEN '[{"alt": "SEED — placeholder photo, not Eystri Rangá", "path": "iceland/salmon-day/PLACEHOLDER-not-iceland-forest-river.jpg", "focus": "50% 50%"}]'::jsonb
                   ELSE photos END
 WHERE id = 'f7050000-7050-4705-8705-000000000007';
+
+-- Design pass 8 — "Your guides" on salmon-day: an empty heading follows the count ("Your guide" with
+-- one, "Your guides" with more); a second SEED guide (Hana, who fishes West Rangá in the map data).
+UPDATE landing_sections
+SET heading = NULL,
+    items = CASE WHEN items @> '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04"}]'::jsonb THEN items
+                 ELSE items || '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04"}]'::jsonb END
+WHERE id = 'f7060000-7060-4706-8706-000000000005' AND type = 'guide_portraits';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Design pass 8 — the Price section's card look (?price=cards) on day-trips and salmon-day. Each row
+-- says which card it is (main / part), with a unit, a line and an icon; the note under the main price
+-- is the section's body. Every word comes from the page's own data (Included / Not included, the
+-- section's subtitle); the salmon "from" price is the SEED sample of the sidebar.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET body = 'Exact price in your offer once the guide confirms the date.',
+    items = (SELECT jsonb_agg(CASE WHEN it->>'label' = 'Typical day for two, licence and gear included'
+                                   THEN it || '{"card": "main", "unit": "per group, per day"}'::jsonb ELSE it END ORDER BY ord)
+               FROM jsonb_array_elements(items) WITH ORDINALITY AS e(it, ord))
+          || '[{"label": "Guide and transport", "currency": "USD", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "guide", "text": "A full day with your guide, pickup and drop-off in Reykjavík."},
+               {"label": "Licence", "currency": "USD", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "licence", "text": "Sold per rod per day. Two of you can share one rod and one licence."},
+               {"label": "Paid separately", "currency": "USD", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "separate", "text": "Lunch, on request, and tips."}]'::jsonb
+WHERE id = 'f7040000-7040-4704-8704-000000000011' AND type = 'price_list'
+  AND NOT items @> '[{"card": "main"}]'::jsonb;
+
+UPDATE landing_sections
+SET body = 'Exact price in your offer once the guide confirms the date.',
+    items = (SELECT jsonb_agg(CASE WHEN it->>'label' = 'From, 1 angler, 1 day'
+                                   THEN it || '{"card": "main", "unit": "per rod, per day", "from_prefix": true, "amount_cents": 120000, "text": "The lowest week of the season; the price depends on the week."}'::jsonb ELSE it END ORDER BY ord)
+               FROM jsonb_array_elements(items) WITH ORDINALITY AS e(it, ord))
+          || '[{"label": "Guide and transport", "currency": "EUR", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "guide", "text": "A full day with your guide, pickup and drop-off in Reykjavík."},
+               {"label": "Rod licence on the beat", "currency": "EUR", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "licence", "text": "Sold per rod per day; its price depends on the week."},
+               {"label": "Paid separately", "currency": "EUR", "from_prefix": false, "amount_cents": null, "amount_to_cents": null, "card": "part", "icon": "separate", "text": "Gear rental, lunch and tips."}]'::jsonb
+WHERE id = 'f7060000-7060-4706-8706-000000000009' AND type = 'price_list'
+  AND NOT items @> '[{"card": "main"}]'::jsonb;

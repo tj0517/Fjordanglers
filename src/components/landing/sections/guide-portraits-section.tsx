@@ -5,6 +5,9 @@
  * does not resolve and is not drawn. The orange waters line names the page's waters (FA-7.05) whose
  * guides include this one, in the page's order; a guide on none has no line.
  *
+ * An empty heading follows the count (design pass 8): "Your guide" with one guide, "Your guides" with
+ * more. One guide = one portrait, no empty tiles; 2–4 sit side by side as on /iceland/day-trips.
+ *
  * No profile link: a guide's profile address carries the surname. The water map and its cards
  * (FA-7.05) go in the `map` slot between the portraits and the note; a page with no waters has none.
  */
@@ -29,7 +32,7 @@ export function renderGuidePortraits(data: GuidePortraitsData, ctx: SectionConte
     node: (
       <div className="flex flex-col gap-6">
         <div className={`${grain.blur} ${grain.iceland} flex flex-col gap-7 rounded-3xl`} style={{ padding: 'clamp(20px, 4vw, 40px)' }}>
-          <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark />
+          <SectionHead eyebrow={data.eyebrow} heading={has(data.heading) ? data.heading : guides.length === 1 ? 'Your guide' : 'Your guides'} subtitle={data.subtitle} dark />
           {guides.length > 0 && <GuidePortraitGrid guides={guides} square={ctx.narrow} />}
         </div>
         {ctx.refs.waters.length > 0 && (

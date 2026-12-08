@@ -18,6 +18,7 @@
  *   - `.meta({ 'x-widget': 'post-ref' })`  a dropdown of published blog posts (FA-7.07)
  *   - `landingPhotoInputSchema`   a photo field ("Replace", alt, crop point)
  *   - `.max(0)` on an array       the field is not shown (the type does not use it)
+ *   - `.meta({ 'x-widget': 'hidden' })`  the field is not shown, but its stored value is kept on save
  *   - arrays of objects           an item list: add, remove, move up / down
  * Photo fields in a type schema drop the read-time `url` (zod strips unknown keys); a component
  * that draws them builds the URL with `landingPhotoUrl` from photo.ts.
@@ -190,7 +191,7 @@ export type SpeciesCardsData = z.output<typeof speciesCardsSchema>
 
 export const guidePortraitsSchema = z.object({
   eyebrow: eyebrowField,
-  heading: headingField,
+  heading: headingField.meta({ title: 'Heading (H2)', description: 'Empty = "Your guide" with one guide, "Your guides" with more.' }),
   subtitle: subtitleField,
   body: z.string().max(1000).nullable().meta({ title: 'Note under the guides', description: 'Plain text.' }),
   photos: noPhotos('guide_portraits'),
@@ -256,10 +257,16 @@ export type StepCardsData = z.output<typeof stepCardsSchema>
 
 // ─── price_list — "Price" ────────────────────────────────────────────────────
 
+/** The icons a price part card can carry (design pass 8): a choice from a list, never free SVG. */
+export const PRICE_ICONS = ['guide', 'transport', 'licence', 'separate', 'deposit', 'gear', 'group'] as const
+
 export const priceListSchema = z.object({
   eyebrow: eyebrowField,
   heading: headingField,
   subtitle: subtitleField,
+  // The card look's line under the main price (design pass 8), e.g. "Exact price in your offer once the
+  // guide confirms the date". Empty = no line.
+  body: z.string().max(200).nullable().meta({ title: 'Note under the main price (card look)', description: 'Shown in the card look only. Empty = no note.' }),
   photos: noPhotos('price_list'),
   items: z.array(z.object({
     label: requiredText('Label', 90),
@@ -267,7 +274,12 @@ export const priceListSchema = z.object({
     amount_cents: optionalCents('Amount'),
     amount_to_cents: optionalCents('Up to (for a range)'),
     currency: currencyField,
-  })).min(1, 'Add at least one row').max(12).meta({ title: 'Rows', description: 'A row without an amount is not shown.' }),
+    // The card look (design pass 8, ?price=cards): which card the row is, and what that card says.
+    card: z.enum(['main', 'part']).nullable().default(null).meta({ title: 'In the card look', description: 'main = the big price card (needs an amount); part = a small card under it (up to 3). Empty = the list only.' }),
+    unit: optionalText(60, { title: 'What the price is for (card look)', description: 'e.g. "per group, per day" or "per rod, per day". Empty = not shown.' }),
+    text: optionalText(200, { title: 'Text (card look)', description: 'A part card\'s line, e.g. what the licence covers. Empty = not shown.' }),
+    icon: z.enum(PRICE_ICONS).nullable().default(null).meta({ title: 'Icon (part card)', description: 'Empty = no icon.' }),
+  })).min(1, 'Add at least one row').max(12).meta({ title: 'Rows', description: 'In the list look, a row without an amount is not shown. In the card look, a part card shows without an amount too.' }),
 })
 export type PriceListData = z.output<typeof priceListSchema>
 
@@ -365,7 +377,7 @@ export const salmonWeeksSchema = z.object({
       // EUR, not the shared USD default: the salmon season is priced in EUR (tj 2026-12-08, decision 3).
       currency: z.enum(LANDING_CURRENCIES).default('EUR').meta({ title: 'Currency' }),
       note: optionalText(160, { title: 'Note', description: 'e.g. "Peak week". Empty = no note.' }),
-    })).max(26).meta({ title: 'Weeks', description: 'In the order shown. A week without a price shows no price.' }),
+    })).max(26).meta({ title: 'Weeks', 'x-widget': 'hidden', description: 'Not shown on the page or in the panel since design pass 8 (tj 2026-12-08); the stored weeks are kept.' }),
   })).max(1).meta({ title: 'Content' }),
 })
 export type SalmonWeeksData = z.output<typeof salmonWeeksSchema>

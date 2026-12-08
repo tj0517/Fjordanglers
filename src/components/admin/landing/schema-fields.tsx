@@ -131,7 +131,8 @@ export function SchemaObjectFields({
   const required = new Set(schema.required ?? [])
   return (
     <div className="flex flex-col gap-6">
-      {Object.entries(schema.properties ?? {}).map(([key, child]) => (
+      {/* `x-widget: 'hidden'` = kept in the data, not shown (its value rides along in `value`). */}
+      {Object.entries(schema.properties ?? {}).filter(([, child]) => (child['x-widget'] ?? unwrap(child).node['x-widget']) !== 'hidden').map(([key, child]) => (
         <SchemaField
           key={key}
           schema={child}
