@@ -132,14 +132,23 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
                     <p className="f-body m-0 max-w-[760px] text-[17.5px]" style={{ lineHeight: 1.55, color: INK }}>{page.heroDescription}</p>
                   )}
                 </div>
-                {page.heroGallery.length > 0 && <HeroGallery photos={page.heroGallery} title={page.h1} />}
-                {summary == null && page.cta != null && (
-                  <div>
-                    <a href={page.cta.href} className={`${buttonClass.primary} inline-flex min-h-[48px] items-center rounded-xl px-6 text-[16px] font-bold text-white`} style={{ background: SALMON_CTA }}>
-                      {page.cta.label}
-                    </a>
+                {/* The hero's buttons, over the gallery as in the mockups (a page with a summary has its
+                    CTA in the sidebar instead). The second one (FA-7.08) only when its link is set. */}
+                {summary == null && (page.cta != null || page.cta2 != null) && (
+                  <div className="flex flex-wrap items-center gap-3" data-testid="hero-buttons">
+                    {page.cta != null && (
+                      <a href={page.cta.href} className={`${buttonClass.primary} inline-flex min-h-[48px] items-center rounded-xl px-6 text-[16px] font-bold text-white`} style={{ background: SALMON_CTA }}>
+                        {page.cta.label}
+                      </a>
+                    )}
+                    {page.cta2 != null && (
+                      <a href={page.cta2.href} data-testid="hero-cta2" className={`${buttonClass.secondary} inline-flex min-h-[48px] items-center rounded-xl px-6 text-[16px] font-bold`} style={{ background: '#FDFAF7', color: NAVY, border: `1.5px solid ${NAVY}` }}>
+                        {page.cta2.label}
+                      </a>
+                    )}
                   </div>
                 )}
+                {page.heroGallery.length > 0 && <HeroGallery photos={page.heroGallery} title={page.h1} />}
               </header>
             </div>
 

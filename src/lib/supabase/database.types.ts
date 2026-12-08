@@ -2489,6 +2489,8 @@ export type Database = {
           created_at: string
           cta_href: string | null
           cta_label: string | null
+          cta2_href: string | null
+          cta2_label: string | null
           h1: string
           hero_description: string | null
           hero_gallery: Json
@@ -2504,6 +2506,8 @@ export type Database = {
           created_at?: string
           cta_href?: string | null
           cta_label?: string | null
+          cta2_href?: string | null
+          cta2_label?: string | null
           h1: string
           hero_description?: string | null
           hero_gallery?: Json
@@ -2519,6 +2523,8 @@ export type Database = {
           created_at?: string
           cta_href?: string | null
           cta_label?: string | null
+          cta2_href?: string | null
+          cta2_label?: string | null
           h1?: string
           hero_description?: string | null
           hero_gallery?: Json
