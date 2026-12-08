@@ -59,6 +59,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** A pointer at an active guide (`guides.id`). The save checks it exists and is active (src/actions/landing.ts). */
 const guideRef = z.string().regex(UUID, 'Pick a guide from the list').meta({ title: 'Guide', 'x-widget': 'guide-ref' })
+/** A pointer at a guide that may stay empty (the migration leaves it empty, tj P4). The save checks a set one. */
+const optionalGuideRef = (description: string, title = 'Guide') =>
+  z.string().regex(UUID, 'Pick a guide from the list').nullable().default(null)
+    .meta({ title, description, 'x-widget': 'guide-ref' })
 /** A pointer at an active offer (`experience_pages.id`); empty = not set yet. */
 const optionalOfferRef = (description: string) =>
   z.string().regex(UUID, 'Pick an offer from the list').nullable().default(null)
@@ -120,11 +124,11 @@ export const tripCardsSchema = z.object({
     photo: optionalPhoto('Photo'),
     tags: z.array(requiredText('Tag', 30)).max(2).meta({ title: 'Tags on the photo' }),
     species: optionalText(120, { title: 'Species line' }),
-    meta: optionalText(80, { title: 'Meta line', description: 'e.g. "1 day · hotel pickup".' }),
     price_from_cents: optionalCents('Price from'),
     currency: currencyField,
     price_unit: optionalText(40, { title: 'Price unit', description: 'e.g. "/ 2 anglers".' }),
-    offer_id: optionalOfferRef('Whose offer this card is. Its guide is named on the card; the button pre-selects it in the inquiry form.'),
+    guide_id: optionalGuideRef('“Planned by <first name>” under the card’s title (design pass 3). Empty = no line.', 'Planned by'),
+    offer_id: optionalOfferRef('Whose offer the card’s button picks in the inquiry form.'),
     link_href: optionalLink('Link (when the card has no offer)'),
     cta_label: optionalText(30, { title: 'Button label', description: 'e.g. "Check dates". Empty = no button.' }),
   })).min(1, 'Add at least one card').max(6),
@@ -361,10 +365,6 @@ export type SalmonWeeksData = z.output<typeof salmonWeeksSchema>
 
 // ─── FA-7.08 types (/iceland/multi-day, reusable on any hub) ─────────────────
 
-/** A pointer at a guide that may stay empty (the migration leaves it empty, tj P4). The save checks a set one. */
-const optionalGuideRef = (description: string) =>
-  z.string().regex(UUID, 'Pick a guide from the list').nullable().default(null)
-    .meta({ title: 'Guide', description, 'x-widget': 'guide-ref' })
 
 // ─── icon_cards — "One guide, start to finish" ───────────────────────────────
 

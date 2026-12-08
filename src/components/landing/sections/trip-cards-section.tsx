@@ -1,11 +1,13 @@
 /**
  * `trip_cards` (FA-7.04) — "What kind of day?" and "Want more than one day?": the site's trip card
- * (STYLE §5) with the panel's words. A card that points at an offer names that offer's guide
- * (PAGES.md rule 1: every offer is a guide's offer) and its button picks the offer in the inquiry
- * form (D1); a card without an offer links where the panel says, or has no button.
+ * (STYLE §5) with the panel's words. A card that points at an offer: its button picks the offer in
+ * the inquiry form (D1); a card without an offer links where the panel says, or has no button.
  *
  * Drawn as the /iceland/trips card (`TripCard dense`, design pass tj 2026-12-08): the name takes
- * the lines it needs, species / meta / guide as one tight block — no reserved empty lines.
+ * the lines it needs, then "Planned by <first name>" — the guide picked on the card in the panel
+ * (`guide_id`, design pass 3; not the offer's guide) — the description and the species. The card
+ * never links to an offer page (experience_pages): its button opens the inquiry form with the offer
+ * picked, or follows the panel's link.
  */
 import { TripCard } from '@/components/site/trip-card'
 import { SALMON_CTA, buttonClass } from '@/components/site/ui'
@@ -52,11 +54,10 @@ export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
                   cover: photoUrl(ctx, card.photo),
                   species: has(card.species) ? [card.species] : [],
                   priceText: price,
-                  guideName: offer?.guideFirstName ?? null,
+                  guideName: card.guide_id != null ? ctx.refs.guides[card.guide_id.toLowerCase()]?.firstName ?? null : null,
                   href: offer != null ? `#${INQUIRY_ANCHOR}` : card.link_href,
                   tags: card.tags,
                   description: card.text,
-                  meta: card.meta,
                 }}
                 sizes={ctx.narrow ? '(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw' : '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw'}
                 cta={cta}
