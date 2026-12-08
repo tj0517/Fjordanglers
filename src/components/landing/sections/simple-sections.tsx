@@ -3,10 +3,10 @@
  * v2 offer page or the 3D style already has — the words come from the panel instead of the offer:
  *
  *   fact_grid      "At a glance"            → small light cards, three to a row (design pass)
- *   species_cards  "What you fish for"      → light 3D cards (STYLE §5)
+ *   species_cards  "What you fish for"      → light 3D cards, the photo on top (STYLE §5)
  *   timeline       "The day"                → DayTimeline (day-timeline.tsx)
  *   checklist      "What to bring"          → BulletList on grain (offer-bring.tsx's look)
- *   included       "Included / Not included" → Box + BulletList / ListRow (offer-included.tsx's look)
+ *   included       "Included / Not included" → grain + BulletList / Box + ListRow (two looks)
  *   step_cards     "How booking works"      → CardGrid + StepCard (site/cards.tsx)
  *   price_list     "Price"                  → label / amount rows on grain
  *   faq            "Questions anglers ask"  → FaqList (site/faq.tsx)
@@ -62,6 +62,11 @@ export function renderFactGrid(data: FactGridData, ctx: SectionContext) {
   }
 }
 
+/**
+ * "What you fish for" (design pass, tj 2026-12-08): the light 3D card stays, the fish photo leads —
+ * large across the top of the card — then the name, the season tag and the line. Three to a row,
+ * one on a phone. A species without a photo keeps its card, text only.
+ */
 export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) {
   return {
     node: (
@@ -69,17 +74,17 @@ export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) 
         {has(data.heading) && (
           <h3 className="f-body m-0 text-[12.5px] font-bold uppercase tracking-[0.12em]" style={{ color: ctx.dark ? ON_DARK : MUTED }}>{data.heading}</h3>
         )}
-        <CardGrid count={data.items.length} narrow={ctx.narrow} as="ul">
+        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3" data-testid="species-cards">
           {data.items.map(sp => {
             const src = photoUrl(ctx, sp.photo)
             return (
-              <li key={sp.name} className="b3d flex gap-4 overflow-hidden" style={{ background: CREAM, borderRadius: 16, padding: 12, color: NAVY }}>
+              <li key={sp.name} className="b3d flex flex-col overflow-hidden" style={{ background: CREAM, borderRadius: 16, color: NAVY }}>
                 {src != null && (
-                  <div className="relative w-[96px] flex-none overflow-hidden sm:w-[120px]" style={{ borderRadius: 10, minHeight: 110 }}>
-                    <Image src={src} alt={sp.photo?.alt ?? sp.name} fill sizes="120px" className="object-cover" style={{ objectPosition: sp.photo?.focus }} />
+                  <div className="relative w-full" style={{ aspectRatio: '4 / 3', background: LINE }}>
+                    <Image src={src} alt={sp.photo?.alt ?? sp.name} fill sizes="(min-width: 640px) 280px, 100vw" className="object-cover" style={{ objectPosition: sp.photo?.focus }} />
                   </div>
                 )}
-                <div className="flex min-w-0 flex-col gap-1.5 py-1 pr-1">
+                <div className="flex min-w-0 flex-col gap-1.5" style={{ padding: '14px 16px 16px' }}>
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="f-display m-0 text-[20px] font-bold leading-tight">{sp.name}</h4>
                     {has(sp.season) && <Tag tone="sand">{sp.season}</Tag>}
@@ -89,7 +94,7 @@ export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) 
               </li>
             )
           })}
-        </CardGrid>
+        </ul>
       </div>
     ),
   }
@@ -120,13 +125,15 @@ export function renderIncluded(data: IncludedData, ctx: SectionContext) {
     node: (
       <div className={stack}>
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} dark={ctx.dark} />
-        {/* Two light cards with the thin line (STYLE §6): no grain, no 3D edge — the offer page's look. */}
-        <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+        {/* Two cards in two looks (design pass, tj 2026-12-08 — the v2 offer page's pair as it was
+            before FA-7.03): what you get on grain with light ticks, what you do not on a light card
+            with crosses, so the two read apart at a glance. */}
+        <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
           {included.length > 0 && (
-            <Box className="flex flex-col gap-3 !rounded-2xl">
-              <h3 className="text-lg font-bold" style={{ color: NAVY }}>Included</h3>
-              <BulletList items={included} />
-            </Box>
+            <div className={`${grain.blur} ${grain.fjord} flex flex-col gap-3 rounded-2xl px-6 py-[22px]`} data-testid="included-card">
+              <h3 className="text-lg font-bold text-white">Included</h3>
+              <BulletList items={included} mark="dark" />
+            </div>
           )}
           {excluded.length > 0 && (
             <Box className="flex flex-col gap-3 !rounded-2xl">
