@@ -2,7 +2,7 @@
 id: FA-7.08
 title: `/iceland/multi-day` — slider przykładowych planów (filtry, talia), „Where you stay” (sekcja split), formularz bez budżetu, treść startowa migracją (strona ukryta)
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -89,3 +89,5 @@ pnpm typecheck && pnpm lint && pnpm test
 
 **2026-12-08 — fix from review (tj): the no-offer path checks the page's visibility too.** `getLandingInquiryTarget` accepted a no-offer inquiry when the page row existed and its plan form was visible, without checking `landing_pages.visible`. The migration creates the page hidden with a visible form, so after migrate-prod anyone could have filed a no-offer inquiry for a page that is 404 to the public. Decision 2 means the page AND its form are visible: the check now adds `visible = true` on the page. Red proof: hidden page + visible form → 404, nothing written, no e-mail; with the page check removed that case fails (1 failed | 11 passed). Existing assertions unchanged; the fixture pages of `route-no-offer.test.ts` are now visible (they were hidden, which only passed because the page wasn't checked) and a fourth, hidden page carries the new case. Consequence: the form in the admin preview of a hidden page answers 404 on submit (it was never submitted in proofs).
 - Noticed: after the merge (`4012a9d`) I edited my own migration `20261209010000` (not applied on prod) to drop `waters` from "Your guides". Acceptable per tj, but the STOP rule covers any migration edit, so it should have been asked first.
+
+**2026-12-08, tj (wf-review): accepted, PR #233 at 5572d42.** Proven: CI green (check, db, knip, secrets); merge with main after FA-7.05 and FA-7.06, types regenerated locally = main + 6 cta2 lines; no-offer path only for a visible page with a visible plan form (red proof), country from the hub, auto-reply skipped with event, qualification runs; second CTA hidden when empty; migration data hidden, no placeholders or surnames, EUR; deploy window checked (page-level saves refused until migrate-prod, no 500). Migration edit after merge (waters) noted, accepted. Open for tj after merge: migrate-prod immediately, photo upload, panel content (guides on plans, Tryggvi, placeholder photos, "~€250", SEO title/description, Book a call link).
