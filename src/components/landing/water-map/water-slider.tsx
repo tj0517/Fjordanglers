@@ -4,11 +4,12 @@
  * The waters under the map, as a slider (design pass, tj 2026-12-08; FA-7.05 had a grid of cards):
  * one card per water of the page, in the panel's order — its first photo (4:3, the kind of water on
  * it), the name, two lines of the description and, under a thin line, the guides who fish it (first
- * names only, PAGES.md rule 3). The picked card gets the orange 3D edge. Empty fields are not drawn:
+ * names only, PAGES.md rule 3). The picked card gets the navy 3D edge (a white card never has an
+ * orange edge, tj design pass 3). Empty fields are not drawn:
  * a water with no photo has a text-only card, its kind next to the name (design pass 2).
  *
  * It works with the map through water-select.ts: a water picked on the map scrolls the slider to its
- * card and marks it; a click on a card marks it and lights the water up on the map. Each card's id is
+ * card and marks it; a click on a card centres it, marks it and lights the water up on the map. Each card's id is
  * `water-<id>`. The slider is plain HTML from the first paint (scroll-snap, arrow buttons), so it is
  * there even when the map cannot run.
  */
@@ -38,16 +39,17 @@ export function WaterSlider({ waters, guides }: {
   const [picked, setPicked] = useState<string | null>(null)
   const [edges, setEdges] = useState({ start: true, end: waters.length <= 1 })
 
-  // A water picked on the map: scroll its card into the slider's view (the page itself does not move).
+  // A water picked on the map or on its card: the slider centres the card (design pass 3: a click on a
+  // card scrolls too, not only the arrows); the page itself does not move. A pick from the map also
+  // moves the focus to the card.
   useEffect(() => onWaterSelect(({ id, from }) => {
     setPicked(id)
-    if (from !== 'map') return
     const row = track.current
     const card = document.getElementById(waterCardId(id))
     if (row == null || card == null) return
     const left = card.offsetLeft - row.offsetLeft - (row.clientWidth - card.clientWidth) / 2
     row.scrollTo?.({ left, behavior: reduceMotion() ? 'auto' : 'smooth' })
-    card.focus({ preventScroll: true })
+    if (from === 'map') card.focus({ preventScroll: true })
   }), [])
 
   const updateEdges = () => {
@@ -91,7 +93,7 @@ export function WaterSlider({ waters, guides }: {
               id={waterCardId(w.id)}
               tabIndex={-1}
               data-picked={on || undefined}
-              className={`flex w-[80%] flex-none snap-start flex-col overflow-hidden outline-none sm:w-[280px] ${on ? 'b3d-o' : ''}`}
+              className={`flex w-[80%] flex-none snap-center flex-col overflow-hidden outline-none sm:w-[280px] ${on ? 'b3d' : ''}`}
               style={{ background: CREAM, borderRadius: 18, scrollMarginInline: 16, ...(on ? {} : { border: `1.5px solid ${LINE}` }) }}
             >
               <button
