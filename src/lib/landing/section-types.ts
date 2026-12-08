@@ -15,6 +15,7 @@
  *   - `.meta({ description })`    the hint under the field
  *   - `.meta({ 'x-widget': 'markdown' })`  a multi-line Markdown box instead of a one-line input
  *   - `.meta({ 'x-widget': 'guide-ref' | 'offer-ref' })`  a dropdown of active guides / offers (FA-7.04 D8)
+ *   - `.meta({ 'x-widget': 'post-ref' })`  a dropdown of published blog posts (FA-7.07)
  *   - `landingPhotoInputSchema`   a photo field ("Replace", alt, crop point)
  *   - `.max(0)` on an array       the field is not shown (the type does not use it)
  *   - arrays of objects           an item list: add, remove, move up / down
@@ -477,6 +478,66 @@ export const planFormSchema = z.object({
 })
 export type PlanFormData = z.output<typeof planFormSchema>
 
+// ─── FA-7.07 types (/iceland/trips, reusable on any hub) ─────────────────────
+
+// ─── suggestion — "Not sure which trip?" + the short "Get my suggestion" form ─
+
+/** The icons a benefit line can carry (the mockup's three): a choice from a list, never free SVG. */
+const SUGGESTION_ICONS = ['clock', 'list', 'check'] as const
+
+export const suggestionSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  body: z.string().max(600).nullable().meta({ title: 'Note under the form', description: 'Plain text, e.g. who the trip agreement is with.' }),
+  photos: noPhotos('suggestion'),
+  items: z.array(z.object({
+    button_label: requiredText('Button label', 40),
+    button_note: optionalText(60, { title: 'Line next to the button', description: 'e.g. "4 questions · about a minute".' }),
+    benefits: z.array(z.object({
+      icon: z.enum(SUGGESTION_ICONS).meta({ title: 'Icon' }),
+      title: requiredText('Title', 60),
+      text: optionalText(160, { title: 'Text' }),
+    })).max(4).meta({ title: 'Benefits', description: 'Beside the text, each with an icon.' }),
+  })).min(1, 'The section needs its button').max(1).meta({
+    title: 'Content',
+    description: 'The button opens the short form (when, how many days, fish or style, experience, anglers, name, e-mail). It files an inquiry with no offer, named by this page; FA replies by hand.',
+  }),
+})
+export type SuggestionData = z.output<typeof suggestionSchema>
+
+// ─── cta_band — "Still not sure which trip fits?" ────────────────────────────
+
+export const ctaBandSchema = z.object({
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('cta_band'),
+  items: z.array(z.object({
+    label: optionalText(40, { title: 'Button label', description: 'Empty = the band is not shown.' }),
+    href: optionalLink('Button link'),
+  })).max(1).meta({ title: 'Button', description: 'The band is shown only with both a label and a link.' }),
+})
+export type CtaBandData = z.output<typeof ctaBandSchema>
+
+// ─── blog_cards — "From the journal" ─────────────────────────────────────────
+
+/** A pointer at a published blog post (`blog_posts.id`). The save checks it exists and is published. */
+const postRef = z.string().regex(UUID, 'Pick an article from the list').meta({ title: 'Article', 'x-widget': 'post-ref' })
+
+export const blogCardsSchema = z.object({
+  eyebrow: eyebrowField,
+  heading: headingField,
+  subtitle: subtitleField,
+  photos: noPhotos('blog_cards'),
+  items: z.array(z.object({
+    post_id: postRef,
+  })).max(6).meta({
+    title: 'Articles',
+    description: 'Photo, title, description and date come from the article. An article that is not published is not shown; none shown = no section.',
+  }),
+})
+export type BlogCardsData = z.output<typeof blogCardsSchema>
+
 // ─── The registry of types ───────────────────────────────────────────────────
 
 /**
@@ -511,7 +572,18 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['sample_plans', { label: 'Sample plans', description: 'A slider of guides’ example plans with filters (Lodge / Mixed / Salmon); each plan names the guide who planned it.', schema: samplePlansSchema, width: 'full' }],
   ['photo_split', { label: 'Text + photo with cards', description: 'Numbered points beside one photo with floating cards (“Where you stay”).', schema: photoSplitSchema, width: 'full' }],
   ['plan_form', { label: 'Plan-your-trip form', description: 'A short inquiry form with no offer to pick and no budget; a plan picked above is named in it.', schema: planFormSchema, width: 'full' }],
+
+  ['suggestion', { label: 'Get my suggestion', description: 'A block with benefits and a button that opens a short form; it files an inquiry with no offer and FA suggests a trip by hand.', schema: suggestionSchema, width: 'full' }],
+  ['cta_band', { label: 'CTA band', description: 'One line, a small text and a button (“Still not sure which trip fits?”). Hidden without a button label and link.', schema: ctaBandSchema, width: 'full' }],
+  ['blog_cards', { label: 'Journal articles', description: 'Cards of published blog articles picked from a list (“From the journal”).', schema: blogCardsSchema, width: 'full' }],
 ])
+
+/**
+ * The section types that take an inquiry with no offer (FA-7.08 `plan_form`; FA-7.07 `suggestion`,
+ * tj decision 1): the inquiry API accepts one only from a visible page with a visible section of
+ * one of these types (`getLandingInquiryTarget`).
+ */
+export const NO_OFFER_FORM_TYPES = ['plan_form', 'suggestion'] as const
 
 /** The content schema of a type, or null for a type the code does not know. */
 export function sectionSchema(type: string): z.ZodType | null {
@@ -546,22 +618,25 @@ export function sectionFormSchema(type: string): Record<string, unknown> | null 
 }
 
 /**
- * The ids a section's items point at, wherever they sit: `guide_id` → guides, `offer_id` → offers.
- * Read from the raw JSON (not through a type's schema), so the data layer can collect what to load
- * before anything renders, and the save can check every pointer it is about to store.
+ * The ids a section's items point at, wherever they sit: `guide_id` → guides, `offer_id` → offers,
+ * `post_id` → blog posts (FA-7.07). Read from the raw JSON (not through a type's schema), so the
+ * data layer can collect what to load before anything renders, and the save can check every
+ * pointer it is about to store.
  */
-export function referencedIds(items: unknown): { guideIds: string[]; offerIds: string[] } {
+export function referencedIds(items: unknown): { guideIds: string[]; offerIds: string[]; postIds: string[] } {
   const guideIds = new Set<string>()
   const offerIds = new Set<string>()
+  const postIds = new Set<string>()
   const walk = (value: unknown): void => {
     if (Array.isArray(value)) { value.forEach(walk); return }
     if (value == null || typeof value !== 'object') return
     for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
       if (key === 'guide_id' && typeof v === 'string' && UUID.test(v)) guideIds.add(v.toLowerCase())
       else if (key === 'offer_id' && typeof v === 'string' && UUID.test(v)) offerIds.add(v.toLowerCase())
+      else if (key === 'post_id' && typeof v === 'string' && UUID.test(v)) postIds.add(v.toLowerCase())
       else walk(v)
     }
   }
   walk(items)
-  return { guideIds: [...guideIds], offerIds: [...offerIds] }
+  return { guideIds: [...guideIds], offerIds: [...offerIds], postIds: [...postIds] }
 }

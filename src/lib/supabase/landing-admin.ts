@@ -68,13 +68,14 @@ export async function getLandingPageForAdmin(id: string): Promise<LandingPage | 
 
 /** An entry of the panel's guide / offer dropdowns (FA-7.04 D8). */
 type LandingRefOption = { id: string; label: string }
-export type LandingRefOptions = { guides: LandingRefOption[]; offers: LandingRefOption[] }
+export type LandingRefOptions = { guides: LandingRefOption[]; offers: LandingRefOption[]; posts?: LandingRefOption[] }
 
 /**
  * What a section may point at (FA-7.04 D8): active guides that are not hidden, by first name (with
  * the city, so two guides of the same name can be told apart), and active offers by title with their
- * guide's first name. The same rule the page and the save apply (landing-queries `withRefs`,
- * `invalidReferences` below), so the panel never offers a pointer that would not resolve.
+ * guide's first name; FA-7.07: published blog posts by title, newest first. The same rule the page
+ * and the save apply (landing-queries `withRefs`, `invalidReferences` below), so the panel never
+ * offers a pointer that would not resolve.
  */
 export async function listLandingRefOptions(): Promise<LandingRefOptions> {
   await requireAdmin()
@@ -101,8 +102,16 @@ export async function listLandingRefOptions(): Promise<LandingRefOptions> {
   if (offerGuidesError != null) throw new Error(`[listLandingRefOptions] offer guides: ${offerGuidesError.message}`)
   const firstNameOf = new Map((offerGuides ?? []).map(g => [g.id, guideFirstName(g.full_name)]))
 
+  const { data: posts, error: postsError } = await db
+    .from('blog_posts')
+    .select('id, title, country')
+    .eq('status', 'published')
+    .order('published_at', { ascending: false })
+  if (postsError != null) throw new Error(`[listLandingRefOptions] posts: ${postsError.message}`)
+
   const byLabel = (a: LandingRefOption, b: LandingRefOption) => a.label.localeCompare(b.label)
   return {
+    posts: (posts ?? []).map(p => ({ id: p.id, label: p.country != null && p.country.trim() !== '' ? `${p.country.trim()}: ${p.title}` : p.title })),
     guides: (guides ?? [])
       .map(g => ({ id: g.id, label: g.city != null && g.city.trim() !== '' ? `${guideFirstName(g.full_name)} (${g.city.trim()})` : guideFirstName(g.full_name) }))
       .sort(byLabel),
@@ -117,11 +126,12 @@ export async function listLandingRefOptions(): Promise<LandingRefOptions> {
 
 /**
  * The pointers in a section's content that would not resolve on the page (FA-7.04 D8): a guide that
- * does not exist, is not active or is hidden; an offer that does not exist or is not active. Keyed
+ * does not exist, is not active or is hidden; an offer that does not exist or is not active; a blog
+ * post that does not exist or is not published (FA-7.07). Keyed
  * by field path, the panel's error map. The ids come from the browser, so this runs on every save.
  * Throws on a failed read (the caller answers "try again").
  */
-export async function invalidLandingReferences(refs: { kind: 'guide' | 'offer'; id: string; at: string }[]): Promise<Record<string, string>> {
+export async function invalidLandingReferences(refs: { kind: 'guide' | 'offer' | 'post'; id: string; at: string }[]): Promise<Record<string, string>> {
   await requireAdmin()
   if (refs.length === 0) return {}
   const db = createServiceClient()
@@ -142,10 +152,19 @@ export async function invalidLandingReferences(refs: { kind: 'guide' | 'offer'; 
     for (const o of data ?? []) okOffers.add(o.id)
   }
 
+  const postIds = [...new Set(refs.filter(r => r.kind === 'post').map(r => r.id))]
+  const okPosts = new Set<string>()
+  if (postIds.length > 0) {
+    const { data, error } = await db.from('blog_posts').select('id').in('id', postIds).eq('status', 'published')
+    if (error != null) throw new Error(`[invalidLandingReferences] posts: ${error.message}`)
+    for (const p of data ?? []) okPosts.add(p.id)
+  }
+
   const errors: Record<string, string> = {}
   for (const r of refs) {
     if (r.kind === 'guide' && !okGuides.has(r.id)) errors[r.at] = 'This guide is not active (or hidden) — pick one from the list.'
     if (r.kind === 'offer' && !okOffers.has(r.id)) errors[r.at] = 'This offer is not active — pick one from the list.'
+    if (r.kind === 'post' && !okPosts.has(r.id)) errors[r.at] = 'This article is not published — pick one from the list.'
   }
   return errors
 }

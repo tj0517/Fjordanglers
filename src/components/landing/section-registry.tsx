@@ -20,7 +20,9 @@ import type { ReactNode } from 'react'
 import type { z } from 'zod'
 import type { LandingBackground, LandingRefs, LandingSection } from '@/lib/landing/page'
 import {
+  blogCardsSchema,
   checklistSchema,
+  ctaBandSchema,
   factGridSchema,
   faqSchema,
   guidePortraitsSchema,
@@ -38,6 +40,7 @@ import {
   sectionWidth,
   speciesCardsSchema,
   stepCardsSchema,
+  suggestionSchema,
   testimonialSchema,
   timelineSchema,
   tripCardsSchema,
@@ -55,6 +58,10 @@ import { renderIconCards } from './sections/icon-cards-section'
 import { renderSamplePlans } from './sections/sample-plans-section'
 import { renderPhotoSplit } from './sections/photo-split-section'
 import { PLAN_FORM_ANCHOR, renderPlanForm } from './sections/plan-form-section'
+import { renderSuggestion } from './sections/suggestion-section'
+import { SUGGESTION_ANCHOR } from './sections/suggestion-form'
+import { renderCtaBand } from './sections/cta-band-section'
+import { renderBlogCards } from './sections/blog-cards-section'
 import {
   renderChecklist,
   renderFactGrid,
@@ -140,6 +147,10 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['sample_plans', defineSection(samplePlansSchema, renderSamplePlans, { anchor: 'plans' })],
   ['photo_split', defineSection(photoSplitSchema, renderPhotoSplit, { anchor: 'stay' })],
   ['plan_form', defineSection(planFormSchema, renderPlanForm, { anchor: PLAN_FORM_ANCHOR })],
+  // FA-7.07
+  ['suggestion', defineSection(suggestionSchema, renderSuggestion, { anchor: SUGGESTION_ANCHOR })],
+  ['cta_band', defineSection(ctaBandSchema, renderCtaBand)],
+  ['blog_cards', defineSection(blogCardsSchema, renderBlogCards, { anchor: 'journal' })],
 ])
 
 export type ResolvedSection = {

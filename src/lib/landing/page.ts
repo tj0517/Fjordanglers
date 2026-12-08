@@ -8,6 +8,7 @@
  */
 import type { Database } from '@/lib/supabase/database.types'
 import type { Testimonial } from '@/lib/supabase/testimonials'
+import type { BlogPostSummary } from '@/lib/blog/post'
 import type { PageWater } from '@/lib/map/water'
 import { parseLandingPhotos, type LandingPhoto } from './photo'
 
@@ -74,6 +75,11 @@ export type LandingRefs = {
    * `guide_portraits` section, where the map and the water cards are drawn. Their guides are in `guides`.
    */
   waters: PageWater[]
+  /**
+   * The published blog posts a `blog_cards` section points at (FA-7.07), by id — read only when the
+   * page has such a section. A draft or an unknown id is absent, so its card is not drawn.
+   */
+  posts?: Record<string, BlogPostSummary>
 }
 
 export const EMPTY_LANDING_REFS: LandingRefs = { guides: {}, offers: {}, testimonial: null, waters: [] }
