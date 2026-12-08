@@ -167,7 +167,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.04 | `/iceland/day-trips` + wspólne sekcje; formularz przypina zapytanie do oferty (O-56 c); treść migracją, strona ukryta | L | opus | done | FA-7.01, FA-7.03 |
 | FA-7.05 | Mapa wód — `WaterMap` (MapLibre + Protomaps self-hosted), katalog wód z OSM wybierany w panelu, jeden kolor, znaczniki + karty wód; wybór zdjęć z Storage w panelu | L | opus | done | FA-7.04 |
 | FA-7.06 | `/iceland/salmon-day` — rzeki, tygodnie łososia z ceną „from” (bez dostępności); treść migracją, ukryta | M | sonnet | done | FA-7.04 |
-| FA-7.07 | `/iceland/trips` + „Get my suggestion” jako zapytanie; treść migracją, ukryta | M | sonnet | review (PR #234) | FA-7.04 |
+| FA-7.07 | `/iceland/trips` + „Get my suggestion” jako zapytanie; treść migracją, ukryta | M | sonnet | done (PR #234) | FA-7.04 |
 | FA-7.08 | `/iceland/multi-day` — slider planów (filtry, talia), noclegi, formularz bez budżetu; treść migracją, ukryta | L | opus | done | FA-7.04 |
 
 ## Stages 2–8
