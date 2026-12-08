@@ -13,7 +13,7 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
-import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
+import { landingPageFromRows, type LandingPage, type LandingRefs, type LandingSection } from '@/lib/landing/page'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
@@ -273,6 +273,20 @@ describe('hero — the second button (decision 3)', () => {
     render(<LandingPageView page={page([], { cta2: { label: 'Book a call', href: '#ask' } })} />)
     expect(screen.getByTestId('hero-cta2').getAttribute('href')).toBe('#ask')
     expect(within(screen.getByTestId('hero-buttons')).getAllByRole('link').map(a => a.textContent)).toEqual(['Plan your trip', 'Book a call'])
+  })
+})
+
+describe('hero — the second button from the page row', () => {
+  const row = (cta2_label: string | null, cta2_href: string | null): Parameters<typeof landingPageFromRows>[0] => ({
+    id: 'p1', hub_slug: 'iceland', slug: 'multi-day', meta_title: 't', meta_description: 'd', h1: 'h', hero_description: null,
+    hero_gallery: [], cta_label: 'Plan your trip', cta_href: '#ask', cta2_label, cta2_href, visible: false,
+    created_at: '2026-12-08T00:00:00Z', updated_at: '2026-12-08T00:00:00Z',
+  })
+  it('RED: a label with an empty link is no button (the starter content leaves both empty)', () => {
+    expect(landingPageFromRows(row(null, null), [], 'http://127.0.0.1:54421').cta2).toBeNull()
+    expect(landingPageFromRows(row('Book a call', null), [], 'http://127.0.0.1:54421').cta2).toBeNull()
+    expect(landingPageFromRows(row('Book a call', '  '), [], 'http://127.0.0.1:54421').cta2).toBeNull()
+    expect(landingPageFromRows(row('Book a call', '#ask'), [], 'http://127.0.0.1:54421').cta2).toEqual({ label: 'Book a call', href: '#ask' })
   })
 })
 

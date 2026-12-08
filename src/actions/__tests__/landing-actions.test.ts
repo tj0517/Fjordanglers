@@ -492,3 +492,47 @@ describe('saveLandingSection — guide and offer references (FA-7.04)', () => {
     expect(created).toMatchObject({ type: 'inquiry_form', items: [{ label: 'Classic', offer_id: ACTIVE_OFFER }] })
   })
 })
+
+// FA-7.08: the pointers of a "Sample plans" section sit one level deeper (items.0.plans.N) — the
+// same check reaches them. Appended last: the tests above count positions.
+describe('saveLandingSection — sample_plans references (FA-7.08)', () => {
+  const ACTIVE_OFFER = 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202'
+  const DRAFT_OFFER = 'e3e3e3e3-e3e3-4e3e-8e3e-e3e3e3e3e303'
+  const NO_SUCH = '00000000-0000-4000-8000-00000000f708'
+  const ACTIVE_GUIDE = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
+
+  const plan = (over: Record<string, unknown>) => ({
+    kind: 'lodge', title: 'A lodge week', photo: null, days: 5, nights: 6, base_label: null,
+    lines: [{ label: 'Base', text: 'a lodge by the river' }], price_from_cents: null, currency: 'EUR',
+    guide_id: null, offer_id: null, visible: true, ...over,
+  })
+  const plansSection = (plans: unknown[]): LandingSectionPayload => ({
+    type: 'sample_plans',
+    background: 'cream',
+    visible: true,
+    content: {
+      eyebrow: null, heading: 'Trips from this season', subtitle: null, body: null, photos: [],
+      items: [{ all_label: 'All plans', filters: [{ kind: 'lodge', label: 'Lodge', tag: 'Lodge' }], plans }],
+    },
+  })
+
+  it('a guide or an offer that does not exist or is not active is refused at its field; nothing changes (red proof)', async () => {
+    const before = await snapshot()
+    const result = await saveLandingSection(pageId, null, plansSection([
+      plan({ guide_id: ACTIVE_GUIDE, offer_id: ACTIVE_OFFER }),
+      plan({ guide_id: NO_SUCH }),
+      plan({ guide_id: ACTIVE_GUIDE, offer_id: DRAFT_OFFER }),
+    ]))
+    expect(result).toMatchObject({ success: false, error: 'Some fields need fixing.' })
+    const errors = (result as { fieldErrors: Record<string, string> }).fieldErrors
+    expect(Object.keys(errors).sort()).toEqual(['content.items.0.plans.1.guide_id', 'content.items.0.plans.2.offer_id'])
+    expect(await snapshot()).toBe(before)
+  })
+
+  it('a plan with no guide yet (the starter content) and active pointers are saved as sent', async () => {
+    const result = await saveLandingSection(pageId, null, plansSection([plan({}), plan({ guide_id: ACTIVE_GUIDE, offer_id: ACTIVE_OFFER })]))
+    expect(result).toMatchObject({ success: true, changed: true })
+    const created = (await sectionRows()).at(-1)!
+    expect(created).toMatchObject({ type: 'sample_plans' })
+  })
+})
