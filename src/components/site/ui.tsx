@@ -16,7 +16,6 @@ export const SALMON    = '#E67E50'
  * The one colour outside the STYLE §1 palette, kept on purpose (FA-7.03 D1, STYLE §1).
  */
 export const SALMON_CTA = '#D9703F'
-export const SALMON_ON_DARK = '#F6B596'
 export const CREAM     = '#FDFAF7'
 export const PAGE_BG   = '#F3EDE4'
 export const LINE      = '#E3DBCE'
@@ -36,7 +35,7 @@ export function SectionHeading({
 }: { eyebrow: string; title: string; dark?: boolean; size?: number; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-[10px]">
-      <p className="f-body" style={{ ...eyebrowStyle, color: dark ? SALMON_ON_DARK : SALMON }}>{eyebrow}</p>
+      <p className="f-body" style={{ ...eyebrowStyle, color: SALMON }}>{eyebrow}</p>
       <h2
         className="f-display"
         style={{ margin: 0, fontWeight: 700, fontSize: `clamp(28px, 4vw, ${size}px)`, lineHeight: 1.12, letterSpacing: '-.01em', color: dark ? '#FFFFFF' : NAVY }}
@@ -48,9 +47,9 @@ export function SectionHeading({
   )
 }
 
-/** `color` overrides both tones — the eyebrow on a salmon block is white (/for-guides "Join"). */
-export function Eyebrow({ children, dark = false, color }: { children: ReactNode; dark?: boolean; color?: string }) {
-  return <p className="f-body" style={{ ...eyebrowStyle, color: color ?? (dark ? SALMON_ON_DARK : SALMON) }}>{children}</p>
+/** Always the standard orange, on light and dark alike (tj 2026-12-08); `color` overrides it — the eyebrow on a salmon block is white (/for-guides "Join"). */
+export function Eyebrow({ children, color }: { children: ReactNode; color?: string }) {
+  return <p className="f-body" style={{ ...eyebrowStyle, color: color ?? SALMON }}>{children}</p>
 }
 
 const buttonBase: CSSProperties = {

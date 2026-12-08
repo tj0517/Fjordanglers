@@ -20,7 +20,7 @@
 
 import Image from 'next/image'
 import { Star } from 'lucide-react'
-import { Eyebrow, SALMON_ON_DARK } from '@/components/site/ui'
+import { Eyebrow, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import type { Testimonial } from '@/lib/supabase/testimonials'
 import { anglerCountryName } from '@/lib/angler-countries'
@@ -36,7 +36,7 @@ function Stars({ rating }: { rating: number }) {
           size={14}
           strokeWidth={0}
           fill="currentColor"
-          style={{ color: i < full ? SALMON_ON_DARK : 'rgba(255,255,255,0.3)' }}
+          style={{ color: i < full ? SALMON : 'rgba(255,255,255,0.3)' }}
         />
       ))}
     </p>
@@ -65,7 +65,7 @@ export default function TestimonialBanner({
       style={{ padding: 'clamp(24px, 4vw, 48px)' }}
     >
       <div className="flex max-w-[340px] flex-[1_1_240px] flex-col gap-2.5">
-        {eyebrow != null && <Eyebrow dark>{eyebrow}</Eyebrow>}
+        {eyebrow != null && <Eyebrow>{eyebrow}</Eyebrow>}
         {heading != null && <h2 className="f-display text-[30px] font-bold leading-[1.12] tracking-[-0.01em] sm:text-[36px]">{heading}</h2>}
       </div>
 
@@ -93,7 +93,7 @@ export default function TestimonialBanner({
           <blockquote className="f-display m-0 font-medium leading-[1.3]" style={{ fontSize: 'clamp(21px, 2.6vw, 28px)' }}>
             “{testimonial.quote}”
           </blockquote>
-          <figcaption className="text-[15px] font-semibold" style={{ color: SALMON_ON_DARK }}>
+          <figcaption className="text-[15px] font-semibold" style={{ color: SALMON }}>
             <p>{who}</p>
             {/* A Trustpilot row always has its link (database rule); without one it says nothing
                 rather than claim the wrong source. */}
@@ -104,7 +104,7 @@ export default function TestimonialBanner({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline underline-offset-4"
-                  style={{ color: SALMON_ON_DARK, textDecorationColor: 'rgba(246,181,150,0.5)' }}
+                  style={{ color: SALMON, textDecorationColor: 'rgba(246,181,150,0.5)' }}
                 >
                   Read on Trustpilot ›
                 </a>

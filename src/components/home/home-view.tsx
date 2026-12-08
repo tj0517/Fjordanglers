@@ -25,9 +25,7 @@ import { monthRange } from '@/components/destination-hub/destination-hub-view'
 import { ContactExpertButton } from '@/components/ui/contact-expert-button'
 import { FaqList } from '@/components/site/faq'
 import { TripCard, tripCardFromOffer } from '@/components/site/trip-card'
-import {
-  CREAM, LINE, MUTED, NAVY, ON_DARK, PAGE_BG, PrimaryButton, SALMON, SALMON_CTA, SALMON_ON_DARK, SecondaryButton, SectionHeading, guideFirstName,
-} from '@/components/site/ui'
+import { CREAM, LINE, MUTED, NAVY, ON_DARK, PAGE_BG, PrimaryButton, SALMON, SALMON_CTA, SecondaryButton, SectionHeading, guideFirstName } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { GlobeHero, type GlobeDestination } from './globe-hero'
 import { LatestArticles } from './latest-articles'
@@ -167,7 +165,7 @@ function CountryTile({ tile, hub, month }: { tile: Tile; hub: DestinationHubData
           <span className="grid gap-x-5 gap-y-3" style={{ gridTemplateColumns: big ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }}>
             {facts.map(([label, value]) => (
               <span key={label} className="flex flex-col gap-0.5">
-                <span className="f-body" style={{ fontSize: '11.5px', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: SALMON_ON_DARK }}>{label}</span>
+                <span className="f-body" style={{ fontSize: '11.5px', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: SALMON }}>{label}</span>
                 <span className="f-body" style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: '#FFFFFF' }}>{value}</span>
               </span>
             ))}
@@ -210,7 +208,7 @@ function Countries({ hubs }: { hubs: Map<string, DestinationHubData> }) {
             style={{ minHeight: 170, padding: '36px 40px', borderRadius: 28, color: '#FFFFFF', textDecoration: 'none' }}
           >
             <span className="flex max-w-[640px] flex-col gap-2">
-              <span className="f-body" style={{ fontSize: '12.5px', fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: SALMON_ON_DARK }}>Not sure where to go?</span>
+              <span className="f-body" style={{ fontSize: '12.5px', fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: SALMON }}>Not sure where to go?</span>
               <span className="f-display" style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.1 }}>Tell us what you want to catch, and when.</span>
               <span className="f-body text-[16px]" style={{ lineHeight: 1.5, color: ON_DARK }}>We ask the guides and come back with one clear offer.</span>
             </span>

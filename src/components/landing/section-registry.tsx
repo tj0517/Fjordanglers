@@ -34,7 +34,6 @@ import {
   planFormSchema,
   priceListSchema,
   richTextSchema,
-  riverCardsSchema,
   salmonWeeksSchema,
   samplePlansSchema,
   sectionWidth,
@@ -52,7 +51,6 @@ import { renderTripCards } from './sections/trip-cards-section'
 import { renderGuidePortraits } from './sections/guide-portraits-section'
 import { renderWhereWhen } from './sections/where-when-section'
 import { inquiryChoices, renderInquiryForm } from './sections/inquiry-form-section'
-import { renderRiverCards } from './sections/river-cards-section'
 import { renderSalmonWeeks } from './sections/salmon-weeks-section'
 import { renderIconCards } from './sections/icon-cards-section'
 import { renderSamplePlans } from './sections/sample-plans-section'
@@ -140,7 +138,6 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['where_when', defineSection(whereWhenSchema, renderWhereWhen)],
   ['faq', defineSection(faqSchema, renderFaq, { anchor: 'faq' })],
   ['inquiry_form', defineSection(inquiryFormSchema, renderInquiryForm, { anchor: INQUIRY_ANCHOR })],
-  ['river_cards', defineSection(riverCardsSchema, renderRiverCards, { anchor: 'rivers' })],
   ['salmon_weeks', defineSection(salmonWeeksSchema, renderSalmonWeeks, { anchor: 'season' })],
   // FA-7.08
   ['icon_cards', defineSection(iconCardsSchema, renderIconCards)],

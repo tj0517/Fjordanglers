@@ -68,7 +68,7 @@ export function SectionHead({ eyebrow, heading, subtitle, dark = false }: {
   if (!has(eyebrow) && !has(heading) && !has(subtitle)) return null
   return (
     <div className="flex max-w-[720px] flex-col gap-2.5">
-      {has(eyebrow) && <Eyebrow dark={dark}>{eyebrow}</Eyebrow>}
+      {has(eyebrow) && <Eyebrow>{eyebrow}</Eyebrow>}
       {has(heading) && (
         <h2
           className="f-display"

@@ -511,7 +511,7 @@ function InquiryModal({
                             <button
                               type="button"
                               onClick={() => toggleDate(d)}
-                              style={{ color: 'rgba(230,126,80,0.6)', lineHeight: 1 }}
+                              style={{ color: '#E67E50', lineHeight: 1 }}
                               aria-label={`Remove ${d}`}
                             >
                               <X size={10} strokeWidth={2.5} />

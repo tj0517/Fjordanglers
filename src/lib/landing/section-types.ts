@@ -343,23 +343,6 @@ export const inquiryFormSchema = z.object({
 })
 export type InquiryFormData = z.output<typeof inquiryFormSchema>
 
-// ─── river_cards — "Rivers and where they are" (FA-7.06) ─────────────────────
-
-export const riverCardsSchema = z.object({
-  eyebrow: eyebrowField,
-  heading: headingField,
-  subtitle: subtitleField,
-  photos: noPhotos('river_cards'),
-  items: z.array(z.object({
-    name: requiredText('River', 60).meta({ title: 'River' }),
-    photo: optionalPhoto('Photo'),
-    rods: optionalText(40, { title: 'Rods', description: 'A chip, e.g. "18 rods a day". Empty = no chip.' }),
-    best_weeks: optionalText(60, { title: 'Best weeks', description: 'A chip after "Best:", e.g. "late July – August". Empty = no chip.' }),
-    text: optionalText(400, { title: 'Text' }),
-  })).min(1, 'Add at least one river').max(6).meta({ title: 'Rivers' }),
-})
-export type RiverCardsData = z.output<typeof riverCardsSchema>
-
 // ─── salmon_weeks — "The salmon season" (FA-7.06, tj 2026-12-08) ─────────────
 // The month grid's species carry the same fields, titles and meaning as `where_when.species`
 // (best_months, good_months; a month in neither list is closed), so a season is entered the same way
@@ -589,7 +572,6 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['where_when', { label: 'Where and when', description: 'Info cards and the month picker with species tiles.', schema: whereWhenSchema, width: 'full' }],
   ['faq', { label: 'FAQ', description: 'Questions and answers, each in its own block.', schema: faqSchema, width: 'full' }],
   ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an offer, then the inquiry form; the inquiry is pinned to that offer.', schema: inquiryFormSchema, width: 'full' }],
-  ['river_cards', { label: 'Rivers', description: 'Light cards per river: photo, name, rods and best-weeks chips, a line.', schema: riverCardsSchema, width: 'flow' }],
   ['salmon_weeks', { label: 'Season + weeks', description: 'A month grid per species (best / in season / closed) and the season’s weeks with a “from” price. No availability.', schema: salmonWeeksSchema, width: 'flow' }],
 
   ['icon_cards', { label: 'Cards with icons', description: 'Light 3D cards, an icon from a list, a title and a text (“One guide, start to finish”).', schema: iconCardsSchema, width: 'flow' }],

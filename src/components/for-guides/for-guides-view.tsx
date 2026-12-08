@@ -15,9 +15,7 @@ import { SiteFooter } from '@/components/layout/footer'
 import { FaqList, type FaqEntry } from '@/components/site/faq'
 import { CardGrid, IconCard } from '@/components/site/cards'
 import { PhotoHero } from '@/components/site/photo-hero'
-import {
-  CREAM, Eyebrow, GhostButton, MUTED, NAVY, NavyButton, ON_DARK, PrimaryButton, SALMON, SALMON_ON_DARK, SectionHeading,
-} from '@/components/site/ui'
+import { CREAM, Eyebrow, GhostButton, MUTED, NAVY, NavyButton, ON_DARK, PrimaryButton, SALMON, SectionHeading } from '@/components/site/ui'
 import { JOIN_ANCHOR, PARTNER_LINKS, partnerHref } from '@/lib/partner-links'
 import s from '@/components/site/grain.module.css'
 
@@ -89,12 +87,12 @@ function Hero({ inquiryCount }: { inquiryCount: number | null }) {
   return (
     <PhotoHero image={HERO_IMAGE} minHeight={640}>
       <div className="flex max-w-[700px] flex-col gap-5">
-        <Eyebrow dark>For guides</Eyebrow>
+        <Eyebrow>For guides</Eyebrow>
         <h1
           className="f-display"
           style={{ margin: 0, fontWeight: 700, fontSize: 'clamp(42px, 5.6vw, 72px)', lineHeight: 1, letterSpacing: '-.02em', color: '#FFFFFF' }}
         >
-          You guide. <span style={{ fontStyle: 'italic', color: SALMON_ON_DARK }}>We bring the anglers.</span>
+          You guide. <span style={{ fontStyle: 'italic', color: SALMON }}>We bring the anglers.</span>
         </h1>
         <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#EEF2F5' }}>
           Free to join. We find the clients, answer them, sell the trip and hand you a confirmed booking. You set your prices and fish.
@@ -105,7 +103,7 @@ function Hero({ inquiryCount }: { inquiryCount: number | null }) {
         </div>
         {inquiryCount != null && inquiryCount > 0 && (
           <p className="f-body m-0 inline-flex flex-wrap items-center gap-2 text-[15px]" style={{ lineHeight: 1.4, color: ON_DARK }} data-testid="for-guides-inquiries">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={SALMON_ON_DARK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={SALMON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
             </svg>
             <span>

@@ -9,10 +9,7 @@ import { listingCanonicalUrl } from '@/lib/listing-canonical'
 import { languageNames } from '@/lib/experience-v2-content'
 import { PhotoHero } from '@/components/site/photo-hero'
 import { FilterRow, Pagination, pageHref } from '@/components/site/listing'
-import {
-  Arrow, CREAM, Eyebrow, LINE, MUTED, NAVY, ON_DARK, PrimaryButton, SALMON_ON_DARK, SecondaryButton, Tag,
-  initials,
-} from '@/components/site/ui'
+import { Arrow, CREAM, Eyebrow, LINE, MUTED, NAVY, ON_DARK, PrimaryButton, SecondaryButton, Tag, initials, SALMON } from '@/components/site/ui'
 import { FOR_GUIDES_HREF } from '@/lib/partner-links'
 import s from '@/components/site/grain.module.css'
 
@@ -71,7 +68,7 @@ function GuideCard({ guide }: { guide: GuideRow }) {
         <span
           aria-hidden="true"
           className="f-display relative -mt-[34px] flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-full"
-          style={{ background: NAVY, border: `4px solid ${CREAM}`, color: SALMON_ON_DARK, fontWeight: 700, fontSize: 22 }}
+          style={{ background: NAVY, border: `4px solid ${CREAM}`, color: SALMON, fontWeight: 700, fontSize: 22 }}
         >
           {guide.avatar_url != null
             ? <Image src={guide.avatar_url} alt="" fill sizes="68px" className="object-cover" />
@@ -186,12 +183,12 @@ export default async function GuidesPage({
         <PhotoHero image="/hub/nzriver.jpg" minHeight={560}>
           <div className="flex flex-wrap items-end justify-between gap-8">
             <div className="flex max-w-[640px] flex-[1_1_420px] flex-col gap-5">
-              <Eyebrow dark>Our guides</Eyebrow>
+              <Eyebrow>Our guides</Eyebrow>
               <h1
                 className="f-display"
                 style={{ margin: 0, fontWeight: 700, fontSize: 'clamp(42px, 5.6vw, 72px)', lineHeight: 1, letterSpacing: '-.02em', color: '#FFFFFF' }}
               >
-                The guides <span style={{ fontStyle: 'italic', color: SALMON_ON_DARK }}>who know every fish.</span>
+                The guides <span style={{ fontStyle: 'italic', color: SALMON }}>who know every fish.</span>
               </h1>
               <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#F4F7F9' }}>
                 Owner-operators only. The person who replies to your enquiry is the person who will be standing next to you on the water.
@@ -200,7 +197,7 @@ export default async function GuidesPage({
             <dl className="m-0 grid w-full grid-cols-3 gap-[10px] sm:flex sm:w-auto sm:flex-[0_1_220px] sm:flex-col" data-testid="guides-stats">
               {stat.map(item => (
                 <div key={item.label} className={`${s.fq} flex flex-col gap-1`} style={{ padding: '13px 18px' }}>
-                  <dt className="f-body text-[11.5px] font-bold uppercase" style={{ letterSpacing: '.1em', color: SALMON_ON_DARK }}>{item.label}</dt>
+                  <dt className="f-body text-[11.5px] font-bold uppercase" style={{ letterSpacing: '.1em', color: SALMON }}>{item.label}</dt>
                   <dd className="f-display" style={{ margin: 0, fontWeight: 700, fontSize: 30, lineHeight: 1, color: '#FFFFFF' }}>{item.n}</dd>
                 </div>
               ))}
@@ -239,7 +236,7 @@ export default async function GuidesPage({
             data-block="for-guides"
           >
             <div className="flex max-w-[620px] flex-[1_1_420px] flex-col gap-3">
-              <Eyebrow dark>For guides</Eyebrow>
+              <Eyebrow>For guides</Eyebrow>
               <h2 className="f-display" style={{ margin: 0, fontWeight: 600, fontSize: 'clamp(30px, 4vw, 44px)', lineHeight: 1.08, color: '#FFFFFF' }}>
                 Do you guide on your own water?
               </h2>

@@ -32,7 +32,7 @@ export default function OfferFaq({ faq }: OfferFaqProps) {
       style={{ padding: 'clamp(16px, 4vw, 48px)' }}
     >
       <div className="flex max-w-[360px] flex-[1_1_240px] flex-col gap-3.5 px-2 pt-2 sm:px-0">
-        <Eyebrow dark>Good to know</Eyebrow>
+        <Eyebrow>Good to know</Eyebrow>
         <h2 className="f-display text-[30px] font-bold leading-[1.12] tracking-[-0.01em] text-white sm:text-[36px]">Questions anglers ask</h2>
         <p className="text-[16px] leading-relaxed" style={{ color: ON_DARK }}>Answers for this trip, from the guide.</p>
       </div>

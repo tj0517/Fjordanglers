@@ -11,7 +11,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { NAVY, SALMON_ON_DARK } from '@/components/site/ui'
+import { NAVY, SALMON } from '@/components/site/ui'
 import { GlobeCanvas, type GlobePlace } from '@/components/site/globe-canvas'
 
 export type GlobeDestination = GlobePlace & {
@@ -67,7 +67,7 @@ export function GlobeHero({
                 <span className="f-display text-[22px] font-bold" style={{ color: '#FFFFFF' }}>{current.name}</span>
                 {current.tripCount > 0 && <span>{current.tripCount} {current.tripCount === 1 ? 'trip' : 'trips'}</span>}
                 {current.priceFrom != null && <span>{current.priceFrom}</span>}
-                <Link href={`/${current.slug}`} className="inline-flex min-h-[44px] items-center font-bold" style={{ color: SALMON_ON_DARK, textDecoration: 'none' }}>
+                <Link href={`/${current.slug}`} className="inline-flex min-h-[44px] items-center font-bold" style={{ color: SALMON, textDecoration: 'none' }}>
                   See trips →
                 </Link>
               </p>

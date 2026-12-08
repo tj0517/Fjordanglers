@@ -4,7 +4,7 @@
  * list (the offer page's `offer-day.tsx` is a Client Component; this one needs no state).
  * A row with no time keeps its gutter, empty.
  */
-import { ON_DARK, SALMON_ON_DARK } from '@/components/site/ui'
+import { ON_DARK, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import type { DayStep } from '@/lib/experience-v2-content'
 
@@ -17,7 +17,7 @@ export function DayTimeline({ steps }: { steps: readonly DayStep[] }) {
           className="flex flex-col gap-1.5 py-5 sm:flex-row sm:gap-7 sm:py-6"
           style={i < steps.length - 1 ? { borderBottom: '1px solid rgba(255,255,255,.22)' } : undefined}
         >
-          <b className="flex-none pt-[3px] text-[13px] font-bold uppercase tracking-[0.06em] tabular-nums sm:w-28" style={{ color: SALMON_ON_DARK }}>{step.time}</b>
+          <b className="flex-none pt-[3px] text-[13px] font-bold uppercase tracking-[0.06em] tabular-nums sm:w-28" style={{ color: SALMON }}>{step.time}</b>
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-[16.5px] font-semibold text-white" style={{ fontWeight: 700 }}>{step.title}</p>
             {step.description != null && (

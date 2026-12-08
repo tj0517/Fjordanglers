@@ -132,7 +132,7 @@ export function PlanYourTripBlock() {
       style={{ borderRadius: 24, padding: '56px clamp(24px, 5vw, 64px)' }}
     >
       <div className="flex max-w-[620px] flex-[1_1_420px] flex-col gap-[14px]">
-        <Eyebrow dark>Plan your trip</Eyebrow>
+        <Eyebrow>Plan your trip</Eyebrow>
         <h2
           className="f-display m-0"
           style={{ fontWeight: 600, fontSize: 'clamp(30px, 4vw, 44px)', lineHeight: 1.08, letterSpacing: '-.015em', color: '#FFFFFF' }}

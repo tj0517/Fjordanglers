@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import type { CSSProperties, ReactNode } from 'react'
 import { FaqList, type FaqEntry } from '@/components/site/faq'
-import { MUTED, NAVY, ON_DARK, SALMON_ON_DARK, SectionHeading } from '@/components/site/ui'
+import { MUTED, NAVY, ON_DARK, SectionHeading, SALMON } from '@/components/site/ui'
 import g from '@/components/site/grain.module.css'
 import a from './article.module.css'
 
@@ -112,7 +112,7 @@ export function StatCallout({ value, label, children }: { value: string; label: 
         <span className="f-display" style={{ fontWeight: 400, fontSize: 'clamp(48px, 7vw, 68px)', lineHeight: 1, letterSpacing: '-.02em', color: '#FFFFFF' }}>
           {value}
         </span>
-        <span className="f-body" style={{ fontSize: 14, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: SALMON_ON_DARK }}>
+        <span className="f-body" style={{ fontSize: 14, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', color: SALMON }}>
           {label}
         </span>
       </p>
@@ -161,7 +161,7 @@ export function GuideQuote({ text, guide, region }: { text: string; guide: strin
         {text}
       </blockquote>
       {who !== '' && (
-        <figcaption className="f-body" style={{ fontSize: 15, fontWeight: 600, color: SALMON_ON_DARK }}>{who}</figcaption>
+        <figcaption className="f-body" style={{ fontSize: 15, fontWeight: 600, color: SALMON }}>{who}</figcaption>
       )}
     </figure>
   )

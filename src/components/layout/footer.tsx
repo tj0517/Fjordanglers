@@ -25,7 +25,7 @@ const JOURNAL = ['Regulations', 'Seasons', 'Species', 'Planning'] as const
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex min-w-[130px] flex-col gap-1">
-      <div className="mb-2"><Eyebrow dark>{title}</Eyebrow></div>
+      <div className="mb-2"><Eyebrow>{title}</Eyebrow></div>
       {children}
     </div>
   )

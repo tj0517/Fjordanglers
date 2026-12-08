@@ -44,7 +44,7 @@ import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
 import { useCurrency } from './currency-context'
 import { useInquiryWizardOptional } from '@/components/inquiry-wizard/inquiry-wizard'
 import { DateRangeCalendar, SegmentedControl, rangeLabel } from '@/components/inquiry-wizard/wizard-fields'
-import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK, buttonClass, guideFirstName, primaryButtonStyle } from '@/components/site/ui'
+import { CREAM, LINE, MUTED, NAVY, ON_DARK, SALMON, buttonClass, guideFirstName, primaryButtonStyle } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { cardShadow } from './offer-box'
 import WhatsAppLine from './whatsapp-line'
@@ -537,7 +537,7 @@ function PriceHeader({ label, amount, amountTestId, sub }: { label: string | nul
   return (
     <div className={`${grain.blur} ${grain.nz} flex flex-col gap-1 rounded-t-[19px] px-6 py-[22px]`}>
       {label != null && (
-        <span className="text-[12.5px] font-bold uppercase tracking-[0.1em]" style={{ color: SALMON_ON_DARK }}>{label}</span>
+        <span className="text-[12.5px] font-bold uppercase tracking-[0.1em]" style={{ color: SALMON }}>{label}</span>
       )}
       <span className="f-display text-[32px] font-bold leading-none text-white" data-testid={amountTestId}>{amount}</span>
       <span className="mt-1 text-[14px] font-medium" style={{ color: ON_DARK }}>{sub}</span>

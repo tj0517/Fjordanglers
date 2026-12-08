@@ -20,7 +20,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { InquiryInline, InquiryWizardProvider, useInquiryWizardOptional, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
-import { CREAM, NAVY, ON_DARK, SALMON_CTA, SALMON_ON_DARK, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { CREAM, NAVY, ON_DARK, SALMON_CTA, buttonClass, primaryButtonStyle, SALMON } from '@/components/site/ui'
 import { INQUIRY_ANCHOR } from './shared'
 
 /** One choice in the form: its label from the panel, whose offer it is, and the form's view of the offer. */
@@ -183,7 +183,7 @@ export function OfferChoiceForm() {
           })}
         </div>
         {missing && (
-          <p id="offer-choice-error" role="alert" className="f-body m-0 text-[14.5px] font-semibold" style={{ color: SALMON_ON_DARK }}>
+          <p id="offer-choice-error" role="alert" className="f-body m-0 text-[14.5px] font-semibold" style={{ color: SALMON }}>
             Pick the trip your inquiry is for.
           </p>
         )}

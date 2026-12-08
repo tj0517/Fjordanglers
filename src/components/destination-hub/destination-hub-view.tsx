@@ -31,9 +31,7 @@ import { SiteNav, PLAN_YOUR_TRIP_HREF } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
 import { CardGrid, GuidePortraitGrid, StepCard } from '@/components/site/cards'
 import { FaqList } from '@/components/site/faq'
-import {
-  NAVY, Eyebrow, GhostButton, HeadingLink, ON_DARK, PrimaryButton, SALMON_ON_DARK, SectionHeading,
-} from '@/components/site/ui'
+import { NAVY, Eyebrow, GhostButton, HeadingLink, ON_DARK, PrimaryButton, SectionHeading, SALMON } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 
 /** Where every "Plan your trip" button leads — the site-wide one (tj, 2026-11-17). */
@@ -151,7 +149,7 @@ function Hero({ data, place }: { data: DestinationHubData; place: string }) {
             <dl className="m-0 flex flex-[0_1_320px] flex-col gap-[10px]" data-testid="hub-facts">
               {facts.map(fact => (
                 <div key={fact.label} className={`${s.fq} flex flex-col gap-[3px]`} style={{ padding: '13px 18px' }}>
-                  <dt className="f-body text-[11.5px] font-bold uppercase" style={{ letterSpacing: '.1em', color: SALMON_ON_DARK }}>{fact.label}</dt>
+                  <dt className="f-body text-[11.5px] font-bold uppercase" style={{ letterSpacing: '.1em', color: SALMON }}>{fact.label}</dt>
                   <dd
                     className={fact.big ? 'f-display' : 'f-body'}
                     style={fact.big
@@ -234,7 +232,7 @@ function Season({ data, place }: { data: DestinationHubData; place: string }) {
           )}
           {data.species.length > 0 && (
             <div className="flex flex-col gap-2">
-              <Eyebrow dark>Target species</Eyebrow>
+              <Eyebrow>Target species</Eyebrow>
               <p className="f-display m-0" style={{ fontWeight: 600, fontSize: 22, lineHeight: 1.3, color: '#FFFFFF' }}>
                 {speciesSentence(data.species)}
               </p>
@@ -313,7 +311,7 @@ function AnglerQuote({ data }: { data: DestinationHubData }) {
         {quote.text}
       </blockquote>
       {who !== '' && (
-        <figcaption className="f-body text-[15px] font-semibold" style={{ color: SALMON_ON_DARK }}>{who}</figcaption>
+        <figcaption className="f-body text-[15px] font-semibold" style={{ color: SALMON }}>{who}</figcaption>
       )}
     </figure>
   )
@@ -402,7 +400,7 @@ function PlanYourTrip({ data, place }: { data: DestinationHubData; place: string
       style={{ borderRadius: 24, padding: '56px clamp(24px, 5vw, 64px)' }}
     >
       <div className="flex max-w-[620px] flex-[1_1_420px] flex-col gap-[14px]">
-        <Eyebrow dark>Plan your trip</Eyebrow>
+        <Eyebrow>Plan your trip</Eyebrow>
         <h2
           className="f-display m-0"
           style={{ fontWeight: 600, fontSize: 'clamp(30px, 4vw, 44px)', lineHeight: 1.08, letterSpacing: '-.015em', color: '#FFFFFF' }}

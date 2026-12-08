@@ -989,3 +989,64 @@ ON CONFLICT (id) DO NOTHING;
 UPDATE landing_sections
 SET items = jsonb_set(items, '{0,price_from_cents}', '120000')
 WHERE id = 'f7060000-7060-4706-8706-000000000001' AND type = 'offer_summary';
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Design pass 7 — /iceland/salmon-day laid out like day-trips (tj 2026-12-08). The order is data
+-- (landing_sections.position, editable in /admin); "SEED —" marks text still to be written.
+-- The rivers are the water map under "Your guide" (map_water_pages), no longer river cards.
+-- ═════════════════════════════════════════════════════════════════════════════
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, body, items)
+SELECT 'f7060000-7060-4706-8706-000000000016', p.id, 'rich_text', 900, true, 'cream', 'The trip', 'About this trip',
+       E'SEED — to be written: a day on a salmon river. One guided day for Atlantic salmon on a river like Ytri Rangá, with a local guide who holds the rods. Pickup in Reykjavík, licence included, from late June to September.\n\nSEED — what the day on the beat is like (river rules, fishing hours, catch and release) goes here.',
+       '[]'::jsonb
+  FROM landing_pages p WHERE p.hub_slug = 'iceland' AND p.slug = 'salmon-day'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO landing_sections (id, page_id, type, position, visible, background, eyebrow, heading, items)
+SELECT 'f7060000-7060-4706-8706-000000000017', p.id, 'species_cards', 901, true, 'cream', 'The fish', 'What you fish for',
+       '[{"name": "Atlantic salmon", "season": "Jun – Sep", "text": "SEED — to be written: the salmon run on these rivers.",
+          "photos": [{"alt": "Atlantic salmon", "path": "iceland/salmon-day/fish-salmon-net.jpg", "focus": "50% 50%"},
+                     {"alt": "SEED — placeholder: a river in a canyon", "path": "iceland/salmon-day/photo-canyon-river-iceland.jpg", "focus": "50% 50%"}]},
+         {"name": "Sea trout", "season": "Jul – Oct", "text": "SEED — to be written: the sea trout run in late summer.",
+          "photos": [{"alt": "Sea trout", "path": "iceland/salmon-day/fish-sea-trout.jpg", "focus": "50% 50%"}]}]'::jsonb
+  FROM landing_pages p WHERE p.hub_slug = 'iceland' AND p.slug = 'salmon-day'
+ON CONFLICT (id) DO NOTHING;
+
+-- The order of day-trips: At a glance, About, the fish, the season, Your guide + the map, …
+UPDATE landing_sections s SET position = o.pos
+FROM (VALUES
+  ('f7060000-7060-4706-8706-000000000001'::uuid, 0),   -- offer_summary
+  ('f7060000-7060-4706-8706-000000000004'::uuid, 1),   -- At a glance
+  ('f7060000-7060-4706-8706-000000000016'::uuid, 2),   -- About this trip
+  ('f7060000-7060-4706-8706-000000000017'::uuid, 3),   -- What you fish for
+  ('f7060000-7060-4706-8706-000000000003'::uuid, 4),   -- The salmon season
+  ('f7060000-7060-4706-8706-000000000005'::uuid, 5),   -- Your guide (+ the water map)
+  ('f7060000-7060-4706-8706-000000000006'::uuid, 6),   -- The day
+  ('f7060000-7060-4706-8706-000000000007'::uuid, 7),   -- What to bring
+  ('f7060000-7060-4706-8706-000000000008'::uuid, 8),   -- Included / Not included
+  ('f7060000-7060-4706-8706-000000000009'::uuid, 9),   -- Price
+  ('f7060000-7060-4706-8706-000000000010'::uuid, 10),  -- How booking works
+  ('f7060000-7060-4706-8706-000000000011'::uuid, 11),  -- Reviews
+  ('f7060000-7060-4706-8706-000000000012'::uuid, 12),  -- FAQ
+  ('f7060000-7060-4706-8706-000000000013'::uuid, 13),  -- Check your dates
+  ('f7060000-7060-4706-8706-000000000014'::uuid, 14),  -- More than one day?
+  ('f7060000-7060-4706-8706-000000000015'::uuid, 15)   -- From the journal
+) AS o(id, pos)
+WHERE s.id = o.id;
+
+-- The rivers on the map: West Rangá (Ytri Rangá) and Eystri Rangá, the two rivers of the old river cards.
+INSERT INTO map_water_pages (page_id, water_id, position)
+SELECT p.id, w.id, w.pos
+  FROM landing_pages p,
+       (VALUES ('f7050000-7050-4705-8705-000000000006'::uuid, 0), ('f7050000-7050-4705-8705-000000000007'::uuid, 1)) AS w(id, pos)
+ WHERE p.hub_slug = 'iceland' AND p.slug = 'salmon-day'
+   AND EXISTS (SELECT 1 FROM map_waters m WHERE m.id = w.id)
+   AND NOT EXISTS (SELECT 1 FROM map_water_pages x WHERE x.page_id = p.id AND x.water_id = w.id);
+
+-- Eystri Rangá had no card text or photo: the old river card's line and its placeholder photo.
+UPDATE map_waters
+SET description = coalesce(description, 'The East Rangá, near Hvolsvöllur.'),
+    photos = CASE WHEN photos = '[]'::jsonb
+                  THEN '[{"alt": "SEED — placeholder photo, not Eystri Rangá", "path": "iceland/salmon-day/PLACEHOLDER-not-iceland-forest-river.jpg", "focus": "50% 50%"}]'::jsonb
+                  ELSE photos END
+WHERE id = 'f7050000-7050-4705-8705-000000000007';
