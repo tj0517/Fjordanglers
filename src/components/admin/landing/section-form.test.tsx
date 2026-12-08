@@ -176,3 +176,23 @@ describe('real item types (FA-7.04)', () => {
     expect(selects[1]!.selectedOptions[0]!.text).toBe(`(not active) ${gone}`)
   })
 })
+
+// FA-7.08 (tj 2026-12-08): a plan added in the panel starts in EUR. Appended last.
+describe('sample_plans — a new plan (FA-7.08)', () => {
+  it('"Add item" in the plans list starts the plan in EUR, and the save sends EUR', async () => {
+    renderForm(sectionFormSchema('sample_plans') as JsonSchema, {
+      eyebrow: null, heading: 'Trips from this season', subtitle: null, body: null, photos: [],
+      items: [{ all_label: 'All plans', filters: [], plans: [] }],
+    }, 'sample_plans')
+    const plans = screen.getByTestId('list-content.items.0.plans')
+    fireEvent.click(within(plans).getAllByRole('button', { name: 'Add item' }).at(-1)!)
+    const currency = within(screen.getByTestId('entry-content.items.0.plans.0')).getByLabelText('Currency') as HTMLSelectElement
+    expect(currency.value).toBe('EUR')
+
+    fireEvent.change(within(screen.getByTestId('entry-content.items.0.plans.0')).getByLabelText(/^Title/), { target: { value: 'A lodge week' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save section' }))
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1))
+    const sent = (h.save.mock.calls.at(-1)![2] as { content: { items: { plans: { title: string; currency: string }[] }[] } }).content
+    expect(sent.items[0]!.plans[0]).toMatchObject({ title: 'A lodge week', currency: 'EUR' })
+  })
+})

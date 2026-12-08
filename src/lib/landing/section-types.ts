@@ -360,7 +360,8 @@ const planSchema = z.object({
     text: requiredText('Text', 200),
   })).max(6).meta({ title: 'Plan lines', description: 'e.g. Base / Food / Fishing.' }),
   price_from_cents: optionalCents('Price from'),
-  currency: currencyField,
+  // tj 2026-12-08: a new plan starts in EUR (the shared field's default is USD for the other sections).
+  currency: z.enum(LANDING_CURRENCIES).default('EUR').meta({ title: 'Currency' }),
   offer_id: optionalOfferRef('The guide’s offer “A plan like this” files the inquiry against. Empty = an inquiry without an offer, the plan named in it.'),
   visible: z.boolean().default(true).meta({ title: 'Shown on the page' }),
 })
