@@ -9,6 +9,10 @@
  *   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… \
  *     node scripts/upload-landing-photos.mjs <migration.sql> <assets-dir> [--dry-run]
  *
+ * The pages so far, each run once with the assets of docs/design/iceland-2026-12/assets:
+ *   iceland/day-trips   supabase/migrations/20261206000000_fa_704_iceland_day_trips_page.sql   (11 photos)
+ *   iceland/multi-day   supabase/migrations/20261209010000_fa_708_iceland_multi_day_page.sql  (9 photos, FA-7.08)
+ *
  * - The key is read from the environment only; nothing is read from a file and no key is printed.
  *   The script prints the target host and the object paths.
  * - An object that already exists is left as it is ("exists"): the script never overwrites a photo

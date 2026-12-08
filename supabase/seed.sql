@@ -534,3 +534,28 @@ SET items = jsonb_set(jsonb_set(items,
               '{1,offer_id}', '"e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101"')
 WHERE id IN ('f7040000-7040-4704-8704-000000000002', 'f7040000-7040-4704-8704-000000000015')
   AND type IN ('trip_cards', 'inquiry_form');
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- FA-7.08 — /iceland/multi-day for local tests. As for day-trips above: the page and its sections
+-- come from the migration 20261209010000_fa_708_iceland_multi_day_page.sql (hidden, plan guides
+-- and offers empty, "Your guides" by prod id — none of which exist here). The seed only points them
+-- at the seed rows, so the preview draws the plans, the guides and a plan with an offer:
+--   every sample plan → Jon Seed (Iceland); plan 1 → offer Classic e2e2… and a price
+--   "Your guides" → Jon Seed
+-- Each UPDATE matches the migration's fixed section id; with no such row it changes nothing.
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_sections
+SET items = jsonb_set(items, '{0,plans}', (
+      SELECT jsonb_agg(
+               CASE WHEN p.ord = 1
+                    THEN p.plan || '{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03",
+                                     "offer_id": "e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202",
+                                     "price_from_cents": 400000}'::jsonb
+                    ELSE p.plan || '{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03"}'::jsonb
+               END ORDER BY p.ord)
+      FROM jsonb_array_elements(items -> 0 -> 'plans') WITH ORDINALITY AS p(plan, ord)))
+WHERE id = 'f7080000-7080-4708-8708-000000000002' AND type = 'sample_plans';
+
+UPDATE landing_sections
+SET items = '[{"guide_id": "9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03", "waters": "SEED — Lodge trips, Rangá rivers"}]'::jsonb
+WHERE id = 'f7080000-7080-4708-8708-000000000005' AND type = 'guide_portraits';
