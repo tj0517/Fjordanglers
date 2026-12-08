@@ -2,9 +2,10 @@
 
 /**
  * The waters under the map, as a slider (design pass, tj 2026-12-08; FA-7.05 had a grid of cards):
- * one card per water of the page, in the panel's order — its first photo, name, what it is, the
- * short description and the guides who fish it (first names only, PAGES.md rule 3). Empty fields
- * are not drawn: a water with no photo has a text-only card.
+ * one card per water of the page, in the panel's order — its first photo (4:3, the kind of water on
+ * it), the name, two lines of the description and, under a thin line, the guides who fish it (first
+ * names only, PAGES.md rule 3). The picked card gets the orange 3D edge. Empty fields are not drawn:
+ * a water with no photo has a text-only card, its kind next to the name (design pass 2).
  *
  * It works with the map through water-select.ts: a water picked on the map scrolls the slider to its
  * card and marks it; a click on a card marks it and lights the water up on the map. Each card's id is
@@ -16,7 +17,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { LandingGuideRef } from '@/lib/landing/page'
 import type { MapWaterKind, PageWater } from '@/lib/map/water'
-import { CREAM, INK, LINE, MUTED, NAVY, SALMON, Tag } from '@/components/site/ui'
+import { CREAM, INK, LINE, MUTED, NAVY, Tag } from '@/components/site/ui'
 import { waterCardId } from './water-card-id'
 import { onWaterSelect, selectWater } from './water-select'
 
@@ -90,11 +91,8 @@ export function WaterSlider({ waters, guides }: {
               id={waterCardId(w.id)}
               tabIndex={-1}
               data-picked={on || undefined}
-              className="flex w-[78%] flex-none snap-start flex-col overflow-hidden outline-none sm:w-[260px]"
-              style={{
-                background: CREAM, borderRadius: 16, scrollMarginInline: 16,
-                border: `1.5px solid ${on ? SALMON : LINE}`, boxShadow: on ? `0 0 0 2px ${SALMON}` : undefined,
-              }}
+              className={`flex w-[80%] flex-none snap-start flex-col overflow-hidden outline-none sm:w-[280px] ${on ? 'b3d-o' : ''}`}
+              style={{ background: CREAM, borderRadius: 18, scrollMarginInline: 16, ...(on ? {} : { border: `1.5px solid ${LINE}` }) }}
             >
               <button
                 type="button"
@@ -103,27 +101,28 @@ export function WaterSlider({ waters, guides }: {
                 aria-pressed={on}
                 className="flex h-full cursor-pointer flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E67E50]"
               >
-                {photo != null && (
-                  <span className="relative block w-full" style={{ aspectRatio: '16 / 10', background: LINE }}>
-                    <Image src={photo.url} alt={photo.alt} fill sizes="(min-width: 640px) 260px, 78vw" className="object-cover" style={{ objectPosition: photo.focus }} />
+                {photo != null ? (
+                  <span className="relative block w-full" style={{ aspectRatio: '4 / 3', background: LINE }}>
+                    <Image src={photo.url} alt={photo.alt} fill sizes="(min-width: 640px) 280px, 80vw" className="object-cover" style={{ objectPosition: photo.focus }} />
+                    <span className="absolute bottom-3 left-3"><Tag>{KIND_LABEL[w.kind]}</Tag></span>
                   </span>
-                )}
-                <span className="flex flex-col gap-2" style={{ padding: '14px 16px 16px' }}>
+                ) : null}
+                <span className="flex flex-1 flex-col gap-2" style={{ padding: '14px 16px 16px' }}>
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="f-display" style={{ color: NAVY, fontWeight: 700, fontSize: 19, lineHeight: 1.2 }}>{w.name}</span>
-                    <Tag tone="sand">{KIND_LABEL[w.kind]}</Tag>
+                    <span className="f-display" style={{ color: NAVY, fontWeight: 700, fontSize: 21, lineHeight: 1.15 }}>{w.name}</span>
+                    {photo == null && <Tag tone="sand">{KIND_LABEL[w.kind]}</Tag>}
                   </span>
                   {w.description != null && (
-                    <span className="f-body line-clamp-3 text-[14.5px]" style={{ color: INK, lineHeight: 1.5 }}>{w.description}</span>
+                    <span className="f-body line-clamp-2 text-[14.5px]" style={{ color: INK, lineHeight: 1.5 }}>{w.description}</span>
                   )}
                   {fishedBy.length > 0 && (
-                    <span className="f-body flex flex-wrap items-center gap-2 text-[14px]" style={{ color: NAVY }}>
-                      <span style={{ color: MUTED }}>Guides here:</span>
+                    <span className="f-body mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2.5 text-[14px]" style={{ color: NAVY, borderTop: `1px solid ${LINE}` }}>
+                      <span style={{ color: MUTED }}>Guides here</span>
                       {fishedBy.map(g => (
                         <span key={g.id} className="inline-flex items-center gap-1.5 font-semibold">
                           {g.photo != null && (
-                            <span className="relative inline-block overflow-hidden rounded-full" style={{ width: 24, height: 24, background: LINE }}>
-                              <Image src={g.photo} alt="" fill sizes="24px" className="object-cover" />
+                            <span className="relative inline-block overflow-hidden rounded-full" style={{ width: 26, height: 26, background: LINE }}>
+                              <Image src={g.photo} alt="" fill sizes="26px" className="object-cover" />
                             </span>
                           )}
                           {g.firstName}
