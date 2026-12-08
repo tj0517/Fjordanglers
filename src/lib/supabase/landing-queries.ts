@@ -161,10 +161,11 @@ export type LandingInquiryTarget = {
 
 /**
  * FA-7.08 (tj, 2026-12-08, option A): the one case where the inquiry API takes an inquiry with no
- * offer. `pageSlug` (`iceland/multi-day`) must name a page that exists and carries a visible
- * "Plan your trip" section — so a page whose form pins every inquiry to an offer (day-trips) does
- * not open a way around it. The page itself may be hidden (the admin preview); the service role
- * reads it, server-side only.
+ * offer. `pageSlug` (`iceland/multi-day`) must name a page that is visible AND carries a visible
+ * "Plan your trip" section (tj decision 2: the page and its form) — so a page whose form pins every
+ * inquiry to an offer (day-trips) does not open a way around it, and a hidden page (404 to the
+ * public, shown only in the admin preview) takes no inquiries. The service role reads it,
+ * server-side only.
  *
  * The country comes from the page's hub, never from the request (the rule of route.ts for offers).
  * Null when the slug names no such page; throws on a failed read (the route answers 500).
@@ -181,6 +182,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
     .select('id, h1')
     .eq('hub_slug', hubSlug)
     .eq('slug', slug)
+    .eq('visible', true)
     .maybeSingle()
   if (error != null) throw new Error(`[getLandingInquiryTarget] ${error.message}`)
   if (page == null) return null

@@ -5,7 +5,7 @@
  * AI calls (nothing reaches Anthropic or Resend), the rate limiter (switchable) and `after()` (a
  * queue the test flushes).
  *
- *   ‣ page_slug names a page with a visible `plan_form` section → 201; the row has no offer and no
+ *   ‣ page_slug names a visible page with a visible `plan_form` section → 201; the row has no offer and no
  *     guide, trip_country = 'Iceland' (the hub's country, the column's existing format — never the
  *     body's), page_slug / landing_path / party_size / message as sent; `inquiry.created` written.
  *   ‣ the AI auto-reply is skipped with an `agent.auto_send_decided` event (sent=false + reason);
@@ -13,7 +13,7 @@
  *   ‣ the admin inbox counts it as waiting on FA: in the lead tab and in the "needs attention / no
  *     offer" (SLA) filter, the same rule as any inquiry.
  *   ‣ RED: an unknown slug, a page without a plan form (day-trips pins every inquiry to an offer),
- *     and a hidden plan form → 404 and nothing written.
+ *     a hidden plan form, and a hidden page with a visible plan form → 404 and nothing written.
  *   ‣ the honeypot and the rate limit hold for this path as for any other.
  */
 
@@ -63,13 +63,15 @@ const db = createSupabase<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, proce
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
-// Fixture pages of this file only (fixed ids, removed afterwards): one with a plan form, one with a
-// hidden plan form, one with the offer-pinned inquiry_form only.
+// Fixture pages of this file only (fixed ids, removed afterwards): visible pages with a plan form,
+// with a hidden plan form, with the offer-pinned inquiry_form only; and a hidden page with a
+// visible plan form (the migration's state before the page is shown).
 const RUN = Date.now().toString(36)
 const PAGES = {
   plan:       { id: 'f7080000-7080-4708-8708-0000000000a1', slug: `fa708-plan-${RUN}` },
   hiddenForm: { id: 'f7080000-7080-4708-8708-0000000000a2', slug: `fa708-hidden-${RUN}` },
   offerOnly:  { id: 'f7080000-7080-4708-8708-0000000000a3', slug: `fa708-offer-${RUN}` },
+  hiddenPage: { id: 'f7080000-7080-4708-8708-0000000000a4', slug: `fa708-hiddenpage-${RUN}` },
 } as const
 const EMAIL_DOMAIN = `fa708-${RUN}.seed.test`
 
@@ -113,7 +115,7 @@ beforeAll(async () => {
   for (const p of Object.values(PAGES)) {
     const { error } = await db.from('landing_pages').insert({
       id: p.id, hub_slug: 'iceland', slug: p.slug, meta_title: 'FA-7.08 test page', meta_description: 'FA-7.08 test page',
-      h1: 'Multi-day test trips in Iceland', hero_gallery: [], visible: false,
+      h1: 'Multi-day test trips in Iceland', hero_gallery: [], visible: p.id !== PAGES.hiddenPage.id,
     })
     if (error != null) throw new Error(`fixture page: ${error.message}`)
   }
@@ -121,6 +123,7 @@ beforeAll(async () => {
     { page_id: PAGES.plan.id, type: 'plan_form', position: 0, visible: true, background: 'grain', items: [] },
     { page_id: PAGES.hiddenForm.id, type: 'plan_form', position: 0, visible: false, background: 'grain', items: [] },
     { page_id: PAGES.offerOnly.id, type: 'inquiry_form', position: 0, visible: true, background: 'grain', items: [] },
+    { page_id: PAGES.hiddenPage.id, type: 'plan_form', position: 0, visible: true, background: 'grain', items: [] },
   ]
   const { error } = await db.from('landing_sections').insert(sections)
   if (error != null) throw new Error(`fixture sections: ${error.message}`)
@@ -216,6 +219,7 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
     ['an unknown page',                         'iceland/fa708-no-such-page'],
     ['a page whose form needs an offer',        `iceland/${PAGES.offerOnly.slug}`],
     ['a page whose plan form is hidden',        `iceland/${PAGES.hiddenForm.slug}`],
+    ['a hidden page whose plan form is visible', `iceland/${PAGES.hiddenPage.slug}`],
     ['a hub that is not on the site',           `atlantis/${PAGES.plan.slug}`],
   ])('RED: %s → 404, nothing written, no e-mail', async (_, pageSlug) => {
     const email = `red-${pageSlug.replace(/[^a-z0-9]/g, '')}@${EMAIL_DOMAIN}`
