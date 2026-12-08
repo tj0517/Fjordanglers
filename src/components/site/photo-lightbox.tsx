@@ -6,7 +6,7 @@
  * species) and its bento gallery (trips/experience-gallery.tsx).
  *
  * The older look, brought back from experience-gallery.tsx: the page blurred and darkened behind,
- * the photo alone in the middle with no frame around it, a counter at the top, arrows at the sides,
+ * the photo alone in the middle with no frame around it (up to 92vw × 88vh), a counter at the top, arrows at the sides,
  * a row of thumbnails at the bottom. A click beside the photo closes it.
  *
  * Underneath it is Base UI's dialog: it traps focus, closes on Esc and returns focus to the trigger.
@@ -14,7 +14,7 @@
  * Loaded on demand through ./photo-lightbox-loader — import that, not this file.
  */
 
-import { type KeyboardEvent } from 'react'
+import { useState, type CSSProperties, type KeyboardEvent } from 'react'
 import Image from 'next/image'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -22,6 +22,25 @@ import { SALMON } from './ui'
 
 /** The backdrop: dark enough for any photo, with the page blurred through it (the old gallery's values). */
 const BACKDROP = { background: 'rgba(3,8,15,0.94)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' } as const
+
+/**
+ * How much of the screen the photo takes (tj 2026-12-08, pass 2): up to 92vw × 88vh, proportions kept
+ * (the width and height follow the photo; the max-* clamp both together, as object-fit: contain
+ * would). On a phone the full width. With thumbnails the height leaves room for their row and the
+ * counter. The width comes from a class (--lb-w), the heights from here.
+ *
+ * The photo is sized from its own proportions (read when it loads; 3:2 until then): its width is
+ * min(screen width, height limit × width/height), its height follows. Not `width: auto` — that is
+ * the file's natural size, and next/image never upscales, so a 1400 px original stayed 916 px wide
+ * on a laptop.
+ *
+ * Full resolution: `sizes` is 92vw / 100vw, so the browser picks the srcset width that fills the
+ * screen at its pixel density (and gets the original when the original is smaller) — not a thumbnail.
+ */
+const LIMITS = {
+  '--lb-h': '88vh',
+  '--lb-h-thumbs': 'min(88vh, calc(100vh - 136px))',
+} as CSSProperties
 
 const iconButton =
   'flex cursor-pointer items-center justify-center rounded-[10px] text-white/60 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white'
@@ -41,6 +60,10 @@ export function PhotoLightbox({ title, name, photos, thumbs, index, step, go }: 
 }) {
   const count   = photos.length
   const current = photos[index] ?? photos[0] ?? null
+  // width / height of each photo once it has loaded.
+  const [ratios, setRatios] = useState<Record<string, number>>({})
+  const ratio  = current != null ? (ratios[current] ?? 1.5) : 1.5
+  const maxH   = count > 1 ? 'var(--lb-h-thumbs)' : 'var(--lb-h)'
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'ArrowLeft')  { event.preventDefault(); step(-1) }
@@ -53,7 +76,8 @@ export function PhotoLightbox({ title, name, photos, thumbs, index, step, go }: 
       <DialogPrimitive.Popup
         data-testid="story-lightbox"
         onKeyDown={onKeyDown}
-        className="fixed inset-0 z-[10001] flex items-center justify-center outline-none"
+        className="fixed inset-0 z-[10001] flex items-center justify-center outline-none [--lb-w:100vw] sm:[--lb-w:92vw]"
+        style={LIMITS}
       >
         {/* Beside the photo: a click closes, as in the old gallery. Not a tab stop — Esc and the X do that. */}
         <DialogPrimitive.Close aria-hidden tabIndex={-1} className="absolute inset-0 cursor-default" />
@@ -77,9 +101,14 @@ export function PhotoLightbox({ title, name, photos, thumbs, index, step, go }: 
             alt={`${name} — photo ${index + 1} of ${count}`}
             width={1600}
             height={1067}
-            sizes="min(90vw, 1200px)"
-            className="relative block rounded-3xl"
-            style={{ width: 'auto', height: 'auto', maxWidth: 'min(90vw, 1200px)', maxHeight: count > 1 ? '78vh' : '85vh' }}
+            sizes="(min-width: 640px) 92vw, 100vw"
+            data-testid="lightbox-photo"
+            className="relative block rounded-xl sm:rounded-3xl"
+            onLoad={e => {
+              const img = e.currentTarget
+              if (img.naturalHeight > 0) setRatios(r => ({ ...r, [current]: img.naturalWidth / img.naturalHeight }))
+            }}
+            style={{ width: `min(var(--lb-w), calc(${maxH} * ${ratio}))`, height: 'auto', aspectRatio: String(ratio), objectFit: 'contain' }}
           />
         )}
 
