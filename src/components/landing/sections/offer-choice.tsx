@@ -193,7 +193,7 @@ export function OfferChoiceForm() {
           the grain block, whose white would make its headings white on its own cream card. */}
       <div style={{ color: NAVY }}>
         {/* The provider is the page's (OfferChoiceProvider): this is its inline step 1. */}
-        <InquiryInline />
+        <InquiryInline cream3d />
       </div>
 
       <p className="f-body m-0 text-[14px]" style={{ color: ON_DARK }}>Free inquiry · Deposit once confirmed by your guide</p>

@@ -20,7 +20,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
-import { CREAM, INK, LINE, MUTED, NAVY, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { CREAM, INK, PAGE_BG, LINE, MUTED, NAVY, buttonClass, primaryButtonStyle } from '@/components/site/ui'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { firstTouchInquiryFields } from '@/lib/first-touch'
 import { getStoredGclid } from '@/lib/gclid'
@@ -167,7 +167,7 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
 
   if (state === 'done') {
     return (
-      <div role="status" className="f-body flex flex-col gap-2 rounded-[20px] p-6" style={{ background: CREAM, color: NAVY }} data-testid="plan-form-done">
+      <div role="status" className="b3d f-body flex flex-col gap-2 rounded-[20px] p-6" style={{ background: PAGE_BG, color: NAVY }} data-testid="plan-form-done">
         <p className="f-display m-0 text-[22px] font-bold">Thank you — your inquiry is in.</p>
         <p className="m-0 text-[15.5px]" style={{ color: MUTED }}>We will write back by e-mail, usually within a working day. Nothing to pay until your guide confirms the dates.</p>
       </div>
@@ -205,10 +205,10 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
   )
 
   return (
-    <form onSubmit={submit} noValidate className="relative flex flex-col gap-5 rounded-[20px] p-5 sm:p-7" style={{ background: CREAM, color: NAVY }} data-testid="plan-form">
+    <form onSubmit={submit} noValidate className="b3d relative flex flex-col gap-5 rounded-[20px] p-5 sm:p-7" style={{ background: PAGE_BG, color: NAVY }} data-testid="plan-form">
       <InquiryTrapField inputRef={trapRef} />
       {picked != null && (
-        <div className="f-body flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[15px]" style={{ background: '#F3EDE4' }} data-testid="plan-form-picked">
+        <div className="f-body flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[15px]" style={{ background: CREAM }} data-testid="plan-form-picked">
           <span>Plan: <b>{picked.title}</b> <span style={{ color: MUTED }}>· planned by {picked.guideFirstName}</span></span>
           <button type="button" onClick={clear} className="text-[14px] font-semibold underline" style={{ color: NAVY }}>Remove</button>
         </div>

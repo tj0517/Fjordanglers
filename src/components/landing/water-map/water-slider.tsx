@@ -4,8 +4,8 @@
  * The waters under the map, as a slider (design pass, tj 2026-12-08; FA-7.05 had a grid of cards):
  * one card per water of the page, in the panel's order — its first photo (4:3, the kind of water on
  * it), the name, two lines of the description and, under a thin line, the guides who fish it (first
- * names only, PAGES.md rule 3). The picked card gets the navy 3D edge (a white card never has an
- * orange edge, tj design pass 3). Empty fields are not drawn:
+ * names only, PAGES.md rule 3). Every card is a cream 3D card (the page's cream, navy 3D edge — tj
+ * 2026-12-08); the picked one lifts and gets a navy ring. Empty fields are not drawn:
  * a water with no photo has a text-only card, its kind next to the name (design pass 2).
  *
  * It works with the map through water-select.ts: a water picked on the map scrolls the slider to its
@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { LandingGuideRef } from '@/lib/landing/page'
 import type { MapWaterKind, PageWater } from '@/lib/map/water'
-import { CREAM, INK, LINE, MUTED, NAVY, Tag } from '@/components/site/ui'
+import { INK, LINE, MUTED, NAVY, PAGE_BG, Tag } from '@/components/site/ui'
 import { waterCardId } from './water-card-id'
 import { onWaterSelect, selectWater } from './water-select'
 
@@ -80,7 +80,7 @@ export function WaterSlider({ waters, guides }: {
       <ul
         ref={track}
         onScroll={updateEdges}
-        className="no-scrollbar m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-0 pb-1"
+        className="no-scrollbar m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-3 pt-2"
         aria-label="Waters on the map"
       >
         {waters.map(w => {
@@ -93,8 +93,8 @@ export function WaterSlider({ waters, guides }: {
               id={waterCardId(w.id)}
               tabIndex={-1}
               data-picked={on || undefined}
-              className={`flex w-[80%] flex-none snap-center flex-col overflow-hidden outline-none sm:w-[280px] ${on ? 'b3d' : ''}`}
-              style={{ background: CREAM, borderRadius: 18, scrollMarginInline: 16, ...(on ? {} : { border: `1.5px solid ${LINE}` }) }}
+              className={`b3d flex w-[80%] flex-none snap-center flex-col overflow-hidden outline-none transition-transform sm:w-[280px] ${on ? '-translate-y-1 outline-2 outline-offset-2 outline-[#0A2E4D]' : ''}`}
+              style={{ background: PAGE_BG, borderRadius: 18, scrollMarginInline: 16, ...(on ? { outlineStyle: 'solid' } : {}) }}
             >
               <button
                 type="button"

@@ -16,10 +16,10 @@
  */
 import { CalendarDays, Clock, Fish, Gauge, MapPin, MessageCircle, Users, Waves, type LucideIcon } from 'lucide-react'
 import { DayTimeline } from '@/components/experience-v2/day-timeline'
-import { Box, BulletList, ListRow } from '@/components/experience-v2/offer-box'
+import { BulletList, ListRow } from '@/components/experience-v2/offer-box'
 import { FaqList } from '@/components/site/faq'
 import grain from '@/components/site/grain.module.css'
-import { MUTED, NAVY, ON_DARK, SALMON, Tag, PAGE_BG } from '@/components/site/ui'
+import { CREAM, MUTED, NAVY, ON_DARK, SALMON, Tag, PAGE_BG } from '@/components/site/ui'
 import TestimonialBanner from '@/components/testimonial-banner'
 import type {
   ChecklistData,
@@ -91,7 +91,7 @@ export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) 
           {data.items.map(sp => {
             const photos = galleryPhotos(ctx, sp.photos)
             return (
-              <li key={sp.name} className="b3d flex flex-col overflow-hidden" style={{ background: PAGE_BG, borderRadius: 16, color: NAVY }}>
+              <li key={sp.name} className="b3d flex flex-col overflow-hidden" style={{ background: CREAM, borderRadius: 16, color: NAVY }}>
                 <GalleryCover photos={photos} name={sp.name} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />
                 <div className="flex min-w-0 flex-col gap-1.5" style={{ padding: '16px 18px 18px' }}>
                   <div className="flex flex-wrap items-center gap-2">
@@ -135,7 +135,7 @@ export function renderIncluded(data: IncludedData, ctx: SectionContext) {
       <div className={stack}>
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} dark={ctx.dark} />
         {/* Two cards in two looks (design pass, tj 2026-12-08 — the v2 offer page's pair as it was
-            before FA-7.03): what you get on grain with light ticks, what you do not on a light card
+            before FA-7.03): what you get on grain with light ticks, what you do not on a cream 3D card
             with crosses, so the two read apart at a glance. */}
         <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
           {included.length > 0 && (
@@ -145,12 +145,12 @@ export function renderIncluded(data: IncludedData, ctx: SectionContext) {
             </div>
           )}
           {excluded.length > 0 && (
-            <Box className="flex flex-col gap-3 !rounded-2xl">
+            <div className="b3d flex flex-col gap-3 rounded-2xl p-5" style={{ background: PAGE_BG }} data-testid="excluded-card">
               <h3 className="text-lg font-bold" style={{ color: NAVY }}>Not included</h3>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {excluded.map((text, i) => <ListRow key={`${i}-${text}`} mark="cross">{text}</ListRow>)}
               </ul>
-            </Box>
+            </div>
           )}
         </div>
       </div>

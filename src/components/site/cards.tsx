@@ -44,7 +44,7 @@ export function StepCard({
 }: { number: number; title: string; label?: string; navy?: boolean; cream?: boolean; children?: ReactNode }) {
   const look = cream && !navy
     ? { className: 'b3d-cream', style: { color: NAVY } }
-    : { className: navy ? 'b3d-o' : 'b3d', style: { background: navy ? NAVY : PAGE_BG, color: navy ? '#FFFFFF' : NAVY, borderRadius: 16 } }
+    : { className: navy ? 'b3d-o' : 'b3d', style: { background: navy ? NAVY : CREAM, color: navy ? '#FFFFFF' : NAVY, borderRadius: 16 } }
   return (
     <div
       className={`${look.className} flex flex-col gap-3`}
