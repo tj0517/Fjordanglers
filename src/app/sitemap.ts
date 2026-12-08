@@ -6,6 +6,7 @@ import { landingPagePath } from '@/lib/landing/page'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { SITE_URL } from '@/lib/site'
 import { guideProfilePath } from '@/lib/guide-url'
+import { PAGE_MOVES } from '@/lib/redirects/page-moves'
 
 export const revalidate = 3600
 
@@ -108,5 +109,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Fail silently — sitemap degrades to static pages only
   }
 
+  // ── Moved addresses (design pass 4): an old address whose target page is visible redirects (301,
+  // src/proxy.ts), so it leaves the sitemap; its target is listed with the pages above. A move whose
+  // target is still hidden keeps the old address listed — it is still the live page.
+  const listed = new Set(landingPages.map(p => p.url))
+  const moved = new Set(PAGE_MOVES
+    .filter(m => listed.has(`${SITE_URL}${landingPagePath(m.to.hubSlug, m.to.slug)}`))
+    .map(m => `${SITE_URL}${m.from}`))
+
   return [...staticPages, ...destinationHubPages, ...landingPages, ...blogPages, ...experiencePages, ...guidePages]
+    .filter(entry => !moved.has(entry.url))
 }
