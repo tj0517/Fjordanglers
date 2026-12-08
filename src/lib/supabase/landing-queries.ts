@@ -148,7 +148,7 @@ export async function getLandingPagePreview(hubSlug: string, slug: string): Prom
 }
 
 /** The section type that takes an inquiry without an offer (FA-7.08, "Plan your trip"). */
-export const PLAN_FORM_TYPE = 'plan_form'
+const PLAN_FORM_TYPE = 'plan_form'
 
 /** What an inquiry filed from a page's "Plan your trip" form, with no offer, is about. */
 export type LandingInquiryTarget = {

@@ -29,8 +29,8 @@ import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
 import { usePlanPick } from './plan-pick'
 
-export const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
-export const STAY_OPTIONS = ['Lodge, arranged by the guide', 'Own base (hotel, campervan)', 'Not sure yet'] as const
+const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
+const STAY_OPTIONS = ['Lodge, arranged by the guide', 'Own base (hotel, campervan)', 'Not sure yet'] as const
 
 export type PlanFormValues = {
   name: string
@@ -56,7 +56,7 @@ function wholeNumber(value: string): number | null {
 }
 
 /** What the form refuses before it sends (the API checks again). */
-export function validatePlanForm(v: PlanFormValues): Errors {
+function validatePlanForm(v: PlanFormValues): Errors {
   const e: Errors = {}
   if (v.name.trim() === '') e.name = 'Your name.'
   else if (v.name.trim().length > 100) e.name = 'At most 100 characters.'
@@ -75,7 +75,7 @@ export function validatePlanForm(v: PlanFormValues): Errors {
 }
 
 /** Decision 6: one labelled message — the plan first, then every answer that is not a column. */
-export function planFormMessage(v: PlanFormValues, plan: { title: string; guideFirstName: string } | null): string {
+function planFormMessage(v: PlanFormValues, plan: { title: string; guideFirstName: string } | null): string {
   const lines: string[] = []
   if (plan != null) lines.push(`Plan: ${plan.title} (planned by ${plan.guideFirstName})`)
   lines.push(`Date window: ${v.dateWindow.trim()}`)

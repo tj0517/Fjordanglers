@@ -325,7 +325,7 @@ const optionalGuideRef = (description: string) =>
 // ─── icon_cards — "One guide, start to finish" ───────────────────────────────
 
 /** The icons a card can carry (STYLE §5 "card with icon"): a choice from a list, never free SVG. */
-export const CARD_ICONS = ['person', 'water', 'calendar'] as const
+const CARD_ICONS = ['person', 'water', 'calendar'] as const
 
 export const iconCardsSchema = z.object({
   eyebrow: eyebrowField,
@@ -343,7 +343,7 @@ export type IconCardsData = z.output<typeof iconCardsSchema>
 // ─── sample_plans — "Trips from this season" (slider with filters) ──────────
 
 /** The kinds a plan is filtered by. Their labels on the page are fields (`filters`). */
-export const PLAN_KINDS = ['lodge', 'mixed', 'salmon'] as const
+const PLAN_KINDS = ['lodge', 'mixed', 'salmon'] as const
 export type PlanKind = (typeof PLAN_KINDS)[number]
 
 // Title first: the panel names a list entry by its first text field (an id would head it otherwise).
@@ -364,7 +364,6 @@ const planSchema = z.object({
   offer_id: optionalOfferRef('The guide’s offer “A plan like this” files the inquiry against. Empty = an inquiry without an offer, the plan named in it.'),
   visible: z.boolean().default(true).meta({ title: 'Shown on the page' }),
 })
-export type SamplePlan = z.output<typeof planSchema>
 
 export const samplePlansSchema = z.object({
   eyebrow: eyebrowField,

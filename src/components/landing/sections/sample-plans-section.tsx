@@ -19,7 +19,7 @@ function text(value: string | null | undefined): string | null {
 }
 
 /** The plans the slider draws, in the panel's order. */
-export function sliderPlans(data: SamplePlansData, ctx: SectionContext): SliderPlan[] {
+function sliderPlans(data: SamplePlansData, ctx: SectionContext): SliderPlan[] {
   const content = data.items[0]
   if (content == null) return []
   const tagOf = new Map(content.filters.map(f => [f.kind, f.tag]))
