@@ -142,7 +142,7 @@ describe('SeasonPicker (STYLE §5 "Kalendarz")', () => {
   ]
   const months = [{ month: 6, note: 'early fish' }, { month: 7, note: 'peak' }]
 
-  it('the chosen month is orange with the 3D edge; best = orange 3D, out of season = dashed and faded', () => {
+  it('the chosen month is orange with the 3D edge; best = navy 3D (never orange), out of season = dashed and faded', () => {
     const { container } = render(<SeasonPicker months={months} species={species} initialMonth={7} />)
     const jul = screen.getByRole('button', { name: 'Jul' })
     expect(jul.getAttribute('aria-pressed')).toBe('true')
@@ -150,7 +150,8 @@ describe('SeasonPicker (STYLE §5 "Kalendarz")', () => {
     expect(screen.getByRole('button', { name: 'Jun' }).className).not.toMatch(/b3d/)
     const tiles = container.querySelectorAll('[data-rating]')
     expect(tiles[0]!.getAttribute('data-rating')).toBe('best')
-    expect(tiles[0]!.className).toMatch(/(^| )b3d-o( |$)/)
+    expect(tiles[0]!.className).toMatch(/(^| )b3d( |$)/)
+    expect(tiles[0]!.className).not.toMatch(/b3d-o/)
     expect(tiles[1]!.getAttribute('data-rating')).toBe('off')
     expect(tiles[1]!.className).not.toMatch(/b3d/)
     expect((tiles[1] as HTMLElement).style.opacity).toBe('0.7')
