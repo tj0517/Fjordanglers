@@ -1,15 +1,21 @@
 /**
  * `offer_summary` (FA-7.04) — what sits under the hero of an offer-like page (the v2 offer template,
- * PAGES.md "Szablon islandzki"): the chips and the ticked lines in the page column, and the sidebar
- * with the "from" price and the page's CTA, which runs next to the sections after it. On a phone
- * the sidebar is the bottom bar of the v2 offer page (`OfferMobileBar`).
+ * PAGES.md "Szablon islandzki"): a trust strip in the page column, and the sidebar with the "from"
+ * price and the page's CTA, which runs next to the sections after it. On a phone the sidebar is the
+ * bottom bar of the v2 offer page (`OfferMobileBar`).
+ *
+ * The trust strip (design pass, tj 2026-12-08) is the home hero's: at most three short items in one
+ * line — the stars of the review the page shows (its `testimonial` section; none → no stars) and the
+ * panel's "Promises" lines. The "Facts" chips are no longer drawn: "At a glance" is the one place
+ * with the trip's facts.
  *
  * No availability, no calculator (PAGES.md rule 2): a price "from", set in the panel, and a button
- * that goes to the inquiry form.
+ * that opens the inquiry form.
  */
-import { ListRow } from '@/components/experience-v2/offer-box'
+import { ShieldCheck } from 'lucide-react'
 import grain from '@/components/site/grain.module.css'
-import { CREAM, INK, LINE, MUTED, NAVY, ON_DARK, SALMON_ON_DARK } from '@/components/site/ui'
+import { CREAM, INK, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK } from '@/components/site/ui'
+import type { Testimonial } from '@/lib/supabase/testimonials'
 import type { OfferSummaryData } from '@/lib/landing/section-types'
 import { FormLink } from './offer-choice'
 import { has, moneyText, type SectionContext } from './shared'
@@ -37,26 +43,61 @@ function CompactPrice({ s }: { s: Summary }) {
   )
 }
 
+/** The trust strip holds at most this many items (tj 2026-12-08). */
+const TRUST_MAX = 3
+
+function Stars({ rating }: { rating: number }) {
+  const n = Math.max(0, Math.min(5, Math.round(rating)))
+  return (
+    <span role="img" aria-label={`${n} out of 5`} className="inline-flex gap-[3px]">
+      {Array.from({ length: n }, (_, i) => (
+        <svg key={i} aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill={SALMON}>
+          <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8L12 2.5z" />
+        </svg>
+      ))}
+    </span>
+  )
+}
+
+/**
+ * One angler's rating, named as such (not an average), as in the home hero; "on Trustpilot" when the
+ * review came from there.
+ */
+function RatingItem({ testimonial }: { testimonial: Testimonial & { rating: number } }) {
+  return (
+    <li className="inline-flex items-center gap-2" data-testid="trust-rating">
+      <Stars rating={testimonial.rating} />
+      <span>
+        {Math.round(testimonial.rating)}/5 from {testimonial.authorName}
+        {testimonial.source === 'trustpilot' && ' on Trustpilot'}
+      </span>
+    </li>
+  )
+}
+
+function trustStrip({ testimonial, promises }: { testimonial: Testimonial | null; promises: readonly string[] }) {
+  const rated = testimonial != null && testimonial.rating != null ? { ...testimonial, rating: testimonial.rating } : null
+  const lines = promises.filter(has).slice(0, TRUST_MAX - (rated != null ? 1 : 0))
+  if (rated == null && lines.length === 0) return null
+  return (
+    <ul className="f-body m-0 flex list-none flex-wrap items-center gap-x-6 gap-y-3 p-0 text-[14.5px] font-semibold" style={{ color: NAVY }} data-testid="trust-strip">
+      {rated != null && <RatingItem testimonial={rated} />}
+      {lines.map(line => (
+        <li key={line} className="inline-flex items-center gap-2">
+          <ShieldCheck aria-hidden size={17} strokeWidth={2} style={{ color: SALMON, flex: 'none' }} />
+          {line}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function renderOfferSummary(data: OfferSummaryData, ctx: SectionContext) {
   const s = data.items[0]
   if (s == null) return null
 
-  const node = (s.facts.length > 0 || s.promises.length > 0) ? (
-    <div className="flex flex-col gap-5">
-      {s.facts.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Trip facts">
-          {s.facts.map(fact => (
-            <li key={fact} className="f-body rounded-full text-[14.5px] font-semibold" style={{ background: CREAM, border: `1px solid ${LINE}`, color: NAVY, padding: '7px 14px' }}>{fact}</li>
-          ))}
-        </ul>
-      )}
-      {s.promises.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {s.promises.map(line => <ListRow key={line} mark="light">{line}</ListRow>)}
-        </ul>
-      )}
-    </div>
-  ) : null
+  // Only a visible testimonial section brings the review (refs.testimonial is loaded for it).
+  const node = trustStrip({ testimonial: ctx.refs.testimonial, promises: s.promises })
 
   const hasPrice = s.price_from_cents != null
   const aside = (hasPrice || ctx.cta != null || has(s.footnote)) ? (
