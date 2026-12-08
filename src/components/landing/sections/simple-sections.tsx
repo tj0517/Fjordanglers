@@ -64,8 +64,8 @@ export function renderFactGrid(data: FactGridData, ctx: SectionContext) {
 
 /**
  * "What you fish for" (design pass, tj 2026-12-08): the light 3D card stays, the fish photo leads —
- * large across the top of the card — then the name, the season tag and the line. Three to a row,
- * one on a phone. A species without a photo keeps its card, text only.
+ * large across the top of the card — then the name, the season tag and the line. Two to a row (2×2,
+ * design pass 2), one on a phone. A species without a photo keeps its card, text only.
  */
 export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) {
   return {
@@ -74,19 +74,19 @@ export function renderSpeciesCards(data: SpeciesCardsData, ctx: SectionContext) 
         {has(data.heading) && (
           <h3 className="f-body m-0 text-[12.5px] font-bold uppercase tracking-[0.12em]" style={{ color: ctx.dark ? ON_DARK : MUTED }}>{data.heading}</h3>
         )}
-        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3" data-testid="species-cards">
+        <ul className="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2" data-testid="species-cards">
           {data.items.map(sp => {
             const src = photoUrl(ctx, sp.photo)
             return (
               <li key={sp.name} className="b3d flex flex-col overflow-hidden" style={{ background: CREAM, borderRadius: 16, color: NAVY }}>
                 {src != null && (
                   <div className="relative w-full" style={{ aspectRatio: '4 / 3', background: LINE }}>
-                    <Image src={src} alt={sp.photo?.alt ?? sp.name} fill sizes="(min-width: 640px) 280px, 100vw" className="object-cover" style={{ objectPosition: sp.photo?.focus }} />
+                    <Image src={src} alt={sp.photo?.alt ?? sp.name} fill sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" className="object-cover" style={{ objectPosition: sp.photo?.focus }} />
                   </div>
                 )}
-                <div className="flex min-w-0 flex-col gap-1.5" style={{ padding: '14px 16px 16px' }}>
+                <div className="flex min-w-0 flex-col gap-1.5" style={{ padding: '16px 18px 18px' }}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="f-display m-0 text-[20px] font-bold leading-tight">{sp.name}</h4>
+                    <h4 className="f-display m-0 text-[22px] font-bold leading-tight">{sp.name}</h4>
                     {has(sp.season) && <Tag tone="sand">{sp.season}</Tag>}
                   </div>
                   {has(sp.text) && <p className="f-body m-0 text-[14.5px]" style={{ lineHeight: 1.5, color: MUTED }}>{sp.text}</p>}
