@@ -147,13 +147,17 @@ describe('sample_plans — the deck, dots, guide names', () => {
   it('shows the next two cards under the current one, one on the second-to-last, none on the last', () => {
     render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
     const deck = () => screen.queryAllByTestId('plan-deck-card')
+    const gutter = () => screen.getByTestId('plan-slider').style.paddingRight
     expect(deck()).toHaveLength(2)
+    expect(gutter()).toBe('40px')
     expect(screen.getByText('Option 1 of 3')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Next plan' }))
     expect(deck()).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Next plan' }))
     expect(deck()).toHaveLength(0)
+    // The track keeps its width on the last card (a narrower deck would leave the scroll short).
+    expect(gutter()).toBe('40px')
     expect((screen.getByRole('button', { name: 'Next plan' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByTestId('plan-slider').getAttribute('data-index')).toBe('2')
 
@@ -170,6 +174,10 @@ describe('sample_plans — the deck, dots, guide names', () => {
     expect(within(first).getByText('6 nights')).toBeTruthy()
     expect(within(first).getByText('from €4,000')).toBeTruthy()
     expect(within(slides()[1]!).getByText('hotels')).toBeTruthy()
+    // No price → no "per person" note either.
+    expect(within(first).getByText('per person')).toBeTruthy()
+    expect(within(slides()[1]!).queryByTestId('plan-price')).toBeNull()
+    expect(within(slides()[1]!).queryByText('per person')).toBeNull()
   })
 
   it('no plan with a guide: the public page draws nothing, the preview a warning', () => {

@@ -99,9 +99,10 @@ function PlanCard({ plan, n, total, labels, formHref, hidden = false }: {
           </div>
         )}
         <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-2">
-          {(plan.price != null || labels.priceNote != null) && (
-            <p className="f-body m-0 flex flex-col">
-              {plan.price != null && <span className="f-display text-[22px] font-bold" style={{ color: NAVY }}>{plan.price}</span>}
+          {/* The note explains the price ("per person · …"): no price, no note. */}
+          {plan.price != null && (
+            <p className="f-body m-0 flex flex-col" data-testid="plan-price">
+              <span className="f-display text-[22px] font-bold" style={{ color: NAVY }}>{plan.price}</span>
               {labels.priceNote != null && <span className="text-[13.5px]" style={{ color: MUTED }}>{labels.priceNote}</span>}
             </p>
           )}
@@ -120,6 +121,9 @@ function PlanCard({ plan, n, total, labels, formHref, hidden = false }: {
     </article>
   )
 }
+
+/** How far each deck card sits down and right of the one above it. */
+const DECK_STEP = 20
 
 export function PlanSlider({ plans, filters, labels, formHref }: {
   plans: SliderPlan[]
@@ -149,6 +153,9 @@ export function PlanSlider({ plans, filters, labels, formHref }: {
   useEffect(() => { trackRef.current?.scrollTo?.({ left: 0 }) }, [filter])
 
   const deck = deckOf(list, index)
+  // Room for the deck is kept while there is more than one plan, also on the last card: the track
+  // must not change width under a scroll (it would stop short of the last card).
+  const gutter = list.length > 1 ? DECK_STEP * 2 : 0
   const current = Math.min(index, Math.max(0, list.length - 1))
 
   return (
@@ -176,7 +183,7 @@ export function PlanSlider({ plans, filters, labels, formHref }: {
       {/* A filter with no plan hides the slider instead of drawing it empty. */}
       {list.length > 0 && (
         <>
-          <div className="relative" style={{ paddingRight: deck.length * 20, paddingBottom: deck.length * 20 }} data-testid="plan-slider" data-index={current}>
+          <div className="relative" style={{ paddingRight: gutter, paddingBottom: gutter }} data-testid="plan-slider" data-index={current}>
             {/* The deck: the next real cards, behind the current one (presentational only). */}
             {deck.map((plan, k) => (
               <div
@@ -184,7 +191,7 @@ export function PlanSlider({ plans, filters, labels, formHref }: {
                 aria-hidden="true"
                 data-testid="plan-deck-card"
                 className="pointer-events-none absolute left-0 top-0"
-                style={{ transform: `translate(${(k + 1) * 20}px, ${(k + 1) * 20}px)`, zIndex: 2 - k, right: deck.length * 20, bottom: deck.length * 20, opacity: 1 - (k + 1) * 0.12 }}
+                style={{ transform: `translate(${(k + 1) * DECK_STEP}px, ${(k + 1) * DECK_STEP}px)`, zIndex: 2 - k, right: gutter, bottom: gutter, opacity: 1 - (k + 1) * 0.12 }}
               >
                 <PlanCard plan={plan} n={current + k + 2} total={list.length} labels={labels} formHref={formHref} hidden />
               </div>

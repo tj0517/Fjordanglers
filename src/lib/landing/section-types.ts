@@ -346,10 +346,11 @@ export type IconCardsData = z.output<typeof iconCardsSchema>
 export const PLAN_KINDS = ['lodge', 'mixed', 'salmon'] as const
 export type PlanKind = (typeof PLAN_KINDS)[number]
 
+// Title first: the panel names a list entry by its first text field (an id would head it otherwise).
 const planSchema = z.object({
+  title: requiredText('Title', 120),
   guide_id: optionalGuideRef('Who planned it — every plan is a guide’s offer (PAGES.md rule 1). Empty = the plan is not shown.'),
   kind: z.enum(PLAN_KINDS).meta({ title: 'Kind', description: 'The filter it shows under.' }),
-  title: requiredText('Title', 120),
   photo: optionalPhoto('Photo'),
   days: z.number().int().min(1).max(60).nullable().default(null).meta({ title: 'Fishing days', description: 'Empty = not shown.' }),
   nights: z.number().int().min(0).max(60).nullable().default(null).meta({ title: 'Nights', description: 'Empty = not shown.' }),
