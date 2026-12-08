@@ -9,6 +9,10 @@
  * panel's "Promises" lines. The "Facts" chips are no longer drawn: "At a glance" is the one place
  * with the trip's facts.
  *
+ * Under the price and the CTA (design pass 2, tj 2026-12-08): the same review, small — stars, one or
+ * two lines of the quote, the angler's first name and country. Same source as the "What anglers said"
+ * section (the page's testimonial, loaded only when that section is on the page); no review → nothing.
+ *
  * No availability, no calculator (PAGES.md rule 2): a price "from", set in the panel, and a button
  * that opens the inquiry form.
  */
@@ -16,6 +20,7 @@ import { ShieldCheck } from 'lucide-react'
 import grain from '@/components/site/grain.module.css'
 import { CREAM, INK, LINE, MUTED, NAVY, ON_DARK, SALMON, SALMON_ON_DARK } from '@/components/site/ui'
 import type { Testimonial } from '@/lib/supabase/testimonials'
+import { anglerCountryName } from '@/lib/angler-countries'
 import type { OfferSummaryData } from '@/lib/landing/section-types'
 import { FormLink } from './offer-choice'
 import { has, moneyText, type SectionContext } from './shared'
@@ -75,6 +80,25 @@ function RatingItem({ testimonial }: { testimonial: Testimonial & { rating: numb
   )
 }
 
+/** The page's review, small, under the sidebar's CTA. */
+function SidebarReview({ testimonial }: { testimonial: Testimonial }) {
+  const from = anglerCountryName(testimonial.authorCountry)
+  return (
+    <figure className="m-0 flex flex-col gap-2 px-1 pt-2" style={{ borderTop: `1px solid ${LINE}` }} data-testid="sidebar-review">
+      <span className="flex items-center justify-between gap-3">
+        <span className="f-body text-[12px] font-bold uppercase tracking-[0.12em]" style={{ color: MUTED }}>Angler review</span>
+        {testimonial.rating != null && <Stars rating={testimonial.rating} />}
+      </span>
+      <blockquote className="f-body m-0 line-clamp-2 text-[14.5px] italic" style={{ color: INK, lineHeight: 1.5 }}>
+        “{testimonial.quote}”
+      </blockquote>
+      <figcaption className="f-body text-[13.5px] font-semibold" style={{ color: NAVY }}>
+        {testimonial.authorName}{from != null && <span style={{ color: MUTED, fontWeight: 400 }}> · {from}</span>}
+      </figcaption>
+    </figure>
+  )
+}
+
 function trustStrip({ testimonial, promises }: { testimonial: Testimonial | null; promises: readonly string[] }) {
   const rated = testimonial != null && testimonial.rating != null ? { ...testimonial, rating: testimonial.rating } : null
   const lines = promises.filter(has).slice(0, TRUST_MAX - (rated != null ? 1 : 0))
@@ -115,6 +139,7 @@ export function renderOfferSummary(data: OfferSummaryData, ctx: SectionContext) 
         </div>
       )}
       {has(s.footnote) && <p className="f-body m-0 text-center text-[14px]" style={{ color: INK }}>{s.footnote}</p>}
+      {ctx.refs.testimonial != null && <SidebarReview testimonial={ctx.refs.testimonial} />}
     </div>
   ) : null
 
