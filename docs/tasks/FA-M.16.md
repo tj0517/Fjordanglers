@@ -2,13 +2,14 @@
 id: FA-M.16
 title: ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent przewodnika; aktualizacja CLAUDE.md i ADR-0001
 stage: M
-status: todo
+status: done
 difficulty: S
 model: sonnet
 model_approved:
 effort: medium
 agent: fa-architect
 branch: docs/fa-m.16-adr-0006-connect-guide-prepayment
+pr: 238
 depends_on: []
 blocked_by_questions: []
 touches_db: false
@@ -77,3 +78,7 @@ git diff --stat main...HEAD
 ## Notatki z realizacji
 - **2026-12-09, tj (/wf-plan):** wariant A (link na koncie FA, część przewodnika przelewana na jego konto Connect),
   O-60 dokładna prowizja po płatności, O-61 przelew i wypłata od razu, O-62 kwota ręcznie, pełna wersja ze zwrotami (FA-M.21).
+- **2026-12-09, tj:** zdanie „FA never holds money that is not its own” przepisane wg ADR-0006 (brzmienie w prompcie).
+- **2026-12-09, tj:** `docs/adr/README.md` — wariant A: tabela indeksu wszystkich ADR, kolumny tylko Number · Title · Status · File; Status kopiowany dosłownie z linii statusu w pliku ADR, żeby tabela nie mogła przeczyć plikom.
+- **2026-12-09, tj:** do reguł w `docs/adr/README.md` dopisane zdanie: „The status line is the one part of an accepted ADR that changes — when a later ADR supersedes it.”
+- **2026-12-09, tj:** przyjęte po review (wf-review w app) — kryteria 1–4 sprawdzone odczytem gałęzi, CI zielone na c7f5f2d.
