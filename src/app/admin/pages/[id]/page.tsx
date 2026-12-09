@@ -89,6 +89,7 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
                 cta2Label: page.cta2?.label ?? '',
                 cta2Href: page.cta2?.href ?? '',
                 backHref: page.backHref ?? '',
+                heroStyle: page.heroStyle ?? 'gallery',
                 visible: page.visible,
               }}
             />

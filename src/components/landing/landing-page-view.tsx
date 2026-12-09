@@ -21,7 +21,8 @@ import { SiteFooter } from '@/components/layout/footer'
 import OfferMobileBar from '@/components/experience-v2/offer-mobile-bar'
 import s from '@/components/site/grain.module.css'
 import { ArrowLeft } from 'lucide-react'
-import { INK, LINE, SALMON_CTA, buttonClass } from '@/components/site/ui'
+import { GhostButton, INK, LINE, PrimaryButton, SALMON_CTA, buttonClass } from '@/components/site/ui'
+import { HUB_HERO, PHOTO_HERO_H1, PHOTO_HERO_LEAD, PhotoHero } from '@/components/site/photo-hero'
 import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import type { LandingPage } from '@/lib/landing/page'
 import { env } from '@/lib/env'
@@ -81,6 +82,31 @@ function SectionFrame({ section, preview, first }: { section: ResolvedSection; p
   )
 }
 
+/**
+ * The full-bleed hero (`hero_style = 'full_bleed'`): the country hub's hero — the same frame
+ * (site/photo-hero), height, gradient and type — with the page's first hero photo at its crop point,
+ * the H1, the hero description and the page's buttons. No breadcrumb and no back button: an overview
+ * page is where "← <hub>" leads. A page with a sidebar keeps its buttons in the sidebar.
+ */
+function FullBleedHero({ page, buttons }: { page: LandingPage; buttons: boolean }) {
+  const photo = page.heroGallery[0] ?? null
+  const cta2 = page.cta2 ?? null
+  return (
+    <PhotoHero id="page-hero" image={photo?.url ?? null} focus={photo?.focus} minHeight={HUB_HERO.minHeight} shade="bottom" top={HUB_HERO.top}>
+      <div className="flex max-w-[660px] flex-col gap-5" data-testid="hero-full-bleed">
+        <h1 className="f-display" style={PHOTO_HERO_H1}>{page.h1}</h1>
+        {page.heroDescription != null && <p className="f-body m-0 text-[18px]" style={PHOTO_HERO_LEAD}>{page.heroDescription}</p>}
+        {buttons && (page.cta != null || cta2 != null) && (
+          <div className="flex flex-wrap gap-3" data-testid="hero-buttons">
+            {page.cta != null && <PrimaryButton href={page.cta.href} dark>{page.cta.label}</PrimaryButton>}
+            {cta2 != null && <GhostButton href={cta2.href} external={!cta2.href.startsWith('/')}>{cta2.label}</GhostButton>}
+          </div>
+        )}
+      </div>
+    </PhotoHero>
+  )
+}
+
 function SectionList({ sections, preview, gap, firstHasLine = false }: {
   sections: ResolvedSection[]
   preview: boolean
@@ -116,6 +142,8 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
   const hub = hubLabel(page.hubSlug)
   // A page without a sidebar gets the pinned CTA bar (design pass 9) for its main button.
   const ctaBar = summary == null && page.cta != null
+  // Design pass 2, batch 7: an overview page (/iceland/trips) can take the country hub's hero.
+  const fullBleed = page.heroStyle === 'full_bleed'
 
   return (
     <>
@@ -133,7 +161,10 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
         <OfferChoiceProvider form={inquiryForm}>
           {/* FA-7.08: "A plan like this" names its plan in the "Plan your trip" form. */}
           <PlanPickProvider>
-          <div className="mx-auto flex w-full flex-col gap-14 px-5 pt-28 sm:px-6" style={{ maxWidth: 1200 }}>
+          {fullBleed && <FullBleedHero page={page} buttons={summary == null} />}
+          {/* Under the full-bleed hero the hub's 72 px; under the nav the gallery hero's 112 px. */}
+          <div className={`mx-auto flex w-full flex-col gap-14 px-5 sm:px-6 ${fullBleed ? 'pt-[72px]' : 'pt-28'}`} style={{ maxWidth: 1200 }}>
+            {!fullBleed && (
             <div className="flex flex-col gap-6">
               <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px]">
                 {page.backHref != null && (
@@ -175,6 +206,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
                 {page.heroGallery.length > 0 && <HeroGallery photos={page.heroGallery} title={page.h1} />}
               </header>
             </div>
+            )}
 
             {before.length > 0 && <SectionList sections={before} preview={preview} gap="gap-14" />}
 

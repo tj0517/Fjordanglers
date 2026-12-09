@@ -9,7 +9,7 @@
  */
 import { z } from 'zod'
 import type { Json } from '@/lib/supabase/database.types'
-import { LANDING_BACKGROUNDS } from './page'
+import { LANDING_BACKGROUNDS, LANDING_HERO_STYLES } from './page'
 import { landingPhotoInputSchema } from './photo'
 
 export const META_TITLE_MAX = 60
@@ -77,6 +77,8 @@ export const landingPagePayloadSchema = z.object({
   cta2Href: z.string().trim().max(CTA_HREF_MAX, `Button link: at most ${CTA_HREF_MAX} characters`).default(''),
   // Design pass 4: the hero's back button (CHECK landing_pages_back_href_shape). Empty = no button.
   backHref: z.string().trim().max(CTA_HREF_MAX, `Back link: at most ${CTA_HREF_MAX} characters`).default(''),
+  // Design pass 2, batch 7: the hero's look (CHECK landing_pages_hero_style_check). Absent = gallery.
+  heroStyle: z.enum(LANDING_HERO_STYLES).default('gallery'),
   visible: z.boolean(),
 }).superRefine((v, ctx) => {
   for (const [label, href] of [['ctaLabel', 'ctaHref'], ['cta2Label', 'cta2Href']] as const) {
@@ -106,6 +108,7 @@ export function landingPageColumns(v: z.output<typeof landingPagePayloadSchema>)
     cta2_label: v.cta2Label === '' ? null : v.cta2Label,
     cta2_href: v.cta2Href === '' ? null : v.cta2Href,
     back_href: v.backHref === '' ? null : v.backHref,
+    hero_style: v.heroStyle,
     visible: v.visible,
   }
 }

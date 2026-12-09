@@ -317,7 +317,7 @@ describe('hero — the second button (decision 3)', () => {
 describe('hero — the second button from the page row', () => {
   const row = (cta2_label: string | null, cta2_href: string | null): Parameters<typeof landingPageFromRows>[0] => ({
     id: 'p1', hub_slug: 'iceland', slug: 'multi-day', meta_title: 't', meta_description: 'd', h1: 'h', hero_description: null,
-    hero_gallery: [], cta_label: 'Plan your trip', cta_href: '#ask', cta2_label, cta2_href, back_href: null, visible: false,
+    hero_gallery: [], cta_label: 'Plan your trip', cta_href: '#ask', cta2_label, cta2_href, back_href: null, hero_style: 'gallery', visible: false,
     created_at: '2026-12-08T00:00:00Z', updated_at: '2026-12-08T00:00:00Z',
   })
   it('RED: a label with an empty link is no button (the starter content leaves both empty)', () => {

@@ -2495,6 +2495,7 @@ export type Database = {
           h1: string
           hero_description: string | null
           hero_gallery: Json
+          hero_style: string
           hub_slug: string
           id: string
           meta_description: string
@@ -2513,6 +2514,7 @@ export type Database = {
           h1: string
           hero_description?: string | null
           hero_gallery?: Json
+          hero_style?: string
           hub_slug: string
           id?: string
           meta_description: string
@@ -2531,6 +2533,7 @@ export type Database = {
           h1?: string
           hero_description?: string | null
           hero_gallery?: Json
+          hero_style?: string
           hub_slug?: string
           id?: string
           meta_description?: string
