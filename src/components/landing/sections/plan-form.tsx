@@ -10,6 +10,9 @@
  *   - otherwise → no offer, `page_slug` names this page; the API accepts that only for a page with
  *     a visible "Plan your trip" section and takes the country from the page's hub.
  *
+ * Dates (design pass 2, tj 2026-12-09): the site's calendar (`DatesPicker` — the v2 offer page's
+ * range calendar, or a flexible month), sent as before in the "Date window" line of the message.
+ *
  * Days (design pass 2, tj 2026-12-09): "Days of fishing" is required and offers every bucket from
  * 1 day (no minimum on these pages, LANDING_MIN_DAYS); it goes to `trip_length`, with
  * `form_type: 'plan_form'` naming the form to the API.
@@ -35,6 +38,9 @@ import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
 import { TRIP_LENGTH_OPTIONS as DAY_OPTIONS, tripLengthOf } from '@/lib/inquiries/trip-length'
+import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
+import { LANDING_MIN_DAYS } from '@/lib/landing/form-rules'
+import { DatesPicker, datesText, type DatesValue } from '@/components/inquiry-wizard/wizard-fields'
 import { usePlanPick } from './plan-pick'
 
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
@@ -57,6 +63,9 @@ export type PlanFormValues = {
 
 type Errors = Partial<Record<keyof PlanFormValues, string>>
 
+/** The calendar's answer; the form sends it as the "Date window" line (`datesText`), as before. */
+const NO_DATES: DatesValue = { mode: 'flexible', dateFrom: '', days: 1, dates: [], flexMonth: '' }
+
 const EMPTY: PlanFormValues = { name: '', email: '', country: '', dateWindow: '', days: '', anglers: '', nonAnglers: '', experience: '', fish: '', stay: '', phone: '' }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_PEOPLE = 20
@@ -71,7 +80,7 @@ function validatePlanForm(v: PlanFormValues): Errors {
   if (v.name.trim() === '') e.name = 'Your name.'
   else if (v.name.trim().length > 100) e.name = 'At most 100 characters.'
   if (!EMAIL_RE.test(v.email.trim())) e.email = 'An address we can reply to.'
-  if (v.dateWindow.trim() === '') e.dateWindow = 'Roughly when, and for how long.'
+  if (v.dateWindow.trim() === '') e.dateWindow = 'Pick your dates, or a month.'
   else if (v.dateWindow.trim().length > 120) e.dateWindow = 'At most 120 characters.'
   if (tripLengthOf(v.days) == null) e.days = 'How many days of fishing.'
   const anglers = wholeNumber(v.anglers)
@@ -132,6 +141,7 @@ const PEOPLE_HINT = `1–${MAX_PEOPLE}`
 export function PlanForm({ pageSlug, country, note }: { pageSlug: string; country: string | null; note: string | null }) {
   const { picked, clear } = usePlanPick()
   const [values, setValues] = useState<PlanFormValues>(EMPTY)
+  const [dates, setDates] = useState<DatesValue>(NO_DATES)
   const [errors, setErrors] = useState<Errors>({})
   const [current, setCurrent] = useState(0)
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
@@ -178,6 +188,7 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
         trip_name: picked?.title ?? pageSlug,
       })
       setValues(EMPTY)
+      setDates(NO_DATES)
       clear()
     } catch (err) {
       console.error('[plan-form] submit failed:', err instanceof Error ? err.message : 'unknown error')
@@ -218,7 +229,23 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
   )
 
   const FIELDS: Record<StepField<'plan_form'>, ReactNode> = {
-    dateWindow: <Field id="plan-dateWindow" field="dateWindow" label="Date window" required error={errors.dateWindow}>{text('dateWindow', 'e.g. mid-June')}</Field>,
+    dateWindow: (
+      <Field id="plan-dateWindow" field="dateWindow" group label="Date window" required error={errors.dateWindow}>
+        <DatesPicker
+          modeName="plan-dates-mode"
+          monthName="plan-month"
+          exact="range"
+          minDays={LANDING_MIN_DAYS}
+          maxDays={MAX_BRIEF_DAYS}
+          value={dates}
+          onChange={patch => {
+            const next = { ...dates, ...patch }
+            setDates(next)
+            setValue('dateWindow')(datesText(next))
+          }}
+        />
+      </Field>
+    ),
     days: (
       <Field id="plan-days" field="days" group label="Days of fishing" required error={errors.days}>
         <PillPick name="days" value={values.days === '' ? null : values.days} onChange={setValue('days')} options={DAY_OPTIONS} invalid={errors.days != null} describedBy={errors.days != null ? 'plan-days-error' : undefined} />

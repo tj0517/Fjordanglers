@@ -22,6 +22,7 @@ vi.mock('@/lib/gtag', () => ({ trackSubmitLeadForm: vi.fn() }))
 import LandingPageView from './landing-page-view'
 import { PlanSlider } from './sections/plan-slider'
 import type { SliderPlan } from '@/lib/landing/sample-plans'
+import { rangeLabel } from '@/components/inquiry-wizard/wizard-fields'
 
 const JON = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
 const HANA = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04'
@@ -200,11 +201,21 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
   const back = () => fireEvent.click(within(form()).getByTestId('form-steps-back'))
   const stepNow = () => form().getAttribute('data-step')
 
+  /** A flexible month on the form's calendar: next month's tile; returns its line in the message. */
+  function pickMonth(): string {
+    const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1))
+    const month = next.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+    const tile = within(within(form()).getByTestId('month-grid')).getAllByText(month)[0]!
+    fireEvent.click(tile)
+    return `Flexible — ${month} ${next.getUTCFullYear()}`
+  }
+
   /** Step 1 (the trip), then on: step 2 has nothing required, step 3 is the contact. */
-  function fillTrip() {
-    fill(/Date window/, 'mid-June, 5–7 days')
+  function fillTrip(): string {
+    const when = pickMonth()
     pickDays('4–7 days')
     fill(/^Anglers/, '2')
+    return when
   }
   function fillContact() {
     fill(/Your name/, 'Anna Angler')
@@ -219,7 +230,9 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     render(<LandingPageView page={page([planForm()])} />)
     expect(form().textContent).not.toMatch(/budget|price/i)
     const names = (step: number) => [...new Set(Array.from(form().querySelectorAll(`[data-form-step="${step}"] input, [data-form-step="${step}"] select, [data-form-step="${step}"] textarea`)).map(el => el.getAttribute('name')))]
-    expect(names(1)).toEqual(['dateWindow', 'days', 'anglers', 'nonAnglers'])
+    expect(names(1)).toEqual(['plan-dates-mode', 'plan-month', 'days', 'anglers', 'nonAnglers'])
+    // The dates are the site's calendar (the v2 offer page's), not a text field.
+    expect(form().querySelector('[data-form-step="1"] [data-field="dateWindow"] input[type="text"]')).toBeNull()
     expect(names(2)).toEqual(['experience', 'fish', 'stay'])
     expect(names(3)).toEqual(['name', 'email', 'phone', 'country'])
     expect(within(screen.getByTestId('form-steps-progress')).getAllByRole('listitem').map(li => li.textContent)).toEqual(['1. Your trip', '2. Details', '3. Contact'])
@@ -232,7 +245,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     render(<LandingPageView page={page([planForm()])} />)
     cont()
     expect(stepNow()).toBe('1')
-    expect(screen.getByText('Roughly when, and for how long.')).toBeTruthy()
+    expect(screen.getByText('Pick your dates, or a month.')).toBeTruthy()
     expect(screen.getByText('How many days of fishing.')).toBeTruthy()
     expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
     expect(screen.queryByText('Your name.')).toBeNull()
@@ -266,7 +279,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     fill(/Fish you want/, 'char')
     back()
     expect(stepNow()).toBe('1')
-    expect((within(form()).getByLabelText(/Date window/) as HTMLInputElement).value).toBe('mid-June, 5–7 days')
+    expect(within(within(form()).getByTestId('month-grid')).getAllByRole('radio').filter(r => (r as HTMLInputElement).checked)).toHaveLength(1)
     expect((within(form()).getByLabelText('4–7 days') as HTMLInputElement).checked).toBe(true)
     cont()
     expect((within(form()).getByLabelText(/Fish you want/) as HTMLInputElement).value).toBe('char')
@@ -275,7 +288,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
   it('sends the same request as before the steps: no offer and no brief, page_slug, party_size, a labelled message', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 'i1', status: 'new' }), { status: 201 }))
     render(<LandingPageView page={page([planForm()])} />)
-    fillTrip(); cont()
+    const when = fillTrip(); cont()
     fireEvent.change(within(form()).getByLabelText(/Where to stay/), { target: { value: 'Not sure yet' } })
     cont()
     fillContact()
@@ -288,7 +301,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     expect(body).toMatchObject({
       experience_page_id: null, page_slug: 'iceland/multi-day', party_size: 2,
       angler_name: 'Anna Angler', angler_email: 'anna@example.com', trip_notes_extra: '',
-      message: 'Date window: mid-June, 5–7 days\nDays of fishing: 4–7 days\nWhere to stay: Not sure yet',
+      message: `Date window: ${when}\nDays of fishing: 4–7 days\nWhere to stay: Not sure yet`,
       trip_length: '4-7', form_type: 'plan_form',
     })
     expect(Object.keys(body).sort()).toEqual([
@@ -298,6 +311,26 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     ])
     expect(body).not.toHaveProperty('brief')
     expect(typeof body.form_elapsed_ms).toBe('number')
+  })
+
+  it('exact dates: a first-to-last range on the calendar goes out as the "Date window" line, same fields as before', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    render(<LandingPageView page={page([planForm()])} />)
+    fireEvent.click(within(form()).getByLabelText('I have exact dates'))
+    const calendar = within(form()).getByTestId('date-range-calendar')
+    fireEvent.click(within(calendar).getByRole('button', { name: 'Next month' }))
+    fireEvent.click(within(calendar).getByText('10', { selector: 'button' }))
+    fireEvent.click(within(calendar).getByText('14', { selector: 'button' }))
+    const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 10))
+    const label = rangeLabel(next.toISOString().slice(0, 10), 5)
+    expect(within(calendar).getByTestId('date-range-label').textContent).toBe(label)
+    pickDays('4–7 days'); fill(/^Anglers/, '2')
+    cont(); cont(); fillContact(); cont()
+    await screen.findByTestId('plan-form-done')
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
+    expect(body.message).toBe(`Date window: ${label}\nDays of fishing: 4–7 days`)
+    expect(body.requested_dates).toEqual([])
+    expect(body).not.toHaveProperty('brief')
   })
 
   it('days (design pass 2): every choice from 1 day, no minimum', () => {
@@ -325,11 +358,11 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     fireEvent.click(within(slides()[0]!).getByRole('link', { name: 'A plan like this' }))
     expect(within(screen.getByTestId('plan-form-picked')).getByText('A private trout stream and a riverside lodge')).toBeTruthy()
 
-    toContact(); fillContact(); cont()
+    const when = fillTrip(); cont(); cont(); fillContact(); cont()
     await screen.findByTestId('plan-form-done')
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(body.experience_page_id).toBe(OFFER)
-    expect(body.message).toBe('Plan: A private trout stream and a riverside lodge (planned by Jon)\nDate window: mid-June, 5–7 days\nDays of fishing: 4–7 days')
+    expect(body.message).toBe(`Plan: A private trout stream and a riverside lodge (planned by Jon)\nDate window: ${when}\nDays of fishing: 4–7 days`)
   })
 
   it('a plan without an offer: no offer sent, the plan named in the message', async () => {

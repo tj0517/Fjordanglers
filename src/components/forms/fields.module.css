@@ -84,8 +84,14 @@ textarea.control { min-height: 112px; resize: vertical; }
 
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pillsStack { display: flex; flex-direction: column; gap: 8px; }
-.pillsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 640px) { .pillsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Columns from the room the grid has, not the screen's: a tile never narrower than its longest
+   word ("September") needs, at most four in a row — two in a phone's card, four on a wide one. */
+.pillsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(104px, calc((100% - 24px) / 4)), 1fr));
+  gap: 8px;
+}
+.pillsGrid .pill { padding-left: 8px; padding-right: 8px; min-width: 0; }
 
 .pill {
   position: relative;
@@ -116,6 +122,8 @@ textarea.control { min-height: 112px; resize: vertical; }
    right and bottom edge come out of the padding, so picking never moves the row. */
 .pillOn,
 .pillOn:hover { color: #FFFFFF; background: #D9703F; border-color: #0A2E4D; border-right-width: 5px; border-bottom-width: 5px; padding: 9px 12.5px 5.5px 16px; }
+/* The grid's narrower padding, with the same 3D-edge compensation (8 − 3.5 on the right). */
+.pillsGrid .pillOn { padding: 9px 4.5px 5.5px 8px; }
 .pillDescription { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: #4F6275; }
 .pillOn .pillDescription { color: #FDFAF7; }
 .invalid .pill:not(.pillOn) { border-color: #B42318; }

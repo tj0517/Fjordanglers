@@ -14,6 +14,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LINE, MUTED, NAVY } from '@/components/site/ui'
 import { Field, PhoneInput, PillPick, TextArea, TextInput, fieldCss as css } from '@/components/forms/fields'
+import { nextMonths } from './wizard-state'
 
 /** Muted text — the hint under a question, "(optional)". */
 export const mutedText = { color: MUTED }
@@ -396,7 +397,7 @@ export function DateRangeCalendar({
  * so the angler gives one day, or several separate days ("two days of fishing, not in a row").
  * The days come back ascending; there is no first-to-last range and no minimum length here.
  */
-export function DayPickCalendar({
+function DayPickCalendar({
   dates,
   onChange,
 }: {
@@ -481,7 +482,7 @@ export function DayPickCalendar({
 }
 
 /** The twelve months from this one as tiles — the "flexible" half, in the same style as the calendar. */
-export function MonthGrid({
+function MonthGrid({
   name,
   options,
   value,
@@ -506,4 +507,92 @@ export function MonthGrid({
       })}
     />
   )
+}
+
+// ─── The dates question: one picker for every form (design pass 2, tj 2026-12-09) ──────────────
+
+/** What a dates question holds: exact days (a range, or separate days) or a flexible month. */
+export type DatesValue = {
+  mode:      'exact' | 'flexible'
+  /** The range's first day, or the first of the separate days. */
+  dateFrom:  string
+  /** The range's length in days. */
+  days:      number
+  /** The separate days ("several days, not in a row"). */
+  dates:     readonly string[]
+  /** `YYYY-MM`. */
+  flexMonth: string
+}
+
+/**
+ * "I have exact dates" / "Flexible — any month", then the calendar: the v2 offer page's range
+ * calendar (`DateRangeCalendar`), the day-trip pages' separate days (`DayPickCalendar`), or the
+ * twelve months (`MonthGrid`) — the inquiry form, "Plan your trip" and "Get my suggestion" alike.
+ * The field slot keeps one height: switching modes never moves the questions below.
+ */
+export function DatesPicker({
+  value,
+  onChange,
+  exact,
+  minDays,
+  maxDays,
+  modeName,
+  monthName,
+}: {
+  value:     DatesValue
+  onChange:  (patch: Partial<DatesValue>) => void
+  /** What "exact" picks: a first-to-last range, or separate days. */
+  exact:     'range' | 'days'
+  minDays:   number
+  maxDays:   number
+  /** The radio groups' names (one document can hold two forms). */
+  modeName:  string
+  monthName: string
+}) {
+  return (
+    <div className="flex flex-col gap-3" data-testid="dates-picker">
+      <SegmentedControl
+        name={modeName}
+        options={[{ value: 'exact', label: 'I have exact dates' }, { value: 'flexible', label: 'Flexible — any month' }]}
+        value={value.mode}
+        onChange={mode => onChange({ mode: mode === 'exact' ? 'exact' : 'flexible' })}
+      />
+      <div className={css.calBox} style={{ minHeight: 300 }}>
+        {value.mode === 'exact' && exact === 'days' ? (
+          <div className="mx-auto max-w-[360px]">
+            <DayPickCalendar
+              dates={value.dates}
+              onChange={dates => onChange({ dates, dateFrom: dates[0] ?? '', days: Math.max(1, dates.length) })}
+            />
+          </div>
+        ) : value.mode === 'exact' ? (
+          <div className="mx-auto max-w-[360px]">
+            <DateRangeCalendar
+              dateFrom={value.dateFrom}
+              days={value.days}
+              minDays={minDays}
+              maxDays={maxDays}
+              onChange={(dateFrom, days) => onChange({ dateFrom, days })}
+            />
+          </div>
+        ) : (
+          <MonthGrid name={monthName} options={nextMonths(12)} value={value.flexMonth} onChange={flexMonth => onChange({ flexMonth })} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The picked dates as one line of text, for a form that sends its dates in its message ("Date
+ * window: …", "When: …"): "Sat 14 Mar – Mon 16 Mar 2027 · 3 days", "Flexible — June 2027";
+ * empty while nothing is picked.
+ */
+export function datesText(value: DatesValue): string {
+  if (value.mode === 'flexible') {
+    if (value.flexMonth === '') return ''
+    const month = new Date(`${value.flexMonth}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    return `Flexible — ${month}`
+  }
+  return rangeLabel(value.dateFrom, value.days)
 }

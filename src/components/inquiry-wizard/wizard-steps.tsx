@@ -25,10 +25,10 @@ import {
 } from '@/lib/inquiries/brief'
 import { formatCents } from '@/lib/format-price'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
-import { nextMonths, type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
+import { type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
 import { FORM_STEPS } from '@/lib/forms/form-steps'
-import { CheckboxField, Field, SelectField, fieldCss } from '@/components/forms/fields'
-import { ChoiceRows, Counter, DateRangeCalendar, DayPickCalendar, MonthGrid, PillRow, Question, SegmentedControl, TextField, mutedText } from './wizard-fields'
+import { CheckboxField, Field, SelectField } from '@/components/forms/fields'
+import { ChoiceRows, Counter, DatesPicker, PillRow, Question, TextField, mutedText } from './wizard-fields'
 import type { ReactNode } from 'react'
 
 /** Everything the questions need to know about the page they are asked on. */
@@ -80,8 +80,7 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
     case 'option':
       return null
 
-    case 'when': {
-      const months = nextMonths(12)
+    case 'when':
       return (
         <Question
           key={key}
@@ -90,41 +89,23 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
           error={errors.dateFrom ?? errors.flexMonth}
           field={answers.datesMode === 'exact' ? 'dateFrom' : 'flexMonth'}
         >
-          {/* The switch first, then one field slot of a fixed height: switching modes swaps
-              the field, it never moves the questions below. */}
-          <div className="flex flex-col gap-3">
-            <SegmentedControl
-              name="dates-mode"
-              options={[{ value: 'exact', label: 'I have exact dates' }, { value: 'flexible', label: 'Flexible — any month' }]}
-              value={answers.datesMode}
-              onChange={value => set('datesMode', value === 'exact' ? 'exact' : 'flexible')}
-            />
-            <div className={fieldCss.calBox} style={{ minHeight: 300 }}>
-              {answers.datesMode === 'exact' && page.pickDays === true ? (
-                <div className="mx-auto max-w-[360px]">
-                  <DayPickCalendar
-                    dates={answers.dates}
-                    onChange={dates => { set('dates', dates); set('dateFrom', dates[0] ?? ''); set('days', Math.max(1, dates.length)) }}
-                  />
-                </div>
-              ) : answers.datesMode === 'exact' ? (
-                <div className="mx-auto max-w-[360px]">
-                  <DateRangeCalendar
-                    dateFrom={answers.dateFrom}
-                    days={answers.days}
-                    minDays={page.minDays}
-                    maxDays={MAX_BRIEF_DAYS}
-                    onChange={(dateFrom, days) => { set('dateFrom', dateFrom); set('days', days) }}
-                  />
-                </div>
-              ) : (
-                <MonthGrid name="flex-month" options={months} value={answers.flexMonth} onChange={value => set('flexMonth', value)} />
-              )}
-            </div>
-          </div>
+          <DatesPicker
+            modeName="dates-mode"
+            monthName="flex-month"
+            exact={page.pickDays === true ? 'days' : 'range'}
+            minDays={page.minDays}
+            maxDays={MAX_BRIEF_DAYS}
+            value={{ mode: answers.datesMode, dateFrom: answers.dateFrom, days: answers.days, dates: answers.dates, flexMonth: answers.flexMonth }}
+            onChange={patch => {
+              if (patch.mode != null) set('datesMode', patch.mode)
+              if (patch.dates != null) set('dates', [...patch.dates])
+              if (patch.dateFrom != null) set('dateFrom', patch.dateFrom)
+              if (patch.days != null) set('days', patch.days)
+              if (patch.flexMonth != null) set('flexMonth', patch.flexMonth)
+            }}
+          />
         </Question>
       )
-    }
 
     case 'days':
       // Separate days picked on the calendar are counted there; the counter is for a range or a flexible month.

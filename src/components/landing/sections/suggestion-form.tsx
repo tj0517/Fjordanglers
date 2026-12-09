@@ -23,7 +23,7 @@
  * heading, text, button, benefits and the note are the panel's.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { INK, MUTED, NAVY, PAGE_BG, SALMON } from '@/components/site/ui'
 import { Field, PillPick, SelectField, TextInput } from '@/components/forms/fields'
@@ -36,6 +36,9 @@ import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
 import { TRIP_LENGTH_OPTIONS as DAY_OPTIONS, type TripLength } from '@/lib/inquiries/trip-length'
+import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
+import { LANDING_MIN_DAYS } from '@/lib/landing/form-rules'
+import { DatesPicker, datesText, type DatesValue } from '@/components/inquiry-wizard/wizard-fields'
 
 /** The section's anchor: the CTA band's "Suggest a trip" points at it, and opens the form. */
 export const SUGGESTION_ANCHOR = 'suggest'
@@ -56,6 +59,9 @@ export type SuggestionValues = {
 
 type Errors = Partial<Record<keyof SuggestionValues, string>>
 
+/** The calendar's answer — a range or a flexible month; sent as before in the "When" line (`datesText`). */
+const NO_DATES: DatesValue = { mode: 'flexible', dateFrom: '', days: 1, dates: [], flexMonth: '' }
+
 const EMPTY: SuggestionValues = { when: '', days: '', fish: '', experience: '', anglers: '', name: '', email: '', country: '' }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_ANGLERS = 20
@@ -71,7 +77,7 @@ function tripLength(value: string): TripLength | null {
 /** What the form refuses before it sends (the API checks again). */
 function validateSuggestion(v: SuggestionValues): Errors {
   const e: Errors = {}
-  if (v.when.trim() === '') e.when = 'A month or rough dates.'
+  if (v.when.trim() === '') e.when = 'Pick your dates, or a month.'
   else if (v.when.trim().length > 120) e.when = 'At most 120 characters.'
   if (tripLength(v.days) == null) e.days = 'How many days of fishing.'
   if (v.fish.trim().length > 200) e.fish = 'At most 200 characters.'
@@ -117,13 +123,13 @@ function focusField(key: string) {
   host?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
 }
 
-function SuggestionForm({ pageSlug, country, note, firstFieldRef }: {
+function SuggestionForm({ pageSlug, country, note }: {
   pageSlug: string
   country: string | null
   note: string | null
-  firstFieldRef: RefObject<HTMLInputElement | null>
 }) {
   const [values, setValues] = useState<SuggestionValues>(EMPTY)
+  const [dates, setDates] = useState<DatesValue>(NO_DATES)
   const [errors, setErrors] = useState<Errors>({})
   const [current, setCurrent] = useState(0)
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
@@ -170,6 +176,7 @@ function SuggestionForm({ pageSlug, country, note, firstFieldRef }: {
         trip_name: pageSlug,
       })
       setValues(EMPTY)
+      setDates(NO_DATES)
     } catch (err) {
       console.error('[suggestion-form] submit failed:', err instanceof Error ? err.message : 'unknown error')
       setState('error')
@@ -206,7 +213,23 @@ function SuggestionForm({ pageSlug, country, note, firstFieldRef }: {
   )
 
   const FIELDS: Record<StepField<'suggestion'>, ReactNode> = {
-    when: <Field id="suggest-when" field="when" label="When are you coming?" required error={errors.when}>{text('when', 'e.g. July, or 10–20 August', { inputRef: firstFieldRef })}</Field>,
+    when: (
+      <Field id="suggest-when" field="when" group label="When are you coming?" required error={errors.when}>
+        <DatesPicker
+          modeName="suggest-dates-mode"
+          monthName="suggest-month"
+          exact="range"
+          minDays={LANDING_MIN_DAYS}
+          maxDays={MAX_BRIEF_DAYS}
+          value={dates}
+          onChange={patch => {
+            const next = { ...dates, ...patch }
+            setDates(next)
+            setValue('when')(datesText(next))
+          }}
+        />
+      </Field>
+    ),
     days: (
       <Field id="suggest-days" field="days" group label="How many days of fishing?" required error={errors.days}>
         <PillPick name="suggest-days" value={values.days === '' ? null : values.days} onChange={setValue('days')} options={DAY_OPTIONS} invalid={errors.days != null} describedBy={errors.days != null ? 'suggest-days-error' : undefined} />
@@ -245,7 +268,7 @@ function SuggestionForm({ pageSlug, country, note, firstFieldRef }: {
       renderStep={i => (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {stepFields('suggestion', i).map(key => (
-            <div key={key} className={key === 'days' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
+            <div key={key} className={key === 'days' || key === 'when' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
           ))}
         </div>
       )}
@@ -269,7 +292,7 @@ export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageS
 }) {
   const [open, setOpen] = useState(false)
   const formId = useId()
-  const firstField = useRef<HTMLInputElement | null>(null)
+  const box = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const fromHash = () => { if (window.location.hash === `#${SUGGESTION_ANCHOR}`) setOpen(true) }
@@ -278,7 +301,12 @@ export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageS
     return () => window.removeEventListener('hashchange', fromHash)
   }, [])
 
-  useEffect(() => { if (open) firstField.current?.focus({ preventScroll: true }) }, [open])
+  // Opened: the focus on the first question (its picked choice — the dates' mode).
+  useEffect(() => {
+    if (!open) return
+    const first = box.current?.querySelector<HTMLElement>('[data-form-step="1"] input:checked') ?? box.current?.querySelector<HTMLElement>('[data-form-step="1"] input')
+    first?.focus({ preventScroll: true })
+  }, [open])
 
   return (
     <div className="flex flex-col gap-8">
@@ -302,8 +330,8 @@ export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageS
         </div>
         {benefits}
       </div>
-      <div id={formId} hidden={!open}>
-        {open && <SuggestionForm pageSlug={pageSlug} country={country} note={note} firstFieldRef={firstField} />}
+      <div id={formId} ref={box} hidden={!open}>
+        {open && <SuggestionForm pageSlug={pageSlug} country={country} note={note} />}
       </div>
     </div>
   )

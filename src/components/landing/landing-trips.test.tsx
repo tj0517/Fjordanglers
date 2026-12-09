@@ -115,6 +115,9 @@ describe('suggestion — the block and its short form', () => {
     const labels = (step: number) => [...sform().querySelectorAll(`[data-form-step="${step}"] label[for], [data-form-step="${step}"] legend`)]
       .map(l => l.textContent?.replace(' *', '').replace(' (optional)', ''))
     expect(labels(1)).toEqual(['When are you coming?', 'How many days of fishing?', 'How many anglers?'])
+    // The dates are the site's calendar: a range or a flexible month — no text field.
+    expect(sform().querySelector('[data-field="when"] input[type="text"]')).toBeNull()
+    expect([...sform().querySelectorAll<HTMLInputElement>('input[name="suggest-dates-mode"]')].map(r => r.value)).toEqual(['exact', 'flexible'])
     expect(labels(2)).toEqual(['Which fish, or what kind of fishing?', 'Your experience'])
     expect(labels(3)).toEqual(['Your name', 'E-mail', 'Travelling from'])
     expect(sform().textContent).not.toMatch(/budget/i)
@@ -128,7 +131,7 @@ describe('suggestion — the block and its short form', () => {
     cont()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(sform().getAttribute('data-step')).toBe('1')
-    expect(screen.getByText('A month or rough dates.')).toBeTruthy()
+    expect(screen.getByText('Pick your dates, or a month.')).toBeTruthy()
     expect(screen.getByText('How many days of fishing.')).toBeTruthy()
     expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
     // Not the contact step's: "Continue" checks only the step it is on.
@@ -139,7 +142,9 @@ describe('suggestion — the block and its short form', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 'i1', status: 'new' }), { status: 201 }))
     render(<LandingPageView page={page([suggestion()])} />)
     fireEvent.click(screen.getByTestId('suggestion-open'))
-    fill(/When are you coming/, 'July')
+    const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1))
+    const month = next.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+    fireEvent.click(within(within(sform()).getByTestId('month-grid')).getAllByText(month)[0]!)
     fireEvent.click(within(sform()).getByLabelText('2–3 days'))
     fill(/How many anglers/, '2')
     cont()
@@ -158,7 +163,7 @@ describe('suggestion — the block and its short form', () => {
     expect(body).toMatchObject({
       experience_page_id: null, page_slug: 'iceland/trips', party_size: 2, trip_length: '2-3', angler_country: 'GB',
       angler_name: 'Ann Angler', angler_email: 'ann@example.com', requested_dates: [],
-      message: 'Get my suggestion\nWhen: July\nFish / style: brown trout\nExperience: New to fly fishing',
+      message: `Get my suggestion\nWhen: Flexible — ${month} ${next.getUTCFullYear()}\nFish / style: brown trout\nExperience: New to fly fishing`,
     })
     expect(body).not.toHaveProperty('brief')
     expect(body).not.toHaveProperty('trip_id')
