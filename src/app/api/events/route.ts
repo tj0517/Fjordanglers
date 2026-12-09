@@ -126,8 +126,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     utm_content:  utm_content  ?? null,
     device,
     referrer_host,
-    step:      step ?? null,
-    form_type: form_type ?? null,
+    // Only on a step event: every other event's row is what it was before these columns
+    // existed, so it still goes in where the migration has not run yet.
+    ...(step != null && form_type != null ? { step, form_type } : {}),
   })
 
   if (error) {

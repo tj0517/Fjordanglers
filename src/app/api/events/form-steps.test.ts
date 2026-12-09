@@ -30,12 +30,12 @@ describe('POST /api/events — form steps', () => {
     expect(row).toMatchObject({ event, step: 2, form_type: 'plan_form' })
   })
 
-  it('a page view still stores no step and no form type', async () => {
+  it('red: a page view\'s row names neither column — it still goes in on a database without them (migration not yet run)', async () => {
     const res = await POST(beacon({ event: 'page_view', path: path() }))
     expect(res.status).toBe(204)
     const row = (insertMock.mock.calls[0] as [string, Record<string, unknown>])[1]
-    expect(row.step ?? null).toBeNull()
-    expect(row.form_type ?? null).toBeNull()
+    expect(row).not.toHaveProperty('step')
+    expect(row).not.toHaveProperty('form_type')
   })
 
   it.each([
