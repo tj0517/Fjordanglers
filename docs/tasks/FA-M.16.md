@@ -77,3 +77,4 @@ git diff --stat main...HEAD
 ## Notatki z realizacji
 - **2026-12-09, tj (/wf-plan):** wariant A (link na koncie FA, część przewodnika przelewana na jego konto Connect),
   O-60 dokładna prowizja po płatności, O-61 przelew i wypłata od razu, O-62 kwota ręcznie, pełna wersja ze zwrotami (FA-M.21).
+- **2026-12-09, tj:** zdanie „FA never holds money that is not its own” przepisane wg ADR-0006 (brzmienie w prompcie).

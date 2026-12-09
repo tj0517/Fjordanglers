@@ -8,15 +8,19 @@ referenced by path — read those files, do not rely on memory of them.
 
 An **agency** for guided fishing trips (Iceland, New Zealand, Nordics). An angler sends an
 inquiry on fjordanglers.com; an AI agent qualifies it; the founders (FA) match a guide and
-send an offer; the angler pays a **deposit to FA's own Stripe account** — that deposit *is*
-FA's fee (20% on top of the guide's price); the angler pays the rest directly to the guide.
-FA never holds money that is not its own. Offers go out in the guide's name; the service
-contract is between angler and guide.
+send an offer; the angler pays one link — a **deposit to FA's own Stripe account** made of
+FA's fee (20% on top of the guide's price) plus, where the guide has an active payout
+account, the guide's prepayment (e.g. 700 = 200 + 500); the angler pays the rest directly
+to the guide. FA never holds guide money in its own bank account; a guide's prepayment is
+collected by FA as the guide's agent and transferred to the guide's Connect account right
+after payment (ADR-0006). Offers go out in the guide's name; the service contract is
+between angler and guide.
 
-It is **not** a marketplace and **not** Stripe Connect. The old `CLAUDE.md` that described
-payment tiers, destination charges and a cancellation engine is archived at
+Connect only for transferring the guide's prepayment (ADR-0006); not a marketplace.
+The old `CLAUDE.md` that described payment tiers, destination charges and a cancellation engine is archived at
 `docs/archive/CLAUDE-v1-marketplace.md` — it describes a product that was never built.
-See `docs/adr/0001-agency-model-not-marketplace.md`.
+See `docs/adr/0001-agency-model-not-marketplace.md` and
+`docs/adr/0006-guide-prepayment-via-connect.md`.
 
 ## What we are building right now
 
@@ -33,7 +37,7 @@ Work is organised as tasks in `docs/tasks/` (one file each, numbered `FA-<stage>
 
 Next.js 16 App Router (`src/proxy.ts` is the middleware) · TypeScript strict · Supabase
 (Postgres 17, Auth, Storage) project `uwxrstbplaoxfghrchcy` · Stripe Checkout on FA's
-account (no Connect) · Resend (transactional + inbound) · Anthropic SDK (inquiry agent) ·
+account (Connect only for guide prepayment transfers, ADR-0006) · Resend (transactional + inbound) · Anthropic SDK (inquiry agent) ·
 Vercel (hosting + cron) · Meta WhatsApp Cloud API · Google Ads API · pnpm.
 Target layout after stage 2: `apps/web`, `apps/admin`, `packages/{db,core,ui,config}`.
 

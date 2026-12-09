@@ -1,6 +1,8 @@
 # ADR-0001 — Agency model, not a marketplace
 
-**Status:** accepted 2026-08-31
+**Status:** accepted 2026-08-31; partially superseded by ADR-0006 (2026-12-09)
+
+What still holds: the agency model, no marketplace and no cancellation engine.
 
 ## Context
 The original plan (April 2026, archived `docs/archive/CLAUDE-v1-marketplace.md`) was a
