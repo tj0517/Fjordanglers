@@ -32,14 +32,11 @@ import { getStoredGclid } from '@/lib/gclid'
 import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
-import { FORM_MIN_DAYS } from '@/lib/landing/form-rules'
-import { tripLengthOptions, type TripLength } from '@/lib/inquiries/trip-length'
+import { TRIP_LENGTH_OPTIONS as DAY_OPTIONS, type TripLength } from '@/lib/inquiries/trip-length'
 
 /** The section's anchor: the CTA band's "Suggest a trip" points at it, and opens the form. */
 export const SUGGESTION_ANCHOR = 'suggest'
 
-/** `inquiries.trip_length`'s buckets from this form's minimum (FORM_MIN_DAYS.suggestion = 1: all of them). */
-const DAY_OPTIONS = tripLengthOptions(FORM_MIN_DAYS.suggestion)
 
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
 

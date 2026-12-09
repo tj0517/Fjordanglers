@@ -237,7 +237,7 @@ describe('options without an offer (design pass 2, tj 2026-12-09)', () => {
 
 describe('days on a day-trip page (design pass 2, tj 2026-12-09)', () => {
   // The local seed's "Classic" offer is "Salmon Week" with min_days 3: the form took that minimum
-  // and a one-day inquiry could not be sent. The day-trip form's own minimum is 1 (FORM_MIN_DAYS).
+  // and a one-day inquiry could not be sent. Every form on these pages takes 1 day (LANDING_MIN_DAYS).
   const REFS_MIN3: LandingRefs = { ...REFS, offers: { ...REFS.offers, [CLASSIC]: { ...offer(CLASSIC, 'Jon'), minDays: 3, maxDays: 7 } } }
   const choices = [{ label: 'Classic', offer_id: CLASSIC }, { label: 'Big fish', offer_id: null }]
 

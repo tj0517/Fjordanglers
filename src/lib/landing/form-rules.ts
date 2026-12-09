@@ -13,9 +13,8 @@ export const NO_OFFER_FORM_TYPES = ['plan_form', 'suggestion', 'inquiry_form'] a
 export type NoOfferFormType = typeof NO_OFFER_FORM_TYPES[number]
 
 /**
- * The fewest days of fishing an inquiry from each form may ask for (design pass 2, tj 2026-12-09) —
- * by the form, never by the offer behind it: the day-trip form (day-trips, salmon-day) takes one day
- * or several separate days; "Plan your trip" (multi-day) at least 2; "Get my suggestion" any. The
- * form's UI, its own validation and the inquiry API (`form_type`) all read this one table.
+ * Days of fishing (design pass 2, tj 2026-12-09, second pass): every form on these pages takes an
+ * inquiry from ONE day up — no form has a minimum of its own, and an offer's `min_days` never
+ * blocks one (it is the offer page's default, not a rule for an inquiry).
  */
-export const FORM_MIN_DAYS: Readonly<Record<NoOfferFormType, number>> = { inquiry_form: 1, plan_form: 2, suggestion: 1 }
+export const LANDING_MIN_DAYS = 1

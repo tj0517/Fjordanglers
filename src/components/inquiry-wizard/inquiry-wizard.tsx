@@ -94,7 +94,7 @@ export interface InquiryWizardPage extends WizardPageInfo {
   selectedOption?:  string | null
   /**
    * Design pass 2: the form the inquiry comes from on a page built from sections, sent as
-   * `form_type` — the API applies that form's rules (FORM_MIN_DAYS), not one rule for all.
+   * `form_type` — with no offer, the API checks the page carries a visible form of that type.
    */
   formType?:        'inquiry_form'
 }

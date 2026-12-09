@@ -163,7 +163,12 @@ export function guideBriefSummaryLines(brief: Brief): string[] {
   return summaryLines(brief, { budget: false })
 }
 
-function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
+/**
+ * When the angler wants to fish, as one phrase — the brief's "When:" line, and (design pass 2) the
+ * days in the header of an inquiry's card in /admin: separate days listed, a span as from – to, a
+ * flexible month with its day count.
+ */
+export function briefWhen(brief: Brief): string {
   const separate = brief.dates != null && brief.dates.length > 1 && daysBetween(brief.dates[0]!, brief.dates[brief.dates.length - 1]!) + 1 !== brief.dates.length
   const when = brief.dates_mode === 'exact' && separate
     ? `${brief.dates!.map(dateLabel).join(', ')} (${brief.days} day(s) fishing)`
@@ -174,7 +179,11 @@ function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
           ? `${dateLabel(brief.date_from)} – ${dateLabel(brief.date_to)} (${brief.days} day(s) fishing)`
           : `${dateLabel(brief.date_from)} (${brief.days} day(s) fishing)`)
     : `flexible — ${brief.flex_month == null ? 'month to confirm' : monthLabel(brief.flex_month)} (${brief.days} day(s) fishing)`
+  return when
+}
 
+function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
+  const when = briefWhen(brief)
   const skill = SKILL_LEVELS.find(s => s.level === brief.skill_level)
 
   const lines = [

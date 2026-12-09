@@ -11,10 +11,10 @@
  *
  * Days (tj 2026-12-09): the form's own rule, not the offer's `min_days` — one day, or several
  * separate days picked on the calendar; a flexible month takes any number of days from 1
- * (FORM_MIN_DAYS.inquiry_form). The form names itself (`form_type`) so the API applies the same rule.
+ * (LANDING_MIN_DAYS). The form names itself (`form_type`) so the API applies the same rule.
  */
 import type { InquiryFormData } from '@/lib/landing/section-types'
-import { FORM_MIN_DAYS } from '@/lib/landing/form-rules'
+import { LANDING_MIN_DAYS } from '@/lib/landing/form-rules'
 import type { LandingRefs } from '@/lib/landing/page'
 import type { InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
 import { OfferChoiceForm, type OfferChoice } from './offer-choice'
@@ -37,7 +37,7 @@ export function noOfferWizard(pageSlug: string, name: string, option: string | n
     fromTotalCents:     null,
     priceFromCents:     null,
     priceToCents:       null,
-    minDays:            FORM_MIN_DAYS.inquiry_form,
+    minDays:            LANDING_MIN_DAYS,
     maxDays:            null,
     maxAnglersPerGuide: 2,
     pageSlug,
@@ -75,9 +75,9 @@ export function inquiryChoices(data: InquiryFormData, refs: LandingRefs, pageSlu
         fromTotalCents:     null,
         priceFromCents:     offer.priceFromCents,
         priceToCents:       offer.priceToCents,
-        // The form's minimum, not the offer's: an offer's `min_days` (3 on the local seed's
-        // "Salmon Week") blocked a one-day inquiry on a day-trip page.
-        minDays:            FORM_MIN_DAYS.inquiry_form,
+        // 1 day, never the offer's `min_days` (3 on the local seed's "Salmon Week" blocked a
+        // one-day inquiry on a day-trip page).
+        minDays:            LANDING_MIN_DAYS,
         maxDays:            offer.maxDays,
         maxAnglersPerGuide: offer.maxAnglersPerGuide,
         pageSlug,

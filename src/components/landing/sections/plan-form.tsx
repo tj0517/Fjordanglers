@@ -10,9 +10,9 @@
  *   - otherwise → no offer, `page_slug` names this page; the API accepts that only for a page with
  *     a visible "Plan your trip" section and takes the country from the page's hub.
  *
- * Days (design pass 2, tj 2026-12-09): "How many days of fishing?" offers no bucket under the form's
- * minimum (FORM_MIN_DAYS.plan_form = 2) and is required; it goes to `trip_length` with
- * `form_type: 'plan_form'`, and the API refuses fewer days for this form.
+ * Days (design pass 2, tj 2026-12-09): "Days of fishing" is required and offers every bucket from
+ * 1 day (no minimum on these pages, LANDING_MIN_DAYS); it goes to `trip_length`, with
+ * `form_type: 'plan_form'` naming the form to the API.
  *
  * Decision 6: no `brief`. Anglers → `party_size`, phone and country → their columns, the rest → one
  * labelled `message`. Name and e-mail are added to the mockup's fields (decision, condition 1): the
@@ -31,14 +31,11 @@ import { getStoredGclid } from '@/lib/gclid'
 import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
-import { FORM_MIN_DAYS } from '@/lib/landing/form-rules'
-import { tripLengthFromDays, tripLengthOf, tripLengthOptions } from '@/lib/inquiries/trip-length'
+import { TRIP_LENGTH_OPTIONS as DAY_OPTIONS, tripLengthOf } from '@/lib/inquiries/trip-length'
 import { usePlanPick } from './plan-pick'
 
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
 const STAY_OPTIONS = ['Lodge, arranged by the guide', 'Own base (hotel, campervan)', 'Not sure yet'] as const
-/** The day buckets this form offers: none shorter than its minimum of 2 days. */
-const DAY_OPTIONS = tripLengthOptions(FORM_MIN_DAYS.plan_form)
 
 export type PlanFormValues = {
   name: string
@@ -73,8 +70,7 @@ function validatePlanForm(v: PlanFormValues): Errors {
   if (!EMAIL_RE.test(v.email.trim())) e.email = 'An address we can reply to.'
   if (v.dateWindow.trim() === '') e.dateWindow = 'Roughly when, and for how long.'
   else if (v.dateWindow.trim().length > 120) e.dateWindow = 'At most 120 characters.'
-  const days = tripLengthOf(v.days)
-  if (days == null || tripLengthFromDays(days) < FORM_MIN_DAYS.plan_form) e.days = `How many days of fishing (at least ${FORM_MIN_DAYS.plan_form}).`
+  if (tripLengthOf(v.days) == null) e.days = 'How many days of fishing.'
   const anglers = wholeNumber(v.anglers)
   if (anglers == null || anglers < 1 || anglers > MAX_PEOPLE) e.anglers = `How many anglers (1–${MAX_PEOPLE}).`
   if (v.nonAnglers.trim() !== '') {

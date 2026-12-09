@@ -17,10 +17,11 @@
  *     page_slug and UTM as sent, no offer; the receipt goes to the angler.
  *   ‣ RED: an unknown slug, a page with no form that takes an inquiry (trip cards only), a hidden
  *     plan form, and a hidden page with a visible plan form → 404 and nothing written.
- *   ‣ design pass 2 (tj 2026-12-09) — days by the form's type (FORM_MIN_DAYS), not one rule:
+ *   ‣ design pass 2 (tj 2026-12-09, second pass) — no day minimum on any form, nor the offer's:
  *     the day-trip form files ONE day (red proof of the day-trips bug) and two separate days exactly;
- *     "Plan your trip" refuses 1 day or no days (400, nothing written) and takes 2–3; no form_type
- *     with no offer → 400; a form_type the page does not carry → 404.
+ *     "Plan your trip" (multi-day) files 1 day, and no days at all; an inquiry pinned to an offer
+ *     whose min_days is 3 files 1 day; no form_type with no offer → 400; a form_type the page does
+ *     not carry → 404.
  *   ‣ the honeypot and the rate limit hold for this path as for any other.
  */
 
@@ -246,7 +247,7 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
     expect(mail.fa.mock.calls[0]![0]).toMatchObject({ selectedOption: 'Big fish' })
   })
 
-  describe('days by the form (design pass 2, tj 2026-12-09)', () => {
+  describe('days: from 1 on every form (design pass 2, tj 2026-12-09)', () => {
     const inFortnight = (plus: number) => new Date(Date.now() + (14 + plus) * 86_400_000).toISOString().slice(0, 10)
     /** What the day-trip form (the v2 wizard) sends for the days picked on its calendar. */
     function dayTripBody(email: string, dates: string[]) {
@@ -280,19 +281,23 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
 
     it.each([
       ['1 day',   '1'],
+      ['2–3 days', '2-3'],
       ['no days', null],
-    ])('RED: "Plan your trip" (multi-day) with %s → 400, nothing written, no e-mail', async (_, tripLength) => {
+    ])('"Plan your trip" (multi-day) with %s → 201, trip_length as sent', async (_, tripLength) => {
       const email = `plan-${tripLength ?? 'none'}@${EMAIL_DOMAIN}`
-      const response = await post(body({ angler_email: email, trip_length: tripLength }))
-      expect(response.status).toBe(400)
-      expect(await inquiriesOf(email)).toEqual([])
-      expect(mail.angler).not.toHaveBeenCalled()
+      expect((await post(body({ angler_email: email, trip_length: tripLength }))).status).toBe(201)
+      expect((await inquiriesOf(email))[0]!.trip_length).toBe(tripLength)
     })
 
-    it('"Plan your trip" with 2–3 days (its minimum) → 201, trip_length 2-3', async () => {
-      const email = `plan-23@${EMAIL_DOMAIN}`
-      expect((await post(body({ angler_email: email, trip_length: '2-3' }))).status).toBe(201)
-      expect((await inquiriesOf(email))[0]!.trip_length).toBe('2-3')
+    it('an inquiry pinned to an offer whose min_days is 3 still files ONE day → 201', async () => {
+      const { data: offer, error } = await db.from('experience_pages').select('id, min_days').eq('status', 'active').gte('min_days', 2).limit(1).maybeSingle()
+      if (error != null) throw new Error(error.message)
+      expect(offer, 'the local seed has an active offer with min_days ≥ 2 ("Seed Salmon Week")').not.toBeNull()
+      const email = `pinned-oneday@${EMAIL_DOMAIN}`
+      const day = inFortnight(0)
+      expect((await post({ ...dayTripBody(email, [day]), experience_page_id: offer!.id })).status).toBe(201)
+      const [row] = await inquiriesOf(email)
+      expect(row).toMatchObject({ experience_page_id: offer!.id, requested_dates: [day], trip_length: '1' })
     })
 
     it('RED: no offer and no form_type → 400, nothing written', async () => {

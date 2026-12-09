@@ -249,18 +249,30 @@ describe('plan_form — "Plan your trip"', () => {
     expect(typeof body.form_elapsed_ms).toBe('number')
   })
 
-  it('days (design pass 2): no 1-day choice — the fewest is 2–3 days; none picked is refused before sending', () => {
+  it('days (design pass 2): every choice from 1 day, no minimum; none picked is refused before sending', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     render(<LandingPageView page={page([planForm()])} />)
     const options = Array.from((screen.getByLabelText(/Days of fishing/) as HTMLSelectElement).options).map(o => o.value)
-    expect(options).toEqual(['', '2-3', '4-7', '7+'])
+    expect(options).toEqual(['', '1', '2-3', '4-7', '7+'])
     fill(/Date window/, 'mid-June')
     fill(/^Anglers/, '2')
     fill(/Your name/, 'Anna Angler')
     fill(/E-mail/, 'anna@example.com')
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(screen.getByText('How many days of fishing (at least 2).')).toBeTruthy()
+    expect(screen.getByText('How many days of fishing.')).toBeTruthy()
+  })
+
+  it('1 day of fishing is sent as trip_length 1', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    render(<LandingPageView page={page([planForm()])} />)
+    fillRequired()
+    fill(/Days of fishing/, '1')
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await screen.findByTestId('plan-form-done')
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
+    expect(body).toMatchObject({ trip_length: '1', form_type: 'plan_form' })
+    expect(String(body.message)).toContain('Days of fishing: 1 day')
   })
 
   it('"A plan like this" names the plan in the form and files it against the plan\'s offer', async () => {
