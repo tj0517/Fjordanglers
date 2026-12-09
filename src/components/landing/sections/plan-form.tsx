@@ -22,9 +22,12 @@
  * section's heading, subtitle and note are the panel's.
  */
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
-import { CREAM, INK, PAGE_BG, LINE, MUTED, NAVY, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { CREAM, INK, PAGE_BG, MUTED, NAVY } from '@/components/site/ui'
+import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
+import { FormSteps } from '@/components/forms/form-steps'
+import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { firstTouchInquiryFields } from '@/lib/first-touch'
 import { getStoredGclid } from '@/lib/gclid'
@@ -118,13 +121,19 @@ export function planFormBody(v: PlanFormValues, plan: { title: string; guideFirs
   }
 }
 
-const inputClass = 'f-body w-full rounded-xl px-3.5 py-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-[#E67E50]'
-const inputStyle = (bad: boolean) => ({ background: '#FFFFFF', border: `1.5px solid ${bad ? '#B42318' : LINE}`, color: NAVY, minHeight: 48 })
+/** The field of the step map's key, focused when it is the first with an error. */
+function focusField(form: string, key: string) {
+  const host = document.querySelector(`[data-testid="${form}"] [data-field="${key}"]`)
+  host?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
+}
+
+const PEOPLE_HINT = `1–${MAX_PEOPLE}`
 
 export function PlanForm({ pageSlug, country, note }: { pageSlug: string; country: string | null; note: string | null }) {
   const { picked, clear } = usePlanPick()
   const [values, setValues] = useState<PlanFormValues>(EMPTY)
   const [errors, setErrors] = useState<Errors>({})
+  const [current, setCurrent] = useState(0)
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const trapRef = useRef<HTMLInputElement | null>(null)
   const shownAt = useRef<number | null>(null)
@@ -132,16 +141,16 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
 
   useEffect(() => { shownAt.current = performance.now() }, [])
 
-  const set = (key: keyof PlanFormValues) => (e: { target: { value: string } }) => setValues(v => ({ ...v, [key]: e.target.value }))
+  const setValue = (key: keyof PlanFormValues) => (value: string) => setValues(v => ({ ...v, [key]: value }))
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
+  async function send() {
     if (sending.current) return
-    const found = validatePlanForm(values)
-    setErrors(found)
-    if (Object.keys(found).length > 0) {
-      const first = Object.keys(found)[0]
-      document.getElementById(`plan-${first}`)?.focus()
+    // Every step was checked on the way; a field left wrong on an earlier one sends the angler back to it.
+    const all = validatePlanForm(values)
+    const back = FORM_STEPS.plan_form.findIndex((_, i) => Object.keys(errorsOnStep('plan_form', i, all)).length > 0)
+    if (back >= 0) {
+      setErrors(errorsOnStep('plan_form', back, all))
+      setCurrent(back)
       return
     }
     sending.current = true
@@ -177,6 +186,20 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
     }
   }
 
+  /** "Continue": only this step's fields (the step map); the last step sends. */
+  const onContinue = (): boolean => {
+    const found = errorsOnStep('plan_form', current, validatePlanForm(values))
+    setErrors(found)
+    const first = stepFields('plan_form', current).find(key => found[key] != null)
+    if (first != null) {
+      focusField('plan-form', first)
+      return false
+    }
+    if (current === FORM_STEPS.plan_form.length - 1) void send()
+    else setCurrent(c => c + 1)
+    return true
+  }
+
   if (state === 'done') {
     return (
       <div role="status" className="b3d f-body flex flex-col gap-2 rounded-[20px] p-6" style={{ background: PAGE_BG, color: NAVY }} data-testid="plan-form-done">
@@ -186,90 +209,70 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
     )
   }
 
-  const field = (key: keyof PlanFormValues, label: string, input: ReactNode, required = false) => (
-    <label className="flex min-w-0 flex-col gap-1.5" htmlFor={`plan-${key}`}>
-      <span className="f-body text-[14px] font-bold" style={{ color: NAVY }}>{label}{required && <span aria-hidden="true" style={{ color: '#B42318' }}> *</span>}</span>
-      {input}
-      {errors[key] != null && <span id={`plan-${key}-error`} className="f-body text-[13.5px] font-semibold" style={{ color: '#B42318' }}>{errors[key]}</span>}
-    </label>
+  const err = (key: keyof PlanFormValues) => ({ invalid: errors[key] != null, describedBy: errors[key] != null ? `plan-${key}-error` : undefined })
+  const text = (key: keyof PlanFormValues, placeholder: string, extra: { autoComplete?: string; inputMode?: 'numeric' | 'email' | 'text'; type?: string } = {}) => (
+    <TextInput id={`plan-${key}`} name={key} value={values[key]} onChange={e => setValue(key)(e.target.value)} placeholder={placeholder} {...extra} {...err(key)} />
   )
-  const text = (key: keyof PlanFormValues, type: string, placeholder: string, required = false, autoComplete?: string) => (
-    <input
-      id={`plan-${key}`}
-      name={key}
-      type={type}
-      value={values[key]}
-      onChange={set(key)}
-      placeholder={placeholder}
-      autoComplete={autoComplete}
-      required={required}
-      aria-invalid={errors[key] != null || undefined}
-      aria-describedby={errors[key] != null ? `plan-${key}-error` : undefined}
-      className={inputClass}
-      style={inputStyle(errors[key] != null)}
-    />
-  )
-  const select = (key: keyof PlanFormValues, options: readonly (string | { value: string; label: string })[], required = false) => (
-    <select
-      id={`plan-${key}`}
-      name={key}
-      value={values[key]}
-      onChange={set(key)}
-      required={required}
-      aria-invalid={errors[key] != null || undefined}
-      aria-describedby={errors[key] != null ? `plan-${key}-error` : undefined}
-      className={inputClass}
-      style={inputStyle(errors[key] != null)}
-    >
-      <option value="">Choose…</option>
-      {options.map(o => typeof o === 'string'
-        ? <option key={o} value={o}>{o}</option>
-        : <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
+  const choose = (key: keyof PlanFormValues, options: readonly string[]) => (
+    <SelectField id={`plan-${key}`} name={key} value={values[key]} onChange={setValue(key)} options={options.map(o => ({ value: o, label: o }))} {...err(key)} />
   )
 
+  const FIELDS: Record<StepField<'plan_form'>, ReactNode> = {
+    dateWindow: <Field id="plan-dateWindow" field="dateWindow" label="Date window" required error={errors.dateWindow}>{text('dateWindow', 'e.g. mid-June')}</Field>,
+    days: (
+      <Field id="plan-days" field="days" group label="Days of fishing" required error={errors.days}>
+        <PillPick name="days" value={values.days === '' ? null : values.days} onChange={setValue('days')} options={DAY_OPTIONS} invalid={errors.days != null} describedBy={errors.days != null ? 'plan-days-error' : undefined} />
+      </Field>
+    ),
+    anglers: <Field id="plan-anglers" field="anglers" label="Anglers" required hint={PEOPLE_HINT} error={errors.anglers}>{text('anglers', '2', { inputMode: 'numeric' })}</Field>,
+    nonAnglers: <Field id="plan-nonAnglers" field="nonAnglers" label="Not fishing" optional error={errors.nonAnglers}>{text('nonAnglers', '0', { inputMode: 'numeric' })}</Field>,
+    experience: <Field id="plan-experience" field="experience" label="Experience" optional error={errors.experience}>{choose('experience', EXPERIENCE_OPTIONS)}</Field>,
+    fish: <Field id="plan-fish" field="fish" label="Fish you want" optional error={errors.fish}>{text('fish', 'e.g. brown trout, char')}</Field>,
+    stay: <Field id="plan-stay" field="stay" label="Where to stay" optional error={errors.stay}>{choose('stay', STAY_OPTIONS)}</Field>,
+    name: <Field id="plan-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
+    email: <Field id="plan-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
+    phone: (
+      <Field id="plan-phone" field="phone" label="Phone, for a short call" optional error={errors.phone}>
+        <PhoneInput id="plan-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} />
+      </Field>
+    ),
+    country: (
+      <Field id="plan-country" field="country" label="Travelling from" optional>
+        <SelectField id="plan-country" name="country" value={values.country} onChange={setValue('country')} options={ANGLER_COUNTRIES.map(c => ({ value: c.code, label: c.name }))} autoComplete="country" />
+      </Field>
+    ),
+  }
+
   return (
-    <form onSubmit={submit} noValidate className="b3d relative flex flex-col gap-5 rounded-[20px] p-5 sm:p-7" style={{ background: PAGE_BG, color: NAVY }} data-testid="plan-form">
-      <InquiryTrapField inputRef={trapRef} />
-      {picked != null && (
-        <div className="f-body flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[15px]" style={{ background: CREAM }} data-testid="plan-form-picked">
-          <span>Plan: <b>{picked.title}</b> <span style={{ color: MUTED }}>· planned by {picked.guideFirstName}</span></span>
-          <button type="button" onClick={clear} className="text-[14px] font-semibold underline" style={{ color: NAVY }}>Remove</button>
+    <FormSteps
+      formType="plan_form"
+      current={current}
+      onContinue={onContinue}
+      onBack={() => { setErrors({}); setCurrent(c => Math.max(0, c - 1)) }}
+      sending={state === 'sending'}
+      error={state === 'error' ? 'We could not send that. Please try again, or write to us directly.' : null}
+      className="b3d relative rounded-[20px] p-5 sm:p-7"
+      style={{ background: PAGE_BG, color: NAVY }}
+      testId="plan-form"
+      head={(
+        <>
+          <InquiryTrapField inputRef={trapRef} />
+          {picked != null && (
+            <div className="f-body flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-[15px]" style={{ background: CREAM }} data-testid="plan-form-picked">
+              <span>Plan: <b>{picked.title}</b> <span style={{ color: MUTED }}>· planned by {picked.guideFirstName}</span></span>
+              <button type="button" onClick={clear} className="text-[14px] font-semibold underline" style={{ color: NAVY }}>Remove</button>
+            </div>
+          )}
+        </>
+      )}
+      footer={note != null ? <p className="f-body m-0 text-[14px]" style={{ lineHeight: 1.5, color: INK }}>{note}</p> : null}
+      renderStep={i => (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {stepFields('plan_form', i).map(key => (
+            <div key={key} className={key === 'days' || key === 'dateWindow' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
+          ))}
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {field('dateWindow', 'Date window', text('dateWindow', 'text', 'e.g. mid-June', true), true)}
-        {field('days', 'Days of fishing', select('days', DAY_OPTIONS, true), true)}
-        {field('anglers', 'Anglers', text('anglers', 'text', '2', true), true)}
-        {field('nonAnglers', 'Not fishing', text('nonAnglers', 'text', '0'))}
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {field('experience', 'Experience', select('experience', EXPERIENCE_OPTIONS))}
-        {field('fish', 'Fish you want', text('fish', 'text', 'e.g. brown trout, char'))}
-        {field('stay', 'Where to stay', select('stay', STAY_OPTIONS))}
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {field('name', 'Your name', text('name', 'text', 'First and last name', true, 'name'), true)}
-        {field('email', 'E-mail', text('email', 'email', 'you@example.com', true, 'email'), true)}
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {field('phone', 'Phone, for a short call', text('phone', 'tel', '+1 …', false, 'tel'))}
-        {field('country', 'Travelling from', (
-          <select id="plan-country" name="country" value={values.country} onChange={set('country')} autoComplete="country" className={inputClass} style={inputStyle(false)}>
-            <option value="">Choose…</option>
-            {ANGLER_COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
-          </select>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {note != null && <p className="f-body m-0 max-w-[560px] text-[14px]" style={{ lineHeight: 1.5, color: INK }}>{note}</p>}
-        <button type="submit" disabled={state === 'sending'} className={`${buttonClass.primary} min-w-[160px]`} style={{ ...primaryButtonStyle, minHeight: 52 }}>
-          {state === 'sending' ? 'Sending…' : 'Send'}
-        </button>
-      </div>
-      {state === 'error' && (
-        <p role="alert" className="f-body m-0 text-[14.5px] font-semibold" style={{ color: '#B42318' }}>We could not send that. Please try again, or write to us directly.</p>
-      )}
-    </form>
+    />
   )
 }

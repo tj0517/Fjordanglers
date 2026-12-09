@@ -1,0 +1,44 @@
+/**
+ * Design pass 2, batch 8 — the one step map (lib/forms/form-steps): every form's fields are on
+ * exactly one step, and the inquiry form's checks follow the map (its pop-up and its card alike).
+ */
+import { describe, it, expect } from 'vitest'
+import { FORM_STEPS, STEPPED_FORM_TYPES, errorsOnStep, stepOfField } from './form-steps'
+import { QUESTION_KEYS, initialAnswers, validateStep, type WizardAnswers, type WizardPageRules } from '@/components/inquiry-wizard/wizard-state'
+
+describe('the step map', () => {
+  it.each(STEPPED_FORM_TYPES)('%s: three steps — Your trip, Details, Contact — and no field on two of them', type => {
+    const steps = FORM_STEPS[type]
+    expect(steps.map(s => s.title)).toEqual(['Your trip', 'Details', 'Contact'])
+    const all = steps.flatMap(s => [...s.fields])
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('inquiry_form: the map names every question the form has, and only those', () => {
+    expect(FORM_STEPS.inquiry_form.flatMap(s => [...s.fields]).sort()).toEqual(Object.keys(QUESTION_KEYS).sort())
+    expect(stepOfField('inquiry_form', 'option')).toBe(0)
+    expect(stepOfField('inquiry_form', 'skill')).toBe(1)
+    expect(stepOfField('inquiry_form', 'email')).toBe(2)
+  })
+
+  it('errorsOnStep keeps only the fields of that step', () => {
+    const errors = { dateWindow: 'a', name: 'b', fish: 'c' }
+    expect(errorsOnStep('plan_form', 0, errors)).toEqual({ dateWindow: 'a' })
+    expect(errorsOnStep('plan_form', 1, errors)).toEqual({ fish: 'c' })
+    expect(errorsOnStep('plan_form', 2, errors)).toEqual({ name: 'b' })
+  })
+
+  it('red: the inquiry form checks each step against the map — an empty form fails each step only on its own questions', () => {
+    const rules: WizardPageRules = { offerMode: 'fixed', minDays: 1, maxDays: null, asksBudget: true, pickDays: false }
+    const empty: WizardAnswers = { ...initialAnswers(rules), anglers: 0 }
+    const keysOf = (step: 1 | 2 | 3) => new Set<string>(FORM_STEPS.inquiry_form[step - 1]!.fields.flatMap(q => [...QUESTION_KEYS[q]]))
+    for (const step of [1, 2, 3] as const) {
+      const errors = Object.keys(validateStep(step, empty, rules))
+      expect(errors.length, `step ${step}`).toBeGreaterThan(0)
+      for (const key of errors) expect(keysOf(step).has(key), `${key} on step ${step}`).toBe(true)
+    }
+    expect(Object.keys(validateStep(1, empty, rules)).sort()).toEqual(['anglers', 'flexMonth'])
+    expect(Object.keys(validateStep(2, empty, rules)).sort()).toEqual(['budgetAck', 'fitness', 'priority', 'skillLevel', 'wadingOk'])
+    expect(Object.keys(validateStep(3, empty, rules)).sort()).toEqual(['country', 'email', 'firstName', 'lastName'])
+  })
+})

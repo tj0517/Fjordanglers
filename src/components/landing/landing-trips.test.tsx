@@ -11,7 +11,7 @@
  *     order; with none resolved there is no section at all, heading included (RED).
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, cleanup, screen, fireEvent, act } from '@testing-library/react'
+import { render, cleanup, screen, fireEvent, act, within } from '@testing-library/react'
 import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
 import type { BlogPostSummary } from '@/lib/blog/post'
 
@@ -106,46 +106,51 @@ describe('suggestion — the block and its short form', () => {
     expect(screen.getByTestId('suggestion-form')).toBeTruthy()
   })
 
-  it('asks the four questions, anglers, name, e-mail and an optional country — no budget', () => {
+  const sform = () => screen.getByTestId('suggestion-form')
+  const cont = () => fireEvent.click(within(sform()).getByTestId('form-steps-continue'))
+
+  it('asks in three steps (the step map): when, days, anglers · fish, experience · name, e-mail, country — no budget', () => {
     render(<LandingPageView page={page([suggestion()])} />)
     fireEvent.click(screen.getByTestId('suggestion-open'))
-    const form = screen.getByTestId('suggestion-form')
-    const labels = [...form.querySelectorAll('label > span:first-child')].map(s => s.textContent?.replace(' *', ''))
-    expect(labels).toEqual([
-      'When are you coming?', 'How many days of fishing?', 'Which fish, or what kind of fishing?', 'Your experience',
-      'How many anglers?', 'Your name', 'E-mail', 'Travelling from',
-    ])
-    expect(form.textContent).not.toMatch(/budget/i)
-    const days = screen.getByLabelText(/How many days of fishing/) as HTMLSelectElement
-    expect([...days.options].map(o => o.value)).toEqual(['', '1', '2-3', '4-7', '7+'])
+    const labels = (step: number) => [...sform().querySelectorAll(`[data-form-step="${step}"] label[for], [data-form-step="${step}"] legend`)]
+      .map(l => l.textContent?.replace(' *', '').replace(' (optional)', ''))
+    expect(labels(1)).toEqual(['When are you coming?', 'How many days of fishing?', 'How many anglers?'])
+    expect(labels(2)).toEqual(['Which fish, or what kind of fishing?', 'Your experience'])
+    expect(labels(3)).toEqual(['Your name', 'E-mail', 'Travelling from'])
+    expect(sform().textContent).not.toMatch(/budget/i)
+    expect([...sform().querySelectorAll<HTMLInputElement>('input[name="suggest-days"]')].map(o => o.value)).toEqual(['1', '2-3', '4-7', '7+'])
   })
 
-  it('RED: a missing required field (when, days, anglers) is refused and nothing is sent', () => {
+  it('RED: a missing required field of step 1 (when, days, anglers) is refused, step 1 stays, nothing is sent', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     render(<LandingPageView page={page([suggestion()])} />)
     fireEvent.click(screen.getByTestId('suggestion-open'))
-    fill(/Your name/, 'Ann Angler')
-    fill(/E-mail/, 'ann@example.com')
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    cont()
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(sform().getAttribute('data-step')).toBe('1')
     expect(screen.getByText('A month or rough dates.')).toBeTruthy()
     expect(screen.getByText('How many days of fishing.')).toBeTruthy()
     expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
+    // Not the contact step's: "Continue" checks only the step it is on.
+    expect(screen.queryByText('Your name.')).toBeNull()
   })
 
-  it('sends no offer and no brief: page_slug, party_size, trip_length, country, one labelled message', async () => {
+  it('sends the same request as before the steps: no offer and no brief, page_slug, party_size, trip_length, country, one labelled message', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 'i1', status: 'new' }), { status: 201 }))
     render(<LandingPageView page={page([suggestion()])} />)
     fireEvent.click(screen.getByTestId('suggestion-open'))
     fill(/When are you coming/, 'July')
-    fireEvent.change(screen.getByLabelText(/How many days of fishing/), { target: { value: '2-3' } })
-    fill(/Which fish/, 'brown trout')
-    fireEvent.change(screen.getByLabelText(/Your experience/), { target: { value: 'New to fly fishing' } })
+    fireEvent.click(within(sform()).getByLabelText('2–3 days'))
     fill(/How many anglers/, '2')
+    cont()
+    fill(/Which fish/, 'brown trout')
+    fireEvent.change(within(sform()).getByLabelText(/Your experience/), { target: { value: 'New to fly fishing' } })
+    cont()
     fill(/Your name/, 'Ann Angler')
     fill(/E-mail/, 'ann@example.com')
-    fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'GB' } })
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send' })) })
+    fireEvent.change(within(sform()).getByLabelText(/Travelling from/), { target: { value: 'GB' } })
+    expect(within(sform()).getByTestId('form-steps-continue').textContent).toBe('Get my suggestion')
+    await act(async () => { cont() })
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/inquiries')

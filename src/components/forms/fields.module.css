@@ -1,0 +1,171 @@
+/*
+ * The site's form fields (design pass 2, batch 8 — tj 2026-12-09): one look for every input,
+ * textarea, select, pill pick, checkbox and calendar on the public site. Tokens of site/ui.tsx:
+ * cream field (#FDFAF7) on the cream card, radius 10 (the buttons' and tags'), navy text, a muted
+ * navy placeholder. States: focus = the navy ("blue") border, no browser glow; error = red border
+ * and a message under the field; disabled = dimmed.
+ */
+
+.field { display: flex; min-width: 0; flex-direction: column; gap: 6px; border: 0; margin: 0; padding: 0; }
+.label { font-size: 14px; font-weight: 700; line-height: 1.35; color: #0A2E4D; padding: 0; }
+.required { color: #B42318; }
+.optional { font-weight: 400; color: #4F6275; }
+.hint { margin: 0; font-size: 13px; line-height: 1.45; color: #4F6275; }
+.error { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: #B42318; }
+
+/* ─── Input, textarea, select ───────────────────────────── */
+
+.control {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 16px; /* 16 px: iOS does not zoom the page on focus */
+  line-height: 1.35;
+  color: #0A2E4D;
+  background-color: #FDFAF7;
+  border: 1.5px solid rgba(10, 46, 77, 0.3);
+  border-radius: 10px;
+  box-shadow: none;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.control::placeholder { color: rgba(10, 46, 77, 0.45); opacity: 1; }
+.control:hover:not(:disabled):not(:focus) { border-color: rgba(10, 46, 77, 0.55); }
+.control:focus,
+.control:focus-visible { border-color: #0A2E4D; box-shadow: inset 0 0 0 1px #0A2E4D; outline: none; }
+.control[aria-invalid='true'] { border-color: #B42318; }
+.control[aria-invalid='true']:focus { box-shadow: inset 0 0 0 1px #B42318; }
+.control:disabled { opacity: 0.5; cursor: not-allowed; }
+textarea.control { min-height: 112px; resize: vertical; }
+
+.select {
+  padding-right: 42px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230A2E4D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+}
+.select[data-empty='true'] { color: rgba(10, 46, 77, 0.45); }
+.select option { color: #0A2E4D; }
+
+/* The select's own list on a mouse (a phone keeps its native picker). */
+.listbox {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  background: #FDFAF7;
+  border: 1.5px solid #0A2E4D;
+  border-radius: 10px;
+  box-shadow: 0 14px 30px rgba(10, 46, 77, 0.16);
+}
+.option { padding: 10px 12px; border-radius: 7px; font-size: 15.5px; line-height: 1.3; color: #0A2E4D; cursor: pointer; }
+.option[data-active='true'] { background: #F3EDE4; }
+.option[aria-selected='true'] { font-weight: 700; background: #E9DFCF; }
+
+/* The phone field: an input with a phone mark in front. */
+.withIcon { position: relative; }
+.withIcon .control { padding-left: 42px; }
+.icon { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: rgba(10, 46, 77, 0.55); pointer-events: none; }
+
+/* ─── Pill pick (radios) ────────────────────────────────── */
+
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pillsStack { display: flex; flex-direction: column; gap: 8px; }
+.pillsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .pillsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.pill {
+  position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: #0A2E4D;
+  background: transparent;
+  border: 1.5px solid rgba(10, 46, 77, 0.3);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.12s ease;
+}
+.pill:hover { border-color: #0A2E4D; }
+.pill input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.pill:has(input:focus-visible) { outline: 2px solid #0A2E4D; outline-offset: 2px; }
+.pill:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.pillsStack .pill { justify-content: flex-start; text-align: left; padding: 12px 16px; }
+.pillsStack .pillOn { padding: 12px 12.5px 8.5px 16px; }
+/* Picked = the active filter's look (plan filters): salmon with the navy 3D edge (.b3d). The thicker
+   right and bottom edge come out of the padding, so picking never moves the row. */
+.pillOn,
+.pillOn:hover { color: #FFFFFF; background: #D9703F; border-color: #0A2E4D; border-right-width: 5px; border-bottom-width: 5px; padding: 9px 12.5px 5.5px 16px; }
+.pillDescription { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: #4F6275; }
+.pillOn .pillDescription { color: #FDFAF7; }
+.invalid .pill:not(.pillOn) { border-color: #B42318; }
+
+/* ─── Checkbox ──────────────────────────────────────────── */
+
+.checkRow { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.45; color: #0A2E4D; cursor: pointer; }
+.check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #FDFAF7 center / 14px 14px no-repeat;
+  border: 1.5px solid rgba(10, 46, 77, 0.45);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.check:checked {
+  background-color: #0A2E4D;
+  border-color: #0A2E4D;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5 10 17.5 19 7'/%3E%3C/svg%3E");
+}
+.check:focus-visible { outline: 2px solid #0A2E4D; outline-offset: 2px; }
+.check[aria-invalid='true'] { border-color: #B42318; }
+.check:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ─── Calendar ──────────────────────────────────────────── */
+
+.calBox { padding: 12px; background: #FDFAF7; border: 1.5px solid rgba(10, 46, 77, 0.3); border-radius: 10px; }
+@media (min-width: 640px) { .calBox { padding: 16px; } }
+.calNav { display: flex; width: 34px; height: 34px; align-items: center; justify-content: center; color: #0A2E4D; background: transparent; border: 1.5px solid rgba(10, 46, 77, 0.3); border-radius: 10px; }
+.calNav:hover:not(:disabled) { border-color: #0A2E4D; }
+.calNav:disabled { opacity: 0.3; }
+.calWeekday { padding: 2px 0; font-size: 11px; font-weight: 700; text-align: center; color: rgba(10, 46, 77, 0.45); }
+.calDay { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: #0A2E4D; background: transparent; transition: background 0.1s ease; }
+.calDay:hover:not(:disabled):not([data-on='true']) { background: #E9DFCF; }
+.calDay:disabled { color: rgba(10, 46, 77, 0.22); cursor: not-allowed; }
+.calDay[data-on='true'] { color: #FFFFFF; background: #0A2E4D; font-weight: 700; }
+/* Today: a small salmon dot under the number — there, not loud. */
+.calDay[data-today='true']::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: #D9703F; }
+.calRange { background: #E9DFCF; }
+
+/* The small pills of the offer page's desktop card (its dates switch). */
+.pillSm { min-height: 34px; padding: 5px 12px; font-size: 13px; }
+.pillSm.pillOn { padding: 5px 8.5px 1.5px 12px; }
+
+/* The ± counter: a field with two square buttons. */
+.counter { display: inline-flex; min-height: 48px; min-width: 220px; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 4px 4px 14px; background: #FDFAF7; border: 1.5px solid rgba(10, 46, 77, 0.3); border-radius: 10px; }
+.counterButton { display: flex; width: 40px; height: 40px; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; line-height: 1; color: #0A2E4D; background: #F3EDE4; border: 1.5px solid rgba(10, 46, 77, 0.3); border-radius: 10px; }
+.counterButton:hover:not(:disabled) { border-color: #0A2E4D; }
+.counterButton:disabled { opacity: 0.3; }

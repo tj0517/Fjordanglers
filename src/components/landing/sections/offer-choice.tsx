@@ -22,8 +22,9 @@
  */
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { InquiryInline, InquiryWizardProvider, useInquiryWizardOptional, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
-import { CREAM, NAVY, ON_DARK, SALMON_CTA, buttonClass, primaryButtonStyle, SALMON } from '@/components/site/ui'
+import { InquiryCard, InquiryWizardProvider, useInquiryWizardOptional, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
+import { NAVY, ON_DARK, SALMON_CTA, buttonClass, primaryButtonStyle } from '@/components/site/ui'
+import { Field, PillPick } from '@/components/forms/fields'
 import { INQUIRY_ANCHOR } from './shared'
 
 /** One option in the form: its label from the panel, its offer if any, and the form's view of it. */
@@ -83,7 +84,7 @@ export function OfferChoiceProvider({ form, children }: { form: PageInquiryForm 
   // Memoised: the form recomputes its rules when its page object changes.
   const unpicked = useMemo(() => {
     const first = choices[0]
-    if (first != null) return { ...first.wizard, experienceName: 'Pick a trip above', selectedOption: null }
+    if (first != null) return { ...first.wizard, experienceName: 'Pick your trip', selectedOption: null }
     return base
   }, [choices, base])
 
@@ -93,10 +94,10 @@ export function OfferChoiceProvider({ form, children }: { form: PageInquiryForm 
   )
   // One form for the page: the inline step 1 in the inquiry section and the full-screen wizard every
   // CTA opens share its answers. No visible inquiry form → no form anywhere on the page.
-  if (value == null) return <>{children}</>
+  if (value == null || unpicked == null) return <>{children}</>
   return (
     <Ctx.Provider value={value}>
-      <InquiryWizardProvider page={chosen?.wizard ?? value.unpicked} guard={requireChoice}>
+      <InquiryWizardProvider page={chosen?.wizard ?? unpicked} guard={requireChoice}>
         {children}
       </InquiryWizardProvider>
     </Ctx.Provider>
@@ -145,70 +146,45 @@ export function ChooseOfferButton({ offerId, children }: { offerId: string; chil
   )
 }
 
-/** The choice (radio cards, when the panel lists options) over the v2 inquiry form. Drawn on the grain block of `inquiry_form`. */
+/**
+ * The page's inquiry form in its card, in steps (design pass 2, batch 8): the choice ("Pick your
+ * trip", when the panel lists options) is the first question of step 1, inside the card; the form's
+ * guard keeps the card on step 1 until a trip is picked. Drawn on the grain block of `inquiry_form`.
+ */
 export function OfferChoiceForm() {
   const ctx = useContext(Ctx)
   if (ctx == null) return null
   const { choices, chosen, choose, missing, groupRef } = ctx
 
+  const option = choices.length > 0 ? (
+    <div ref={groupRef}>
+      <Field id="offer-choice" group label="Pick your trip" required error={missing ? 'Pick the trip your inquiry is for.' : null} field="option">
+        <PillPick
+          name="offer-choice"
+          label="Pick your trip"
+          layout="stack"
+          invalid={missing}
+          describedBy={missing ? 'offer-choice-error' : undefined}
+          value={chosen?.key ?? null}
+          onChange={key => { choose(key) }}
+          options={choices.map(c => ({
+            value: c.key,
+            label: c.label,
+            description: c.guideFirstName != null ? `${c.guideFirstName}’s offer` : undefined,
+          }))}
+          testId="offer-choice"
+        />
+      </Field>
+    </div>
+  ) : null
+
   return (
     <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
-      {choices.length > 0 && <div
-        ref={groupRef}
-        role="radiogroup"
-        aria-labelledby="offer-choice-label"
-        aria-describedby={missing ? 'offer-choice-error' : undefined}
-        aria-invalid={missing || undefined}
-        className="flex flex-col gap-3"
-      >
-        <p id="offer-choice-label" className="f-body m-0 text-[15px] font-bold" style={{ color: '#FFFFFF' }}>Pick your trip</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {choices.map(c => {
-            const on = chosen?.key === c.key
-            return (
-              <label
-                key={c.key}
-                className={`f-body flex cursor-pointer items-start gap-3 rounded-[14px] ${on ? 'b3d-cr' : ''}`}
-                style={{
-                  padding: '14px 16px', minHeight: 44,
-                  background: on ? SALMON_CTA : 'rgba(255,255,255,.13)',
-                  border: on ? undefined : '1px solid rgba(255,255,255,.28)',
-                  color: on ? CREAM : '#FFFFFF',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="offer-choice"
-                  value={c.key}
-                  checked={on}
-                  onChange={() => choose(c.key)}
-                  className="mt-1 h-4 w-4 flex-none"
-                  style={{ accentColor: NAVY }}
-                />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-[16px] font-bold">{c.label}</span>
-                  {c.guideFirstName != null && (
-                    <span className="text-[14px]" style={{ color: on ? CREAM : ON_DARK }}>{c.guideFirstName}’s offer</span>
-                  )}
-                </span>
-              </label>
-            )
-          })}
-        </div>
-        {missing && (
-          <p id="offer-choice-error" role="alert" className="f-body m-0 text-[14.5px] font-semibold" style={{ color: SALMON }}>
-            Pick the trip your inquiry is for.
-          </p>
-        )}
-      </div>}
-
-      {/* The v2 form inherits its text colour (on the offer page it sits on cream); here it sits on
-          the grain block, whose white would make its headings white on its own cream card. */}
+      {/* The v2 form inherits its text colour; here it sits on the grain block, whose white would
+          make its headings white on its own cream card. */}
       <div style={{ color: NAVY }}>
-        {/* The provider is the page's (OfferChoiceProvider): this is its inline step 1. */}
-        <InquiryInline cream3d />
+        <InquiryCard option={option} />
       </div>
-
       <p className="f-body m-0 text-[14px]" style={{ color: ON_DARK }}>Free inquiry · Deposit once confirmed by your guide</p>
     </div>
   )

@@ -25,9 +25,11 @@ import {
 } from '@/lib/inquiries/brief'
 import { formatCents } from '@/lib/format-price'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
-import { nextMonths, type WizardAnswers, type WizardErrors } from './wizard-state'
-import { LINE, NAVY, SAND } from '@/components/site/ui'
-import { ChoiceRow, Counter, DateRangeCalendar, DayPickCalendar, MonthGrid, PillRow, Question, SegmentedControl, TextField, mutedText } from './wizard-fields'
+import { nextMonths, type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
+import { FORM_STEPS } from '@/lib/forms/form-steps'
+import { CheckboxField, Field, SelectField, fieldCss } from '@/components/forms/fields'
+import { ChoiceRows, Counter, DateRangeCalendar, DayPickCalendar, MonthGrid, PillRow, Question, SegmentedControl, TextField, mutedText } from './wizard-fields'
+import type { ReactNode } from 'react'
 
 /** Everything the questions need to know about the page they are asked on. */
 export interface WizardPageInfo {
@@ -71,296 +73,209 @@ export function asksBudget(page: WizardPageInfo): boolean {
 
 // ─── Step 1 — the trip ────────────────────────────────────────────────────────
 
-export function StepTrip({ answers, errors, page, set }: StepProps) {
-  const months = nextMonths(12)
-  // Companions can outnumber the anglers (a family), but not without limit.
-  const maxAnglers = Math.max(page.maxAnglersPerGuide * 3, 6)
+/** One question of the inquiry form, by its key in the step map. Null when the page does not ask it. */
+function question(key: InquiryQuestion, { answers, errors, page, set }: StepProps): ReactNode {
+  switch (key) {
+    // The page's "Pick your trip" — drawn by the page (OfferChoice), handed in as `option`.
+    case 'option':
+      return null
 
-  return (
-    <div data-testid="wizard-step-1">
-      <Question
-        label="When do you want to fish?"
-        hint="Flexible dates let us pick the days with the best water."
-        error={errors.dateFrom ?? errors.flexMonth}
-        field={answers.datesMode === 'exact' ? 'dateFrom' : 'flexMonth'}
-      >
-        {/* The switch first, then one field slot of a fixed height: switching modes swaps
-            the field, it never moves the questions below. */}
-        <SegmentedControl
-          name="dates-mode"
-          options={[{ value: 'exact', label: 'I have exact dates' }, { value: 'flexible', label: 'Flexible — any month' }]}
-          value={answers.datesMode}
-          onChange={value => set('datesMode', value === 'exact' ? 'exact' : 'flexible')}
-        />
-        <div className="mt-3 rounded-xl border-[1.5px] p-3 sm:p-4" style={{ borderColor: LINE, background: '#FFFFFF', minHeight: 300 }}>
-          {answers.datesMode === 'exact' && page.pickDays === true ? (
-            <div className="mx-auto max-w-[360px]">
-              <DayPickCalendar
-                dates={answers.dates}
-                onChange={dates => { set('dates', dates); set('dateFrom', dates[0] ?? ''); set('days', Math.max(1, dates.length)) }}
-              />
-            </div>
-          ) : answers.datesMode === 'exact' ? (
-            <div className="mx-auto max-w-[360px]">
-              <DateRangeCalendar
-                dateFrom={answers.dateFrom}
-                days={answers.days}
-                minDays={page.minDays}
-                maxDays={MAX_BRIEF_DAYS}
-                onChange={(dateFrom, days) => { set('dateFrom', dateFrom); set('days', days) }}
-              />
-            </div>
-          ) : (
-            <MonthGrid
-              name="flex-month"
-              options={months}
-              value={answers.flexMonth}
-              onChange={value => set('flexMonth', value)}
+    case 'when': {
+      const months = nextMonths(12)
+      return (
+        <Question
+          key={key}
+          label="When do you want to fish?"
+          hint="Flexible dates let us pick the days with the best water."
+          error={errors.dateFrom ?? errors.flexMonth}
+          field={answers.datesMode === 'exact' ? 'dateFrom' : 'flexMonth'}
+        >
+          {/* The switch first, then one field slot of a fixed height: switching modes swaps
+              the field, it never moves the questions below. */}
+          <div className="flex flex-col gap-3">
+            <SegmentedControl
+              name="dates-mode"
+              options={[{ value: 'exact', label: 'I have exact dates' }, { value: 'flexible', label: 'Flexible — any month' }]}
+              value={answers.datesMode}
+              onChange={value => set('datesMode', value === 'exact' ? 'exact' : 'flexible')}
             />
-          )}
-        </div>
-      </Question>
+            <div className={fieldCss.calBox} style={{ minHeight: 300 }}>
+              {answers.datesMode === 'exact' && page.pickDays === true ? (
+                <div className="mx-auto max-w-[360px]">
+                  <DayPickCalendar
+                    dates={answers.dates}
+                    onChange={dates => { set('dates', dates); set('dateFrom', dates[0] ?? ''); set('days', Math.max(1, dates.length)) }}
+                  />
+                </div>
+              ) : answers.datesMode === 'exact' ? (
+                <div className="mx-auto max-w-[360px]">
+                  <DateRangeCalendar
+                    dateFrom={answers.dateFrom}
+                    days={answers.days}
+                    minDays={page.minDays}
+                    maxDays={MAX_BRIEF_DAYS}
+                    onChange={(dateFrom, days) => { set('dateFrom', dateFrom); set('days', days) }}
+                  />
+                </div>
+              ) : (
+                <MonthGrid name="flex-month" options={months} value={answers.flexMonth} onChange={value => set('flexMonth', value)} />
+              )}
+            </div>
+          </div>
+        </Question>
+      )
+    }
 
-      {/* Separate days picked on the calendar are counted there; the counter is for a range or a flexible month. */}
-      {!(page.pickDays === true && answers.datesMode === 'exact') && (
-        <Question label="How many days of fishing?" hint={usualDays(page)} error={errors.days} field="days">
-          <Counter
-            label="Days"
-            value={answers.days}
-            min={page.minDays}
-            max={MAX_BRIEF_DAYS}
-            onChange={value => set('days', value)}
+    case 'days':
+      // Separate days picked on the calendar are counted there; the counter is for a range or a flexible month.
+      if (page.pickDays === true && answers.datesMode === 'exact') return null
+      return (
+        <Question key={key} label="How many days of fishing?" hint={usualDays(page)} error={errors.days} field="days">
+          <Counter label="Days" value={answers.days} min={page.minDays} max={MAX_BRIEF_DAYS} onChange={value => set('days', value)} />
+        </Question>
+      )
+
+    case 'party': {
+      // Companions can outnumber the anglers (a family), but not without limit.
+      const maxAnglers = Math.max(page.maxAnglersPerGuide * 3, 6)
+      return (
+        <Question key={key} label="Who is coming?" hint={`More than ${page.maxAnglersPerGuide} anglers — we add a second guide.`} error={errors.anglers} field="anglers">
+          <div className="flex flex-wrap gap-3">
+            <Counter label="Anglers" value={answers.anglers} min={1} max={maxAnglers} onChange={value => set('anglers', value)} />
+            <Counter label="Non-anglers" hint="(optional)" value={answers.nonAnglers} min={0} max={maxAnglers} onChange={value => set('nonAnglers', value)} />
+          </div>
+        </Question>
+      )
+    }
+
+    case 'skill':
+      return (
+        <Question key={key} label="Which line describes your fishing best?" hint="Nobody is turned away for being a beginner — it decides which water you are taken to." error={errors.skillLevel} field="skillLevel">
+          <ChoiceRows
+            name="skill-level"
+            invalid={errors.skillLevel != null}
+            value={answers.skillLevel == null ? null : String(answers.skillLevel)}
+            onChange={picked => { const level = SKILL_LEVELS.find(l => String(l.level) === picked); if (level != null) set('skillLevel', level.level) }}
+            options={SKILL_LEVELS.map(level => ({ value: String(level.level), title: level.title, description: level.description }))}
           />
         </Question>
-      )}
+      )
 
-      <Question
-        label="Who is coming?"
-        hint={`More than ${page.maxAnglersPerGuide} anglers — we add a second guide.`}
-        error={errors.anglers}
-        field="anglers"
-      >
-        <div className="flex flex-wrap gap-3">
-          <Counter
-            label="Anglers"
-            value={answers.anglers}
-            min={1}
-            max={maxAnglers}
-            onChange={value => set('anglers', value)}
+    case 'priority':
+      return (
+        <Question key={key} label="What matters most on this trip?" error={errors.priority} field="priority">
+          <ChoiceRows name="priority" invalid={errors.priority != null} value={answers.priority} onChange={p => set('priority', p)} options={PRIORITIES.map(p => ({ value: p, title: PRIORITY_LABELS[p] }))} />
+        </Question>
+      )
+
+    case 'fitness':
+      return (
+        <Question key={key} label="How much walking are you up for?" error={errors.fitness} field="fitness">
+          <ChoiceRows name="fitness" invalid={errors.fitness != null} value={answers.fitness} onChange={f => set('fitness', f)} options={FITNESS.map(f => ({ value: f, title: FITNESS_LABELS[f] }))} />
+        </Question>
+      )
+
+    case 'wading':
+      return (
+        <Question key={key} label="Is wading in the river fine?" error={errors.wadingOk} field="wadingOk">
+          <PillRow
+            name="wading"
+            invalid={errors.wadingOk != null}
+            options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'Rather not' }]}
+            value={answers.wadingOk == null ? null : answers.wadingOk ? 'yes' : 'no'}
+            onChange={value => set('wadingOk', value === 'yes')}
           />
-          <Counter
-            label="Non-anglers"
-            hint="(optional)"
-            value={answers.nonAnglers}
-            min={0}
-            max={maxAnglers}
-            onChange={value => set('nonAnglers', value)}
-          />
-        </div>
-      </Question>
-    </div>
-  )
-}
+        </Question>
+      )
 
-// ─── Step 2 — you as an angler ────────────────────────────────────────────────
-
-export function StepAngler({ answers, errors, page, set }: StepProps) {
-  const bands = page.offerMode === 'custom'
-    ? budgetBandOptions(page.priceFromCents, page.priceToCents, page.currency)
-    : []
-
-  return (
-    <div data-testid="wizard-step-2">
-      <Question
-        label="Which line describes your fishing best?"
-        hint="Nobody is turned away for being a beginner — it decides which water you are taken to."
-        error={errors.skillLevel}
-        field="skillLevel"
-      >
-        <div className="flex flex-col gap-2">
-          {SKILL_LEVELS.map(level => (
-            <ChoiceRow
-              key={level.level}
-              name="skill-level"
-              checked={answers.skillLevel === level.level}
-              onChange={() => set('skillLevel', level.level)}
-              title={level.title}
-              description={level.description}
-            />
-          ))}
-        </div>
-      </Question>
-
-      <Question label="What matters most on this trip?" error={errors.priority} field="priority">
-        <div className="flex flex-col gap-2">
-          {PRIORITIES.map(priority => (
-            <ChoiceRow
-              key={priority}
-              name="priority"
-              checked={answers.priority === priority}
-              onChange={() => set('priority', priority)}
-              title={PRIORITY_LABELS[priority]}
-            />
-          ))}
-        </div>
-      </Question>
-
-      <Question label="How much walking are you up for?" error={errors.fitness} field="fitness">
-        <div className="flex flex-col gap-2">
-          {FITNESS.map(level => (
-            <ChoiceRow
-              key={level}
-              name="fitness"
-              checked={answers.fitness === level}
-              onChange={() => set('fitness', level)}
-              title={FITNESS_LABELS[level]}
-            />
-          ))}
-        </div>
-      </Question>
-
-      <Question label="Is wading in the river fine?" error={errors.wadingOk} field="wadingOk">
-        <PillRow
-          name="wading"
-          options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'Rather not' }]}
-          value={answers.wadingOk == null ? null : answers.wadingOk ? 'yes' : 'no'}
-          onChange={value => set('wadingOk', value === 'yes')}
-        />
-      </Question>
-
-      {page.offerMode === 'fixed' && page.fromTotalCents != null && (
-        <Question label="The price" error={errors.budgetAck} field="budgetAck">
-          <label
-            className="flex cursor-pointer items-start gap-3 rounded-xl p-3.5 text-[15px]"
-            style={{
-              minHeight:  48,
-              border:     answers.budgetAck ? `2px solid ${NAVY}` : `1.5px solid ${LINE}`,
-              background: answers.budgetAck ? SAND : '#FFFFFF',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={answers.budgetAck}
-              onChange={e => set('budgetAck', e.target.checked)}
-              className="mt-0.5 h-5 w-5 flex-none"
-              style={{ accentColor: NAVY }}
-            />
-            <span>
+    case 'price': {
+      if (page.offerMode === 'fixed' && page.fromTotalCents != null) {
+        return (
+          <Question key={key} label="The price" error={errors.budgetAck} field="budgetAck">
+            <CheckboxField id="wizard-budget-ack" checked={answers.budgetAck} invalid={errors.budgetAck != null} onChange={checked => set('budgetAck', checked)}>
               I have seen the price — from {formatCents(page.fromTotalCents, page.currency)} — and it works for me.
               <span className="block text-[13px]" style={mutedText}>
                 The exact figure comes with the guide&apos;s offer. Nothing is due until you accept it.
               </span>
-            </span>
-          </label>
+            </CheckboxField>
+          </Question>
+        )
+      }
+      const bands = page.offerMode === 'custom' ? budgetBandOptions(page.priceFromCents, page.priceToCents, page.currency) : []
+      if (bands.length === 0) return null
+      return (
+        <Question key={key} label="Roughly what are you planning for?" hint="Indicative — it tells us which waters and lodges to build the offer from." error={errors.budgetBand} field="budgetBand">
+          <ChoiceRows name="budget-band" invalid={errors.budgetBand != null} value={answers.budgetBand} onChange={b => set('budgetBand', b)} options={bands.map(b => ({ value: b.value, title: b.label }))} />
         </Question>
-      )}
+      )
+    }
 
-      {page.offerMode === 'custom' && bands.length > 0 && (
-        <Question
-          label="Roughly what are you planning for?"
-          hint="Indicative — it tells us which waters and lodges to build the offer from."
-          error={errors.budgetBand}
-          field="budgetBand"
-        >
-          <div className="flex flex-col gap-2">
-            {bands.map(band => (
-              <ChoiceRow
-                key={band.value}
-                name="budget-band"
-                checked={answers.budgetBand === band.value}
-                onChange={() => set('budgetBand', band.value)}
-                title={band.label}
-              />
-            ))}
-          </div>
-        </Question>
+    case 'name':
+      return (
+        <div key={key} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField label="First name" value={answers.firstName} onChange={value => set('firstName', value)} error={errors.firstName} field="firstName" autoComplete="given-name" />
+          <TextField label="Last name" value={answers.lastName} onChange={value => set('lastName', value)} error={errors.lastName} field="lastName" autoComplete="family-name" />
+        </div>
+      )
+
+    case 'email':
+      return <TextField key={key} label="E-mail" type="email" inputMode="email" value={answers.email} onChange={value => set('email', value)} error={errors.email} field="email" autoComplete="email" />
+
+    case 'country':
+      return (
+        <Field key={key} id="wizard-country" label="Travelling from" error={errors.country} field="country">
+          <SelectField
+            id="wizard-country"
+            value={answers.country}
+            onChange={value => set('country', value)}
+            options={ANGLER_COUNTRIES.map(country => ({ value: country.code, label: country.name }))}
+            placeholder="Pick a country…"
+            invalid={errors.country != null}
+            describedBy={errors.country != null ? 'wizard-country-error' : undefined}
+            autoComplete="country"
+            dataField="country"
+          />
+        </Field>
+      )
+
+    case 'phone':
+      return <TextField key={key} label="Phone or WhatsApp" type="tel" inputMode="tel" optional value={answers.phone} onChange={value => set('phone', value)} autoComplete="tel" />
+
+    case 'extra':
+      return <TextField key={key} label="Anything else we should know?" optional rows={4} value={answers.extra} onChange={value => set('extra', value)} />
+  }
+}
+
+/**
+ * The questions of one step, in the step map's order (lib/forms/form-steps, `inquiry_form`) — the
+ * pop-up's step and the card's step are the same list. `option` is the page's own trip choice.
+ */
+export function WizardStepFields({ step, option, ...props }: StepProps & { step: WizardStep; option?: ReactNode }) {
+  const keys = FORM_STEPS.inquiry_form[step - 1]?.fields ?? []
+  return (
+    <div data-testid={`wizard-step-${step}`} className="flex flex-col gap-6">
+      {keys.map(key => (key === 'option' ? (option != null ? <div key={key}>{option}</div> : null) : question(key, props)))}
+      {step === 3 && (
+        <p className="m-0 text-[12px]" style={mutedText}>
+          We answer you, not a list: no newsletter, no sharing your address with anyone but the
+          guide who makes the offer.
+        </p>
       )}
     </div>
   )
 }
 
-// ─── Step 3 — contact ─────────────────────────────────────────────────────────
+/** Step 1 — the trip (also the inline step of the offer page, S14). */
+export function StepTrip(props: StepProps) {
+  return <WizardStepFields step={1} {...props} />
+}
 
-export function StepContact({ answers, errors, set }: StepProps) {
-  return (
-    <div data-testid="wizard-step-3" className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TextField
-          label="First name"
-          value={answers.firstName}
-          onChange={value => set('firstName', value)}
-          error={errors.firstName}
-          field="firstName"
-          autoComplete="given-name"
-        />
-        <TextField
-          label="Last name"
-          value={answers.lastName}
-          onChange={value => set('lastName', value)}
-          error={errors.lastName}
-          field="lastName"
-          autoComplete="family-name"
-        />
-      </div>
+/** Step 2 — you as an angler. */
+export function StepAngler(props: StepProps) {
+  return <WizardStepFields step={2} {...props} />
+}
 
-      <TextField
-        label="E-mail"
-        type="email"
-        inputMode="email"
-        value={answers.email}
-        onChange={value => set('email', value)}
-        error={errors.email}
-        field="email"
-        autoComplete="email"
-      />
-
-      <label className="flex flex-col gap-1.5 text-[14px]">
-        Travelling from
-        <select
-          value={answers.country}
-          onChange={e => set('country', e.target.value)}
-          className="w-full rounded-xl border-[1.5px] px-3 text-[16px]"
-          style={{
-            minHeight:   48,
-            borderColor: errors.country != null ? '#B23A1C' : LINE,
-            background:  '#FFFFFF',
-            color:       NAVY,
-          }}
-          aria-invalid={errors.country != null}
-          data-field="country"
-        >
-          <option value="">Pick a country…</option>
-          {ANGLER_COUNTRIES.map(country => (
-            <option key={country.code} value={country.code}>{country.name}</option>
-          ))}
-        </select>
-        {errors.country != null && (
-          <span role="alert" className="text-[13px] font-medium" style={{ color: '#B23A1C' }}>{errors.country}</span>
-        )}
-      </label>
-
-      <TextField
-        label="Phone or WhatsApp"
-        type="tel"
-        inputMode="tel"
-        optional
-        value={answers.phone}
-        onChange={value => set('phone', value)}
-        autoComplete="tel"
-      />
-
-      <TextField
-        label="Anything else we should know?"
-        optional
-        rows={4}
-        value={answers.extra}
-        onChange={value => set('extra', value)}
-      />
-
-      <p className="text-[12px]" style={mutedText}>
-        We answer you, not a list: no newsletter, no sharing your address with anyone but the
-        guide who makes the offer.
-      </p>
-    </div>
-  )
+/** Step 3 — contact. */
+export function StepContact(props: StepProps) {
+  return <WizardStepFields step={3} {...props} />
 }

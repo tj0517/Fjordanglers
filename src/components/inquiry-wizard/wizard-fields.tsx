@@ -1,36 +1,24 @@
 'use client'
 
 /**
- * The controls the three steps are built from (FA-1.55), straight off the wireframe
- * (`docs/brand/wireframes/Form.dc.html`): the question label, the radio row, the pill row,
- * the ± counter and the error line.
+ * The controls the inquiry form's steps are built from (FA-1.55): the question, the choice rows, the
+ * switch, the ± counter, the text fields, the calendars and the month tiles.
  *
- * They are kept here rather than inside the steps so the three steps look like one form, and
- * so the 44 px minimum touch target is decided once. Every control is a real `<input>` or
- * `<button>` — the wireframe's `<span class="pill">` would be invisible to a keyboard.
- *
- * Colours are the 2026-11 redesign's (`site/ui.tsx`, FA-1.99): white fields with a sand hairline
- * on the cream form, a picked option outlined in navy on sand, the card's ± buttons. Two controls
- * keep their own look because the desktop card uses them too: `SegmentedControl` and
- * `DateRangeCalendar` (the card is outside FA-1.99).
+ * Design pass 2, batch 8 (tj 2026-12-09): drawn with the site's form fields (components/forms) — the
+ * same label, field, pill, checkbox and calendar look as every other form on the site, here and in
+ * the offer page's card (which uses the switch and the range calendar). Every control is still a
+ * real `<input>` or `<button>`, and the 44 px touch target is the kit's.
  */
 
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { CREAM, LINE, MUTED, NAVY, SAND } from '@/components/site/ui'
+import { LINE, MUTED, NAVY } from '@/components/site/ui'
+import { Field, PhoneInput, PillPick, TextArea, TextInput, fieldCss as css } from '@/components/forms/fields'
 
 /** Muted text — the hint under a question, "(optional)". */
 export const mutedText = { color: MUTED }
-/** A field or an unpicked option: white on the cream form, a sand hairline. */
-const FIELD_BORDER = `1.5px solid ${LINE}`
-/** A picked option: navy outline on sand. */
-const PICKED_BORDER = `2px solid ${NAVY}`
-/** Native radios and checkboxes in navy, not the browser's blue. */
-const accent = { accentColor: NAVY }
 
-// The switch and the calendar are also the desktop card's: their colours stay as they were.
-const CAL_BORDER = 'rgba(10,46,77,0.28)'
-const CAL_MUTED  = { color: 'rgba(10,46,77,0.62)' }
+const CAL_MUTED = { color: 'rgba(10,46,77,0.62)' }
 
 export function Question({
   label,
@@ -46,70 +34,43 @@ export function Question({
   field?:   string
   children: ReactNode
 }) {
-  const errorId = useId()
-
+  const id = useId()
   return (
-    <fieldset
-      className="mb-6 border-0 p-0"
-      data-field={field}
-      aria-invalid={error != null ? true : undefined}
-      aria-describedby={error != null ? errorId : undefined}
-    >
-      <legend className="mb-2.5 text-[17px] font-semibold">{label}</legend>
+    <Field id={id} group label={label} hint={hint} error={error} field={field}>
       {children}
-      {hint != null && <p className="mt-2 text-[12px]" style={mutedText}>{hint}</p>}
-      {error != null && (
-        <p id={errorId} role="alert" className="mt-2 text-[13px] font-medium" style={{ color: '#B23A1C' }}>
-          {error}
-        </p>
-      )}
-    </fieldset>
+    </Field>
   )
 }
 
-/** A full-width radio row — the wireframe's `.opt`. */
-export function ChoiceRow({
+/** Full-width choice rows (title + an optional line under it) — radios drawn as stacked pills. */
+export function ChoiceRows<T extends string>({
   name,
-  checked,
+  options,
+  value,
   onChange,
-  title,
-  description,
+  invalid = false,
 }: {
   name:     string
-  checked:  boolean
-  onChange: () => void
-  title:    string
-  description?: string
+  options:  readonly { value: T; title: string; description?: string }[]
+  value:    T | null
+  onChange: (value: T) => void
+  invalid?: boolean
 }) {
   return (
-    <label
-      className="flex cursor-pointer items-start gap-3 rounded-xl p-3.5 text-[15px]"
-      style={{
-        minHeight:  48,
-        border:     checked ? PICKED_BORDER : FIELD_BORDER,
-        background: checked ? SAND : '#FFFFFF',
-      }}
-    >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        onChange={onChange}
-        className="mt-0.5 h-5 w-5 flex-none"
-        style={accent}
-      />
-      <span>
-        <span className="font-medium">{title}</span>
-        {description != null && <span className="block text-[13px]" style={mutedText}>{description}</span>}
-      </span>
-    </label>
+    <PillPick
+      name={name}
+      layout="stack"
+      invalid={invalid}
+      value={value}
+      onChange={onChange}
+      options={options.map(o => ({ value: o.value, label: o.title, description: o.description }))}
+    />
   )
 }
 
 /**
- * A two-way (or three-way) switch in one track — the control for "exact dates / flexible".
- * Reads as a switch at a glance, which two separate pills did not. Radios under the paint,
- * so the keyboard and screen readers get a real group.
+ * A two-way (or three-way) switch — "exact dates / flexible" — as pills that share the row. Radios
+ * under the paint, so the keyboard and screen readers get a real group.
  */
 export function SegmentedControl({
   name,
@@ -122,90 +83,32 @@ export function SegmentedControl({
   options:  readonly { value: string; label: string }[]
   value:    string
   onChange: (value: string) => void
-  /** The widget's 36 px version; the form uses the 48 px touch target. */
+  /** The offer card's small version; the form uses the 44 px touch target. */
   compact?: boolean
 }) {
-  return (
-    <div
-      role="radiogroup"
-      className="flex rounded-xl p-1"
-      style={{ background: 'rgba(10,46,77,0.06)' }}
-    >
-      {options.map(option => {
-        const checked = option.value === value
-        return (
-          <label
-            key={option.value}
-            className={`flex flex-1 cursor-pointer items-center justify-center rounded-lg text-center font-semibold transition-[background,color,box-shadow] duration-150 ${compact ? 'text-[13px]' : 'text-[15px]'}`}
-            style={{
-              minHeight:  compact ? 30 : 42,
-              background: checked ? NAVY : 'transparent',
-              color:      checked ? '#fff' : NAVY,
-              boxShadow:  checked ? '0 1px 2px rgba(10,46,77,0.2)' : 'none',
-            }}
-          >
-            <input
-              type="radio"
-              name={name}
-              checked={checked}
-              onChange={() => onChange(option.value)}
-              className="sr-only"
-            />
-            {option.label}
-          </label>
-        )
-      })}
-    </div>
-  )
+  return <PillPick name={name} options={options} value={value} onChange={onChange} fill size={compact ? 'sm' : 'md'} />
 }
 
-/** A row of short choices — the wireframe's `.pill`. Radios under the paint. */
+/** A row of short choices sharing the row ("Yes / Rather not"). */
 export function PillRow({
   name,
   options,
   value,
   onChange,
+  invalid = false,
 }: {
   name:     string
   options:  readonly { value: string; label: string }[]
   value:    string | null
   onChange: (value: string) => void
+  invalid?: boolean
 }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {options.map(option => {
-        const checked = option.value === value
-        return (
-          <label
-            key={option.value}
-            className="flex flex-1 cursor-pointer items-center justify-center rounded-xl px-3 text-center text-[16px] font-medium"
-            style={{
-              minHeight:  48,
-              minWidth:   64,
-              border:     checked ? PICKED_BORDER : FIELD_BORDER,
-              background: checked ? SAND : '#FFFFFF',
-              color:      NAVY,
-            }}
-          >
-            <input
-              type="radio"
-              name={name}
-              checked={checked}
-              onChange={() => onChange(option.value)}
-              className="sr-only"
-            />
-            {option.label}
-          </label>
-        )
-      })}
-    </div>
-  )
+  return <PillPick name={name} options={options} value={value} onChange={onChange} fill invalid={invalid} />
 }
 
 /**
- * The ± counter — the wireframe's `.cnt`, with the calculator card's square ± buttons. The number itself is a read-only output. Sized to
- * its content, not the column: a 700 px bar for a number between 1 and 6 makes the
- * buttons look lost.
+ * The ± counter (anglers, days): a field with square ± buttons; the number is a read-only output.
+ * Sized to its content, not the column.
  */
 export function Counter({
   label,
@@ -225,10 +128,7 @@ export function Counter({
   const step = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)))
 
   return (
-    <div
-      className="inline-flex items-center justify-between gap-4 rounded-xl py-1.5 pl-3.5 pr-1.5"
-      style={{ minHeight: 48, minWidth: 220, border: FIELD_BORDER, background: '#FFFFFF' }}
-    >
+    <div className={css.counter}>
       <span className="text-[15px] font-semibold">
         {label}
         {hint != null && <span className="text-[12px] font-normal" style={mutedText}> {hint}</span>}
@@ -254,20 +154,13 @@ function CounterButton({
   children: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex items-center justify-center rounded-[9px] border-[1.5px] text-lg font-bold leading-none transition-colors hover:bg-[rgba(10,46,77,0.06)] disabled:opacity-30 disabled:hover:bg-transparent"
-      style={{ width: 40, height: 40, borderColor: LINE, background: CREAM, color: NAVY }}
-    >
+    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className={css.counterButton}>
       {children}
     </button>
   )
 }
 
-/** A labelled text input, for step 3. */
+/** A labelled text field of the contact step: input, phone or textarea. */
 export function TextField({
   label,
   type = 'text',
@@ -296,28 +189,25 @@ export function TextField({
   /** `type="date"` only — the earliest day the picker offers. */
   min?: string
 }) {
+  const id = useId()
+  const describedBy = error != null ? `${id}-error` : undefined
   const shared = {
+    id,
     value,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
-    className: 'w-full rounded-xl border-[1.5px] px-3 py-2.5 text-[16px]',
-    style: { minHeight: 48, borderColor: error != null ? '#B23A1C' : LINE, background: '#FFFFFF', color: NAVY },
-    'aria-invalid': error != null,
+    invalid: error != null,
+    describedBy,
     'data-field': field,
   }
 
   return (
-    <label className="flex flex-col gap-1.5 text-[14px]">
-      <span>
-        {label}
-        {optional && <span style={mutedText}> (optional)</span>}
-      </span>
+    <Field id={id} label={label} optional={optional} error={error}>
       {rows != null
-        ? <textarea {...shared} rows={rows} />
-        : <input {...shared} type={type} autoComplete={autoComplete} inputMode={inputMode} min={min} />}
-      {error != null && (
-        <span role="alert" className="text-[13px] font-medium" style={{ color: '#B23A1C' }}>{error}</span>
-      )}
-    </label>
+        ? <TextArea {...shared} rows={rows} />
+        : type === 'tel'
+        ? <PhoneInput {...shared} autoComplete={autoComplete} />
+        : <TextInput {...shared} type={type} autoComplete={autoComplete} inputMode={inputMode} min={min} />}
+    </Field>
   )
 }
 
@@ -442,20 +332,18 @@ export function DateRangeCalendar({
   return (
     <div className="select-none" data-testid="date-range-calendar" onMouseLeave={() => setHover(null)}>
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" onClick={() => move(-1)} disabled={!canGoBack} aria-label="Previous month"
-          className="flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-30" style={{ background: 'rgba(10,46,77,0.05)', color: NAVY }}>
+        <button type="button" onClick={() => move(-1)} disabled={!canGoBack} aria-label="Previous month" className={css.calNav}>
           <ChevronLeft size={15} />
         </button>
         <span className={`font-semibold ${compact ? 'text-[13px]' : 'text-[14px]'}`} style={{ color: NAVY }}>{monthName}</span>
-        <button type="button" onClick={() => move(1)} aria-label="Next month"
-          className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: 'rgba(10,46,77,0.05)', color: NAVY }}>
+        <button type="button" onClick={() => move(1)} aria-label="Next month" className={css.calNav}>
           <ChevronRight size={15} />
         </button>
       </div>
 
       <div className="mb-1 grid grid-cols-7">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-          <div key={i} className="py-0.5 text-center text-[10px] font-bold" style={{ color: 'rgba(10,46,77,0.3)' }}>{d}</div>
+          <div key={i} className={css.calWeekday}>{d}</div>
         ))}
       </div>
 
@@ -471,11 +359,9 @@ export function DateRangeCalendar({
           return (
             <div
               key={iso}
-              className="flex justify-center"
+              className={`flex justify-center ${inRange || (edge && from !== previewTo) ? css.calRange : ''}`}
               style={{
-                background: inRange || (edge && from !== previewTo)
-                  ? 'rgba(10,46,77,0.09)' : 'transparent',
-                borderRadius: isStart && from !== previewTo ? '999px 0 0 999px' : isEnd && from !== previewTo ? '0 999px 999px 0' : 0,
+                borderRadius: isStart && from !== previewTo ? '10px 0 0 10px' : isEnd && from !== previewTo ? '0 10px 10px 0' : 0,
               }}
             >
               <button
@@ -485,14 +371,9 @@ export function DateRangeCalendar({
                 onMouseEnter={() => setHover(iso)}
                 aria-label={`${fmtDay(iso, true)}${isStart ? ' — first day' : isEnd ? ' — last day' : ''}`}
                 aria-pressed={isStart || (isEnd && !pickingEnd)}
-                className={`flex items-center justify-center rounded-full transition-colors ${compact ? 'h-8 w-8 text-[12px]' : 'h-10 w-10 text-[14px]'}`}
-                style={{
-                  background: edge ? NAVY : 'transparent',
-                  color:      past ? 'rgba(10,46,77,0.2)' : edge ? '#fff' : NAVY,
-                  fontWeight: edge ? 700 : iso === today ? 700 : 400,
-                  cursor:     past ? 'not-allowed' : 'pointer',
-                  boxShadow:  iso === today && !edge ? `inset 0 0 0 1px ${CAL_BORDER}` : 'none',
-                }}
+                data-on={edge ? 'true' : undefined}
+                data-today={iso === today ? 'true' : undefined}
+                className={`${css.calDay} ${compact ? 'h-8 w-8 text-[12px]' : 'h-10 w-10 text-[14px]'}`}
               >
                 {day}
               </button>
@@ -550,20 +431,18 @@ export function DayPickCalendar({
   return (
     <div className="select-none" data-testid="day-pick-calendar">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" onClick={() => move(-1)} disabled={!canGoBack} aria-label="Previous month"
-          className="flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-30" style={{ background: 'rgba(10,46,77,0.05)', color: NAVY }}>
+        <button type="button" onClick={() => move(-1)} disabled={!canGoBack} aria-label="Previous month" className={css.calNav}>
           <ChevronLeft size={15} />
         </button>
         <span className="text-[14px] font-semibold" style={{ color: NAVY }}>{monthName}</span>
-        <button type="button" onClick={() => move(1)} aria-label="Next month"
-          className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: 'rgba(10,46,77,0.05)', color: NAVY }}>
+        <button type="button" onClick={() => move(1)} aria-label="Next month" className={css.calNav}>
           <ChevronRight size={15} />
         </button>
       </div>
 
       <div className="mb-1 grid grid-cols-7">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-          <div key={i} className="py-0.5 text-center text-[10px] font-bold" style={{ color: 'rgba(10,46,77,0.3)' }}>{d}</div>
+          <div key={i} className={css.calWeekday}>{d}</div>
         ))}
       </div>
 
@@ -581,14 +460,9 @@ export function DayPickCalendar({
                 onClick={() => toggle(iso)}
                 aria-label={fmtDay(iso, true)}
                 aria-pressed={on}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-[14px] transition-colors"
-                style={{
-                  background: on ? NAVY : 'transparent',
-                  color:      past ? 'rgba(10,46,77,0.2)' : on ? '#fff' : NAVY,
-                  fontWeight: on || iso === today ? 700 : 400,
-                  cursor:     past ? 'not-allowed' : 'pointer',
-                  boxShadow:  iso === today && !on ? `inset 0 0 0 1px ${CAL_BORDER}` : 'none',
-                }}
+                data-on={on ? 'true' : undefined}
+                data-today={iso === today ? 'true' : undefined}
+                className={`${css.calDay} h-10 w-10 text-[14px]`}
               >
                 {day}
               </button>
@@ -619,27 +493,17 @@ export function MonthGrid({
   onChange: (value: string) => void
 }) {
   return (
-    <div role="radiogroup" aria-label="Month" className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="month-grid">
-      {options.map(option => {
-        const checked = option.value === value
+    <PillPick
+      name={name}
+      layout="grid"
+      label="Month"
+      testId="month-grid"
+      value={value === '' ? null : value}
+      onChange={onChange}
+      options={options.map(option => {
         const [month, year] = option.label.split(' ')
-        return (
-          <label
-            key={option.value}
-            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] py-2 text-center transition-colors"
-            style={{
-              minHeight:   52,
-              borderColor: checked ? NAVY : LINE,
-              background:  checked ? NAVY : '#FFFFFF',
-              color:       checked ? '#FFFFFF' : NAVY,
-            }}
-          >
-            <input type="radio" name={name} value={option.value} checked={checked} onChange={() => onChange(option.value)} className="sr-only" />
-            <span className="text-[14px] font-semibold leading-tight">{month}</span>
-            <span className="text-[11px]" style={{ color: checked ? 'rgba(255,255,255,0.7)' : MUTED }}>{year}</span>
-          </label>
-        )
+        return { value: option.value, label: month, description: year }
       })}
-    </div>
+    />
   )
 }

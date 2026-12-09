@@ -192,51 +192,97 @@ describe('sample_plans — the deck, dots, guide names', () => {
   })
 })
 
-describe('plan_form — "Plan your trip"', () => {
-  const fill = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () => {
+  const form = () => screen.getByTestId('plan-form')
+  const fill = (label: RegExp, value: string) => fireEvent.change(within(form()).getByLabelText(label), { target: { value } })
+  const pickDays = (label: string) => fireEvent.click(within(form()).getByLabelText(label))
+  const cont = () => fireEvent.click(within(form()).getByTestId('form-steps-continue'))
+  const back = () => fireEvent.click(within(form()).getByTestId('form-steps-back'))
+  const stepNow = () => form().getAttribute('data-step')
 
-  function fillRequired() {
+  /** Step 1 (the trip), then on: step 2 has nothing required, step 3 is the contact. */
+  function fillTrip() {
     fill(/Date window/, 'mid-June, 5–7 days')
-    fill(/Days of fishing/, '4-7')
+    pickDays('4–7 days')
     fill(/^Anglers/, '2')
+  }
+  function fillContact() {
     fill(/Your name/, 'Anna Angler')
     fill(/E-mail/, 'anna@example.com')
   }
+  function toContact() {
+    fillTrip(); cont()     // → 2
+    cont()                 // → 3
+  }
 
-  it('has no budget field', () => {
+  it('three steps from the step map: the trip, the details, the contact — the fields in that order, no budget', () => {
     render(<LandingPageView page={page([planForm()])} />)
-    const form = screen.getByTestId('plan-form')
-    expect(form.textContent).not.toMatch(/budget|price/i)
-    const names = Array.from(form.querySelectorAll('input, select, textarea')).map(el => el.getAttribute('name'))
-    expect(names).toEqual(['trip_notes_extra', 'dateWindow', 'days', 'anglers', 'nonAnglers', 'experience', 'fish', 'stay', 'name', 'email', 'phone', 'country'])
+    expect(form().textContent).not.toMatch(/budget|price/i)
+    const names = (step: number) => [...new Set(Array.from(form().querySelectorAll(`[data-form-step="${step}"] input, [data-form-step="${step}"] select, [data-form-step="${step}"] textarea`)).map(el => el.getAttribute('name')))]
+    expect(names(1)).toEqual(['dateWindow', 'days', 'anglers', 'nonAnglers'])
+    expect(names(2)).toEqual(['experience', 'fish', 'stay'])
+    expect(names(3)).toEqual(['name', 'email', 'phone', 'country'])
+    expect(within(screen.getByTestId('form-steps-progress')).getAllByRole('listitem').map(li => li.textContent)).toEqual(['1. Your trip', '2. Details', '3. Contact'])
+    // Only the step on screen can be reached; the others are inert.
+    expect(form().querySelector('[data-form-step="2"]')!.hasAttribute('inert')).toBe(true)
   })
 
-  it('RED: a missing required field is refused before anything is sent', () => {
+  it('RED: "Continue" checks only the step it is on — errors at its fields, nothing from later steps, nothing sent', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     render(<LandingPageView page={page([planForm()])} />)
-    fill(/Date window/, 'mid-June')
-    fill(/Days of fishing/, '2-3')
-    fill(/^Anglers/, '2')
-    fill(/E-mail/, 'anna@example.com')           // no name
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(fetchMock).not.toHaveBeenCalled()
-    expect(screen.getByText('Your name.')).toBeTruthy()
-
-    fill(/Your name/, 'Anna Angler')
-    fill(/^Anglers/, '0')                        // out of range
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(fetchMock).not.toHaveBeenCalled()
+    cont()
+    expect(stepNow()).toBe('1')
+    expect(screen.getByText('Roughly when, and for how long.')).toBeTruthy()
+    expect(screen.getByText('How many days of fishing.')).toBeTruthy()
     expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
+    expect(screen.queryByText('Your name.')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    fillTrip()
+    fill(/^Anglers/, '0')                        // out of range
+    cont()
+    expect(stepNow()).toBe('1')
+    expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
+    fill(/^Anglers/, '2')
+    cont()
+    expect(stepNow()).toBe('2')
   })
 
-  it('sends an inquiry with no offer and no brief: page_slug, party_size, a labelled message', async () => {
+  it('RED: a missing name on the contact step is refused before anything is sent', () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    render(<LandingPageView page={page([planForm()])} />)
+    toContact()
+    expect(stepNow()).toBe('3')
+    fill(/E-mail/, 'anna@example.com')           // no name
+    cont()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByText('Your name.')).toBeTruthy()
+    expect(within(form()).getByTestId('form-steps-continue').textContent).toBe('Send inquiry')
+  })
+
+  it('"Back" keeps every answer', () => {
+    render(<LandingPageView page={page([planForm()])} />)
+    fillTrip(); cont()
+    fill(/Fish you want/, 'char')
+    back()
+    expect(stepNow()).toBe('1')
+    expect((within(form()).getByLabelText(/Date window/) as HTMLInputElement).value).toBe('mid-June, 5–7 days')
+    expect((within(form()).getByLabelText('4–7 days') as HTMLInputElement).checked).toBe(true)
+    cont()
+    expect((within(form()).getByLabelText(/Fish you want/) as HTMLInputElement).value).toBe('char')
+  })
+
+  it('sends the same request as before the steps: no offer and no brief, page_slug, party_size, a labelled message', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 'i1', status: 'new' }), { status: 201 }))
     render(<LandingPageView page={page([planForm()])} />)
-    fillRequired()
-    fireEvent.change(screen.getByLabelText(/Where to stay/), { target: { value: 'Not sure yet' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    fillTrip(); cont()
+    fireEvent.change(within(form()).getByLabelText(/Where to stay/), { target: { value: 'Not sure yet' } })
+    cont()
+    fillContact()
+    cont()
     await screen.findByTestId('plan-form-done')
 
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/inquiries')
     expect(body).toMatchObject({
@@ -245,30 +291,28 @@ describe('plan_form — "Plan your trip"', () => {
       message: 'Date window: mid-June, 5–7 days\nDays of fishing: 4–7 days\nWhere to stay: Not sure yet',
       trip_length: '4-7', form_type: 'plan_form',
     })
+    expect(Object.keys(body).sort()).toEqual([
+      'angler_country', 'angler_email', 'angler_name', 'angler_phone', 'angler_phone_country', 'experience_page_id', 'first_referrer_host',
+      'first_touch_at', 'form_elapsed_ms', 'form_type', 'gclid', 'landing_path', 'message', 'page_slug', 'party_size', 'requested_dates',
+      'trip_length', 'trip_notes_extra', 'utm',
+    ])
     expect(body).not.toHaveProperty('brief')
     expect(typeof body.form_elapsed_ms).toBe('number')
   })
 
-  it('days (design pass 2): every choice from 1 day, no minimum; none picked is refused before sending', () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch')
+  it('days (design pass 2): every choice from 1 day, no minimum', () => {
     render(<LandingPageView page={page([planForm()])} />)
-    const options = Array.from((screen.getByLabelText(/Days of fishing/) as HTMLSelectElement).options).map(o => o.value)
-    expect(options).toEqual(['', '1', '2-3', '4-7', '7+'])
-    fill(/Date window/, 'mid-June')
-    fill(/^Anglers/, '2')
-    fill(/Your name/, 'Anna Angler')
-    fill(/E-mail/, 'anna@example.com')
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(fetchMock).not.toHaveBeenCalled()
-    expect(screen.getByText('How many days of fishing.')).toBeTruthy()
+    const values = Array.from(form().querySelectorAll<HTMLInputElement>('input[name="days"]')).map(o => o.value)
+    expect(values).toEqual(['1', '2-3', '4-7', '7+'])
   })
 
   it('1 day of fishing is sent as trip_length 1', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
     render(<LandingPageView page={page([planForm()])} />)
-    fillRequired()
-    fill(/Days of fishing/, '1')
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    fillTrip()
+    pickDays('1 day')
+    cont(); cont()
+    fillContact(); cont()
     await screen.findByTestId('plan-form-done')
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(body).toMatchObject({ trip_length: '1', form_type: 'plan_form' })
@@ -281,8 +325,7 @@ describe('plan_form — "Plan your trip"', () => {
     fireEvent.click(within(slides()[0]!).getByRole('link', { name: 'A plan like this' }))
     expect(within(screen.getByTestId('plan-form-picked')).getByText('A private trout stream and a riverside lodge')).toBeTruthy()
 
-    fillRequired()
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    toContact(); fillContact(); cont()
     await screen.findByTestId('plan-form-done')
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(body.experience_page_id).toBe(OFFER)
@@ -293,12 +336,34 @@ describe('plan_form — "Plan your trip"', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
     render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
     fireEvent.click(within(slides()[1]!).getByRole('link', { name: 'A plan like this' }))
-    fillRequired()
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    toContact(); fillContact(); cont()
     await screen.findByTestId('plan-form-done')
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(body.experience_page_id).toBeNull()
     expect(String(body.message)).toMatch(/^Plan: The Highlands and the south coast \(planned by Hana\)\n/)
+  })
+
+  it('the funnel: form_step_view when a step shows, form_step_complete when it passes — step and form type, once each', () => {
+    const beacons: Record<string, unknown>[] = []
+    const sendBeacon = vi.fn((_url: string, data: Blob) => { void data.text().then(t => beacons.push(JSON.parse(t) as Record<string, unknown>)); return true })
+    Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true })
+    try {
+      render(<LandingPageView page={page([planForm()])} />)
+      cont()                                     // refused: no complete
+      fillTrip(); cont()                         // complete 1, view 2
+      back(); cont()                             // view 1 / complete 1 / view 2 again: not counted twice
+      const urls = sendBeacon.mock.calls.map(c => c[0])
+      expect(new Set(urls)).toEqual(new Set(['/api/events']))
+      return Promise.resolve().then(() => new Promise(r => setTimeout(r, 0))).then(() => {
+        expect(beacons.map(b => [b.event, b.step, b.form_type])).toEqual([
+          ['form_step_view', 1, 'plan_form'],
+          ['form_step_complete', 1, 'plan_form'],
+          ['form_step_view', 2, 'plan_form'],
+        ])
+      })
+    } finally {
+      Reflect.deleteProperty(navigator, 'sendBeacon')
+    }
   })
 })
 

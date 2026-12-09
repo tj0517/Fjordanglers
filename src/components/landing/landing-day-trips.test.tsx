@@ -109,15 +109,20 @@ function offerRadios(): HTMLInputElement[] {
   return within(screen.getByRole('radiogroup', { name: 'Pick your trip' })).getAllByRole('radio') as HTMLInputElement[]
 }
 
+/** The card's "Continue" / "Send inquiry" (design pass 2, batch 8: the form runs its steps in the card). */
+function cardNext() {
+  fireEvent.click(within(screen.getByTestId('inquiry-card')).getByTestId('form-steps-continue'))
+}
+
 async function sendRestOfForm() {
-  fireEvent.click(screen.getByText(/Continue →/))
+  cardNext()
   for (const text of [/I cast 15 m/, /One big fish/, /A few kilometres/, 'Yes']) fireEvent.click(screen.getByText(text))
-  fireEvent.click(screen.getByTestId('wizard-next'))
+  cardNext()
   fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Anna' } })
   fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: 'Angler' } })
   fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'anna@angler.test' } })
   fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
-  fireEvent.click(screen.getByTestId('wizard-next'))
+  cardNext()
   await waitFor(() => expect(fetchMock).toHaveBeenCalled())
   return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<string, unknown>
 }
@@ -133,7 +138,7 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     expect(screen.getByText('Jon’s offer')).toBeTruthy()
     expect(screen.getByText('Free inquiry · Deposit once confirmed by your guide')).toBeTruthy()
     // Nothing picked, so the form's summary names no trip yet.
-    expect(within(screen.getByTestId('inquiry-summary')).getByText('Pick a trip above')).toBeTruthy()
+    expect(within(screen.getByTestId('inquiry-summary')).getByText('Pick your trip')).toBeTruthy()
     fireEvent.click(offerRadios()[1]!)
     expect(within(screen.getByTestId('inquiry-summary')).getByText('Big fish')).toBeTruthy()
   })
@@ -141,8 +146,10 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
   it('red: Continue with no offer picked moves nothing, sends nothing and says why', () => {
     render(<LandingPageView page={page([form(choices)])} />)
     completeStepOne()
-    fireEvent.click(screen.getByText(/Continue →/))
+    cardNext()
     expect(screen.getByRole('alert').textContent).toBe('Pick the trip your inquiry is for.')
+    // The card stays on step 1 and the full-screen form does not open.
+    expect(screen.getByTestId('inquiry-card').getAttribute('data-step')).toBe('1')
     expect(screen.queryByTestId('wizard-next')).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -158,6 +165,35 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     expect(body.page_slug).toBe('iceland/day-trips')
     expect(body).not.toHaveProperty('page_version')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('in steps, in the card (design pass 2, batch 8): the choice and the trip, then Details — no pop-up — and Back keeps every answer', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const card = () => screen.getByTestId('inquiry-card')
+    // Step 1: the trip choice is its first question, then the dates and who is coming.
+    expect(within(card().querySelector('[data-form-step="1"]') as HTMLElement).getByRole('radiogroup', { name: 'Pick your trip' })).toBeTruthy()
+    expect(card().querySelector('[data-form-step="1"] [data-field="flexMonth"]')).toBeTruthy()
+    expect(card().querySelector('[data-form-step="2"] [data-field="skillLevel"]')).toBeTruthy()
+    expect(card().querySelector('[data-form-step="3"] [data-field="email"]')).toBeTruthy()
+
+    fireEvent.click(offerRadios()[1]!)
+    completeStepOne()
+    cardNext()
+    expect(card().getAttribute('data-step')).toBe('2')
+    expect(screen.queryByTestId('inquiry-wizard')).toBeNull()
+    // Details: Continue checks only this step's questions.
+    cardNext()
+    expect(card().getAttribute('data-step')).toBe('2')
+    expect(screen.getByText('Pick the line that fits you best.')).toBeTruthy()
+    expect(screen.queryByText('Your first name.')).toBeNull()
+
+    fireEvent.click(screen.getByText(/I cast 15 m/))
+    fireEvent.click(within(card()).getByTestId('form-steps-back'))
+    expect(card().getAttribute('data-step')).toBe('1')
+    expect(offerRadios()[1]!.checked).toBe(true)
+    cardNext()
+    expect((screen.getByText(/I cast 15 m/).closest('label')!.querySelector('input') as HTMLInputElement).checked).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('a trip card’s "Check dates" picks its offer in the form', () => {

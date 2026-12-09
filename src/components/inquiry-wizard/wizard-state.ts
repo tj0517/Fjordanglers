@@ -8,6 +8,7 @@
  * file sends. These checks exist to stop a visitor wasting a round trip, nothing more.
  */
 
+import { stepFields, type StepField } from '@/lib/forms/form-steps'
 import {
   DATES_MODES as DATES_MODE_VALUES,
   FITNESS as FITNESS_VALUES,
@@ -20,6 +21,8 @@ import {
 } from '@/lib/inquiries/brief'
 
 export type WizardStep = 1 | 2 | 3
+/** A question of the inquiry form (the step map's `inquiry_form` keys). */
+export type InquiryQuestion = StepField<'inquiry_form'>
 
 export interface WizardAnswers {
   datesMode:  DatesMode
@@ -132,15 +135,51 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  */
 export type WizardErrors = Partial<Record<keyof WizardAnswers, string>>
 
+/**
+ * The answers each question of the inquiry form stands for — the error keys a question shows. Which
+ * question is on which step is the site's one step map (lib/forms/form-steps, `inquiry_form`);
+ * `option` is the page's "Pick your trip", checked by the page (OfferChoice) itself.
+ */
+export const QUESTION_KEYS = {
+  option:   [],
+  when:     ['dateFrom', 'flexMonth'],
+  days:     ['days'],
+  party:    ['anglers'],
+  skill:    ['skillLevel'],
+  priority: ['priority'],
+  fitness:  ['fitness'],
+  wading:   ['wadingOk'],
+  price:    ['budgetAck', 'budgetBand'],
+  name:     ['firstName', 'lastName'],
+  email:    ['email'],
+  country:  ['country'],
+  phone:    [],
+  extra:    [],
+} as const satisfies Record<InquiryQuestion, readonly (keyof WizardAnswers)[]>
+
+/** The error keys of a step, in display order (the step map's question order). */
+function stepKeys(step: WizardStep): readonly (keyof WizardAnswers)[] {
+  return stepFields('inquiry_form', step - 1).flatMap(question => QUESTION_KEYS[question])
+}
+
+/** Errors of the questions on `step` only (the step map decides which those are). */
 export function validateStep(
   step: WizardStep,
   a: WizardAnswers,
   rules: WizardPageRules,
   now: Date = new Date(),
 ): WizardErrors {
+  const all = validateAll(a, rules, now)
+  const errors: WizardErrors = {}
+  for (const key of stepKeys(step)) if (all[key] != null) errors[key] = all[key]
+  return errors
+}
+
+/** Every question's error, whatever step it is on. */
+function validateAll(a: WizardAnswers, rules: WizardPageRules, now: Date): WizardErrors {
   const errors: WizardErrors = {}
 
-  if (step === 1) {
+  {
     if (a.datesMode === 'exact' && rules.pickDays === true) {
       if (a.dates.length === 0) errors.dateFrom = 'Pick at least one day of fishing.'
       else if (a.dates[0]! < todayIso(now)) errors.dateFrom = 'That day is in the past.'
@@ -161,7 +200,7 @@ export function validateStep(
     if (a.anglers < 1) errors.anglers = 'At least one angler.'
   }
 
-  if (step === 2) {
+  {
     if (a.skillLevel == null) errors.skillLevel = 'Pick the line that fits you best.'
     if (a.priority == null)   errors.priority   = 'Pick what matters most.'
     if (a.fitness == null)    errors.fitness    = 'Pick how far you want to walk.'
@@ -176,7 +215,7 @@ export function validateStep(
     }
   }
 
-  if (step === 3) {
+  {
     if (a.firstName.trim() === '') errors.firstName = 'Your first name.'
     if (a.lastName.trim()  === '') errors.lastName  = 'Your last name.'
     if (!EMAIL_RE.test(a.email.trim())) errors.email = 'An address we can send the offer to.'
@@ -191,11 +230,7 @@ export function validateStep(
  * step has several errors. A key that never fails on a given page (the budget question the
  * page does not ask) is simply never in the error map.
  */
-const FIELD_ORDER: Record<WizardStep, readonly (keyof WizardAnswers)[]> = {
-  1: ['dateFrom', 'flexMonth', 'days', 'anglers'],
-  2: ['skillLevel', 'priority', 'fitness', 'wadingOk', 'budgetAck', 'budgetBand'],
-  3: ['firstName', 'lastName', 'email', 'country'],
-}
+const FIELD_ORDER: Record<WizardStep, readonly (keyof WizardAnswers)[]> = { 1: stepKeys(1), 2: stepKeys(2), 3: stepKeys(3) }
 
 /** The first question of `step`, in display order, that has an error — or null if none. */
 export function firstInvalidField(step: WizardStep, errors: WizardErrors): keyof WizardAnswers | null {
