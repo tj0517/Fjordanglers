@@ -89,9 +89,15 @@ function SectionList({ sections, preview, gap, firstHasLine = false }: {
 }) {
   return (
     <div className={`flex flex-col ${gap}`}>
-      {sections.map((section, i) => (
-        <SectionFrame key={section.id} section={section} preview={preview} first={i === 0 && !firstHasLine} />
-      ))}
+      {sections.map((section, i) => {
+        const frame = <SectionFrame key={section.id} section={section} preview={preview} first={i === 0 && !firstHasLine} />
+        return section.below == null ? frame : (
+          <div key={section.id} className="flex flex-col gap-6" data-section-with-below={section.type}>
+            {frame}
+            {section.below}
+          </div>
+        )
+      })}
     </div>
   )
 }

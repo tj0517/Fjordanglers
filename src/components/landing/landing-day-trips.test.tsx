@@ -22,6 +22,7 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import grainCss from '@/components/site/grain.module.css'
 import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
@@ -305,14 +306,30 @@ describe('empty is absent', () => {
       heading: 'Your guides',
       items: [{ guide_id: JON }, { guide_id: '0d9721e8-b825-41c5-a502-e1dac5f8224c' }],
     })], { ...REFS, waters: [water('w-sog', 'Sog', [JON]), water('w-x', 'Somewhere', ['0d9721e8-b825-41c5-a502-e1dac5f8224c'])] })} />)
-    const guides = container.querySelector('[data-section-type="guide_portraits"]')!
-    expect(guides.textContent).toContain('Jon')
+    // The section and, under it, its water map (design pass 2: outside the section's frame).
+    const guides = container.querySelector('[data-section-with-below="guide_portraits"]')!
+    expect(guides.querySelector('[data-section-type="guide_portraits"]')!.textContent).toContain('Jon')
     expect(guides.textContent).toContain('Sog')
     // The water of a guide that does not resolve still has its card — without that guide.
     expect(guides.querySelector('#water-w-x')!.textContent).toContain('Somewhere')
     expect(guides.querySelector('#water-w-x')!.textContent).not.toContain('Guides here')
     expect(guides.querySelector('#water-w-sog')!.textContent).toContain('Jon')
     expect(guides.querySelector('a[href^="/guides/"]')).toBeNull()
+  })
+
+  it('red (grain in grain, design pass 2): the section draws no grain of its own — one grain layer, from the background', () => {
+    const grains = (el: Element) => [el, ...el.querySelectorAll('*')].filter(e => (typeof e.className === 'string' ? e.className : '').split(/\s+/).includes(grainCss.blur!)).length
+    const gp = (background: 'grain' | 'cream') => ({ ...section('guide_portraits', { heading: 'Your guides', items: [{ guide_id: JON }] }), background })
+    const { container } = render(<LandingPageView page={page([gp('grain')], { ...REFS, waters: [water('w-sog', 'Sog', [JON])] })} />)
+    const frame = container.querySelector('[data-section-type="guide_portraits"]')!
+    expect(grains(frame)).toBe(1)
+    expect(frame.className.split(/\s+/)).toContain(grainCss.blur)
+    // The water map sits under the grain block, on the page, not inside it.
+    expect(frame.querySelector('[data-slot="water-map"]')).toBeNull()
+    expect(container.querySelector('[data-section-with-below="guide_portraits"] > [data-slot="water-map"]')).toBeTruthy()
+    cleanup()
+    const cream = render(<LandingPageView page={page([gp('cream')])} />).container
+    expect(grains(cream.querySelector('[data-section-type="guide_portraits"]')!)).toBe(0)
   })
 
   it('no guide resolves: the section is not drawn, heading included', () => {

@@ -74,7 +74,13 @@ import {
 import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, moneyText, type SectionContext } from './sections/shared'
 import type { PageInquiryForm } from './sections/offer-choice'
 
-type Drawn = { node: ReactNode; aside?: ReactNode; mobile?: ReactNode }
+/**
+ * `node` goes in the section's frame (its background: cream, grain, the orange band). `below` is drawn
+ * right under the frame, outside it (design pass 2: "Your guides" keeps its water map on the page
+ * background when the section is grain). A section never draws a grain box of its own — the grain is
+ * the section's background, picked in the panel.
+ */
+type Drawn = { node: ReactNode; below?: ReactNode; aside?: ReactNode; mobile?: ReactNode }
 type Prepared = { ok: true; drawn: Drawn | null } | { ok: false; reason: string }
 
 type SectionEntry = {
@@ -156,6 +162,8 @@ export type ResolvedSection = {
   background: LandingBackground
   visible: boolean
   node: ReactNode
+  /** Drawn under the frame, outside it (see `Drawn`). */
+  below: ReactNode
   frame: SectionEntry['frame']
   anchor?: string
   continues: boolean
@@ -211,6 +219,7 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
       background: section.background,
       visible: section.visible,
       node: drawn.node,
+      below: drawn.below ?? null,
       frame: entry.frame,
       anchor: entry.anchor,
       continues: entry.continues === true,
