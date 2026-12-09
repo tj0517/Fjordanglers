@@ -10,7 +10,7 @@
 
 import Image from 'next/image'
 import type { CSSProperties, ReactNode } from 'react'
-import { NAVY } from './ui'
+import { NAVY, PAGE_BG } from './ui'
 
 const SHADES = {
   /** Left to right: the text column on the left stays readable. */
@@ -22,9 +22,9 @@ const SHADES = {
 /** The country hub's hero frame: its height and the space the fixed nav (and the breadcrumb) take on a phone. */
 export const HUB_HERO = { minHeight: 640, top: 'pt-[220px] sm:pt-[120px]' } as const
 
-/** The country hub's H1 on the photo (with `f-display`). */
+/** The country hub's H1 on the photo (with `f-display`), in the site's background colour (tj 2026-12-09). */
 export const PHOTO_HERO_H1: CSSProperties = {
-  margin: 0, fontWeight: 700, fontSize: 'clamp(44px, 6vw, 76px)', lineHeight: 1, letterSpacing: '-.02em', color: '#FFFFFF',
+  margin: 0, fontWeight: 700, fontSize: 'clamp(44px, 6vw, 76px)', lineHeight: 1, letterSpacing: '-.02em', color: PAGE_BG,
 }
 /** The country hub's lead text under the H1 (with `f-body m-0 text-[18px]`). */
 export const PHOTO_HERO_LEAD: CSSProperties = { lineHeight: 1.55, color: '#EEF2F5' }

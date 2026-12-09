@@ -39,7 +39,10 @@ describe('hero style — full-bleed (the country hub\'s hero)', () => {
     expect(img.getAttribute('src')).toContain('canyon.jpg')
     expect((img as HTMLImageElement).style.objectPosition).toBe('30% 70%')
     const content = within(screen.getByTestId('hero-full-bleed'))
-    expect(content.getByRole('heading', { level: 1 }).textContent).toBe('Fly fishing in Iceland with local guides')
+    const h1 = content.getByRole('heading', { level: 1 })
+    expect(h1.textContent).toBe('Fly fishing in Iceland with local guides')
+    // The H1 is the site's background colour (#F3EDE4), not white.
+    expect(h1.style.color).toBe('rgb(243, 237, 228)')
     expect(content.getByText('Brown trout, Arctic char and Atlantic salmon.')).toBeTruthy()
     expect(within(screen.getByTestId('hero-buttons')).getAllByRole('link').map(a => a.textContent)).toEqual(['Plan your trip'])
     // Not the trip pages' hero: no breadcrumb, no "← Iceland", no 1 + 4 gallery.
