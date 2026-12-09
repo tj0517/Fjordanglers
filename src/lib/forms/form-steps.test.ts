@@ -3,7 +3,7 @@
  * exactly one step, and the inquiry form's checks follow the map (its pop-up and its card alike).
  */
 import { describe, it, expect } from 'vitest'
-import { FORM_STEPS, STEPPED_FORM_TYPES, errorsOnStep, stepOfField } from './form-steps'
+import { FORM_STEPS, STEPPED_FORM_TYPES, errorsOnStep } from './form-steps'
 import { QUESTION_KEYS, initialAnswers, validateStep, type WizardAnswers, type WizardPageRules } from '@/components/inquiry-wizard/wizard-state'
 
 describe('the step map', () => {
@@ -16,9 +16,8 @@ describe('the step map', () => {
 
   it('inquiry_form: the map names every question the form has, and only those', () => {
     expect(FORM_STEPS.inquiry_form.flatMap(s => [...s.fields]).sort()).toEqual(Object.keys(QUESTION_KEYS).sort())
-    expect(stepOfField('inquiry_form', 'option')).toBe(0)
-    expect(stepOfField('inquiry_form', 'skill')).toBe(1)
-    expect(stepOfField('inquiry_form', 'email')).toBe(2)
+    expect(FORM_STEPS.inquiry_form.map(s => (s.fields as readonly string[]).includes('option'))).toEqual([true, false, false])
+    expect(FORM_STEPS.inquiry_form.map(s => (s.fields as readonly string[]).includes('email'))).toEqual([false, false, true])
   })
 
   it('errorsOnStep keeps only the fields of that step', () => {

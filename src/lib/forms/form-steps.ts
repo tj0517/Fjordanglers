@@ -51,12 +51,6 @@ export function stepFields<T extends SteppedFormType>(type: T, index: number): r
   return step?.fields ?? []
 }
 
-/** The step (0-based) a field is on, or -1. */
-export function stepOfField<T extends SteppedFormType>(type: T, field: StepField<T>): number {
-  const steps: readonly FormStepDef<StepField<T>>[] = FORM_STEPS[type]
-  return steps.findIndex(s => s.fields.includes(field))
-}
-
 /** Only the errors of the fields on step `index` — what "Continue" checks. */
 export function errorsOnStep<T extends SteppedFormType, E extends Partial<Record<string, string>>>(type: T, index: number, errors: E): E {
   const on = new Set<string>(stepFields(type, index))
