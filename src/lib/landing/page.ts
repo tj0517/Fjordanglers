@@ -36,6 +36,8 @@ export type LandingSection = {
   photos: LandingPhoto[]
   /** Raw JSON — validated by the section type's schema at render. */
   items: unknown
+  /** Raw JSON (`form_texts`, design pass 2 batch 10) — a form section's question texts; {} elsewhere. */
+  formTexts?: unknown
 }
 
 /**
@@ -80,6 +82,11 @@ export type LandingRefs = {
    * page has such a section. A draft or an unknown id is absent, so its card is not drawn.
    */
   posts?: Record<string, BlogPostSummary>
+  /**
+   * Design pass 2, batch 10: the species the page's forms offer ("What would you like to catch?") —
+   * read only when the page has a form section (lib/landing/form-species). Absent/empty = not asked.
+   */
+  species?: string[]
 }
 
 /**
@@ -134,6 +141,7 @@ function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSec
     body: nonEmpty(row.body),
     photos: parseLandingPhotos(row.photos, supabaseUrl, `section ${row.id}`),
     items: row.items,
+    formTexts: row.form_texts,
   }
 }
 

@@ -33,6 +33,8 @@ const post = (slug: string, title: string): BlogPostSummary => ({
 // What the data layer hands out: published posts only — the draft is absent (landing-queries `withRefs`).
 const REFS: LandingRefs = {
   guides: {}, offers: {}, testimonial: null, waters: [],
+  // Batch 10: on the hub, every species of the hub's pages (the data layer's union).
+  species: ['Brown trout', 'Arctic char', 'Atlantic salmon'],
   posts: { [PUBLISHED]: post('month-by-month', 'When to fish in Iceland'), [SECOND]: post('licences', 'How licences work') },
 }
 
@@ -109,7 +111,7 @@ describe('suggestion — the block and its short form', () => {
   const sform = () => screen.getByTestId('suggestion-form')
   const cont = () => fireEvent.click(within(sform()).getByTestId('form-steps-continue'))
 
-  it('asks in three steps (the step map): when, days, anglers · fish, experience · name, e-mail, country — no budget', () => {
+  it('asks in three steps (the step map): when, days, anglers · experience, wading, species · name, e-mail, country — no budget', () => {
     render(<LandingPageView page={page([suggestion()])} />)
     fireEvent.click(screen.getByTestId('suggestion-open'))
     const labels = (step: number) => [...sform().querySelectorAll(`[data-form-step="${step}"] label[for], [data-form-step="${step}"] legend`)]
@@ -118,7 +120,11 @@ describe('suggestion — the block and its short form', () => {
     // The dates are the site's calendar: a range or a flexible month — no text field.
     expect(sform().querySelector('[data-field="when"] input[type="text"]')).toBeNull()
     expect([...sform().querySelectorAll<HTMLInputElement>('input[name="suggest-dates-mode"]')].map(r => r.value)).toEqual(['exact', 'flexible'])
-    expect(labels(2)).toEqual(['Which fish, or what kind of fishing?', 'Your experience'])
+    expect(labels(2)).toEqual(['Your experience', 'How do you feel about wading and walking?', 'What would you like to catch?'])
+    // The species are the hub's, in order, then "No preference"; no text field for the fish any more.
+    expect([...sform().querySelectorAll('[data-testid="suggest-species-pick"] label')].map(l => l.textContent))
+      .toEqual(['Brown trout', 'Arctic char', 'Atlantic salmon', 'No preference — whatever’s best that week'])
+    expect(sform().querySelector('input[name="fish"]')).toBeNull()
     expect(labels(3)).toEqual(['Your name', 'E-mail', 'Travelling from'])
     expect(sform().textContent).not.toMatch(/budget/i)
     expect([...sform().querySelectorAll<HTMLInputElement>('input[name="suggest-days"]')].map(o => o.value)).toEqual(['1', '2-3', '4-7', '7+'])
@@ -148,7 +154,8 @@ describe('suggestion — the block and its short form', () => {
     fireEvent.click(within(sform()).getByLabelText('2–3 days'))
     fill(/How many anglers/, '2')
     cont()
-    fill(/Which fish/, 'brown trout')
+    fireEvent.click(within(sform()).getByLabelText('Brown trout'))
+    fireEvent.click(within(sform()).getByLabelText('Some wading and short walks are fine'))
     fireEvent.change(within(sform()).getByLabelText(/Your experience/), { target: { value: 'New to fly fishing' } })
     cont()
     fill(/Your name/, 'Ann Angler')
@@ -163,7 +170,7 @@ describe('suggestion — the block and its short form', () => {
     expect(body).toMatchObject({
       experience_page_id: null, page_slug: 'iceland/trips', party_size: 2, trip_length: '2-3', angler_country: 'GB',
       angler_name: 'Ann Angler', angler_email: 'ann@example.com', requested_dates: [],
-      message: `Get my suggestion\nWhen: Flexible — ${month} ${next.getUTCFullYear()}\nFish / style: brown trout\nExperience: New to fly fishing`,
+      message: `Get my suggestion\nWhen: Flexible — ${month} ${next.getUTCFullYear()}\nExperience: New to fly fishing\nWading: some wading fine\nSpecies: Brown trout`,
     })
     expect(body).not.toHaveProperty('brief')
     expect(body).not.toHaveProperty('trip_id')

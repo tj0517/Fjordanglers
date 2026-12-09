@@ -32,6 +32,7 @@
  */
 import { z } from 'zod'
 import { landingObjectPathSchema, landingPhotoInputSchema } from './photo'
+import { FORM_TEXT_DEFAULTS } from '@/lib/forms/form-texts'
 
 // ─── Shared field builders ───────────────────────────────────────────────────
 
@@ -344,6 +345,31 @@ export const faqSchema = z.object({
 })
 export type FaqData = z.output<typeof faqSchema>
 
+// ─── form_texts — a form section's question texts (design pass 2, batch 10) ──
+// `landing_sections.form_texts`: plan_form, suggestion and inquiry_form declare it; every other type
+// does not, so it is not shown for them and saves as {}. Empty = the default (lib/forms/form-texts).
+
+const formText = (title: string, fallback: string, max = 160) =>
+  optionalText(max, { title, description: `Empty = “${fallback}”.` })
+
+const formTextsSchema = z.object({
+  wading_question: formText('Wading question', FORM_TEXT_DEFAULTS.wading_question),
+  wading_easy: formText('Wading — option 1', FORM_TEXT_DEFAULTS.wading_easy, 80),
+  wading_easy_note: formText('Wading — option 1, line under it', FORM_TEXT_DEFAULTS.wading_easy_note, 120),
+  wading_some: formText('Wading — option 2', FORM_TEXT_DEFAULTS.wading_some, 80),
+  wading_deep: formText('Wading — option 3', FORM_TEXT_DEFAULTS.wading_deep, 80),
+  wading_note_link: formText('Link that opens the note field', FORM_TEXT_DEFAULTS.wading_note_link, 80),
+  wading_note_label: formText('Note field label', FORM_TEXT_DEFAULTS.wading_note_label),
+  species_question: formText('Species question', FORM_TEXT_DEFAULTS.species_question),
+  species_any: formText('Species — “no preference” option', FORM_TEXT_DEFAULTS.species_any, 80),
+}).default({
+  wading_question: null, wading_easy: null, wading_easy_note: null, wading_some: null, wading_deep: null,
+  wading_note_link: null, wading_note_label: null, species_question: null, species_any: null,
+}).meta({
+  title: 'Form texts',
+  description: 'The Details step\'s questions on wading and species. The species themselves come from this page\'s “What you fish for” (on a hub: every page of the hub).',
+})
+
 // ─── inquiry_form — the offer choice over the v2 inquiry form ────────────────
 
 export const inquiryFormSchema = z.object({
@@ -351,6 +377,7 @@ export const inquiryFormSchema = z.object({
   heading: headingField,
   subtitle: subtitleField,
   photos: noPhotos('inquiry_form'),
+  form_texts: formTextsSchema,
   items: z.array(z.object({
     label: requiredText('Label', 40),
     offer_id: optionalOfferRef('Optional. Set = an inquiry for this option is pinned to this offer at once. Empty (or an offer no longer active) = the option is still shown; the inquiry comes in with no offer and FA assigns one in /admin/inquiries.'),
@@ -502,6 +529,7 @@ export const planFormSchema = z.object({
   subtitle: subtitleField,
   body: z.string().max(600).nullable().meta({ title: 'Note under the form', description: 'Plain text, e.g. who the trip agreement is with.' }),
   photos: noPhotos('plan_form'),
+  form_texts: formTextsSchema,
   items: z.array(z.unknown()).max(0, 'plan_form takes no items'),
 })
 export type PlanFormData = z.output<typeof planFormSchema>
@@ -519,6 +547,7 @@ export const suggestionSchema = z.object({
   subtitle: subtitleField,
   body: z.string().max(600).nullable().meta({ title: 'Note under the form', description: 'Plain text, e.g. who the trip agreement is with.' }),
   photos: noPhotos('suggestion'),
+  form_texts: formTextsSchema,
   items: z.array(z.object({
     button_label: requiredText('Button label', 40),
     button_note: optionalText(60, { title: 'Line next to the button', description: 'e.g. "4 questions · about a minute".' }),

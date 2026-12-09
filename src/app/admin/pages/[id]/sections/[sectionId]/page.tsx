@@ -35,6 +35,7 @@ export default async function EditLandingSectionPage({
           body: section.body,
           photos: section.photos.map(p => ({ path: p.path, alt: p.alt, focus: p.focus })),
           items: toFormValue(section.items),
+          form_texts: toFormValue(section.formTexts ?? {}),
         },
       }}
     />

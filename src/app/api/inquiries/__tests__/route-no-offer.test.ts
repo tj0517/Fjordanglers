@@ -89,7 +89,8 @@ function body(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     ...planFormBody({
       name: 'Plan Tester', email: `plan@${EMAIL_DOMAIN}`, country: 'PL', dateWindow: 'mid-June, 5–7 days',
-      days: '4-7', anglers: '2', nonAnglers: '1', experience: 'Some experience', fish: 'brown trout, char',
+      days: '4-7', anglers: '2', nonAnglers: '1', experience: 'Some experience',
+      wading: 'some', wadingNote: '', species: ['Brown trout', 'Arctic char'], speciesAny: false,
       stay: 'Lodge, arranged by the guide', phone: '+48 600 000 000',
     }, null, `iceland/${PAGES.plan.slug}`),
     landing_path:     `/iceland/${PAGES.plan.slug}`,
@@ -183,7 +184,8 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
       'Days of fishing: 4–7 days',
       'Not fishing: 1',
       'Experience: Some experience',
-      'Fish you want: brown trout, char',
+      'Wading: some wading fine',
+      'Species: Brown trout, Arctic char',
       'Where to stay: Lodge, arranged by the guide',
     ].join('\n'))
     expect(JSON.stringify(row)).not.toMatch(/budget/i)

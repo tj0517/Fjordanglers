@@ -23,6 +23,7 @@
 
 import type { Brief } from './brief-schema'
 import { formatCents } from '@/lib/format-price'
+import { WADING_SUMMARY, type WadingLevel } from '@/lib/forms/form-texts'
 
 export const DATES_MODES = ['exact', 'flexible'] as const
 export const PRIORITIES  = ['trophy', 'numbers', 'learning', 'scenery'] as const
@@ -30,7 +31,7 @@ export const FITNESS     = ['low', 'mid', 'high'] as const
 
 export type DatesMode = (typeof DATES_MODES)[number]
 export type Priority  = (typeof PRIORITIES)[number]
-export type Fitness   = (typeof FITNESS)[number]
+type Fitness   = (typeof FITNESS)[number]
 
 /**
  * The longest trip the form can describe. It is also what keeps `requested_dates` inside
@@ -125,7 +126,8 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
   scenery: 'The place itself, the fishing second',
 }
 
-export const FITNESS_LABELS: Record<Fitness, string> = {
+/** How an inquiry from before batch 10 reads its `fitness` answer. */
+const FITNESS_LABELS: Record<Fitness, string> = {
   low:  'I would rather stay near the vehicle or the boat',
   mid:  'A few kilometres of walking is fine',
   high: 'Walk me in — rough ground and a long day are the point',
@@ -191,9 +193,11 @@ function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
     `Party: ${brief.anglers} angler(s)${brief.non_anglers > 0 ? `, ${brief.non_anglers} non-angler(s)` : ''}`,
     `Skill level: ${brief.skill_level}/5${skill != null ? ` — ${skill.title}: ${skill.description}` : ''}`,
     `Priority: ${PRIORITY_LABELS[brief.priority]}`,
-    `Fitness: ${FITNESS_LABELS[brief.fitness]}`,
-    `Wading: ${brief.wading_ok ? 'yes, happy to wade' : 'prefers not to wade'}`,
   ]
+  // Inquiries from before design pass 2 batch 10 carry these two; newer ones the answers below.
+  if (brief.fitness != null) lines.push(`Fitness: ${FITNESS_LABELS[brief.fitness]}`)
+  if (brief.wading_ok != null) lines.push(`Wading: ${brief.wading_ok ? 'yes, happy to wade' : 'prefers not to wade'}`)
+  lines.push(...wadingSpeciesLines(brief))
 
   if (!opts.budget) return lines
 
@@ -201,6 +205,22 @@ function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
   if (brief.budget_ack === true) lines.push('Budget: confirmed the price shown on the page')
   if (brief.budget_ack === false) lines.push('Budget: did not confirm the price shown on the page')
 
+  return lines
+}
+
+/**
+ * Design pass 2, batch 10: the wading and species answers as FA reads them — "Wading: some wading
+ * fine", "Guide should know: bad knee", "Species: Brown trout, Arctic char" / "Species: no
+ * preference". The brief's summary and the message of a form with no brief ("Plan your trip", "Get
+ * my suggestion") use the same lines. Nothing answered → no line.
+ */
+export function wadingSpeciesLines(a: { wading?: WadingLevel | null; wading_note?: string | null; species?: readonly string[] | null; species_any?: boolean | null }): string[] {
+  const lines: string[] = []
+  if (a.wading != null) lines.push(`Wading: ${WADING_SUMMARY[a.wading]}`)
+  const note = a.wading_note?.trim() ?? ''
+  if (note !== '') lines.push(`Guide should know: ${note}`)
+  if (a.species_any === true) lines.push('Species: no preference')
+  else if (a.species != null && a.species.length > 0) lines.push(`Species: ${a.species.join(', ')}`)
   return lines
 }
 

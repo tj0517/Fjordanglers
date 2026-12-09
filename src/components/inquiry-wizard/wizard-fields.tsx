@@ -90,23 +90,6 @@ export function SegmentedControl({
   return <PillPick name={name} options={options} value={value} onChange={onChange} fill size={compact ? 'sm' : 'md'} />
 }
 
-/** A row of short choices sharing the row ("Yes / Rather not"). */
-export function PillRow({
-  name,
-  options,
-  value,
-  onChange,
-  invalid = false,
-}: {
-  name:     string
-  options:  readonly { value: string; label: string }[]
-  value:    string | null
-  onChange: (value: string) => void
-  invalid?: boolean
-}) {
-  return <PillPick name={name} options={options} value={value} onChange={onChange} fill invalid={invalid} />
-}
-
 /**
  * The ± counter (anglers, days): a field with square ± buttons; the number is a read-only output.
  * Sized to its content, not the column.

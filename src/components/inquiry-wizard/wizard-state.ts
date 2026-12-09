@@ -11,14 +11,13 @@
 import { stepFields, type StepField } from '@/lib/forms/form-steps'
 import {
   DATES_MODES as DATES_MODE_VALUES,
-  FITNESS as FITNESS_VALUES,
   MAX_BRIEF_DAYS,
   PRIORITIES as PRIORITY_VALUES,
   type Brief,
   type DatesMode,
-  type Fitness,
   type Priority,
 } from '@/lib/inquiries/brief'
+import { MAX_SPECIES, WADING_LEVELS, type WadingLevel } from '@/lib/forms/form-texts'
 
 export type WizardStep = 1 | 2 | 3
 /** A question of the inquiry form (the step map's `inquiry_form` keys). */
@@ -40,8 +39,14 @@ export interface WizardAnswers {
   nonAnglers: number
   skillLevel: number | null
   priority:   Priority | null
-  fitness:    Fitness | null
-  wadingOk:   boolean | null
+  /** Design pass 2, batch 10: "How do you feel about wading and walking?" — optional. */
+  wading:     WadingLevel | null
+  /** Its "Anything your guide should know?" note — optional. */
+  wadingNote: string
+  /** "What would you like to catch?" — the species picked, by name; optional. */
+  species:    string[]
+  /** "No preference" (never together with `species`). */
+  speciesAny: boolean
   /** `fixed` pages — the angler confirmed the price on the page. */
   budgetAck:  boolean
   /** `custom` pages — one of `budgetBandOptions`. */
@@ -80,8 +85,10 @@ export function initialAnswers(rules: Pick<WizardPageRules, 'minDays'>): WizardA
     nonAnglers: 0,
     skillLevel: null,
     priority:   null,
-    fitness:    null,
-    wadingOk:   null,
+    wading:     null,
+    wadingNote: '',
+    species:    [],
+    speciesAny: false,
     budgetAck:  false,
     budgetBand: null,
     firstName:  '',
@@ -147,8 +154,8 @@ export const QUESTION_KEYS = {
   party:    ['anglers'],
   skill:    ['skillLevel'],
   priority: ['priority'],
-  fitness:  ['fitness'],
-  wading:   ['wadingOk'],
+  wading:   [],
+  species:  [],
   price:    ['budgetAck', 'budgetBand'],
   name:     ['firstName', 'lastName'],
   email:    ['email'],
@@ -203,8 +210,6 @@ function validateAll(a: WizardAnswers, rules: WizardPageRules, now: Date): Wizar
   {
     if (a.skillLevel == null) errors.skillLevel = 'Pick the line that fits you best.'
     if (a.priority == null)   errors.priority   = 'Pick what matters most.'
-    if (a.fitness == null)    errors.fitness    = 'Pick how far you want to walk.'
-    if (a.wadingOk == null)   errors.wadingOk   = 'Say whether wading is fine.'
     if (rules.asksBudget) {
       if (rules.offerMode === 'fixed' && !a.budgetAck) {
         errors.budgetAck = 'Confirm the price so we only send you offers you want.'
@@ -268,8 +273,9 @@ export function briefFromAnswers(a: WizardAnswers, rules: WizardPageRules): Brie
     non_anglers: a.nonAnglers,
     skill_level: a.skillLevel ?? 1,
     priority:    a.priority ?? 'learning',
-    fitness:     a.fitness ?? 'mid',
-    wading_ok:   a.wadingOk ?? false,
+    ...(a.wading != null ? { wading: a.wading } : {}),
+    ...(a.wadingNote.trim() !== '' ? { wading_note: a.wadingNote.trim().slice(0, 500) } : {}),
+    ...(a.speciesAny ? { species_any: true as const } : a.species.length > 0 ? { species: a.species.slice(0, MAX_SPECIES) } : {}),
     ...budget,
   }
 }
@@ -300,10 +306,6 @@ function intOrNull(value: unknown, fallback: number | null): number | null {
 
 function bool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback
-}
-
-function boolOrNull(value: unknown, fallback: boolean | null): boolean | null {
-  return typeof value === 'boolean' ? value : value === null ? null : fallback
 }
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -344,8 +346,12 @@ export function loadAnswers(experiencePageId: string, fallback: WizardAnswers): 
       nonAnglers: int(v.nonAnglers, fallback.nonAnglers),
       skillLevel: intOrNull(v.skillLevel, fallback.skillLevel),
       priority:   oneOfOrNull(v.priority, PRIORITY_VALUES, fallback.priority),
-      fitness:    oneOfOrNull(v.fitness, FITNESS_VALUES, fallback.fitness),
-      wadingOk:   boolOrNull(v.wadingOk, fallback.wadingOk),
+      wading:     oneOfOrNull(v.wading, WADING_LEVELS, fallback.wading),
+      wadingNote: str(v.wadingNote, fallback.wadingNote),
+      species:    Array.isArray(v.species) && v.species.every(s => typeof s === 'string')
+        ? [...new Set(v.species as string[])].slice(0, MAX_SPECIES)
+        : fallback.species,
+      speciesAny: bool(v.speciesAny, fallback.speciesAny),
       budgetAck:  bool(v.budgetAck, fallback.budgetAck),
       budgetBand: strOrNull(v.budgetBand, fallback.budgetBand),
       firstName:  str(v.firstName, fallback.firstName),

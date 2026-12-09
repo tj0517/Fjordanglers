@@ -2558,6 +2558,7 @@ export type Database = {
           body: string | null
           created_at: string
           eyebrow: string | null
+          form_texts: Json
           heading: string | null
           id: string
           items: Json
@@ -2574,6 +2575,7 @@ export type Database = {
           body?: string | null
           created_at?: string
           eyebrow?: string | null
+          form_texts?: Json
           heading?: string | null
           id?: string
           items?: Json
@@ -2590,6 +2592,7 @@ export type Database = {
           body?: string | null
           created_at?: string
           eyebrow?: string | null
+          form_texts?: Json
           heading?: string | null
           id?: string
           items?: Json

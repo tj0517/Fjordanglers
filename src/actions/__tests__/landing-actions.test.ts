@@ -544,3 +544,49 @@ describe('saveLandingSection — sample_plans references (FA-7.08)', () => {
     expect(created).toMatchObject({ type: 'sample_plans' })
   })
 })
+
+describe('saveLandingSection — a form\'s question texts (design pass 2, batch 10)', () => {
+  const planForm = (formTexts: unknown): LandingSectionPayload => ({
+    type: 'plan_form',
+    background: 'grain',
+    visible: true,
+    content: { eyebrow: null, heading: 'Plan your trip', subtitle: null, body: null, photos: [], items: [], form_texts: formTexts },
+  })
+
+  it('the texts typed are stored in form_texts; the empty ones are not (they are the defaults in code)', async () => {
+    const result = await saveLandingSection(pageId, null, planForm({ wading_question: 'Wading — how much?', species_any: 'Surprise me', wading_easy: '' }))
+    expect(result).toMatchObject({ success: true, changed: true })
+    const created = (await sectionRows()).at(-1)!
+    const { data } = await svc().from('landing_sections').select('form_texts').eq('id', created.id).single()
+    expect(data!.form_texts).toEqual({ wading_question: 'Wading — how much?', species_any: 'Surprise me' })
+
+    // Editing only a text is a change of its own: one UPDATE audit row with form_texts.
+    const again = await saveLandingSection(pageId, created.id, planForm({ wading_question: 'Wading?', species_any: 'Surprise me' }))
+    expect(again).toMatchObject({ success: true, changed: true })
+    const audit = (await auditRows()).filter(a => a.record_id === created.id && a.operation === 'UPDATE')
+    expect(audit.at(-1)!.new_data).toEqual({ form_texts: { wading_question: 'Wading?', species_any: 'Surprise me' } })
+  })
+
+  it('a text over its length is refused at its field; nothing is stored (red proof)', async () => {
+    const before = await sectionRows()
+    const long = await saveLandingSection(pageId, null, planForm({ species_any: 'x'.repeat(81) }))
+    expect(long).toMatchObject({ success: false, fieldErrors: { 'content.form_texts.species_any': expect.stringMatching(/At most 80/) } })
+    expect(await sectionRows()).toHaveLength(before.length)
+  })
+
+  it('a key the form does not have is dropped, not stored', async () => {
+    const result = await saveLandingSection(pageId, null, planForm({ wading_question: 'ok', price_question: 'Budget?' }))
+    expect(result).toMatchObject({ success: true })
+    const created = (await sectionRows()).at(-1)!
+    const { data } = await svc().from('landing_sections').select('form_texts').eq('id', created.id).single()
+    expect(data!.form_texts).toEqual({ wading_question: 'ok' })
+  })
+
+  it('a section type with no form stores {} whatever is sent', async () => {
+    const result = await saveLandingSection(pageId, null, { ...textSection('texts'), content: { ...textSection('texts').content, form_texts: { wading_question: 'x' } } })
+    expect(result).toMatchObject({ success: true })
+    const created = (await sectionRows()).at(-1)!
+    const { data } = await svc().from('landing_sections').select('form_texts').eq('id', created.id).single()
+    expect(data!.form_texts).toEqual({})
+  })
+})

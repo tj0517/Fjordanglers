@@ -8,6 +8,7 @@
  */
 import type { PlanFormData } from '@/lib/landing/section-types'
 import { PlanForm } from './plan-form'
+import { formTexts } from '@/lib/forms/form-texts'
 import { SectionHead, has, hubCountry, type SectionContext } from './shared'
 
 export const PLAN_FORM_ANCHOR = 'ask'
@@ -17,7 +18,13 @@ export function renderPlanForm(data: PlanFormData, ctx: SectionContext) {
     node: (
       <div className="flex flex-col gap-7">
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark={ctx.dark} />
-        <PlanForm pageSlug={ctx.pageSlug} country={hubCountry(ctx.pageSlug)} note={has(data.body) ? data.body : null} />
+        <PlanForm
+          pageSlug={ctx.pageSlug}
+          country={hubCountry(ctx.pageSlug)}
+          note={has(data.body) ? data.body : null}
+          species={ctx.refs.species ?? []}
+          texts={formTexts(data.form_texts)}
+        />
       </div>
     ),
   }

@@ -10,6 +10,7 @@
  *   SelectField  — a real <select> (closed: our field with our arrow); on a mouse its list opens as
  *                  our own listbox, on a touch screen the phone's native picker
  *   PillPick     — radios drawn as pills; picked = the active filter's .b3d salmon
+ *   PillMultiPick — the same pills as checkboxes (several picked)
  *   CheckboxField
  *
  * The calendars and the counter of the inquiry form use the same module (inquiry-wizard/wizard-fields).
@@ -298,6 +299,56 @@ export function PillPick<T extends string>({
         return (
           <label key={option.value} className={`${css.pill} ${size === 'sm' ? css.pillSm : ''} ${on ? css.pillOn : ''} ${fill ? 'flex-1' : ''}`} data-on={on || undefined}>
             <input type="radio" name={name} value={option.value} checked={on} onChange={() => onChange(option.value)} />
+            <span className="min-w-0">
+              {option.label}
+              {option.description != null && <span className={css.pillDescription}>{option.description}</span>}
+            </span>
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * Design pass 2, batch 10: checkboxes drawn as the same pills — several may be picked ("What would
+ * you like to catch?"). `value` is the picked values; `onToggle` reports one pill clicked.
+ */
+export function PillMultiPick<T extends string>({
+  name,
+  options,
+  value,
+  onToggle,
+  layout = 'wrap',
+  invalid = false,
+  describedBy,
+  label,
+  testId,
+}: {
+  name: string
+  options: readonly PillOption<T>[]
+  value: readonly T[]
+  onToggle: (value: T, picked: boolean) => void
+  layout?: 'wrap' | 'stack' | 'grid'
+  invalid?: boolean
+  describedBy?: string
+  label?: string
+  testId?: string
+}) {
+  const layoutClass = layout === 'stack' ? css.pillsStack : layout === 'grid' ? css.pillsGrid : css.pills
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      aria-describedby={describedBy}
+      className={`${layoutClass} ${invalid ? css.invalid : ''}`}
+      data-testid={testId}
+    >
+      {options.map(option => {
+        const on = value.includes(option.value)
+        return (
+          <label key={option.value} className={`${css.pill} ${on ? css.pillOn : ''}`} data-on={on || undefined}>
+            <input type="checkbox" name={name} value={option.value} checked={on} onChange={e => onToggle(option.value, e.target.checked)} />
             <span className="min-w-0">
               {option.label}
               {option.description != null && <span className={css.pillDescription}>{option.description}</span>}

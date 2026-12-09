@@ -4,7 +4,7 @@
  * The three steps of the inquiry form (FA-1.55), in the order the proposal fixes (§7 step 3):
  *
  *   1 the trip   — dates (exact or flexible), days, who is coming
- *   2 the angler — skill level, priority, fitness, wading, budget
+ *   2 the angler — skill level, priority, wading and walking, species, budget
  *   3 contact    — name, e-mail, country, phone, anything else
  *
  * Step 1 is also what S14 shows inline on the page, so it is a component of its own rather
@@ -16,8 +16,6 @@
 
 import {
   MAX_BRIEF_DAYS,
-  FITNESS,
-  FITNESS_LABELS,
   PRIORITIES,
   PRIORITY_LABELS,
   SKILL_LEVELS,
@@ -28,7 +26,11 @@ import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
 import { FORM_STEPS } from '@/lib/forms/form-steps'
 import { CheckboxField, Field, SelectField } from '@/components/forms/fields'
-import { ChoiceRows, Counter, DatesPicker, PillRow, Question, TextField, mutedText } from './wizard-fields'
+import { ChoiceRows, Counter, DatesPicker, Question, TextField, mutedText } from './wizard-fields'
+import { SpeciesQuestion, WadingQuestion } from '@/components/forms/wading-species-fields'
+import { formTexts, type FormTexts } from '@/lib/forms/form-texts'
+
+const DEFAULT_TEXTS = formTexts(null)
 import type { ReactNode } from 'react'
 
 /** Everything the questions need to know about the page they are asked on. */
@@ -48,6 +50,14 @@ export interface WizardPageInfo {
    * separate days, and their count is the days of fishing. Unset on an offer page (a range).
    */
   pickDays?:          boolean
+  /**
+   * Design pass 2, batch 10: the species "What would you like to catch?" offers — the page's, in
+   * order (the offer's species on an offer page, "What you fish for" on a page built from sections).
+   * None → the question is not asked.
+   */
+  species?:           readonly string[]
+  /** The form's texts from /admin (`form_texts`); unset → the defaults. */
+  texts?:             FormTexts
 }
 
 export type StepProps = {
@@ -149,24 +159,31 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
         </Question>
       )
 
-    case 'fitness':
-      return (
-        <Question key={key} label="How much walking are you up for?" error={errors.fitness} field="fitness">
-          <ChoiceRows name="fitness" invalid={errors.fitness != null} value={answers.fitness} onChange={f => set('fitness', f)} options={FITNESS.map(f => ({ value: f, title: FITNESS_LABELS[f] }))} />
-        </Question>
-      )
-
     case 'wading':
       return (
-        <Question key={key} label="Is wading in the river fine?" error={errors.wadingOk} field="wadingOk">
-          <PillRow
-            name="wading"
-            invalid={errors.wadingOk != null}
-            options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'Rather not' }]}
-            value={answers.wadingOk == null ? null : answers.wadingOk ? 'yes' : 'no'}
-            onChange={value => set('wadingOk', value === 'yes')}
-          />
-        </Question>
+        <WadingQuestion
+          key={key}
+          name="wading"
+          field="wading"
+          texts={page.texts ?? DEFAULT_TEXTS}
+          value={answers.wading}
+          note={answers.wadingNote}
+          onChange={level => set('wading', level)}
+          onNote={note => set('wadingNote', note)}
+        />
+      )
+
+    case 'species':
+      return (
+        <SpeciesQuestion
+          key={key}
+          name="species"
+          field="species"
+          texts={page.texts ?? DEFAULT_TEXTS}
+          species={page.species ?? []}
+          value={{ species: answers.species, any: answers.speciesAny }}
+          onChange={v => { set('species', [...v.species]); set('speciesAny', v.any) }}
+        />
       )
 
     case 'price': {

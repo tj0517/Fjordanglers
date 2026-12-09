@@ -130,6 +130,7 @@ export const landingSectionPayloadSchema = z.object({
     body: z.string().nullable().optional(),
     photos: z.unknown().optional(),
     items: z.unknown().optional(),
+    form_texts: z.unknown().optional(),
   }),
 })
 
@@ -144,6 +145,7 @@ export function sectionContentForSave(content: z.output<typeof landingSectionPay
     body: emptyToNull(content.body),
     photos: content.photos ?? [],
     items: content.items ?? [],
+    form_texts: content.form_texts ?? {},
   }
 }
 

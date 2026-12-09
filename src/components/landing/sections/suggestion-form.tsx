@@ -2,7 +2,8 @@
 
 /**
  * "Get my suggestion" (FA-7.07) — the block's button and the short form it opens. O-58 (tj,
- * 2026-12-08): four questions — when, how many days, which fish or style, experience — plus how many
+ * 2026-12-08): four questions — when, how many days, which fish or style (since batch 10: the species and wading
+ * questions), experience — plus how many
  * anglers (tj decision 2: the API needs `party_size`, and the page's own step 01 asks it), name and
  * e-mail (the API cannot file an inquiry without them) and an optional country.
  *
@@ -16,7 +17,12 @@
  * Mapping (tj, "their own columns where they match, the rest into one labelled message"; no brief,
  * no budget): anglers → `party_size`; days → `trip_length` in the column's own values (tj decision 3,
  * the CHECK `inquiries_trip_length_check` and what the v2 form writes); country → `angler_country`;
- * when, fish / style and experience → `message`.
+ * when, experience, wading and species → `message`.
+ *
+ * Wading and species (design pass 2, batch 10, tj 2026-12-09): the Details step asks "How do you
+ * feel about wading and walking?" and "What would you like to catch?" (every species of the hub's
+ * pages — they replace "Which fish, or what kind of fishing?"), sent as the message's "Wading: …" /
+ * "Species: …" lines. Their texts are the section's (`form_texts` in /admin).
  *
  * Required, as on FA-7.08's plan form: when, days, anglers, name, e-mail. Fish / style and experience
  * may stay empty. The form's fields and messages are code (PAGES.md: forms stay in code); the block's
@@ -39,6 +45,9 @@ import { TRIP_LENGTH_OPTIONS as DAY_OPTIONS, type TripLength } from '@/lib/inqui
 import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
 import { LANDING_MIN_DAYS } from '@/lib/landing/form-rules'
 import { DatesPicker, datesText, type DatesValue } from '@/components/inquiry-wizard/wizard-fields'
+import { SpeciesQuestion, WadingQuestion } from '@/components/forms/wading-species-fields'
+import { wadingSpeciesLines } from '@/lib/inquiries/brief'
+import type { FormTexts, WadingLevel } from '@/lib/forms/form-texts'
 
 /** The section's anchor: the CTA band's "Suggest a trip" points at it, and opens the form. */
 export const SUGGESTION_ANCHOR = 'suggest'
@@ -49,8 +58,13 @@ const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experience
 export type SuggestionValues = {
   when: string
   days: string
-  fish: string
   experience: string
+  /** "How do you feel about wading and walking?" — optional. */
+  wading: WadingLevel | null
+  wadingNote: string
+  /** "What would you like to catch?" — the species picked, or "No preference". */
+  species: string[]
+  speciesAny: boolean
   anglers: string
   name: string
   email: string
@@ -59,10 +73,16 @@ export type SuggestionValues = {
 
 type Errors = Partial<Record<keyof SuggestionValues, string>>
 
+/** The answers typed as text (the fields `text` draws). */
+type TextKey = { [K in keyof SuggestionValues]: SuggestionValues[K] extends string ? K : never }[keyof SuggestionValues]
+
 /** The calendar's answer — a range or a flexible month; sent as before in the "When" line (`datesText`). */
 const NO_DATES: DatesValue = { mode: 'flexible', dateFrom: '', days: 1, dates: [], flexMonth: '' }
 
-const EMPTY: SuggestionValues = { when: '', days: '', fish: '', experience: '', anglers: '', name: '', email: '', country: '' }
+const EMPTY: SuggestionValues = {
+  when: '', days: '', experience: '', wading: null, wadingNote: '', species: [], speciesAny: false,
+  anglers: '', name: '', email: '', country: '',
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_ANGLERS = 20
 
@@ -80,7 +100,7 @@ function validateSuggestion(v: SuggestionValues): Errors {
   if (v.when.trim() === '') e.when = 'Pick your dates, or a month.'
   else if (v.when.trim().length > 120) e.when = 'At most 120 characters.'
   if (tripLength(v.days) == null) e.days = 'How many days of fishing.'
-  if (v.fish.trim().length > 200) e.fish = 'At most 200 characters.'
+  if (v.wadingNote.trim().length > 500) e.wading = 'At most 500 characters in the note.'
   const anglers = wholeNumber(v.anglers)
   if (anglers == null || anglers < 1 || anglers > MAX_ANGLERS) e.anglers = `How many anglers (1–${MAX_ANGLERS}).`
   if (v.name.trim() === '') e.name = 'Your name.'
@@ -92,8 +112,8 @@ function validateSuggestion(v: SuggestionValues): Errors {
 /** One labelled message: every answer that has no column of its own. */
 function suggestionMessage(v: SuggestionValues): string {
   const lines = ['Get my suggestion', `When: ${v.when.trim()}`]
-  if (v.fish.trim() !== '') lines.push(`Fish / style: ${v.fish.trim()}`)
   if (v.experience !== '') lines.push(`Experience: ${v.experience}`)
+  lines.push(...wadingSpeciesLines({ wading: v.wading, wading_note: v.wadingNote, species: v.species, species_any: v.speciesAny }))
   return lines.join('\n')
 }
 
@@ -123,10 +143,12 @@ function focusField(key: string) {
   host?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
 }
 
-function SuggestionForm({ pageSlug, country, note }: {
+function SuggestionForm({ pageSlug, country, note, species, texts }: {
   pageSlug: string
   country: string | null
   note: string | null
+  species: readonly string[]
+  texts: FormTexts
 }) {
   const [values, setValues] = useState<SuggestionValues>(EMPTY)
   const [dates, setDates] = useState<DatesValue>(NO_DATES)
@@ -140,7 +162,7 @@ function SuggestionForm({ pageSlug, country, note }: {
   // Shown = opened: the minimum fill time counts from here, not from the page load.
   useEffect(() => { shownAt.current = performance.now() }, [])
 
-  const setValue = (key: keyof SuggestionValues) => (value: string) => setValues(v => ({ ...v, [key]: value }))
+  const setValue = (key: TextKey) => (value: string) => setValues(v => ({ ...v, [key]: value }))
 
   async function send() {
     if (sending.current) return
@@ -207,8 +229,8 @@ function SuggestionForm({ pageSlug, country, note }: {
     )
   }
 
-  const err = (key: keyof SuggestionValues) => ({ invalid: errors[key] != null, describedBy: errors[key] != null ? `suggest-${key}-error` : undefined })
-  const text = (key: keyof SuggestionValues, placeholder: string, extra: { autoComplete?: string; inputMode?: 'numeric' | 'email' | 'text'; type?: string; inputRef?: Ref<HTMLInputElement> } = {}) => (
+  const err = (key: TextKey) => ({ invalid: errors[key] != null, describedBy: errors[key] != null ? `suggest-${key}-error` : undefined })
+  const text = (key: TextKey, placeholder: string, extra: { autoComplete?: string; inputMode?: 'numeric' | 'email' | 'text'; type?: string; inputRef?: Ref<HTMLInputElement> } = {}) => (
     <TextInput id={`suggest-${key}`} name={key} value={values[key]} onChange={e => setValue(key)(e.target.value)} placeholder={placeholder} {...extra} {...err(key)} />
   )
 
@@ -236,11 +258,31 @@ function SuggestionForm({ pageSlug, country, note }: {
       </Field>
     ),
     anglers: <Field id="suggest-anglers" field="anglers" label="How many anglers?" required hint={`1–${MAX_ANGLERS}`} error={errors.anglers}>{text('anglers', '2', { inputMode: 'numeric' })}</Field>,
-    fish: <Field id="suggest-fish" field="fish" label="Which fish, or what kind of fishing?" optional error={errors.fish}>{text('fish', 'e.g. salmon, big brown trout, dry fly')}</Field>,
     experience: (
       <Field id="suggest-experience" field="experience" label="Your experience" optional>
         <SelectField id="suggest-experience" name="experience" value={values.experience} onChange={setValue('experience')} options={EXPERIENCE_OPTIONS.map(o => ({ value: o, label: o }))} />
       </Field>
+    ),
+    wading: (
+      <WadingQuestion
+        name="suggest-wading"
+        field="wading"
+        texts={texts}
+        value={values.wading}
+        note={values.wadingNote}
+        onChange={wading => setValues(v => ({ ...v, wading }))}
+        onNote={wadingNote => setValues(v => ({ ...v, wadingNote }))}
+      />
+    ),
+    species: (
+      <SpeciesQuestion
+        name="suggest-species"
+        field="species"
+        texts={texts}
+        species={species}
+        value={{ species: values.species, any: values.speciesAny }}
+        onChange={next => setValues(v => ({ ...v, species: [...next.species], speciesAny: next.any }))}
+      />
     ),
     name: <Field id="suggest-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="suggest-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
@@ -268,7 +310,7 @@ function SuggestionForm({ pageSlug, country, note }: {
       renderStep={i => (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {stepFields('suggestion', i).map(key => (
-            <div key={key} className={key === 'days' || key === 'when' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
+            <div key={key} className={key === 'days' || key === 'when' || key === 'wading' || key === 'species' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
           ))}
         </div>
       )}
@@ -281,7 +323,7 @@ function SuggestionForm({ pageSlug, country, note }: {
  * server-drawn benefits beside it, and the form under both once opened. The form also opens when
  * the page is reached at, or moves to, `#suggest` (the CTA band's link).
  */
-export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageSlug, country, note }: {
+export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageSlug, country, note, species, texts }: {
   head: ReactNode
   benefits: ReactNode
   buttonLabel: string
@@ -289,6 +331,9 @@ export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageS
   pageSlug: string
   country: string | null
   note: string | null
+  /** Every species of the hub's pages, in order (refs.species). */
+  species: readonly string[]
+  texts: FormTexts
 }) {
   const [open, setOpen] = useState(false)
   const formId = useId()
@@ -331,7 +376,7 @@ export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageS
         {benefits}
       </div>
       <div id={formId} ref={box} hidden={!open}>
-        {open && <SuggestionForm pageSlug={pageSlug} country={country} note={note} />}
+        {open && <SuggestionForm pageSlug={pageSlug} country={country} note={note} species={species} texts={texts} />}
       </div>
     </div>
   )

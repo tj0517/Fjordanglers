@@ -43,6 +43,8 @@ const REFS: LandingRefs = {
   },
   testimonial: null,
   waters: [],
+  // Batch 10: the page's "What you fish for" names, in the panel's order.
+  species: ['Brown trout', 'Arctic char'],
 }
 
 let n = 0
@@ -233,7 +235,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     expect(names(1)).toEqual(['plan-dates-mode', 'plan-month', 'days', 'anglers', 'nonAnglers'])
     // The dates are the site's calendar (the v2 offer page's), not a text field.
     expect(form().querySelector('[data-form-step="1"] [data-field="dateWindow"] input[type="text"]')).toBeNull()
-    expect(names(2)).toEqual(['experience', 'fish', 'stay'])
+    expect(names(2)).toEqual(['experience', 'plan-wading', 'plan-species', 'stay'])
     expect(names(3)).toEqual(['name', 'email', 'phone', 'country'])
     expect(within(screen.getByTestId('form-steps-progress')).getAllByRole('listitem').map(li => li.textContent)).toEqual(['1. Your trip', '2. Details', '3. Contact'])
     // Only the step on screen can be reached; the others are inert.
@@ -276,13 +278,13 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
   it('"Back" keeps every answer', () => {
     render(<LandingPageView page={page([planForm()])} />)
     fillTrip(); cont()
-    fill(/Fish you want/, 'char')
+    fireEvent.click(within(form()).getByLabelText('Arctic char'))
     back()
     expect(stepNow()).toBe('1')
     expect(within(within(form()).getByTestId('month-grid')).getAllByRole('radio').filter(r => (r as HTMLInputElement).checked)).toHaveLength(1)
     expect((within(form()).getByLabelText('4–7 days') as HTMLInputElement).checked).toBe(true)
     cont()
-    expect((within(form()).getByLabelText(/Fish you want/) as HTMLInputElement).value).toBe('char')
+    expect((within(form()).getByLabelText('Arctic char') as HTMLInputElement).checked).toBe(true)
   })
 
   it('sends the same request as before the steps: no offer and no brief, page_slug, party_size, a labelled message', async () => {
@@ -290,6 +292,9 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     render(<LandingPageView page={page([planForm()])} />)
     const when = fillTrip(); cont()
     fireEvent.change(within(form()).getByLabelText(/Where to stay/), { target: { value: 'Not sure yet' } })
+    fireEvent.click(within(form()).getByLabelText(/Easy access, please/))
+    fireEvent.click(within(form()).getByLabelText('Brown trout'))
+    fireEvent.click(within(form()).getByLabelText('Arctic char'))
     cont()
     fillContact()
     cont()
@@ -301,7 +306,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     expect(body).toMatchObject({
       experience_page_id: null, page_slug: 'iceland/multi-day', party_size: 2,
       angler_name: 'Anna Angler', angler_email: 'anna@example.com', trip_notes_extra: '',
-      message: `Date window: ${when}\nDays of fishing: 4–7 days\nWhere to stay: Not sure yet`,
+      message: `Date window: ${when}\nDays of fishing: 4–7 days\nWading: easy access\nSpecies: Brown trout, Arctic char\nWhere to stay: Not sure yet`,
       trip_length: '4-7', form_type: 'plan_form',
     })
     expect(Object.keys(body).sort()).toEqual([

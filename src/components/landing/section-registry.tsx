@@ -73,6 +73,7 @@ import {
 } from './sections/simple-sections'
 import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, moneyText, type SectionContext } from './sections/shared'
 import type { PageInquiryForm } from './sections/offer-choice'
+import { formTexts } from '@/lib/forms/form-texts'
 
 /**
  * `node` goes in the section's frame (its background: cream, grain, the orange band). `below` is drawn
@@ -102,6 +103,7 @@ function contentOf(section: LandingSection) {
     body: section.body,
     photos: section.photos,
     items: section.items,
+    form_texts: section.formTexts ?? {},
   }
 }
 
@@ -243,7 +245,13 @@ export function pageInquiryForm(sections: LandingSection[], refs: LandingRefs, p
   for (const section of sections) {
     if (section.type !== 'inquiry_form' || !section.visible) continue
     const parsed = parse(inquiryFormSchema, section)
-    if (parsed.ok) return { choices: inquiryChoices(parsed.data, refs, pageSlug), base: noOfferWizard(pageSlug, title, null) }
+    if (!parsed.ok) continue
+    // Batch 10: every choice asks the Details questions with the page's species and this form's texts.
+    const details = { species: refs.species ?? [], texts: formTexts(parsed.data.form_texts) }
+    return {
+      choices: inquiryChoices(parsed.data, refs, pageSlug).map(c => ({ ...c, wizard: { ...c.wizard, ...details } })),
+      base: { ...noOfferWizard(pageSlug, title, null), ...details },
+    }
   }
   return null
 }

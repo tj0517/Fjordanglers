@@ -116,7 +116,7 @@ function cardNext() {
 
 async function sendRestOfForm() {
   cardNext()
-  for (const text of [/I cast 15 m/, /One big fish/, /A few kilometres/, 'Yes']) fireEvent.click(screen.getByText(text))
+  for (const text of [/I cast 15 m/, /One big fish/, 'Some wading and short walks are fine']) fireEvent.click(screen.getByText(text))
   cardNext()
   fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Anna' } })
   fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: 'Angler' } })

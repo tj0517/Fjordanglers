@@ -27,17 +27,17 @@ export type FormStepDef<F extends string = string> = {
 export const FORM_STEPS = {
   inquiry_form: [
     { id: 'trip', title: 'Your trip', fields: ['option', 'when', 'days', 'party'] },
-    { id: 'details', title: 'Details', fields: ['skill', 'priority', 'fitness', 'wading', 'price'] },
+    { id: 'details', title: 'Details', fields: ['skill', 'priority', 'wading', 'species', 'price'] },
     { id: 'contact', title: 'Contact', fields: ['name', 'email', 'country', 'phone', 'extra'] },
   ],
   plan_form: [
     { id: 'trip', title: 'Your trip', fields: ['dateWindow', 'days', 'anglers', 'nonAnglers'] },
-    { id: 'details', title: 'Details', fields: ['experience', 'fish', 'stay'] },
+    { id: 'details', title: 'Details', fields: ['experience', 'wading', 'species', 'stay'] },
     { id: 'contact', title: 'Contact', fields: ['name', 'email', 'phone', 'country'] },
   ],
   suggestion: [
     { id: 'trip', title: 'Your trip', fields: ['when', 'days', 'anglers'] },
-    { id: 'details', title: 'Details', fields: ['fish', 'experience'] },
+    { id: 'details', title: 'Details', fields: ['experience', 'wading', 'species'] },
     { id: 'contact', title: 'Contact', fields: ['name', 'email', 'country'] },
   ],
 } as const satisfies Record<SteppedFormType, readonly FormStepDef[]>

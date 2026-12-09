@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react'
 import { ON_DARK, SALMON } from '@/components/site/ui'
 import type { SuggestionData } from '@/lib/landing/section-types'
+import { formTexts } from '@/lib/forms/form-texts'
 import { SuggestionBlock } from './suggestion-form'
 import { SectionHead, has, hubCountry, type SectionContext } from './shared'
 
@@ -51,6 +52,8 @@ export function renderSuggestion(data: SuggestionData, ctx: SectionContext) {
         pageSlug={ctx.pageSlug}
         country={hubCountry(ctx.pageSlug)}
         note={has(data.body) ? data.body : null}
+        species={ctx.refs.species ?? []}
+        texts={formTexts(data.form_texts)}
       />
     ),
   }

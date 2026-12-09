@@ -22,9 +22,9 @@ describe('the step map', () => {
   })
 
   it('errorsOnStep keeps only the fields of that step', () => {
-    const errors = { dateWindow: 'a', name: 'b', fish: 'c' }
+    const errors = { dateWindow: 'a', name: 'b', wading: 'c' }
     expect(errorsOnStep('plan_form', 0, errors)).toEqual({ dateWindow: 'a' })
-    expect(errorsOnStep('plan_form', 1, errors)).toEqual({ fish: 'c' })
+    expect(errorsOnStep('plan_form', 1, errors)).toEqual({ wading: 'c' })
     expect(errorsOnStep('plan_form', 2, errors)).toEqual({ name: 'b' })
   })
 
@@ -38,7 +38,7 @@ describe('the step map', () => {
       for (const key of errors) expect(keysOf(step).has(key), `${key} on step ${step}`).toBe(true)
     }
     expect(Object.keys(validateStep(1, empty, rules)).sort()).toEqual(['anglers', 'flexMonth'])
-    expect(Object.keys(validateStep(2, empty, rules)).sort()).toEqual(['budgetAck', 'fitness', 'priority', 'skillLevel', 'wadingOk'])
+    expect(Object.keys(validateStep(2, empty, rules)).sort()).toEqual(['budgetAck', 'priority', 'skillLevel'])
     expect(Object.keys(validateStep(3, empty, rules)).sort()).toEqual(['country', 'email', 'firstName', 'lastName'])
   })
 })

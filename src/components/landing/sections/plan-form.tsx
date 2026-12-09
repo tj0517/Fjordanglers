@@ -17,6 +17,11 @@
  * 1 day (no minimum on these pages, LANDING_MIN_DAYS); it goes to `trip_length`, with
  * `form_type: 'plan_form'` naming the form to the API.
  *
+ * Wading and species (design pass 2, batch 10, tj 2026-12-09): the Details step asks "How do you
+ * feel about wading and walking?" and "What would you like to catch?" (the page's species — they
+ * replace the "Fish you want" text field), sent as the message's "Wading: …" / "Species: …" lines.
+ * Their texts are the section's (`form_texts` in /admin).
+ *
  * Decision 6: no `brief`. Anglers → `party_size`, phone and country → their columns, the rest → one
  * labelled `message`. Name and e-mail are added to the mockup's fields (decision, condition 1): the
  * API cannot file an inquiry without them, and FA could not reply.
@@ -42,6 +47,9 @@ import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
 import { LANDING_MIN_DAYS } from '@/lib/landing/form-rules'
 import { DatesPicker, datesText, type DatesValue } from '@/components/inquiry-wizard/wizard-fields'
 import { usePlanPick } from './plan-pick'
+import { SpeciesQuestion, WadingQuestion } from '@/components/forms/wading-species-fields'
+import { wadingSpeciesLines } from '@/lib/inquiries/brief'
+import type { FormTexts, WadingLevel } from '@/lib/forms/form-texts'
 
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
 const STAY_OPTIONS = ['Lodge, arranged by the guide', 'Own base (hotel, campervan)', 'Not sure yet'] as const
@@ -56,17 +64,28 @@ export type PlanFormValues = {
   anglers: string
   nonAnglers: string
   experience: string
-  fish: string
+  /** "How do you feel about wading and walking?" — optional. */
+  wading: WadingLevel | null
+  wadingNote: string
+  /** "What would you like to catch?" — the species picked, or "No preference". */
+  species: string[]
+  speciesAny: boolean
   stay: string
   phone: string
 }
+
+/** The answers typed as text (the fields `text` / `choose` draw). */
+type TextKey = { [K in keyof PlanFormValues]: PlanFormValues[K] extends string ? K : never }[keyof PlanFormValues]
 
 type Errors = Partial<Record<keyof PlanFormValues, string>>
 
 /** The calendar's answer; the form sends it as the "Date window" line (`datesText`), as before. */
 const NO_DATES: DatesValue = { mode: 'flexible', dateFrom: '', days: 1, dates: [], flexMonth: '' }
 
-const EMPTY: PlanFormValues = { name: '', email: '', country: '', dateWindow: '', days: '', anglers: '', nonAnglers: '', experience: '', fish: '', stay: '', phone: '' }
+const EMPTY: PlanFormValues = {
+  name: '', email: '', country: '', dateWindow: '', days: '', anglers: '', nonAnglers: '', experience: '',
+  wading: null, wadingNote: '', species: [], speciesAny: false, stay: '', phone: '',
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_PEOPLE = 20
 
@@ -89,7 +108,7 @@ function validatePlanForm(v: PlanFormValues): Errors {
     const n = wholeNumber(v.nonAnglers)
     if (n == null || n > MAX_PEOPLE) e.nonAnglers = `0–${MAX_PEOPLE}.`
   }
-  if (v.fish.trim().length > 200) e.fish = 'At most 200 characters.'
+  if (v.wadingNote.trim().length > 500) e.wading = 'At most 500 characters in the note.'
   if (v.phone.trim().length > 50) e.phone = 'At most 50 characters.'
   return e
 }
@@ -103,7 +122,7 @@ function planFormMessage(v: PlanFormValues, plan: { title: string; guideFirstNam
   if (days != null) lines.push(`Days of fishing: ${days.label}`)
   if (v.nonAnglers.trim() !== '') lines.push(`Not fishing: ${v.nonAnglers.trim()}`)
   if (v.experience !== '') lines.push(`Experience: ${v.experience}`)
-  if (v.fish.trim() !== '') lines.push(`Fish you want: ${v.fish.trim()}`)
+  lines.push(...wadingSpeciesLines({ wading: v.wading, wading_note: v.wadingNote, species: v.species, species_any: v.speciesAny }))
   if (v.stay !== '') lines.push(`Where to stay: ${v.stay}`)
   return lines.join('\n')
 }
@@ -138,7 +157,15 @@ function focusField(form: string, key: string) {
 
 const PEOPLE_HINT = `1–${MAX_PEOPLE}`
 
-export function PlanForm({ pageSlug, country, note }: { pageSlug: string; country: string | null; note: string | null }) {
+export function PlanForm({ pageSlug, country, note, species, texts }: {
+  pageSlug: string
+  country: string | null
+  note: string | null
+  /** The page's species ("What you fish for"), in order — what "What would you like to catch?" offers. */
+  species: readonly string[]
+  /** The section's question texts (`form_texts`). */
+  texts: FormTexts
+}) {
   const { picked, clear } = usePlanPick()
   const [values, setValues] = useState<PlanFormValues>(EMPTY)
   const [dates, setDates] = useState<DatesValue>(NO_DATES)
@@ -151,7 +178,7 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
 
   useEffect(() => { shownAt.current = performance.now() }, [])
 
-  const setValue = (key: keyof PlanFormValues) => (value: string) => setValues(v => ({ ...v, [key]: value }))
+  const setValue = (key: TextKey) => (value: string) => setValues(v => ({ ...v, [key]: value }))
 
   async function send() {
     if (sending.current) return
@@ -220,11 +247,11 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
     )
   }
 
-  const err = (key: keyof PlanFormValues) => ({ invalid: errors[key] != null, describedBy: errors[key] != null ? `plan-${key}-error` : undefined })
-  const text = (key: keyof PlanFormValues, placeholder: string, extra: { autoComplete?: string; inputMode?: 'numeric' | 'email' | 'text'; type?: string } = {}) => (
+  const err = (key: TextKey) => ({ invalid: errors[key] != null, describedBy: errors[key] != null ? `plan-${key}-error` : undefined })
+  const text = (key: TextKey, placeholder: string, extra: { autoComplete?: string; inputMode?: 'numeric' | 'email' | 'text'; type?: string } = {}) => (
     <TextInput id={`plan-${key}`} name={key} value={values[key]} onChange={e => setValue(key)(e.target.value)} placeholder={placeholder} {...extra} {...err(key)} />
   )
-  const choose = (key: keyof PlanFormValues, options: readonly string[]) => (
+  const choose = (key: TextKey, options: readonly string[]) => (
     <SelectField id={`plan-${key}`} name={key} value={values[key]} onChange={setValue(key)} options={options.map(o => ({ value: o, label: o }))} {...err(key)} />
   )
 
@@ -254,7 +281,27 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
     anglers: <Field id="plan-anglers" field="anglers" label="Anglers" required hint={PEOPLE_HINT} error={errors.anglers}>{text('anglers', '2', { inputMode: 'numeric' })}</Field>,
     nonAnglers: <Field id="plan-nonAnglers" field="nonAnglers" label="Not fishing" optional error={errors.nonAnglers}>{text('nonAnglers', '0', { inputMode: 'numeric' })}</Field>,
     experience: <Field id="plan-experience" field="experience" label="Experience" optional error={errors.experience}>{choose('experience', EXPERIENCE_OPTIONS)}</Field>,
-    fish: <Field id="plan-fish" field="fish" label="Fish you want" optional error={errors.fish}>{text('fish', 'e.g. brown trout, char')}</Field>,
+    wading: (
+      <WadingQuestion
+        name="plan-wading"
+        field="wading"
+        texts={texts}
+        value={values.wading}
+        note={values.wadingNote}
+        onChange={wading => setValues(v => ({ ...v, wading }))}
+        onNote={wadingNote => setValues(v => ({ ...v, wadingNote }))}
+      />
+    ),
+    species: (
+      <SpeciesQuestion
+        name="plan-species"
+        field="species"
+        texts={texts}
+        species={species}
+        value={{ species: values.species, any: values.speciesAny }}
+        onChange={next => setValues(v => ({ ...v, species: [...next.species], speciesAny: next.any }))}
+      />
+    ),
     stay: <Field id="plan-stay" field="stay" label="Where to stay" optional error={errors.stay}>{choose('stay', STAY_OPTIONS)}</Field>,
     name: <Field id="plan-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="plan-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
@@ -296,7 +343,7 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
       renderStep={i => (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {stepFields('plan_form', i).map(key => (
-            <div key={key} className={key === 'days' || key === 'dateWindow' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
+            <div key={key} className={key === 'days' || key === 'dateWindow' || key === 'wading' || key === 'species' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
           ))}
         </div>
       )}

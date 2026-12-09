@@ -78,7 +78,8 @@ const EMAIL_DOMAIN = `fa707-${RUN}.seed.test`
 function body(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     ...suggestionBody({
-      when: 'July, two weeks', days: '4-7', fish: 'salmon, dry fly', experience: 'Some experience',
+      when: 'July, two weeks', days: '4-7', experience: 'Some experience',
+      wading: null, wadingNote: '', species: [], speciesAny: true,
       anglers: '3', name: 'Suggest Tester', email: `suggest@${EMAIL_DOMAIN}`, country: 'DE',
     }, TRIPS.slug),
     landing_path:     '/iceland/trips',
@@ -195,8 +196,8 @@ describe('POST /api/inquiries — "Get my suggestion" on a visible iceland/trips
     expect(row!.message).toBe([
       'Get my suggestion',
       'When: July, two weeks',
-      'Fish / style: salmon, dry fly',
       'Experience: Some experience',
+      'Species: no preference',
     ].join('\n'))
     expect(JSON.stringify(row)).not.toMatch(/budget/i)
 

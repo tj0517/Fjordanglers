@@ -15,6 +15,7 @@ function renders(s: LandingSection): boolean {
   const schema = sectionSchema(s.type)
   return schema != null && schema.safeParse({
     eyebrow: s.eyebrow, heading: s.heading, subtitle: s.subtitle, body: s.body, photos: s.photos, items: s.items,
+    form_texts: s.formTexts ?? {},
   }).success
 }
 

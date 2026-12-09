@@ -28,6 +28,7 @@ import {
   type LandingRefs,
 } from '@/lib/landing/page'
 import { referencedIds } from '@/lib/landing/section-types'
+import { FORM_SECTION_TYPES, mergeSpecies, speciesNamesOf } from '@/lib/landing/form-species'
 import type { NoOfferFormType } from '@/lib/landing/form-rules'
 import { toBlogPost, toBlogPostSummary, type BlogPostSummary } from '@/lib/blog/post'
 import { guideFirstName } from '@/lib/guide-first-name'
@@ -218,6 +219,26 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
  * Only the first name of a guide leaves this function (PAGES.md rule 3). A failed read throws, like
  * the page read itself: a page built from half its data must not be cached.
  */
+/**
+ * Design pass 2, batch 10: the species a page's forms offer — its own "What you fish for" cards, or,
+ * with none, every species of its hub's pages (the hub /iceland/trips). RLS decides which pages a
+ * public read sees (visible ones); the preview's service role sees hidden ones too, as it does the page.
+ */
+async function formSpecies(db: SupabaseClient<Database>, page: LandingPage): Promise<string[]> {
+  const own = page.sections.filter(s => s.type === 'species_cards' && s.visible).map(s => speciesNamesOf(s.items))
+  if (own.some(list => list.length > 0)) return mergeSpecies(own)
+
+  const { data, error } = await db
+    .from('landing_sections')
+    .select('items, position, landing_pages!inner(slug, hub_slug)')
+    .eq('type', 'species_cards')
+    .eq('visible', true)
+    .eq('landing_pages.hub_slug', page.hubSlug)
+  if (error != null) throw new Error(`[landing refs] species: ${error.message}`)
+  const rows = [...(data ?? [])].sort((a, b) => a.landing_pages.slug.localeCompare(b.landing_pages.slug) || a.position - b.position)
+  return mergeSpecies(rows.map(r => speciesNamesOf(r.items)))
+}
+
 async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promise<LandingPage> {
   const guideIds = new Set<string>()
   const offerIds = new Set<string>()
@@ -307,6 +328,8 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
     }
   }
 
-  const refs: LandingRefs = { guides, offers, testimonial, waters, posts }
+  const species = page.sections.some(s => FORM_SECTION_TYPES.includes(s.type)) ? await formSpecies(db, page) : []
+
+  const refs: LandingRefs = { guides, offers, testimonial, waters, posts, species }
   return { ...page, refs }
 }
