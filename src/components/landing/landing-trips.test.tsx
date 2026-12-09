@@ -111,7 +111,7 @@ describe('suggestion — the block and its short form', () => {
   const sform = () => screen.getByTestId('suggestion-form')
   const cont = () => fireEvent.click(within(sform()).getByTestId('form-steps-continue'))
 
-  it('asks in three steps (the step map): when, days, anglers · experience, wading, species · name, e-mail, country — no budget', () => {
+  it('asks in three steps (the step map): when, days, anglers · experience, wading, species · name, e-mail, phone, country — no budget', () => {
     render(<LandingPageView page={page([suggestion()])} />)
     fireEvent.click(screen.getByTestId('suggestion-open'))
     const labels = (step: number) => [...sform().querySelectorAll(`[data-form-step="${step}"] label[for], [data-form-step="${step}"] legend`)]
@@ -125,7 +125,7 @@ describe('suggestion — the block and its short form', () => {
     expect([...sform().querySelectorAll('[data-testid="suggest-species-pick"] label')].map(l => l.textContent))
       .toEqual(['Brown trout', 'Arctic char', 'Atlantic salmon', 'No preference — whatever’s best that week'])
     expect(sform().querySelector('input[name="fish"]')).toBeNull()
-    expect(labels(3)).toEqual(['Your name', 'E-mail', 'Travelling from'])
+    expect(labels(3)).toEqual(['Your name', 'E-mail', 'Phone, for a short call', 'Travelling from'])
     expect(sform().textContent).not.toMatch(/budget/i)
     expect([...sform().querySelectorAll<HTMLInputElement>('input[name="suggest-days"]')].map(o => o.value)).toEqual(['1', '2-3', '4-7', '7+'])
   })
@@ -160,6 +160,7 @@ describe('suggestion — the block and its short form', () => {
     cont()
     fill(/Your name/, 'Ann Angler')
     fill(/E-mail/, 'ann@example.com')
+    fill(/Phone, for a short call/, '+44 7700 900123')
     fireEvent.change(within(sform()).getByLabelText(/Travelling from/), { target: { value: 'GB' } })
     expect(within(sform()).getByTestId('form-steps-continue').textContent).toBe('Get my suggestion')
     await act(async () => { cont() })
@@ -170,6 +171,7 @@ describe('suggestion — the block and its short form', () => {
     expect(body).toMatchObject({
       experience_page_id: null, page_slug: 'iceland/trips', party_size: 2, trip_length: '2-3', angler_country: 'GB',
       angler_name: 'Ann Angler', angler_email: 'ann@example.com', requested_dates: [],
+      angler_phone: '+44 7700 900123', angler_phone_country: 'GB',
       message: `Get my suggestion\nWhen: Flexible — ${month} ${next.getUTCFullYear()}\nExperience: New to fly fishing\nWading: some wading fine\nSpecies: Brown trout`,
     })
     expect(body).not.toHaveProperty('brief')

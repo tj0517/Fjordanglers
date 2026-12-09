@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
 import { useState } from 'react'
-import { Field, PillPick, SelectField, TextInput, fieldCss } from './fields'
+import { Field, PillPick, SelectField, TextInput, fieldCss, listPlace } from './fields'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -47,6 +47,25 @@ describe('form fields', () => {
     expect(within(screen.getByRole('listbox')).getByRole('option', { name: 'Norway' }).getAttribute('aria-selected')).toBe('true')
     fireEvent.keyDown(select, { key: 'Escape' })
     expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('the list is not cut by a box that clips (a grain section): it sits on <body>, fixed at the select', () => {
+    pointer(true)
+    render(<section style={{ overflow: 'hidden', height: 60 }} data-testid="clip"><Select /></section>)
+    fireEvent.mouseDown(screen.getByLabelText('Travelling from'))
+    const list = screen.getByRole('listbox')
+    expect(screen.getByTestId('clip').contains(list)).toBe(false)
+    expect(list.parentElement).toBe(document.body)
+    // Still one control: a pick on the list sets the select.
+    fireEvent.click(within(list).getByRole('option', { name: 'Iceland' }))
+    expect((screen.getByLabelText('Travelling from') as HTMLSelectElement).value).toBe('IS')
+  })
+
+  it('the list opens below the select, or above it when the room below is short', () => {
+    const select = { left: 40, width: 300, top: 300, bottom: 346 }
+    expect(listPlace(select, 900)).toMatchObject({ up: false, top: 352, left: 40, width: 300, maxHeight: 280 })
+    const low = { ...select, top: 760, bottom: 806 }
+    expect(listPlace(low, 900)).toMatchObject({ up: true, bottom: 146, maxHeight: 280 })
   })
 
   it('red: select on a touch screen keeps the native picker — no list of ours', () => {

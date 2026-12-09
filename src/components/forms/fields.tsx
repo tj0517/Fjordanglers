@@ -27,6 +27,7 @@ import {
   type Ref,
   type TextareaHTMLAttributes,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { Phone } from 'lucide-react'
 import css from './fields.module.css'
 
@@ -121,6 +122,27 @@ function finePointer(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches === true
 }
 
+type ListPlace = { left: number; width: number; top: number; bottom: number; maxHeight: number; up: boolean }
+
+const LIST_GAP = 6
+const LIST_MAX = 280
+const LIST_EDGE = 12
+
+/** Where the list goes for a select at `rect` (viewport px): below it, or above when below is short. */
+export function listPlace(rect: { left: number; width: number; top: number; bottom: number }, viewportHeight = window.innerHeight): ListPlace {
+  const below = viewportHeight - rect.bottom - LIST_GAP - LIST_EDGE
+  const above = rect.top - LIST_GAP - LIST_EDGE
+  const up = below < Math.min(LIST_MAX, 200) && above > below
+  return {
+    left: rect.left,
+    width: rect.width,
+    top: rect.bottom + LIST_GAP,
+    bottom: viewportHeight - rect.top + LIST_GAP,
+    maxHeight: Math.max(120, Math.min(LIST_MAX, up ? above : below)),
+    up,
+  }
+}
+
 export function SelectField({
   id,
   name,
@@ -150,15 +172,30 @@ export function SelectField({
 }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
+  const [place, setPlace] = useState<ListPlace | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const listId = useId()
 
   useEffect(() => {
     if (!open) return
-    const outside = (event: MouseEvent) => { if (!wrapRef.current?.contains(event.target as Node)) setOpen(false) }
+    const outside = (event: MouseEvent) => {
+      const target = event.target as Node
+      if (!wrapRef.current?.contains(target) && !listRef.current?.contains(target)) setOpen(false)
+    }
     document.addEventListener('mousedown', outside)
     return () => document.removeEventListener('mousedown', outside)
+  }, [open])
+
+  // The list sits on the page (a portal, `position: fixed`) at the select, so no box around the form —
+  // a grain section's rounded clip, the card — can cut it; it opens upwards when there is no room below.
+  useEffect(() => {
+    if (!open) return
+    const measure = () => { if (wrapRef.current != null) setPlace(listPlace(wrapRef.current.getBoundingClientRect())) }
+    measure()
+    window.addEventListener('scroll', measure, true)
+    window.addEventListener('resize', measure)
+    return () => { window.removeEventListener('scroll', measure, true); window.removeEventListener('resize', measure) }
   }, [open])
 
   useEffect(() => {
@@ -229,8 +266,17 @@ export function SelectField({
         <option value="">{placeholder}</option>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
-      {open && (
-        <ul ref={listRef} id={listId} role="listbox" aria-labelledby={id} className={css.listbox} data-testid="select-listbox">
+      {open && place != null && createPortal(
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-labelledby={id}
+          className={css.listbox}
+          style={{ left: place.left, width: place.width, maxHeight: place.maxHeight, ...(place.up ? { bottom: place.bottom } : { top: place.top }) }}
+          data-placement={place.up ? 'up' : 'down'}
+          data-testid="select-listbox"
+        >
           {options.map((o, i) => (
             <li
               key={o.value}
@@ -245,7 +291,8 @@ export function SelectField({
               {o.label}
             </li>
           ))}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   )

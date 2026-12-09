@@ -24,6 +24,9 @@
  * pages — they replace "Which fish, or what kind of fishing?"), sent as the message's "Wading: …" /
  * "Species: …" lines. Their texts are the section's (`form_texts` in /admin).
  *
+ * Phone (design pass 2, tj 2026-12-09): optional, as on "Plan your trip" — `angler_phone`, with the
+ * country picked as its dialling region (`angler_phone_country`).
+ *
  * Required, as on FA-7.08's plan form: when, days, anglers, name, e-mail. Fish / style and experience
  * may stay empty. The form's fields and messages are code (PAGES.md: forms stay in code); the block's
  * heading, text, button, benefits and the note are the panel's.
@@ -32,7 +35,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { INK, MUTED, NAVY, PAGE_BG, SALMON } from '@/components/site/ui'
-import { Field, PillPick, SelectField, TextInput } from '@/components/forms/fields'
+import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
 import { FormSteps } from '@/components/forms/form-steps'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
@@ -68,6 +71,7 @@ export type SuggestionValues = {
   anglers: string
   name: string
   email: string
+  phone: string
   country: string
 }
 
@@ -81,7 +85,7 @@ const NO_DATES: DatesValue = { mode: 'flexible', dateFrom: '', days: 1, dates: [
 
 const EMPTY: SuggestionValues = {
   when: '', days: '', experience: '', wading: null, wadingNote: '', species: [], speciesAny: false,
-  anglers: '', name: '', email: '', country: '',
+  anglers: '', name: '', email: '', phone: '', country: '',
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_ANGLERS = 20
@@ -106,6 +110,7 @@ function validateSuggestion(v: SuggestionValues): Errors {
   if (v.name.trim() === '') e.name = 'Your name.'
   else if (v.name.trim().length > 100) e.name = 'At most 100 characters.'
   if (!EMAIL_RE.test(v.email.trim())) e.email = 'An address we can reply to.'
+  if (v.phone.trim().length > 50) e.phone = 'At most 50 characters.'
   return e
 }
 
@@ -128,6 +133,9 @@ export function suggestionBody(v: SuggestionValues, pageSlug: string) {
     angler_name: v.name.trim(),
     angler_email: v.email.trim(),
     angler_country: v.country === '' ? null : v.country,
+    angler_phone: v.phone.trim() === '' ? null : v.phone.trim(),
+    // 'ZZ' is "somewhere else" — not a dialling region.
+    angler_phone_country: v.country === '' || v.country === 'ZZ' ? null : v.country,
     party_size: wholeNumber(v.anglers) ?? 0,
     trip_length: tripLength(v.days),
     requested_dates: [] as string[],
@@ -286,6 +294,11 @@ function SuggestionForm({ pageSlug, country, note, species, texts }: {
     ),
     name: <Field id="suggest-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="suggest-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
+    phone: (
+      <Field id="suggest-phone" field="phone" label="Phone, for a short call" optional error={errors.phone}>
+        <PhoneInput id="suggest-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} />
+      </Field>
+    ),
     country: (
       <Field id="suggest-country" field="country" label="Travelling from" optional>
         <SelectField id="suggest-country" name="country" value={values.country} onChange={setValue('country')} options={ANGLER_COUNTRIES.map(c => ({ value: c.code, label: c.name }))} autoComplete="country" />

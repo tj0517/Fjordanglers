@@ -38,7 +38,7 @@ export const FORM_STEPS = {
   suggestion: [
     { id: 'trip', title: 'Your trip', fields: ['when', 'days', 'anglers'] },
     { id: 'details', title: 'Details', fields: ['experience', 'wading', 'species'] },
-    { id: 'contact', title: 'Contact', fields: ['name', 'email', 'country'] },
+    { id: 'contact', title: 'Contact', fields: ['name', 'email', 'phone', 'country'] },
   ],
 } as const satisfies Record<SteppedFormType, readonly FormStepDef[]>
 

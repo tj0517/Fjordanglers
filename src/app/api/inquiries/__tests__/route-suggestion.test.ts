@@ -80,7 +80,7 @@ function body(over: Record<string, unknown> = {}): Record<string, unknown> {
     ...suggestionBody({
       when: 'July, two weeks', days: '4-7', experience: 'Some experience',
       wading: null, wadingNote: '', species: [], speciesAny: true,
-      anglers: '3', name: 'Suggest Tester', email: `suggest@${EMAIL_DOMAIN}`, country: 'DE',
+      anglers: '3', name: 'Suggest Tester', email: `suggest@${EMAIL_DOMAIN}`, phone: '+49 151 000 000', country: 'DE',
     }, TRIPS.slug),
     landing_path:     '/iceland/trips',
     trip_notes_extra: '',
@@ -188,6 +188,8 @@ describe('POST /api/inquiries — "Get my suggestion" on a visible iceland/trips
       party_size:         3,
       trip_length:        '4-7',
       angler_country:     'DE',
+      // Design pass 2: the phone the suggestion form now asks for — stored in E.164 (its region is the country).
+      angler_phone:       '+49151000000',
       requested_dates:    [],
       status:             'new',
       source:             'web_form',
