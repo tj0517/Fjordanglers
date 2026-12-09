@@ -32,7 +32,7 @@ const SLACK = 160
 /** The fixed nav's height (the sticky sidebar's own variable), when nothing has set it. */
 const NAV_OFFSET = 92
 
-function navOffset(): number {
+export function navOffset(): number {
   const raw = getComputedStyle(document.documentElement).getPropertyValue('--nav-offset')
   const n = Number.parseFloat(raw)
   return Number.isFinite(n) ? n : NAV_OFFSET

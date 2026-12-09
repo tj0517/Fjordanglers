@@ -36,7 +36,8 @@ import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 're
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { INK, MUTED, NAVY, PAGE_BG, SALMON } from '@/components/site/ui'
 import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
-import { FormSteps } from '@/components/forms/form-steps'
+import { FormSteps, navOffset } from '@/components/forms/form-steps'
+import { X } from 'lucide-react'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { firstTouchInquiryFields } from '@/lib/first-touch'
@@ -151,12 +152,14 @@ function focusField(key: string) {
   host?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
 }
 
-function SuggestionForm({ pageSlug, country, note, species, texts }: {
+function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
   pageSlug: string
   country: string | null
   note: string | null
   species: readonly string[]
   texts: FormTexts
+  /** "Close": fold the form (the answers stay). */
+  onClose: () => void
 }) {
   const [values, setValues] = useState<SuggestionValues>(EMPTY)
   const [dates, setDates] = useState<DatesValue>(NO_DATES)
@@ -318,7 +321,16 @@ function SuggestionForm({ pageSlug, country, note, species, texts }: {
       className="b3d relative rounded-[20px] p-5 sm:p-7"
       style={{ background: PAGE_BG, color: NAVY }}
       testId="suggestion-form"
-      head={<InquiryTrapField inputRef={trapRef} />}
+      head={(
+        <>
+          <InquiryTrapField inputRef={trapRef} />
+          <div className="-mb-2 flex justify-end">
+            <button type="button" onClick={() => { setErrors({}); setCurrent(0); onClose() }} className="f-body inline-flex items-center gap-1.5 text-[14px] font-semibold underline underline-offset-4" style={{ color: NAVY }} data-testid="suggestion-close">
+              <X size={16} aria-hidden="true" /> Close
+            </button>
+          </div>
+        </>
+      )}
       footer={note != null ? <p className="f-body m-0 text-[14px]" style={{ lineHeight: 1.5, color: INK }}>{note}</p> : null}
       renderStep={i => (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -331,10 +343,36 @@ function SuggestionForm({ pageSlug, country, note, species, texts }: {
   )
 }
 
+/** The open / close animation of the form (ms); none when the visitor prefers reduced motion. */
+const UNFOLD_MS = 320
+
+function reducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/** Is `href` (an <a>'s) this page's `#suggest`? */
+function pointsHere(href: string | null): boolean {
+  if (href == null) return false
+  if (href === `#${SUGGESTION_ANCHOR}`) return true
+  try {
+    const url = new URL(href, window.location.href)
+    return url.hash === `#${SUGGESTION_ANCHOR}` && url.pathname === window.location.pathname
+  } catch {
+    return false
+  }
+}
+
 /**
- * The block's interactive part: the button (with its note) under the server-drawn heading, the
- * server-drawn benefits beside it, and the form under both once opened. The form also opens when
- * the page is reached at, or moves to, `#suggest` (the CTA band's link).
+ * The block's interactive part (tj 2026-12-09): the button (with its note) under the server-drawn
+ * heading, the server-drawn benefits beside it, and the form under both — folded on load.
+ *
+ *   - the button unfolds the form in the same card (its height animates), from step 1; the page then
+ *     scrolls so the form's top is on screen, and the focus goes to the first field;
+ *   - "Close" in the form folds it back (and back to step 1, the button's place on screen); the form
+ *     stays mounted, so what was typed is still there when it is opened again (until a reload);
+ *   - a link to `#suggest` (the URL on load, the CTA band, the hero's button — even when the hash is
+ *     already `#suggest`) unfolds it;
+ *   - after sending, it stays open with the thank-you.
  */
 export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageSlug, country, note, species, texts }: {
   head: ReactNode
@@ -348,33 +386,88 @@ export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageS
   species: readonly string[]
   texts: FormTexts
 }) {
+  // `mounted`: the form exists from its first opening on (keeps the answers); `open`: unfolded now.
+  const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
+  // Fully unfolded (the animation over): the card's edges may leave the box (no clipping).
+  const [settled, setSettled] = useState(false)
+  // Each "open" (the button, a link) — the button pressed again on an open form brings it back on screen.
+  const [asked, setAsked] = useState(0)
   const formId = useId()
   const box = useRef<HTMLDivElement | null>(null)
+  const toggle = useRef<HTMLButtonElement | null>(null)
+  const unfolded = useRef(false)
+
+  const unfold = () => {
+    setMounted(true)
+    setOpen(true)
+    setAsked(n => n + 1)
+  }
 
   useEffect(() => {
-    const fromHash = () => { if (window.location.hash === `#${SUGGESTION_ANCHOR}`) setOpen(true) }
+    const fromHash = () => { if (window.location.hash === `#${SUGGESTION_ANCHOR}`) unfold() }
     fromHash()
     window.addEventListener('hashchange', fromHash)
-    return () => window.removeEventListener('hashchange', fromHash)
+    // A link to #suggest when the hash already is #suggest fires no hashchange: the click itself.
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null
+      if (link != null && pointsHere(link.getAttribute('href'))) unfold()
+    }
+    document.addEventListener('click', onClick)
+    return () => {
+      window.removeEventListener('hashchange', fromHash)
+      document.removeEventListener('click', onClick)
+    }
   }, [])
 
-  // Opened: the focus on the first question (its picked choice — the dates' mode).
+  // Unfolded: once the height has opened, the form's top on screen and the focus on its first field.
   useEffect(() => {
-    if (!open) return
-    const first = box.current?.querySelector<HTMLElement>('[data-form-step="1"] input:checked') ?? box.current?.querySelector<HTMLElement>('[data-form-step="1"] input')
-    first?.focus({ preventScroll: true })
-  }, [open])
+    if (!open || asked === 0) return
+    const still = reducedMotion()
+    const opening = !unfolded.current
+    const done = window.setTimeout(() => {
+      unfolded.current = true
+      setSettled(true)
+      const form = box.current?.querySelector<HTMLElement>('[data-testid="suggestion-form"]')
+      if (form == null) return
+      if (opening) {
+        const first = form.querySelector<HTMLElement>('[data-form-step="1"] input:checked') ?? form.querySelector<HTMLElement>('[data-form-step="1"] input')
+        first?.focus({ preventScroll: true })
+      }
+      const top = form.getBoundingClientRect().top
+      const offset = navOffset()
+      if (top < offset || top > window.innerHeight * 0.6) {
+        window.scrollTo({ top: window.scrollY + top - offset - 16, behavior: still ? 'auto' : 'smooth' })
+      }
+    }, still || !opening ? 0 : UNFOLD_MS)
+    return () => window.clearTimeout(done)
+  }, [open, asked])
+
+  const close = () => {
+    unfolded.current = false
+    setSettled(false)
+    setOpen(false)
+    // Off the hash, so a later link to #suggest is a change again; the focus back on the button.
+    if (window.location.hash === `#${SUGGESTION_ANCHOR}`) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    const button = toggle.current
+    if (button == null) return
+    button.focus({ preventScroll: true })
+    const { top, bottom } = button.getBoundingClientRect()
+    if (top < navOffset() || bottom > window.innerHeight) {
+      window.scrollTo({ top: window.scrollY + top - navOffset() - 120, behavior: reducedMotion() ? 'auto' : 'smooth' })
+    }
+  }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col">
       <div className="flex flex-wrap items-center gap-x-14 gap-y-8">
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4">
           {head}
           <div className="flex flex-wrap items-center gap-3.5 pt-1.5">
             <button
+              ref={toggle}
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={unfold}
               aria-expanded={open}
               aria-controls={formId}
               className="b3d-cr f-body inline-flex min-h-[54px] items-center rounded-xl px-7 text-[17px] font-bold"
@@ -388,8 +481,26 @@ export function SuggestionBlock({ head, benefits, buttonLabel, buttonNote, pageS
         </div>
         {benefits}
       </div>
-      <div id={formId} ref={box} hidden={!open}>
-        {open && <SuggestionForm pageSlug={pageSlug} country={country} note={note} species={species} texts={texts} />}
+      {/* The height animates from 0 (grid rows 0fr → 1fr); folded, the form is out of reach (inert). */}
+      <div
+        id={formId}
+        ref={box}
+        role="region"
+        aria-label={buttonLabel}
+        className="grid motion-reduce:transition-none"
+        style={{ gridTemplateRows: open ? '1fr' : '0fr', transition: `grid-template-rows ${UNFOLD_MS}ms ease` }}
+        inert={!open}
+        aria-hidden={!open || undefined}
+        data-open={open || undefined}
+        data-testid="suggestion-panel"
+      >
+        <div className="min-h-0" style={{ overflow: settled ? 'visible' : 'hidden' }}>
+          {mounted && (
+            <div className="pt-8">
+              <SuggestionForm pageSlug={pageSlug} country={country} note={note} species={species} texts={texts} onClose={close} />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
