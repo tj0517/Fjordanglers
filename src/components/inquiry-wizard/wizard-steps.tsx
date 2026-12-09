@@ -27,7 +27,7 @@ import { formatCents } from '@/lib/format-price'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { nextMonths, type WizardAnswers, type WizardErrors } from './wizard-state'
 import { LINE, NAVY, SAND } from '@/components/site/ui'
-import { ChoiceRow, Counter, DateRangeCalendar, MonthGrid, PillRow, Question, SegmentedControl, TextField, mutedText } from './wizard-fields'
+import { ChoiceRow, Counter, DateRangeCalendar, DayPickCalendar, MonthGrid, PillRow, Question, SegmentedControl, TextField, mutedText } from './wizard-fields'
 
 /** Everything the questions need to know about the page they are asked on. */
 export interface WizardPageInfo {
@@ -41,6 +41,11 @@ export interface WizardPageInfo {
   minDays:            number
   maxDays:            number | null
   maxAnglersPerGuide: number
+  /**
+   * Design pass 2 (tj 2026-12-09): a day-trip page — the calendar picks one day or several
+   * separate days, and their count is the days of fishing. Unset on an offer page (a range).
+   */
+  pickDays?:          boolean
 }
 
 export type StepProps = {
@@ -88,7 +93,14 @@ export function StepTrip({ answers, errors, page, set }: StepProps) {
           onChange={value => set('datesMode', value === 'exact' ? 'exact' : 'flexible')}
         />
         <div className="mt-3 rounded-xl border-[1.5px] p-3 sm:p-4" style={{ borderColor: LINE, background: '#FFFFFF', minHeight: 300 }}>
-          {answers.datesMode === 'exact' ? (
+          {answers.datesMode === 'exact' && page.pickDays === true ? (
+            <div className="mx-auto max-w-[360px]">
+              <DayPickCalendar
+                dates={answers.dates}
+                onChange={dates => { set('dates', dates); set('dateFrom', dates[0] ?? ''); set('days', Math.max(1, dates.length)) }}
+              />
+            </div>
+          ) : answers.datesMode === 'exact' ? (
             <div className="mx-auto max-w-[360px]">
               <DateRangeCalendar
                 dateFrom={answers.dateFrom}
@@ -109,15 +121,18 @@ export function StepTrip({ answers, errors, page, set }: StepProps) {
         </div>
       </Question>
 
-      <Question label="How many days of fishing?" hint={usualDays(page)} error={errors.days} field="days">
-        <Counter
-          label="Days"
-          value={answers.days}
-          min={page.minDays}
-          max={MAX_BRIEF_DAYS}
-          onChange={value => set('days', value)}
-        />
-      </Question>
+      {/* Separate days picked on the calendar are counted there; the counter is for a range or a flexible month. */}
+      {!(page.pickDays === true && answers.datesMode === 'exact') && (
+        <Question label="How many days of fishing?" hint={usualDays(page)} error={errors.days} field="days">
+          <Counter
+            label="Days"
+            value={answers.days}
+            min={page.minDays}
+            max={MAX_BRIEF_DAYS}
+            onChange={value => set('days', value)}
+          />
+        </Question>
+      )}
 
       <Question
         label="Who is coming?"

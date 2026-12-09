@@ -68,6 +68,8 @@ function addDays(iso: string, n: number): string {
  */
 export function requestedDatesFromBrief(brief: Brief): string[] {
   if (brief.dates_mode !== 'exact' || brief.date_from == null) return []
+  // Separate days (design pass 2): exactly the days picked, not the span between them.
+  if (brief.dates != null) return [...brief.dates]
   const last = brief.date_to ?? addDays(brief.date_from, Math.min(brief.days, MAX_BRIEF_DAYS) - 1)
   const span = Math.min(daysBetween(brief.date_from, last), MAX_BRIEF_DAYS - 1)
   if (span < 0) return [brief.date_from]
@@ -162,7 +164,10 @@ export function guideBriefSummaryLines(brief: Brief): string[] {
 }
 
 function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
-  const when = brief.dates_mode === 'exact'
+  const separate = brief.dates != null && brief.dates.length > 1 && daysBetween(brief.dates[0]!, brief.dates[brief.dates.length - 1]!) + 1 !== brief.dates.length
+  const when = brief.dates_mode === 'exact' && separate
+    ? `${brief.dates!.map(dateLabel).join(', ')} (${brief.days} day(s) fishing)`
+    : brief.dates_mode === 'exact'
     ? (brief.date_from == null
         ? `${brief.days} day(s), dates to confirm`
         : brief.date_to != null && brief.date_to !== brief.date_from

@@ -28,6 +28,12 @@ const briefObject = z
     date_from:   isoDate.optional(),
     /** `exact` only; the last day of fishing, so a one-day trip may omit it. */
     date_to:     isoDate.optional(),
+    /**
+     * `exact` only, design pass 2 (tj 2026-12-09): the separate days picked on a day-trip page
+     * ("2 separate days of fishing"), ascending. When present, `date_from` is the first,
+     * `date_to` the last (omitted for one day) and `days` their count.
+     */
+    dates:       z.array(isoDate).min(1).max(MAX_BRIEF_DAYS).optional(),
     /** `flexible` only. */
     flex_month:  isoMonth.optional(),
     days:        z.number().int().min(1).max(MAX_BRIEF_DAYS),
@@ -59,6 +65,15 @@ export const briefSchema = briefObject.superRefine((b, ctx) => {
     if (b.flex_month != null) {
       ctx.addIssue({ code: 'custom', path: ['flex_month'], message: 'Exact dates cannot also carry a flexible month' })
     }
+    if (b.dates != null) {
+      const ascending = b.dates.every((d, i) => i === 0 || d > b.dates![i - 1]!)
+      const last = b.dates[b.dates.length - 1]!
+      if (!ascending) {
+        ctx.addIssue({ code: 'custom', path: ['dates'], message: 'The days must be ascending, each once' })
+      } else if (b.date_from !== b.dates[0] || (b.date_to ?? b.date_from) !== last || b.days !== b.dates.length) {
+        ctx.addIssue({ code: 'custom', path: ['dates'], message: 'The days must match date_from, date_to and days' })
+      }
+    }
     if (b.date_from != null && b.date_to != null) {
       if (b.date_to < b.date_from) {
         ctx.addIssue({ code: 'custom', path: ['date_to'], message: 'The last day cannot be before the first' })
@@ -70,7 +85,7 @@ export const briefSchema = briefObject.superRefine((b, ctx) => {
     if (b.flex_month == null) {
       ctx.addIssue({ code: 'custom', path: ['flex_month'], message: 'Flexible dates need a month' })
     }
-    if (b.date_from != null || b.date_to != null) {
+    if (b.date_from != null || b.date_to != null || b.dates != null) {
       ctx.addIssue({ code: 'custom', path: ['date_from'], message: 'Flexible dates cannot also carry exact dates' })
     }
   }

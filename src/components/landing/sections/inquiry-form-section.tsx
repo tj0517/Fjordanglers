@@ -8,8 +8,13 @@
  * offer is set and active pins the inquiry to that offer at once; one with no offer (or an offer no
  * longer active) files it with no offer — FA assigns one by hand in /admin/inquiries. The form draws
  * whenever the section is on, with or without options.
+ *
+ * Days (tj 2026-12-09): the form's own rule, not the offer's `min_days` — one day, or several
+ * separate days picked on the calendar; a flexible month takes any number of days from 1
+ * (FORM_MIN_DAYS.inquiry_form). The form names itself (`form_type`) so the API applies the same rule.
  */
 import type { InquiryFormData } from '@/lib/landing/section-types'
+import { FORM_MIN_DAYS } from '@/lib/landing/form-rules'
 import type { LandingRefs } from '@/lib/landing/page'
 import type { InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
 import { OfferChoiceForm, type OfferChoice } from './offer-choice'
@@ -32,11 +37,13 @@ export function noOfferWizard(pageSlug: string, name: string, option: string | n
     fromTotalCents:     null,
     priceFromCents:     null,
     priceToCents:       null,
-    minDays:            1,
+    minDays:            FORM_MIN_DAYS.inquiry_form,
     maxDays:            null,
     maxAnglersPerGuide: 2,
     pageSlug,
     selectedOption:     option,
+    pickDays:           true,
+    formType:           'inquiry_form',
   }
 }
 
@@ -68,11 +75,15 @@ export function inquiryChoices(data: InquiryFormData, refs: LandingRefs, pageSlu
         fromTotalCents:     null,
         priceFromCents:     offer.priceFromCents,
         priceToCents:       offer.priceToCents,
-        minDays:            offer.minDays,
+        // The form's minimum, not the offer's: an offer's `min_days` (3 on the local seed's
+        // "Salmon Week") blocked a one-day inquiry on a day-trip page.
+        minDays:            FORM_MIN_DAYS.inquiry_form,
         maxDays:            offer.maxDays,
         maxAnglersPerGuide: offer.maxAnglersPerGuide,
         pageSlug,
         selectedOption:     item.label,
+        pickDays:           true,
+        formType:           'inquiry_form',
       },
     }
   })

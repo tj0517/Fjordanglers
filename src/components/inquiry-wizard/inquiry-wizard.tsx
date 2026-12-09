@@ -92,6 +92,11 @@ export interface InquiryWizardPage extends WizardPageInfo {
   pageSlug?:        string | null
   /** The option the visitor picked on a page built from sections ("Classic"), sent as `selected_option`. */
   selectedOption?:  string | null
+  /**
+   * Design pass 2: the form the inquiry comes from on a page built from sections, sent as
+   * `form_type` — the API applies that form's rules (FORM_MIN_DAYS), not one rule for all.
+   */
+  formType?:        'inquiry_form'
 }
 
 /** Where the form's answers are kept between reloads: per offer, or per page when there is none. */
@@ -172,6 +177,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
     minDays:    page.minDays,
     maxDays:    page.maxDays,
     asksBudget: asksBudget(page),
+    pickDays:   page.pickDays === true,
   }), [page])
 
   const [answers, setAnswers] = useState<WizardAnswers>(() => initialAnswers(rules))
@@ -308,6 +314,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
           party_size: answers.anglers,
           message:    answers.extra.trim() === '' ? null : answers.extra.trim(),
           ...(page.selectedOption != null ? { selected_option: page.selectedOption } : {}),
+          ...(page.formType != null ? { form_type: page.formType } : {}),
           brief,
           gclid:      getStoredGclid() ?? null,
           utm:        getStoredUtm() ?? null,
@@ -347,7 +354,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
       setErrorMessage('We could not send that. Please try again, or write to us directly.')
       sending.current = false
     }
-  }, [answers, page.experiencePageId, page.selectedOption, storeKey, page.country, page.experienceName, page.pageSlug, rules, funnel, sendToFirstError, guard])
+  }, [answers, page.experiencePageId, page.selectedOption, page.formType, storeKey, page.country, page.experienceName, page.pageSlug, rules, funnel, sendToFirstError, guard])
 
   const next = useCallback(() => {
     if (guard != null && !guard()) return
@@ -451,7 +458,10 @@ export function InquiryInline({ cream3d = false }: {
 function TripSummary() {
   const { page, answers } = useInquiryWizard()
 
-  const when = answers.datesMode === 'exact'
+  const separate = page.pickDays === true && answers.datesMode === 'exact'
+  const when = separate
+    ? (answers.dates.length === 0 ? 'Exact dates — pick the days' : answers.dates.map(d => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })).join(', '))
+    : answers.datesMode === 'exact'
     ? (answers.dateFrom === '' ? 'Exact dates — pick the days' : rangeLabel(answers.dateFrom, answers.days))
     : (answers.flexMonth === '' ? 'Flexible — pick a month' : `Flexible · ${new Date(`${answers.flexMonth}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`)
 
@@ -460,7 +470,7 @@ function TripSummary() {
   const rows: [string, string][] = [
     ['Trip',  page.experienceName],
     ['When',  when],
-    ['Days',  `${answers.days} ${answers.days === 1 ? 'day' : 'days'} of fishing`],
+    ['Days',  ((n: number) => `${n} ${n === 1 ? 'day' : 'days'} of fishing`)(separate && answers.dates.length > 0 ? answers.dates.length : answers.days)],
     ['Who',   who],
   ]
 

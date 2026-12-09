@@ -10,6 +10,10 @@
  *   - otherwise → no offer, `page_slug` names this page; the API accepts that only for a page with
  *     a visible "Plan your trip" section and takes the country from the page's hub.
  *
+ * Days (design pass 2, tj 2026-12-09): "How many days of fishing?" offers no bucket under the form's
+ * minimum (FORM_MIN_DAYS.plan_form = 2) and is required; it goes to `trip_length` with
+ * `form_type: 'plan_form'`, and the API refuses fewer days for this form.
+ *
  * Decision 6: no `brief`. Anglers → `party_size`, phone and country → their columns, the rest → one
  * labelled `message`. Name and e-mail are added to the mockup's fields (decision, condition 1): the
  * API cannot file an inquiry without them, and FA could not reply.
@@ -27,16 +31,22 @@ import { getStoredGclid } from '@/lib/gclid'
 import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
+import { FORM_MIN_DAYS } from '@/lib/landing/form-rules'
+import { tripLengthFromDays, tripLengthOf, tripLengthOptions } from '@/lib/inquiries/trip-length'
 import { usePlanPick } from './plan-pick'
 
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
 const STAY_OPTIONS = ['Lodge, arranged by the guide', 'Own base (hotel, campervan)', 'Not sure yet'] as const
+/** The day buckets this form offers: none shorter than its minimum of 2 days. */
+const DAY_OPTIONS = tripLengthOptions(FORM_MIN_DAYS.plan_form)
 
 export type PlanFormValues = {
   name: string
   email: string
   country: string
   dateWindow: string
+  /** A `trip_length` bucket ('2-3', '4-7', '7+'). */
+  days: string
   anglers: string
   nonAnglers: string
   experience: string
@@ -47,7 +57,7 @@ export type PlanFormValues = {
 
 type Errors = Partial<Record<keyof PlanFormValues, string>>
 
-const EMPTY: PlanFormValues = { name: '', email: '', country: '', dateWindow: '', anglers: '', nonAnglers: '', experience: '', fish: '', stay: '', phone: '' }
+const EMPTY: PlanFormValues = { name: '', email: '', country: '', dateWindow: '', days: '', anglers: '', nonAnglers: '', experience: '', fish: '', stay: '', phone: '' }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_PEOPLE = 20
 
@@ -63,6 +73,8 @@ function validatePlanForm(v: PlanFormValues): Errors {
   if (!EMAIL_RE.test(v.email.trim())) e.email = 'An address we can reply to.'
   if (v.dateWindow.trim() === '') e.dateWindow = 'Roughly when, and for how long.'
   else if (v.dateWindow.trim().length > 120) e.dateWindow = 'At most 120 characters.'
+  const days = tripLengthOf(v.days)
+  if (days == null || tripLengthFromDays(days) < FORM_MIN_DAYS.plan_form) e.days = `How many days of fishing (at least ${FORM_MIN_DAYS.plan_form}).`
   const anglers = wholeNumber(v.anglers)
   if (anglers == null || anglers < 1 || anglers > MAX_PEOPLE) e.anglers = `How many anglers (1–${MAX_PEOPLE}).`
   if (v.nonAnglers.trim() !== '') {
@@ -79,6 +91,8 @@ function planFormMessage(v: PlanFormValues, plan: { title: string; guideFirstNam
   const lines: string[] = []
   if (plan != null) lines.push(`Plan: ${plan.title} (planned by ${plan.guideFirstName})`)
   lines.push(`Date window: ${v.dateWindow.trim()}`)
+  const days = DAY_OPTIONS.find(o => o.value === v.days)
+  if (days != null) lines.push(`Days of fishing: ${days.label}`)
   if (v.nonAnglers.trim() !== '') lines.push(`Not fishing: ${v.nonAnglers.trim()}`)
   if (v.experience !== '') lines.push(`Experience: ${v.experience}`)
   if (v.fish.trim() !== '') lines.push(`Fish you want: ${v.fish.trim()}`)
@@ -102,7 +116,9 @@ export function planFormBody(v: PlanFormValues, plan: { title: string; guideFirs
     party_size: wholeNumber(v.anglers) ?? 1,
     requested_dates: [] as string[],
     message: planFormMessage(v, plan),
+    trip_length: tripLengthOf(v.days),
     page_slug: pageSlug,
+    form_type: 'plan_form' as const,
   }
 }
 
@@ -153,7 +169,7 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
       setState('done')
       // Same Ads/GA call as the v2 form; the trip name is the plan's title or the page — never a guide's name.
       trackSubmitLeadForm({
-        value: estimateLeadValue({ tripLength: '4-7', groupSize: anglers, location: country ?? undefined }),
+        value: estimateLeadValue({ tripLength: body.trip_length ?? '4-7', groupSize: anglers, location: country ?? undefined }),
         trip_name: picked?.title ?? pageSlug,
       })
       setValues(EMPTY)
@@ -197,10 +213,22 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
       style={inputStyle(errors[key] != null)}
     />
   )
-  const select = (key: keyof PlanFormValues, options: readonly string[]) => (
-    <select id={`plan-${key}`} name={key} value={values[key]} onChange={set(key)} className={inputClass} style={inputStyle(false)}>
+  const select = (key: keyof PlanFormValues, options: readonly (string | { value: string; label: string })[], required = false) => (
+    <select
+      id={`plan-${key}`}
+      name={key}
+      value={values[key]}
+      onChange={set(key)}
+      required={required}
+      aria-invalid={errors[key] != null || undefined}
+      aria-describedby={errors[key] != null ? `plan-${key}-error` : undefined}
+      className={inputClass}
+      style={inputStyle(errors[key] != null)}
+    >
       <option value="">Choose…</option>
-      {options.map(o => <option key={o} value={o}>{o}</option>)}
+      {options.map(o => typeof o === 'string'
+        ? <option key={o} value={o}>{o}</option>
+        : <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   )
 
@@ -213,8 +241,9 @@ export function PlanForm({ pageSlug, country, note }: { pageSlug: string; countr
           <button type="button" onClick={clear} className="text-[14px] font-semibold underline" style={{ color: NAVY }}>Remove</button>
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="sm:col-span-1">{field('dateWindow', 'Date window', text('dateWindow', 'text', 'e.g. mid-June, 5–7 days', true), true)}</div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {field('dateWindow', 'Date window', text('dateWindow', 'text', 'e.g. mid-June', true), true)}
+        {field('days', 'Days of fishing', select('days', DAY_OPTIONS, true), true)}
         {field('anglers', 'Anglers', text('anglers', 'text', '2', true), true)}
         {field('nonAnglers', 'Not fishing', text('nonAnglers', 'text', '0'))}
       </div>

@@ -235,6 +235,62 @@ describe('options without an offer (design pass 2, tj 2026-12-09)', () => {
   })
 })
 
+describe('days on a day-trip page (design pass 2, tj 2026-12-09)', () => {
+  // The local seed's "Classic" offer is "Salmon Week" with min_days 3: the form took that minimum
+  // and a one-day inquiry could not be sent. The day-trip form's own minimum is 1 (FORM_MIN_DAYS).
+  const REFS_MIN3: LandingRefs = { ...REFS, offers: { ...REFS.offers, [CLASSIC]: { ...offer(CLASSIC, 'Jon'), minDays: 3, maxDays: 7 } } }
+  const choices = [{ label: 'Classic', offer_id: CLASSIC }, { label: 'Big fish', offer_id: null }]
+
+  /** Exact dates, next month: tap the given days of the month on the form's calendar (whichever it is). */
+  function tapDays(dayNumbers: number[]) {
+    fireEvent.click(screen.getByText('I have exact dates'))
+    const calendar = screen.getByTestId(/^(day-pick|date-range)-calendar$/)
+    fireEvent.click(within(calendar).getByRole('button', { name: 'Next month' }))
+    const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1))
+    const iso = (d: number) => `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+    for (const d of dayNumbers) fireEvent.click(within(calendar).getByText(String(d), { selector: 'button' }))
+    return dayNumbers.map(iso)
+  }
+
+  it('RED (the bug): ONE day on an option whose offer says min 3 days → the inquiry goes out for 1 day', async () => {
+    render(<LandingPageView page={page([form(choices)], REFS_MIN3)} />)
+    fireEvent.click(offerRadios()[0]!)
+    const [day] = tapDays([10])
+    const body = await sendRestOfForm()
+    const brief = body.brief as Record<string, unknown>
+    expect(brief.days).toBe(1)
+    expect(brief.date_from).toBe(day)
+    expect(brief).not.toHaveProperty('date_to')
+    expect(body.form_type).toBe('inquiry_form')
+  })
+
+  it('two separate days (10th and 13th) → those two days, not the span between them', async () => {
+    render(<LandingPageView page={page([form(choices)], REFS_MIN3)} />)
+    fireEvent.click(offerRadios()[1]!)
+    const days = tapDays([10, 13])
+    expect(screen.getByTestId('day-pick-label').textContent).toContain('2 days of fishing')
+    const body = await sendRestOfForm()
+    expect(body.brief).toMatchObject({ dates_mode: 'exact', dates: days, date_from: days[0], date_to: days[1], days: 2 })
+  })
+
+  it('flexible: a month and any number of days from 1 — the counter starts at 1 and cannot go below', () => {
+    render(<LandingPageView page={page([form(choices)], REFS_MIN3)} />)
+    fireEvent.click(offerRadios()[0]!)
+    const step = within(screen.getByTestId('wizard-step-1'))
+    expect(step.getByText('How many days of fishing?')).toBeTruthy()
+    // One more, then one fewer twice: it stops at 1 — the offer's 3 is not the floor.
+    const more = step.getByRole('button', { name: 'One more days' })
+    const fewer = step.getByRole('button', { name: 'One fewer days' })
+    const value = () => more.parentElement!.textContent!.replace(/[^0-9]/g, '')
+    fireEvent.click(more)
+    fireEvent.click(fewer)
+    fireEvent.click(fewer)
+    fireEvent.click(fewer)
+    expect(value()).toBe('1')
+    expect(fewer.hasAttribute('disabled')).toBe(true)
+  })
+})
+
 describe('empty is absent', () => {
   it('no active testimonial: no section, no "What anglers said"', () => {
     const { container } = render(<LandingPageView page={page([

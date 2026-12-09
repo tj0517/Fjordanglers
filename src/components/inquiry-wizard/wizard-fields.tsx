@@ -510,6 +510,102 @@ export function DateRangeCalendar({
   )
 }
 
+/**
+ * Design pass 2 (tj 2026-12-09) — the calendar of a day-trip page: each tap picks or drops one day,
+ * so the angler gives one day, or several separate days ("two days of fishing, not in a row").
+ * The days come back ascending; there is no first-to-last range and no minimum length here.
+ */
+export function DayPickCalendar({
+  dates,
+  onChange,
+}: {
+  dates:    readonly string[]
+  onChange: (dates: string[]) => void
+}) {
+  const today = todayIsoUtc()
+  const [view, setView] = useState(() => {
+    const base = dates.length > 0 ? new Date(utcOf(dates[0]!)) : new Date()
+    return { year: base.getUTCFullYear(), month: base.getUTCMonth() }
+  })
+  const picked = new Set(dates)
+
+  const move = (delta: number) => setView(v => {
+    const d = new Date(Date.UTC(v.year, v.month + delta, 1))
+    return { year: d.getUTCFullYear(), month: d.getUTCMonth() }
+  })
+  const toggle = (iso: string) => {
+    const next = new Set(picked)
+    if (next.has(iso)) next.delete(iso)
+    else next.add(iso)
+    onChange([...next].sort())
+  }
+
+  const first       = new Date(Date.UTC(view.year, view.month, 1))
+  const offset      = (first.getUTCDay() + 6) % 7
+  const daysInMonth = new Date(Date.UTC(view.year, view.month + 1, 0)).getUTCDate()
+  const cells: (number | null)[] = [...new Array<null>(offset).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)]
+  const monthName = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const canGoBack = view.year > Number(today.slice(0, 4)) || (view.year === Number(today.slice(0, 4)) && view.month > Number(today.slice(5, 7)) - 1)
+
+  return (
+    <div className="select-none" data-testid="day-pick-calendar">
+      <div className="mb-2 flex items-center justify-between">
+        <button type="button" onClick={() => move(-1)} disabled={!canGoBack} aria-label="Previous month"
+          className="flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-30" style={{ background: 'rgba(10,46,77,0.05)', color: NAVY }}>
+          <ChevronLeft size={15} />
+        </button>
+        <span className="text-[14px] font-semibold" style={{ color: NAVY }}>{monthName}</span>
+        <button type="button" onClick={() => move(1)} aria-label="Next month"
+          className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: 'rgba(10,46,77,0.05)', color: NAVY }}>
+          <ChevronRight size={15} />
+        </button>
+      </div>
+
+      <div className="mb-1 grid grid-cols-7">
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+          <div key={i} className="py-0.5 text-center text-[10px] font-bold" style={{ color: 'rgba(10,46,77,0.3)' }}>{d}</div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-y-0.5" role="group" aria-label="Pick your days of fishing">
+        {cells.map((day, i) => {
+          if (day == null) return <div key={`e-${i}`} />
+          const iso  = `${view.year}-${String(view.month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+          const past = iso < today
+          const on   = picked.has(iso)
+          return (
+            <div key={iso} className="flex justify-center">
+              <button
+                type="button"
+                disabled={past}
+                onClick={() => toggle(iso)}
+                aria-label={fmtDay(iso, true)}
+                aria-pressed={on}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[14px] transition-colors"
+                style={{
+                  background: on ? NAVY : 'transparent',
+                  color:      past ? 'rgba(10,46,77,0.2)' : on ? '#fff' : NAVY,
+                  fontWeight: on || iso === today ? 700 : 400,
+                  cursor:     past ? 'not-allowed' : 'pointer',
+                  boxShadow:  iso === today && !on ? `inset 0 0 0 1px ${CAL_BORDER}` : 'none',
+                }}
+              >
+                {day}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+
+      <p className="mt-2.5 text-[13px] font-medium" style={dates.length === 0 ? CAL_MUTED : { color: NAVY }} aria-live="polite" data-testid="day-pick-label">
+        {dates.length === 0
+          ? 'Tap the day you want to fish — or several days.'
+          : `${dates.map(d => fmtDay(d, false)).join(', ')} · ${dates.length} day${dates.length === 1 ? '' : 's'} of fishing`}
+      </p>
+    </div>
+  )
+}
+
 /** The twelve months from this one as tiles — the "flexible" half, in the same style as the calendar. */
 export function MonthGrid({
   name,

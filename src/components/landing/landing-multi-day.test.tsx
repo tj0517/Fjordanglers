@@ -197,6 +197,7 @@ describe('plan_form — "Plan your trip"', () => {
 
   function fillRequired() {
     fill(/Date window/, 'mid-June, 5–7 days')
+    fill(/Days of fishing/, '4-7')
     fill(/^Anglers/, '2')
     fill(/Your name/, 'Anna Angler')
     fill(/E-mail/, 'anna@example.com')
@@ -207,13 +208,14 @@ describe('plan_form — "Plan your trip"', () => {
     const form = screen.getByTestId('plan-form')
     expect(form.textContent).not.toMatch(/budget|price/i)
     const names = Array.from(form.querySelectorAll('input, select, textarea')).map(el => el.getAttribute('name'))
-    expect(names).toEqual(['trip_notes_extra', 'dateWindow', 'anglers', 'nonAnglers', 'experience', 'fish', 'stay', 'name', 'email', 'phone', 'country'])
+    expect(names).toEqual(['trip_notes_extra', 'dateWindow', 'days', 'anglers', 'nonAnglers', 'experience', 'fish', 'stay', 'name', 'email', 'phone', 'country'])
   })
 
   it('RED: a missing required field is refused before anything is sent', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     render(<LandingPageView page={page([planForm()])} />)
     fill(/Date window/, 'mid-June')
+    fill(/Days of fishing/, '2-3')
     fill(/^Anglers/, '2')
     fill(/E-mail/, 'anna@example.com')           // no name
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
@@ -240,10 +242,25 @@ describe('plan_form — "Plan your trip"', () => {
     expect(body).toMatchObject({
       experience_page_id: null, page_slug: 'iceland/multi-day', party_size: 2,
       angler_name: 'Anna Angler', angler_email: 'anna@example.com', trip_notes_extra: '',
-      message: 'Date window: mid-June, 5–7 days\nWhere to stay: Not sure yet',
+      message: 'Date window: mid-June, 5–7 days\nDays of fishing: 4–7 days\nWhere to stay: Not sure yet',
+      trip_length: '4-7', form_type: 'plan_form',
     })
     expect(body).not.toHaveProperty('brief')
     expect(typeof body.form_elapsed_ms).toBe('number')
+  })
+
+  it('days (design pass 2): no 1-day choice — the fewest is 2–3 days; none picked is refused before sending', () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    render(<LandingPageView page={page([planForm()])} />)
+    const options = Array.from((screen.getByLabelText(/Days of fishing/) as HTMLSelectElement).options).map(o => o.value)
+    expect(options).toEqual(['', '2-3', '4-7', '7+'])
+    fill(/Date window/, 'mid-June')
+    fill(/^Anglers/, '2')
+    fill(/Your name/, 'Anna Angler')
+    fill(/E-mail/, 'anna@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByText('How many days of fishing (at least 2).')).toBeTruthy()
   })
 
   it('"A plan like this" names the plan in the form and files it against the plan\'s offer', async () => {
@@ -257,7 +274,7 @@ describe('plan_form — "Plan your trip"', () => {
     await screen.findByTestId('plan-form-done')
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(body.experience_page_id).toBe(OFFER)
-    expect(body.message).toBe('Plan: A private trout stream and a riverside lodge (planned by Jon)\nDate window: mid-June, 5–7 days')
+    expect(body.message).toBe('Plan: A private trout stream and a riverside lodge (planned by Jon)\nDate window: mid-June, 5–7 days\nDays of fishing: 4–7 days')
   })
 
   it('a plan without an offer: no offer sent, the plan named in the message', async () => {

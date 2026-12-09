@@ -25,6 +25,11 @@ export interface WizardAnswers {
   datesMode:  DatesMode
   /** `YYYY-MM-DD`, `exact` only. */
   dateFrom:   string
+  /**
+   * `exact` on a page that picks separate days (design pass 2): the days picked, ascending.
+   * `dateFrom` is then the first of them and `days` their count.
+   */
+  dates:      string[]
   /** `YYYY-MM`, `flexible` only. */
   flexMonth:  string
   days:       number
@@ -54,12 +59,18 @@ export interface WizardPageRules {
   maxDays:   number | null
   /** Whether step 2 asks the budget question at all — false when the page has no price to show. */
   asksBudget: boolean
+  /**
+   * Design pass 2: the calendar picks separate days (a day-trip page — one day, or e.g. two days
+   * apart) instead of a first-to-last range. Optional: an offer page leaves it unset (a range).
+   */
+  pickDays?: boolean
 }
 
 export function initialAnswers(rules: Pick<WizardPageRules, 'minDays'>): WizardAnswers {
   return {
     datesMode:  'flexible',
     dateFrom:   '',
+    dates:      [],
     flexMonth:  '',
     days:       Math.max(1, rules.minDays),
     anglers:    2,
@@ -130,7 +141,10 @@ export function validateStep(
   const errors: WizardErrors = {}
 
   if (step === 1) {
-    if (a.datesMode === 'exact') {
+    if (a.datesMode === 'exact' && rules.pickDays === true) {
+      if (a.dates.length === 0) errors.dateFrom = 'Pick at least one day of fishing.'
+      else if (a.dates[0]! < todayIso(now)) errors.dateFrom = 'That day is in the past.'
+    } else if (a.datesMode === 'exact') {
       if (a.dateFrom === '') errors.dateFrom = 'Pick the first day of fishing.'
       else if (a.dateFrom < todayIso(now)) errors.dateFrom = 'That day is in the past.'
     } else if (a.flexMonth === '') {
@@ -198,7 +212,11 @@ export function firstInvalidField(step: WizardStep, errors: WizardErrors): keyof
  * silently.
  */
 export function briefFromAnswers(a: WizardAnswers, rules: WizardPageRules): Brief {
-  const dates = a.datesMode === 'exact'
+  const picked = a.datesMode === 'exact' && rules.pickDays === true
+  const last = a.dates[a.dates.length - 1]
+  const dates = picked
+    ? { dates_mode: 'exact' as const, date_from: a.dates[0]!, ...(a.dates.length > 1 && last != null ? { date_to: last } : {}), dates: [...a.dates] }
+    : a.datesMode === 'exact'
     ? { dates_mode: 'exact' as const, date_from: a.dateFrom, ...(lastDay(a.dateFrom, a.days) != null ? { date_to: lastDay(a.dateFrom, a.days)! } : {}) }
     : { dates_mode: 'flexible' as const, flex_month: a.flexMonth }
 
@@ -210,7 +228,7 @@ export function briefFromAnswers(a: WizardAnswers, rules: WizardPageRules): Brie
 
   return {
     ...dates,
-    days:        a.days,
+    days:        picked ? a.dates.length : a.days,
     anglers:     a.anglers,
     non_anglers: a.nonAnglers,
     skill_level: a.skillLevel ?? 1,
@@ -282,6 +300,9 @@ export function loadAnswers(experiencePageId: string, fallback: WizardAnswers): 
     return {
       datesMode:  oneOf(v.datesMode, DATES_MODE_VALUES, fallback.datesMode),
       dateFrom:   str(v.dateFrom, fallback.dateFrom),
+      dates:      Array.isArray(v.dates) && v.dates.every(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
+        ? [...new Set(v.dates as string[])].sort().slice(0, MAX_BRIEF_DAYS)
+        : fallback.dates,
       flexMonth:  str(v.flexMonth, fallback.flexMonth),
       days:       int(v.days, fallback.days),
       anglers:    int(v.anglers, fallback.anglers),

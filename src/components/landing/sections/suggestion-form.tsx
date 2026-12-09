@@ -32,18 +32,14 @@ import { getStoredGclid } from '@/lib/gclid'
 import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
+import { FORM_MIN_DAYS } from '@/lib/landing/form-rules'
+import { tripLengthOptions, type TripLength } from '@/lib/inquiries/trip-length'
 
 /** The section's anchor: the CTA band's "Suggest a trip" points at it, and opens the form. */
 export const SUGGESTION_ANCHOR = 'suggest'
 
-/** `inquiries.trip_length` takes exactly these values (CHECK inquiries_trip_length_check). */
-const DAY_OPTIONS = [
-  { value: '1', label: '1 day' },
-  { value: '2-3', label: '2–3 days' },
-  { value: '4-7', label: '4–7 days' },
-  { value: '7+', label: 'More than 7 days' },
-] as const
-type TripLength = (typeof DAY_OPTIONS)[number]['value']
+/** `inquiries.trip_length`'s buckets from this form's minimum (FORM_MIN_DAYS.suggestion = 1: all of them). */
+const DAY_OPTIONS = tripLengthOptions(FORM_MIN_DAYS.suggestion)
 
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
 
@@ -111,6 +107,7 @@ export function suggestionBody(v: SuggestionValues, pageSlug: string) {
     requested_dates: [] as string[],
     message: suggestionMessage(v),
     page_slug: pageSlug,
+    form_type: 'suggestion' as const,
   }
 }
 

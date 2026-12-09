@@ -17,6 +17,10 @@
  *     page_slug and UTM as sent, no offer; the receipt goes to the angler.
  *   ‣ RED: an unknown slug, a page with no form that takes an inquiry (trip cards only), a hidden
  *     plan form, and a hidden page with a visible plan form → 404 and nothing written.
+ *   ‣ design pass 2 (tj 2026-12-09) — days by the form's type (FORM_MIN_DAYS), not one rule:
+ *     the day-trip form files ONE day (red proof of the day-trips bug) and two separate days exactly;
+ *     "Plan your trip" refuses 1 day or no days (400, nothing written) and takes 2–3; no form_type
+ *     with no offer → 400; a form_type the page does not carry → 404.
  *   ‣ the honeypot and the rate limit hold for this path as for any other.
  */
 
@@ -84,7 +88,7 @@ function body(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     ...planFormBody({
       name: 'Plan Tester', email: `plan@${EMAIL_DOMAIN}`, country: 'PL', dateWindow: 'mid-June, 5–7 days',
-      anglers: '2', nonAnglers: '1', experience: 'Some experience', fish: 'brown trout, char',
+      days: '4-7', anglers: '2', nonAnglers: '1', experience: 'Some experience', fish: 'brown trout, char',
       stay: 'Lodge, arranged by the guide', phone: '+48 600 000 000',
     }, null, `iceland/${PAGES.plan.slug}`),
     landing_path:     `/iceland/${PAGES.plan.slug}`,
@@ -175,6 +179,7 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
     // Decision 6: no brief; one labelled message with every answer that is not a column.
     expect(row!.message).toBe([
       'Date window: mid-June, 5–7 days',
+      'Days of fishing: 4–7 days',
       'Not fishing: 1',
       'Experience: Some experience',
       'Fish you want: brown trout, char',
@@ -225,6 +230,7 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
     const slug = `iceland/${PAGES.inquiryForm.slug}`
     const response = await post(body({
       angler_email: email, page_slug: slug, landing_path: `/${slug}`, selected_option: 'Big fish',
+      form_type: 'inquiry_form', trip_length: null,
       utm: { utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'iceland-day' },
     }))
     expect(response.status).toBe(201)
@@ -238,6 +244,68 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
     expect(mail.angler).toHaveBeenCalledTimes(1)
     expect(mail.fa).toHaveBeenCalledTimes(1)
     expect(mail.fa.mock.calls[0]![0]).toMatchObject({ selectedOption: 'Big fish' })
+  })
+
+  describe('days by the form (design pass 2, tj 2026-12-09)', () => {
+    const inFortnight = (plus: number) => new Date(Date.now() + (14 + plus) * 86_400_000).toISOString().slice(0, 10)
+    /** What the day-trip form (the v2 wizard) sends for the days picked on its calendar. */
+    function dayTripBody(email: string, dates: string[]) {
+      return body({
+        angler_email: email, page_slug: `iceland/${PAGES.inquiryForm.slug}`, form_type: 'inquiry_form', selected_option: 'Big fish',
+        trip_length: null, message: null,
+        brief: {
+          dates_mode: 'exact', date_from: dates[0], ...(dates.length > 1 ? { date_to: dates[dates.length - 1] } : {}), dates,
+          days: dates.length, anglers: 2, non_anglers: 0, skill_level: 3, priority: 'trophy', fitness: 'mid', wading_ok: true,
+        },
+      })
+    }
+
+    it('RED (the day-trips bug): the day-trip form files a ONE-day inquiry → 201, one requested date, trip_length 1', async () => {
+      const email = `oneday@${EMAIL_DOMAIN}`
+      const day = inFortnight(0)
+      expect((await post(dayTripBody(email, [day]))).status).toBe(201)
+      const [row] = await inquiriesOf(email)
+      expect(row).toMatchObject({ requested_dates: [day], trip_length: '1', selected_option: 'Big fish', experience_page_id: null })
+    })
+
+    it('two separate days → exactly those two dates, 2 days, the message lists both', async () => {
+      const email = `twodays@${EMAIL_DOMAIN}`
+      const days = [inFortnight(0), inFortnight(3)]
+      expect((await post(dayTripBody(email, days))).status).toBe(201)
+      const [row] = await inquiriesOf(email)
+      expect(row!.requested_dates).toEqual(days)
+      expect(row!.trip_length).toBe('2-3')
+      expect(row!.message).toMatch(/\(2 day\(s\) fishing\)/)
+    })
+
+    it.each([
+      ['1 day',   '1'],
+      ['no days', null],
+    ])('RED: "Plan your trip" (multi-day) with %s → 400, nothing written, no e-mail', async (_, tripLength) => {
+      const email = `plan-${tripLength ?? 'none'}@${EMAIL_DOMAIN}`
+      const response = await post(body({ angler_email: email, trip_length: tripLength }))
+      expect(response.status).toBe(400)
+      expect(await inquiriesOf(email)).toEqual([])
+      expect(mail.angler).not.toHaveBeenCalled()
+    })
+
+    it('"Plan your trip" with 2–3 days (its minimum) → 201, trip_length 2-3', async () => {
+      const email = `plan-23@${EMAIL_DOMAIN}`
+      expect((await post(body({ angler_email: email, trip_length: '2-3' }))).status).toBe(201)
+      expect((await inquiriesOf(email))[0]!.trip_length).toBe('2-3')
+    })
+
+    it('RED: no offer and no form_type → 400, nothing written', async () => {
+      const email = `notype@${EMAIL_DOMAIN}`
+      expect((await post(body({ angler_email: email, form_type: undefined }))).status).toBe(400)
+      expect(await inquiriesOf(email)).toEqual([])
+    })
+
+    it('RED: a form_type the page does not carry (plan_form on the inquiry-form page) → 404, nothing written', async () => {
+      const email = `wrongtype@${EMAIL_DOMAIN}`
+      expect((await post(body({ angler_email: email, page_slug: `iceland/${PAGES.inquiryForm.slug}` }))).status).toBe(404)
+      expect(await inquiriesOf(email)).toEqual([])
+    })
   })
 
   it.each([

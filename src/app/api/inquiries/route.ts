@@ -72,6 +72,8 @@ import { classifyInquiry } from '@/lib/ai/inquiry-agent'
 import { autoSendReply } from '@/lib/ai/auto-send'
 import { NO_OFFER_SKIP_REASON, REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
 import { getLandingInquiryTarget } from '@/lib/supabase/landing-queries'
+import { FORM_MIN_DAYS, NO_OFFER_FORM_TYPES } from '@/lib/landing/form-rules'
+import { tripLengthFromDays } from '@/lib/inquiries/trip-length'
 import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@/lib/supabase/queries'
 import { addBusinessDays, formatBusinessDay } from '@/lib/business-days'
 import { checkEmailLimit, checkIpLimit, clientIpFromHeaders } from '@/lib/rate-limit/inquiries'
@@ -112,6 +114,10 @@ const InquirySchema = z.object({
   // FA-7.04 (tj P1): a page built from sections sends `<hub>/<page>` (`iceland/day-trips`), so one
   // slash between segments is allowed; anything else is still dropped to NULL.
   page_slug:       z.string().max(200).regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/).nullable().optional().catch(null),
+  // Design pass 2 (tj 2026-12-09): the form on a page built from sections the inquiry comes from —
+  // its own day minimum applies (FORM_MIN_DAYS), and with no offer the page must carry a visible
+  // section of exactly that type. Required for an inquiry with no offer (see the refine below).
+  form_type:       z.enum(NO_OFFER_FORM_TYPES).nullable().optional(),
   // FA-1.87 — the visitor's first touch as the browser stored it (src/lib/first-touch.ts).
   // Untrusted: reduced to a host / a site path / a plausible time; anything else is NULL,
   // never a 400 — same rule as page_slug above.
@@ -134,6 +140,22 @@ const InquirySchema = z.object({
   // without an offer is checked against the database below (unknown → 404, nothing written).
   d => d.trip_id != null || d.experience_page_id != null || d.page_slug != null,
   { message: 'Either trip_id or experience_page_id is required' },
+).refine(
+  // Design pass 2: with no offer, the form's type says which rules apply — no type, no inquiry.
+  d => d.trip_id != null || d.experience_page_id != null || d.form_type != null,
+  { message: 'form_type is required for an inquiry with no offer', path: ['form_type'] },
+).refine(
+  // Design pass 2 (tj 2026-12-09): the day minimum is the form's, not one rule for all — a day-trip
+  // form takes 1 day, "Plan your trip" (multi-day) at least 2. The days are the brief's (the v2
+  // form) or the trip_length bucket's lower bound (the short forms); a form whose minimum is above
+  // 1 must say how many.
+  d => {
+    if (d.form_type == null) return true
+    const min = FORM_MIN_DAYS[d.form_type]
+    const days = d.brief?.days ?? (d.trip_length != null ? tripLengthFromDays(d.trip_length) : null)
+    return days == null ? min <= 1 : days >= min
+  },
+  { message: 'Too few days of fishing for this form', path: ['trip_length'] },
 )
 
 // ─── 429 response ─────────────────────────────────────────────────────────────
@@ -204,7 +226,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // non-null here: the schema's refine let nothing else through).
     let target: Awaited<ReturnType<typeof getLandingInquiryTarget>>
     try {
-      target = await getLandingInquiryTarget(svc, parsed.data.page_slug!)
+      target = await getLandingInquiryTarget(svc, parsed.data.page_slug!, parsed.data.form_type!)
     } catch (err) {
       console.error('[inquiries/POST] Landing page lookup failed:', err)
       return NextResponse.json({ error: 'Failed to save inquiry' }, { status: 500 })

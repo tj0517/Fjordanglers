@@ -27,7 +27,8 @@ import {
   type LandingPage,
   type LandingRefs,
 } from '@/lib/landing/page'
-import { NO_OFFER_FORM_TYPES, referencedIds } from '@/lib/landing/section-types'
+import { referencedIds } from '@/lib/landing/section-types'
+import type { NoOfferFormType } from '@/lib/landing/form-rules'
 import { toBlogPost, toBlogPostSummary, type BlogPostSummary } from '@/lib/blog/post'
 import { guideFirstName } from '@/lib/guide-first-name'
 import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
@@ -166,13 +167,15 @@ export type LandingInquiryTarget = {
  * shown only in the admin preview) takes no inquiries without an offer. FA-7.07 (tj decision 1): a
  * visible "Get my suggestion" section (`suggestion`, /iceland/trips) counts the same; design pass 2
  * (tj 2026-12-09): so does the "Inquiry form" (`inquiry_form`, day-trips / salmon-day / multi-day),
- * whose options no longer need an offer — NO_OFFER_FORM_TYPES.
+ * whose options no longer need an offer — NO_OFFER_FORM_TYPES. The page must carry a visible
+ * section of the very type the request names (`formType`), so the type's rules (its day minimum)
+ * cannot be borrowed from another form.
  * The service role reads it, server-side only.
  *
  * The country comes from the page's hub, never from the request (the rule of route.ts for offers).
  * Null when the slug names no such page; throws on a failed read (the route answers 500).
  */
-export async function getLandingInquiryTarget(db: SupabaseClient<Database>, pageSlug: string): Promise<LandingInquiryTarget | null> {
+export async function getLandingInquiryTarget(db: SupabaseClient<Database>, pageSlug: string, formType: NoOfferFormType): Promise<LandingInquiryTarget | null> {
   const cut = pageSlug.indexOf('/')
   if (cut < 0) return null
   const hubSlug = pageSlug.slice(0, cut)
@@ -193,7 +196,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
     .from('landing_sections')
     .select('id')
     .eq('page_id', page.id)
-    .in('type', [...NO_OFFER_FORM_TYPES])
+    .eq('type', formType)
     .eq('visible', true)
     .limit(1)
   if (formError != null) throw new Error(`[getLandingInquiryTarget] sections: ${formError.message}`)
