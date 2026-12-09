@@ -159,11 +159,6 @@ export type ResolvedSection = {
   frame: SectionEntry['frame']
   anchor?: string
   continues: boolean
-  /**
-   * A `flow` section of a page without a sidebar (design pass 11, tj 2026-12-08): drawn at the width
-   * of the sidebar pages' content column, centred, so the same cards have the same size on every page.
-   */
-  columnWidth: boolean
 }
 
 export type ResolvedPage = {
@@ -187,7 +182,6 @@ type PageContext = Omit<SectionContext, 'narrow' | 'dark'>
 export function resolveSections(sections: LandingSection[], pageLabel: string, pageCtx: PageContext): ResolvedPage {
   const out: ResolvedPage = { before: [], summary: null, column: [], after: [] }
   let place: 'before' | 'column' | 'after' = 'before'
-  const sidebar = sections.some(s => s.type === 'offer_summary')
 
   for (const section of sections) {
     const entry = SECTION_REGISTRY.get(section.type)
@@ -199,9 +193,10 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
     // The column runs while the sections are `flow`; the first `full` one ends it for good.
     if (place === 'column' && sectionWidth(section.type) !== 'flow') place = 'after'
 
-    // Without a sidebar a `flow` section takes the column's width, and its narrow grids (pass 11).
-    const columnWidth = !sidebar && sectionWidth(section.type) === 'flow'
-    const ctx: SectionContext = { ...pageCtx, narrow: place === 'column' || columnWidth, dark: section.background === 'grain' }
+    // Narrow = the column next to the sidebar, decided by the page's layout, never by the section:
+    // a page without a sidebar (multi-day, trips) draws every section at the page's full width with
+    // its full grids (design pass 2, tj 2026-12-09 — pass 11's column width on such pages undone).
+    const ctx: SectionContext = { ...pageCtx, narrow: place === 'column', dark: section.background === 'grain' }
     const prepared = entry.prepare(section, ctx)
     if (!prepared.ok) {
       console.error(`[landing] ${pageLabel}: section ${section.id} (${section.type}) skipped — ${prepared.reason}`)
@@ -219,7 +214,6 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
       frame: entry.frame,
       anchor: entry.anchor,
       continues: entry.continues === true,
-      columnWidth,
     }
     if (isSummary) {
       out.summary = { section: resolved, aside: drawn.aside ?? null, mobile: drawn.mobile ?? null }

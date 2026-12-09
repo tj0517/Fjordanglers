@@ -81,13 +81,6 @@ function SectionFrame({ section, preview, first }: { section: ResolvedSection; p
   )
 }
 
-/**
- * The sidebar pages' content column at its widest (the 1200 px page less its padding, the 340 px
- * sidebar and the 48 px gap): a `flow` section of a page without a sidebar is drawn this wide,
- * centred (design pass 11).
- */
-const COLUMN_MAX = 1152 - 340 - 48
-
 function SectionList({ sections, preview, gap, firstHasLine = false }: {
   sections: ResolvedSection[]
   preview: boolean
@@ -96,12 +89,9 @@ function SectionList({ sections, preview, gap, firstHasLine = false }: {
 }) {
   return (
     <div className={`flex flex-col ${gap}`}>
-      {sections.map((section, i) => {
-        const frame = <SectionFrame key={section.id} section={section} preview={preview} first={i === 0 && !firstHasLine} />
-        return section.columnWidth
-          ? <div key={section.id} className="mx-auto w-full" style={{ maxWidth: COLUMN_MAX }} data-column-width="">{frame}</div>
-          : frame
-      })}
+      {sections.map((section, i) => (
+        <SectionFrame key={section.id} section={section} preview={preview} first={i === 0 && !firstHasLine} />
+      ))}
     </div>
   )
 }

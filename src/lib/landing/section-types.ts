@@ -279,11 +279,12 @@ export const priceListSchema = z.object({
     amount_cents: optionalCents('Amount'),
     amount_to_cents: optionalCents('Up to (for a range)'),
     currency: currencyField,
-    // The card look (design pass 8, ?price=cards): which card the row is, and what that card says.
-    card: z.enum(['main', 'part']).nullable().default(null).meta({ title: 'In the card look', description: 'main = the big price card (needs an amount); part = a small card under it (up to 3). Empty = the list only.' }),
+    // The card look (design pass 8; design pass 2, tj 2026-12-09: a main card needs no amount, any
+    // number of part cards): which card the row is, and what that card says.
+    card: z.enum(['main', 'part']).nullable().default(null).meta({ title: 'In the card look', description: 'main = the big price card (the first one marked main); part = a small card under it, as many as you add. Empty = the list only. In a card, an empty field is not shown.' }),
     unit: optionalText(60, { title: 'What the price is for (card look)', description: 'e.g. "per group, per day" or "per rod, per day". Empty = not shown.' }),
     text: optionalText(200, { title: 'Text (card look)', description: 'A part card\'s line, e.g. what the licence covers. Empty = not shown.' }),
-    icon: z.enum(PRICE_ICONS).nullable().default(null).meta({ title: 'Icon (part card)', description: 'Empty = no icon.' }),
+    icon: z.enum(PRICE_ICONS).nullable().default(null).meta({ title: 'Icon (card look)', description: 'On the main card or a part card. Empty = no icon.' }),
   })).min(1, 'Add at least one row').max(12).meta({ title: 'Rows', description: 'In the list look, a row without an amount is not shown. In the card look, a part card shows without an amount too.' }),
 })
 export type PriceListData = z.output<typeof priceListSchema>

@@ -70,7 +70,7 @@ describe('PrimaryButton edges (STYLE §3, D1, D2)', () => {
 
 describe('CardGrid never leaves one card alone on a row (STYLE §5)', () => {
   it.each([
-    [2, 'sm:grid-cols-2'], [3, 'md:grid-cols-3'], [4, 'sm:grid-cols-2 xl:grid-cols-4'],
+    [2, 'sm:grid-cols-2'], [3, 'md:grid-cols-3'], [4, 'sm:grid-cols-2 lg:grid-cols-4'],
   ])('%i cards → %s', (count, cls) => {
     const { container } = render(<CardGrid count={count}><i /></CardGrid>)
     expect(container.firstElementChild!.className).toContain(cls)

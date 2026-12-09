@@ -194,11 +194,15 @@ export function renderPriceList(data: PriceListData, ctx: SectionContext) {
     const amount = priceAmountText(row)
     return amount == null ? [] : [{ label: row.label, amount }]
   })
-  // The cards (design pass 8, tj's pick at the PR's close): the first "main" row with an amount is the
-  // big card; up to three "part" rows are the small cards under it. A section with no card rows (no
-  // "main" with an amount, no "part") keeps the list on grain. Every word and amount is from the panel.
-  const mainRow = data.items.find(row => row.card === 'main' && row.amount_cents != null)
-  const parts = data.items.filter(row => row.card === 'part').slice(0, 3)
+  // The cards (design pass 8; design pass 2, tj 2026-12-09 — the same cards on every page with this
+  // section): the first "main" row is the big card (.b3d), every "part" row a small cream 3D card
+  // under it, as many as the panel has. In each card an empty field draws nothing (title, amount,
+  // unit, text, icon). A section with no card rows keeps the list on grain. Every word and amount is
+  // from the panel.
+  const mainRow = data.items.find(row => row.card === 'main')
+  const parts = data.items.filter(row => row.card === 'part')
+  const MainIcon = mainRow?.icon == null ? null : PRICE_ICON[mainRow.icon]
+  const mainAmount = mainRow == null ? null : priceAmountText(mainRow)
   if (rows.length === 0 && mainRow == null && parts.length === 0 && !has(data.heading) && !has(data.subtitle)) return null
 
   const list = rows.length > 0 && (
@@ -220,11 +224,14 @@ export function renderPriceList(data: PriceListData, ctx: SectionContext) {
     <div className="flex flex-col gap-3.5" data-testid="price-cards">
       {mainRow != null && (
         <div className="b3d flex flex-col gap-2 rounded-2xl" style={{ background: CREAM, color: NAVY, padding: 'clamp(20px, 3vw, 28px)' }} data-testid="price-main">
+          {MainIcon != null && <MainIcon aria-hidden size={26} strokeWidth={1.9} style={{ color: SALMON }} data-testid="price-main-icon" />}
           <span className="f-body text-[12.5px] font-bold uppercase tracking-[0.12em]" style={{ color: MUTED }}>{mainRow.label}</span>
-          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="f-display text-[clamp(36px,6vw,52px)] font-bold leading-none" style={{ color: SALMON }}>{priceAmountText(mainRow)}</span>
-            {has(mainRow.unit) && <span className="f-body text-[16px] font-semibold">{mainRow.unit}</span>}
-          </span>
+          {(mainAmount != null || has(mainRow.unit)) && (
+            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              {mainAmount != null && <span className="f-display text-[clamp(36px,6vw,52px)] font-bold leading-none" style={{ color: SALMON }}>{mainAmount}</span>}
+              {has(mainRow.unit) && <span className="f-body text-[16px] font-semibold">{mainRow.unit}</span>}
+            </span>
+          )}
           {has(mainRow.text) && <p className="f-body m-0 text-[15px]" style={{ color: MUTED, lineHeight: 1.5 }}>{mainRow.text}</p>}
           {has(data.body) && (
             <p className="f-body m-0 mt-1 flex items-start gap-2 text-[14.5px]" style={{ color: NAVY, lineHeight: 1.5 }}>
