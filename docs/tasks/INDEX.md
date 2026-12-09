@@ -93,7 +93,7 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.58 | Flaga `RESEND_DEV_FAKE` na każdej wysyłce maili (`sendEmail()`, cron `offer-sla`) + odmowa startu na prod z flagą; `docs/05` §10 | S | sonnet | done | — |
 | FA-1.59 | Recenzje v2 — zgoda na publikację, `experience_id` przy tworzeniu linku, backfill na prod, S10 tylko ze zgodą | L | opus | done | — |
 | FA-1.60 | Lejek v2 mierzalny — eventy GA4 `experience_view`/`section_view`/`form_open`/`form_step` + `page_version`/`page_slug` przy `SUBMIT_LEAD_FORM`; `inquiries.page_version`/`page_slug`; pola w adminie | M | opus | done | FA-1.57 |
-| FA-1.61 | Formularz zapytania — 201 bez czekania na agenta AI (`after()`) + przewinięcie/focus na pierwsze błędne pole (v1, v2) | M | sonnet | review | — |
+| FA-1.61 | Formularz zapytania — 201 bez czekania na agenta AI (`after()`) + przewinięcie/focus na pierwsze błędne pole (v1, v2) | M | sonnet | done | — |
 | FA-1.62 | Strona v2 — poprawki z przeglądu Figmy 20 X: copy kroku 4 i notatki dnia, Bring przed Included, S5 schowane, link do profilu przewodnika, Spanish, Chinook, sygnet na mapie, limity zdjęć 30, galeria + sezon + średnia wielkość + ikona kalendarza u ryb, wiele linków licencji | M | sonnet | done | — |
 | FA-1.63 | `hero_facts jsonb` — chipy S1 i „At a glance” wpisywane w adminie (puste = wyliczane jak dziś) + techniki muchowe w `TECHNIQUES` | M | opus | done | — |
 | FA-1.64 | Biblioteka zdjęć per strona w adminie — „Choose from this page” przy każdym polu zdjęć, bez ponownego uploadu | M | opus | done | FA-1.62 |
@@ -103,7 +103,7 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.68 | Opinie klientów — tabela `testimonials` (źródło Trustpilot/direct + link, zgoda, kolejność) + admin `/admin/testimonials` z uploadem do `guide-photos/testimonials/` | L | opus | done | — |
 | FA-1.69 | Baner z jedną opinią — strona główna + zastępstwo za pusty S10 na v2 i hubie (kraj strony → ogólna; „Read on Trustpilot ›”) | M | sonnet | done | FA-1.68 |
 | FA-1.70 | Treści opinii — zgody klientów, warunki Trustpilota, 3–5 opinii w adminie na prod; robi tj | S | — (człowiek) | todo | FA-1.68 |
-| FA-1.71 | Zdjęcie w opinii — wybór w adminie „na górze" / „z boku" (`testimonials.photo_layout`), baner rysuje pionowe zdjęcie kolumną z boku | S | opus | review | FA-1.68, FA-1.69 |
+| FA-1.71 | Zdjęcie w opinii — wybór w adminie „na górze" / „z boku" (`testimonials.photo_layout`), baner rysuje pionowe zdjęcie kolumną z boku | S | opus | done | FA-1.68, FA-1.69 |
 | FA-1.72 | Auto-wysyłka odwrócona — wysyła domyślnie, STOP tylko przy krytycznym naruszeniu; score informacyjny, bez bramki destination, sufit 20, sędzia widzi to samo co szkic, bez uciętego JSON | M | opus | done | FA-1.47, FA-1.48 |
 | FA-1.73 | Szkic — imię guida wolno, dostępności nie; tytuł wycieczki to wskazówka, rejon/styl z wiadomości klienta (South Island ≠ Southland, Highland ≠ wybór klienta); luka Queenstown = wprost + Southland | M | opus | done | FA-1.72 |
 | FA-1.74 | Oferta edytowalna — zmiana nazwy/ceny po utworzeniu bez cofania etapu, kilka pozycji, oferta bez odpowiedzi w wątku | M | sonnet | done | — |
@@ -122,12 +122,12 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.88 | Higiena sitemapy i listingów — tylko indeksowalne, prawdziwe `lastModified`, canonical stron 2+, opis `/trips`, `og:image` | S | sonnet | done (PR #177, #179) | FA-1.79 |
 | FA-1.89 | Oferty — alias dla wycofanego adresu chilijskiego, jeden H1 w v1, generator slugów bez „--” | S | sonnet | done (PR #193) | — |
 | FA-1.90 | Linkowanie wewnętrzne — oferty/przewodnicy przy artykułach i hubach, blog na głównej | M | sonnet | done (PR #192) | FA-1.82, FA-1.83 |
-| FA-1.91 | Strony techniczne poza indeksem — `noindex`/404 dla tokenów, `alt` pinów, bez `SearchAction` | S | sonnet | review (PR #182) | — |
+| FA-1.91 | Strony techniczne poza indeksem — `noindex`/404 dla tokenów, `alt` pinów, bez `SearchAction` | S | sonnet | done (PR #182) | — |
 | FA-1.92 | Lżejsze obrazy i szybszy LCP — kompresja `public/`, priorytet LCP, mniej JS na ofercie | M | sonnet | done (PR #194) | FA-1.80 |
 | FA-1.93 | Rolę nadaje tylko serwer — użytkownik nie zmieni swojej roli (`profiles`), `handle_new_user` i `auth/callback` nie przyjmą `admin` z danych konta (pilne, przed SEO) | M | opus | done (PR #175) | — |
 | FA-1.95 | Log zdarzeń tylko dla serwera — zamknięty odczyt `inquiry_events` sesją (`anon`, `authenticated`) | S | opus | done (PR #197) | — |
 | FA-1.96 | Strony z tokenem bez skryptów zewnętrznych — `/offers/`, `/reviews/`, `/invite/`, `/guide-intake/` + przegląd `?token=`/`?code=` | S | sonnet | done (PR #202) | FA-M.04 |
-| FA-1.97 | Blog w nowym stylu — artykuł i lista wg makiety (grain), spis treści sticky, FAQ jako sekcja + `FAQPage`, dyrektywy `:::summary`/`::quote` | L | opus | review | — |
+| FA-1.97 | Blog w nowym stylu — artykuł i lista wg makiety (grain), spis treści sticky, FAQ jako sekcja + `FAQPage`, dyrektywy `:::summary`/`::quote` | L | opus | done | — |
 | FA-1.98 | Edytor bloga — „Wstaw zdjęcie” w treści, alt obowiązkowy, autor i „Last checked” per wpis, „Report an outdated rule” | M | opus | todo | FA-1.97 |
 | FA-1.99 | Strona oferty v2 na mobile — bez kalkulatora w treści, dolny pasek w nowym stylu otwiera krok 1, formularz w nowych kolorach | M | sonnet | done | — |
 | FA-1.18 | Środowisko dev — projekt Supabase `fjordanglers-dev` (Free) z migracjami i seedem; Vercel Preview na dev, tylko `sk_test` i flagi fake | M | sonnet | done | FA-1.75 |
@@ -156,7 +156,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.13 | Panel przewodnika — zlecenia, podgląd kalendarza, „Connect” w koncie | M | sonnet | done (PR #207) | FA-M.08, FA-M.03, FA-M.09, FA-M.10 |
 | FA-M.14 | Poprawki panelu przewodnika po teście — banery (i), logo, bez blokady sezonu, „Open FjordAnglers app” po podłączeniu kalendarza z linku, link zaproszenia z ekranu bez listingu, logowanie Google schowane | M | sonnet | done (PR #221) | — |
 | FA-M.15 | Reset hasła z `await` na wysyłce + strona lądowania (GET nie zużywa tokenu); retry z `Idempotency-Key` we wspólnym `sendEmail`; maile po depozycie do wędkarza/przewodnika wyłączone | M | sonnet | done (PR #220) | — |
-| FA-M.16 | ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent; aktualizacja `CLAUDE.md` i ADR-0001 | S | sonnet | todo | — |
+| FA-M.16 | ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent; aktualizacja `CLAUDE.md` i ADR-0001 | S | sonnet | in_progress | — |
 | FA-M.17 | Ustawienia Stripe Connect — profil platformy, kraje (EOG, UK, CH, US, CA), branding, zdarzenia kont na `brilliant-glow`, test przelewu do konta IS; robi tj | S | — (człowiek) | todo | — |
 | FA-M.18 | Konto wypłat przewodnika (backend) — konto Connect (Accounts v2, recipient), link do weryfikacji, stan konta z webhooka + `audit_log` | L | opus | todo | FA-M.16, FA-M.17 |
 | FA-M.19 | Panel przewodnika — sekcja „Get paid through FjordAnglers” (stan, przycisk weryfikacji); stan w adminie przewodnika | M | sonnet | todo | FA-M.18 |
