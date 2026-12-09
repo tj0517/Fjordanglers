@@ -6,7 +6,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { PLAN_YOUR_TRIP_HREF } from '@/components/layout/nav'
+import { PLAN_YOUR_TRIP_HREF } from '@/lib/site-links'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { hasCategory } from '@/lib/blog/list'
 import { formatPostDate, type BlogPostSummary } from '@/lib/blog/post'

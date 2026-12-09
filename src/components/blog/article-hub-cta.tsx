@@ -7,7 +7,7 @@
  * every hub.
  */
 
-import { PLAN_YOUR_TRIP_HREF } from '@/components/layout/nav'
+import { PLAN_YOUR_TRIP_HREF } from '@/lib/site-links'
 import { Eyebrow, GhostButton, SALMON_CTA, SecondaryButton } from '@/components/site/ui'
 
 export function ArticleHubCta({ hub, country }: { hub: { slug: string; label: string } | null; country: string | null }) {
