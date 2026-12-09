@@ -3,12 +3,20 @@
  * registry hands it, the heading block, money as text, and the "is this text empty" rule.
  */
 import type { LandingRefs } from '@/lib/landing/page'
+import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import { currencySymbol, formatCents } from '@/lib/format-price'
 import { landingPhotoUrl } from '@/lib/landing/photo'
 import { Eyebrow, INK, NAVY, ON_DARK } from '@/components/site/ui'
 
 /** The inquiry form's anchor: the page's CTA, the trip cards and the v2 bottom bar point at it. */
 export const INQUIRY_ANCHOR = 'zapytanie'
+
+/** The page hub's one country (`iceland/day-trips` → "Iceland"), or null for a hub of several. */
+export function hubCountry(pageSlug: string): string | null {
+  const hub = getHubForSlug(pageSlug.split('/')[0] ?? '')
+  const countries = hub == null ? [] : getHubCountries(hub)
+  return countries.length === 1 ? countries[0]! : null
+}
 
 /** The review section's anchor: the rating in the trust strip and the sidebar links to it (design pass 3). */
 export const REVIEWS_ANCHOR = 'reviews'
@@ -20,7 +28,7 @@ export type SectionContext = {
   narrow: boolean
   /** The section's background is grain: text is white. */
   dark: boolean
-  /** The admin preview: warnings an admin needs (a form with no offer) are drawn; the public gets nothing. */
+  /** The admin preview: warnings an admin needs are drawn; the public gets nothing. */
   preview: boolean
   /** The page's CTA from its settings (the sidebar's button). */
   cta: { label: string; href: string } | null

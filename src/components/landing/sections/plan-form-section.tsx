@@ -6,19 +6,11 @@
  * The anchor is the mockup's `#ask`: the hero buttons, "A plan like this" and "Or build your own
  * trip" point at it.
  */
-import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import type { PlanFormData } from '@/lib/landing/section-types'
 import { PlanForm } from './plan-form'
-import { SectionHead, has, type SectionContext } from './shared'
+import { SectionHead, has, hubCountry, type SectionContext } from './shared'
 
 export const PLAN_FORM_ANCHOR = 'ask'
-
-/** The page hub's one country (for the lead value estimate), or null for a hub of several. */
-function hubCountry(pageSlug: string): string | null {
-  const hub = getHubForSlug(pageSlug.split('/')[0] ?? '')
-  const countries = hub == null ? [] : getHubCountries(hub)
-  return countries.length === 1 ? countries[0]! : null
-}
 
 export function renderPlanForm(data: PlanFormData, ctx: SectionContext) {
   return {

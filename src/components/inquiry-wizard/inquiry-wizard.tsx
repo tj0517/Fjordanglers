@@ -67,8 +67,12 @@ const FUNNEL_STEP_NAMES: Record<WizardStep, string> = {
 }
 
 export interface InquiryWizardPage extends WizardPageInfo {
-  /** The canonical page the inquiry is filed against — an alias slug has already resolved. */
-  experiencePageId: string
+  /**
+   * The canonical page the inquiry is filed against — an alias slug has already resolved. Null on
+   * a page built from sections whose picked option has no offer (design pass 2): the inquiry then
+   * goes in with `page_slug` alone and FA assigns the offer in /admin/inquiries.
+   */
+  experiencePageId: string | null
   experienceName:   string
   /** `experience_pages.country` — the region of the lead value sent to Ads, as on v1. */
   country:          string
@@ -86,6 +90,13 @@ export interface InquiryWizardPage extends WizardPageInfo {
    * (with `page_version`) and this stays unset.
    */
   pageSlug?:        string | null
+  /** The option the visitor picked on a page built from sections ("Classic"), sent as `selected_option`. */
+  selectedOption?:  string | null
+}
+
+/** Where the form's answers are kept between reloads: per offer, or per page when there is none. */
+function answersKey(page: InquiryWizardPage): string {
+  return page.experiencePageId ?? `page:${page.pageSlug ?? ''}`
 }
 
 type SubmitState = 'idle' | 'sending' | 'done' | 'error'
@@ -195,15 +206,16 @@ export function InquiryWizardProvider({ page, guard, children }: {
   }, [focusRequest])
 
   // sessionStorage only after mount — the server render must not depend on it.
+  const storeKey = answersKey(page)
   useEffect(() => {
     shownAt.current = performance.now()
-    setAnswers(current => loadAnswers(page.experiencePageId, current))
-  }, [page.experiencePageId])
+    setAnswers(current => loadAnswers(storeKey, current))
+  }, [storeKey])
 
   useEffect(() => {
     if (submitState === 'done') return
-    saveAnswers(page.experiencePageId, answers)
-  }, [answers, page.experiencePageId, submitState])
+    saveAnswers(storeKey, answers)
+  }, [answers, storeKey, submitState])
 
   // FA-1.60 — the funnel. Opening the form in any way, or touching any field of step 1, is
   // `form_open` and entering step 1: step 1 is on the page itself (S14) and the widget's CTA
@@ -295,6 +307,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
           // brief; party_size is sent because the schema requires it and is overridden there.
           party_size: answers.anglers,
           message:    answers.extra.trim() === '' ? null : answers.extra.trim(),
+          ...(page.selectedOption != null ? { selected_option: page.selectedOption } : {}),
           brief,
           gclid:      getStoredGclid() ?? null,
           utm:        getStoredUtm() ?? null,
@@ -326,7 +339,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
         ...(funnel != null ? { page: funnel.page } : {}),
       })
       // Name, e-mail and phone must not outlive the submit in the browser.
-      clearAnswers(page.experiencePageId)
+      clearAnswers(storeKey)
     } catch (err) {
       // No personal data in the log — the message is the server's, never the form's content.
       console.error('[inquiry-wizard] submit failed:', err instanceof Error ? err.message : 'unknown error')
@@ -334,7 +347,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
       setErrorMessage('We could not send that. Please try again, or write to us directly.')
       sending.current = false
     }
-  }, [answers, page.experiencePageId, page.country, page.experienceName, page.pageSlug, rules, funnel, sendToFirstError, guard])
+  }, [answers, page.experiencePageId, page.selectedOption, storeKey, page.country, page.experienceName, page.pageSlug, rules, funnel, sendToFirstError, guard])
 
   const next = useCallback(() => {
     if (guard != null && !guard()) return

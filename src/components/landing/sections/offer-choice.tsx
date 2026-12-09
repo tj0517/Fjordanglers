@@ -1,7 +1,9 @@
 'use client'
 
 /**
- * The offer an inquiry from a page built from sections is pinned to (FA-7.04, O-56 c).
+ * The option an inquiry from a page built from sections is filed under (FA-7.04, O-56 c; design
+ * pass 2, tj 2026-12-09: an option's offer is optional — with one the inquiry is pinned to it,
+ * without one it goes in with no offer and the option's label).
  *
  * One provider per page holds the visitor's choice, so a trip card's "Check dates" can pick an
  * offer for the form further down (D1: nothing is picked until the visitor picks). The form is the
@@ -10,12 +12,13 @@
  * Until an offer is picked the form does not move on: its `guard` asks for the choice instead.
  *
  * The browser only ever holds ids and what the form needs; the server checks the id again on
- * submit (the API refuses an offer that does not exist or is not active).
+ * submit (the API refuses an offer that does not exist or is not active, and an inquiry with no
+ * offer from a page that is hidden or has no visible inquiry form).
  *
  * Design pass (tj 2026-12-08): the form's provider wraps the whole page, as on the v2 offer page,
  * so the sidebar's "Check availability", the phone's bottom bar and a trip card's button open the
  * same full-screen form the v2 page opens — with their trip picked — instead of scrolling down to
- * the form. Without a choice to make (no offer resolves) they stay anchors to the form.
+ * the form. A page with no visible inquiry form has no provider form: they stay anchors.
  */
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
@@ -23,9 +26,11 @@ import { InquiryInline, InquiryWizardProvider, useInquiryWizardOptional, type In
 import { CREAM, NAVY, ON_DARK, SALMON_CTA, buttonClass, primaryButtonStyle, SALMON } from '@/components/site/ui'
 import { INQUIRY_ANCHOR } from './shared'
 
-/** One choice in the form: its label from the panel, whose offer it is, and the form's view of the offer. */
+/** One option in the form: its label from the panel, its offer if any, and the form's view of it. */
 export type OfferChoice = {
-  offerId: string
+  /** The option's identity in the form (its place in the panel's list) — the offer is optional. */
+  key: string
+  offerId: string | null
   label: string
   guideFirstName: string | null
   wizard: InquiryWizardPage
@@ -34,77 +39,86 @@ export type OfferChoice = {
 type ChoiceValue = {
   choices: readonly OfferChoice[]
   chosen: OfferChoice | null
-  choose: (offerId: string) => boolean
+  choose: (key: string) => boolean
   missing: boolean
   requireChoice: () => boolean
   groupRef: React.RefObject<HTMLDivElement | null>
-  /** What the form runs on before a choice (D1): the first offer's rules, no trip named. */
-  unpicked: InquiryWizardPage | null
+  /** What the form runs on before a choice (D1): the first option's rules, no trip named; the page's own with no options. */
+  unpicked: InquiryWizardPage
 }
+
+/** The page's inquiry form: its options and what it runs on with none. Null = the page has no visible form. */
+export type PageInquiryForm = { choices: readonly OfferChoice[]; base: InquiryWizardPage }
 
 const Ctx = createContext<ChoiceValue | null>(null)
 
-export function OfferChoiceProvider({ choices, children }: { choices: readonly OfferChoice[]; children: ReactNode }) {
-  const [chosenId, setChosenId] = useState<string | null>(null)
+const NO_CHOICES: readonly OfferChoice[] = []
+
+export function OfferChoiceProvider({ form, children }: { form: PageInquiryForm | null; children: ReactNode }) {
+  const choices = form?.choices ?? NO_CHOICES
+  const base = form?.base ?? null
+  const [chosenKey, setChosenKey] = useState<string | null>(null)
   const [missing, setMissing] = useState(false)
   const groupRef = useRef<HTMLDivElement | null>(null)
 
-  const chosen = choices.find(c => c.offerId === chosenId) ?? null
+  const chosen = choices.find(c => c.key === chosenKey) ?? null
 
-  const choose = useCallback((offerId: string) => {
-    if (!choices.some(c => c.offerId === offerId)) return false
-    setChosenId(offerId)
+  const choose = useCallback((key: string) => {
+    if (!choices.some(c => c.key === key)) return false
+    setChosenKey(key)
     setMissing(false)
     return true
   }, [choices])
 
-  // The form's guard: true when an offer is picked; otherwise shows the message and takes the
-  // visitor to the choice.
+  // The form's guard: true when an option is picked or there is none to pick; otherwise shows the
+  // message and takes the visitor to the choice.
   const requireChoice = useCallback(() => {
-    if (chosen != null) return true
+    if (chosen != null || choices.length === 0) return true
     setMissing(true)
     groupRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     groupRef.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true })
     return false
-  }, [chosen])
+  }, [chosen, choices.length])
 
   // Memoised: the form recomputes its rules when its page object changes.
   const unpicked = useMemo(() => {
     const first = choices[0]
-    return first == null ? null : { ...first.wizard, experienceName: 'Pick a trip above' }
-  }, [choices])
+    if (first != null) return { ...first.wizard, experienceName: 'Pick a trip above', selectedOption: null }
+    return base
+  }, [choices, base])
 
   const value = useMemo(
-    () => ({ choices, chosen, choose, missing, requireChoice, groupRef, unpicked }),
+    () => (unpicked == null ? null : { choices, chosen, choose, missing, requireChoice, groupRef, unpicked }),
     [choices, chosen, choose, missing, requireChoice, unpicked],
   )
   // One form for the page: the inline step 1 in the inquiry section and the full-screen wizard every
-  // CTA opens share its answers. No choice → no form anywhere on the page.
+  // CTA opens share its answers. No visible inquiry form → no form anywhere on the page.
+  if (value == null) return <>{children}</>
   return (
     <Ctx.Provider value={value}>
-      {unpicked == null ? children : (
-        <InquiryWizardProvider page={chosen?.wizard ?? unpicked} guard={requireChoice}>
-          {children}
-        </InquiryWizardProvider>
-      )}
+      <InquiryWizardProvider page={chosen?.wizard ?? value.unpicked} guard={requireChoice}>
+        {children}
+      </InquiryWizardProvider>
     </Ctx.Provider>
   )
 }
 
 /**
- * Opens the page's full-screen form with an offer picked: `offerId` when it is one of the choices,
- * else the one already picked, else the first (the page's main trip). False when there is no form
- * to open — the caller's link then does what links do.
+ * Opens the page's full-screen form with an option picked: the one whose offer is `offerId` when
+ * there is one, else the one already picked, else the first (the page's main trip); with no options,
+ * just the form. False when there is no form to open — the caller's link then does what links do.
  */
 function useOpenForm(): (offerId?: string) => boolean {
   const ctx = useContext(Ctx)
   const wizard = useInquiryWizardOptional()
   return useCallback((offerId?: string) => {
-    if (ctx == null || wizard == null || ctx.choices.length === 0) return false
-    const target = (offerId != null && ctx.choices.some(c => c.offerId === offerId) ? offerId : null)
-      ?? ctx.chosen?.offerId
-      ?? ctx.choices[0]?.offerId
-    if (target == null || !ctx.choose(target)) return false
+    if (ctx == null || wizard == null) return false
+    if (ctx.choices.length > 0) {
+      const target = (offerId != null ? ctx.choices.find(c => c.offerId === offerId)?.key : undefined)
+        ?? ctx.chosen?.key
+        ?? ctx.choices[0]?.key
+      if (target == null || !ctx.choose(target)) return false
+    }
     wizard.openAt(1)
     return true
   }, [ctx, wizard])
@@ -131,16 +145,15 @@ export function ChooseOfferButton({ offerId, children }: { offerId: string; chil
   )
 }
 
-/** The choice (radio cards) over the v2 inquiry form. Drawn on the grain block of `inquiry_form`. */
+/** The choice (radio cards, when the panel lists options) over the v2 inquiry form. Drawn on the grain block of `inquiry_form`. */
 export function OfferChoiceForm() {
   const ctx = useContext(Ctx)
-  if (ctx == null || ctx.choices.length === 0) return null
-  const { choices, chosen, choose, missing, groupRef, unpicked } = ctx
-  if (unpicked == null) return null
+  if (ctx == null) return null
+  const { choices, chosen, choose, missing, groupRef } = ctx
 
   return (
     <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
-      <div
+      {choices.length > 0 && <div
         ref={groupRef}
         role="radiogroup"
         aria-labelledby="offer-choice-label"
@@ -151,10 +164,10 @@ export function OfferChoiceForm() {
         <p id="offer-choice-label" className="f-body m-0 text-[15px] font-bold" style={{ color: '#FFFFFF' }}>Pick your trip</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {choices.map(c => {
-            const on = chosen?.offerId === c.offerId
+            const on = chosen?.key === c.key
             return (
               <label
-                key={c.offerId}
+                key={c.key}
                 className={`f-body flex cursor-pointer items-start gap-3 rounded-[14px] ${on ? 'b3d-cr' : ''}`}
                 style={{
                   padding: '14px 16px', minHeight: 44,
@@ -166,9 +179,9 @@ export function OfferChoiceForm() {
                 <input
                   type="radio"
                   name="offer-choice"
-                  value={c.offerId}
+                  value={c.key}
                   checked={on}
-                  onChange={() => choose(c.offerId)}
+                  onChange={() => choose(c.key)}
                   className="mt-1 h-4 w-4 flex-none"
                   style={{ accentColor: NAVY }}
                 />
@@ -187,7 +200,7 @@ export function OfferChoiceForm() {
             Pick the trip your inquiry is for.
           </p>
         )}
-      </div>
+      </div>}
 
       {/* The v2 form inherits its text colour (on the offer page it sits on cream); here it sits on
           the grain block, whose white would make its headings white on its own cream card. */}

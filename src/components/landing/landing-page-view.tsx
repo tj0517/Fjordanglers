@@ -28,7 +28,7 @@ import { env } from '@/lib/env'
 import { HeroGallery } from './hero-gallery'
 import { OfferChoiceProvider } from './sections/offer-choice'
 import { PlanPickProvider } from './sections/plan-pick'
-import { pageFromPrice, pageOfferChoices, resolveSections, type ResolvedSection } from './section-registry'
+import { pageFromPrice, pageInquiryForm, resolveSections, type ResolvedSection } from './section-registry'
 import { StickyCtaBar } from './sticky-cta-bar'
 
 /** The hub's name in the crumbs: its one country ("Iceland"), else its region group ("Patagonia"). */
@@ -116,7 +116,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
     pageSlug,
   }
   const { before, summary, column, after } = resolveSections(page.sections, pageSlug, ctx)
-  const choices = pageOfferChoices(page.sections, page.refs, pageSlug)
+  const inquiryForm = pageInquiryForm(page.sections, page.refs, pageSlug, page.h1)
   const hub = hubLabel(page.hubSlug)
   // A page without a sidebar gets the pinned CTA bar (design pass 9) for its main button.
   const ctaBar = summary == null && page.cta != null
@@ -134,7 +134,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
       {/* The client components (the offer choice, the bottom bar) stay inside <main>: as siblings
           of SiteNav they shifted its useId on hydration (measured: a mismatch on every load). */}
       <main className="bg-[#F3EDE4] pb-24 text-[#0A2E4D]">
-        <OfferChoiceProvider choices={choices}>
+        <OfferChoiceProvider form={inquiryForm}>
           {/* FA-7.08: "A plan like this" names its plan in the "Plan your trip" form. */}
           <PlanPickProvider>
           <div className="mx-auto flex w-full flex-col gap-14 px-5 pt-28 sm:px-6" style={{ maxWidth: 1200 }}>

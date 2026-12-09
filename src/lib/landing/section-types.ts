@@ -352,10 +352,10 @@ export const inquiryFormSchema = z.object({
   photos: noPhotos('inquiry_form'),
   items: z.array(z.object({
     label: requiredText('Label', 40),
-    offer_id: optionalOfferRef('The guide’s offer an inquiry for this choice is filed against. Empty = the choice is not shown.'),
+    offer_id: optionalOfferRef('Optional. Set = an inquiry for this option is pinned to this offer at once. Empty (or an offer no longer active) = the option is still shown; the inquiry comes in with no offer and FA assigns one in /admin/inquiries.'),
   })).max(6).meta({
-    title: 'Offers to choose from',
-    description: 'The visitor must pick one; the inquiry is pinned to its offer. No offer set = the form is not shown.',
+    title: 'Options to choose from',
+    description: 'Labels the visitor picks from (“Classic”, “Big fish”…); the inquiry records the picked option. No options = the form asks no choice. The form is shown whenever the section is on.',
   }),
 })
 export type InquiryFormData = z.output<typeof inquiryFormSchema>
@@ -591,7 +591,7 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['testimonial', { label: 'Review', description: 'The active testimonial for this hub’s country; none = nothing drawn.', schema: testimonialSchema, width: 'full' }],
   ['where_when', { label: 'Where and when', description: 'Info cards and the month picker with species tiles.', schema: whereWhenSchema, width: 'full' }],
   ['faq', { label: 'FAQ', description: 'Questions and answers, each in its own block.', schema: faqSchema, width: 'full' }],
-  ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an offer, then the inquiry form; the inquiry is pinned to that offer.', schema: inquiryFormSchema, width: 'full' }],
+  ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an option, then the inquiry form. An option with an offer pins the inquiry to it; without one the inquiry comes in with no offer.', schema: inquiryFormSchema, width: 'full' }],
   ['salmon_weeks', { label: 'Season + weeks', description: 'A month grid per species (best / in season / closed) and the season’s weeks with a “from” price. No availability.', schema: salmonWeeksSchema, width: 'flow' }],
 
   ['icon_cards', { label: 'Cards with icons', description: 'Light 3D cards, an icon from a list, a title and a text (“One guide, start to finish”).', schema: iconCardsSchema, width: 'flow' }],
@@ -606,10 +606,11 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
 
 /**
  * The section types that take an inquiry with no offer (FA-7.08 `plan_form`; FA-7.07 `suggestion`,
- * tj decision 1): the inquiry API accepts one only from a visible page with a visible section of
- * one of these types (`getLandingInquiryTarget`).
+ * tj decision 1; design pass 2, tj 2026-12-09: `inquiry_form` too — its options are labels, the
+ * offer is optional): the inquiry API accepts one only from a visible page with a visible section
+ * of one of these types (`getLandingInquiryTarget`).
  */
-export const NO_OFFER_FORM_TYPES = ['plan_form', 'suggestion'] as const
+export const NO_OFFER_FORM_TYPES = ['plan_form', 'suggestion', 'inquiry_form'] as const
 
 /** The content schema of a type, or null for a type the code does not know. */
 export function sectionSchema(type: string): z.ZodType | null {

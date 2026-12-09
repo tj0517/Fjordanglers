@@ -6,8 +6,8 @@
  *
  * A section the registry cannot render — a type it does not know, or content that fails the type's
  * schema — is skipped and logged; the rest of the page renders. One bad row in the panel must never
- * take a live page down. A section with nothing to draw (no guide resolves, no testimonial, a form
- * with no offer) is skipped without a log: an empty field is never drawn, a heading included.
+ * take a live page down. A section with nothing to draw (no guide resolves, no testimonial, a block
+ * with nothing to show) is skipped without a log: an empty field is never drawn, a heading included.
  *
  * FA-7.04: a type renders with a context — what the sections point at (refs), whether it sits in the
  * column next to the sidebar (`offer_summary` starts that column; the `flow` types after it fill it
@@ -50,7 +50,7 @@ import { renderOfferSummary } from './sections/offer-summary-section'
 import { renderTripCards } from './sections/trip-cards-section'
 import { renderGuidePortraits } from './sections/guide-portraits-section'
 import { renderWhereWhen } from './sections/where-when-section'
-import { inquiryChoices, renderInquiryForm } from './sections/inquiry-form-section'
+import { inquiryChoices, noOfferWizard, renderInquiryForm } from './sections/inquiry-form-section'
 import { renderSalmonWeeks } from './sections/salmon-weeks-section'
 import { renderIconCards } from './sections/icon-cards-section'
 import { renderSamplePlans } from './sections/sample-plans-section'
@@ -72,7 +72,7 @@ import {
   renderTimeline,
 } from './sections/simple-sections'
 import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, moneyText, type SectionContext } from './sections/shared'
-import type { OfferChoice } from './sections/offer-choice'
+import type { PageInquiryForm } from './sections/offer-choice'
 
 type Drawn = { node: ReactNode; aside?: ReactNode; mobile?: ReactNode }
 type Prepared = { ok: true; drawn: Drawn | null } | { ok: false; reason: string }
@@ -232,17 +232,17 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
 }
 
 /**
- * The choices of the page's first inquiry form that parses — what the page-wide offer choice holds,
- * so a trip card above the form can pick for it (D1). Empty when the page has no form or no offer
- * in it resolves.
+ * The page's first visible inquiry form that parses — what the page-wide option choice holds, so a
+ * trip card above the form can pick for it (D1): its options, and what the form runs on with none
+ * (the page's H1 as the trip, no offer). Null when the page has no visible inquiry form.
  */
-export function pageOfferChoices(sections: LandingSection[], refs: LandingRefs, pageSlug: string): OfferChoice[] {
+export function pageInquiryForm(sections: LandingSection[], refs: LandingRefs, pageSlug: string, title: string): PageInquiryForm | null {
   for (const section of sections) {
-    if (section.type !== 'inquiry_form') continue
+    if (section.type !== 'inquiry_form' || !section.visible) continue
     const parsed = parse(inquiryFormSchema, section)
-    if (parsed.ok) return inquiryChoices(parsed.data, refs, pageSlug)
+    if (parsed.ok) return { choices: inquiryChoices(parsed.data, refs, pageSlug), base: noOfferWizard(pageSlug, title, null) }
   }
-  return []
+  return null
 }
 
 /**

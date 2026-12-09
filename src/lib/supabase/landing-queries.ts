@@ -162,10 +162,11 @@ export type LandingInquiryTarget = {
 /**
  * FA-7.08 (tj, 2026-12-08, option A): the one case where the inquiry API takes an inquiry with no
  * offer. `pageSlug` (`iceland/multi-day`) must name a page that is visible AND carries a visible
- * "Plan your trip" section (tj decision 2: the page and its form) — so a page whose form pins every
- * inquiry to an offer (day-trips) does not open a way around it, and a hidden page (404 to the
- * public, shown only in the admin preview) takes no inquiries. FA-7.07 (tj decision 1): a visible
- * "Get my suggestion" section (`suggestion`, /iceland/trips) counts the same — NO_OFFER_FORM_TYPES.
+ * form that takes one (tj decision 2: the page and its form) — so a hidden page (404 to the public,
+ * shown only in the admin preview) takes no inquiries without an offer. FA-7.07 (tj decision 1): a
+ * visible "Get my suggestion" section (`suggestion`, /iceland/trips) counts the same; design pass 2
+ * (tj 2026-12-09): so does the "Inquiry form" (`inquiry_form`, day-trips / salmon-day / multi-day),
+ * whose options no longer need an offer — NO_OFFER_FORM_TYPES.
  * The service role reads it, server-side only.
  *
  * The country comes from the page's hub, never from the request (the rule of route.ts for offers).

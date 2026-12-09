@@ -6,10 +6,9 @@
  */
 import type { ReactNode } from 'react'
 import { ON_DARK, SALMON } from '@/components/site/ui'
-import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import type { SuggestionData } from '@/lib/landing/section-types'
 import { SuggestionBlock } from './suggestion-form'
-import { SectionHead, has, type SectionContext } from './shared'
+import { SectionHead, has, hubCountry, type SectionContext } from './shared'
 
 const svg = (children: ReactNode) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={SALMON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -21,13 +20,6 @@ const ICONS: Record<SuggestionData['items'][number]['benefits'][number]['icon'],
   clock: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
   list: svg(<path d="M4 7h16M4 12h16M4 17h10" />),
   check: svg(<path d="m5 12.5 4.5 4.5L19 7.5" />),
-}
-
-/** The page hub's one country (for the lead value estimate), or null for a hub of several. */
-function hubCountry(pageSlug: string): string | null {
-  const hub = getHubForSlug(pageSlug.split('/')[0] ?? '')
-  const countries = hub == null ? [] : getHubCountries(hub)
-  return countries.length === 1 ? countries[0]! : null
 }
 
 export function renderSuggestion(data: SuggestionData, ctx: SectionContext) {

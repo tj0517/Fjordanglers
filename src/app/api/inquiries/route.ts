@@ -29,9 +29,11 @@
  * Accepts either:
  *   - trip_id (UUID) — experience linked to a guide via `experiences` table
  *   - experience_page_id (UUID) — editorial page without a linked guide yet
- *   - neither, only from a page's "Plan your trip" form (FA-7.08, tj 2026-12-08 option A): then
- *     `page_slug` must name a landing page with a visible `plan_form` section (checked here, server
- *     side). The inquiry has no offer and no guide — FA matches one; `trip_country` is the page
+ *   - neither, only from a page's form that takes an inquiry with no offer (FA-7.08, tj 2026-12-08
+ *     option A; NO_OFFER_FORM_TYPES: "Plan your trip", "Get my suggestion" and, design pass 2, the
+ *     "Inquiry form" whose picked option has no offer — its label comes as `selected_option`): then
+ *     `page_slug` must name a visible landing page with a visible section of one of those types
+ *     (checked here, server side). The inquiry has no offer and no guide — FA matches one; `trip_country` is the page
  *     hub's country, never the body's. Qualification runs, the AI auto-reply does not: it would
  *     write without a guide or an offer behind it (tj decision 4) — an `agent.auto_send_decided`
  *     event records the skip and why.
@@ -198,7 +200,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     pageId      = expPage.id
     pageVersion = expPage.page_version
   } else if (parsed.data.experience_page_id == null) {
-    // FA-7.08: no offer — only from a page whose "Plan your trip" form takes one (page_slug is
+    // FA-7.08: no offer — only from a page whose form takes one (NO_OFFER_FORM_TYPES; page_slug is
     // non-null here: the schema's refine let nothing else through).
     let target: Awaited<ReturnType<typeof getLandingInquiryTarget>>
     try {

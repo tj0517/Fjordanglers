@@ -130,11 +130,19 @@ describe('pkt 4 — "Check availability" opens the full-screen form', () => {
     expect(fireEvent.click(cta)).toBe(false) // default (the jump to #zapytanie) prevented
     await waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
     const picked = document.querySelector<HTMLInputElement>('input[name="offer-choice"]:checked')
-    expect(picked?.value).toBe(CLASSIC)
+    expect(picked?.closest('label')?.textContent).toContain('Classic')
   })
 
-  it('red: no offer to choose → no form to open, the link stays a link', () => {
+  it('an option with no offer (design pass 2, tj 2026-12-09): the CTA still opens the form, the option picked', async () => {
     render(<LandingPageView page={page([summary([]), section('inquiry_form', { heading: 'Send your inquiry', items: [{ label: 'Classic', offer_id: null }] })])} />)
+    const cta = within(document.querySelector('aside')!).getByRole('link', { name: 'Check availability' })
+    expect(fireEvent.click(cta)).toBe(false)
+    await waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+    expect(document.querySelector<HTMLInputElement>('input[name="offer-choice"]:checked')?.closest('label')?.textContent).toBe('Classic')
+  })
+
+  it('red: no inquiry form on the page → no form to open, the link stays a link', () => {
+    render(<LandingPageView page={page([summary([])])} />)
     const cta = within(document.querySelector('aside')!).getByRole('link', { name: 'Check availability' })
     expect(fireEvent.click(cta)).toBe(true)
     expect(document.querySelector('[role="dialog"]')).toBeNull()
@@ -276,8 +284,8 @@ describe('design pass 4 — pkt 1: the pop-up of a "What kind of day?" card', ()
     fireEvent.click(screen.getByRole('button', { name: 'Big fish' }))
     fireEvent.click(within(await screen.findByTestId('trip-day-popup')).getByRole('link', { name: 'Ask about this day' }))
     await waitFor(() => expect(screen.queryByTestId('trip-day-popup')).toBeNull())
-    const bigFish = document.querySelector<HTMLInputElement>(`input[type="radio"][value="${BIG_FISH}"]`)
-    expect(bigFish?.checked).toBe(true)
+    const picked = document.querySelector<HTMLInputElement>('input[name="offer-choice"]:checked')
+    expect(picked?.closest('label')?.textContent).toContain('Big fish')
   })
 
   it('red: a card with no pop-up photos and no points has no pop-up and no trigger', () => {

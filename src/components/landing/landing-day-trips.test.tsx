@@ -2,13 +2,16 @@
 /**
  * FA-7.04 — the section types of /iceland/day-trips, drawn the way a visitor gets them.
  *
- *   - The inquiry form is pinned to an offer the visitor picks (O-56 c, D1): nothing is picked to
- *     begin with, and the v2 form does not move on until something is — red: Continue without a
- *     choice sends nothing and says why. Picked, it sends the picked offer's id and the page's
- *     `page_slug` ('iceland/day-trips') through the one inquiry endpoint.
- *   - A trip card's "Check dates" picks its offer in the form.
- *   - A form whose offers do not resolve (none set, or no longer active: the data layer leaves them
- *     out of refs) is not drawn for the public; the admin preview gets a warning (D2).
+ *   - The inquiry form files the inquiry under an option the visitor picks (O-56 c, D1): nothing is
+ *     picked to begin with, and the v2 form does not move on until something is — red: Continue
+ *     without a choice sends nothing and says why. Picked, it sends the option's label
+ *     (`selected_option`), its offer's id when it has one, and the page's `page_slug`
+ *     ('iceland/day-trips') through the one inquiry endpoint.
+ *   - A trip card's "Check dates" picks the option with its offer in the form.
+ *   - Design pass 2 (tj 2026-12-09): an option's offer is optional. An option with none (not set, or
+ *     no longer active: the data layer leaves it out of refs) is still offered and files the inquiry
+ *     with no offer; the form draws whenever the section is on — red: the old rule hid it and drew
+ *     "No offers set" in the preview.
  *   - Empty means absent: no testimonial → no "What anglers said"; a guide that does not resolve
  *     is not drawn; an empty price is not drawn.
  *   - First names only, and no guide profile links (a profile address carries the surname).
@@ -124,7 +127,7 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
   it('offers the resolved offers by label and guide first name, none picked', () => {
     render(<LandingPageView page={page([form(choices)])} />)
     const radios = offerRadios()
-    expect(radios.map(r => r.value)).toEqual([CLASSIC, BIG_FISH])
+    expect(radios.map(r => r.value)).toEqual(['option-0', 'option-1'])
     expect(radios.every(r => !r.checked)).toBe(true)
     expect(screen.getByText('Jon’s offer')).toBeTruthy()
     expect(screen.getByText('Free inquiry · Deposit once confirmed by your guide')).toBeTruthy()
@@ -150,6 +153,7 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     const body = await sendRestOfForm()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/inquiries')
     expect(body.experience_page_id).toBe(BIG_FISH)
+    expect(body.selected_option).toBe('Big fish')
     expect(body.page_slug).toBe('iceland/day-trips')
     expect(body).not.toHaveProperty('page_version')
     expect(screen.queryByRole('alert')).toBeNull()
@@ -160,7 +164,7 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     const button = screen.getByRole('link', { name: 'Check dates' })
     expect(button.getAttribute('href')).toBe('#zapytanie')
     fireEvent.click(button)
-    expect(offerRadios().find(r => r.checked)?.value).toBe(CLASSIC)
+    expect(offerRadios().find(r => r.checked)?.value).toBe('option-0')
   })
 
   it('a card with no offer and no link has no button and no price', () => {
@@ -172,21 +176,62 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
   })
 })
 
-describe('a form with no offer that resolves (D2)', () => {
-  // Not set (P4: prod starts this way), or set to an offer that is not active (refs leave it out).
+describe('options without an offer (design pass 2, tj 2026-12-09)', () => {
+  // Not set (prod starts this way), or set to an offer that is not active (refs leave it out).
   const unresolved = [{ label: 'Classic', offer_id: null }, { label: 'Big fish', offer_id: GONE }]
 
-  it('red: the public page draws no form section at all', () => {
+  it('red: the public page draws the form with every option — the old rule drew no form at all', () => {
     const { container } = render(<LandingPageView page={page([form(unresolved)])} />)
-    expect(container.querySelector('#zapytanie')).toBeNull()
-    expect(container.textContent).not.toContain('Send your inquiry')
-    expect(screen.queryByRole('radiogroup', { name: 'Pick your trip' })).toBeNull()
+    expect(container.querySelector('#zapytanie')).not.toBeNull()
+    expect(container.textContent).toContain('Send your inquiry')
+    expect(offerRadios().map(r => r.closest('label')?.textContent)).toEqual(['Classic', 'Big fish'])
   })
 
-  it('the admin preview draws a warning in its place', () => {
-    render(<LandingPageView page={page([form(unresolved)])} preview />)
-    expect(screen.getByTestId('inquiry-form-warning').textContent).toContain('No offers set')
+  it('the admin preview draws the same form, no "No offers set" warning', () => {
+    const { container } = render(<LandingPageView page={page([form(unresolved)])} preview />)
+    expect(container.textContent).not.toContain('No offers set')
+    expect(offerRadios()).toHaveLength(2)
+  })
+
+  it('picked: no experience_page_id; the option, page_slug and the stored UTM go to the one endpoint', async () => {
+    window.localStorage.setItem('fa_utm', JSON.stringify({ value: { utm_source: 'google', utm_campaign: 'iceland' }, expires: Date.now() + 60_000 }))
+    render(<LandingPageView page={page([form(unresolved)])} />)
+    fireEvent.click(offerRadios()[1]!)
+    completeStepOne()
+    const body = await sendRestOfForm()
+    window.localStorage.removeItem('fa_utm')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/inquiries')
+    expect(body.experience_page_id).toBeNull()
+    expect(body.selected_option).toBe('Big fish')
+    expect(body.page_slug).toBe('iceland/day-trips')
+    expect(body.utm).toEqual({ utm_source: 'google', utm_campaign: 'iceland' })
+  })
+
+  it('a mix: the option with an active offer is pinned to it, the other is not', async () => {
+    render(<LandingPageView page={page([form([{ label: 'Classic', offer_id: CLASSIC }, { label: 'Big fish', offer_id: null }])])} />)
+    expect(screen.getByText('Jon’s offer')).toBeTruthy()
+    fireEvent.click(offerRadios()[0]!)
+    completeStepOne()
+    const body = await sendRestOfForm()
+    expect(body.experience_page_id).toBe(CLASSIC)
+    expect(body.selected_option).toBe('Classic')
+  })
+
+  it('no options at all: the form still draws, asks no choice, and files the inquiry with the page alone', async () => {
+    const { container } = render(<LandingPageView page={page([form([])])} />)
+    expect(container.querySelector('#zapytanie')).not.toBeNull()
     expect(screen.queryByRole('radiogroup', { name: 'Pick your trip' })).toBeNull()
+    completeStepOne()
+    const body = await sendRestOfForm()
+    expect(body.experience_page_id).toBeNull()
+    expect(body).not.toHaveProperty('selected_option')
+    expect(body.page_slug).toBe('iceland/day-trips')
+  })
+
+  it('a hidden form section (the preview still draws its frame): no form and no choice anywhere on the page', () => {
+    render(<LandingPageView page={page([{ ...form(unresolved), visible: false }])} preview />)
+    expect(screen.queryByRole('radiogroup', { name: 'Pick your trip' })).toBeNull()
+    expect(screen.queryByTestId('wizard-step-1')).toBeNull()
   })
 })
 
