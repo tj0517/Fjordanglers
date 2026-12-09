@@ -2,7 +2,7 @@
 id: FA-M.16
 title: ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent przewodnika; aktualizacja CLAUDE.md i ADR-0001
 stage: M
-status: review
+status: done
 difficulty: S
 model: sonnet
 model_approved:
@@ -81,3 +81,4 @@ git diff --stat main...HEAD
 - **2026-12-09, tj:** zdanie „FA never holds money that is not its own” przepisane wg ADR-0006 (brzmienie w prompcie).
 - **2026-12-09, tj:** `docs/adr/README.md` — wariant A: tabela indeksu wszystkich ADR, kolumny tylko Number · Title · Status · File; Status kopiowany dosłownie z linii statusu w pliku ADR, żeby tabela nie mogła przeczyć plikom.
 - **2026-12-09, tj:** do reguł w `docs/adr/README.md` dopisane zdanie: „The status line is the one part of an accepted ADR that changes — when a later ADR supersedes it.”
+- **2026-12-09, tj:** przyjęte po review (wf-review w app) — kryteria 1–4 sprawdzone odczytem gałęzi, CI zielone na c7f5f2d.

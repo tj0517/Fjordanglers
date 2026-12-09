@@ -156,7 +156,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.13 | Panel przewodnika — zlecenia, podgląd kalendarza, „Connect” w koncie | M | sonnet | done (PR #207) | FA-M.08, FA-M.03, FA-M.09, FA-M.10 |
 | FA-M.14 | Poprawki panelu przewodnika po teście — banery (i), logo, bez blokady sezonu, „Open FjordAnglers app” po podłączeniu kalendarza z linku, link zaproszenia z ekranu bez listingu, logowanie Google schowane | M | sonnet | done (PR #221) | — |
 | FA-M.15 | Reset hasła z `await` na wysyłce + strona lądowania (GET nie zużywa tokenu); retry z `Idempotency-Key` we wspólnym `sendEmail`; maile po depozycie do wędkarza/przewodnika wyłączone | M | sonnet | done (PR #220) | — |
-| FA-M.16 | ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent; aktualizacja `CLAUDE.md` i ADR-0001 | S | sonnet | review (PR #238) | — |
+| FA-M.16 | ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent; aktualizacja `CLAUDE.md` i ADR-0001 | S | sonnet | done (PR #238) | — |
 | FA-M.17 | Ustawienia Stripe Connect — profil platformy, kraje (EOG, UK, CH, US, CA), branding, zdarzenia kont na `brilliant-glow`, test przelewu do konta IS; robi tj | S | — (człowiek) | todo | — |
 | FA-M.18 | Konto wypłat przewodnika (backend) — konto Connect (Accounts v2, recipient), link do weryfikacji, stan konta z webhooka + `audit_log` | L | opus | todo | FA-M.16, FA-M.17 |
 | FA-M.19 | Panel przewodnika — sekcja „Get paid through FjordAnglers” (stan, przycisk weryfikacji); stan w adminie przewodnika | M | sonnet | todo | FA-M.18 |
