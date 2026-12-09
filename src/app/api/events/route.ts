@@ -18,6 +18,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import { normaliseReferrerHost } from '@/lib/attribution'
+import { STEPPED_FORM_TYPES } from '@/lib/forms/form-steps'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -67,17 +68,26 @@ function detectDevice(req: NextRequest): 'mobile' | 'desktop' | 'tablet' | 'unkn
 
 // ─── Zod schema — strict() rejects unknown fields with a 400 ─────────────────
 
+const STEP_EVENTS = ['form_step_view', 'form_step_complete'] as const
+
 const EventSchema = z
   .object({
-    event:        z.enum(['page_view', 'form_open', 'form_submit']),
+    event:        z.enum(['page_view', 'form_open', 'form_submit', ...STEP_EVENTS]),
     path:         z.string().min(1).max(500),
     country:      z.string().max(40).optional(),
     utm_campaign: z.string().max(200).optional(),
     utm_content:  z.string().max(200).optional(),
     // Untrusted, analytics only: anything odd becomes NULL rather than costing the event.
     referrer_host: z.unknown().optional().transform(normaliseReferrerHost),
+    // Design pass 2, batch 8: a step event names the step and the form (CHECK web_events_step_fields_check).
+    step:         z.number().int().min(1).max(10).optional(),
+    form_type:    z.enum(STEPPED_FORM_TYPES).optional(),
   })
   .strict()
+  .refine(
+    e => (STEP_EVENTS as readonly string[]).includes(e.event) === (e.step != null && e.form_type != null),
+    { message: 'A form step event needs its step and form_type; other events take neither', path: ['step'] },
+  )
 
 // ─── POST handler ─────────────────────────────────────────────────────────────
 
@@ -98,7 +108,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     )
   }
 
-  const { event, path, country, utm_campaign, utm_content, referrer_host } = parsed.data
+  const { event, path, country, utm_campaign, utm_content, referrer_host, step, form_type } = parsed.data
 
   // Rate limit per path — never reads client IP
   if (isRateLimited(path)) {
@@ -116,6 +126,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     utm_content:  utm_content  ?? null,
     device,
     referrer_host,
+    step:      step ?? null,
+    form_type: form_type ?? null,
   })
 
   if (error) {

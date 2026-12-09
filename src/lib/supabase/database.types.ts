@@ -3514,9 +3514,11 @@ export type Database = {
           created_at: string
           device: string | null
           event: string
+          form_type: string | null
           id: number
           path: string
           referrer_host: string | null
+          step: number | null
           utm_campaign: string | null
           utm_content: string | null
         }
@@ -3525,9 +3527,11 @@ export type Database = {
           created_at?: string
           device?: string | null
           event: string
+          form_type?: string | null
           id?: number
           path: string
           referrer_host?: string | null
+          step?: number | null
           utm_campaign?: string | null
           utm_content?: string | null
         }
@@ -3536,9 +3540,11 @@ export type Database = {
           created_at?: string
           device?: string | null
           event?: string
+          form_type?: string | null
           id?: number
           path?: string
           referrer_host?: string | null
+          step?: number | null
           utm_campaign?: string | null
           utm_content?: string | null
         }
