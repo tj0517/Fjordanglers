@@ -2,13 +2,14 @@
 id: FA-M.16
 title: ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent przewodnika; aktualizacja CLAUDE.md i ADR-0001
 stage: M
-status: in_progress
+status: review
 difficulty: S
 model: sonnet
 model_approved:
 effort: medium
 agent: fa-architect
 branch: docs/fa-m.16-adr-0006-connect-guide-prepayment
+pr: 238
 depends_on: []
 blocked_by_questions: []
 touches_db: false
