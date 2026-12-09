@@ -156,6 +156,13 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.13 | Panel przewodnika — zlecenia, podgląd kalendarza, „Connect” w koncie | M | sonnet | done (PR #207) | FA-M.08, FA-M.03, FA-M.09, FA-M.10 |
 | FA-M.14 | Poprawki panelu przewodnika po teście — banery (i), logo, bez blokady sezonu, „Open FjordAnglers app” po podłączeniu kalendarza z linku, link zaproszenia z ekranu bez listingu, logowanie Google schowane | M | sonnet | done (PR #221) | — |
 | FA-M.15 | Reset hasła z `await` na wysyłce + strona lądowania (GET nie zużywa tokenu); retry z `Idempotency-Key` we wspólnym `sendEmail`; maile po depozycie do wędkarza/przewodnika wyłączone | M | sonnet | done (PR #220) | — |
+| FA-M.16 | ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent; aktualizacja `CLAUDE.md` i ADR-0001 | S | sonnet | todo | — |
+| FA-M.17 | Ustawienia Stripe Connect — profil platformy, kraje (EOG, UK, CH, US, CA), branding, zdarzenia kont na `brilliant-glow`, test przelewu do konta IS; robi tj | S | — (człowiek) | todo | — |
+| FA-M.18 | Konto wypłat przewodnika (backend) — konto Connect (Accounts v2, recipient), link do weryfikacji, stan konta z webhooka + `audit_log` | L | opus | todo | FA-M.16, FA-M.17 |
+| FA-M.19 | Panel przewodnika — sekcja „Get paid through FjordAnglers” (stan, przycisk weryfikacji); stan w adminie przewodnika | M | sonnet | todo | FA-M.18 |
+| FA-M.20 | Link depozytu z przedpłatą przewodnika — pole w panelu, przelew po płatności (przedpłata − dokładna prowizja Stripe), zapis podziału, przychód FA = depozyt − przedpłata | L | opus | todo | FA-M.18 |
+| FA-M.21 | Zwrot depozytu z przedpłatą — przycisk w adminie, pełny zwrot + cofnięcie przelewu, roszczenie przy nieudanym cofnięciu | M | sonnet | todo | FA-M.20 |
+| FA-M.22 | Treści modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności, potwierdzenie z rozbiciem | S | sonnet | todo | FA-M.16 |
 
 ## Stage 7 — front: strony z sekcji (Islandia, grudzień 2026)
 
@@ -202,3 +209,5 @@ FA-1.96 dopisane 17 XI 2026 (/wf-plan fa po review FA-M.04) — przeciek tokenó
 FA-1.97–1.98 dopisane 23 XI 2026 — makieta bloga z kanwy Claude Design (`docs/design/blog-2026-11/`) + błąd spisu treści (fixed nad hero i stopką) + ręczny upload zdjęć artykułu o NZ do bucketu. Decyzje tj: „Topic hubs” → `/blog?category=…`; FAQ + `FAQPage`; `:::summary`, `::quote{…}`; `last_checked_at` osobno; autor per wpis; `mailto:` do zgłoszeń.
 
 FA-7.01–7.08 dopisane 6 XII 2026 (/wf-plan fa „strony Islandii”, paczka `docs/design/iceland-2026-12/`, PR #224). Decyzje tj: O-07 → (b) tabele + panel; O-56 (c) strona z sekcji, formularz wskazuje ofertę przewodnika; treść startowa na prod migracją z danymi, strona `visible = false`, włącza tj w panelu; O-57 MapLibre + MapTiler; numeracja FA-7; publikacja strona po stronie (day-trips pierwsza); mniej zadań (wspólne sekcje przy day-trips, styl + restyle w jednym). Ścieżka: FA-7.01 → FA-7.04 (+ FA-7.02 przed włączeniem, FA-7.03 przed 7.04) → tj włącza day-trips; potem 7.05, 7.06, 7.08; 7.07 po O-58. Przed włączeniem stron: O-59 (zgody na zdjęcia).
+
+FA-M.16–M.22 dopisane 9 XII 2026 (/wf-plan fa „Stripe Connect — przedpłata przewodnika jednym linkiem”; prośby Seby i Jána). Decyzje tj: wariant A (link na koncie FA, przelew części przewodnika na jego konto Connect, FA jako agent przewodnika); O-60 dokładna prowizja po płatności; O-61 przelew i wypłata od razu (ryzyko zwrotu po wypłacie przyjęte); O-62 kwota ręcznie; D1 pełna wersja ze zwrotami (M.21). Kraje: EOG, UK, CH, US, CA — Chile/Argentyna poza zasięgiem z platformy w PL. Ścieżka: M.16 + M.17 → M.18 → M.20 → M.21; M.19 po M.18; M.22 przed pierwszym linkiem live.
