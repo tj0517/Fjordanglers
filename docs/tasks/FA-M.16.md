@@ -78,3 +78,5 @@ git diff --stat main...HEAD
 - **2026-12-09, tj (/wf-plan):** wariant A (link na koncie FA, część przewodnika przelewana na jego konto Connect),
   O-60 dokładna prowizja po płatności, O-61 przelew i wypłata od razu, O-62 kwota ręcznie, pełna wersja ze zwrotami (FA-M.21).
 - **2026-12-09, tj:** zdanie „FA never holds money that is not its own” przepisane wg ADR-0006 (brzmienie w prompcie).
+- **2026-12-09, tj:** `docs/adr/README.md` — wariant A: tabela indeksu wszystkich ADR, kolumny tylko Number · Title · Status · File; Status kopiowany dosłownie z linii statusu w pliku ADR, żeby tabela nie mogła przeczyć plikom.
+- **2026-12-09, tj:** do reguł w `docs/adr/README.md` dopisane zdanie: „The status line is the one part of an accepted ADR that changes — when a later ADR supersedes it.”
