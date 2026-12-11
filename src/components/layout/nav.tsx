@@ -24,6 +24,7 @@ import { usePathname } from 'next/navigation'
 import { Arrow, CREAM, LINE, NAVY } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 import n from './nav.module.css'
+import { PLAN_YOUR_TRIP_HREF } from '@/lib/site-links'
 import b from '@/components/site/buttons.module.css'
 
 const LINKS = [
@@ -32,8 +33,6 @@ const LINKS = [
   ['/blog', 'Journal'],
 ] as const
 
-/** Every "Plan your trip" on the site leads to the trip list (tj, 2026-11-17). */
-export const PLAN_YOUR_TRIP_HREF = '/trips'
 
 /** The bar's dark pill. Every page has "Plan your trip"; /for-guides passes its own ("Become a partner" → #join). */
 export type NavCta = { href: string; label: string }

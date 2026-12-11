@@ -2495,6 +2495,7 @@ export type Database = {
           h1: string
           hero_description: string | null
           hero_gallery: Json
+          hero_style: string
           hub_slug: string
           id: string
           meta_description: string
@@ -2513,6 +2514,7 @@ export type Database = {
           h1: string
           hero_description?: string | null
           hero_gallery?: Json
+          hero_style?: string
           hub_slug: string
           id?: string
           meta_description: string
@@ -2531,6 +2533,7 @@ export type Database = {
           h1?: string
           hero_description?: string | null
           hero_gallery?: Json
+          hero_style?: string
           hub_slug?: string
           id?: string
           meta_description?: string
@@ -2555,6 +2558,7 @@ export type Database = {
           body: string | null
           created_at: string
           eyebrow: string | null
+          form_texts: Json
           heading: string | null
           id: string
           items: Json
@@ -2571,6 +2575,7 @@ export type Database = {
           body?: string | null
           created_at?: string
           eyebrow?: string | null
+          form_texts?: Json
           heading?: string | null
           id?: string
           items?: Json
@@ -2587,6 +2592,7 @@ export type Database = {
           body?: string | null
           created_at?: string
           eyebrow?: string | null
+          form_texts?: Json
           heading?: string | null
           id?: string
           items?: Json
@@ -3511,9 +3517,11 @@ export type Database = {
           created_at: string
           device: string | null
           event: string
+          form_type: string | null
           id: number
           path: string
           referrer_host: string | null
+          step: number | null
           utm_campaign: string | null
           utm_content: string | null
         }
@@ -3522,9 +3530,11 @@ export type Database = {
           created_at?: string
           device?: string | null
           event: string
+          form_type?: string | null
           id?: number
           path: string
           referrer_host?: string | null
+          step?: number | null
           utm_campaign?: string | null
           utm_content?: string | null
         }
@@ -3533,9 +3543,11 @@ export type Database = {
           created_at?: string
           device?: string | null
           event?: string
+          form_type?: string | null
           id?: number
           path?: string
           referrer_host?: string | null
+          step?: number | null
           utm_campaign?: string | null
           utm_content?: string | null
         }

@@ -6,8 +6,8 @@
  *
  * A section the registry cannot render — a type it does not know, or content that fails the type's
  * schema — is skipped and logged; the rest of the page renders. One bad row in the panel must never
- * take a live page down. A section with nothing to draw (no guide resolves, no testimonial, a form
- * with no offer) is skipped without a log: an empty field is never drawn, a heading included.
+ * take a live page down. A section with nothing to draw (no guide resolves, no testimonial, a block
+ * with nothing to show) is skipped without a log: an empty field is never drawn, a heading included.
  *
  * FA-7.04: a type renders with a context — what the sections point at (refs), whether it sits in the
  * column next to the sidebar (`offer_summary` starts that column; the `flow` types after it fill it
@@ -50,7 +50,7 @@ import { renderOfferSummary } from './sections/offer-summary-section'
 import { renderTripCards } from './sections/trip-cards-section'
 import { renderGuidePortraits } from './sections/guide-portraits-section'
 import { renderWhereWhen } from './sections/where-when-section'
-import { inquiryChoices, renderInquiryForm } from './sections/inquiry-form-section'
+import { inquiryChoices, noOfferWizard, renderInquiryForm } from './sections/inquiry-form-section'
 import { renderSalmonWeeks } from './sections/salmon-weeks-section'
 import { renderIconCards } from './sections/icon-cards-section'
 import { renderSamplePlans } from './sections/sample-plans-section'
@@ -72,9 +72,16 @@ import {
   renderTimeline,
 } from './sections/simple-sections'
 import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, moneyText, type SectionContext } from './sections/shared'
-import type { OfferChoice } from './sections/offer-choice'
+import type { PageInquiryForm } from './sections/offer-choice'
+import { formTexts } from '@/lib/forms/form-texts'
 
-type Drawn = { node: ReactNode; aside?: ReactNode; mobile?: ReactNode }
+/**
+ * `node` goes in the section's frame (its background: cream, grain, the orange band). `below` is drawn
+ * right under the frame, outside it (design pass 2: "Your guides" keeps its water map on the page
+ * background when the section is grain). A section never draws a grain box of its own — the grain is
+ * the section's background, picked in the panel.
+ */
+type Drawn = { node: ReactNode; below?: ReactNode; aside?: ReactNode; mobile?: ReactNode }
 type Prepared = { ok: true; drawn: Drawn | null } | { ok: false; reason: string }
 
 type SectionEntry = {
@@ -96,6 +103,7 @@ function contentOf(section: LandingSection) {
     body: section.body,
     photos: section.photos,
     items: section.items,
+    form_texts: section.formTexts ?? {},
   }
 }
 
@@ -156,14 +164,11 @@ export type ResolvedSection = {
   background: LandingBackground
   visible: boolean
   node: ReactNode
+  /** Drawn under the frame, outside it (see `Drawn`). */
+  below: ReactNode
   frame: SectionEntry['frame']
   anchor?: string
   continues: boolean
-  /**
-   * A `flow` section of a page without a sidebar (design pass 11, tj 2026-12-08): drawn at the width
-   * of the sidebar pages' content column, centred, so the same cards have the same size on every page.
-   */
-  columnWidth: boolean
 }
 
 export type ResolvedPage = {
@@ -187,7 +192,6 @@ type PageContext = Omit<SectionContext, 'narrow' | 'dark'>
 export function resolveSections(sections: LandingSection[], pageLabel: string, pageCtx: PageContext): ResolvedPage {
   const out: ResolvedPage = { before: [], summary: null, column: [], after: [] }
   let place: 'before' | 'column' | 'after' = 'before'
-  const sidebar = sections.some(s => s.type === 'offer_summary')
 
   for (const section of sections) {
     const entry = SECTION_REGISTRY.get(section.type)
@@ -199,9 +203,10 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
     // The column runs while the sections are `flow`; the first `full` one ends it for good.
     if (place === 'column' && sectionWidth(section.type) !== 'flow') place = 'after'
 
-    // Without a sidebar a `flow` section takes the column's width, and its narrow grids (pass 11).
-    const columnWidth = !sidebar && sectionWidth(section.type) === 'flow'
-    const ctx: SectionContext = { ...pageCtx, narrow: place === 'column' || columnWidth, dark: section.background === 'grain' }
+    // Narrow = the column next to the sidebar, decided by the page's layout, never by the section:
+    // a page without a sidebar (multi-day, trips) draws every section at the page's full width with
+    // its full grids (design pass 2, tj 2026-12-09 — pass 11's column width on such pages undone).
+    const ctx: SectionContext = { ...pageCtx, narrow: place === 'column', dark: section.background === 'grain' }
     const prepared = entry.prepare(section, ctx)
     if (!prepared.ok) {
       console.error(`[landing] ${pageLabel}: section ${section.id} (${section.type}) skipped — ${prepared.reason}`)
@@ -216,10 +221,10 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
       background: section.background,
       visible: section.visible,
       node: drawn.node,
+      below: drawn.below ?? null,
       frame: entry.frame,
       anchor: entry.anchor,
       continues: entry.continues === true,
-      columnWidth,
     }
     if (isSummary) {
       out.summary = { section: resolved, aside: drawn.aside ?? null, mobile: drawn.mobile ?? null }
@@ -232,17 +237,23 @@ export function resolveSections(sections: LandingSection[], pageLabel: string, p
 }
 
 /**
- * The choices of the page's first inquiry form that parses — what the page-wide offer choice holds,
- * so a trip card above the form can pick for it (D1). Empty when the page has no form or no offer
- * in it resolves.
+ * The page's first visible inquiry form that parses — what the page-wide option choice holds, so a
+ * trip card above the form can pick for it (D1): its options, and what the form runs on with none
+ * (the page's H1 as the trip, no offer). Null when the page has no visible inquiry form.
  */
-export function pageOfferChoices(sections: LandingSection[], refs: LandingRefs, pageSlug: string): OfferChoice[] {
+export function pageInquiryForm(sections: LandingSection[], refs: LandingRefs, pageSlug: string, title: string): PageInquiryForm | null {
   for (const section of sections) {
-    if (section.type !== 'inquiry_form') continue
+    if (section.type !== 'inquiry_form' || !section.visible) continue
     const parsed = parse(inquiryFormSchema, section)
-    if (parsed.ok) return inquiryChoices(parsed.data, refs, pageSlug)
+    if (!parsed.ok) continue
+    // Batch 10: every choice asks the Details questions with the page's species and this form's texts.
+    const details = { species: refs.species ?? [], texts: formTexts(parsed.data.form_texts) }
+    return {
+      choices: inquiryChoices(parsed.data, refs, pageSlug).map(c => ({ ...c, wizard: { ...c.wizard, ...details } })),
+      base: { ...noOfferWizard(pageSlug, title, null), ...details },
+    }
   }
-  return []
+  return null
 }
 
 /**

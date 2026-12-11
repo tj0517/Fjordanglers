@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getInquiryExperience, tripTitleOf } from '@/lib/inquiries/experience-lookup'
+import { headerTripFacts } from '@/lib/inquiries/header-trip'
 import { buildStripeProductName, buildStripeProductDescription } from '@/lib/ai/draft-deposit-link'
 import { linkProductFromEvents } from '@/lib/stripe/product-details'
 import { env } from '@/lib/env'
@@ -724,9 +725,11 @@ export default async function AdminInquiryDetailPage({
     if (at != null) statusLine = { label: 'Offer sent', at }
   }
 
+  // Design pass 2: an inquiry with no offer shows its option + page and its own trip_country.
+  const headerTrip = headerTripFacts(experience, inquiry)
   const facts: HeaderFacts = {
-    trip:    tripTitle,
-    country: tripLocationCountry,
+    trip:    headerTrip.trip,
+    country: headerTrip.country,
     group:   inquiry.party_size > 0 ? `${inquiry.party_size} ${inquiry.party_size === 1 ? 'person' : 'people'}` : null,
     // Date parsing deliberately unchanged (deferred row from FA-1.30) — renders whatever today's value renders.
     dates:   requestedDates != null && requestedDates.length > 0

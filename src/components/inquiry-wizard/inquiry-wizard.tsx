@@ -51,7 +51,8 @@ import {
   type WizardPageRules,
   type WizardStep,
 } from './wizard-state'
-import { StepAngler, StepContact, StepTrip, asksBudget, type WizardPageInfo } from './wizard-steps'
+import { StepAngler, StepContact, StepTrip, WizardStepFields, asksBudget, type WizardPageInfo } from './wizard-steps'
+import { FormSteps } from '@/components/forms/form-steps'
 import { Progress, mutedText, rangeLabel } from './wizard-fields'
 import WhatsAppLine from '@/components/experience-v2/whatsapp-line'
 import { cardShadow } from '@/components/experience-v2/offer-box'
@@ -67,8 +68,12 @@ const FUNNEL_STEP_NAMES: Record<WizardStep, string> = {
 }
 
 export interface InquiryWizardPage extends WizardPageInfo {
-  /** The canonical page the inquiry is filed against — an alias slug has already resolved. */
-  experiencePageId: string
+  /**
+   * The canonical page the inquiry is filed against — an alias slug has already resolved. Null on
+   * a page built from sections whose picked option has no offer (design pass 2): the inquiry then
+   * goes in with `page_slug` alone and FA assigns the offer in /admin/inquiries.
+   */
+  experiencePageId: string | null
   experienceName:   string
   /** `experience_pages.country` — the region of the lead value sent to Ads, as on v1. */
   country:          string
@@ -86,6 +91,18 @@ export interface InquiryWizardPage extends WizardPageInfo {
    * (with `page_version`) and this stays unset.
    */
   pageSlug?:        string | null
+  /** The option the visitor picked on a page built from sections ("Classic"), sent as `selected_option`. */
+  selectedOption?:  string | null
+  /**
+   * Design pass 2: the form the inquiry comes from on a page built from sections, sent as
+   * `form_type` — with no offer, the API checks the page carries a visible form of that type.
+   */
+  formType?:        'inquiry_form'
+}
+
+/** Where the form's answers are kept between reloads: per offer, or per page when there is none. */
+function answersKey(page: InquiryWizardPage): string {
+  return page.experiencePageId ?? `page:${page.pageSlug ?? ''}`
 }
 
 type SubmitState = 'idle' | 'sending' | 'done' | 'error'
@@ -123,6 +140,12 @@ interface WizardValue {
    */
   continueFromInline: () => void
   close:   () => void
+  /**
+   * The card on a page built from sections (design pass 2, batch 8): checks the current step (the
+   * step map) and moves on inside the card — it never opens the full-screen form; on the last step
+   * it sends. `field` is the first question with an error (null when the page's own guard stopped it).
+   */
+  cardContinue: () => { ok: true } | { ok: false; field: keyof WizardAnswers | null }
   /** Validates the current step; advances, or shows what is missing. */
   next:    () => void
   back:    () => void
@@ -161,6 +184,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
     minDays:    page.minDays,
     maxDays:    page.maxDays,
     asksBudget: asksBudget(page),
+    pickDays:   page.pickDays === true,
   }), [page])
 
   const [answers, setAnswers] = useState<WizardAnswers>(() => initialAnswers(rules))
@@ -195,15 +219,16 @@ export function InquiryWizardProvider({ page, guard, children }: {
   }, [focusRequest])
 
   // sessionStorage only after mount — the server render must not depend on it.
+  const storeKey = answersKey(page)
   useEffect(() => {
     shownAt.current = performance.now()
-    setAnswers(current => loadAnswers(page.experiencePageId, current))
-  }, [page.experiencePageId])
+    setAnswers(current => loadAnswers(storeKey, current))
+  }, [storeKey])
 
   useEffect(() => {
     if (submitState === 'done') return
-    saveAnswers(page.experiencePageId, answers)
-  }, [answers, page.experiencePageId, submitState])
+    saveAnswers(storeKey, answers)
+  }, [answers, storeKey, submitState])
 
   // FA-1.60 — the funnel. Opening the form in any way, or touching any field of step 1, is
   // `form_open` and entering step 1: step 1 is on the page itself (S14) and the widget's CTA
@@ -295,6 +320,8 @@ export function InquiryWizardProvider({ page, guard, children }: {
           // brief; party_size is sent because the schema requires it and is overridden there.
           party_size: answers.anglers,
           message:    answers.extra.trim() === '' ? null : answers.extra.trim(),
+          ...(page.selectedOption != null ? { selected_option: page.selectedOption } : {}),
+          ...(page.formType != null ? { form_type: page.formType } : {}),
           brief,
           gclid:      getStoredGclid() ?? null,
           utm:        getStoredUtm() ?? null,
@@ -326,7 +353,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
         ...(funnel != null ? { page: funnel.page } : {}),
       })
       // Name, e-mail and phone must not outlive the submit in the browser.
-      clearAnswers(page.experiencePageId)
+      clearAnswers(storeKey)
     } catch (err) {
       // No personal data in the log — the message is the server's, never the form's content.
       console.error('[inquiry-wizard] submit failed:', err instanceof Error ? err.message : 'unknown error')
@@ -334,7 +361,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
       setErrorMessage('We could not send that. Please try again, or write to us directly.')
       sending.current = false
     }
-  }, [answers, page.experiencePageId, page.country, page.experienceName, page.pageSlug, rules, funnel, sendToFirstError, guard])
+  }, [answers, page.experiencePageId, page.selectedOption, page.formType, storeKey, page.country, page.experienceName, page.pageSlug, rules, funnel, sendToFirstError, guard])
 
   const next = useCallback(() => {
     if (guard != null && !guard()) return
@@ -353,13 +380,24 @@ export function InquiryWizardProvider({ page, guard, children }: {
     setIsOpen(true)
   }, [step, answers, rules, submit, sendToFirstError, guard])
 
+  const cardContinue = useCallback((): { ok: true } | { ok: false; field: keyof WizardAnswers | null } => {
+    if (guard != null && !guard()) return { ok: false, field: null }
+    started()
+    setAttempted(a => ({ ...a, [step]: true }))
+    const errors = validateStep(step, answers, rules)
+    if (Object.keys(errors).length > 0) return { ok: false, field: firstInvalidField(step, errors) }
+    if (step === TOTAL_STEPS) void submit()
+    else setStep((step + 1) as WizardStep)
+    return { ok: true }
+  }, [step, answers, rules, submit, guard, started])
+
   const back = useCallback(() => {
     setStep(current => (current > 1 ? ((current - 1) as WizardStep) : current))
   }, [])
 
   const value: WizardValue = {
     page, answers, errors, step, isOpen, submitState, errorMessage,
-    set, started, openAt, startFromWidget, continueFromInline, close, next, back, submit: () => void submit(),
+    set, started, openAt, startFromWidget, continueFromInline, close, cardContinue, next, back, submit: () => void submit(),
   }
 
   return (
@@ -431,6 +469,77 @@ export function InquiryInline({ cream3d = false }: {
 }
 
 /**
+ * The form in a page's card, in steps (design pass 2, batch 8 — a page built from sections: the
+ * inquiry form of day-trips / salmon-day). All three steps of the one form in the card — the steps'
+ * questions are the step map's (`inquiry_form`), the same the full-screen form asks — with the
+ * page's trip choice (`option`) on step 1. The answers are the provider's, shared with the
+ * full-screen form the page's other buttons open; what is sent is the same request.
+ */
+export function InquiryCard({ option }: { option?: ReactNode }) {
+  const { page, answers, errors, set, step, back, cardContinue, submitState, errorMessage } = useInquiryWizard()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const surface = { className: 'b3d', style: { background: PAGE_BG } }
+
+  if (submitState === 'done') {
+    return (
+      <div className={`${surface.className} rounded-[20px] p-6`} style={surface.style}>
+        <ThankYou testId="inquiry-inline-done" />
+      </div>
+    )
+  }
+
+  const onContinue = () => {
+    const result = cardContinue()
+    if (!result.ok && result.field != null) {
+      const field = result.field
+      // After the render that shows the error: the first question with one gets the focus.
+      requestAnimationFrame(() => {
+        rootRef.current
+          ?.querySelector(`[data-form-step="${step}"] [data-field="${field}"]`)
+          ?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button')
+          ?.focus()
+      })
+    }
+    return result.ok
+  }
+
+  return (
+    <div ref={rootRef} className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-10" data-testid="inquiry-inline">
+      <FormSteps
+        formType="inquiry_form"
+        current={step - 1}
+        onContinue={onContinue}
+        onBack={back}
+        sending={submitState === 'sending'}
+        error={errorMessage}
+        className={`${surface.className} rounded-[20px] p-5 sm:p-8`}
+        style={surface.style}
+        testId="inquiry-card"
+        head={(
+          <div>
+            <h3 className="f-display m-0 mb-1.5 text-2xl font-bold leading-tight">Check availability — two minutes, non-binding</h3>
+            <p className="m-0 text-[15px]" style={mutedText}>We answer within {page.responseSlaHours} h; the guide&apos;s offer follows.</p>
+          </div>
+        )}
+        footer={<p className="m-0 text-center text-[13px]" style={mutedText}>Free and non-binding · nothing is sent before the last step</p>}
+        renderStep={i => (
+          <WizardStepFields
+            step={(i + 1) as WizardStep}
+            answers={answers}
+            // Only the step on screen shows its errors.
+            errors={i + 1 === step ? errors : {}}
+            page={page}
+            set={set}
+            option={option}
+          />
+        )}
+      />
+      <div className="hidden lg:block"><TripSummary /></div>
+    </div>
+  )
+}
+
+/**
  * The right-hand column of S14: what the visitor has picked so far, as they pick it, and
  * the three promises the page already made — so the column says something, instead of
  * holding a lone button.
@@ -438,7 +547,10 @@ export function InquiryInline({ cream3d = false }: {
 function TripSummary() {
   const { page, answers } = useInquiryWizard()
 
-  const when = answers.datesMode === 'exact'
+  const separate = page.pickDays === true && answers.datesMode === 'exact'
+  const when = separate
+    ? (answers.dates.length === 0 ? 'Exact dates — pick the days' : answers.dates.map(d => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })).join(', '))
+    : answers.datesMode === 'exact'
     ? (answers.dateFrom === '' ? 'Exact dates — pick the days' : rangeLabel(answers.dateFrom, answers.days))
     : (answers.flexMonth === '' ? 'Flexible — pick a month' : `Flexible · ${new Date(`${answers.flexMonth}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`)
 
@@ -447,7 +559,7 @@ function TripSummary() {
   const rows: [string, string][] = [
     ['Trip',  page.experienceName],
     ['When',  when],
-    ['Days',  `${answers.days} ${answers.days === 1 ? 'day' : 'days'} of fishing`],
+    ['Days',  ((n: number) => `${n} ${n === 1 ? 'day' : 'days'} of fishing`)(separate && answers.dates.length > 0 ? answers.dates.length : answers.days)],
     ['Who',   who],
   ]
 

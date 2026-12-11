@@ -90,15 +90,13 @@ export const buttonClass = {
 export function PrimaryButton({
   href, children, size = 'md', dark = false,
 }: { href: string; children: ReactNode; size?: 'md' | 'lg'; dark?: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={dark ? buttonClass.primaryOnDark : buttonClass.primary}
-      style={{ ...primaryButtonStyle, ...(size === 'lg' ? buttonLarge : {}), ...(dark ? onDarkText : {}) }}
-    >
-      {children}
-    </Link>
-  )
+  const className = dark ? buttonClass.primaryOnDark : buttonClass.primary
+  const style = { ...primaryButtonStyle, ...(size === 'lg' ? buttonLarge : {}), ...(dark ? onDarkText : {}) }
+  // An anchor on this page ("#suggest"): a plain link, so the browser jumps and fires `hashchange` —
+  // what a section listens to (the suggestion form opens on it). Next's Link changes the hash with
+  // pushState, which fires nothing.
+  if (href.startsWith('#')) return <a href={href} className={className} style={style}>{children}</a>
+  return <Link href={href} className={className} style={style}>{children}</Link>
 }
 
 /** Cream fill, navy outline — the second button on a light surface ("All guides →"); navy on hover. */

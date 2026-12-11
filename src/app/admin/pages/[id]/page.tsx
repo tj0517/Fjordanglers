@@ -15,6 +15,7 @@ function renders(s: LandingSection): boolean {
   const schema = sectionSchema(s.type)
   return schema != null && schema.safeParse({
     eyebrow: s.eyebrow, heading: s.heading, subtitle: s.subtitle, body: s.body, photos: s.photos, items: s.items,
+    form_texts: s.formTexts ?? {},
   }).success
 }
 
@@ -89,6 +90,7 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
                 cta2Label: page.cta2?.label ?? '',
                 cta2Href: page.cta2?.href ?? '',
                 backHref: page.backHref ?? '',
+                heroStyle: page.heroStyle ?? 'gallery',
                 visible: page.visible,
               }}
             />

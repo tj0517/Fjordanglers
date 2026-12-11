@@ -8,7 +8,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { saveLandingPage } from '@/actions/landing'
-import { Counter, FieldLabel, Hint, RED, TextArea, TextInput } from '@/components/admin/editor-fields'
+import { Counter, FieldLabel, Hint, RED, SelectInput, TextArea, TextInput } from '@/components/admin/editor-fields'
+import { LANDING_HERO_STYLES, type LandingHeroStyle } from '@/lib/landing/page'
 import { useLockedAction } from '@/components/admin/use-locked-action'
 import {
   CTA_LABEL_MAX,
@@ -22,7 +23,7 @@ import {
 } from '@/lib/landing/editor'
 import { PhotoField, type PhotoValue } from './photo-field'
 
-type Values = Omit<LandingPagePayload, 'heroGallery' | 'cta2Label' | 'cta2Href' | 'backHref'> & { heroGallery: (PhotoValue | null)[]; cta2Label: string; cta2Href: string; backHref: string }
+type Values = Omit<LandingPagePayload, 'heroGallery' | 'cta2Label' | 'cta2Href' | 'backHref' | 'heroStyle'> & { heroGallery: (PhotoValue | null)[]; cta2Label: string; cta2Href: string; backHref: string; heroStyle: LandingHeroStyle }
 
 const smallButton = 'px-3 py-1.5 rounded-xl text-xs font-semibold f-body disabled:opacity-30 disabled:cursor-not-allowed'
 const smallButtonStyle = { border: '1.5px solid rgba(10,46,77,0.2)', color: '#0A2E4D', background: '#FDFAF7' }
@@ -96,6 +97,15 @@ export function LandingPageForm({ pageId, initial }: { pageId: string; initial: 
 
       <section className="flex flex-col gap-5">
         <h2 className="text-sm font-bold uppercase tracking-[0.14em] f-body" style={{ color: '#0A2E4D' }}>Hero</h2>
+        <div data-testid="page-hero-style">
+          <FieldLabel htmlFor="page-heroStyle">Hero style</FieldLabel>
+          <SelectInput id="page-heroStyle" value={values.heroStyle} onChange={e => set('heroStyle', LANDING_HERO_STYLES.find(s => s === e.target.value) ?? 'gallery')}>
+            <option value="gallery">Gallery — title over the photo gallery (trip pages)</option>
+            <option value="full_bleed">Full-bleed — the first hero photo across the page, title on it (overview pages)</option>
+          </SelectInput>
+          <Hint>Full-bleed uses the first photo below and its crop point; there is no back button above the title.</Hint>
+          {errors.heroStyle != null && <p className="mt-1 text-xs f-body" style={{ color: RED }}>{errors.heroStyle}</p>}
+        </div>
         {text('h1', 'H1', H1_MAX, undefined, true)}
         <div>
           <FieldLabel htmlFor="page-heroDescription">Hero description</FieldLabel>

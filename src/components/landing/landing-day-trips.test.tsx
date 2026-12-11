@@ -2,13 +2,16 @@
 /**
  * FA-7.04 — the section types of /iceland/day-trips, drawn the way a visitor gets them.
  *
- *   - The inquiry form is pinned to an offer the visitor picks (O-56 c, D1): nothing is picked to
- *     begin with, and the v2 form does not move on until something is — red: Continue without a
- *     choice sends nothing and says why. Picked, it sends the picked offer's id and the page's
- *     `page_slug` ('iceland/day-trips') through the one inquiry endpoint.
- *   - A trip card's "Check dates" picks its offer in the form.
- *   - A form whose offers do not resolve (none set, or no longer active: the data layer leaves them
- *     out of refs) is not drawn for the public; the admin preview gets a warning (D2).
+ *   - The inquiry form files the inquiry under an option the visitor picks (O-56 c, D1): nothing is
+ *     picked to begin with, and the v2 form does not move on until something is — red: Continue
+ *     without a choice sends nothing and says why. Picked, it sends the option's label
+ *     (`selected_option`), its offer's id when it has one, and the page's `page_slug`
+ *     ('iceland/day-trips') through the one inquiry endpoint.
+ *   - A trip card's "Check dates" picks the option with its offer in the form.
+ *   - Design pass 2 (tj 2026-12-09): an option's offer is optional. An option with none (not set, or
+ *     no longer active: the data layer leaves it out of refs) is still offered and files the inquiry
+ *     with no offer; the form draws whenever the section is on — red: the old rule hid it and drew
+ *     "No offers set" in the preview.
  *   - Empty means absent: no testimonial → no "What anglers said"; a guide that does not resolve
  *     is not drawn; an empty price is not drawn.
  *   - First names only, and no guide profile links (a profile address carries the surname).
@@ -19,6 +22,7 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import grainCss from '@/components/site/grain.module.css'
 import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
@@ -105,15 +109,20 @@ function offerRadios(): HTMLInputElement[] {
   return within(screen.getByRole('radiogroup', { name: 'Pick your trip' })).getAllByRole('radio') as HTMLInputElement[]
 }
 
+/** The card's "Continue" / "Send inquiry" (design pass 2, batch 8: the form runs its steps in the card). */
+function cardNext() {
+  fireEvent.click(within(screen.getByTestId('inquiry-card')).getByTestId('form-steps-continue'))
+}
+
 async function sendRestOfForm() {
-  fireEvent.click(screen.getByText(/Continue →/))
-  for (const text of [/I cast 15 m/, /One big fish/, /A few kilometres/, 'Yes']) fireEvent.click(screen.getByText(text))
-  fireEvent.click(screen.getByTestId('wizard-next'))
+  cardNext()
+  for (const text of [/I cast 15 m/, /One big fish/, 'Some wading and short walks are fine']) fireEvent.click(screen.getByText(text))
+  cardNext()
   fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Anna' } })
   fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: 'Angler' } })
   fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'anna@angler.test' } })
   fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
-  fireEvent.click(screen.getByTestId('wizard-next'))
+  cardNext()
   await waitFor(() => expect(fetchMock).toHaveBeenCalled())
   return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<string, unknown>
 }
@@ -124,12 +133,12 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
   it('offers the resolved offers by label and guide first name, none picked', () => {
     render(<LandingPageView page={page([form(choices)])} />)
     const radios = offerRadios()
-    expect(radios.map(r => r.value)).toEqual([CLASSIC, BIG_FISH])
+    expect(radios.map(r => r.value)).toEqual(['option-0', 'option-1'])
     expect(radios.every(r => !r.checked)).toBe(true)
     expect(screen.getByText('Jon’s offer')).toBeTruthy()
     expect(screen.getByText('Free inquiry · Deposit once confirmed by your guide')).toBeTruthy()
     // Nothing picked, so the form's summary names no trip yet.
-    expect(within(screen.getByTestId('inquiry-summary')).getByText('Pick a trip above')).toBeTruthy()
+    expect(within(screen.getByTestId('inquiry-summary')).getByText('Pick your trip')).toBeTruthy()
     fireEvent.click(offerRadios()[1]!)
     expect(within(screen.getByTestId('inquiry-summary')).getByText('Big fish')).toBeTruthy()
   })
@@ -137,8 +146,10 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
   it('red: Continue with no offer picked moves nothing, sends nothing and says why', () => {
     render(<LandingPageView page={page([form(choices)])} />)
     completeStepOne()
-    fireEvent.click(screen.getByText(/Continue →/))
+    cardNext()
     expect(screen.getByRole('alert').textContent).toBe('Pick the trip your inquiry is for.')
+    // The card stays on step 1 and the full-screen form does not open.
+    expect(screen.getByTestId('inquiry-card').getAttribute('data-step')).toBe('1')
     expect(screen.queryByTestId('wizard-next')).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -150,9 +161,39 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     const body = await sendRestOfForm()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/inquiries')
     expect(body.experience_page_id).toBe(BIG_FISH)
+    expect(body.selected_option).toBe('Big fish')
     expect(body.page_slug).toBe('iceland/day-trips')
     expect(body).not.toHaveProperty('page_version')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('in steps, in the card (design pass 2, batch 8): the choice and the trip, then Details — no pop-up — and Back keeps every answer', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const card = () => screen.getByTestId('inquiry-card')
+    // Step 1: the trip choice is its first question, then the dates and who is coming.
+    expect(within(card().querySelector('[data-form-step="1"]') as HTMLElement).getByRole('radiogroup', { name: 'Pick your trip' })).toBeTruthy()
+    expect(card().querySelector('[data-form-step="1"] [data-field="flexMonth"]')).toBeTruthy()
+    expect(card().querySelector('[data-form-step="2"] [data-field="skillLevel"]')).toBeTruthy()
+    expect(card().querySelector('[data-form-step="3"] [data-field="email"]')).toBeTruthy()
+
+    fireEvent.click(offerRadios()[1]!)
+    completeStepOne()
+    cardNext()
+    expect(card().getAttribute('data-step')).toBe('2')
+    expect(screen.queryByTestId('inquiry-wizard')).toBeNull()
+    // Details: Continue checks only this step's questions.
+    cardNext()
+    expect(card().getAttribute('data-step')).toBe('2')
+    expect(screen.getByText('Pick the line that fits you best.')).toBeTruthy()
+    expect(screen.queryByText('Your first name.')).toBeNull()
+
+    fireEvent.click(screen.getByText(/I cast 15 m/))
+    fireEvent.click(within(card()).getByTestId('form-steps-back'))
+    expect(card().getAttribute('data-step')).toBe('1')
+    expect(offerRadios()[1]!.checked).toBe(true)
+    cardNext()
+    expect((screen.getByText(/I cast 15 m/).closest('label')!.querySelector('input') as HTMLInputElement).checked).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('a trip card’s "Check dates" picks its offer in the form', () => {
@@ -160,7 +201,7 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     const button = screen.getByRole('link', { name: 'Check dates' })
     expect(button.getAttribute('href')).toBe('#zapytanie')
     fireEvent.click(button)
-    expect(offerRadios().find(r => r.checked)?.value).toBe(CLASSIC)
+    expect(offerRadios().find(r => r.checked)?.value).toBe('option-0')
   })
 
   it('a card with no offer and no link has no button and no price', () => {
@@ -172,21 +213,118 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
   })
 })
 
-describe('a form with no offer that resolves (D2)', () => {
-  // Not set (P4: prod starts this way), or set to an offer that is not active (refs leave it out).
+describe('options without an offer (design pass 2, tj 2026-12-09)', () => {
+  // Not set (prod starts this way), or set to an offer that is not active (refs leave it out).
   const unresolved = [{ label: 'Classic', offer_id: null }, { label: 'Big fish', offer_id: GONE }]
 
-  it('red: the public page draws no form section at all', () => {
+  it('red: the public page draws the form with every option — the old rule drew no form at all', () => {
     const { container } = render(<LandingPageView page={page([form(unresolved)])} />)
-    expect(container.querySelector('#zapytanie')).toBeNull()
-    expect(container.textContent).not.toContain('Send your inquiry')
-    expect(screen.queryByRole('radiogroup', { name: 'Pick your trip' })).toBeNull()
+    expect(container.querySelector('#zapytanie')).not.toBeNull()
+    expect(container.textContent).toContain('Send your inquiry')
+    expect(offerRadios().map(r => r.closest('label')?.textContent)).toEqual(['Classic', 'Big fish'])
   })
 
-  it('the admin preview draws a warning in its place', () => {
-    render(<LandingPageView page={page([form(unresolved)])} preview />)
-    expect(screen.getByTestId('inquiry-form-warning').textContent).toContain('No offers set')
+  it('the admin preview draws the same form, no "No offers set" warning', () => {
+    const { container } = render(<LandingPageView page={page([form(unresolved)])} preview />)
+    expect(container.textContent).not.toContain('No offers set')
+    expect(offerRadios()).toHaveLength(2)
+  })
+
+  it('picked: no experience_page_id; the option, page_slug and the stored UTM go to the one endpoint', async () => {
+    window.localStorage.setItem('fa_utm', JSON.stringify({ value: { utm_source: 'google', utm_campaign: 'iceland' }, expires: Date.now() + 60_000 }))
+    render(<LandingPageView page={page([form(unresolved)])} />)
+    fireEvent.click(offerRadios()[1]!)
+    completeStepOne()
+    const body = await sendRestOfForm()
+    window.localStorage.removeItem('fa_utm')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/inquiries')
+    expect(body.experience_page_id).toBeNull()
+    expect(body.selected_option).toBe('Big fish')
+    expect(body.page_slug).toBe('iceland/day-trips')
+    expect(body.utm).toEqual({ utm_source: 'google', utm_campaign: 'iceland' })
+  })
+
+  it('a mix: the option with an active offer is pinned to it, the other is not', async () => {
+    render(<LandingPageView page={page([form([{ label: 'Classic', offer_id: CLASSIC }, { label: 'Big fish', offer_id: null }])])} />)
+    expect(screen.getByText('Jon’s offer')).toBeTruthy()
+    fireEvent.click(offerRadios()[0]!)
+    completeStepOne()
+    const body = await sendRestOfForm()
+    expect(body.experience_page_id).toBe(CLASSIC)
+    expect(body.selected_option).toBe('Classic')
+  })
+
+  it('no options at all: the form still draws, asks no choice, and files the inquiry with the page alone', async () => {
+    const { container } = render(<LandingPageView page={page([form([])])} />)
+    expect(container.querySelector('#zapytanie')).not.toBeNull()
     expect(screen.queryByRole('radiogroup', { name: 'Pick your trip' })).toBeNull()
+    completeStepOne()
+    const body = await sendRestOfForm()
+    expect(body.experience_page_id).toBeNull()
+    expect(body).not.toHaveProperty('selected_option')
+    expect(body.page_slug).toBe('iceland/day-trips')
+  })
+
+  it('a hidden form section (the preview still draws its frame): no form and no choice anywhere on the page', () => {
+    render(<LandingPageView page={page([{ ...form(unresolved), visible: false }])} preview />)
+    expect(screen.queryByRole('radiogroup', { name: 'Pick your trip' })).toBeNull()
+    expect(screen.queryByTestId('wizard-step-1')).toBeNull()
+  })
+})
+
+describe('days on a day-trip page (design pass 2, tj 2026-12-09)', () => {
+  // The local seed's "Classic" offer is "Salmon Week" with min_days 3: the form took that minimum
+  // and a one-day inquiry could not be sent. Every form on these pages takes 1 day (LANDING_MIN_DAYS).
+  const REFS_MIN3: LandingRefs = { ...REFS, offers: { ...REFS.offers, [CLASSIC]: { ...offer(CLASSIC, 'Jon'), minDays: 3, maxDays: 7 } } }
+  const choices = [{ label: 'Classic', offer_id: CLASSIC }, { label: 'Big fish', offer_id: null }]
+
+  /** Exact dates, next month: tap the given days of the month on the form's calendar (whichever it is). */
+  function tapDays(dayNumbers: number[]) {
+    fireEvent.click(screen.getByText('I have exact dates'))
+    const calendar = screen.getByTestId(/^(day-pick|date-range)-calendar$/)
+    fireEvent.click(within(calendar).getByRole('button', { name: 'Next month' }))
+    const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1))
+    const iso = (d: number) => `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+    for (const d of dayNumbers) fireEvent.click(within(calendar).getByText(String(d), { selector: 'button' }))
+    return dayNumbers.map(iso)
+  }
+
+  it('RED (the bug): ONE day on an option whose offer says min 3 days → the inquiry goes out for 1 day', async () => {
+    render(<LandingPageView page={page([form(choices)], REFS_MIN3)} />)
+    fireEvent.click(offerRadios()[0]!)
+    const [day] = tapDays([10])
+    const body = await sendRestOfForm()
+    const brief = body.brief as Record<string, unknown>
+    expect(brief.days).toBe(1)
+    expect(brief.date_from).toBe(day)
+    expect(brief).not.toHaveProperty('date_to')
+    expect(body.form_type).toBe('inquiry_form')
+  })
+
+  it('two separate days (10th and 13th) → those two days, not the span between them', async () => {
+    render(<LandingPageView page={page([form(choices)], REFS_MIN3)} />)
+    fireEvent.click(offerRadios()[1]!)
+    const days = tapDays([10, 13])
+    expect(screen.getByTestId('day-pick-label').textContent).toContain('2 days of fishing')
+    const body = await sendRestOfForm()
+    expect(body.brief).toMatchObject({ dates_mode: 'exact', dates: days, date_from: days[0], date_to: days[1], days: 2 })
+  })
+
+  it('flexible: a month and any number of days from 1 — the counter starts at 1 and cannot go below', () => {
+    render(<LandingPageView page={page([form(choices)], REFS_MIN3)} />)
+    fireEvent.click(offerRadios()[0]!)
+    const step = within(screen.getByTestId('wizard-step-1'))
+    expect(step.getByText('How many days of fishing?')).toBeTruthy()
+    // One more, then one fewer twice: it stops at 1 — the offer's 3 is not the floor.
+    const more = step.getByRole('button', { name: 'One more days' })
+    const fewer = step.getByRole('button', { name: 'One fewer days' })
+    const value = () => more.parentElement!.textContent!.replace(/[^0-9]/g, '')
+    fireEvent.click(more)
+    fireEvent.click(fewer)
+    fireEvent.click(fewer)
+    fireEvent.click(fewer)
+    expect(value()).toBe('1')
+    expect(fewer.hasAttribute('disabled')).toBe(true)
   })
 })
 
@@ -204,14 +342,30 @@ describe('empty is absent', () => {
       heading: 'Your guides',
       items: [{ guide_id: JON }, { guide_id: '0d9721e8-b825-41c5-a502-e1dac5f8224c' }],
     })], { ...REFS, waters: [water('w-sog', 'Sog', [JON]), water('w-x', 'Somewhere', ['0d9721e8-b825-41c5-a502-e1dac5f8224c'])] })} />)
-    const guides = container.querySelector('[data-section-type="guide_portraits"]')!
-    expect(guides.textContent).toContain('Jon')
+    // The section and, under it, its water map (design pass 2: outside the section's frame).
+    const guides = container.querySelector('[data-section-with-below="guide_portraits"]')!
+    expect(guides.querySelector('[data-section-type="guide_portraits"]')!.textContent).toContain('Jon')
     expect(guides.textContent).toContain('Sog')
     // The water of a guide that does not resolve still has its card — without that guide.
     expect(guides.querySelector('#water-w-x')!.textContent).toContain('Somewhere')
     expect(guides.querySelector('#water-w-x')!.textContent).not.toContain('Guides here')
     expect(guides.querySelector('#water-w-sog')!.textContent).toContain('Jon')
     expect(guides.querySelector('a[href^="/guides/"]')).toBeNull()
+  })
+
+  it('red (grain in grain, design pass 2): the section draws no grain of its own — one grain layer, from the background', () => {
+    const grains = (el: Element) => [el, ...el.querySelectorAll('*')].filter(e => (typeof e.className === 'string' ? e.className : '').split(/\s+/).includes(grainCss.blur!)).length
+    const gp = (background: 'grain' | 'cream') => ({ ...section('guide_portraits', { heading: 'Your guides', items: [{ guide_id: JON }] }), background })
+    const { container } = render(<LandingPageView page={page([gp('grain')], { ...REFS, waters: [water('w-sog', 'Sog', [JON])] })} />)
+    const frame = container.querySelector('[data-section-type="guide_portraits"]')!
+    expect(grains(frame)).toBe(1)
+    expect(frame.className.split(/\s+/)).toContain(grainCss.blur)
+    // The water map sits under the grain block, on the page, not inside it.
+    expect(frame.querySelector('[data-slot="water-map"]')).toBeNull()
+    expect(container.querySelector('[data-section-with-below="guide_portraits"] > [data-slot="water-map"]')).toBeTruthy()
+    cleanup()
+    const cream = render(<LandingPageView page={page([gp('cream')])} />).container
+    expect(grains(cream.querySelector('[data-section-type="guide_portraits"]')!)).toBe(0)
   })
 
   it('no guide resolves: the section is not drawn, heading included', () => {

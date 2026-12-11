@@ -18,7 +18,7 @@ import { hubCrumbName } from '@/lib/seo/hub-jsonld'
 import { Eyebrow, GhostButton, ON_DARK, PrimaryButton } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 import { FOR_GUIDES_HREF } from '@/lib/partner-links'
-import { PLAN_YOUR_TRIP_HREF } from './nav'
+import { PLAN_YOUR_TRIP_HREF } from '@/lib/site-links'
 
 const JOURNAL = ['Regulations', 'Seasons', 'Species', 'Planning'] as const
 

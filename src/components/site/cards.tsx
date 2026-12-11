@@ -16,12 +16,13 @@ const cardTitleStyle = { margin: 0, fontWeight: 700, fontSize: 22, lineHeight: 1
 
 /**
  * Columns per item count that never leave one card alone on a row (STYLE §5: never 3+1 or 4+1).
- * 2 → 1 / 2; 3 → 1 / 3; 4 → 1 / 2×2 / 4. `narrow` caps it at two columns (a column next to a sidebar).
+ * 2 → 1 / 2; 3 → 1 / 3; 4 → 1 / 2×2 / 4 (from lg, 1024 px: a 1280 laptop with its scrollbar still gets
+ * one row — design pass 2). `narrow` caps it at two columns (a column next to a sidebar).
  */
 const GRID_CLASS = {
   2: 'grid grid-cols-1 gap-4 sm:grid-cols-2',
   3: 'grid grid-cols-1 gap-4 md:grid-cols-3',
-  4: 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4',
+  4: 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4',
 } as const
 
 /** `as="ol"`/`"ul"` keeps a list a list: the children are then `<li>`s. */
@@ -138,19 +139,29 @@ export function portraitColumns(n: number): 1 | 2 | 3 | 4 {
   return 4
 }
 
-/** Fewer than four keep the width a portrait has in a row of four, so one guide is not a wall-sized photo. */
-const PORTRAIT_GRID = {
-  1: 'grid grid-cols-1 gap-4 max-w-[300px]',
-  2: 'grid grid-cols-1 gap-4 sm:grid-cols-2 max-w-[616px]',
-  3: 'grid grid-cols-1 gap-4 md:grid-cols-3 max-w-[932px]',
-  4: 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4',
+/**
+ * Fewer than four keep the width a portrait has in a row of four, so one guide is not a wall-sized
+ * photo. Centred (design pass 2, tj 2026-12-09): the row sits in the middle of its section or panel
+ * for 1, 2, 3 or 4 guides, and a short last row (3 guides two a row in a narrow column, 5 = 3 + 2)
+ * is centred too — a wrapping flex row, each portrait as wide as its column would be.
+ */
+const PORTRAIT_ROW = {
+  1: { row: 'max-w-[300px]', item: 'w-full' },
+  2: { row: 'max-w-[616px]', item: 'w-full sm:w-[calc((100%_-_16px)/2)]' },
+  3: { row: 'max-w-[932px]', item: 'w-full md:w-[calc((100%_-_32px)/3)]' },
+  4: { row: '',              item: 'w-full sm:w-[calc((100%_-_16px)/2)] lg:w-[calc((100%_-_48px)/4)]' },
 } as const
 
 export function GuidePortraitGrid({ guides, square = false }: { guides: readonly GuidePortraitData[]; square?: boolean }) {
   const columns = square ? Math.min(2, portraitColumns(guides.length)) as 1 | 2 : portraitColumns(guides.length)
+  const { row, item } = PORTRAIT_ROW[columns]
   return (
-    <div className={PORTRAIT_GRID[columns]}>
-      {guides.map(g => <GuidePortrait key={g.fullName + (g.slug ?? '')} guide={g} square={square} />)}
+    <div className={`mx-auto flex w-full flex-wrap justify-center gap-4 ${row}`} data-testid="guide-portraits" data-columns={columns}>
+      {guides.map(g => (
+        <div key={g.fullName + (g.slug ?? '')} className={item}>
+          <GuidePortrait guide={g} square={square} />
+        </div>
+      ))}
     </div>
   )
 }

@@ -42,6 +42,7 @@ import OfferFaq from '@/components/experience-v2/offer-faq'
 import OfferInquiry from '@/components/experience-v2/offer-inquiry'
 import OfferMoreTrips from '@/components/experience-v2/offer-more-trips'
 import { InquiryWizardProvider, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
+import { mergeSpecies } from '@/lib/landing/form-species'
 import { ExperienceFunnelProvider } from '@/components/analytics/experience-funnel'
 import { serializeJsonLd } from '@/lib/seo/offer-jsonld'
 import { v2Description, v2FromPrice, v2OfferJsonLd } from '@/lib/seo/v2-offer-jsonld'
@@ -131,6 +132,8 @@ export default async function ExperienceV2({ slug }: { slug: string }) {
     maxDays:            page.maxDays,
     maxAnglersPerGuide: page.maxAnglersPerGuide,
     whatsappUrl,
+    // Design pass 2, batch 10: "What would you like to catch?" offers the offer's species, in order.
+    species:            mergeSpecies([page.speciesDetails.map(s => s.name.trim()).filter(n => n !== '')]),
   }
 
   const widget: OfferWidgetProps = {

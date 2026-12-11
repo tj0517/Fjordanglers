@@ -220,3 +220,30 @@ describe('budget bands of a custom page (tj 2026-10-07, option A)', () => {
     expect(budgetBandLabel('EUR:500000+')).toBe('over €5,000')
   })
 })
+
+describe('separate days — `dates` (design pass 2, tj 2026-12-09)', () => {
+  const TWO: Brief = { ...EXACT, date_from: '2027-03-10', date_to: '2027-03-13', dates: ['2027-03-10', '2027-03-13'], days: 2 }
+
+  it('accepts one day or separate days that match date_from / date_to / days', () => {
+    expect(briefSchema.safeParse(TWO).success).toBe(true)
+    const one: Brief = { ...EXACT, date_from: '2027-03-10', date_to: undefined, dates: ['2027-03-10'], days: 1 }
+    expect(briefSchema.safeParse(one).success).toBe(true)
+  })
+
+  it.each([
+    ['days not their count',      { ...TWO, days: 4 }],
+    ['date_to not the last day',  { ...TWO, date_to: '2027-03-12' }],
+    ['not ascending',             { ...TWO, dates: ['2027-03-13', '2027-03-10'], date_from: '2027-03-13', date_to: '2027-03-10' }],
+    ['the same day twice',        { ...TWO, dates: ['2027-03-10', '2027-03-10'], date_to: '2027-03-10' }],
+    ['with a flexible month',     { ...FLEXIBLE, dates: ['2027-06-10'] }],
+  ])('red: rejects %s', (_, brief) => {
+    expect(briefSchema.safeParse(brief).success).toBe(false)
+  })
+
+  it('requested_dates are exactly the days picked, and the summary lists them, not a span', () => {
+    expect(requestedDatesFromBrief(TWO)).toEqual(['2027-03-10', '2027-03-13'])
+    expect(tripLengthFromBrief(TWO)).toBe('2-3')
+    expect(briefSummaryLines(TWO)[0]).toMatch(/^When: .*10.*, .*13.* \(2 day\(s\) fishing\)$/)
+    expect(briefSummaryLines(TWO)[0]).not.toContain('–')
+  })
+})

@@ -27,7 +27,9 @@ import {
   type LandingPage,
   type LandingRefs,
 } from '@/lib/landing/page'
-import { NO_OFFER_FORM_TYPES, referencedIds } from '@/lib/landing/section-types'
+import { referencedIds } from '@/lib/landing/section-types'
+import { FORM_SECTION_TYPES, mergeSpecies, speciesNamesOf } from '@/lib/landing/form-species'
+import type { NoOfferFormType } from '@/lib/landing/form-rules'
 import { toBlogPost, toBlogPostSummary, type BlogPostSummary } from '@/lib/blog/post'
 import { guideFirstName } from '@/lib/guide-first-name'
 import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
@@ -162,16 +164,19 @@ export type LandingInquiryTarget = {
 /**
  * FA-7.08 (tj, 2026-12-08, option A): the one case where the inquiry API takes an inquiry with no
  * offer. `pageSlug` (`iceland/multi-day`) must name a page that is visible AND carries a visible
- * "Plan your trip" section (tj decision 2: the page and its form) — so a page whose form pins every
- * inquiry to an offer (day-trips) does not open a way around it, and a hidden page (404 to the
- * public, shown only in the admin preview) takes no inquiries. FA-7.07 (tj decision 1): a visible
- * "Get my suggestion" section (`suggestion`, /iceland/trips) counts the same — NO_OFFER_FORM_TYPES.
+ * form that takes one (tj decision 2: the page and its form) — so a hidden page (404 to the public,
+ * shown only in the admin preview) takes no inquiries without an offer. FA-7.07 (tj decision 1): a
+ * visible "Get my suggestion" section (`suggestion`, /iceland/trips) counts the same; design pass 2
+ * (tj 2026-12-09): so does the "Inquiry form" (`inquiry_form`, day-trips / salmon-day / multi-day),
+ * whose options no longer need an offer — NO_OFFER_FORM_TYPES. The page must carry a visible
+ * section of the very type the request names (`formType`), so the type's rules (its day minimum)
+ * cannot be borrowed from another form.
  * The service role reads it, server-side only.
  *
  * The country comes from the page's hub, never from the request (the rule of route.ts for offers).
  * Null when the slug names no such page; throws on a failed read (the route answers 500).
  */
-export async function getLandingInquiryTarget(db: SupabaseClient<Database>, pageSlug: string): Promise<LandingInquiryTarget | null> {
+export async function getLandingInquiryTarget(db: SupabaseClient<Database>, pageSlug: string, formType: NoOfferFormType): Promise<LandingInquiryTarget | null> {
   const cut = pageSlug.indexOf('/')
   if (cut < 0) return null
   const hubSlug = pageSlug.slice(0, cut)
@@ -192,7 +197,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
     .from('landing_sections')
     .select('id')
     .eq('page_id', page.id)
-    .in('type', [...NO_OFFER_FORM_TYPES])
+    .eq('type', formType)
     .eq('visible', true)
     .limit(1)
   if (formError != null) throw new Error(`[getLandingInquiryTarget] sections: ${formError.message}`)
@@ -214,6 +219,26 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
  * Only the first name of a guide leaves this function (PAGES.md rule 3). A failed read throws, like
  * the page read itself: a page built from half its data must not be cached.
  */
+/**
+ * Design pass 2, batch 10: the species a page's forms offer — its own "What you fish for" cards, or,
+ * with none, every species of its hub's pages (the hub /iceland/trips). RLS decides which pages a
+ * public read sees (visible ones); the preview's service role sees hidden ones too, as it does the page.
+ */
+async function formSpecies(db: SupabaseClient<Database>, page: LandingPage): Promise<string[]> {
+  const own = page.sections.filter(s => s.type === 'species_cards' && s.visible).map(s => speciesNamesOf(s.items))
+  if (own.some(list => list.length > 0)) return mergeSpecies(own)
+
+  const { data, error } = await db
+    .from('landing_sections')
+    .select('items, position, landing_pages!inner(slug, hub_slug)')
+    .eq('type', 'species_cards')
+    .eq('visible', true)
+    .eq('landing_pages.hub_slug', page.hubSlug)
+  if (error != null) throw new Error(`[landing refs] species: ${error.message}`)
+  const rows = [...(data ?? [])].sort((a, b) => a.landing_pages.slug.localeCompare(b.landing_pages.slug) || a.position - b.position)
+  return mergeSpecies(rows.map(r => speciesNamesOf(r.items)))
+}
+
 async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promise<LandingPage> {
   const guideIds = new Set<string>()
   const offerIds = new Set<string>()
@@ -303,6 +328,8 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
     }
   }
 
-  const refs: LandingRefs = { guides, offers, testimonial, waters, posts }
+  const species = page.sections.some(s => FORM_SECTION_TYPES.includes(s.type)) ? await formSpecies(db, page) : []
+
+  const refs: LandingRefs = { guides, offers, testimonial, waters, posts, species }
   return { ...page, refs }
 }
