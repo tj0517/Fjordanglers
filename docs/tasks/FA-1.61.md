@@ -2,7 +2,7 @@
 id: FA-1.61
 title: Formularz zapytania — odpowiedź bez czekania na agenta AI (`after()`) + przewinięcie i focus na pierwsze błędne pole (v1 i v2)
 stage: 1
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved: sonnet · effort high by tj 2026-10-15
@@ -229,3 +229,4 @@ grep -rn "scrollIntoView" src/components/inquiry src/components/inquiry-wizard �
     - krok 2: zdarzenia i szkic po `created_at` (sekundy);
     - krok 3: DELETE po id, atomowy, ze strażnikiem na e-mail;
     - krok 4: kontrola, że nic nie zostało.
+- **2026-12-09, tj:** test na prod po deployu #147 wykonany i przeszedł — przyjęte, done (domknięte w pierwszym commicie FA-M.16).

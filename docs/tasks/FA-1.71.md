@@ -2,7 +2,7 @@
 id: FA-1.71
 title: Zdjęcie w opinii klienta — wybór w adminie „na górze” / „z boku” (`testimonials.photo_layout`)
 stage: 1
-status: review
+status: done
 difficulty: S
 model: opus
 model_approved: tj (2026-10-24, w rozmowie)
@@ -79,3 +79,4 @@ pnpm typecheck && pnpm lint && pnpm test
 
 ## Notatki z realizacji
 Raport w opisie PR-a. Dowody: `docs/screenshots/FA-1.71/`.
+- **2026-12-09, tj:** przyjęte po merge #162 bez rundy wf-review — done (domknięte w pierwszym commicie FA-M.16).

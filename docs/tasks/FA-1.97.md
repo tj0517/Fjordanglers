@@ -2,7 +2,7 @@
 id: FA-1.97
 title: Blog w nowym stylu — strona artykułu i lista wg makiety (grain), spis treści sticky zamiast fixed, FAQ jako sekcja + `FAQPage`
 stage: 1
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -309,3 +309,4 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
   
   CI on the round-0 head (`18ed307`), run 45219706323: check (incl. `pnpm build`) pass · db pass · knip pass · secrets pass. CI for this commit: see the PR checks.
   Status stays `review`; tj sets `done` after merge.
+- **2026-12-09, tj:** przyjęte po merge #212 bez rundy wf-review — done (domknięte w pierwszym commicie FA-M.16).
