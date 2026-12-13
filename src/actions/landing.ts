@@ -12,6 +12,7 @@
  *   reorderLandingSections    the page's sections in a new order (one statement — atomic)
  *   deleteLandingSection      remove one section
  *   requestLandingUploadUrl   a signed upload URL for one photo of one page
+ *   requestHubCalendarUploadUrl  … or of one hub's season calendar (tj 2026-12-13)
  *
  * A section's content is validated by its type's schema (section-types.ts) — the schema the page
  * renders with — and a refusal names the field (`fieldErrors`). Every photo must have alt text and
@@ -40,6 +41,7 @@ import type { Json } from '@/lib/supabase/database.types'
 import { requireAdmin } from '@/lib/auth/guards'
 import { env } from '@/lib/env'
 import { landingPagePath } from '@/lib/landing/page'
+import { getHubForSlug } from '@/lib/destinations'
 import { sectionSchema } from '@/lib/landing/section-types'
 import {
   LANDING_BUCKET,
@@ -56,6 +58,7 @@ import {
   landingPageColumns,
   landingPagePayloadSchema,
   landingSectionPayloadSchema,
+  hubCalendarPhotoFolder,
   pagePhotoFolder,
   photosIn,
   referencesIn,
@@ -453,27 +456,53 @@ export async function requestLandingUploadUrl(
   await requireAdmin()
 
   if (!IdSchema.safeParse(pageId).success) return { success: false, error: 'Unknown page' }
-  const parsed = UploadRequestSchema.safeParse(file)
-  if (!parsed.success) return { success: false, error: 'The file could not be read.' }
-  // A photo, or a plan's offer PDF (design pass 9) — the bucket's own MIME list allows both.
-  const isPdf = parsed.data.contentType === LANDING_PDF_TYPE
-  if (!isPdf && !Object.hasOwn(LANDING_UPLOAD_TYPES, parsed.data.contentType)) {
-    return { success: false, error: 'Use a JPG, PNG or WebP photo, or a PDF.' }
-  }
-  if (parsed.data.size <= 0 || parsed.data.size > LANDING_UPLOAD_MAX_BYTES) {
-    return { success: false, error: isPdf ? 'The PDF must be at most 10 MB.' : 'The photo must be at most 10 MB.' }
-  }
+  const checked = checkUpload(file)
+  if (!checked.ok) return { success: false, error: checked.error }
 
   const page = await readPage(pageId)
   if (page === 'error') return { success: false, error: `The upload could not start. ${AGAIN}` }
   if (page == null) return { success: false, error: 'The page was not found. Reload and try again.' }
 
-  const ext = isPdf ? 'pdf' : LANDING_UPLOAD_TYPES[parsed.data.contentType as LandingUploadType]
-  const path = `${pagePhotoFolder(page.hub_slug, page.slug)}${crypto.randomUUID()}.${ext}`
+  return issueUploadUrl(pagePhotoFolder(page.hub_slug, page.slug), checked.ext)
+}
 
+/**
+ * The same for one new photo of a hub's season calendar (tj 2026-12-13): the path is
+ * `<hub>/_calendar/<random>.<ext>` — `_` cannot start a page slug, so it never lands in a page's folder.
+ */
+export async function requestHubCalendarUploadUrl(
+  hubSlug: string,
+  file: { contentType: string; size: number },
+): Promise<LandingUploadUrlResult> {
+  await requireAdmin()
+
+  if (typeof hubSlug !== 'string' || getHubForSlug(hubSlug) == null) return { success: false, error: 'Unknown hub' }
+  const checked = checkUpload(file)
+  if (!checked.ok) return { success: false, error: checked.error }
+  return issueUploadUrl(hubCalendarPhotoFolder(hubSlug), checked.ext)
+}
+
+/** The type and size, checked before any URL exists (the bucket checks them again on upload). */
+function checkUpload(file: { contentType: string; size: number }): { ok: true; ext: string } | { ok: false; error: string } {
+  const parsed = UploadRequestSchema.safeParse(file)
+  if (!parsed.success) return { ok: false, error: 'The file could not be read.' }
+  // A photo, or a plan's offer PDF (design pass 9) — the bucket's own MIME list allows both.
+  const isPdf = parsed.data.contentType === LANDING_PDF_TYPE
+  if (!isPdf && !Object.hasOwn(LANDING_UPLOAD_TYPES, parsed.data.contentType)) {
+    return { ok: false, error: 'Use a JPG, PNG or WebP photo, or a PDF.' }
+  }
+  if (parsed.data.size <= 0 || parsed.data.size > LANDING_UPLOAD_MAX_BYTES) {
+    return { ok: false, error: isPdf ? 'The PDF must be at most 10 MB.' : 'The photo must be at most 10 MB.' }
+  }
+  return { ok: true, ext: isPdf ? 'pdf' : LANDING_UPLOAD_TYPES[parsed.data.contentType as LandingUploadType] }
+}
+
+/** A signed upload URL for one new object in `folder`, never upsert. */
+async function issueUploadUrl(folder: string, ext: string): Promise<LandingUploadUrlResult> {
+  const path = `${folder}${crypto.randomUUID()}.${ext}`
   const { data, error } = await createServiceClient().storage.from(LANDING_BUCKET).createSignedUploadUrl(path, { upsert: false })
   if (error != null || data == null) {
-    console.error('[requestLandingUploadUrl]', error?.message)
+    console.error('[landing upload url]', error?.message)
     return { success: false, error: `The upload could not start. ${AGAIN}` }
   }
   return { success: true, path, token: data.token, url: landingPhotoUrl(env.NEXT_PUBLIC_SUPABASE_URL, path) }

@@ -45,6 +45,7 @@ export function MapWaterForm({ waterId, initial, alsoOn }: { waterId: string; in
       return
     }
     run(async () => {
+      if (pageId == null) return
       const result = await saveMapWater(pageId, waterId, { ...values, photos: values.photos.filter((p): p is PhotoValue => p != null) })
       if (!result.success) {
         setErrors(result.fieldErrors ?? {})

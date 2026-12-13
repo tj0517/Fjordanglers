@@ -7,7 +7,6 @@
  * object path. "Open" shows the current file; "Remove" empties the field.
  */
 import { useRef, useState } from 'react'
-import { requestLandingUploadUrl } from '@/actions/landing'
 import { LANDING_PDF_TYPE, LANDING_UPLOAD_MAX_BYTES, landingPhotoUrl } from '@/lib/landing/photo'
 import { uploadLandingPhoto } from '@/lib/supabase/landing-upload'
 import { FieldLabel, Hint, RED } from '@/components/admin/editor-fields'
@@ -23,7 +22,7 @@ export function PdfField({ label, value, onChange, error, hint }: {
   error?: string
   hint?: string
 }) {
-  const { pageId, supabaseUrl } = useLandingEditor()
+  const { requestUpload, supabaseUrl } = useLandingEditor()
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
@@ -35,7 +34,7 @@ export function PdfField({ label, value, onChange, error, hint }: {
     if (file.size > LANDING_UPLOAD_MAX_BYTES) return setUploadError('The PDF must be at most 10 MB.')
     setBusy(true)
     try {
-      const issued = await requestLandingUploadUrl(pageId, { contentType: file.type, size: file.size })
+      const issued = await requestUpload({ contentType: file.type, size: file.size })
       if (!issued.success) return setUploadError(issued.error)
       const uploaded = await uploadLandingPhoto(issued.path, issued.token, file)
       if (uploaded.error != null) return setUploadError('The PDF could not be uploaded. Try again, and tell a developer if it keeps happening.')

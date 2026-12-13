@@ -12,7 +12,6 @@
  */
 import { useId, useRef, useState } from 'react'
 import Image from 'next/image'
-import { requestLandingUploadUrl } from '@/actions/landing'
 import { uploadLandingPhoto } from '@/lib/supabase/landing-upload'
 import { LANDING_UPLOAD_MAX_BYTES, LANDING_UPLOAD_TYPES, landingPhotoUrl } from '@/lib/landing/photo'
 import { FieldLabel, Hint, RED, TextInput } from '@/components/admin/editor-fields'
@@ -50,7 +49,7 @@ export function PhotoField({
   errorKey: string
   hint?: string
 }) {
-  const { pageId, supabaseUrl, library, addToLibrary } = useLandingEditor()
+  const { pageId, requestUpload, supabaseUrl, library, addToLibrary } = useLandingEditor()
   const id = useId()
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -73,7 +72,7 @@ export function PhotoField({
     setBusy(true)
     try {
       // Asked for now, after the file was picked — never on load (tj, 2026-12-06).
-      const issued = await requestLandingUploadUrl(pageId, { contentType: file.type, size: file.size })
+      const issued = await requestUpload({ contentType: file.type, size: file.size })
       if (!issued.success) return setUploadError(issued.error)
       const uploaded = await uploadLandingPhoto(issued.path, issued.token, file)
       if (uploaded.error != null) return setUploadError(uploaded.error)
@@ -104,7 +103,7 @@ export function PhotoField({
           </button>
           {library.length > 0 && (
             <button type="button" className={smallButton} style={smallButtonStyle} disabled={busy} onClick={() => setShowLibrary(s => !s)} aria-expanded={showLibrary}>
-              Choose from this page
+              {pageId == null ? 'Choose from this hub' : 'Choose from this page'}
             </button>
           )}
           <button type="button" className={smallButton} style={smallButtonStyle} disabled={busy} onClick={() => setShowStorage(s => !s)} aria-expanded={showStorage}>

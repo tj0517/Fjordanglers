@@ -58,6 +58,19 @@ export function SectionEditorPage({
           </Link>
         </div>
 
+        {type === 'where_when' && (
+          <div data-testid="where-when-hub-calendar" className="mb-8 rounded-2xl px-4 py-3 text-sm f-body" style={{ background: 'rgba(10,46,77,0.05)', color: '#0A2E4D' }}>
+            <p>
+              <strong>The month calendar is shared by the whole hub /{page.hubSlug}.</strong> Its months, notes and species
+              tiles are edited once, in the hub, and every page of the hub shows the same calendar. Here: the heading, the
+              info cards and the month the picker opens on.
+            </p>
+            <Link href={`/admin/hubs/${page.hubSlug}#season-calendar`} className="mt-1 inline-block underline font-semibold">
+              Edit the season calendar of /{page.hubSlug} →
+            </Link>
+          </div>
+        )}
+
         {schema == null ? (
           <p role="alert" className="text-sm f-body" style={{ color: '#B3261E' }}>
             The code does not know the section type “{type}”, so it cannot be edited here and the page does not show it.
