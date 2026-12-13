@@ -12,6 +12,7 @@ import { describe, it, expect } from 'vitest'
 import { briefSchema } from './brief-schema'
 import {
   briefSummaryLines,
+  guideBriefSummaryLines,
   budgetBandLabel,
   composeBriefMessage,
   anglerTextFromMessage,
@@ -80,8 +81,30 @@ describe('briefSchema — the trimmed form (tj 2026-12-13)', () => {
 
   it('the summary names the skill and invents no priority', () => {
     const text = briefSummaryLines(TRIMMED).join('\n')
-    expect(text).toContain('Skill level: 3/5')
+    expect(text).toContain('Skill level: Some experience')
     expect(text).not.toContain('Priority')
+  })
+
+  it('no priority → the three answers\' wording: 1 / 3 / 5 read as the angler picked them, never "/5"', () => {
+    const line = (skill_level: number) => briefSummaryLines({ ...TRIMMED, skill_level }).find(l => l.startsWith('Skill level'))
+    expect(line(1)).toMatch(/^Skill level: New to it — /)
+    expect(line(3)).toMatch(/^Skill level: Some experience — /)
+    expect(line(5)).toMatch(/^Skill level: Experienced — /)
+    for (const level of [1, 3, 5]) {
+      expect(line(level)).not.toContain('/5')
+      expect(line(level)).not.toMatch(/Intermediate|Expert|First time/)
+    }
+  })
+
+  it('priority present (the five-line form) → the old wording, as before', () => {
+    const old = { ...TRIMMED, priority: 'trophy' as const }
+    expect(briefSummaryLines(old).join('\n')).toContain('Skill level: 3/5 — Intermediate')
+    expect(briefSummaryLines({ ...old, skill_level: 5 }).join('\n')).toContain('Skill level: 5/5 — Expert')
+  })
+
+  it('the guide reads the same skill line as FA', () => {
+    expect(guideBriefSummaryLines(TRIMMED).join('\n')).toContain('Skill level: Some experience — ')
+    expect(guideBriefSummaryLines({ ...TRIMMED, priority: 'trophy' }).join('\n')).toContain('Skill level: 3/5 — Intermediate')
   })
 })
 

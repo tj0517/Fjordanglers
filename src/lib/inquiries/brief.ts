@@ -196,16 +196,12 @@ export function briefWhen(brief: Brief): string {
 
 function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
   const when = briefWhen(brief)
-  const skill = SKILL_LEVELS.find(s => s.level === brief.skill_level)
 
   const lines = [
     `When: ${when}`,
     `Party: ${brief.anglers} angler(s)${brief.non_anglers > 0 ? `, ${brief.non_anglers} non-angler(s)` : ''}`,
   ]
-  // Inquiries from before 2026-12-13 carry skill and priority; the form no longer asks them.
-  if (brief.skill_level != null) {
-    lines.push(`Skill level: ${brief.skill_level}/5${skill != null ? ` — ${skill.title}: ${skill.description}` : ''}`)
-  }
+  if (brief.skill_level != null) lines.push(skillLine(brief.skill_level, brief.priority != null))
   if (brief.priority != null) lines.push(`Priority: ${PRIORITY_LABELS[brief.priority]}`)
   // Inquiries from before design pass 2 batch 10 carry these two; newer ones the answers below.
   if (brief.fitness != null) lines.push(`Fitness: ${FITNESS_LABELS[brief.fitness]}`)
@@ -219,6 +215,20 @@ function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
   if (brief.budget_ack === false) lines.push('Budget: did not confirm the price shown on the page')
 
   return lines
+}
+
+/**
+ * The skill line. The five-line form (before 2026-12-13) always sent `priority`; the three-answer
+ * form never does — so `priority` tells which wording the level was picked from. Reading a new 3
+ * with the old list would hand FA "Intermediate: I cast 15 m…" for "Some experience".
+ */
+function skillLine(level: number, fromFiveLineForm: boolean): string {
+  if (fromFiveLineForm) {
+    const old = SKILL_LEVELS.find(s => s.level === level)
+    return `Skill level: ${level}/5${old != null ? ` — ${old.title}: ${old.description}` : ''}`
+  }
+  const choice = SKILL_CHOICES.find(s => s.level === level)
+  return choice != null ? `Skill level: ${choice.title} — ${choice.description}` : `Skill level: ${level}/5`
 }
 
 /**
