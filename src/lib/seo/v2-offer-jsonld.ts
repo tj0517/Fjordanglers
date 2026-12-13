@@ -33,7 +33,7 @@ type V2Page = Pick<
 >
 
 /** The "from" price of a `fixed` page (FA fee included) — null for `custom` pages and for pages with no usable rows. */
-export function v2FromPrice(page: Pick<V2Page, 'offerMode' | 'prices' | 'feePct' | 'maxAnglersPerGuide'>): Money | null {
+function v2FromPrice(page: Pick<V2Page, 'offerMode' | 'prices' | 'feePct' | 'maxAnglersPerGuide'>): Money | null {
   if (page.offerMode !== 'fixed') return null
   return fromPrice({ prices: page.prices, feePct: page.feePct, maxAnglersPerGuide: page.maxAnglersPerGuide })
 }

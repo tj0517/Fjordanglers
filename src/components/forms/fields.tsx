@@ -11,7 +11,6 @@
  *                  our own listbox, on a touch screen the phone's native picker
  *   PillPick     — radios drawn as pills; picked = the active filter's .b3d salmon
  *   PillMultiPick — the same pills as checkboxes (several picked)
- *   CheckboxField
  *
  * The calendars and the counter of the inquiry form use the same module (inquiry-wizard/wizard-fields).
  */
@@ -407,36 +406,3 @@ export function PillMultiPick<T extends string>({
   )
 }
 
-export function CheckboxField({
-  id,
-  checked,
-  onChange,
-  invalid = false,
-  describedBy,
-  disabled,
-  children,
-}: {
-  id: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-  invalid?: boolean
-  describedBy?: string
-  disabled?: boolean
-  children: ReactNode
-}) {
-  return (
-    <label htmlFor={id} className={css.checkRow}>
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={e => onChange(e.target.checked)}
-        disabled={disabled}
-        aria-invalid={invalid || undefined}
-        aria-describedby={describedBy}
-        className={css.check}
-      />
-      <span>{children}</span>
-    </label>
-  )
-}

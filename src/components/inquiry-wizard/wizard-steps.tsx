@@ -1,11 +1,11 @@
 'use client'
 
 /**
- * The three steps of the inquiry form (FA-1.55), in the order the proposal fixes (§7 step 3):
+ * The three steps of the inquiry form (FA-1.55; trimmed 2026-12-13, tj):
  *
- *   1 the trip   — dates (exact or flexible), days, who is coming
- *   2 the angler — skill level, priority, wading and walking, species, budget
- *   3 contact    — name, e-mail, country, phone, anything else
+ *   1 the trip   — dates (exact or flexible), days, how many anglers
+ *   2 the angler — skill (three answers), species and wading (both optional); no priority, no budget
+ *   3 contact    — first name, last name (optional), e-mail, country, phone (required), anything else
  *
  * Step 1 is also what S14 shows inline on the page, so it is a component of its own rather
  * than a branch of the wizard: the same fields, the same state, whichever frame they sit in.
@@ -14,18 +14,11 @@
  * The wizard owns the POST, so there is one place where an inquiry is sent.
  */
 
-import {
-  MAX_BRIEF_DAYS,
-  PRIORITIES,
-  PRIORITY_LABELS,
-  SKILL_LEVELS,
-  budgetBandOptions,
-} from '@/lib/inquiries/brief'
-import { formatCents } from '@/lib/format-price'
+import { MAX_BRIEF_DAYS, SKILL_CHOICES } from '@/lib/inquiries/brief'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
 import { FORM_STEPS } from '@/lib/forms/form-steps'
-import { CheckboxField, Field, SelectField } from '@/components/forms/fields'
+import { Field, SelectField } from '@/components/forms/fields'
 import { ChoiceRows, Counter, DatesPicker, Question, TextField, mutedText } from './wizard-fields'
 import { SpeciesQuestion, WadingQuestion } from '@/components/forms/wading-species-fields'
 import { formTexts, type FormTexts } from '@/lib/forms/form-texts'
@@ -35,13 +28,6 @@ import type { ReactNode } from 'react'
 
 /** Everything the questions need to know about the page they are asked on. */
 export interface WizardPageInfo {
-  offerMode:          'fixed' | 'custom'
-  currency:           string
-  /** The "from" total the page shows, FA fee included — the number `budget_ack` confirms. */
-  fromTotalCents:     number | null
-  /** `custom` pages: the indicative range the bands are cut out of. */
-  priceFromCents:     number | null
-  priceToCents:       number | null
   minDays:            number
   maxDays:            number | null
   maxAnglersPerGuide: number
@@ -72,13 +58,6 @@ function usualDays(page: WizardPageInfo): string | undefined {
   if (page.maxDays == null) return undefined
   const range = page.minDays === page.maxDays ? `${page.maxDays}` : `${page.minDays}–${page.maxDays}`
   return `Usually ${range} days — longer trips are priced on request.`
-}
-
-/** Whether step 2 has a price to anchor the budget question to. */
-export function asksBudget(page: WizardPageInfo): boolean {
-  return page.offerMode === 'fixed'
-    ? page.fromTotalCents != null
-    : budgetBandOptions(page.priceFromCents, page.priceToCents, page.currency).length > 0
 }
 
 // ─── Step 1 — the trip ────────────────────────────────────────────────────────
@@ -130,32 +109,25 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
       // Companions can outnumber the anglers (a family), but not without limit.
       const maxAnglers = Math.max(page.maxAnglersPerGuide * 3, 6)
       return (
-        <Question key={key} label="Who is coming?" hint={`More than ${page.maxAnglersPerGuide} anglers — we add a second guide.`} error={errors.anglers} field="anglers">
+        <Question key={key} label="How many anglers?" hint={`More than ${page.maxAnglersPerGuide} anglers — we add a second guide.`} error={errors.anglers} field="anglers">
           <div className="flex flex-wrap gap-3">
             <Counter label="Anglers" value={answers.anglers} min={1} max={maxAnglers} onChange={value => set('anglers', value)} />
-            <Counter label="Non-anglers" hint="(optional)" value={answers.nonAnglers} min={0} max={maxAnglers} onChange={value => set('nonAnglers', value)} />
           </div>
         </Question>
       )
     }
 
     case 'skill':
+      // Three answers since 2026-12-13 (tj), stored on the old 1–5 scale (1, 3, 5).
       return (
-        <Question key={key} label="Which line describes your fishing best?" hint="Nobody is turned away for being a beginner — it decides which water you are taken to." error={errors.skillLevel} field="skillLevel">
+        <Question key={key} label="Your fishing" hint="Nobody is turned away for being a beginner — it decides which water you are taken to." error={errors.skillLevel} field="skillLevel">
           <ChoiceRows
             name="skill-level"
             invalid={errors.skillLevel != null}
             value={answers.skillLevel == null ? null : String(answers.skillLevel)}
-            onChange={picked => { const level = SKILL_LEVELS.find(l => String(l.level) === picked); if (level != null) set('skillLevel', level.level) }}
-            options={SKILL_LEVELS.map(level => ({ value: String(level.level), title: level.title, description: level.description }))}
+            onChange={picked => { const level = SKILL_CHOICES.find(l => String(l.level) === picked); if (level != null) set('skillLevel', level.level) }}
+            options={SKILL_CHOICES.map(level => ({ value: String(level.level), title: level.title, description: level.description }))}
           />
-        </Question>
-      )
-
-    case 'priority':
-      return (
-        <Question key={key} label="What matters most on this trip?" error={errors.priority} field="priority">
-          <ChoiceRows name="priority" invalid={errors.priority != null} value={answers.priority} onChange={p => set('priority', p)} options={PRIORITIES.map(p => ({ value: p, title: PRIORITY_LABELS[p] }))} />
         </Question>
       )
 
@@ -186,33 +158,11 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
         />
       )
 
-    case 'price': {
-      if (page.offerMode === 'fixed' && page.fromTotalCents != null) {
-        return (
-          <Question key={key} label="The price" error={errors.budgetAck} field="budgetAck">
-            <CheckboxField id="wizard-budget-ack" checked={answers.budgetAck} invalid={errors.budgetAck != null} onChange={checked => set('budgetAck', checked)}>
-              I have seen the price — from {formatCents(page.fromTotalCents, page.currency)} — and it works for me.
-              <span className="block text-[13px]" style={mutedText}>
-                The exact figure comes with the guide&apos;s offer. Nothing is due until you accept it.
-              </span>
-            </CheckboxField>
-          </Question>
-        )
-      }
-      const bands = page.offerMode === 'custom' ? budgetBandOptions(page.priceFromCents, page.priceToCents, page.currency) : []
-      if (bands.length === 0) return null
-      return (
-        <Question key={key} label="Roughly what are you planning for?" hint="Indicative — it tells us which waters and lodges to build the offer from." error={errors.budgetBand} field="budgetBand">
-          <ChoiceRows name="budget-band" invalid={errors.budgetBand != null} value={answers.budgetBand} onChange={b => set('budgetBand', b)} options={bands.map(b => ({ value: b.value, title: b.label }))} />
-        </Question>
-      )
-    }
-
     case 'name':
       return (
         <div key={key} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="First name" value={answers.firstName} onChange={value => set('firstName', value)} error={errors.firstName} field="firstName" autoComplete="given-name" />
-          <TextField label="Last name" value={answers.lastName} onChange={value => set('lastName', value)} error={errors.lastName} field="lastName" autoComplete="family-name" />
+          <TextField label="Last name" optional value={answers.lastName} onChange={value => set('lastName', value)} autoComplete="family-name" />
         </div>
       )
 
@@ -237,7 +187,7 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
       )
 
     case 'phone':
-      return <TextField key={key} label="Phone or WhatsApp" type="tel" inputMode="tel" optional value={answers.phone} onChange={value => set('phone', value)} autoComplete="tel" />
+      return <TextField key={key} label="Phone" hint="For quick text updates about your trip — no marketing." type="tel" inputMode="tel" value={answers.phone} onChange={value => set('phone', value)} error={errors.phone} field="phone" autoComplete="tel" />
 
     case 'extra':
       return <TextField key={key} label="Anything else we should know?" optional rows={4} value={answers.extra} onChange={value => set('extra', value)} />

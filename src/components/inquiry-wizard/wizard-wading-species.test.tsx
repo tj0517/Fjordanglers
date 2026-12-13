@@ -22,11 +22,6 @@ const PAGE: InquiryWizardPage = {
   country:            'Iceland',
   responseSlaHours:   24,
   licenseUrl:         null,
-  offerMode:          'custom',
-  currency:           'EUR',
-  fromTotalCents:     null,
-  priceFromCents:     null,
-  priceToCents:       null,
   minDays:            1,
   maxDays:            null,
   maxAnglersPerGuide: 2,
@@ -49,8 +44,7 @@ function openDetails(page: InquiryWizardPage = PAGE) {
   const tile = [...screen.getAllByText(month)].find(el => el.parentElement?.textContent === `${month}${next.getUTCFullYear()}`)!
   fireEvent.click(tile)
   fireEvent.click(screen.getByText(/Continue →/))
-  fireEvent.click(screen.getByText(/I cast 15 m/))
-  fireEvent.click(screen.getByText(/One big fish/))
+  fireEvent.click(screen.getByText('Some experience'))
 }
 
 async function send(): Promise<Record<string, unknown>> {
@@ -59,6 +53,7 @@ async function send(): Promise<Record<string, unknown>> {
   fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: 'Angler' } })
   fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'anna@angler.test' } })
   fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
+  fireEvent.change(screen.getByLabelText(/^Phone/), { target: { value: '+48 600 100 200' } })
   fireEvent.click(screen.getByTestId('wizard-next'))
   await waitFor(() => expect(fetchMock).toHaveBeenCalled())
   return (JSON.parse(fetchMock.mock.calls[0][1].body as string) as { brief: Record<string, unknown> }).brief

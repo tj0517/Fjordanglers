@@ -28,7 +28,7 @@ describe('the step map', () => {
   })
 
   it('red: the inquiry form checks each step against the map — an empty form fails each step only on its own questions', () => {
-    const rules: WizardPageRules = { offerMode: 'fixed', minDays: 1, maxDays: null, asksBudget: true, pickDays: false }
+    const rules: WizardPageRules = { minDays: 1, maxDays: null, pickDays: false }
     const empty: WizardAnswers = { ...initialAnswers(rules), anglers: 0 }
     const keysOf = (step: 1 | 2 | 3) => new Set<string>(FORM_STEPS.inquiry_form[step - 1]!.fields.flatMap(q => [...QUESTION_KEYS[q]]))
     for (const step of [1, 2, 3] as const) {
@@ -37,7 +37,15 @@ describe('the step map', () => {
       for (const key of errors) expect(keysOf(step).has(key), `${key} on step ${step}`).toBe(true)
     }
     expect(Object.keys(validateStep(1, empty, rules)).sort()).toEqual(['anglers', 'flexMonth'])
-    expect(Object.keys(validateStep(2, empty, rules)).sort()).toEqual(['budgetAck', 'priority', 'skillLevel'])
-    expect(Object.keys(validateStep(3, empty, rules)).sort()).toEqual(['country', 'email', 'firstName', 'lastName'])
+    // tj 2026-12-13: only the skill is required on Details; the phone on Contact, the last name not.
+    expect(Object.keys(validateStep(2, empty, rules)).sort()).toEqual(['skillLevel'])
+    expect(Object.keys(validateStep(3, empty, rules)).sort()).toEqual(['country', 'email', 'firstName', 'phone'])
+  })
+
+  it('red: a phone with too few digits fails; a real one with spaces, a plus and dashes passes', () => {
+    const rules: WizardPageRules = { minDays: 1, maxDays: null, pickDays: false }
+    const filled: WizardAnswers = { ...initialAnswers(rules), firstName: 'Jo', email: 'jo@example.com', country: 'US' }
+    expect(validateStep(3, { ...filled, phone: '12 34' }, rules).phone).toBeDefined()
+    expect(validateStep(3, { ...filled, phone: '+1 (415) 555-0134' }, rules)).toEqual({})
   })
 })

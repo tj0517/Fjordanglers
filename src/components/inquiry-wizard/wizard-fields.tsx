@@ -157,6 +157,7 @@ export function TextField({
   inputMode,
   rows,
   min,
+  hint,
 }: {
   label:    string
   type?:    'text' | 'email' | 'tel' | 'date'
@@ -172,6 +173,8 @@ export function TextField({
   rows?: number
   /** `type="date"` only — the earliest day the picker offers. */
   min?: string
+  /** A line under the label: why the question is asked. */
+  hint?: string
 }) {
   const id = useId()
   const describedBy = error != null ? `${id}-error` : undefined
@@ -185,7 +188,7 @@ export function TextField({
   }
 
   return (
-    <Field id={id} label={label} optional={optional} error={error}>
+    <Field id={id} label={label} hint={hint} optional={optional} error={error}>
       {rows != null
         ? <TextArea {...shared} rows={rows} />
         : type === 'tel'

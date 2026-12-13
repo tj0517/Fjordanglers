@@ -116,12 +116,13 @@ function cardNext() {
 
 async function sendRestOfForm() {
   cardNext()
-  for (const text of [/I cast 15 m/, /One big fish/, 'Some wading and short walks are fine']) fireEvent.click(screen.getByText(text))
+  for (const text of ['Some experience', 'Some wading and short walks are fine']) fireEvent.click(screen.getByText(text))
   cardNext()
   fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Anna' } })
   fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: 'Angler' } })
   fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'anna@angler.test' } })
   fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
+  fireEvent.change(screen.getByLabelText(/^Phone/), { target: { value: '+48 600 100 200' } })
   cardNext()
   await waitFor(() => expect(fetchMock).toHaveBeenCalled())
   return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<string, unknown>
@@ -184,15 +185,15 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     // Details: Continue checks only this step's questions.
     cardNext()
     expect(card().getAttribute('data-step')).toBe('2')
-    expect(screen.getByText('Pick the line that fits you best.')).toBeTruthy()
+    expect(screen.getByText('Pick the one that fits you best.')).toBeTruthy()
     expect(screen.queryByText('Your first name.')).toBeNull()
 
-    fireEvent.click(screen.getByText(/I cast 15 m/))
+    fireEvent.click(screen.getByText('Some experience'))
     fireEvent.click(within(card()).getByTestId('form-steps-back'))
     expect(card().getAttribute('data-step')).toBe('1')
     expect(offerRadios()[1]!.checked).toBe(true)
     cardNext()
-    expect((screen.getByText(/I cast 15 m/).closest('label')!.querySelector('input') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByText('Some experience').closest('label')!.querySelector('input') as HTMLInputElement).checked).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

@@ -30,7 +30,7 @@ export const PRIORITIES  = ['trophy', 'numbers', 'learning', 'scenery'] as const
 export const FITNESS     = ['low', 'mid', 'high'] as const
 
 export type DatesMode = (typeof DATES_MODES)[number]
-export type Priority  = (typeof PRIORITIES)[number]
+type Priority  = (typeof PRIORITIES)[number]
 type Fitness   = (typeof FITNESS)[number]
 
 /**
@@ -110,8 +110,18 @@ function dateLabel(iso: string): string {
   return `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1] ?? ''} ${iso.slice(0, 4)}`.replace(/\s+/g, ' ').trim()
 }
 
-/** What each level means in terms of what the angler can actually do on the water. */
-export const SKILL_LEVELS: readonly { level: number; title: string; description: string }[] = [
+/**
+ * The form's three answers (tj 2026-12-13), on the old 1–5 scale so older inquiries read the same:
+ * 1 = new, 3 = some experience, 5 = experienced.
+ */
+export const SKILL_CHOICES: readonly { level: 1 | 3 | 5; title: string; description: string }[] = [
+  { level: 1, title: 'New to it',       description: 'Never or hardly ever fly-fished — teach me.' },
+  { level: 3, title: 'Some experience', description: 'I can cast and land a fish, but I am still learning.' },
+  { level: 5, title: 'Experienced',     description: 'I read water myself and fish on my own.' },
+]
+
+/** What each level of the older five-line question meant — how inquiries before 2026-12-13 read. */
+const SKILL_LEVELS: readonly { level: number; title: string; description: string }[] = [
   { level: 1, title: 'First time',   description: 'I have never fly-fished — teach me from the first cast.' },
   { level: 2, title: 'Beginner',     description: 'I can cast a short line on a good day, but I miss most fish.' },
   { level: 3, title: 'Intermediate', description: 'I cast 15 m, fish a dry fly on a drift and land what I hook.' },
@@ -119,7 +129,7 @@ export const SKILL_LEVELS: readonly { level: number; title: string; description:
   { level: 5, title: 'Expert',       description: 'I guide myself or fish demanding water abroad every season.' },
 ]
 
-export const PRIORITY_LABELS: Record<Priority, string> = {
+const PRIORITY_LABELS: Record<Priority, string> = {
   trophy:  'One big fish, even if it is the only one',
   numbers: 'A good number of fish in the day',
   learning: 'Learning — I want to fish better afterwards',
@@ -191,9 +201,12 @@ function summaryLines(brief: Brief, opts: { budget: boolean }): string[] {
   const lines = [
     `When: ${when}`,
     `Party: ${brief.anglers} angler(s)${brief.non_anglers > 0 ? `, ${brief.non_anglers} non-angler(s)` : ''}`,
-    `Skill level: ${brief.skill_level}/5${skill != null ? ` — ${skill.title}: ${skill.description}` : ''}`,
-    `Priority: ${PRIORITY_LABELS[brief.priority]}`,
   ]
+  // Inquiries from before 2026-12-13 carry skill and priority; the form no longer asks them.
+  if (brief.skill_level != null) {
+    lines.push(`Skill level: ${brief.skill_level}/5${skill != null ? ` — ${skill.title}: ${skill.description}` : ''}`)
+  }
+  if (brief.priority != null) lines.push(`Priority: ${PRIORITY_LABELS[brief.priority]}`)
   // Inquiries from before design pass 2 batch 10 carry these two; newer ones the answers below.
   if (brief.fitness != null) lines.push(`Fitness: ${FITNESS_LABELS[brief.fitness]}`)
   if (brief.wading_ok != null) lines.push(`Wading: ${brief.wading_ok ? 'yes, happy to wade' : 'prefers not to wade'}`)
@@ -251,49 +264,4 @@ export function composeBriefMessage(freeText: string | null | undefined, brief: 
   const typed = freeText?.trim() ?? ''
   const summary = [BRIEF_BLOCK_MARKER, ...briefSummaryLines(brief)].join('\n')
   return typed === '' ? summary : `${typed}\n\n${summary}`
-}
-
-// ─── Budget bands for a `custom` page (tj 2026-10-07, option A) ───────────────
-
-export type BudgetBandOption = { value: string; label: string }
-
-/** Rounded to whole hundreds of the currency unit, so a band never reads like a quote. */
-function roundToHundred(cents: number): number {
-  return Math.round(cents / 10_000) * 10_000
-}
-
-/**
- * Four bands built from the page's own indicative range, in the page's currency: under the
- * first third, the two middle thirds, and over the top of the range. A page whose range is
- * missing or too narrow to cut gets no bands at all — and therefore no budget question —
- * rather than bands that contradict the price above them.
- */
-export function budgetBandOptions(
-  fromCents: number | null,
-  toCents:   number | null,
-  currency:  string,
-): BudgetBandOption[] {
-  if (fromCents == null || toCents == null || toCents <= fromCents) return []
-
-  const span = toCents - fromCents
-  const cut1 = roundToHundred(fromCents + span / 3)
-  const cut2 = roundToHundred(fromCents + (span * 2) / 3)
-
-  // Rounding can collapse two cuts onto one number on a narrow range; three bands then,
-  // or two, is still honest. Duplicates are what would not be.
-  const cuts = [...new Set([cut1, cut2, toCents])].filter(c => c > 0).sort((a, b) => a - b)
-  if (cuts.length === 0) return []
-
-  const bands: BudgetBandOption[] = []
-  let lower = 0
-  for (const cut of cuts) {
-    if (cut === lower) continue
-    const value = `${currency}:${lower}-${cut}`
-    bands.push({ value, label: budgetBandLabel(value) })
-    lower = cut
-  }
-  const top = `${currency}:${lower}+`
-  bands.push({ value: top, label: budgetBandLabel(top) })
-
-  return bands
 }

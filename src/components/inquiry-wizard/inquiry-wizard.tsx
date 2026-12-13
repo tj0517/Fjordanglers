@@ -51,7 +51,7 @@ import {
   type WizardPageRules,
   type WizardStep,
 } from './wizard-state'
-import { StepAngler, StepContact, StepTrip, WizardStepFields, asksBudget, type WizardPageInfo } from './wizard-steps'
+import { StepAngler, StepContact, StepTrip, WizardStepFields, type WizardPageInfo } from './wizard-steps'
 import { FormSteps } from '@/components/forms/form-steps'
 import { Progress, mutedText, rangeLabel } from './wizard-fields'
 import WhatsAppLine from '@/components/experience-v2/whatsapp-line'
@@ -180,10 +180,8 @@ export function InquiryWizardProvider({ page, guard, children }: {
   children: ReactNode
 }) {
   const rules: WizardPageRules = useMemo(() => ({
-    offerMode:  page.offerMode,
     minDays:    page.minDays,
     maxDays:    page.maxDays,
-    asksBudget: asksBudget(page),
     pickDays:   page.pickDays === true,
   }), [page])
 
@@ -310,7 +308,8 @@ export function InquiryWizardProvider({ page, guard, children }: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           experience_page_id: page.experiencePageId,
-          angler_name:  `${answers.firstName.trim()} ${answers.lastName.trim()}`,
+          // The last name is optional (tj 2026-12-13): no trailing space when it is left out.
+          angler_name:  [answers.firstName.trim(), answers.lastName.trim()].filter(n => n !== '').join(' '),
           angler_email: answers.email.trim(),
           angler_country: answers.country === '' ? null : answers.country,
           angler_phone:   answers.phone.trim() === '' ? null : answers.phone.trim(),
@@ -554,7 +553,7 @@ function TripSummary() {
     ? (answers.dateFrom === '' ? 'Exact dates — pick the days' : rangeLabel(answers.dateFrom, answers.days))
     : (answers.flexMonth === '' ? 'Flexible — pick a month' : `Flexible · ${new Date(`${answers.flexMonth}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`)
 
-  const who = `${answers.anglers} ${answers.anglers === 1 ? 'angler' : 'anglers'}${answers.nonAnglers > 0 ? ` + ${answers.nonAnglers} non-angler${answers.nonAnglers === 1 ? '' : 's'}` : ''}`
+  const who = `${answers.anglers} ${answers.anglers === 1 ? 'angler' : 'anglers'}`
 
   const rows: [string, string][] = [
     ['Trip',  page.experienceName],

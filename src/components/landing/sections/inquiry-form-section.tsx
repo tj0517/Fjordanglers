@@ -22,8 +22,8 @@ import { SectionHead, hubCountry, type SectionContext } from './shared'
 
 /**
  * What the form runs on when the inquiry has no offer: the rules a new offer starts with (the
- * `experience_pages` column defaults — custom pricing, no price range so no budget question, from 1
- * day, 2 anglers per guide, a 24 h answer). The country is the page hub's.
+ * `experience_pages` column defaults — from 1 day, 2 anglers per guide, a 24 h answer). The country
+ * is the page hub's.
  */
 export function noOfferWizard(pageSlug: string, name: string, option: string | null): InquiryWizardPage {
   return {
@@ -32,11 +32,6 @@ export function noOfferWizard(pageSlug: string, name: string, option: string | n
     country:            hubCountry(pageSlug) ?? '',
     responseSlaHours:   24,
     licenseUrl:         null,
-    offerMode:          'custom',
-    currency:           'EUR',
-    fromTotalCents:     null,
-    priceFromCents:     null,
-    priceToCents:       null,
     minDays:            LANDING_MIN_DAYS,
     maxDays:            null,
     maxAnglersPerGuide: 2,
@@ -68,13 +63,6 @@ export function inquiryChoices(data: InquiryFormData, refs: LandingRefs, pageSlu
         country:            offer.country,
         responseSlaHours:   offer.responseSlaHours,
         licenseUrl:         null,
-        offerMode:          offer.offerMode,
-        currency:           offer.currency,
-        // A `fixed` offer's "from" total needs its price table, which this page does not load:
-        // no total, so the form asks no budget question for it (asksBudget).
-        fromTotalCents:     null,
-        priceFromCents:     offer.priceFromCents,
-        priceToCents:       offer.priceToCents,
         // 1 day, never the offer's `min_days` (3 on the local seed's "Salmon Week" blocked a
         // one-day inquiry on a day-trip page).
         minDays:            LANDING_MIN_DAYS,
