@@ -2071,6 +2071,41 @@ export type Database = {
         }
         Relationships: []
       }
+      hub_season_calendars: {
+        Row: {
+          created_at: string
+          hub_slug: string
+          id: string
+          months: Json
+          species: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          hub_slug: string
+          id?: string
+          months?: Json
+          species?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          hub_slug?: string
+          id?: string
+          months?: Json
+          species?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hub_season_calendars_hub_slug_fkey"
+            columns: ["hub_slug"]
+            isOneToOne: true
+            referencedRelation: "destination_hubs"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       inquiries: {
         Row: {
           agent_round: number

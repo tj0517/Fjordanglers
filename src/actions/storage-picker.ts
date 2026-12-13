@@ -9,6 +9,7 @@
  *   listStorageFolder     one folder of one of them: sub-folders and image files, a page at a time
  *   copyStoragePhoto      a picked photo into the page's folder of `landing` (checked against its
  *                         limits by the file's own bytes); a photo already in that folder is used as is
+ *   copyStoragePhotoToHub  the same into a hub's season-calendar folder (tj 2026-12-13)
  *
  * Nothing here writes to a table: the photo reaches a page only when the form holding it is saved
  * (and audited there). The copy never overwrites (upsert: false, a fresh name).
@@ -18,7 +19,8 @@ import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth/guards'
 import { LANDING_BUCKET, LANDING_UPLOAD_MAX_BYTES } from '@/lib/landing/photo'
-import { pagePhotoFolder } from '@/lib/landing/editor'
+import { hubCalendarPhotoFolder, pagePhotoFolder } from '@/lib/landing/editor'
+import { getHubForSlug } from '@/lib/destinations'
 import {
   PICKER_BUCKETS,
   PICKER_IMAGE_NAME,
@@ -112,7 +114,22 @@ export async function copyStoragePhoto(pageId: string, bucket: string, path: str
     return { success: false, error: `The photo could not be copied. ${AGAIN}` }
   }
   if (page == null) return { success: false, error: 'The page was not found. Reload and try again.' }
-  const folder = pagePhotoFolder(page.hub_slug, page.slug)
+  return copyIntoFolder(pagePhotoFolder(page.hub_slug, page.slug), bucket, path)
+}
+
+/** The same for a hub's season calendar (tj 2026-12-13): into `<hub>/_calendar/` of `landing`. */
+export async function copyStoragePhotoToHub(hubSlug: string, bucket: string, path: string): Promise<PickerCopyResult> {
+  await requireAdmin()
+
+  if (typeof hubSlug !== 'string' || getHubForSlug(hubSlug) == null) return { success: false, error: 'Unknown hub' }
+  if (!isPickerBucket(bucket)) return { success: false, error: 'That bucket is not offered here.' }
+  if (!isSafeStoragePath(path, { folder: false })) return { success: false, error: 'Unknown photo' }
+  return copyIntoFolder(hubCalendarPhotoFolder(hubSlug), bucket, path)
+}
+
+/** A picked photo into `folder` of `landing` — called only after requireAdmin() and the checks above. */
+async function copyIntoFolder(folder: string, bucket: PickerBucket, path: string): Promise<PickerCopyResult> {
+  const db = createServiceClient()
 
   // Already in this page's library: nothing to copy.
   if (bucket === LANDING_BUCKET && path.startsWith(folder) && !path.slice(folder.length).includes('/')) return { success: true, path }

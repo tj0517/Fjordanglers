@@ -11,6 +11,7 @@ import type { Testimonial } from '@/lib/supabase/testimonials'
 import type { BlogPostSummary } from '@/lib/blog/post'
 import type { PageWater } from '@/lib/map/water'
 import { parseLandingPhotos, type LandingPhoto } from './photo'
+import type { HubSeasonCalendar } from './section-types'
 
 type PageRow = Database['public']['Tables']['landing_pages']['Row']
 type SectionRow = Database['public']['Tables']['landing_sections']['Row']
@@ -87,6 +88,11 @@ export type LandingRefs = {
    * read only when the page has a form section (lib/landing/form-species). Absent/empty = not asked.
    */
   species?: string[]
+  /**
+   * The hub's season calendar (tj 2026-12-13, `hub_season_calendars`) — read only when the page has a
+   * `where_when` or a form section. Absent/null = the hub has none: `where_when` draws no month picker.
+   */
+  seasonCalendar?: HubSeasonCalendar | null
 }
 
 /**

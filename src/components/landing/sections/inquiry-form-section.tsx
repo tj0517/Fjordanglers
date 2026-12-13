@@ -17,7 +17,7 @@ import type { InquiryFormData } from '@/lib/landing/section-types'
 import { LANDING_MIN_DAYS } from '@/lib/landing/form-rules'
 import type { LandingRefs } from '@/lib/landing/page'
 import type { InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
-import { OfferChoiceForm, type OfferChoice } from './offer-choice'
+import { OfferChoiceForm, OfferChoiceSummary, type OfferChoice } from './offer-choice'
 import { SectionHead, hubCountry, type SectionContext } from './shared'
 
 /**
@@ -81,8 +81,11 @@ export function renderInquiryForm(data: InquiryFormData, ctx: SectionContext) {
   return {
     node: (
       <div className="flex flex-wrap items-start gap-x-12 gap-y-7">
-        <div className="flex-[1_1_260px]">
+        {/* Design pass 2 (tj 2026-12-13): "Your trip so far" under the heading, from lg up; the form
+            takes the rest of the row. */}
+        <div className="flex flex-[1_1_260px] flex-col gap-7 lg:max-w-[300px]">
           <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark={ctx.dark} />
+          <OfferChoiceSummary />
         </div>
         <OfferChoiceForm />
       </div>

@@ -16,7 +16,7 @@
  */
 
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import {
   InquiryInline,
   InquiryWizardProvider,
@@ -591,5 +591,12 @@ describe('scroll and focus on the first error (FA-1.61)', () => {
     expect(screen.getByText('Pick a month.')).toBeTruthy()
     expect(scrollIntoView).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(before)
+  })
+})
+
+describe('the v2 offer page’s inline form keeps its summary (design pass 2, tj 2026-12-13)', () => {
+  it('“Your trip so far” is still inside InquiryInline, next to step 1', () => {
+    renderForm()
+    expect(within(screen.getByTestId('inquiry-inline')).getByTestId('inquiry-summary')).toBeTruthy()
   })
 })
