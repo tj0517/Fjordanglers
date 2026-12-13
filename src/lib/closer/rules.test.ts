@@ -88,7 +88,7 @@ describe('checkDraft — red proofs', () => {
   })
 
   it('the word commission', () => {
-    expect(rulesOf(ok('The price includes our commission.'))).toContain('commission')
+    expect(rulesOf(ok('The price includes our commission.'))).toContain('forbidden_word')
   })
 
   it.each([

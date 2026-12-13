@@ -1,7 +1,13 @@
 /**
- * Closer — the rules from the e-mail agent's Instructions entry that also hold for SMS,
- * in one short block (tj 2026-12-13: Destination + Tone entries + this, not the 15k e-mail
- * Instructions). At most 1,500 characters — checked by a test.
+ * ╔══════════════════════════════════════════════════════════════════════════════╗
+ * ║  CLOSER — SMS RULES BLOCK.  tj's file to edit.                               ║
+ * ║  PLACEHOLDER: a first draft taken from the e-mail Instructions entry; not    ║
+ * ║  approved by tj. Goes into the system prompt after the role and format.      ║
+ * ╚══════════════════════════════════════════════════════════════════════════════╝
+ *
+ * Read through src/lib/closer/knowledge.ts (agentKnowledgeSource). If the rules move to an
+ * `agent_knowledge` row later, this file goes and only that function changes.
+ * At most 1,500 characters — checked by a test.
  */
 
 export const SMS_RULES = `=== SMS RULES ===

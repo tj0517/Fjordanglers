@@ -70,6 +70,7 @@ import { normaliseFirstTouchAt, normaliseLandingPath, normaliseReferrerHost } fr
 import { env } from '@/lib/env'
 import { classifyInquiry } from '@/lib/ai/inquiry-agent'
 import { autoSendReply } from '@/lib/ai/auto-send'
+import { closerEnabled, closerOnInquiryCreated } from '@/lib/closer-runtime'
 import { NO_OFFER_SKIP_REASON, REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
 import { getLandingInquiryTarget } from '@/lib/supabase/landing-queries'
 import { NO_OFFER_FORM_TYPES } from '@/lib/landing/form-rules'
@@ -410,6 +411,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       })
     } catch (err) {
       console.error(`[inquiries/POST] Could not schedule the AI work for ${inquiryId}:`, err)
+    }
+  }
+
+  // FA-S.01 — the Closer's first turn. Behind CLOSER_SMS_ENABLED (default off); today it only
+  // prints to the console channel and writes closer.* events — nothing reaches the client.
+  if (closerEnabled() && !isRepeat && !isSuspicious) {
+    const inquiryId = inquiry.id
+    try {
+      after(async () => {
+        try {
+          await closerOnInquiryCreated(inquiryId)
+        } catch (err) {
+          console.error('[inquiries/POST] Closer error:', err)
+        }
+      })
+    } catch (err) {
+      console.error(`[inquiries/POST] Could not schedule the Closer for ${inquiryId}:`, err)
     }
   }
 

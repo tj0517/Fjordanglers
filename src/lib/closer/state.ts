@@ -16,7 +16,7 @@
 // ─── Input ────────────────────────────────────────────────────────────────────
 
 /** Who wrote a message, as the bot sees the thread. */
-export type CloserAuthor =
+type CloserAuthor =
   | 'client'  // the angler
   | 'bot'     // the Closer itself (drafted_by = 'closer')
   | 'agent'   // the e-mail agent (drafted_by = 'agent', sent by the agent)
@@ -53,7 +53,7 @@ export interface CloserInquiry {
 
 // ─── What the bot needs before an offer ───────────────────────────────────────
 
-export type TripKind = 'day' | 'multi'
+type TripKind = 'day' | 'multi'
 
 export type ChecklistItem =
   | 'exact_date'      // day trip: a concrete date, not only a month
@@ -170,7 +170,7 @@ export function mergeExtracted(base: Extracted, update: Partial<Extracted> | nul
   return out
 }
 
-export function tripKindOf(inquiry: CloserInquiry, known: Extracted): TripKind {
+function tripKindOf(inquiry: CloserInquiry, known: Extracted): TripKind {
   if (known.days != null) return known.days <= 1 ? 'day' : 'multi'
   if (inquiry.tripLength === '1') return 'day'
   if (inquiry.tripLength != null) return 'multi'

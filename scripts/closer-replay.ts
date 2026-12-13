@@ -19,14 +19,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import { loadKnowledge, type KnowledgeEntry } from '@/lib/ai/knowledge'
-import { anglerTextFromMessage } from '@/lib/inquiries/brief'
 import { getInquiryExperiences } from '@/lib/inquiries/experience-lookup'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getCloserInquiries, getCloserThread, type CloserInquiryRow, type CloserThreadRow } from '@/lib/supabase/queries'
 import { anthropicCloserModel, DEFAULT_CLOSER_MODEL, type CloserModel } from '@/lib/closer/reply'
 import { checkDraft, isQuietHours, nextDaytime, REMINDER_AFTER_MS, type SendKind, type Violation } from '@/lib/closer/rules'
+import { loadCloserKnowledge, type CloserKnowledge } from '@/lib/closer/knowledge'
 import { buildState, EMPTY_EXTRACTED, type CloserInquiry, type CloserMessage, type Extracted } from '@/lib/closer/state'
+import { stripQuoted, toCloserInquiry } from '@/lib/closer/thread'
 import { closerTurn, type TurnResult } from '@/lib/closer/turn'
 
 // ─── Args ─────────────────────────────────────────────────────────────────────
@@ -45,20 +45,6 @@ const CONCURRENCY = Number(arg('concurrency') ?? 4)
 
 // ─── Scrubbing and cleaning ───────────────────────────────────────────────────
 
-/** Cut what an e-mail client quotes under a reply, and the subject line our inbound import puts on top. */
-function stripQuoted(body: string): string {
-  const lines = body.replace(/\r/g, '').split('\n')
-  const out: string[] = []
-  for (const [idx, line] of lines.entries()) {
-    if (idx === 0 && /^\*\*.*\*\*$/.test(line.trim())) continue
-    if (/^\s*>/.test(line)) break
-    if (/^\s*On .{5,200}wrote:\s*$/i.test(line)) break
-    if (/^\s*(-{2,}\s*Original Message|From:\s|Sent from my |Von:\s|Od:\s)/i.test(line)) break
-    out.push(line)
-  }
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
-}
-
 function scrub(text: string, fullName: string): string {
   let t = text
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[e-mail]')
@@ -76,29 +62,14 @@ const oneLine = (s: string, max = 700) => {
 // ─── Loading ──────────────────────────────────────────────────────────────────
 
 function toInquiry(row: CloserInquiryRow, pageTitle: string | null): CloserInquiry {
-  const first = row.angler_name.trim().split(/\s+/)[0] ?? 'there'
-  const formText = anglerTextFromMessage(row.message)
-  return {
-    id: row.id,
-    firstName: first,
-    tripCountry: row.trip_country,
-    tripLength: row.trip_length,
-    pageTitle,
-    pageSlug: row.page_slug,
-    brief: row.brief,
-    formText: formText != null ? scrub(formText, row.angler_name) : null,
-    requestedDates: row.requested_dates ?? [],
-    partySize: row.party_size,
-    phone: row.angler_phone,
-    createdAt: new Date(row.created_at),
-    status: row.status,
-  }
+  const inquiry = toCloserInquiry(row, pageTitle)
+  return { ...inquiry, formText: inquiry.formText != null ? scrub(inquiry.formText, row.angler_name) : null }
 }
 
-const knowledgeCache = new Map<string, KnowledgeEntry[]>()
-async function knowledgeFor(country: string | null): Promise<KnowledgeEntry[]> {
+const knowledgeCache = new Map<string, Promise<CloserKnowledge>>()
+function knowledgeFor(country: string | null): Promise<CloserKnowledge> {
   const key = country ?? ''
-  if (!knowledgeCache.has(key)) knowledgeCache.set(key, (await loadKnowledge({ country })).entries)
+  if (!knowledgeCache.has(key)) knowledgeCache.set(key, loadCloserKnowledge({ tripCountry: country }))
   return knowledgeCache.get(key)!
 }
 
@@ -133,9 +104,9 @@ class Sim {
   extracted: Extracted = { ...EMPTY_EXTRACTED }
   handedOff = false
 
-  constructor(readonly inquiry: CloserInquiry, readonly knowledge: KnowledgeEntry[], readonly model: CloserModel) {}
+  constructor(readonly inquiry: CloserInquiry, readonly knowledge: CloserKnowledge, readonly model: CloserModel) {}
 
-  get hasKnowledge() { return this.knowledge.some(e => e.kind === 'destination') }
+  get hasKnowledge() { return this.knowledge.destination != null }
 
   async turn(kind: SendKind, at: Date): Promise<TurnResult> {
     const state = buildState({
@@ -235,7 +206,7 @@ async function replayOne(row: CloserInquiryRow, pageTitle: string | null, model:
 
   const last = [...steps].reverse().find(s => s.turn.action !== 'blocked')?.turn
   const handoff = steps.find(s => s.turn.action === 'handoff')?.turn
-  const knowledgeText = knowledge.filter(e => e.kind === 'destination').map(e => e.body).join('\n\n')
+  const knowledgeText = knowledge.destination?.body ?? ''
   return {
     inquiry, fullName: row.angler_name, hasKnowledge: sim.hasKnowledge, steps,
     final: handoff != null ? 'handoff' : sim.unanswered() >= 2 ? 'silent (2 unanswered)' : last?.action ?? '—',

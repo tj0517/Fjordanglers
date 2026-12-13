@@ -3,10 +3,10 @@
  */
 
 import { describe, it, expect, vi } from 'vitest'
-import type { KnowledgeEntry } from '@/lib/ai/knowledge'
 import { closerTurn, closingText } from './turn'
 import { buildState, type CloserInquiry } from './state'
-import { SMS_RULES } from './sms-rules'
+import { SMS_RULES } from './config/sms-rules'
+import type { CloserKnowledge } from './knowledge'
 import type { CloserModel } from './reply'
 
 const inquiry: CloserInquiry = {
@@ -14,10 +14,14 @@ const inquiry: CloserInquiry = {
   brief: null, formText: null, requestedDates: [], partySize: 2, phone: '+48600100200',
   createdAt: new Date('2026-12-10T10:00:00Z'), status: 'new',
 }
-const knowledge: KnowledgeEntry[] = [{
-  id: 'k1', kind: 'destination', country: 'Iceland', guide_id: null, title: 'Iceland',
-  body: 'Sea trout: from about 1,500 USD per day for 1–2 anglers.',
-}]
+const knowledge: CloserKnowledge = {
+  destination: {
+    id: 'k1', kind: 'destination', country: 'Iceland', guide_id: null, title: 'Iceland',
+    body: 'Sea trout: from about 1,500 USD per day for 1–2 anglers.',
+  },
+  tone: [],
+  smsRules: SMS_RULES,
+}
 const now = new Date('2026-12-10T10:01:00Z')
 const send = (text: string, extracted = {}) => ({ action: 'send', text, extracted })
 const modelOf = (...answers: unknown[]): CloserModel => {

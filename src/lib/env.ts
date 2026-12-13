@@ -175,6 +175,12 @@ export const envSchema = z.object({
   AI_AUTO_REPLY_ENABLED: z.enum(['true', 'false']).optional().default('false').transform(v => v === 'true'),
   // Daily cap on auto-sends (rolling 24 h). Unset = default of 5, defined in src/lib/ai/auto-send-guards.ts.
   AI_AUTO_SEND_DAILY_CAP: z.coerce.number().int().positive().optional(),
+  // Closer (SMS bot, FA-S.01) kill switch. 'off' (default): the hooks return at once — no model
+  // call, no event. 'on': each new inquiry / inbound angler message runs one Closer turn and writes
+  // closer.* events; the message goes to the console channel (printed), never to a client.
+  CLOSER_SMS_ENABLED: z.enum(['on', 'off']).optional().default('off'),
+  // Model for the Closer; unset = the e-mail agent's model (src/lib/closer/reply.ts DEFAULT_CLOSER_MODEL).
+  CLOSER_MODEL: z.string().min(1).optional(),
 
   // ── Feature flags ──────────────────────────────────────────────────────────
   // Offer-centric experience template (v2). Off by default; a page also needs

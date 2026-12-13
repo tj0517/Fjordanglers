@@ -13,12 +13,13 @@
  * Pure apart from the injected model: no database, no channel.
  */
 
-import type { KnowledgeEntry } from '@/lib/ai/knowledge'
+import { buildCloserPrompt, closingSms } from './config/prompt'
+import type { CloserKnowledge } from './knowledge'
 import { checkDraft, sendGate, withSignature, type SendKind, type Violation } from './rules'
-import { buildCloserPrompt, parseCloserDecision, type CloserModel, type HandoffReason } from './reply'
+import { parseCloserDecision, type CloserModel, type HandoffReason } from './reply'
 import { mergeExtracted, missingForOffer, type ConversationState, type Extracted } from './state'
 
-export type TurnAction = 'send' | 'handoff' | 'wait' | 'blocked'
+type TurnAction = 'send' | 'handoff' | 'wait' | 'blocked'
 
 export interface TurnResult {
   action:        TurnAction
@@ -35,21 +36,16 @@ export interface TurnResult {
   rejectedDrafts:  string[]
 }
 
-/** tj 2026-12-13: the one SMS that goes on handoff, when everything for an offer is known. */
+/** The closing SMS (wording in config/prompt.ts), signed. */
 export function closingText(isFirst: boolean, firstName: string): string {
-  const body = 'Got everything — someone from our team sends your offer within 24 h.'
-  return withSignature(isFirst ? `Hi ${firstName}, FjordAnglers assistant here. ${body}` : body)
-}
-
-function knowledgeText(knowledge: KnowledgeEntry[]): string {
-  return knowledge.filter(e => e.kind === 'destination').map(e => e.body).join('\n\n')
+  return withSignature(closingSms(isFirst, firstName))
 }
 
 export async function closerTurn(params: {
   state:     ConversationState
   kind:      SendKind
   now:       Date
-  knowledge: KnowledgeEntry[]
+  knowledge: CloserKnowledge
   model:     CloserModel
 }): Promise<TurnResult> {
   const { state, kind, now, knowledge, model } = params
@@ -62,7 +58,7 @@ export async function closerTurn(params: {
   if (!gate.allowed) return result({ action: 'blocked', gateReason: gate.reason })
 
   const isFirst = kind === 'first'
-  const ctx = { isFirst, knowledgeText: knowledgeText(knowledge) }
+  const ctx = { isFirst, knowledgeText: knowledge.destination?.body ?? '' }
 
   // Form complete before anyone wrote: the closing SMS is the first message.
   if (isFirst && state.missing.length === 0) {

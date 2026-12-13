@@ -1756,3 +1756,18 @@ export async function getCloserThread(client: ServiceClient, inquiryId: string):
   if (error != null) throw new Error(`getCloserThread: ${error.message}`)
   return (data ?? []) as CloserThreadRow[]
 }
+
+/** The Closer's own events on one inquiry (closer.turn_decided / closer.handed_off), oldest first. SELECT only. */
+export async function getCloserEvents(
+  client: ServiceClient,
+  inquiryId: string,
+): Promise<{ type: string; occurred_at: string; payload: Record<string, unknown> | null }[]> {
+  const { data, error } = await client
+    .from('inquiry_events')
+    .select('type, occurred_at, payload')
+    .eq('inquiry_id', inquiryId)
+    .in('type', ['closer.turn_decided', 'closer.handed_off'])
+    .order('occurred_at', { ascending: true })
+  if (error != null) throw new Error(`getCloserEvents: ${error.message}`)
+  return (data ?? []) as { type: string; occurred_at: string; payload: Record<string, unknown> | null }[]
+}

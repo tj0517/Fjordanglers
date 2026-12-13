@@ -10,19 +10,19 @@
  */
 
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
+import { CLOSER_RULES } from './config/rules'
 import type { ConversationState } from './state'
 
-// ─── Limits ───────────────────────────────────────────────────────────────────
+// ─── Limits (values from config/rules.ts) ─────────────────────────────────────
 
-export const MAX_SMS_CHARS = 320
+export const MAX_SMS_CHARS = CLOSER_RULES.maxChars
 /** First message + one reminder, then silence until the client writes. */
-export const MAX_UNANSWERED = 2
-export const REMINDER_AFTER_MS = 20 * 60 * 60 * 1000
-/** Quiet hours for reminders, client's local time: 21:00–08:00. */
-export const QUIET_FROM_HOUR = 21
-export const QUIET_TO_HOUR = 8
+const MAX_UNANSWERED = CLOSER_RULES.maxUnanswered
+export const REMINDER_AFTER_MS = CLOSER_RULES.reminderAfterHours * 60 * 60 * 1000
+const QUIET_FROM_HOUR = CLOSER_RULES.quietHours.from
+const QUIET_TO_HOUR = CLOSER_RULES.quietHours.to
 
-export const SIGNATURE = '– FjordAnglers assistant'
+export const SIGNATURE = CLOSER_RULES.signature
 
 // ─── Who may write now ────────────────────────────────────────────────────────
 
@@ -102,7 +102,7 @@ export function phoneCountry(phone: string | null): string | null {
   return parsed?.country ?? null
 }
 
-export function zonesForPhone(phone: string | null): string[] | null {
+function zonesForPhone(phone: string | null): string[] | null {
   const country = phoneCountry(phone)
   return country != null ? COUNTRY_ZONES[country] ?? null : null
 }
@@ -133,14 +133,14 @@ export function nextDaytime(phone: string | null, from: Date): Date | null {
 
 // ─── What a draft may say ─────────────────────────────────────────────────────
 
-export type RuleId =
+type RuleId =
   | 'length'
   | 'one_question'
   | 'availability_claim'
   | 'action_promise'
   | 'link'
   | 'reply_x'
-  | 'commission'
+  | 'forbidden_word'
   | 'price_not_in_knowledge'
   | 'signature'
   | 'person_name'
@@ -159,38 +159,13 @@ export interface DraftContext {
   knowledgeText: string
 }
 
-const AVAILABILITY = [
-  /\b(is|are|'s|'re|will be|would be)\s+(still\s+)?(free|available|open)\b/i,
-  /\bavailab(le|ility)\s+(on|for)\s+(the\s+)?\d/i,
-  /\bavailable on\b/i,
-  /\b(has|have|got)\s+(a\s+)?(free\s+)?(slot|opening|space|spot)s?\b/i,
-  /\b(date|day)\s+(is|are)\s+(confirmed|booked|held|reserved)\b/i,
-]
-
-/**
- * A promise of something the bot cannot do: it does not reach out, check, book or call.
- * The bot hands over to a person; "a person from our team will reply" is a statement about
- * someone else and is allowed, "I'll check now" / "we'll reach out" are not.
- */
-const ACTION_PROMISE = /\b(I|we)\s*('ll|’ll| will| am going to| are going to|'m going to|’m going to|'re going to|’re going to| shall)\s+(now\s+)?(reach out|check|contact|ask|confirm|look|get back|message|text|call|ring|book|reserve|hold|send|email|e-mail|write|find|sort|arrange|organi[sz]e|secure|lock)\b/i
-const ACTION_NOW = /\b(I'm|I am|we're|we are)\s+(now\s+)?(checking|contacting|reaching out|asking|booking|reserving|looking into)\b/i
-
-const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|is|nz|cl|ar|no|se|fi|pl|de|uk|eu|app|me|link|ly)\b(\/\S*)?)/i
-const REPLY_X = [
-  /\b(reply|respond|text|send|answer|type|write)\s+(back\s+)?(with\s+)?["'“‘„«]/i,
-  /\b(reply|respond|text|answer|type)\s+(back\s+)?(with\s+)?(yes|no|y|n|stop|ok|\d)\b/i,
-]
-const COMMISSION = /commission/i
-/** People who must never appear as the writer: the founders. */
-const PERSON_NAMES = /\b(Tymon|Krzychu|Krzysztof|Lukas|Łukasz|Lukasz)\b/i
-
 const CURRENCY = '(?:USD|NZD|EUR|ISK|CLP|ARS|NOK|SEK|DKK|GBP|AUD|CAD|US\\$|NZ\\$|A\\$|C\\$|\\$|€|£|kr)'
 const NUM = '\\d{1,3}(?:[ ,.]\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?\\s?[kK]\\b|\\d+(?:\\.\\d+)?'
 /** "about 1,500 per day", "2000 a day", "1500/day" — a number large enough to be money, with a price unit. */
 const PRICE_UNIT   = /(\d{1,3}(?:[ ,.]\d{3})+|\d{3,})\s?(?:\/\s?day|per\s+(?:day|person|angler|trip|group)|a\s+day|for\s+the\s+(?:day|group|two|trip))/gi
 
 /** "1,500" / "1.500" / "1 500" / "1.5k" → 1500. */
-export function normaliseAmount(raw: string): number | null {
+function normaliseAmount(raw: string): number | null {
   const s = raw.trim()
   const k = /^(\d+(?:\.\d+)?)\s?[kK]$/.exec(s)
   if (k != null) return Math.round(Number(k[1]) * 1000)
@@ -246,7 +221,7 @@ export function amountsIn(text: string): Amount[] {
  * Is this amount in the knowledge? With a currency, the knowledge must give the same amount in
  * the same currency; without one ("$", or a bare "1,500 per day"), the same amount in any currency.
  */
-export function amountInKnowledge(a: Amount, knowledge: Amount[]): boolean {
+function amountInKnowledge(a: Amount, knowledge: Amount[]): boolean {
   return knowledge.some(k => k.amount === a.amount && (a.currency == null || k.currency == null || k.currency === a.currency))
 }
 
@@ -267,41 +242,48 @@ export function checkDraft(text: string, ctx: DraftContext): Violation[] {
   if (body.length > MAX_SMS_CHARS) v.push({ rule: 'length', detail: `${body.length} chars > ${MAX_SMS_CHARS}` })
 
   const q = countQuestions(body)
-  if (q > 1) v.push({ rule: 'one_question', detail: `${q} questions` })
+  if (q > CLOSER_RULES.maxQuestions) v.push({ rule: 'one_question', detail: `${q} questions` })
 
-  for (const re of AVAILABILITY) {
-    const m = re.exec(body)
-    if (m != null) { v.push({ rule: 'availability_claim', detail: m[0] }); break }
+  const firstMatch = (list: readonly RegExp[]) => {
+    for (const re of list) {
+      const m = re.exec(body)
+      if (m != null) return m[0]
+    }
+    return null
   }
 
-  const promise = ACTION_PROMISE.exec(body) ?? ACTION_NOW.exec(body)
-  if (promise != null) v.push({ rule: 'action_promise', detail: promise[0] })
+  const availability = firstMatch(CLOSER_RULES.availabilityClaims)
+  if (availability != null) v.push({ rule: 'availability_claim', detail: availability })
 
-  const link = LINK.exec(body)
-  if (link != null) v.push({ rule: 'link', detail: link[0] })
+  const promise = firstMatch(CLOSER_RULES.actionPromises)
+  if (promise != null) v.push({ rule: 'action_promise', detail: promise })
 
-  for (const re of REPLY_X) {
-    const m = re.exec(body)
-    if (m != null) { v.push({ rule: 'reply_x', detail: m[0] }); break }
-  }
+  const link = firstMatch(CLOSER_RULES.links)
+  if (link != null) v.push({ rule: 'link', detail: link })
 
-  if (COMMISSION.test(body)) v.push({ rule: 'commission', detail: 'commission' })
+  const replyX = firstMatch(CLOSER_RULES.replyX)
+  if (replyX != null) v.push({ rule: 'reply_x', detail: replyX })
 
-  const known = amountsIn(ctx.knowledgeText)
-  for (const a of amountsIn(body)) {
-    if (!amountInKnowledge(a, known)) {
-      v.push({ rule: 'price_not_in_knowledge', detail: `${a.amount}${a.currency != null ? ` ${a.currency}` : ''}` })
+  const word = firstMatch(CLOSER_RULES.forbiddenWords)
+  if (word != null) v.push({ rule: 'forbidden_word', detail: word })
+
+  if (CLOSER_RULES.pricesOnlyFromKnowledge) {
+    const known = amountsIn(ctx.knowledgeText)
+    for (const a of amountsIn(body)) {
+      if (!amountInKnowledge(a, known)) {
+        v.push({ rule: 'price_not_in_knowledge', detail: `${a.amount}${a.currency != null ? ` ${a.currency}` : ''}` })
+      }
     }
   }
 
   if (!body.endsWith(SIGNATURE)) v.push({ rule: 'signature', detail: `must end with "${SIGNATURE}"` })
 
-  const person = PERSON_NAMES.exec(body)
-  if (person != null) v.push({ rule: 'person_name', detail: person[0] })
+  const person = firstMatch(CLOSER_RULES.personNames)
+  if (person != null) v.push({ rule: 'person_name', detail: person })
 
   if (ctx.isFirst) {
-    const saysAssistant = /\bassistant\b/i.test(body.replace(SIGNATURE, ''))
-    const saysPerson = /\b(a person|a human|someone from (our|the) team|a (member of|team member)|our team|a real person|one of us)\b/i.test(body)
+    const saysAssistant = CLOSER_RULES.firstMustSayAssistant.test(body.replace(SIGNATURE, ''))
+    const saysPerson = CLOSER_RULES.firstMustSayPerson.test(body)
     if (!saysAssistant || !saysPerson) {
       v.push({ rule: 'first_disclosure', detail: 'first message must say an assistant is writing and a person takes over' })
     }

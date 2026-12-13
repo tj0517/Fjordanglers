@@ -86,3 +86,4 @@ pnpm closer:replay
 
 ## Notatki z realizacji
 - **2026-12-13, tj:** bot ma działać niezależnie od tego, czy wysyła z numeru firmowego, czy z telefonu tj — dlatego rdzeń bez kanału, a kanał w FA-S.02. Test lokalnie na prawdziwych zapytaniach z bazy, wdrożenie tego samego dnia (bez tygodnia „shadow”).
+- **2026-12-13, tj — zmiana zakresu:** najpierw ARCHITEKTURA, nie gotowy bot. Bez zmian w `agent_knowledge` na produkcji, bez finalnego promptu i bloku reguł SMS (zostają placeholderami do edycji przez tj: `src/lib/closer/config/{prompt,rules,sms-rules}.ts`). Źródło wiedzy jako interfejs (`loadCloserKnowledge`), kanał jako `ChannelAdapter` (konsola teraz, SMS stub), punkty podpięcia za `CLOSER_SMS_ENABLED=off` — tylko zdarzenia `closer.*`, nic nie jest wysyłane. Replay i `--chat` sprawdzają, że rura działa, nie jakość odpowiedzi.
