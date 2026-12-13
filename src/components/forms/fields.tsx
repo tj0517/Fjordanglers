@@ -313,6 +313,7 @@ export function PillPick<T extends string>({
   fill = false,
   size = 'md',
   testId,
+  errorFocus = false,
 }: {
   name: string
   options: readonly PillOption<T>[]
@@ -329,6 +330,11 @@ export function PillPick<T extends string>({
   /** `sm`: the offer page's desktop card. */
   size?: 'md' | 'sm'
   testId?: string
+  /**
+   * The question's error sends the focus here, not to the question's first control — the month
+   * tiles of "When do you want to fish?", not its "I have exact dates" switch (tj 2026-12-13).
+   */
+  errorFocus?: boolean
 }) {
   const layoutClass = layout === 'stack' ? css.pillsStack : layout === 'grid' ? css.pillsGrid : css.pills
   return (
@@ -339,6 +345,7 @@ export function PillPick<T extends string>({
       aria-describedby={describedBy}
       className={`${layoutClass} ${invalid ? css.invalid : ''} ${className}`}
       data-testid={testId}
+      data-error-focus={errorFocus || undefined}
     >
       {options.map(option => {
         const on = option.value === value

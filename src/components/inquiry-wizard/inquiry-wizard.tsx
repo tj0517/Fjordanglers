@@ -29,7 +29,7 @@ import {
   type ReactNode,
 } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
-import { scrollToField } from '@/components/inquiry/scroll-to-field'
+import { focusTargetOf, scrollToField } from '@/components/inquiry/scroll-to-field'
 import { useExperienceFunnel } from '@/components/analytics/experience-funnel'
 import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
@@ -498,11 +498,11 @@ export function InquiryCard({ option }: { option?: ReactNode }) {
     if (!result.ok && result.field != null) {
       const field = result.field
       // After the render that shows the error: the first question with one gets the focus.
+      // focusTargetOf: a text field's `data-field` is on the input itself — looking inside it
+      // found nothing, and the focus stayed on the Send button (tj 2026-12-13).
       requestAnimationFrame(() => {
-        rootRef.current
-          ?.querySelector(`[data-form-step="${step}"] [data-field="${field}"]`)
-          ?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button')
-          ?.focus()
+        const target = rootRef.current?.querySelector<HTMLElement>(`[data-form-step="${step}"] [data-field="${field}"]`)
+        if (target != null) focusTargetOf(target).focus()
       })
     }
     return result.ok
@@ -528,7 +528,12 @@ export function InquiryCard({ option }: { option?: ReactNode }) {
             <p className="m-0 text-[15px]" style={mutedText}>We answer within {page.responseSlaHours} h; the guide&apos;s offer follows.</p>
           </div>
         )}
-        footer={<p className="m-0 text-center text-[13px]" style={mutedText}>Free and non-binding · nothing is sent before the last step</p>}
+        footer={(
+          <p className="m-0 text-center text-[13px]" style={mutedText}>
+            {/* On the last step the button itself sends — the note would contradict it (tj 2026-12-13). */}
+            {step < TOTAL_STEPS ? 'Free and non-binding · nothing is sent before the last step' : 'Free and non-binding'}
+          </p>
+        )}
         renderStep={i => (
           <WizardStepFields
             step={(i + 1) as WizardStep}

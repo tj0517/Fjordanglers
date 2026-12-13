@@ -489,6 +489,7 @@ function MonthGrid({
       layout="grid"
       label="Month"
       testId="month-grid"
+      errorFocus
       value={value === '' ? null : value}
       onChange={onChange}
       options={options.map(option => {

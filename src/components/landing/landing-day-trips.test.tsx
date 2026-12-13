@@ -197,6 +197,39 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('an error puts the focus on what is missing: the first month tile, then the first empty contact field (tj 2026-12-13)', async () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const card = () => screen.getByTestId('inquiry-card')
+    const focused = () => document.activeElement as HTMLElement
+
+    fireEvent.click(offerRadios()[1]!)
+    cardNext() // no month
+    await waitFor(() => expect(focused().getAttribute('name')).toBe('flex-month'))
+    expect(focused()).toBe(card().querySelector('[data-testid="month-grid"] input'))
+
+    completeStepOne()
+    cardNext()
+    fireEvent.click(screen.getByText('Some experience'))
+    cardNext()
+    cardNext() // step 3, all empty
+    await waitFor(() => expect(focused()).toBe(screen.getByLabelText(/First name/)))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('the note under the button says "nothing is sent before the last step" — except on the last step (tj 2026-12-13)', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const card = () => screen.getByTestId('inquiry-card')
+    expect(card().textContent).toContain('nothing is sent before the last step')
+    fireEvent.click(offerRadios()[1]!)
+    completeStepOne()
+    cardNext()
+    fireEvent.click(screen.getByText('Some experience'))
+    cardNext()
+    expect(card().getAttribute('data-step')).toBe('3')
+    expect(card().textContent).not.toContain('nothing is sent')
+    expect(card().textContent).toContain('Free and non-binding')
+  })
+
   it('a trip card’s "Check dates" picks its offer in the form', () => {
     render(<LandingPageView page={page([tripCards(), form(choices)])} />)
     const button = screen.getByRole('link', { name: 'Check dates' })
