@@ -27,7 +27,7 @@ import {
   type LandingPage,
   type LandingRefs,
 } from '@/lib/landing/page'
-import { referencedIds } from '@/lib/landing/section-types'
+import { hubSeasonCalendarSchema, referencedIds, type HubSeasonCalendar } from '@/lib/landing/section-types'
 import { FORM_SECTION_TYPES, mergeSpecies, speciesNamesOf } from '@/lib/landing/form-species'
 import type { NoOfferFormType } from '@/lib/landing/form-rules'
 import { toBlogPost, toBlogPostSummary, type BlogPostSummary } from '@/lib/blog/post'
@@ -220,13 +220,37 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
  * the page read itself: a page built from half its data must not be cached.
  */
 /**
- * Design pass 2, batch 10: the species a page's forms offer — its own "What you fish for" cards, or,
- * with none, every species of its hub's pages (the hub /iceland/trips). RLS decides which pages a
- * public read sees (visible ones); the preview's service role sees hidden ones too, as it does the page.
+ * The hub's season calendar (tj 2026-12-13, `hub_season_calendars`), read with the page's own client
+ * (the table is public: anon and the preview's service role see the same row). Null when the hub has
+ * none. A row that fails the schema is logged and treated as none — one bad save in the panel must
+ * not take the hub's pages down; a failed read throws, like the page read itself.
  */
-async function formSpecies(db: SupabaseClient<Database>, page: LandingPage): Promise<string[]> {
+async function loadSeasonCalendar(db: SupabaseClient<Database>, hubSlug: string): Promise<HubSeasonCalendar | null> {
+  const { data, error } = await db.from('hub_season_calendars').select('months, species').eq('hub_slug', hubSlug).maybeSingle()
+  if (error != null) throw new Error(`[landing refs] season calendar: ${error.message}`)
+  if (data == null) return null
+  const parsed = hubSeasonCalendarSchema.safeParse(data)
+  if (!parsed.success) {
+    console.error(`[landing] ${hubSlug}: season calendar skipped — ${parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')}`)
+    return null
+  }
+  return parsed.data
+}
+
+/**
+ * The species a page's forms offer ("What would you like to catch?"), first source that has any:
+ *   1. the page's own visible "What you fish for" cards (`species_cards`);
+ *   2. the species of the hub's season calendar (tj 2026-12-13), in the calendar's order;
+ *   3. every visible `species_cards` section of the hub's pages (design pass 2, batch 10).
+ * RLS decides which pages a public read sees (visible ones); the preview's service role sees hidden
+ * ones too, as it does the page.
+ */
+async function formSpecies(db: SupabaseClient<Database>, page: LandingPage, calendar: HubSeasonCalendar | null): Promise<string[]> {
   const own = page.sections.filter(s => s.type === 'species_cards' && s.visible).map(s => speciesNamesOf(s.items))
   if (own.some(list => list.length > 0)) return mergeSpecies(own)
+
+  const fromCalendar = speciesNamesOf(calendar?.species ?? [])
+  if (fromCalendar.length > 0) return mergeSpecies([fromCalendar])
 
   const { data, error } = await db
     .from('landing_sections')
@@ -328,8 +352,12 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
     }
   }
 
-  const species = page.sections.some(s => FORM_SECTION_TYPES.includes(s.type)) ? await formSpecies(db, page) : []
+  const hasForm = page.sections.some(s => FORM_SECTION_TYPES.includes(s.type))
+  const seasonCalendar = hasForm || page.sections.some(s => s.type === 'where_when')
+    ? await loadSeasonCalendar(db, page.hubSlug)
+    : null
+  const species = hasForm ? await formSpecies(db, page, seasonCalendar) : []
 
-  const refs: LandingRefs = { guides, offers, testimonial, waters, posts, species }
+  const refs: LandingRefs = { guides, offers, testimonial, waters, posts, species, seasonCalendar }
   return { ...page, refs }
 }

@@ -48,3 +48,34 @@ export async function getHubForAdmin(slug: string): Promise<{ skeleton: Destinat
   if (error != null) throw new Error(`[getHubForAdmin] ${error.message}`)
   return data == null ? null : { skeleton, row: data }
 }
+
+export type HubSeasonCalendarAdmin = {
+  /** The stored calendar as it is now (raw JSON, for the form); empty lists when the hub has none. */
+  months: unknown
+  species: unknown
+  /** The paths of the hub's pages with a `where_when` section — the pages that draw the calendar. */
+  pages: string[]
+}
+
+/**
+ * One hub's season calendar for /admin/hubs/<slug> (tj 2026-12-13, `hub_season_calendars`), with the
+ * pages that show it. Null for a slug that is not one of the hubs. Throws on a failed read.
+ */
+export async function getHubSeasonCalendarForAdmin(slug: string): Promise<HubSeasonCalendarAdmin | null> {
+  await requireAdmin()
+  if (getHubForSlug(slug) == null) return null
+
+  const db = createServiceClient()
+  const { data, error } = await db.from('hub_season_calendars').select('months, species').eq('hub_slug', slug).maybeSingle()
+  if (error != null) throw new Error(`[getHubSeasonCalendarForAdmin] ${error.message}`)
+
+  const { data: sections, error: sectionsError } = await db
+    .from('landing_sections')
+    .select('landing_pages!inner(slug, hub_slug)')
+    .eq('type', 'where_when')
+    .eq('landing_pages.hub_slug', slug)
+  if (sectionsError != null) throw new Error(`[getHubSeasonCalendarForAdmin] pages: ${sectionsError.message}`)
+  const pages = [...new Set((sections ?? []).map(s => `/${slug}/${s.landing_pages.slug}`))].sort()
+
+  return { months: data?.months ?? [], species: data?.species ?? [], pages }
+}

@@ -1,13 +1,14 @@
 /**
  * Design pass 2, batch 10 (tj 2026-12-09) — the species "What would you like to catch?" offers on
  * a page built from sections: the names of its "What you fish for" cards (`species_cards`), in the
- * panel's order; a page with no such section of its own (the hub's /iceland/trips) offers every
- * species of its hub's pages. Hidden sections do not count. Names repeat once (case ignored).
+ * panel's order; a page with no such section of its own offers the species of its hub's season
+ * calendar (tj 2026-12-13), else every species of its hub's pages (the order is in landing-queries'
+ * formSpecies). Hidden sections do not count. Names repeat once (case ignored).
  */
 
 import { MAX_SPECIES } from '@/lib/forms/form-texts'
 
-/** The card names of one `species_cards` section's items (raw JSON), in order. */
+/** The names in a list of `{ name }` items (raw JSON) — `species_cards` cards or calendar species — in order. */
 export function speciesNamesOf(items: unknown): string[] {
   if (!Array.isArray(items)) return []
   const out: string[] = []

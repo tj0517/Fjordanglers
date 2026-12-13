@@ -172,6 +172,15 @@ export function pagePhotoFolder(hubSlug: string, slug: string): string {
 }
 
 /**
+ * Where a hub's season calendar uploads its photos (tj 2026-12-13): `<hub>/_calendar/` — a page slug
+ * cannot start with `_`, so no page's folder is this one. The calendar may also keep any photo already
+ * under `<hub>/` (the calendar's first photos came from /iceland/trips' own folder).
+ */
+export function hubCalendarPhotoFolder(hubSlug: string): string {
+  return `${hubSlug}/_calendar/`
+}
+
+/**
  * Every guide / offer pointer inside a validated section content (FA-7.04 D8), with where it sits —
  * `guide_id` and `offer_id` keys holding a string, wherever they are. The save checks each one.
  */

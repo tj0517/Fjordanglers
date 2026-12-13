@@ -9,7 +9,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import {
-  copyStoragePhoto,
   listPickerBuckets,
   listStorageFolder,
   type PickerFile,
@@ -29,7 +28,7 @@ function publicUrl(supabaseUrl: string, bucket: string, path: string): string {
 type Listing = { folders: PickerFolder[]; files: PickerFile[]; more: boolean; nextOffset: number }
 
 export function StoragePicker({ onPick, onClose }: { onPick: (path: string) => void; onClose: () => void }) {
-  const { pageId, supabaseUrl } = useLandingEditor()
+  const { ownerKey, copyPhoto, supabaseUrl } = useLandingEditor()
   const [buckets, setBuckets] = useState<string[] | null>(null)
   const [bucket, setBucket] = useState<string>('')
   const [folder, setFolder] = useState('')
@@ -78,7 +77,7 @@ export function StoragePicker({ onPick, onClose }: { onPick: (path: string) => v
     setBusy(true)
     setError(null)
     try {
-      const r = await copyStoragePhoto(pageId, bucket, file.path)
+      const r = await copyPhoto(bucket, file.path)
       if (!r.success) return setError(r.error)
       onPick(r.path)
     } finally {
@@ -91,9 +90,9 @@ export function StoragePicker({ onPick, onClose }: { onPick: (path: string) => v
   return (
     <div className="flex flex-col gap-3 rounded-xl p-3" style={{ border: '1px solid rgba(10,46,77,0.12)', background: '#FFFFFF' }} data-testid="storage-picker">
       <div className="flex items-center gap-2 flex-wrap">
-        <label className="text-xs f-body font-semibold" style={{ color: MUTED }} htmlFor={`picker-bucket-${pageId}`}>Bucket</label>
+        <label className="text-xs f-body font-semibold" style={{ color: MUTED }} htmlFor={`picker-bucket-${ownerKey}`}>Bucket</label>
         <div className="min-w-[160px]">
-          <SelectInput id={`picker-bucket-${pageId}`} value={bucket} disabled={buckets == null || busy} onChange={e => { setBucket(e.target.value); setFolder('') }}>
+          <SelectInput id={`picker-bucket-${ownerKey}`} value={bucket} disabled={buckets == null || busy} onChange={e => { setBucket(e.target.value); setFolder('') }}>
             {(buckets ?? []).map(b => <option key={b} value={b}>{b}</option>)}
           </SelectInput>
         </div>
