@@ -406,3 +406,37 @@ describe('the summary opens the column with the sidebar', () => {
     expect(container.querySelector('[data-section-type="faq"]')).not.toBeNull()
   })
 })
+
+describe('“Your trip so far” under the form’s heading (design pass 2, tj 2026-12-13)', () => {
+  const choices = [{ label: 'Classic', offer_id: CLASSIC }, { label: 'Big fish', offer_id: BIG_FISH }]
+
+  it('is drawn once, in the heading’s column — not in the form card — and hidden below lg', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const summaries = screen.getAllByTestId('inquiry-summary')
+    expect(summaries).toHaveLength(1)
+    const column = screen.getByTestId('inquiry-summary-column')
+    expect(column.contains(summaries[0]!)).toBe(true)
+    expect(column.className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'lg:block']))
+    // The column sits with the section's heading, and the card holds no summary.
+    expect(column.parentElement!.textContent).toContain('Send your inquiry')
+    expect(within(screen.getByTestId('inquiry-inline')).queryByTestId('inquiry-summary')).toBeNull()
+    expect(column.parentElement!.contains(screen.getByTestId('inquiry-card'))).toBe(false)
+  })
+
+  it('follows the answers in the card live: the trip picked, then the month', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const summary = () => within(screen.getByTestId('inquiry-summary-column')).getByTestId('inquiry-summary')
+    expect(within(summary()).getByText('Pick your trip')).toBeTruthy()
+    fireEvent.click(offerRadios()[1]!)
+    expect(within(summary()).getByText('Big fish')).toBeTruthy()
+    const before = summary().textContent
+    completeStepOne()
+    expect(summary().textContent).not.toBe(before)
+  })
+
+  it('a page with no inquiry form draws no summary', () => {
+    render(<LandingPageView page={page([section('faq', { heading: 'FAQ', items: [{ question: 'Q?', answer: 'A.' }] })])} />)
+    expect(screen.queryByTestId('inquiry-summary')).toBeNull()
+    expect(screen.queryByTestId('inquiry-summary-column')).toBeNull()
+  })
+})

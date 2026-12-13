@@ -504,7 +504,9 @@ export function InquiryCard({ option }: { option?: ReactNode }) {
   }
 
   return (
-    <div ref={rootRef} className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-10" data-testid="inquiry-inline">
+    // The summary is not here: on a page built from sections it sits under the section's heading,
+    // in the column left of this card (design pass 2, tj 2026-12-13 — OfferChoiceSummary).
+    <div ref={rootRef} data-testid="inquiry-inline">
       <FormSteps
         formType="inquiry_form"
         current={step - 1}
@@ -534,7 +536,6 @@ export function InquiryCard({ option }: { option?: ReactNode }) {
           />
         )}
       />
-      <div className="hidden lg:block"><TripSummary /></div>
     </div>
   )
 }
@@ -542,9 +543,10 @@ export function InquiryCard({ option }: { option?: ReactNode }) {
 /**
  * The right-hand column of S14: what the visitor has picked so far, as they pick it, and
  * the three promises the page already made — so the column says something, instead of
- * holding a lone button.
+ * holding a lone button. On a page built from sections it sits under the inquiry section's
+ * heading instead (OfferChoiceSummary); it reads the one form's answers wherever it is drawn.
  */
-function TripSummary() {
+export function TripSummary() {
   const { page, answers } = useInquiryWizard()
 
   const separate = page.pickDays === true && answers.datesMode === 'exact'

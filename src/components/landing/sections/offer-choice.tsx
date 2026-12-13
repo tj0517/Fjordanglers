@@ -22,7 +22,7 @@
  */
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { InquiryCard, InquiryWizardProvider, useInquiryWizardOptional, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
+import { InquiryCard, InquiryWizardProvider, TripSummary, useInquiryWizardOptional, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
 import { NAVY, ON_DARK, SALMON_CTA, buttonClass, primaryButtonStyle } from '@/components/site/ui'
 import { Field, PillPick } from '@/components/forms/fields'
 import { INQUIRY_ANCHOR } from './shared'
@@ -186,6 +186,22 @@ export function OfferChoiceForm() {
         <InquiryCard option={option} />
       </div>
       <p className="f-body m-0 text-[14px]" style={{ color: ON_DARK }}>Free inquiry · Deposit once confirmed by your guide</p>
+    </div>
+  )
+}
+
+/**
+ * "Your trip so far" under the inquiry section's heading (design pass 2, tj 2026-12-13): the page's
+ * one form's answers, live, in the column left of the card — from lg up; below, the card stands
+ * alone under the heading. Nothing without the page's form.
+ */
+export function OfferChoiceSummary() {
+  const ctx = useContext(Ctx)
+  if (ctx == null) return null
+  return (
+    // The grain block's text is white; the summary's sand card wants the form's navy.
+    <div className="hidden lg:block" style={{ color: NAVY }} data-testid="inquiry-summary-column">
+      <TripSummary />
     </div>
   )
 }
