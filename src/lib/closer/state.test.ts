@@ -34,6 +34,12 @@ describe('day trip checklist: exact date, anglers, price accepted, where they st
     expect(stayNeeded({ tripCountry: 'Norway', pageTitle: null, pageSlug: null })).toBe(false)
   })
 
+  it('no Destination entry for the country → "price accepted" is not asked', () => {
+    const i = { ...base, tripCountry: 'Argentina', requestedDates: ['2027-02-03'], partySize: 2 }
+    expect(missingForOffer(i, extractedFromForm(i), false)).toEqual([])
+    expect(missingForOffer(i, extractedFromForm(i), true)).toEqual(['price_accepted'])
+  })
+
   it('v1 forms: requested dates and party size count', () => {
     const i = { ...base, tripCountry: 'Norway', requestedDates: ['2027-06-03'], partySize: 3 }
     expect(missingForOffer(i, extractedFromForm(i))).toEqual(['price_accepted'])

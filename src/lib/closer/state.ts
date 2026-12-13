@@ -180,14 +180,18 @@ export function tripKindOf(inquiry: CloserInquiry, known: Extracted): TripKind {
   return 'day'
 }
 
-/** The checklist, in the order the bot asks. */
-export function missingForOffer(inquiry: CloserInquiry, known: Extracted): ChecklistItem[] {
+/**
+ * The checklist, in the order the bot asks. `hasPriceKnowledge` false (no Destination entry for the
+ * country, tj 2026-12-13): the bot cannot state a price, so "price accepted" is not asked — the
+ * thread goes to a person once the date and anglers are known.
+ */
+export function missingForOffer(inquiry: CloserInquiry, known: Extracted, hasPriceKnowledge = true): ChecklistItem[] {
   const kind = tripKindOf(inquiry, known)
   const missing: ChecklistItem[] = []
   if (kind === 'day') {
     if (known.exact_date == null) missing.push('exact_date')
     if (known.anglers == null) missing.push('anglers')
-    if (known.price_accepted !== true) missing.push('price_accepted')
+    if (hasPriceKnowledge && known.price_accepted !== true) missing.push('price_accepted')
     if (stayNeeded(inquiry) && known.stay == null) missing.push('stay')
   } else {
     if (known.month == null && known.exact_date == null) missing.push('month_or_dates')
@@ -249,6 +253,8 @@ export interface ConversationState {
   handedOff: boolean
   /** The client asked to stop (FA-S.02 sets it from STOP/UNSUBSCRIBE). */
   optedOut:  boolean
+  /** There is a Destination entry for the country — the bot may state prices from it. */
+  hasPriceKnowledge: boolean
 }
 
 export function buildState(params: {
@@ -258,17 +264,21 @@ export function buildState(params: {
   extracted?: Partial<Extracted> | null
   handedOff?: boolean
   optedOut?:  boolean
+  /** Default true. False when agent_knowledge has no Destination entry for the country. */
+  hasPriceKnowledge?: boolean
 }): ConversationState {
   const { inquiry, messages } = params
   const known = mergeExtracted(extractedFromForm(inquiry), params.extracted)
+  const hasPriceKnowledge = params.hasPriceKnowledge ?? true
   return {
     inquiry,
     messages,
     kind:      tripKindOf(inquiry, known),
     known,
-    missing:   missingForOffer(inquiry, known),
+    missing:   missingForOffer(inquiry, known, hasPriceKnowledge),
     facts:     threadFacts(messages),
     handedOff: params.handedOff ?? false,
     optedOut:  params.optedOut ?? false,
+    hasPriceKnowledge,
   }
 }

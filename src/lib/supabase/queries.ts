@@ -1695,3 +1695,64 @@ export async function getArticleRelated({ country }: { country: string | null })
 
   return { offers, hub: country == null ? null : await getHubCrumbForCountry(country) }
 }
+
+// ─── Closer (FA-S.01) — read-only, for the replay and the SMS bot ─────────────
+
+export type CloserInquiryRow = {
+  id:                 string
+  angler_name:        string
+  angler_phone:       string | null
+  trip_country:       string | null
+  trip_length:        string | null
+  brief:              unknown
+  message:            string | null
+  requested_dates:    string[] | null
+  party_size:         number | null
+  created_at:         string
+  status:             string
+  experience_page_id: string | null
+  trip_id:            string | null
+  page_slug:          string | null
+}
+
+const CLOSER_INQUIRY_COLUMNS =
+  'id, angler_name, angler_phone, trip_country, trip_length, brief, message, requested_dates, party_size, created_at, status, experience_page_id, trip_id, page_slug'
+
+/** Inquiries for the Closer replay: by id, or created in the last `sinceDays` days (optionally one country). SELECT only. */
+export async function getCloserInquiries(
+  client: ServiceClient,
+  opts: { id?: string; sinceDays?: number; country?: string },
+): Promise<CloserInquiryRow[]> {
+  let query = client.from('inquiries').select(CLOSER_INQUIRY_COLUMNS)
+  if (opts.id != null) {
+    query = query.eq('id', opts.id)
+  } else {
+    const since = new Date(Date.now() - (opts.sinceDays ?? 30) * 86_400_000).toISOString()
+    query = query.gte('created_at', since)
+    if (opts.country != null) query = query.ilike('trip_country', opts.country)
+  }
+  const { data, error } = await query.order('created_at', { ascending: true })
+  if (error != null) throw new Error(`getCloserInquiries: ${error.message}`)
+  return (data ?? []) as CloserInquiryRow[]
+}
+
+export type CloserThreadRow = {
+  direction:   'inbound' | 'outbound'
+  channel:     string
+  body:        string
+  drafted_by:  string | null
+  occurred_at: string
+}
+
+/** The thread with the angler (any channel), oldest first, drafts excluded. SELECT only. */
+export async function getCloserThread(client: ServiceClient, inquiryId: string): Promise<CloserThreadRow[]> {
+  const { data, error } = await client
+    .from('messages')
+    .select('direction, channel, body, drafted_by, occurred_at')
+    .eq('inquiry_id', inquiryId)
+    .eq('counterpart', 'angler')
+    .neq('status', 'draft')
+    .order('occurred_at', { ascending: true })
+  if (error != null) throw new Error(`getCloserThread: ${error.message}`)
+  return (data ?? []) as CloserThreadRow[]
+}
