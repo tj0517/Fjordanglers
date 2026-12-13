@@ -4,7 +4,7 @@
  * ║  PLACEHOLDER wording: the pipe works end to end, the behaviour is tj's.      ║
  * ║                                                                              ║
  * ║  What the model gets:                                                        ║
- * ║    system = ROLE + SMS rules (config/sms-rules.ts) + KNOWLEDGE               ║
+ * ║    system = ROLE + SMS rules (/admin/knowledge) + KNOWLEDGE             ║
  * ║    user   = INQUIRY + ALREADY KNOWN + STILL MISSING + THREAD + TASK          ║
  * ║  What it must return is fixed in code (reply.ts: action, text, extracted,    ║
  * ║  handoffReason) — change the words here, not the shape.                      ║

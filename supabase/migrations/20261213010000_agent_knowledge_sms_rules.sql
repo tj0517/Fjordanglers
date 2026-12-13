@@ -1,16 +1,27 @@
-/**
- * ╔══════════════════════════════════════════════════════════════════════════════╗
- * ║  CLOSER — SMS RULES BLOCK.  tj's file to edit.                               ║
- * ║  PLACEHOLDER: a first draft taken from the e-mail Instructions entry; not    ║
- * ║  approved by tj. Goes into the system prompt after the role and format.      ║
- * ╚══════════════════════════════════════════════════════════════════════════════╝
- *
- * Read through src/lib/closer/knowledge.ts (agentKnowledgeSource). If the rules move to an
- * `agent_knowledge` row later, this file goes and only that function changes.
- * At most 1,500 characters — checked by a test.
- */
+-- FA-S.01 (tj 2026-12-13): the Closer's SMS rules block lives in agent_knowledge as its own kind,
+-- edited in /admin/knowledge and applied on the next turn with no deploy (option 1).
+--
+-- 'sms_rules' is global like instructions and tone (no country, no guide), at most one active.
+-- The e-mail agent's loader never puts it into its prompt (src/lib/ai/knowledge.ts returns it
+-- in its own field). The seed row is a PLACEHOLDER draft for tj to rewrite.
 
-export const SMS_RULES = `=== SMS RULES ===
+ALTER TABLE public.agent_knowledge DROP CONSTRAINT agent_knowledge_kind_check;
+ALTER TABLE public.agent_knowledge ADD CONSTRAINT agent_knowledge_kind_check
+  CHECK (kind IN ('instructions', 'tone', 'destination', 'guide', 'sms_rules'));
+
+ALTER TABLE public.agent_knowledge DROP CONSTRAINT agent_knowledge_global_shape;
+ALTER TABLE public.agent_knowledge ADD CONSTRAINT agent_knowledge_global_shape
+  CHECK (kind NOT IN ('instructions', 'tone', 'sms_rules') OR (country IS NULL AND guide_id IS NULL));
+
+CREATE UNIQUE INDEX agent_knowledge_one_active_sms_rules
+  ON public.agent_knowledge (kind)
+  WHERE kind = 'sms_rules' AND active;
+
+INSERT INTO public.agent_knowledge (kind, country, guide_id, title, body, active)
+VALUES (
+  'sms_rules', NULL, NULL,
+  'SMS rules (Closer) — PLACEHOLDER, tj to rewrite',
+  $sms$=== SMS RULES ===
 - Answer the client's question first, if the Destination entry answers it. If it does not, hand over (outside_knowledge); never guess.
 - Use only facts from the Destination entry and the thread. Never estimate, convert currency or fill a gap from general knowledge.
 - Never ask for what the form or the thread already gave (party size, dates, species, level).
@@ -22,4 +33,6 @@ export const SMS_RULES = `=== SMS RULES ===
 - The client addresses a guide by name: say kindly they have reached FjordAnglers, an intermediary; the guides are independent and run their own trips.
 - Never: the word "commission", tips, insurance, other companies, surnames, payment or deposit links, payment terms.
 - Fly fishing only. English only.
-`
+$sms$,
+  true
+);

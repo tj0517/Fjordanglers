@@ -17,7 +17,7 @@ export default async function NewKnowledgePage({
     .select('id, full_name')
     .order('full_name')
 
-  const validKinds = ['instructions', 'tone', 'destination', 'guide'] as const
+  const validKinds = ['instructions', 'tone', 'destination', 'guide', 'sms_rules'] as const
   type ValidKind = typeof validKinds[number]
 
   const initialKind: ValidKind = validKinds.includes(kind as ValidKind)

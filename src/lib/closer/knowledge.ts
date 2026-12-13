@@ -8,13 +8,12 @@
  *
  * Today (`agentKnowledgeSource`): Destination + Tone from `agent_knowledge` through the e-mail
  * agent's own loader (src/lib/ai/knowledge.ts — reused, not copied; every call reads the table,
- * so a change in /admin/knowledge applies at once), and the SMS rules from the file
- * config/sms-rules.ts. Where the SMS rules should live long-term (a new `agent_knowledge` kind,
- * or the file) is tj's decision — switching is a change to this one function.
+ * so a change in /admin/knowledge applies at once). The SMS rules are the active `sms_rules`
+ * entry of the same table (tj 2026-12-13, option 1), edited in /admin/knowledge too. No active
+ * entry → an empty block: the hard rules in code still apply.
  */
 
 import { loadKnowledge, type KnowledgeEntry } from '@/lib/ai/knowledge'
-import { SMS_RULES } from './config/sms-rules'
 import type { CloserInquiry } from './state'
 
 export interface CloserKnowledge {
@@ -26,11 +25,11 @@ export interface CloserKnowledge {
 export type CloserKnowledgeSource = (inquiry: Pick<CloserInquiry, 'tripCountry'>) => Promise<CloserKnowledge>
 
 const agentKnowledgeSource: CloserKnowledgeSource = async inquiry => {
-  const { entries } = await loadKnowledge({ country: inquiry.tripCountry })
+  const { entries, smsRules } = await loadKnowledge({ country: inquiry.tripCountry })
   return {
     destination: entries.find(e => e.kind === 'destination') ?? null,
     tone:        entries.filter(e => e.kind === 'tone'),
-    smsRules:    SMS_RULES,
+    smsRules:    smsRules?.body ?? '',
   }
 }
 

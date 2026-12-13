@@ -5,7 +5,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { closerTurn, closingText } from './turn'
 import { buildState, type CloserInquiry } from './state'
-import { SMS_RULES } from './config/sms-rules'
 import type { CloserKnowledge } from './knowledge'
 import type { CloserModel } from './reply'
 
@@ -20,7 +19,7 @@ const knowledge: CloserKnowledge = {
     body: 'Sea trout: from about 1,500 USD per day for 1–2 anglers.',
   },
   tone: [],
-  smsRules: SMS_RULES,
+  smsRules: '=== SMS RULES ===\n- Answer the client\'s question first.',
 }
 const now = new Date('2026-12-10T10:01:00Z')
 const send = (text: string, extracted = {}) => ({ action: 'send', text, extracted })
@@ -96,8 +95,3 @@ describe('closerTurn', () => {
   })
 })
 
-describe('SMS_RULES', () => {
-  it('stays within 1,500 characters', () => {
-    expect(SMS_RULES.length).toBeLessThanOrEqual(1500)
-  })
-})

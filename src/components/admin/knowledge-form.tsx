@@ -71,7 +71,7 @@ interface KnowledgeFormProps {
   guides: GuideOption[]
 }
 
-type KindValue = 'instructions' | 'tone' | 'destination' | 'guide'
+type KindValue = 'instructions' | 'tone' | 'destination' | 'guide' | 'sms_rules'
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -131,6 +131,7 @@ export function KnowledgeForm({ mode, entryId, initialValues, guides }: Knowledg
           <option value="tone">tone — tone of voice</option>
           <option value="destination">destination — country knowledge</option>
           <option value="guide">guide — guide-specific notes</option>
+          <option value="sms_rules">sms_rules — rules of the SMS bot (Closer)</option>
         </SelectInput>
         {mode === 'edit' && (
           <p className="mt-1 text-xs f-body" style={{ color: 'rgba(10,46,77,0.4)' }}>

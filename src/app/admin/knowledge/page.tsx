@@ -19,10 +19,11 @@ interface KnowledgeRow {
   updater_name: string | null
 }
 
-const KIND_ORDER = ['instructions', 'tone', 'destination', 'guide'] as const
+const KIND_ORDER = ['instructions', 'tone', 'sms_rules', 'destination', 'guide'] as const
 const KIND_LABELS: Record<string, string> = {
   instructions: 'Instructions',
   tone:         'Tone of voice',
+  sms_rules:    'SMS bot rules (Closer)',
   destination:  'Destinations',
   guide:        'Guides',
 }
