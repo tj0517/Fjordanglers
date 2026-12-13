@@ -27,10 +27,12 @@ import { formatCents } from '@/lib/format-price'
 import { hubCrumbName } from '@/lib/seo/hub-jsonld'
 import type { DestinationHubData } from '@/lib/supabase/queries'
 import HubTrips from './hub-trips'
-import { SiteNav, PLAN_YOUR_TRIP_HREF } from '@/components/layout/nav'
+import { SiteNav } from '@/components/layout/nav'
+import { PLAN_YOUR_TRIP_HREF } from '@/lib/site-links'
 import { SiteFooter } from '@/components/layout/footer'
 import { CardGrid, GuidePortraitGrid, StepCard } from '@/components/site/cards'
 import { FaqList } from '@/components/site/faq'
+import { PhotoHero, PHOTO_HERO_H1, PHOTO_HERO_LEAD, HUB_HERO } from '@/components/site/photo-hero'
 import { NAVY, Eyebrow, GhostButton, HeadingLink, ON_DARK, PrimaryButton, SectionHeading, SALMON } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 
@@ -112,18 +114,8 @@ function Hero({ data, place }: { data: DestinationHubData; place: string }) {
   }
 
   return (
-    <section
-      data-block="hero"
-      className="relative mx-auto mt-3 flex flex-col justify-end overflow-hidden pt-[220px] sm:pt-[120px]"
-      style={{ width: 'calc(100% - 24px)', minHeight: 640, borderRadius: 28, paddingBottom: 'clamp(28px, 4vw, 48px)', background: NAVY }}
-    >
-      <Image src={hub.heroImageUrl ?? data.ogImage ?? HERO_FALLBACK} alt="" fill priority sizes="100vw" className="object-cover" />
-      <span
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{ background: 'linear-gradient(180deg, rgba(7,22,36,.18) 0%, rgba(7,22,36,.22) 38%, rgba(7,22,36,.84) 100%)' }}
-      />
-      <div className="relative mx-auto flex w-full flex-col gap-6 px-6" style={{ maxWidth: 1200 }}>
+    <PhotoHero image={hub.heroImageUrl ?? data.ogImage ?? HERO_FALLBACK} minHeight={HUB_HERO.minHeight} shade="bottom" focus="center" top={HUB_HERO.top}>
+      <div className="flex flex-col gap-6">
         <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-2 text-[14px]">
           <Link href="/" style={{ color: '#EEF2F5', textDecoration: 'none' }}>Home</Link>
           <Chevron />
@@ -133,13 +125,8 @@ function Hero({ data, place }: { data: DestinationHubData; place: string }) {
         </nav>
         <div className="flex flex-wrap items-end justify-between gap-8">
           <div className="flex max-w-[660px] flex-[1_1_420px] flex-col gap-5">
-            <h1
-              className="f-display"
-              style={{ margin: 0, fontWeight: 700, fontSize: 'clamp(44px, 6vw, 76px)', lineHeight: 1, letterSpacing: '-.02em', color: '#FFFFFF' }}
-            >
-              {hub.h1}
-            </h1>
-            <p className="f-body m-0 text-[18px]" style={{ lineHeight: 1.55, color: '#EEF2F5' }}>{hub.intro}</p>
+            <h1 className="f-display" style={PHOTO_HERO_H1}>{hub.h1}</h1>
+            <p className="f-body m-0 text-[18px]" style={PHOTO_HERO_LEAD}>{hub.intro}</p>
             <div className="flex flex-wrap gap-3">
               <PrimaryButton href={PLAN_HREF} dark>Plan your trip</PrimaryButton>
               {data.offers.length > 0 && <GhostButton href="#trips">Browse trips</GhostButton>}
@@ -164,7 +151,7 @@ function Hero({ data, place }: { data: DestinationHubData; place: string }) {
           )}
         </div>
       </div>
-    </section>
+    </PhotoHero>
   )
 }
 

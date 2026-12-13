@@ -22,6 +22,7 @@ vi.mock('@/lib/gtag', () => ({ trackSubmitLeadForm: vi.fn() }))
 import LandingPageView from './landing-page-view'
 import { PlanSlider } from './sections/plan-slider'
 import type { SliderPlan } from '@/lib/landing/sample-plans'
+import { rangeLabel } from '@/components/inquiry-wizard/wizard-fields'
 
 const JON = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
 const HANA = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04'
@@ -42,6 +43,8 @@ const REFS: LandingRefs = {
   },
   testimonial: null,
   waters: [],
+  // Batch 10: the page's "What you fish for" names, in the panel's order.
+  species: ['Brown trout', 'Arctic char'],
 }
 
 let n = 0
@@ -192,58 +195,166 @@ describe('sample_plans — the deck, dots, guide names', () => {
   })
 })
 
-describe('plan_form — "Plan your trip"', () => {
-  const fill = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () => {
+  const form = () => screen.getByTestId('plan-form')
+  const fill = (label: RegExp, value: string) => fireEvent.change(within(form()).getByLabelText(label), { target: { value } })
+  const pickDays = (label: string) => fireEvent.click(within(form()).getByLabelText(label))
+  const cont = () => fireEvent.click(within(form()).getByTestId('form-steps-continue'))
+  const back = () => fireEvent.click(within(form()).getByTestId('form-steps-back'))
+  const stepNow = () => form().getAttribute('data-step')
 
-  function fillRequired() {
-    fill(/Date window/, 'mid-June, 5–7 days')
+  /** A flexible month on the form's calendar: next month's tile; returns its line in the message. */
+  function pickMonth(): string {
+    const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1))
+    const month = next.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+    const tile = within(within(form()).getByTestId('month-grid')).getAllByText(month)[0]!
+    fireEvent.click(tile)
+    return `Flexible — ${month} ${next.getUTCFullYear()}`
+  }
+
+  /** Step 1 (the trip), then on: step 2 has nothing required, step 3 is the contact. */
+  function fillTrip(): string {
+    const when = pickMonth()
+    pickDays('4–7 days')
     fill(/^Anglers/, '2')
+    return when
+  }
+  function fillContact() {
     fill(/Your name/, 'Anna Angler')
     fill(/E-mail/, 'anna@example.com')
   }
+  function toContact() {
+    fillTrip(); cont()     // → 2
+    cont()                 // → 3
+  }
 
-  it('has no budget field', () => {
+  it('three steps from the step map: the trip, the details, the contact — the fields in that order, no budget', () => {
     render(<LandingPageView page={page([planForm()])} />)
-    const form = screen.getByTestId('plan-form')
-    expect(form.textContent).not.toMatch(/budget|price/i)
-    const names = Array.from(form.querySelectorAll('input, select, textarea')).map(el => el.getAttribute('name'))
-    expect(names).toEqual(['trip_notes_extra', 'dateWindow', 'anglers', 'nonAnglers', 'experience', 'fish', 'stay', 'name', 'email', 'phone', 'country'])
+    expect(form().textContent).not.toMatch(/budget|price/i)
+    const names = (step: number) => [...new Set(Array.from(form().querySelectorAll(`[data-form-step="${step}"] input, [data-form-step="${step}"] select, [data-form-step="${step}"] textarea`)).map(el => el.getAttribute('name')))]
+    expect(names(1)).toEqual(['plan-dates-mode', 'plan-month', 'days', 'anglers', 'nonAnglers'])
+    // The dates are the site's calendar (the v2 offer page's), not a text field.
+    expect(form().querySelector('[data-form-step="1"] [data-field="dateWindow"] input[type="text"]')).toBeNull()
+    expect(names(2)).toEqual(['experience', 'plan-wading', 'plan-species', 'stay'])
+    expect(names(3)).toEqual(['name', 'email', 'phone', 'country'])
+    expect(within(screen.getByTestId('form-steps-progress')).getAllByRole('listitem').map(li => li.textContent)).toEqual(['1. Your trip', '2. Details', '3. Contact'])
+    // Only the step on screen can be reached; the others are inert.
+    expect(form().querySelector('[data-form-step="2"]')!.hasAttribute('inert')).toBe(true)
   })
 
-  it('RED: a missing required field is refused before anything is sent', () => {
+  it('RED: "Continue" checks only the step it is on — errors at its fields, nothing from later steps, nothing sent', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     render(<LandingPageView page={page([planForm()])} />)
-    fill(/Date window/, 'mid-June')
-    fill(/^Anglers/, '2')
-    fill(/E-mail/, 'anna@example.com')           // no name
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(fetchMock).not.toHaveBeenCalled()
-    expect(screen.getByText('Your name.')).toBeTruthy()
-
-    fill(/Your name/, 'Anna Angler')
-    fill(/^Anglers/, '0')                        // out of range
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(fetchMock).not.toHaveBeenCalled()
+    cont()
+    expect(stepNow()).toBe('1')
+    expect(screen.getByText('Pick your dates, or a month.')).toBeTruthy()
+    expect(screen.getByText('How many days of fishing.')).toBeTruthy()
     expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
+    expect(screen.queryByText('Your name.')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    fillTrip()
+    fill(/^Anglers/, '0')                        // out of range
+    cont()
+    expect(stepNow()).toBe('1')
+    expect(screen.getByText('How many anglers (1–20).')).toBeTruthy()
+    fill(/^Anglers/, '2')
+    cont()
+    expect(stepNow()).toBe('2')
   })
 
-  it('sends an inquiry with no offer and no brief: page_slug, party_size, a labelled message', async () => {
+  it('RED: a missing name on the contact step is refused before anything is sent', () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    render(<LandingPageView page={page([planForm()])} />)
+    toContact()
+    expect(stepNow()).toBe('3')
+    fill(/E-mail/, 'anna@example.com')           // no name
+    cont()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.getByText('Your name.')).toBeTruthy()
+    expect(within(form()).getByTestId('form-steps-continue').textContent).toBe('Send inquiry')
+  })
+
+  it('"Back" keeps every answer', () => {
+    render(<LandingPageView page={page([planForm()])} />)
+    fillTrip(); cont()
+    fireEvent.click(within(form()).getByLabelText('Arctic char'))
+    back()
+    expect(stepNow()).toBe('1')
+    expect(within(within(form()).getByTestId('month-grid')).getAllByRole('radio').filter(r => (r as HTMLInputElement).checked)).toHaveLength(1)
+    expect((within(form()).getByLabelText('4–7 days') as HTMLInputElement).checked).toBe(true)
+    cont()
+    expect((within(form()).getByLabelText('Arctic char') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('sends the same request as before the steps: no offer and no brief, page_slug, party_size, a labelled message', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 'i1', status: 'new' }), { status: 201 }))
     render(<LandingPageView page={page([planForm()])} />)
-    fillRequired()
-    fireEvent.change(screen.getByLabelText(/Where to stay/), { target: { value: 'Not sure yet' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    const when = fillTrip(); cont()
+    fireEvent.change(within(form()).getByLabelText(/Where to stay/), { target: { value: 'Not sure yet' } })
+    fireEvent.click(within(form()).getByLabelText(/Easy access, please/))
+    fireEvent.click(within(form()).getByLabelText('Brown trout'))
+    fireEvent.click(within(form()).getByLabelText('Arctic char'))
+    cont()
+    fillContact()
+    cont()
     await screen.findByTestId('plan-form-done')
 
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/inquiries')
     expect(body).toMatchObject({
       experience_page_id: null, page_slug: 'iceland/multi-day', party_size: 2,
       angler_name: 'Anna Angler', angler_email: 'anna@example.com', trip_notes_extra: '',
-      message: 'Date window: mid-June, 5–7 days\nWhere to stay: Not sure yet',
+      message: `Date window: ${when}\nDays of fishing: 4–7 days\nWading: easy access\nSpecies: Brown trout, Arctic char\nWhere to stay: Not sure yet`,
+      trip_length: '4-7', form_type: 'plan_form',
     })
+    expect(Object.keys(body).sort()).toEqual([
+      'angler_country', 'angler_email', 'angler_name', 'angler_phone', 'angler_phone_country', 'experience_page_id', 'first_referrer_host',
+      'first_touch_at', 'form_elapsed_ms', 'form_type', 'gclid', 'landing_path', 'message', 'page_slug', 'party_size', 'requested_dates',
+      'trip_length', 'trip_notes_extra', 'utm',
+    ])
     expect(body).not.toHaveProperty('brief')
     expect(typeof body.form_elapsed_ms).toBe('number')
+  })
+
+  it('exact dates: a first-to-last range on the calendar goes out as the "Date window" line, same fields as before', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    render(<LandingPageView page={page([planForm()])} />)
+    fireEvent.click(within(form()).getByLabelText('I have exact dates'))
+    const calendar = within(form()).getByTestId('date-range-calendar')
+    fireEvent.click(within(calendar).getByRole('button', { name: 'Next month' }))
+    fireEvent.click(within(calendar).getByText('10', { selector: 'button' }))
+    fireEvent.click(within(calendar).getByText('14', { selector: 'button' }))
+    const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 10))
+    const label = rangeLabel(next.toISOString().slice(0, 10), 5)
+    expect(within(calendar).getByTestId('date-range-label').textContent).toBe(label)
+    pickDays('4–7 days'); fill(/^Anglers/, '2')
+    cont(); cont(); fillContact(); cont()
+    await screen.findByTestId('plan-form-done')
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
+    expect(body.message).toBe(`Date window: ${label}\nDays of fishing: 4–7 days`)
+    expect(body.requested_dates).toEqual([])
+    expect(body).not.toHaveProperty('brief')
+  })
+
+  it('days (design pass 2): every choice from 1 day, no minimum', () => {
+    render(<LandingPageView page={page([planForm()])} />)
+    const values = Array.from(form().querySelectorAll<HTMLInputElement>('input[name="days"]')).map(o => o.value)
+    expect(values).toEqual(['1', '2-3', '4-7', '7+'])
+  })
+
+  it('1 day of fishing is sent as trip_length 1', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    render(<LandingPageView page={page([planForm()])} />)
+    fillTrip()
+    pickDays('1 day')
+    cont(); cont()
+    fillContact(); cont()
+    await screen.findByTestId('plan-form-done')
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
+    expect(body).toMatchObject({ trip_length: '1', form_type: 'plan_form' })
+    expect(String(body.message)).toContain('Days of fishing: 1 day')
   })
 
   it('"A plan like this" names the plan in the form and files it against the plan\'s offer', async () => {
@@ -252,24 +363,45 @@ describe('plan_form — "Plan your trip"', () => {
     fireEvent.click(within(slides()[0]!).getByRole('link', { name: 'A plan like this' }))
     expect(within(screen.getByTestId('plan-form-picked')).getByText('A private trout stream and a riverside lodge')).toBeTruthy()
 
-    fillRequired()
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    const when = fillTrip(); cont(); cont(); fillContact(); cont()
     await screen.findByTestId('plan-form-done')
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(body.experience_page_id).toBe(OFFER)
-    expect(body.message).toBe('Plan: A private trout stream and a riverside lodge (planned by Jon)\nDate window: mid-June, 5–7 days')
+    expect(body.message).toBe(`Plan: A private trout stream and a riverside lodge (planned by Jon)\nDate window: ${when}\nDays of fishing: 4–7 days`)
   })
 
   it('a plan without an offer: no offer sent, the plan named in the message', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
     render(<LandingPageView page={page([plansSection(PLANS), planForm()])} />)
     fireEvent.click(within(slides()[1]!).getByRole('link', { name: 'A plan like this' }))
-    fillRequired()
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    toContact(); fillContact(); cont()
     await screen.findByTestId('plan-form-done')
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown>
     expect(body.experience_page_id).toBeNull()
     expect(String(body.message)).toMatch(/^Plan: The Highlands and the south coast \(planned by Hana\)\n/)
+  })
+
+  it('the funnel: form_step_view when a step shows, form_step_complete when it passes — step and form type, once each', () => {
+    const beacons: Record<string, unknown>[] = []
+    const sendBeacon = vi.fn((_url: string, data: Blob) => { void data.text().then(t => beacons.push(JSON.parse(t) as Record<string, unknown>)); return true })
+    Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true })
+    try {
+      render(<LandingPageView page={page([planForm()])} />)
+      cont()                                     // refused: no complete
+      fillTrip(); cont()                         // complete 1, view 2
+      back(); cont()                             // view 1 / complete 1 / view 2 again: not counted twice
+      const urls = sendBeacon.mock.calls.map(c => c[0])
+      expect(new Set(urls)).toEqual(new Set(['/api/events']))
+      return Promise.resolve().then(() => new Promise(r => setTimeout(r, 0))).then(() => {
+        expect(beacons.map(b => [b.event, b.step, b.form_type])).toEqual([
+          ['form_step_view', 1, 'plan_form'],
+          ['form_step_complete', 1, 'plan_form'],
+          ['form_step_view', 2, 'plan_form'],
+        ])
+      })
+    } finally {
+      Reflect.deleteProperty(navigator, 'sendBeacon')
+    }
   })
 })
 
@@ -288,7 +420,7 @@ describe('hero — the second button (decision 3)', () => {
 describe('hero — the second button from the page row', () => {
   const row = (cta2_label: string | null, cta2_href: string | null): Parameters<typeof landingPageFromRows>[0] => ({
     id: 'p1', hub_slug: 'iceland', slug: 'multi-day', meta_title: 't', meta_description: 'd', h1: 'h', hero_description: null,
-    hero_gallery: [], cta_label: 'Plan your trip', cta_href: '#ask', cta2_label, cta2_href, back_href: null, visible: false,
+    hero_gallery: [], cta_label: 'Plan your trip', cta_href: '#ask', cta2_label, cta2_href, back_href: null, hero_style: 'gallery', visible: false,
     created_at: '2026-12-08T00:00:00Z', updated_at: '2026-12-08T00:00:00Z',
   })
   it('RED: a label with an empty link is no button (the starter content leaves both empty)', () => {
@@ -343,23 +475,73 @@ describe('sample_plans — the offer PDF', () => {
   })
 })
 
-// Design pass 11 (tj 2026-12-08): without a sidebar, `flow` sections take the content column's width.
-describe('a page without a sidebar — the column width', () => {
-  it('flow sections (steps) are drawn at the column width; full ones (the plans) are not', () => {
-    const { container } = render(<LandingPageView page={page([
-      plansSection(PLANS),
-      section('step_cards', { heading: 'How we plan your trip', items: [{ title: 'Tell us the basics', label: null, text: null }, { title: 'A short call', label: null, text: null }] }),
-    ])} />)
-    const wrapped = (type: string) => container.querySelector(`[data-section-type="${type}"]`)!.parentElement!.hasAttribute('data-column-width')
-    expect(wrapped('step_cards')).toBe(true)
-    expect(wrapped('sample_plans')).toBe(false)
+// Design pass 2 (tj 2026-12-09): pass 11's column width on pages without a sidebar is undone — the
+// width depends on the page's layout (a sidebar or not), never on the section.
+describe('a page without a sidebar — full width, full grids', () => {
+  const steps = (n: number) => section('step_cards', { heading: 'How we plan your trip', items: Array.from({ length: n }, (_, i) => ({ title: `Step ${i + 1}`, label: null, text: null })) })
+  const icons = section('icon_cards', { heading: 'One guide, start to finish', items: ['A', 'B', 'C'].map(title => ({ icon: 'person', title, text: null })) })
+  const grid = (container: HTMLElement, type: string) => container.querySelector(`[data-section-type="${type}"] [data-testid="card-grid"]`)!.className
+
+  it('red: no wrapper narrows a section; 4 steps = 4 in a row on a wide screen, 3 icon cards = 3', () => {
+    const { container } = render(<LandingPageView page={page([icons, steps(4)])} />)
+    expect(container.querySelector('[data-column-width]')).toBeNull()
+    expect(grid(container, 'step_cards')).toContain('lg:grid-cols-4')
+    expect(grid(container, 'icon_cards')).toContain('md:grid-cols-3')
   })
 
-  it('red: a page with a sidebar draws no section at the column width (the grid does it)', () => {
+  it('a page with a sidebar keeps the same sections in its column, two cards a row (unchanged)', () => {
     const { container } = render(<LandingPageView page={page([
-      section('offer_summary', { items: [{ chips: [], lines: [], price_from_cents: null, currency: 'EUR', price_unit: null, cta_note: null }] }),
-      section('step_cards', { heading: 'How we plan your trip', items: [{ title: 'Tell us the basics', label: null, text: null }] }),
+      section('offer_summary', { items: [{ facts: ['1 day'], promises: ['We answer within 24 h'], price_label: 'From', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
+      icons, steps(4),
     ])} />)
-    expect(container.querySelector('[data-column-width]')).toBeNull()
+    expect(grid(container, 'step_cards')).not.toContain('grid-cols-4')
+    expect(grid(container, 'icon_cards')).not.toContain('grid-cols-3')
+    expect(grid(container, 'step_cards')).toContain('sm:grid-cols-2')
+  })
+})
+
+// Design pass 2 (tj 2026-12-09): "What a trip costs" takes the same cards as Price on day-trips /
+// salmon-day — a main .b3d card and cream 3D part cards, every field from the panel.
+describe('price cards — "What a trip costs"', () => {
+  const row = (over: Record<string, unknown>) => ({ label: 'x', currency: 'EUR', from_prefix: false, amount_cents: null, amount_to_cents: null, ...over })
+
+  it('a main card with no amount draws its title, text and icon, and no empty amount', () => {
+    render(<LandingPageView page={page([section('price_list', { heading: 'What a trip costs', items: [
+      row({ label: 'A trip, priced per plan', card: 'main', text: 'Every plan comes with a breakdown.', icon: 'group' }),
+    ] })])} />)
+    const main = screen.getByTestId('price-main')
+    expect(main.className).toContain('b3d')
+    expect(main.textContent).toContain('A trip, priced per plan')
+    expect(main.textContent).toContain('Every plan comes with a breakdown.')
+    expect(within(main).getByTestId('price-main-icon')).toBeTruthy()
+    expect(main.textContent).not.toMatch(/€|EUR/)
+  })
+
+  it('red: five part cards are five cards (no limit of three), each cream 3D; an empty field is not drawn', () => {
+    render(<LandingPageView page={page([section('price_list', { heading: 'What a trip costs', items: [
+      row({ label: '3–4 days, own base', card: 'main', amount_cents: 180000, from_prefix: true, unit: 'per person' }),
+      ...['Guide', 'Licences', 'Lodge', 'Transfers', 'Paid separately'].map((label, i) => row({ label, card: 'part', text: i === 0 ? 'Your guide, every day.' : null, icon: i === 0 ? 'guide' : null })),
+    ] })])} />)
+    const parts = within(screen.getByTestId('price-parts')).getAllByRole('listitem')
+    expect(parts.map(p => p.textContent)).toEqual(['GuideYour guide, every day.', 'Licences', 'Lodge', 'Transfers', 'Paid separately'])
+    expect(parts.every(p => p.className.includes('b3d-cream'))).toBe(true)
+    expect(parts[1]!.querySelector('svg')).toBeNull()
+    expect(screen.getByTestId('price-main').textContent).toContain('from €1,800')
+  })
+})
+
+// Design pass 2: "Your guides" centred on every page, for 1–4 guides.
+describe('guide portraits — centred', () => {
+  it.each([1, 2, 3, 4])('%i guide(s): the row is centred, each portrait as wide as its column', count => {
+    const guides = Object.fromEntries(Array.from({ length: count }, (_, i) => {
+      const id = `9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9d0${i}`
+      return [id, { id, firstName: `G${i}`, base: null, photo: null }]
+    }))
+    render(<LandingPageView page={page([section('guide_portraits', { heading: 'Your guides', items: Object.keys(guides).map(guide_id => ({ guide_id })) })], { refs: { ...REFS, guides } })} />)
+    const row = screen.getByTestId('guide-portraits')
+    expect(row.className).toContain('justify-center')
+    expect(row.className).toContain('mx-auto')
+    expect(row.getAttribute('data-columns')).toBe(String(count))
+    expect(row.children).toHaveLength(count)
   })
 })

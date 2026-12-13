@@ -165,6 +165,7 @@ export async function saveLandingPage(pageId: string, payload: LandingPagePayloa
     cta2_label: current.cta2_label,
     cta2_href: current.cta2_href,
     back_href: current.back_href,
+    hero_style: current.hero_style,
     visible: current.visible,
   }
   const diff = auditDiff<keyof typeof before>(before, columns)
@@ -187,6 +188,17 @@ export async function saveLandingPage(pageId: string, payload: LandingPagePayloa
 /** A string-or-null field of a type schema's output; a type without the field stores null. */
 function textOf(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null
+}
+
+/**
+ * `form_texts` of a type schema's output (design pass 2, batch 10): its non-empty texts only — an
+ * empty one is the default in code, so it is not stored. {} for a type that declares no texts.
+ */
+function textsOf(value: unknown): Json {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return {}
+  const out: Record<string, string> = {}
+  for (const [key, text] of Object.entries(value)) if (typeof text === 'string' && text.trim() !== '') out[key] = text
+  return out
 }
 
 /** A list field of a type schema's output — JSON by construction (it was parsed from JSON). */
@@ -243,6 +255,7 @@ export async function saveLandingSection(
     body: textOf(out.body),
     photos: listOf(out.photos),
     items: listOf(out.items),
+    form_texts: textsOf(out.form_texts),
   }
 
   const db = createServiceClient()
@@ -291,6 +304,7 @@ export async function saveLandingSection(
     body: current.body,
     photos: current.photos,
     items: current.items,
+    form_texts: current.form_texts,
   }
   const diff = auditDiff<keyof typeof before>(before, columns)
   if (diff == null) return { success: true, changed: false, sectionId }
@@ -412,6 +426,7 @@ export async function deleteLandingSection(sectionId: string): Promise<LandingAc
     page_id: current.page_id, type: current.type, position: current.position, visible: current.visible,
     background: current.background, eyebrow: current.eyebrow, heading: current.heading,
     subtitle: current.subtitle, body: current.body, photos: current.photos, items: current.items,
+    form_texts: current.form_texts,
   }
   await writeAudit({ table_name: 'landing_sections', operation: 'DELETE', record_id: sectionId, old_data: row, new_data: null, changed_by: userId })
   refresh(page)

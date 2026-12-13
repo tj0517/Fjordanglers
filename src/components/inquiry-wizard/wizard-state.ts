@@ -8,23 +8,30 @@
  * file sends. These checks exist to stop a visitor wasting a round trip, nothing more.
  */
 
+import { stepFields, type StepField } from '@/lib/forms/form-steps'
 import {
   DATES_MODES as DATES_MODE_VALUES,
-  FITNESS as FITNESS_VALUES,
   MAX_BRIEF_DAYS,
   PRIORITIES as PRIORITY_VALUES,
   type Brief,
   type DatesMode,
-  type Fitness,
   type Priority,
 } from '@/lib/inquiries/brief'
+import { MAX_SPECIES, WADING_LEVELS, type WadingLevel } from '@/lib/forms/form-texts'
 
 export type WizardStep = 1 | 2 | 3
+/** A question of the inquiry form (the step map's `inquiry_form` keys). */
+export type InquiryQuestion = StepField<'inquiry_form'>
 
 export interface WizardAnswers {
   datesMode:  DatesMode
   /** `YYYY-MM-DD`, `exact` only. */
   dateFrom:   string
+  /**
+   * `exact` on a page that picks separate days (design pass 2): the days picked, ascending.
+   * `dateFrom` is then the first of them and `days` their count.
+   */
+  dates:      string[]
   /** `YYYY-MM`, `flexible` only. */
   flexMonth:  string
   days:       number
@@ -32,8 +39,14 @@ export interface WizardAnswers {
   nonAnglers: number
   skillLevel: number | null
   priority:   Priority | null
-  fitness:    Fitness | null
-  wadingOk:   boolean | null
+  /** Design pass 2, batch 10: "How do you feel about wading and walking?" — optional. */
+  wading:     WadingLevel | null
+  /** Its "Anything your guide should know?" note — optional. */
+  wadingNote: string
+  /** "What would you like to catch?" — the species picked, by name; optional. */
+  species:    string[]
+  /** "No preference" (never together with `species`). */
+  speciesAny: boolean
   /** `fixed` pages — the angler confirmed the price on the page. */
   budgetAck:  boolean
   /** `custom` pages — one of `budgetBandOptions`. */
@@ -54,20 +67,28 @@ export interface WizardPageRules {
   maxDays:   number | null
   /** Whether step 2 asks the budget question at all — false when the page has no price to show. */
   asksBudget: boolean
+  /**
+   * Design pass 2: the calendar picks separate days (a day-trip page — one day, or e.g. two days
+   * apart) instead of a first-to-last range. Optional: an offer page leaves it unset (a range).
+   */
+  pickDays?: boolean
 }
 
 export function initialAnswers(rules: Pick<WizardPageRules, 'minDays'>): WizardAnswers {
   return {
     datesMode:  'flexible',
     dateFrom:   '',
+    dates:      [],
     flexMonth:  '',
     days:       Math.max(1, rules.minDays),
     anglers:    2,
     nonAnglers: 0,
     skillLevel: null,
     priority:   null,
-    fitness:    null,
-    wadingOk:   null,
+    wading:     null,
+    wadingNote: '',
+    species:    [],
+    speciesAny: false,
     budgetAck:  false,
     budgetBand: null,
     firstName:  '',
@@ -121,16 +142,55 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  */
 export type WizardErrors = Partial<Record<keyof WizardAnswers, string>>
 
+/**
+ * The answers each question of the inquiry form stands for — the error keys a question shows. Which
+ * question is on which step is the site's one step map (lib/forms/form-steps, `inquiry_form`);
+ * `option` is the page's "Pick your trip", checked by the page (OfferChoice) itself.
+ */
+export const QUESTION_KEYS = {
+  option:   [],
+  when:     ['dateFrom', 'flexMonth'],
+  days:     ['days'],
+  party:    ['anglers'],
+  skill:    ['skillLevel'],
+  priority: ['priority'],
+  wading:   [],
+  species:  [],
+  price:    ['budgetAck', 'budgetBand'],
+  name:     ['firstName', 'lastName'],
+  email:    ['email'],
+  country:  ['country'],
+  phone:    [],
+  extra:    [],
+} as const satisfies Record<InquiryQuestion, readonly (keyof WizardAnswers)[]>
+
+/** The error keys of a step, in display order (the step map's question order). */
+function stepKeys(step: WizardStep): readonly (keyof WizardAnswers)[] {
+  return stepFields('inquiry_form', step - 1).flatMap(question => QUESTION_KEYS[question])
+}
+
+/** Errors of the questions on `step` only (the step map decides which those are). */
 export function validateStep(
   step: WizardStep,
   a: WizardAnswers,
   rules: WizardPageRules,
   now: Date = new Date(),
 ): WizardErrors {
+  const all = validateAll(a, rules, now)
+  const errors: WizardErrors = {}
+  for (const key of stepKeys(step)) if (all[key] != null) errors[key] = all[key]
+  return errors
+}
+
+/** Every question's error, whatever step it is on. */
+function validateAll(a: WizardAnswers, rules: WizardPageRules, now: Date): WizardErrors {
   const errors: WizardErrors = {}
 
-  if (step === 1) {
-    if (a.datesMode === 'exact') {
+  {
+    if (a.datesMode === 'exact' && rules.pickDays === true) {
+      if (a.dates.length === 0) errors.dateFrom = 'Pick at least one day of fishing.'
+      else if (a.dates[0]! < todayIso(now)) errors.dateFrom = 'That day is in the past.'
+    } else if (a.datesMode === 'exact') {
       if (a.dateFrom === '') errors.dateFrom = 'Pick the first day of fishing.'
       else if (a.dateFrom < todayIso(now)) errors.dateFrom = 'That day is in the past.'
     } else if (a.flexMonth === '') {
@@ -147,11 +207,9 @@ export function validateStep(
     if (a.anglers < 1) errors.anglers = 'At least one angler.'
   }
 
-  if (step === 2) {
+  {
     if (a.skillLevel == null) errors.skillLevel = 'Pick the line that fits you best.'
     if (a.priority == null)   errors.priority   = 'Pick what matters most.'
-    if (a.fitness == null)    errors.fitness    = 'Pick how far you want to walk.'
-    if (a.wadingOk == null)   errors.wadingOk   = 'Say whether wading is fine.'
     if (rules.asksBudget) {
       if (rules.offerMode === 'fixed' && !a.budgetAck) {
         errors.budgetAck = 'Confirm the price so we only send you offers you want.'
@@ -162,7 +220,7 @@ export function validateStep(
     }
   }
 
-  if (step === 3) {
+  {
     if (a.firstName.trim() === '') errors.firstName = 'Your first name.'
     if (a.lastName.trim()  === '') errors.lastName  = 'Your last name.'
     if (!EMAIL_RE.test(a.email.trim())) errors.email = 'An address we can send the offer to.'
@@ -177,11 +235,7 @@ export function validateStep(
  * step has several errors. A key that never fails on a given page (the budget question the
  * page does not ask) is simply never in the error map.
  */
-const FIELD_ORDER: Record<WizardStep, readonly (keyof WizardAnswers)[]> = {
-  1: ['dateFrom', 'flexMonth', 'days', 'anglers'],
-  2: ['skillLevel', 'priority', 'fitness', 'wadingOk', 'budgetAck', 'budgetBand'],
-  3: ['firstName', 'lastName', 'email', 'country'],
-}
+const FIELD_ORDER: Record<WizardStep, readonly (keyof WizardAnswers)[]> = { 1: stepKeys(1), 2: stepKeys(2), 3: stepKeys(3) }
 
 /** The first question of `step`, in display order, that has an error — or null if none. */
 export function firstInvalidField(step: WizardStep, errors: WizardErrors): keyof WizardAnswers | null {
@@ -198,7 +252,11 @@ export function firstInvalidField(step: WizardStep, errors: WizardErrors): keyof
  * silently.
  */
 export function briefFromAnswers(a: WizardAnswers, rules: WizardPageRules): Brief {
-  const dates = a.datesMode === 'exact'
+  const picked = a.datesMode === 'exact' && rules.pickDays === true
+  const last = a.dates[a.dates.length - 1]
+  const dates = picked
+    ? { dates_mode: 'exact' as const, date_from: a.dates[0]!, ...(a.dates.length > 1 && last != null ? { date_to: last } : {}), dates: [...a.dates] }
+    : a.datesMode === 'exact'
     ? { dates_mode: 'exact' as const, date_from: a.dateFrom, ...(lastDay(a.dateFrom, a.days) != null ? { date_to: lastDay(a.dateFrom, a.days)! } : {}) }
     : { dates_mode: 'flexible' as const, flex_month: a.flexMonth }
 
@@ -210,13 +268,14 @@ export function briefFromAnswers(a: WizardAnswers, rules: WizardPageRules): Brie
 
   return {
     ...dates,
-    days:        a.days,
+    days:        picked ? a.dates.length : a.days,
     anglers:     a.anglers,
     non_anglers: a.nonAnglers,
     skill_level: a.skillLevel ?? 1,
     priority:    a.priority ?? 'learning',
-    fitness:     a.fitness ?? 'mid',
-    wading_ok:   a.wadingOk ?? false,
+    ...(a.wading != null ? { wading: a.wading } : {}),
+    ...(a.wadingNote.trim() !== '' ? { wading_note: a.wadingNote.trim().slice(0, 500) } : {}),
+    ...(a.speciesAny ? { species_any: true as const } : a.species.length > 0 ? { species: a.species.slice(0, MAX_SPECIES) } : {}),
     ...budget,
   }
 }
@@ -249,10 +308,6 @@ function bool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback
 }
 
-function boolOrNull(value: unknown, fallback: boolean | null): boolean | null {
-  return typeof value === 'boolean' ? value : value === null ? null : fallback
-}
-
 function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback
 }
@@ -282,14 +337,21 @@ export function loadAnswers(experiencePageId: string, fallback: WizardAnswers): 
     return {
       datesMode:  oneOf(v.datesMode, DATES_MODE_VALUES, fallback.datesMode),
       dateFrom:   str(v.dateFrom, fallback.dateFrom),
+      dates:      Array.isArray(v.dates) && v.dates.every(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
+        ? [...new Set(v.dates as string[])].sort().slice(0, MAX_BRIEF_DAYS)
+        : fallback.dates,
       flexMonth:  str(v.flexMonth, fallback.flexMonth),
       days:       int(v.days, fallback.days),
       anglers:    int(v.anglers, fallback.anglers),
       nonAnglers: int(v.nonAnglers, fallback.nonAnglers),
       skillLevel: intOrNull(v.skillLevel, fallback.skillLevel),
       priority:   oneOfOrNull(v.priority, PRIORITY_VALUES, fallback.priority),
-      fitness:    oneOfOrNull(v.fitness, FITNESS_VALUES, fallback.fitness),
-      wadingOk:   boolOrNull(v.wadingOk, fallback.wadingOk),
+      wading:     oneOfOrNull(v.wading, WADING_LEVELS, fallback.wading),
+      wadingNote: str(v.wadingNote, fallback.wadingNote),
+      species:    Array.isArray(v.species) && v.species.every(s => typeof s === 'string')
+        ? [...new Set(v.species as string[])].slice(0, MAX_SPECIES)
+        : fallback.species,
+      speciesAny: bool(v.speciesAny, fallback.speciesAny),
       budgetAck:  bool(v.budgetAck, fallback.budgetAck),
       budgetBand: strOrNull(v.budgetBand, fallback.budgetBand),
       firstName:  str(v.firstName, fallback.firstName),

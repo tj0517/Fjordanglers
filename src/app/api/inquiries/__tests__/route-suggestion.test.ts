@@ -13,7 +13,7 @@
  *     trip_length, country → angler_country, the rest in one labelled message; `inquiry.created`
  *     and the auto-reply skip event; qualification called; no message row to the angler.
  *   ‣ RED: a missing required field and a days value outside the column's CHECK → 400, nothing written.
- *   ‣ RED (tj decision 1): a visible page with neither a plan form nor a suggestion section → 404;
+ *   ‣ RED (tj decision 1): a visible page with no form that takes an inquiry without an offer → 404;
  *     a visible page whose suggestion section is hidden → 404.
  *   ‣ the honeypot and the rate limit hold for this form as for the others.
  */
@@ -78,8 +78,9 @@ const EMAIL_DOMAIN = `fa707-${RUN}.seed.test`
 function body(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     ...suggestionBody({
-      when: 'July, two weeks', days: '4-7', fish: 'salmon, dry fly', experience: 'Some experience',
-      anglers: '3', name: 'Suggest Tester', email: `suggest@${EMAIL_DOMAIN}`, country: 'DE',
+      when: 'July, two weeks', days: '4-7', experience: 'Some experience',
+      wading: null, wadingNote: '', species: [], speciesAny: true,
+      anglers: '3', name: 'Suggest Tester', email: `suggest@${EMAIL_DOMAIN}`, phone: '+49 151 000 000', country: 'DE',
     }, TRIPS.slug),
     landing_path:     '/iceland/trips',
     trip_notes_extra: '',
@@ -130,7 +131,8 @@ beforeAll(async () => {
   }
   const sections: Database['public']['Tables']['landing_sections']['Insert'][] = [
     // Neither a plan form nor a suggestion section: the offer-pinned form and a text.
-    { page_id: PAGES.neither.id, type: 'inquiry_form', position: 0, visible: true, background: 'grain', items: [] },
+    // Trip cards, not the inquiry form: since design pass 2 that form takes an inquiry with no offer too.
+    { page_id: PAGES.neither.id, type: 'trip_cards', position: 0, visible: true, background: 'grain', items: [] },
     { page_id: PAGES.neither.id, type: 'rich_text', position: 1, visible: true, background: 'cream', body: 'x', items: [] },
     { page_id: PAGES.hiddenSection.id, type: 'suggestion', position: 0, visible: false, background: 'grain', items: [] },
   ]
@@ -186,6 +188,8 @@ describe('POST /api/inquiries — "Get my suggestion" on a visible iceland/trips
       party_size:         3,
       trip_length:        '4-7',
       angler_country:     'DE',
+      // Design pass 2: the phone the suggestion form now asks for — stored in E.164 (its region is the country).
+      angler_phone:       '+49151000000',
       requested_dates:    [],
       status:             'new',
       source:             'web_form',
@@ -194,8 +198,8 @@ describe('POST /api/inquiries — "Get my suggestion" on a visible iceland/trips
     expect(row!.message).toBe([
       'Get my suggestion',
       'When: July, two weeks',
-      'Fish / style: salmon, dry fly',
       'Experience: Some experience',
+      'Species: no preference',
     ].join('\n'))
     expect(JSON.stringify(row)).not.toMatch(/budget/i)
 
@@ -239,7 +243,7 @@ describe('POST /api/inquiries — "Get my suggestion" on a visible iceland/trips
   })
 
   it.each([
-    ['a visible page with neither a plan form nor a suggestion section', `iceland/${PAGES.neither.slug}`],
+    ['a visible page with no form that takes an inquiry without an offer', `iceland/${PAGES.neither.slug}`],
     ['a visible page whose suggestion section is hidden',                `iceland/${PAGES.hiddenSection.slug}`],
   ])('RED: %s → 404, nothing written, no e-mail', async (_, pageSlug) => {
     const email = `red-${pageSlug.replace(/[^a-z0-9]/g, '')}@${EMAIL_DOMAIN}`

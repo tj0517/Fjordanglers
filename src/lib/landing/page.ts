@@ -36,6 +36,8 @@ export type LandingSection = {
   photos: LandingPhoto[]
   /** Raw JSON — validated by the section type's schema at render. */
   items: unknown
+  /** Raw JSON (`form_texts`, design pass 2 batch 10) — a form section's question texts; {} elsewhere. */
+  formTexts?: unknown
 }
 
 /**
@@ -80,7 +82,20 @@ export type LandingRefs = {
    * page has such a section. A draft or an unknown id is absent, so its card is not drawn.
    */
   posts?: Record<string, BlogPostSummary>
+  /**
+   * Design pass 2, batch 10: the species the page's forms offer ("What would you like to catch?") —
+   * read only when the page has a form section (lib/landing/form-species). Absent/empty = not asked.
+   */
+  species?: string[]
 }
+
+/**
+ * The hero of a page built from sections (design pass 2, batch 7): `gallery` — title over the 1 + 4
+ * photo gallery (trip pages); `full_bleed` — the first hero photo across the page with the title on
+ * it, as on a country hub (overview pages like /iceland/trips).
+ */
+export const LANDING_HERO_STYLES = ['gallery', 'full_bleed'] as const
+export type LandingHeroStyle = (typeof LANDING_HERO_STYLES)[number]
 
 export const EMPTY_LANDING_REFS: LandingRefs = { guides: {}, offers: {}, testimonial: null, waters: [] }
 
@@ -98,6 +113,8 @@ export type LandingPage = {
   cta2?: { label: string; href: string } | null
   /** Where the hero's back button ("← <hub>") leads (design pass 4, `back_href`); null = no button. */
   backHref?: string | null
+  /** The hero's look (design pass 2, batch 7, `hero_style`); absent = gallery. */
+  heroStyle?: LandingHeroStyle
   visible: boolean
   updatedAt: string
   /** Ordered by position. The public read holds visible sections only; the admin preview all. */
@@ -124,6 +141,7 @@ function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSec
     body: nonEmpty(row.body),
     photos: parseLandingPhotos(row.photos, supabaseUrl, `section ${row.id}`),
     items: row.items,
+    formTexts: row.form_texts,
   }
 }
 
@@ -144,6 +162,7 @@ export function landingPageFromRows(page: PageRow, sections: SectionRow[], supab
     cta: label != null && href != null ? { label, href } : null,
     cta2: label2 != null && href2 != null ? { label: label2, href: href2 } : null,
     backHref: nonEmpty(page.back_href),
+    heroStyle: page.hero_style === 'full_bleed' ? 'full_bleed' : 'gallery',
     visible: page.visible,
     updatedAt: page.updated_at,
     sections: sections

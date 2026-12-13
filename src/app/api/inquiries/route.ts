@@ -29,9 +29,11 @@
  * Accepts either:
  *   - trip_id (UUID) — experience linked to a guide via `experiences` table
  *   - experience_page_id (UUID) — editorial page without a linked guide yet
- *   - neither, only from a page's "Plan your trip" form (FA-7.08, tj 2026-12-08 option A): then
- *     `page_slug` must name a landing page with a visible `plan_form` section (checked here, server
- *     side). The inquiry has no offer and no guide — FA matches one; `trip_country` is the page
+ *   - neither, only from a page's form that takes an inquiry with no offer (FA-7.08, tj 2026-12-08
+ *     option A; NO_OFFER_FORM_TYPES: "Plan your trip", "Get my suggestion" and, design pass 2, the
+ *     "Inquiry form" whose picked option has no offer — its label comes as `selected_option`): then
+ *     `page_slug` must name a visible landing page with a visible section of one of those types
+ *     (checked here, server side). The inquiry has no offer and no guide — FA matches one; `trip_country` is the page
  *     hub's country, never the body's. Qualification runs, the AI auto-reply does not: it would
  *     write without a guide or an offer behind it (tj decision 4) — an `agent.auto_send_decided`
  *     event records the skip and why.
@@ -70,6 +72,7 @@ import { classifyInquiry } from '@/lib/ai/inquiry-agent'
 import { autoSendReply } from '@/lib/ai/auto-send'
 import { NO_OFFER_SKIP_REASON, REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
 import { getLandingInquiryTarget } from '@/lib/supabase/landing-queries'
+import { NO_OFFER_FORM_TYPES } from '@/lib/landing/form-rules'
 import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@/lib/supabase/queries'
 import { addBusinessDays, formatBusinessDay } from '@/lib/business-days'
 import { checkEmailLimit, checkIpLimit, clientIpFromHeaders } from '@/lib/rate-limit/inquiries'
@@ -110,6 +113,11 @@ const InquirySchema = z.object({
   // FA-7.04 (tj P1): a page built from sections sends `<hub>/<page>` (`iceland/day-trips`), so one
   // slash between segments is allowed; anything else is still dropped to NULL.
   page_slug:       z.string().max(200).regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/).nullable().optional().catch(null),
+  // Design pass 2 (tj 2026-12-09): the form on a page built from sections the inquiry comes from —
+  // with no offer the page must carry a visible section of exactly that type. Required for an
+  // inquiry with no offer (see the refine below). No day minimum by form or by offer: from 1 day
+  // (the brief's own `days ≥ 1`; any trip_length bucket).
+  form_type:       z.enum(NO_OFFER_FORM_TYPES).nullable().optional(),
   // FA-1.87 — the visitor's first touch as the browser stored it (src/lib/first-touch.ts).
   // Untrusted: reduced to a host / a site path / a plausible time; anything else is NULL,
   // never a 400 — same rule as page_slug above.
@@ -132,6 +140,10 @@ const InquirySchema = z.object({
   // without an offer is checked against the database below (unknown → 404, nothing written).
   d => d.trip_id != null || d.experience_page_id != null || d.page_slug != null,
   { message: 'Either trip_id or experience_page_id is required' },
+).refine(
+  // Design pass 2: with no offer, the form's type says which section the page must carry — no type, no inquiry.
+  d => d.trip_id != null || d.experience_page_id != null || d.form_type != null,
+  { message: 'form_type is required for an inquiry with no offer', path: ['form_type'] },
 )
 
 // ─── 429 response ─────────────────────────────────────────────────────────────
@@ -198,11 +210,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     pageId      = expPage.id
     pageVersion = expPage.page_version
   } else if (parsed.data.experience_page_id == null) {
-    // FA-7.08: no offer — only from a page whose "Plan your trip" form takes one (page_slug is
+    // FA-7.08: no offer — only from a page whose form takes one (NO_OFFER_FORM_TYPES; page_slug is
     // non-null here: the schema's refine let nothing else through).
     let target: Awaited<ReturnType<typeof getLandingInquiryTarget>>
     try {
-      target = await getLandingInquiryTarget(svc, parsed.data.page_slug!)
+      target = await getLandingInquiryTarget(svc, parsed.data.page_slug!, parsed.data.form_type!)
     } catch (err) {
       console.error('[inquiries/POST] Landing page lookup failed:', err)
       return NextResponse.json({ error: 'Failed to save inquiry' }, { status: 500 })

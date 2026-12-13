@@ -32,6 +32,7 @@
  */
 import { z } from 'zod'
 import { landingObjectPathSchema, landingPhotoInputSchema } from './photo'
+import { FORM_TEXT_DEFAULTS } from '@/lib/forms/form-texts'
 
 // ─── Shared field builders ───────────────────────────────────────────────────
 
@@ -279,11 +280,12 @@ export const priceListSchema = z.object({
     amount_cents: optionalCents('Amount'),
     amount_to_cents: optionalCents('Up to (for a range)'),
     currency: currencyField,
-    // The card look (design pass 8, ?price=cards): which card the row is, and what that card says.
-    card: z.enum(['main', 'part']).nullable().default(null).meta({ title: 'In the card look', description: 'main = the big price card (needs an amount); part = a small card under it (up to 3). Empty = the list only.' }),
+    // The card look (design pass 8; design pass 2, tj 2026-12-09: a main card needs no amount, any
+    // number of part cards): which card the row is, and what that card says.
+    card: z.enum(['main', 'part']).nullable().default(null).meta({ title: 'In the card look', description: 'main = the big price card (the first one marked main); part = a small card under it, as many as you add. Empty = the list only. In a card, an empty field is not shown.' }),
     unit: optionalText(60, { title: 'What the price is for (card look)', description: 'e.g. "per group, per day" or "per rod, per day". Empty = not shown.' }),
     text: optionalText(200, { title: 'Text (card look)', description: 'A part card\'s line, e.g. what the licence covers. Empty = not shown.' }),
-    icon: z.enum(PRICE_ICONS).nullable().default(null).meta({ title: 'Icon (part card)', description: 'Empty = no icon.' }),
+    icon: z.enum(PRICE_ICONS).nullable().default(null).meta({ title: 'Icon (card look)', description: 'On the main card or a part card. Empty = no icon.' }),
   })).min(1, 'Add at least one row').max(12).meta({ title: 'Rows', description: 'In the list look, a row without an amount is not shown. In the card look, a part card shows without an amount too.' }),
 })
 export type PriceListData = z.output<typeof priceListSchema>
@@ -343,6 +345,31 @@ export const faqSchema = z.object({
 })
 export type FaqData = z.output<typeof faqSchema>
 
+// ─── form_texts — a form section's question texts (design pass 2, batch 10) ──
+// `landing_sections.form_texts`: plan_form, suggestion and inquiry_form declare it; every other type
+// does not, so it is not shown for them and saves as {}. Empty = the default (lib/forms/form-texts).
+
+const formText = (title: string, fallback: string, max = 160) =>
+  optionalText(max, { title, description: `Empty = “${fallback}”.` })
+
+const formTextsSchema = z.object({
+  wading_question: formText('Wading question', FORM_TEXT_DEFAULTS.wading_question),
+  wading_easy: formText('Wading — option 1', FORM_TEXT_DEFAULTS.wading_easy, 80),
+  wading_easy_note: formText('Wading — option 1, line under it', FORM_TEXT_DEFAULTS.wading_easy_note, 120),
+  wading_some: formText('Wading — option 2', FORM_TEXT_DEFAULTS.wading_some, 80),
+  wading_deep: formText('Wading — option 3', FORM_TEXT_DEFAULTS.wading_deep, 80),
+  wading_note_link: formText('Link that opens the note field', FORM_TEXT_DEFAULTS.wading_note_link, 80),
+  wading_note_label: formText('Note field label', FORM_TEXT_DEFAULTS.wading_note_label),
+  species_question: formText('Species question', FORM_TEXT_DEFAULTS.species_question),
+  species_any: formText('Species — “no preference” option', FORM_TEXT_DEFAULTS.species_any, 80),
+}).default({
+  wading_question: null, wading_easy: null, wading_easy_note: null, wading_some: null, wading_deep: null,
+  wading_note_link: null, wading_note_label: null, species_question: null, species_any: null,
+}).meta({
+  title: 'Form texts',
+  description: 'The Details step\'s questions on wading and species. The species themselves come from this page\'s “What you fish for” (on a hub: every page of the hub).',
+})
+
 // ─── inquiry_form — the offer choice over the v2 inquiry form ────────────────
 
 export const inquiryFormSchema = z.object({
@@ -350,12 +377,13 @@ export const inquiryFormSchema = z.object({
   heading: headingField,
   subtitle: subtitleField,
   photos: noPhotos('inquiry_form'),
+  form_texts: formTextsSchema,
   items: z.array(z.object({
     label: requiredText('Label', 40),
-    offer_id: optionalOfferRef('The guide’s offer an inquiry for this choice is filed against. Empty = the choice is not shown.'),
+    offer_id: optionalOfferRef('Optional. Set = an inquiry for this option is pinned to this offer at once. Empty (or an offer no longer active) = the option is still shown; the inquiry comes in with no offer and FA assigns one in /admin/inquiries.'),
   })).max(6).meta({
-    title: 'Offers to choose from',
-    description: 'The visitor must pick one; the inquiry is pinned to its offer. No offer set = the form is not shown.',
+    title: 'Options to choose from',
+    description: 'Labels the visitor picks from (“Classic”, “Big fish”…); the inquiry records the picked option. No options = the form asks no choice. The form is shown whenever the section is on.',
   }),
 })
 export type InquiryFormData = z.output<typeof inquiryFormSchema>
@@ -501,6 +529,7 @@ export const planFormSchema = z.object({
   subtitle: subtitleField,
   body: z.string().max(600).nullable().meta({ title: 'Note under the form', description: 'Plain text, e.g. who the trip agreement is with.' }),
   photos: noPhotos('plan_form'),
+  form_texts: formTextsSchema,
   items: z.array(z.unknown()).max(0, 'plan_form takes no items'),
 })
 export type PlanFormData = z.output<typeof planFormSchema>
@@ -518,6 +547,7 @@ export const suggestionSchema = z.object({
   subtitle: subtitleField,
   body: z.string().max(600).nullable().meta({ title: 'Note under the form', description: 'Plain text, e.g. who the trip agreement is with.' }),
   photos: noPhotos('suggestion'),
+  form_texts: formTextsSchema,
   items: z.array(z.object({
     button_label: requiredText('Button label', 40),
     button_note: optionalText(60, { title: 'Line next to the button', description: 'e.g. "4 questions · about a minute".' }),
@@ -591,7 +621,7 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['testimonial', { label: 'Review', description: 'The active testimonial for this hub’s country; none = nothing drawn.', schema: testimonialSchema, width: 'full' }],
   ['where_when', { label: 'Where and when', description: 'Info cards and the month picker with species tiles.', schema: whereWhenSchema, width: 'full' }],
   ['faq', { label: 'FAQ', description: 'Questions and answers, each in its own block.', schema: faqSchema, width: 'full' }],
-  ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an offer, then the inquiry form; the inquiry is pinned to that offer.', schema: inquiryFormSchema, width: 'full' }],
+  ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an option, then the inquiry form. An option with an offer pins the inquiry to it; without one the inquiry comes in with no offer.', schema: inquiryFormSchema, width: 'full' }],
   ['salmon_weeks', { label: 'Season + weeks', description: 'A month grid per species (best / in season / closed) and the season’s weeks with a “from” price. No availability.', schema: salmonWeeksSchema, width: 'flow' }],
 
   ['icon_cards', { label: 'Cards with icons', description: 'Light 3D cards, an icon from a list, a title and a text (“One guide, start to finish”).', schema: iconCardsSchema, width: 'flow' }],
@@ -604,12 +634,6 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['blog_cards', { label: 'Journal articles', description: 'Cards of published blog articles picked from a list (“From the journal”).', schema: blogCardsSchema, width: 'full' }],
 ])
 
-/**
- * The section types that take an inquiry with no offer (FA-7.08 `plan_form`; FA-7.07 `suggestion`,
- * tj decision 1): the inquiry API accepts one only from a visible page with a visible section of
- * one of these types (`getLandingInquiryTarget`).
- */
-export const NO_OFFER_FORM_TYPES = ['plan_form', 'suggestion'] as const
 
 /** The content schema of a type, or null for a type the code does not know. */
 export function sectionSchema(type: string): z.ZodType | null {

@@ -16,8 +16,9 @@
  */
 
 import { normaliseReferrerHost } from '@/lib/attribution'
+import type { SteppedFormType } from '@/lib/forms/form-steps'
 
-type WebEventName = 'page_view' | 'form_open' | 'form_submit'
+type WebEventName = 'page_view' | 'form_open' | 'form_submit' | 'form_step_view' | 'form_step_complete'
 
 interface WebEventPayload {
   event:         WebEventName
@@ -25,6 +26,9 @@ interface WebEventPayload {
   country?:      string
   utm_campaign?: string
   utm_content?:  string
+  /** form_step_view / form_step_complete only (design pass 2, batch 8). */
+  step?:         number
+  form_type?:    SteppedFormType
 }
 
 /** Path the document was loaded with (the landing page); undefined until first asked. */
@@ -70,4 +74,19 @@ export function sendWebEvent(payload: WebEventPayload): void {
     body:      data,
     keepalive: true,
   }).catch(() => undefined) // fire and forget — telemetry loss is acceptable
+}
+
+/**
+ * A stepped form's funnel (design pass 2, batch 8): a step shown, or a step passed ("Continue"; on
+ * the last step, the form sent). The page's path, the step (1 = first) and the form type — where
+ * people drop out, per form.
+ */
+export function sendFormStepEvent(event: 'form_step_view' | 'form_step_complete', formType: SteppedFormType, step: number): void {
+  // Beacon only: a step is not worth a fetch next to the form's own request (and a browser with no
+  // beacon loses the count, not the form).
+  if (typeof window === 'undefined' || typeof navigator.sendBeacon !== 'function') return
+  const path = window.location.pathname
+  const referrer_host = referrerHostFor(path) ?? undefined
+  const payload: WebEventPayload & { referrer_host?: string } = { event, path, step, form_type: formType, referrer_host }
+  navigator.sendBeacon('/api/events', new Blob([JSON.stringify(payload)], { type: 'application/json' }))
 }

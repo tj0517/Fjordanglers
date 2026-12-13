@@ -97,8 +97,7 @@ function nextMonthValue(): string {
 function completeStepTwo() {
   choose(/I cast 15 m/)
   choose(/One big fish/)
-  choose(/A few kilometres/)
-  choose('Yes')
+  choose('Some wading and short walks are fine')
   const price = screen.queryByText(/I have seen the price/)
   if (price != null) fireEvent.click(price)
 }
@@ -243,8 +242,7 @@ describe('the submit', () => {
       non_anglers: 0,
       skill_level: 3,
       priority:    'trophy',
-      fitness:     'mid',
-      wading_ok:   true,
+      wading:      'some',
       budget_ack:  true,
     })
   })
@@ -262,8 +260,6 @@ describe('the submit', () => {
     fireEvent.click(screen.getByText(/Continue →/))
     choose(/I cast 15 m/)
     choose(/One big fish/)
-    choose(/A few kilometres/)
-    choose('Yes')
     choose('€1,400–€2,300')
     fireEvent.click(screen.getByTestId('wizard-next'))
     completeStepThree()
@@ -572,21 +568,18 @@ describe('scroll and focus on the first error (FA-1.61)', () => {
   it('step 2: an answered group is neither flagged nor targeted — focus goes to the first one still open', () => {
     openStepTwo()
     choose(/I cast 15 m/)
-    choose(/One big fish/)
     fireEvent.click(screen.getByTestId('wizard-next'))
 
-    expect(scrolledElements()).toEqual([group('fitness')])
-    expect(document.activeElement).toBe(group('fitness').querySelector('input'))
+    expect(scrolledElements()).toEqual([group('priority')])
+    expect(document.activeElement).toBe(group('priority').querySelector('input'))
     expect(group('skillLevel').hasAttribute('aria-invalid')).toBe(false)
     expect(group('skillLevel').hasAttribute('aria-describedby')).toBe(false)
   })
 
-  it('step 2: the price acknowledgement is a checkbox, and that is what takes focus', () => {
+  it('step 2: the price acknowledgement is a checkbox, and that is what takes focus (wading is optional, so it is skipped)', () => {
     openStepTwo()
     choose(/I cast 15 m/)
     choose(/One big fish/)
-    choose(/A few kilometres/)
-    choose('Yes')
     fireEvent.click(screen.getByTestId('wizard-next'))
 
     const price = group('budgetAck')

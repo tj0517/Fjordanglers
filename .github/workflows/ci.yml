@@ -119,7 +119,11 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # `next build` sprawdza typy w tym samym procesie; przy domyślnym heapie
+      # Node 20 (~2 GB) krok TS wywracał się OOM (run 48880751896). Tylko tutaj.
       - name: build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm build
 
   # ───────────────────────────────────────────────────────────────────────────

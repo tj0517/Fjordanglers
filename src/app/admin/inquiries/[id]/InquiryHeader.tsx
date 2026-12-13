@@ -62,13 +62,16 @@ export function InquiryHeader({ name, email, phone, status, statusLine, facts }:
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pt-4 border-t border-border/60 m-0">
+      {/* Design pass 2: "Trip" can carry option · page · days (an inquiry with no offer), so it gets
+          twice the width on a wide screen and wraps instead of being cut; the others still truncate. */}
+      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[2fr_repeat(5,minmax(0,1fr))] gap-4 pt-4 border-t border-border/60 m-0">
         {FACT_LABELS.map(({ key, label }) => {
           const value = facts[key]
+          const fit = key === 'trip' ? '[overflow-wrap:anywhere]' : 'truncate'
           return (
-            <div key={key} className="flex flex-col gap-1 min-w-0">
+            <div key={key} className="flex flex-col gap-1 min-w-0" data-testid={`fact-${key}`}>
               <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground f-body">{label}</dt>
-              <dd className={value != null ? 'm-0 text-sm font-semibold f-body text-foreground truncate' : 'm-0 text-sm font-semibold f-body text-muted-foreground'}>
+              <dd className={value != null ? `m-0 text-sm font-semibold f-body text-foreground ${fit}` : 'm-0 text-sm font-semibold f-body text-muted-foreground'}>
                 {value ?? '—'}
               </dd>
             </div>

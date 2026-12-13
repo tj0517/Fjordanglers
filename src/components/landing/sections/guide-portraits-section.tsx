@@ -9,10 +9,14 @@
  * more. One guide = one portrait, no empty tiles; 2–4 sit side by side as on /iceland/day-trips.
  *
  * No profile link: a guide's profile address carries the surname. The water map and its cards
- * (FA-7.05) go in the `map` slot between the portraits and the note; a page with no waters has none.
+ * (FA-7.05) and the note go under the section (`below`), on the page background; a page with no
+ * waters has no map.
+ *
+ * No grain of its own (design pass 2, tj 2026-12-09): the section draws only its content; the grain
+ * is the section's background (panel: Background = grain). It drew its own grain box before, so a
+ * section with a grain background showed grain inside grain (/iceland/trips, prod multi-day).
  */
 import { GuidePortraitGrid, type GuidePortraitData } from '@/components/site/cards'
-import grain from '@/components/site/grain.module.css'
 import { INK } from '@/components/site/ui'
 import type { GuidePortraitsData } from '@/lib/landing/section-types'
 import { WaterSection } from '@/components/landing/water-map/water-section'
@@ -30,18 +34,20 @@ export function renderGuidePortraits(data: GuidePortraitsData, ctx: SectionConte
 
   return {
     node: (
-      <div className="flex flex-col gap-6">
-        <div className={`${grain.blur} ${grain.iceland} flex flex-col gap-7 rounded-3xl`} style={{ padding: 'clamp(20px, 4vw, 40px)' }}>
-          <SectionHead eyebrow={data.eyebrow} heading={has(data.heading) ? data.heading : guides.length === 1 ? 'Your guide' : 'Your guides'} subtitle={data.subtitle} dark />
-          {guides.length > 0 && <GuidePortraitGrid guides={guides} square={ctx.narrow} />}
-        </div>
+      <div className="flex flex-col gap-7">
+        <SectionHead eyebrow={data.eyebrow} heading={has(data.heading) ? data.heading : guides.length === 1 ? 'Your guide' : 'Your guides'} subtitle={data.subtitle} dark={ctx.dark} />
+        {guides.length > 0 && <GuidePortraitGrid guides={guides} square={ctx.narrow} />}
+      </div>
+    ),
+    below: ctx.refs.waters.length > 0 || has(data.body) ? (
+      <>
         {ctx.refs.waters.length > 0 && (
           <div data-slot="water-map">
             <WaterSection waters={ctx.refs.waters} guides={ctx.refs.guides} pagePath={`/${ctx.pageSlug}`} preview={ctx.preview} />
           </div>
         )}
         {has(data.body) && <p className="f-body m-0 text-[15.5px]" style={{ lineHeight: 1.6, color: INK }}>{data.body}</p>}
-      </div>
-    ),
+      </>
+    ) : undefined,
   }
 }
