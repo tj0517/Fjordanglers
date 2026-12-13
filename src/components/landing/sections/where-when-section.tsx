@@ -1,7 +1,9 @@
 /**
  * `where_when` (FA-7.04) — "Where it is, and when": info cards (pickup, what a day trip does not
  * cover, the season) and the month picker with species tiles (`SeasonPicker`, STYLE §5 "Kalendarz").
- * Months, notes, ratings and photos all come from the panel; a species without a photo is not drawn.
+ * The info cards and the month the picker opens on are the section's own; the months, notes, ratings
+ * and photos are the hub's season calendar (tj 2026-12-13, `ctx.refs.seasonCalendar`), shared by every
+ * page of the hub. No calendar → no picker. A species without a photo is not drawn.
  *
  * Design pass (tj 2026-12-08): the info cards are 3D cards (.b3d) with their icon in the site's
  * orange (SALMON), and the tiles of the chosen month are ordered best → good → out of season.
@@ -23,7 +25,8 @@ const ICONS = {
 export function renderWhereWhen(data: WhereWhenData, ctx: SectionContext) {
   const c = data.items[0]
   const info = c?.info ?? []
-  const species: SeasonSpecies[] = (c?.species ?? []).flatMap(sp => {
+  const calendar = ctx.refs.seasonCalendar ?? null
+  const species: SeasonSpecies[] = (calendar?.species ?? []).flatMap(sp => {
     const photo = photoUrl(ctx, sp.photo)
     if (photo == null) return []
     const ratings: SeasonSpecies['ratings'] = {}
@@ -33,12 +36,14 @@ export function renderWhereWhen(data: WhereWhenData, ctx: SectionContext) {
     for (const n of sp.notes) notes[n.month] = n.text
     return [{ name: sp.name, photo, ratings, notes }]
   })
-  const months = (c?.months ?? []).map(m => ({
+  const months = (calendar?.months ?? []).map(m => ({
     month: m.month,
     note: has(m.note) ? m.note : undefined,
     link: has(m.link_label) && m.link_href != null ? { href: m.link_href, label: m.link_label } : undefined,
   }))
   const picker = months.length > 0 && species.length > 0
+  // The page's own month, when the hub's calendar offers it; else the picker opens on the first.
+  const initialMonth = months.some(m => m.month === c?.initial_month) ? c?.initial_month ?? undefined : undefined
 
   if (info.length === 0 && !picker) return null
   return {
@@ -60,7 +65,7 @@ export function renderWhereWhen(data: WhereWhenData, ctx: SectionContext) {
             ))}
           </ul>
         )}
-        {picker && <SeasonPicker months={months} species={species} initialMonth={c?.initial_month ?? undefined} />}
+        {picker && <SeasonPicker months={months} species={species} initialMonth={initialMonth} />}
       </div>
     ),
   }

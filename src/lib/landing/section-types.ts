@@ -300,7 +300,35 @@ export const testimonialSchema = z.object({
 }).meta({ description: 'Shows the active testimonial for this hub’s country (Testimonials in the admin). None = the section is not drawn.' })
 export type TestimonialSectionData = z.output<typeof testimonialSchema>
 
-// ─── where_when — info cards + month picker ──────────────────────────────────
+// ─── hub season calendar — the month picker's data, one per hub (tj 2026-12-13) ─
+// Stored in `hub_season_calendars` and edited once in /admin/hubs/<slug>; every `where_when` section
+// of the hub's pages draws it. The fields are the ones `where_when` held until then.
+
+export const hubSeasonCalendarSchema = z.object({
+  months: z.array(z.object({
+    month: MONTH.meta({ title: 'Month (1–12)' }),
+    note: optionalText(200, { title: 'Note for the month' }),
+    link_label: optionalText(40, { title: 'Link label' }),
+    link_href: optionalLink('Link'),
+  })).max(12).meta({ title: 'Months to pick from', description: 'In the order shown.' }),
+  species: z.array(z.object({
+    name: requiredText('Name', 60),
+    photo: optionalPhoto('Photo'),
+    best_months: z.array(MONTH).max(12).meta({ title: 'Best months (1–12)' }),
+    good_months: z.array(MONTH).max(12).meta({ title: 'Good months (1–12)', description: 'Months in neither list show "Out of season".' }),
+    notes: z.array(z.object({ month: MONTH.meta({ title: 'Month (1–12)' }), text: requiredText('Note', 120) })).max(12).meta({ title: 'Notes per month' }),
+  })).max(8).meta({ title: 'Species tiles', description: 'A species without a photo is not shown. The names are also the species the hub\'s forms offer when a page has no “What you fish for” cards.' }),
+})
+export type HubSeasonCalendar = z.output<typeof hubSeasonCalendarSchema>
+
+/** The panel's form for the hub calendar: the schema as plain JSON (see sectionFormSchema). */
+export function hubSeasonCalendarFormSchema(): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(z.toJSONSchema(hubSeasonCalendarSchema, { io: 'input', unrepresentable: 'any' }))) as Record<string, unknown>
+}
+
+// ─── where_when — info cards + the hub's month picker ────────────────────────
+// The months and species are the hub's calendar (above); the section keeps its own heading, info
+// cards and the month the picker opens on.
 
 export const whereWhenSchema = z.object({
   eyebrow: eyebrowField,
@@ -313,20 +341,7 @@ export const whereWhenSchema = z.object({
       title: requiredText('Title', 60),
       text: optionalText(200, { title: 'Text' }),
     })).max(4).meta({ title: 'Info cards' }),
-    months: z.array(z.object({
-      month: MONTH.meta({ title: 'Month (1–12)' }),
-      note: optionalText(200, { title: 'Note for the month' }),
-      link_label: optionalText(40, { title: 'Link label' }),
-      link_href: optionalLink('Link'),
-    })).max(12).meta({ title: 'Months to pick from', description: 'In the order shown.' }),
-    initial_month: MONTH.nullable().default(null).meta({ title: 'Month picked when the page opens' }),
-    species: z.array(z.object({
-      name: requiredText('Name', 60),
-      photo: optionalPhoto('Photo'),
-      best_months: z.array(MONTH).max(12).meta({ title: 'Best months (1–12)' }),
-      good_months: z.array(MONTH).max(12).meta({ title: 'Good months (1–12)', description: 'Months in neither list show "Out of season".' }),
-      notes: z.array(z.object({ month: MONTH.meta({ title: 'Month (1–12)' }), text: requiredText('Note', 120) })).max(12).meta({ title: 'Notes per month' }),
-    })).max(8).meta({ title: 'Species tiles', description: 'A species without a photo is not shown.' }),
+    initial_month: MONTH.nullable().default(null).meta({ title: 'Month picked when the page opens', description: 'One of the hub calendar\'s months; empty = the first.' }),
   })).max(1).meta({ title: 'Content' }),
 })
 export type WhereWhenData = z.output<typeof whereWhenSchema>
@@ -367,7 +382,7 @@ const formTextsSchema = z.object({
   wading_note_link: null, wading_note_label: null, species_question: null, species_any: null,
 }).meta({
   title: 'Form texts',
-  description: 'The Details step\'s questions on wading and species. The species themselves come from this page\'s “What you fish for” (on a hub: every page of the hub).',
+  description: 'The Details step\'s questions on wading and species. The species themselves come from this page\'s “What you fish for”, else from the hub\'s season calendar.',
 })
 
 // ─── inquiry_form — the offer choice over the v2 inquiry form ────────────────
@@ -389,7 +404,7 @@ export const inquiryFormSchema = z.object({
 export type InquiryFormData = z.output<typeof inquiryFormSchema>
 
 // ─── salmon_weeks — "The salmon season" (FA-7.06, tj 2026-12-08) ─────────────
-// The month grid's species carry the same fields, titles and meaning as `where_when.species`
+// The month grid's species carry the same fields, titles and meaning as the hub calendar's species
 // (best_months, good_months; a month in neither list is closed), so a season is entered the same way
 // on every page. The weeks show the season and a "from" price — never availability (PAGES.md rule 2).
 
@@ -619,7 +634,7 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['step_cards', { label: 'Steps', description: 'Numbered 3D cards (“How booking works”).', schema: stepCardsSchema, width: 'flow' }],
   ['price_list', { label: 'Price list', description: 'Label + amount rows on grain.', schema: priceListSchema, width: 'flow' }],
   ['testimonial', { label: 'Review', description: 'The active testimonial for this hub’s country; none = nothing drawn.', schema: testimonialSchema, width: 'full' }],
-  ['where_when', { label: 'Where and when', description: 'Info cards and the month picker with species tiles.', schema: whereWhenSchema, width: 'full' }],
+  ['where_when', { label: 'Where and when', description: 'Info cards and the hub’s month picker with species tiles (the calendar is shared by the hub).', schema: whereWhenSchema, width: 'full' }],
   ['faq', { label: 'FAQ', description: 'Questions and answers, each in its own block.', schema: faqSchema, width: 'full' }],
   ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an option, then the inquiry form. An option with an offer pins the inquiry to it; without one the inquiry comes in with no offer.', schema: inquiryFormSchema, width: 'full' }],
   ['salmon_weeks', { label: 'Season + weeks', description: 'A month grid per species (best / in season / closed) and the season’s weeks with a “from” price. No availability.', schema: salmonWeeksSchema, width: 'flow' }],
