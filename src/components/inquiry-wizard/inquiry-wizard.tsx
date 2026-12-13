@@ -101,9 +101,14 @@ export interface InquiryWizardPage extends WizardPageInfo {
   formType?:        'inquiry_form'
 }
 
-/** Where the form's answers are kept between reloads: per offer, or per page when there is none. */
-function answersKey(page: InquiryWizardPage): string {
-  return page.experiencePageId ?? `page:${page.pageSlug ?? ''}`
+/**
+ * Where the form's answers are kept between reloads: per page (tj 2026-12-13). A page built from
+ * sections keys by its own slug, whichever option is picked — keying by the option's offer shared
+ * the answers with that offer's own page (a month picked on /iceland/day-trips showed up on the NZ
+ * offer). A v2 offer page has no `pageSlug` and keys by its offer id, which no landing key matches.
+ */
+function answersKey(page: Pick<InquiryWizardPage, 'experiencePageId' | 'pageSlug'>): string {
+  return page.pageSlug != null ? `page:${page.pageSlug}` : (page.experiencePageId ?? 'page:')
 }
 
 type SubmitState = 'idle' | 'sending' | 'done' | 'error'

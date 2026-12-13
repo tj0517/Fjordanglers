@@ -309,6 +309,20 @@ describe('what the browser is allowed to remember', () => {
     await waitFor(() => expect(window.sessionStorage.getItem(storageKey(PAGE_ID))).toBeNull())
   })
 
+  it('a page built from sections keeps its answers under its own slug — never under the offer an option points at (tj 2026-12-13)', () => {
+    // The NZ offer page left a draft behind…
+    window.sessionStorage.setItem(storageKey(PAGE_ID), JSON.stringify({ flexMonth: '2030-01', skillLevel: 5 }))
+    // …and /iceland/day-trips has an option pinned to that same offer.
+    renderForm({ ...FIXED_PAGE, pageSlug: 'iceland/day-trips', selectedOption: 'Big fish', formType: 'inquiry_form' })
+    expect(screen.queryByRole('radio', { name: /January 2030/, checked: true })).toBeNull()
+
+    completeStepOne()
+    const own = JSON.parse(window.sessionStorage.getItem(storageKey('page:iceland/day-trips')) ?? '{}') as Record<string, unknown>
+    expect(own.flexMonth).toBe(nextMonthValue())
+    // The offer page's draft is untouched.
+    expect(JSON.parse(window.sessionStorage.getItem(storageKey(PAGE_ID)) ?? '{}')).toEqual({ flexMonth: '2030-01', skillLevel: 5 })
+  })
+
   it('ignores a stored shape from an older form instead of trusting it', () => {
     window.sessionStorage.setItem(storageKey(PAGE_ID), JSON.stringify({
       anglers: 'three', skillLevel: 'expert', email: 'kept@angler.test', bogusKey: 1,
