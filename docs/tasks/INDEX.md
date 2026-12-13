@@ -183,9 +183,8 @@ Cel: 36% → 55% zapytań z ofertą (cena + termin). Dane i uzasadnienie: projek
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-S.01 | Closer — rdzeń (stan, twarde reguły, odpowiedź modelu) + lokalny symulator ze scenariuszami; bez wysyłki | L | opus | todo | — |
-| FA-S.02 | Closer — kanał SMS (adapter, webhook, `messages.channel = 'sms'`); numer firmowy albo telefon tj (O-SMS-1) | M | opus | todo | FA-S.01 |
-| FA-S.03 | Closer — włączenie: wyłącznik off/shadow/on, kanał prowadzący, handoff do tj, metryki (O-SMS-2) | M | opus | todo | FA-S.01, FA-S.02 |
+| FA-S.01 | Closer — rdzeń + lokalny test na prawdziwych zapytaniach z bazy (`closer:replay`); dziś | L | opus | todo | — |
+| FA-S.02 | Closer — wysyłka od dziś: kanał SMS, podpięcie pod nowe zapytania, wyłącznik, handoff do tj (O-SMS-1, O-SMS-2) | M | opus | todo | FA-S.01 |
 
 ## Stages 2–8
 

@@ -1,6 +1,6 @@
 ---
 id: FA-S.02
-title: Closer — kanał SMS: adapter wg `ChannelAdapter`, webhook przychodzących, zapis do `messages` (channel = 'sms'); numer firmowy albo telefon tj
+title: Closer — wysyłka od dziś: kanał SMS (adapter, odbiór, zapis do `messages`), podpięcie pod nowe zapytania, wyłącznik, przekazanie tj; numer firmowy albo telefon tj
 stage: S
 status: todo
 difficulty: M
@@ -10,14 +10,16 @@ effort: high
 agent: fa-core
 branch: feat/fa-s.02-closer-sms-channel
 depends_on: [FA-S.01]
-blocked_by_questions: [O-SMS-1]
+blocked_by_questions: [O-SMS-1, O-SMS-2]
 touches_db: true
 touches_prod: true
 estimate_h: 6
 owner: tj
 ---
 
-# FA-S.02 — Closer: kanał SMS
+# FA-S.02 — Closer: wysyłka od dziś
+
+**Termin: dziś (13.12.2026), zaraz po akceptacji raportu z FA-S.01.**
 
 ## Kontekst — przeczytaj przed startem
 - `CLAUDE.md`, `docs/03-conventions.md`
@@ -26,8 +28,9 @@ owner: tj
 
 ## Pytanie do tj przed startem (O-SMS-1)
 Skąd wychodzą SMS-y:
-- **A — numer firmowy u dostawcy SMS** (Twilio lub podobny; numer USA, bo ok. 60% telefonów klientów to +1). Wymaga weryfikacji firmy u operatora przed wysyłką do USA (kilka dni roboczych) — tj zakłada konto i składa wniosek; kod może powstać wcześniej na koncie testowym.
-- **B — telefon tj** przez most z Maca (iMessage/SMS). Szybciej, ale działa tylko, gdy Mac jest włączony, i miesza prywatną skrzynkę z firmową.
+- **A — numer firmowy u dostawcy SMS** (Twilio lub podobny). Uwaga na dziś: wysyłka do numerów USA (ok. 60% klientów) wymaga weryfikacji firmy u operatora (kilka dni roboczych) — do tego czasu z numeru firmowego dziś pójdą tylko numery spoza USA/Kanady.
+- **B — telefon tj** przez most z Maca (iMessage/SMS). Działa dziś do wszystkich krajów; tylko gdy Mac jest włączony.
+- Można zacząć od B dziś i przełączyć na A po weryfikacji — adapter jest ten sam.
 Adapter ma być ten sam w obu wariantach (`ChannelAdapter`); różni się tylko implementacja `send`/`parseInbound`.
 
 ## Zakres
@@ -37,14 +40,14 @@ Adapter ma być ten sam w obu wariantach (`ChannelAdapter`); różni się tylko 
 - [ ] Każda wiadomość (wychodząca i przychodząca) w `messages` z `channel = 'sms'`, `drafted_by = 'closer'` dla bota, zdarzenia `message.sent` / `message.received` w `inquiry_events`.
 - [ ] Dopasowanie przychodzącego SMS-a do zapytania po numerze telefonu (najnowsze otwarte zapytanie); nieznany numer → `unmatched_messages`.
 - [ ] STOP/UNSUBSCRIBE → numer wyciszony na stałe (wymóg operatorów), test.
+- [ ] Podpięcie: nowe zapytanie z telefonem → pierwszy SMS bota w ciągu minut; `CLOSER_SMS_ENABLED=on|off` jako wyłącznik awaryjny.
+- [ ] `handoff` → zdarzenie z powodem + powiadomienie tj; po handoff bot milczy. Gdy tj lub Krzychu odpisze ręcznie w wątku → bot milknie.
+- [ ] O-SMS-2 (decyzja tj przed startem): czy mail agenta zostaje jako potwierdzenie (kanał, na który klient odpisze pierwszy, prowadzi dalej), czy milknie, gdy jest telefon.
 
 ## Gotowe, gdy
-- [ ] Wysyłka i odbiór na koncie testowym dostawcy (lub na moście w wariancie B) — zrzut + rekordy `messages` z zapytania SQL wklejone.
+- [ ] Wysyłka i odbiór na telefon tj jako klienta testowego — zrzut + rekordy `messages` z zapytania SQL wklejone.
 - [ ] Red proofy: zły podpis, nieznany numer, STOP.
 - [ ] CI zielone.
 
-## Poza zakresem
-Podpięcie bota pod nowe zapytania i wyłącznik → FA-S.03.
-
 ## Bramki STOP
-Migracja tylko przez `deploy-db.yml` (zatwierdza tj). Żadnej wysyłki do prawdziwych klientów w tym zadaniu.
+Migracja tylko przez `deploy-db.yml` (zatwierdza tj). Pierwszy SMS do prawdziwego klienta dopiero po teście na telefonie tj (tj dostaje pierwszego SMS-a jako „klient”).

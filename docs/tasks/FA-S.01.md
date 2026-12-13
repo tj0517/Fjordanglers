@@ -1,6 +1,6 @@
 ---
 id: FA-S.01
-title: Closer — rdzeń bota SMS (stan rozmowy, twarde reguły, odpowiedź modelu) + lokalny symulator ze scenariuszami; bez bramki SMS, bez wysyłki
+title: Closer — rdzeń bota SMS (stan rozmowy, twarde reguły, odpowiedź modelu) + lokalny test na prawdziwych zapytaniach z bazy; bez wysyłki
 stage: S
 status: todo
 difficulty: L
@@ -8,16 +8,18 @@ model: opus
 model_approved:
 effort: high
 agent: fa-core
-branch: feat/fa-s.01-closer-core-sim
+branch: feat/fa-s.01-closer-core-replay
 depends_on: []
 blocked_by_questions: []
 touches_db: false
 touches_prod: false
-estimate_h: 10
+estimate_h: 3
 owner: tj
 ---
 
-# FA-S.01 — Closer: rdzeń bota SMS + symulator
+# FA-S.01 — Closer: rdzeń bota SMS + test na zapytaniach z bazy
+
+**Termin: dziś (13.12.2026). Po akceptacji wyników przez tj od razu FA-S.02 (wysyłka) — tego samego dnia.**
 
 ## Kontekst — przeczytaj przed startem
 - `CLAUDE.md` — reguły nienegocjowalne
@@ -33,7 +35,7 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 1.11–13.12.2026: 67 zapytań, 13 zaliczek (19%). Po ofercie płaci ok. 54%, ale **tylko 36% zapytań dostaje ofertę** (cena + termin). Przeciek jest między zapytaniem a ofertą: klient milknie po pytaniach doprecyzowujących. Pierwsza odpowiedź agenta (mediana 0 min) → 30% zaliczek, człowieka (mediana 2 h) → 9%. Agent mailowy myli fakty (sezon w Islandii „od czerwca”) i potrafi wysłać 4 maile jednego dnia (Chuck, 8.12). Cel bota: **doprowadzić zapytanie do stanu „gotowe do oferty” krótkimi SMS-ami i oddać rozmowę człowiekowi.**
 
 ## Cel
-Czysty, testowalny rdzeń `src/lib/closer/`, **niezależny od kanału i numeru** (numer firmowy przez dostawcę SMS albo prywatny telefon tj — to rozstrzyga FA-S.02), oraz symulator w terminalu, który pozwala ocenić bota na prawdziwych przypadkach **zanim** cokolwiek zostanie wysłane do klienta.
+Czysty, testowalny rdzeń `src/lib/closer/`, **niezależny od kanału i numeru** (numer firmowy przez dostawcę SMS albo prywatny telefon tj — to rozstrzyga FA-S.02), oraz lokalny test na **prawdziwych zapytaniach z bazy**: tj widzi, co bot napisałby każdemu z tych klientów, zanim cokolwiek pójdzie do klienta.
 
 ## Zakres
 - [ ] Odczyt stanu: obecny pipeline agenta (co robi po `inquiry.created`, jak ładuje wiedzę, jak działa judge) — krótki raport w PR.
@@ -50,36 +52,37 @@ Czysty, testowalny rdzeń `src/lib/closer/`, **niezależny od kanału i numeru**
   - cisza nocna wg strefy klienta (z kraju telefonu): 21:00–8:00 brak przypomnień; pierwsza wiadomość po zapytaniu wolno zawsze
 - [ ] `src/lib/closer/reply.ts` — jedno wywołanie modelu → `{ action: 'send' | 'handoff' | 'wait', text?, extracted: {...}, handoffReason? }` (structured output, walidacja zod). Model: ten sam co agent mailowy (z env), z możliwością podmiany w symulatorze.
 - [ ] Przekazanie człowiekowi (`handoff`) gdy: komplet danych do oferty; sprzeciw co do ceny; skarga/problem; prośba o telefon/rozmowę; prośba o kontakt do przewodnika; gotowość do płatności; pytanie spoza wiedzy; niepewność modelu. Po `handoff` bot milknie w tym wątku.
-- [ ] Symulator `scripts/closer-sim/` (`pnpm closer:sim`):
-  - tryb ręczny: wybór scenariusza, tj pisze jako klient w terminalu, widzi odpowiedź bota, `extracted`, akcję i złamane reguły
-  - tryb automatyczny (`--auto`): drugi model gra klienta wg persony ze scenariusza; po rozmowie sprawdzarka liczy złamane reguły i czy `handoff` padł we właściwym momencie; wynik tabelą + JSON do `scripts/closer-sim/results/` (gitignore)
-  - scenariusze jako JSON w `scripts/closer-sim/scenarios/` — co najmniej 15, z prawdziwych wątków (bez danych osobowych: imiona zmienione, bez e-maili i telefonów), m.in.: klient z marcem w Islandii (sezon), dwa okna dat + nocleg (Chuck), szok cenowy (budżet 500 USD), chce pół dnia, nocleg w Vík / daleko od Reykjavíku, NZ z noclegiem w Queenstown, ktoś pyta o kontakt do przewodnika, gotowy płacić od razu, klient milknie po 1. wiadomości, grupa 6 osób, rodzic z dzieckiem, rejsowiec (statek), multi-day lodge, Chile day trip, klient pisze po niemiecku
-  - wiedza: domyślnie odczyt `agent_knowledge` z lokalnej bazy; flaga `--knowledge <plik>` do testu na eksporcie
+- [ ] Test na bazie `scripts/closer-replay.ts` (`pnpm closer:replay`):
+  - bierze prawdziwe zapytania z bazy (domyślnie ostatnie 30 dni, filtr `--country`, `--id`), tylko SELECT
+  - dla każdego: co bot wysłałby jako pierwszy SMS (z danych formularza), a potem odtwarza prawdziwe odpowiedzi klienta z `messages` po kolei i pokazuje, co bot odpisałby na każdą z nich, kiedy zrobiłby `handoff` i dlaczego
+  - obok pokazuje, co naprawdę wysłaliśmy wtedy my / agent mailowy
+  - wynik: czytelny plik markdown `scripts/closer-replay/out/<data>.md` (gitignore) — zapytanie po zapytaniu, z oznaczeniem złamań reguł przed filtrem
+  - dane osobowe w raporcie: tylko imię klienta, bez e-maili i telefonów
+- [ ] Tryb ręczny: `pnpm closer:replay --id <inquiry> --chat` — tj pisze jako klient tego zapytania i widzi odpowiedzi bota na żywo.
 - [ ] Nic nie jest wysyłane, nic nie jest zapisywane do bazy w tym zadaniu.
 
 ## Gotowe, gdy
 - [ ] Testy jednostkowe reguł: każda reguła z red proof (szkic łamiący regułę odrzucony / akcja zablokowana).
-- [ ] `pnpm closer:sim --auto` na wszystkich scenariuszach: **0 złamań twardych reguł** po filtrze `rules.ts`; tabela wklejona w PR (scenariusz · liczba wiadomości · akcja końcowa · czy handoff we właściwym momencie · złamania przed filtrem).
-- [ ] 3 pełne transkrypcje w PR (Chuck, marzec w Islandii, szok cenowy).
+- [ ] `pnpm closer:replay` na zapytaniach z ostatnich 30 dni: **0 złamań twardych reguł** po filtrze `rules.ts`; raport pokazany tj, tabela (zapytanie · kraj · liczba wiadomości bota · akcja końcowa · powód handoff · złamania przed filtrem) wklejona w PR.
+- [ ] tj przeczytał raport i zaakceptował treść — dopiero wtedy FA-S.02.
 - [ ] Rdzeń nie importuje niczego z `src/lib/channels/*` implementacji (tylko typy) — sprawdzone testem lub regułą eslint.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test` zielone; CI na head PR zielone — lista wklejona.
 
 ## Poza zakresem
-- Wybór numeru/dostawcy, adapter SMS, webhook, zapis do `messages` → **FA-S.02**.
-- Podpięcie pod nowe zapytania, wyłącznik w env, wyciszenie agenta mailowego przy aktywnej rozmowie SMS, powiadomienie tj przy `handoff` → **FA-S.03**.
+- Wysyłka, kanał, podpięcie pod nowe zapytania → **FA-S.02** (dziś, po akceptacji raportu).
 - Poprawki agenta mailowego (fakty o sezonie, limit maili dziennie) — tylko wpis do `docs/deferred-tasks.md`.
 Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 
 ## Bramki STOP
 - Przed napisaniem promptu bota: pokaż tj listę faktów, które bot będzie podawał (sezony, widełki cen per kraj) z `agent_knowledge` — tj potwierdza, że są aktualne.
-- Klucze API tylko z `.env.local`; symulator nigdy nie łączy się z produkcyjną bazą.
-- Scenariusze bez danych osobowych — przed commitem pokaż tj listę scenariuszy.
+- Klucze API tylko z `.env.local`. Do produkcyjnej bazy wyłącznie odczyt (SELECT), żadnych zapisów.
+- Raporty z danymi klientów nie trafiają do repo (gitignore).
 
 ## Weryfikacja
 ```
 pnpm typecheck && pnpm lint && pnpm test
-pnpm closer:sim --auto
+pnpm closer:replay
 ```
 
 ## Notatki z realizacji
-- **2026-12-13, tj:** bot ma działać niezależnie od tego, czy wysyła z numeru firmowego, czy z telefonu tj — dlatego rdzeń bez kanału, a kanał w FA-S.02. Najpierw test lokalny, potem bramka.
+- **2026-12-13, tj:** bot ma działać niezależnie od tego, czy wysyła z numeru firmowego, czy z telefonu tj — dlatego rdzeń bez kanału, a kanał w FA-S.02. Test lokalnie na prawdziwych zapytaniach z bazy, wdrożenie tego samego dnia (bez tygodnia „shadow”).
