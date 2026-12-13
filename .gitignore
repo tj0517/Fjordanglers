@@ -79,3 +79,5 @@ backups/
 
 # FA-S.01: Closer replay reports — real client messages, never committed
 scripts/closer-replay/out/
+# Cases file with real client words (FA-S.01) — never in git
+scripts/closer-replay/in/

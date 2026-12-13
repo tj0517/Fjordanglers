@@ -13,6 +13,7 @@
     "test": "vitest",
     "test:e2e": "playwright test",
     "closer:replay": "tsx --env-file=.env.local scripts/closer-replay.ts",
+    "closer:cases": "tsx --env-file-if-exists=.env.local scripts/closer-replay.ts --cases scripts/closer-replay/in/cases.md",
     "supabase:types": "supabase gen types typescript --project-id ${SUPABASE_PROJECT_ID:?SUPABASE_PROJECT_ID is not set} > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" src/lib/supabase/database.types.ts",
     "supabase:types:local": "supabase gen types typescript --local > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" src/lib/supabase/database.types.ts",
     "supabase:push": "supabase db push"
