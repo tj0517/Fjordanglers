@@ -7,9 +7,10 @@ import { FORM_STEPS, STEPPED_FORM_TYPES, errorsOnStep } from './form-steps'
 import { QUESTION_KEYS, initialAnswers, validateStep, type WizardAnswers, type WizardPageRules } from '@/components/inquiry-wizard/wizard-state'
 
 describe('the step map', () => {
-  it.each(STEPPED_FORM_TYPES)('%s: three steps — Your trip, Details, Contact — and no field on two of them', type => {
+  it.each(STEPPED_FORM_TYPES)('%s: three steps — Your trip, then the fishing, then Contact — and no field on two of them', type => {
     const steps = FORM_STEPS[type]
-    expect(steps.map(s => s.title)).toEqual(['Your trip', 'Details', 'Contact'])
+    // tj 2026-12-13: the inquiry form's step 2 is "Your fishing"; the other two forms keep "Details".
+    expect(steps.map(s => s.title)).toEqual(['Your trip', type === 'inquiry_form' ? 'Your fishing' : 'Details', 'Contact'])
     const all = steps.flatMap(s => [...s.fields])
     expect(new Set(all).size).toBe(all.length)
   })

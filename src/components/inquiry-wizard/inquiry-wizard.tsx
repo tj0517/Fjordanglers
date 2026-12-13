@@ -53,6 +53,7 @@ import {
 } from './wizard-state'
 import { StepAngler, StepContact, StepTrip, WizardStepFields, type WizardPageInfo } from './wizard-steps'
 import { FormSteps } from '@/components/forms/form-steps'
+import { FORM_STEPS } from '@/lib/forms/form-steps'
 import { Progress, mutedText, rangeLabel } from './wizard-fields'
 import WhatsAppLine from '@/components/experience-v2/whatsapp-line'
 import { cardShadow } from '@/components/experience-v2/offer-box'
@@ -593,7 +594,7 @@ export function TripSummary() {
 
 const STEP_TITLES: Record<WizardStep, string> = {
   1: 'The trip',
-  2: 'You as an angler',
+  2: FORM_STEPS.inquiry_form[1].title,
   3: 'Where we send the offer',
 }
 

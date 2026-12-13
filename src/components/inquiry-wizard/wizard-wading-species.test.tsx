@@ -62,6 +62,12 @@ async function send(): Promise<Record<string, unknown>> {
 const speciesBox = (s: string) => within(screen.getByTestId('species-pick')).getByLabelText(s) as HTMLInputElement
 
 describe('the Details step — wading and species', () => {
+  it('the pop-up names step 2 "Your fishing", like the card\'s progress bar (tj 2026-12-13)', () => {
+    openDetails()
+    expect(screen.getByRole('heading', { level: 2, name: 'Your fishing' })).toBeTruthy()
+    expect(screen.queryByText('You as an angler')).toBeNull()
+  })
+
   it('asks the two new questions (optional), not the old walking / wading ones', () => {
     openDetails()
     expect(screen.getByText('How do you feel about wading and walking?')).toBeTruthy()
