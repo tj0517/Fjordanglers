@@ -68,6 +68,12 @@ describe('the Details step — wading and species', () => {
     expect(screen.queryByText('You as an angler')).toBeNull()
   })
 
+  it('the skill question is "How much have you fished?" — not a second "Your fishing" under the heading (tj 2026-12-13)', () => {
+    openDetails()
+    expect(screen.getByText('How much have you fished?')).toBeTruthy()
+    expect(screen.getAllByText('Your fishing')).toHaveLength(1)
+  })
+
   it('asks the two new questions (optional), not the old walking / wading ones', () => {
     openDetails()
     expect(screen.getByText('How do you feel about wading and walking?')).toBeTruthy()

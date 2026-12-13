@@ -119,7 +119,7 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
     case 'skill':
       // Three answers since 2026-12-13 (tj), stored on the old 1–5 scale (1, 3, 5).
       return (
-        <Question key={key} label="Your fishing" hint="Nobody is turned away — it helps the guide pick the right water." error={errors.skillLevel} field="skillLevel">
+        <Question key={key} label="How much have you fished?" hint="Nobody is turned away — it helps the guide pick the right water." error={errors.skillLevel} field="skillLevel">
           <ChoiceRows
             name="skill-level"
             invalid={errors.skillLevel != null}
