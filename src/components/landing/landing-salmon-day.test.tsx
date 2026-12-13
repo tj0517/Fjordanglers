@@ -5,14 +5,14 @@
  *   - `salmon_weeks`: the season and a "from" price, never availability (PAGES.md rule 2). A week
  *     without a price draws no price at all — not "from €0", not an empty "from" (red proof in the
  *     PR: drop the guard in weekPriceText and the first test fails). The month grid reads
- *     best_months / good_months the way `where_when.species` does (tj 2026-12-08); a month in
+ *     best_months / good_months the way the hub season calendar's species do (tj 2026-12-08); a month in
  *     neither list is closed.
  *   - Nothing to draw → no section, heading included.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, cleanup, within } from '@testing-library/react'
 import type { LandingPage, LandingSection } from '@/lib/landing/page'
-import { sectionFormSchema, sectionTypeOptions, sectionWidth } from '@/lib/landing/section-types'
+import { hubSeasonCalendarFormSchema, sectionFormSchema, sectionTypeOptions, sectionWidth } from '@/lib/landing/section-types'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
@@ -90,7 +90,7 @@ describe('salmon_weeks — season and a "from" price, no availability', () => {
   })
 })
 
-describe('the panel offers the season type, and the season fields match where_when’s', () => {
+describe('the panel offers the season type, and the season fields match the hub calendar’s', () => {
   it('both are listed, sit in the column next to the sidebar, and generate a form', () => {
     const types = sectionTypeOptions().map(o => o.type)
     expect(types).toEqual(expect.arrayContaining(['salmon_weeks']))
@@ -100,7 +100,7 @@ describe('the panel offers the season type, and the season fields match where_wh
     expect(sectionFormSchema('salmon_weeks')).not.toBeNull()
   })
 
-  it('species rows: same keys and titles as where_when.species (name, best_months, good_months)', () => {
+  it('species rows: same keys and titles as the hub calendar’s species (name, best_months, good_months)', () => {
     type Props = { properties: Record<string, { title?: string; items?: Props }> }
     const speciesOf = (type: string, path: string[]): Props => {
       const schema = sectionFormSchema(type) as unknown as Props
@@ -109,7 +109,8 @@ describe('the panel offers the season type, and the season fields match where_wh
       return node
     }
     const ours = speciesOf('salmon_weeks', ['species'])
-    const theirs = speciesOf('where_when', ['species'])
+    const calendar = hubSeasonCalendarFormSchema() as unknown as Props
+    const theirs = calendar.properties.species.items as Props
     for (const key of ['name', 'best_months', 'good_months']) {
       expect(ours.properties[key]?.title).toBe(theirs.properties[key]?.title)
     }
