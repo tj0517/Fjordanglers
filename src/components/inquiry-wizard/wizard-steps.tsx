@@ -81,6 +81,7 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
           <DatesPicker
             modeName="dates-mode"
             monthName="flex-month"
+            fitMonths
             exact={page.pickDays === true ? 'days' : 'range'}
             minDays={page.minDays}
             maxDays={MAX_BRIEF_DAYS}

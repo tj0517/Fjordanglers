@@ -216,6 +216,14 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('the month box fits the twelve months — no empty band under them; the calendar keeps its 300 px (tj 2026-12-13)', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const box = () => within(screen.getByTestId('inquiry-card')).getByTestId('dates-box')
+    expect(box().style.minHeight).toBe('')
+    fireEvent.click(within(screen.getByTestId('inquiry-card')).getByText('I have exact dates'))
+    expect(box().style.minHeight).toBe('300px')
+  })
+
   it('the note under the button says "nothing is sent before the last step" — except on the last step (tj 2026-12-13)', () => {
     render(<LandingPageView page={page([form(choices)])} />)
     const card = () => screen.getByTestId('inquiry-card')

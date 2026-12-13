@@ -519,7 +519,9 @@ export type DatesValue = {
  * "I have exact dates" / "Flexible — any month", then the calendar: the v2 offer page's range
  * calendar (`DateRangeCalendar`), the day-trip pages' separate days (`DayPickCalendar`), or the
  * twelve months (`MonthGrid`) — the inquiry form, "Plan your trip" and "Get my suggestion" alike.
- * The field slot keeps one height: switching modes never moves the questions below.
+ * The field slot keeps one height: switching modes never moves the questions below — unless
+ * `fitMonths` (the inquiry form, tj 2026-12-13): there the box fits the twelve months and leaves
+ * no empty band under them, at the price of the questions below moving when the mode switches.
  */
 export function DatesPicker({
   value,
@@ -529,6 +531,7 @@ export function DatesPicker({
   maxDays,
   modeName,
   monthName,
+  fitMonths = false,
 }: {
   value:     DatesValue
   onChange:  (patch: Partial<DatesValue>) => void
@@ -539,6 +542,8 @@ export function DatesPicker({
   /** The radio groups' names (one document can hold two forms). */
   modeName:  string
   monthName: string
+  /** The flexible mode's box is as tall as the month grid, not the calendar's 300 px. */
+  fitMonths?: boolean
 }) {
   return (
     <div className="flex flex-col gap-3" data-testid="dates-picker">
@@ -548,7 +553,7 @@ export function DatesPicker({
         value={value.mode}
         onChange={mode => onChange({ mode: mode === 'exact' ? 'exact' : 'flexible' })}
       />
-      <div className={css.calBox} style={{ minHeight: 300 }}>
+      <div className={css.calBox} style={fitMonths && value.mode !== 'exact' ? undefined : { minHeight: 300 }} data-testid="dates-box">
         {value.mode === 'exact' && exact === 'days' ? (
           <div className="mx-auto max-w-[360px]">
             <DayPickCalendar
