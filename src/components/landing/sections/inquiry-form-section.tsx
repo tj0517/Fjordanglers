@@ -14,7 +14,7 @@
  * (LANDING_MIN_DAYS). The form names itself (`form_type`) so the API applies the same rule.
  */
 import type { InquiryFormData } from '@/lib/landing/section-types'
-import { LANDING_MIN_DAYS } from '@/lib/landing/form-rules'
+import { LANDING_MIN_DAYS, LANDING_RESPONSE_SLA_HOURS } from '@/lib/landing/form-rules'
 import type { LandingRefs } from '@/lib/landing/page'
 import type { InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
 import { OfferChoiceForm, OfferChoiceSummary, type OfferChoice } from './offer-choice'
@@ -22,7 +22,7 @@ import { SectionHead, hubCountry, type SectionContext } from './shared'
 
 /**
  * What the form runs on when the inquiry has no offer: the rules a new offer starts with (the
- * `experience_pages` column defaults — from 1 day, 2 anglers per guide, a 24 h answer). The country
+ * `experience_pages` column defaults — from 1 day, 2 anglers per guide) and the page's one reply time. The country
  * is the page hub's.
  */
 export function noOfferWizard(pageSlug: string, name: string, option: string | null): InquiryWizardPage {
@@ -30,7 +30,7 @@ export function noOfferWizard(pageSlug: string, name: string, option: string | n
     experiencePageId:   null,
     experienceName:     name,
     country:            hubCountry(pageSlug) ?? '',
-    responseSlaHours:   24,
+    responseSlaHours:   LANDING_RESPONSE_SLA_HOURS,
     licenseUrl:         null,
     minDays:            LANDING_MIN_DAYS,
     maxDays:            null,
@@ -61,7 +61,8 @@ export function inquiryChoices(data: InquiryFormData, refs: LandingRefs, pageSlu
         // this goes to the browser (trip_name of the Ads conversion).
         experienceName:     item.label,
         country:            offer.country,
-        responseSlaHours:   offer.responseSlaHours,
+        // One reply time for the page, never the option's offer (tj 2026-12-13).
+        responseSlaHours:   LANDING_RESPONSE_SLA_HOURS,
         licenseUrl:         null,
         // 1 day, never the offer's `min_days` (3 on the local seed's "Salmon Week" blocked a
         // one-day inquiry on a day-trip page).
