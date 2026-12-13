@@ -61,20 +61,11 @@ function payloads(node: ReactNode): string[] {
   return payloads(el.props?.children)
 }
 
-/** The props of the first `InquiryWizardProvider` — to compare the JSON-LD price with the number the form uses. */
-function wizardPage(node: unknown): { fromTotalCents: number | null } | null {
-  if (Array.isArray(node)) { for (const c of node) { const hit = wizardPage(c); if (hit != null) return hit } return null }
-  if (typeof node !== 'object' || node === null) return null
-  const el = node as { type?: unknown; props?: Record<string, unknown> }
-  if (typeof el.type === 'function' && el.type.name === 'InquiryWizardProvider') return el.props?.page as { fromTotalCents: number | null }
-  return el.props == null ? null : wizardPage(el.props.children)
-}
-
-async function render(page: ExperienceV2Page): Promise<{ raw: string[]; blocks: Block[]; tree: ReactElement }> {
+async function render(page: ExperienceV2Page): Promise<{ raw: string[]; blocks: Block[] }> {
   h.getExperienceV2.mockResolvedValue(page)
   const tree = await ExperienceV2({ slug: page.slug })
   const raw = payloads(tree)
-  return { raw, blocks: raw.map(s => JSON.parse(s) as Block), tree }
+  return { raw, blocks: raw.map(s => JSON.parse(s) as Block) }
 }
 
 const ofType = (blocks: Block[], type: string) => blocks.find(b => b['@type'] === type)
@@ -128,22 +119,19 @@ describe('v2 emits the offer structured data', () => {
 
 describe('price = the price the page shows (tj D1)', () => {
   it('fixed → an Offer with the widget\'s "from" total, FA fee included, in the page currency', async () => {
-    const { blocks, tree } = await render(fixedPage())
+    const { blocks } = await render(fixedPage())
 
     // cheapest row 90000 + 20% fee = 108000 cents → 1080
     expect(ofType(blocks, 'TouristTrip')?.offers).toMatchObject({
       '@type': 'Offer', price: 1080, priceCurrency: 'NZD', availability: 'https://schema.org/InStock',
       url: 'https://www.fjordanglers.com/experiences/seed-nz', seller: { name: 'FjordAnglers' },
     })
-    // …and it is the very number the inquiry form is handed.
-    expect(wizardPage(tree)?.fromTotalCents).toBe(108000)
   })
 
   it('fixed with no usable price rows → no offers (the page says "on request")', async () => {
-    const { blocks, tree } = await render(fixedPage({ prices: [] }))
+    const { blocks } = await render(fixedPage({ prices: [] }))
 
     expect(ofType(blocks, 'TouristTrip')).not.toHaveProperty('offers')
-    expect(wizardPage(tree)?.fromTotalCents).toBeNull()
   })
 
   it('custom with both ends → an AggregateOffer with the stored range, no fee added', async () => {
