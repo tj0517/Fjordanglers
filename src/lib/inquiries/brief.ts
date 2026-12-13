@@ -115,9 +115,9 @@ function dateLabel(iso: string): string {
  * 1 = new, 3 = some experience, 5 = experienced.
  */
 export const SKILL_CHOICES: readonly { level: 1 | 3 | 5; title: string; description: string }[] = [
-  { level: 1, title: 'New to it',       description: 'Never or hardly ever fly-fished — teach me.' },
-  { level: 3, title: 'Some experience', description: 'I can cast and land a fish, but I am still learning.' },
-  { level: 5, title: 'Experienced',     description: 'I read water myself and fish on my own.' },
+  { level: 1, title: 'New to it',       description: 'First time, or only a few days on the water. Teach me.' },
+  { level: 3, title: 'Some experience', description: 'I can cast and land a fish. Tips welcome.' },
+  { level: 5, title: 'Experienced',     description: 'I read the water and fish on my own.' },
 ]
 
 /** What each level of the older five-line question meant — how inquiries before 2026-12-13 read. */

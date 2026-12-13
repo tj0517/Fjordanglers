@@ -19,6 +19,7 @@ import {
   partySizeFromBrief,
   requestedDatesFromBrief,
   tripLengthFromBrief,
+  SKILL_CHOICES,
   type Brief,
 } from './brief'
 
@@ -92,8 +93,12 @@ describe('briefSchema — the trimmed form (tj 2026-12-13)', () => {
     expect(line(5)).toMatch(/^Skill level: Experienced — /)
     for (const level of [1, 3, 5]) {
       expect(line(level)).not.toContain('/5')
-      expect(line(level)).not.toMatch(/Intermediate|Expert|First time/)
+      expect(line(level)).not.toMatch(/Intermediate|Expert|teach me from the first cast/)
     }
+  })
+
+  it('the three answers name no technique — day trips include spinning (tj 2026-12-13)', () => {
+    for (const c of SKILL_CHOICES) expect(`${c.title} ${c.description}`).not.toMatch(/fly/i)
   })
 
   it('priority present (the five-line form) → the old wording, as before', () => {
