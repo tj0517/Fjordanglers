@@ -26,7 +26,7 @@ import { createInterface } from 'node:readline/promises'
 // and `pnpm closer:cases` must run with nothing but ANTHROPIC_API_KEY.
 import type { CloserInquiryRow, CloserThreadRow } from '@/lib/supabase/queries'
 import { anthropicCloserModel, DEFAULT_CLOSER_MODEL, type CloserModel } from '@/lib/closer/reply'
-import { checkDraft, isQuietHours, nextDaytime, REMINDER_AFTER_MS, type SendKind, type Violation } from '@/lib/closer/rules'
+import { checkDraft, firstIntro, isQuietHours, nextDaytime, REMINDER_AFTER_MS, type SendKind, type Violation } from '@/lib/closer/rules'
 import type { CloserKnowledge } from '@/lib/closer/knowledge'
 import { buildState, EMPTY_EXTRACTED, type CloserInquiry, type CloserMessage, type Extracted } from '@/lib/closer/state'
 import { stripQuoted, toCloserInquiry } from '@/lib/closer/thread'
@@ -176,8 +176,9 @@ function auditSent(sim: Sim, hasKnowledgeText: string): string[] {
   let lastBot: Date | null = null
   for (const m of sim.messages) {
     if (m.author === 'client') { unanswered = 0; clientWaiting = true; continue }
-    const v = checkDraft(m.body, { isFirst: first, knowledgeText: hasKnowledgeText })
+    const v = checkDraft(m.body, { knowledgeText: hasKnowledgeText })
     for (const x of v) issues.push(`${x.rule}: ${x.detail}`)
+    if (first && !m.body.startsWith(firstIntro(sim.inquiry.firstName))) issues.push('first SMS without the intro')
     if (!first && !clientWaiting) {
       // Not a reply: must be the one reminder, ≥ 20 h after the last bot message, in daytime.
       if (unanswered >= 1 && lastBot != null && m.at.getTime() - lastBot.getTime() < REMINDER_AFTER_MS) issues.push('reminder < 20 h')

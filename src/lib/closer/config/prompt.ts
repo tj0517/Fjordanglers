@@ -14,7 +14,7 @@
  */
 
 import type { CloserKnowledge } from '../knowledge'
-import type { SendKind } from '../rules'
+import { firstIntro, type SendKind } from '../rules'
 import type { ChecklistItem, CloserMessage, ConversationState } from '../state'
 import { CLOSER_RULES } from './rules'
 
@@ -60,7 +60,7 @@ const CHECKLIST_LABEL: Record<ChecklistItem, string> = {
 function task(kind: SendKind, state: ConversationState): string {
   switch (kind) {
     case 'first':
-      return `TASK: write the FIRST SMS, sent right after the inquiry. Greet ${state.inquiry.firstName} by first name, say plainly that you are the FjordAnglers assistant and that a person from our team takes over to send the offer, then ask for the first missing item.`
+      return `TASK: write the FIRST SMS, sent right after the inquiry. Do NOT greet or introduce yourself: this opening is put in front of your text for you: "${firstIntro(state.inquiry.firstName)}". Write only what follows it, at most ${CLOSER_RULES.maxChars - CLOSER_RULES.signature.length - 2 - firstIntro(state.inquiry.firstName).length} characters: ask for the first missing item.`
     case 'reply':
       return 'TASK: the client has just written (last message in the thread). Answer their question first if the Destination entry answers it, then ask for the next missing item — or hand over, or wait.'
     case 'reminder':
@@ -72,9 +72,8 @@ function task(kind: SendKind, state: ConversationState): string {
  * The one SMS sent on handoff when everything for an offer is known (tj 2026-12-13). Every other
  * handoff sends nothing. Checked against the hard rules like any draft.
  */
-export function closingSms(isFirst: boolean, firstName: string): string {
-  const body = 'Got everything — someone from our team sends your offer within 24 h.'
-  return isFirst ? `Hi ${firstName}, FjordAnglers assistant here. ${body}` : body
+export function closingSms(): string {
+  return 'Got everything — someone from our team sends your offer within 24 h.'
 }
 
 // ─── Assembly (change the wording above; this only puts it together) ──────────

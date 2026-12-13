@@ -7,6 +7,7 @@ import { closerTurn, closingText } from './turn'
 import { buildState, type CloserInquiry } from './state'
 import type { CloserKnowledge } from './knowledge'
 import type { CloserModel } from './reply'
+import { firstIntro } from './rules'
 
 const inquiry: CloserInquiry = {
   id: 'i1', firstName: 'Anna', tripCountry: 'Iceland', tripLength: '1', pageTitle: null, pageSlug: null,
@@ -33,7 +34,7 @@ describe('closerTurn', () => {
   it('a clean first message is sent with the signature', async () => {
     const r = await closerTurn({
       state: buildState({ inquiry, messages: [] }), kind: 'first', now, knowledge,
-      model: modelOf(send("Hi Anna, I'm the FjordAnglers assistant; a person from our team sends the offer. Which date would you like to fish?")),
+      model: modelOf(send('Which date would you like to fish?')),
     })
     expect(r.action).toBe('send')
     expect(r.text).toMatch(/– FjordAnglers assistant$/)
@@ -42,8 +43,8 @@ describe('closerTurn', () => {
 
   it('red: a draft that breaks a rule is retried with the reasons; the clean retry goes', async () => {
     const model = modelOf(
-      send("Hi Anna, I'm the FjordAnglers assistant; a person from our team sends the offer. It's 1,200 USD. Date?"),
-      send("Hi Anna, I'm the FjordAnglers assistant; a person from our team sends the offer. Which date suits you?"),
+      send("It's 1,200 USD. Which date suits you?"),
+      send('Which date suits you?'),
     )
     const r = await closerTurn({ state: buildState({ inquiry, messages: [] }), kind: 'first', now, knowledge, model })
     expect(r.action).toBe('send')
@@ -90,8 +91,38 @@ describe('closerTurn', () => {
 
   it('the closing texts pass every hard rule', async () => {
     const { checkDraft } = await import('./rules')
-    expect(checkDraft(closingText(true, 'Anna'), { isFirst: true, knowledgeText: '' })).toEqual([])
-    expect(checkDraft(closingText(false, 'Anna'), { isFirst: false, knowledgeText: '' })).toEqual([])
+    expect(checkDraft(closingText(true, 'Anna'), { knowledgeText: '' })).toEqual([])
+    expect(checkDraft(closingText(false, 'Anna'), { knowledgeText: '' })).toEqual([])
+  })
+
+  describe('the first SMS always opens with the intro (code, not the model)', () => {
+    const intro = firstIntro('Anna')
+
+    it.each([
+      ['no greeting from the model', 'Which date would you like to fish?'],
+      ['the model greets anyway', 'Hi Anna! Which date would you like to fish?'],
+      ['the model introduces itself badly', 'Which date? I am Tymon.'],
+    ])('%s', async (_label, draft) => {
+      const clean = send('Which date would you like to fish?')
+      const r = await closerTurn({ state: buildState({ inquiry, messages: [] }), kind: 'first', now, knowledge, model: modelOf(send(draft), clean) })
+      expect(r.action).toBe('send')
+      expect(r.text!.startsWith(intro)).toBe(true)
+      expect(r.text!.match(/\bHi\b/gi)).toHaveLength(1)
+    })
+
+    it('a form complete before anyone wrote: the closing SMS is the first, with the intro', async () => {
+      const full: CloserInquiry = { ...inquiry, requestedDates: ['2027-05-12'], formText: 'Staying in Reykjavik, price is fine' }
+      const state = buildState({ inquiry: full, messages: [], extracted: { exact_date: '2027-05-12', anglers: 2, price_accepted: true, stay: 'Reykjavik', month: null, days: null, target: null } })
+      const r = await closerTurn({ state, kind: 'first', now, knowledge, model: modelOf() })
+      expect(r).toMatchObject({ action: 'handoff', handoffReason: 'ready_for_offer' })
+      expect(r.text!.startsWith(intro)).toBe(true)
+    })
+
+    it('a reply does not repeat the intro', async () => {
+      const messages = [{ author: 'bot' as const, channel: 'sms', body: 'x', at: now }, { author: 'client' as const, channel: 'sms', body: 'May', at: now }]
+      const r = await closerTurn({ state: buildState({ inquiry, messages }), kind: 'reply', now, knowledge, model: modelOf(send('Which day in May?')) })
+      expect(r.text!.startsWith(intro)).toBe(false)
+    })
   })
 })
 

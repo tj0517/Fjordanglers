@@ -65,10 +65,11 @@ export const CLOSER_RULES = {
   /** People the bot must never write or sign as. */
   personNames: [/\b(Tymon|Krzychu|Krzysztof|Lukas|Łukasz|Lukasz)\b/i],
 
-  /** The first SMS must say an assistant writes … */
-  firstMustSayAssistant: /\bassistant\b/i,
-  /** … and that a person takes over. */
-  firstMustSayPerson: /\b(a person|a human|someone from (our|the) team|a (member of|team member)|our team|a real person|one of us)\b/i,
+  /**
+   * The opening of the FIRST SMS, put in front of the model's text by code (the model is told not
+   * to greet or introduce itself). {name} = the client's first name. Counts towards maxChars.
+   */
+  firstIntro: 'Hi {name}, FjordAnglers assistant here. A person from our team takes over to send your offer.',
 
   /** Prices: an amount in a draft must appear in the Destination entry (rule in code). Off = no price check. */
   pricesOnlyFromKnowledge: true,

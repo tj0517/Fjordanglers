@@ -144,7 +144,6 @@ type RuleId =
   | 'price_not_in_knowledge'
   | 'signature'
   | 'person_name'
-  | 'first_disclosure'
   | 'empty'
 
 export interface Violation {
@@ -153,8 +152,6 @@ export interface Violation {
 }
 
 export interface DraftContext {
-  /** The first message of the thread — must say an assistant writes and a person takes over. */
-  isFirst:       boolean
   /** Bodies of the agent_knowledge entries the bot was given for this inquiry. */
   knowledgeText: string
 }
@@ -281,15 +278,22 @@ export function checkDraft(text: string, ctx: DraftContext): Violation[] {
   const person = firstMatch(CLOSER_RULES.personNames)
   if (person != null) v.push({ rule: 'person_name', detail: person })
 
-  if (ctx.isFirst) {
-    const saysAssistant = CLOSER_RULES.firstMustSayAssistant.test(body.replace(SIGNATURE, ''))
-    const saysPerson = CLOSER_RULES.firstMustSayPerson.test(body)
-    if (!saysAssistant || !saysPerson) {
-      v.push({ rule: 'first_disclosure', detail: 'first message must say an assistant is writing and a person takes over' })
-    }
-  }
-
   return v
+}
+
+/** The opening of the first SMS for this client (wording in config/rules.ts). */
+export function firstIntro(firstName: string): string {
+  return CLOSER_RULES.firstIntro.replace('{name}', firstName)
+}
+
+/**
+ * The first SMS: the intro, then the model's text. A greeting the model wrote anyway
+ * ("Hi Anna," / "Hello!") is dropped so the client is not greeted twice.
+ */
+export function withFirstIntro(text: string, firstName: string): string {
+  const esc = firstName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const body = text.trim().replace(new RegExp(`^(hi|hello|hey)(\\s+${esc})?\\s*[,!.:]?\\s*`, 'i'), '')
+  return `${firstIntro(firstName)} ${body}`.trim()
 }
 
 /** The SMS as sent: the model's text, then the signature on its own line. */

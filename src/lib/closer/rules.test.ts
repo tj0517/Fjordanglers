@@ -7,12 +7,14 @@ import { describe, it, expect } from 'vitest'
 import {
   amountsIn,
   checkDraft,
+  firstIntro,
   isQuietHours,
   MAX_SMS_CHARS,
   nextDaytime,
   phoneCountry,
   sendGate,
   SIGNATURE,
+  withFirstIntro,
   withSignature,
   type DraftContext,
 } from './rules'
@@ -23,8 +25,7 @@ const ICELAND_KNOWLEDGE = `## Prices: always approximate
 - **Sea trout:** from about 1,500 USD per day for 1–2 anglers.
 Steps: within 24 hours the client gets the guide's offer.`
 
-const ctx: DraftContext = { isFirst: false, knowledgeText: ICELAND_KNOWLEDGE }
-const first: DraftContext = { isFirst: true, knowledgeText: ICELAND_KNOWLEDGE }
+const ctx: DraftContext = { knowledgeText: ICELAND_KNOWLEDGE }
 
 const ok = (text: string) => withSignature(text)
 const rulesOf = (text: string, c: DraftContext = ctx) => checkDraft(text, c).map(v => v.rule)
@@ -33,8 +34,8 @@ describe('checkDraft — a clean draft passes', () => {
   it('a short question with a known price', () => {
     expect(rulesOf(ok('A salmon day is about 2,000 USD for 1–2 anglers. Which date suits you?'))).toEqual([])
   })
-  it('a first message that says an assistant writes and a person takes over', () => {
-    expect(rulesOf(ok("Hi Anna, I'm the FjordAnglers assistant. A person from our team will send your offer. Which date would you like to fish?"), first)).toEqual([])
+  it('a first message built with the intro passes every rule', () => {
+    expect(rulesOf(withSignature(withFirstIntro('Which date would you like to fish?', 'Anna')))).toEqual([])
   })
 })
 
@@ -107,7 +108,7 @@ describe('checkDraft — red proofs', () => {
   })
 
   it('price: no knowledge for the country → any amount is rejected', () => {
-    expect(rulesOf(ok('A day is about 1,500 USD.'), { isFirst: false, knowledgeText: '' })).toContain('price_not_in_knowledge')
+    expect(rulesOf(ok('A day is about 1,500 USD.'), { knowledgeText: '' })).toContain('price_not_in_knowledge')
   })
 
   it('price: non-money numbers are not prices', () => {
@@ -122,12 +123,13 @@ describe('checkDraft — red proofs', () => {
     expect(rulesOf(`Which date suits you?\n– ${name}\n${SIGNATURE}`)).toContain('person_name')
   })
 
-  it('first message without "assistant" is rejected', () => {
-    expect(rulesOf(ok('Hi Anna, a person from our team will send your offer. Which date?'), first)).toContain('first_disclosure')
-  })
-
-  it('first message without "a person takes over" is rejected', () => {
-    expect(rulesOf(ok("Hi Anna, I'm the FjordAnglers assistant. Which date?"), first)).toContain('first_disclosure')
+  it.each([
+    ['Which date suits you?', 'Which date suits you?'],
+    ['Hi Anna, which date suits you?', 'which date suits you?'],
+    ['Hello! Which date suits you?', 'Which date suits you?'],
+    ['hey anna: which date?', 'which date?'],
+  ])('first intro: %j opens with the intro, no second greeting', (draft, rest) => {
+    expect(withFirstIntro(draft, 'Anna')).toBe(`${firstIntro('Anna')} ${rest}`)
   })
 
   it('empty text is rejected', () => {

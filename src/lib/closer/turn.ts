@@ -15,7 +15,7 @@
 
 import { buildCloserPrompt, closingSms } from './config/prompt'
 import type { CloserKnowledge } from './knowledge'
-import { checkDraft, sendGate, withSignature, type SendKind, type Violation } from './rules'
+import { checkDraft, sendGate, withFirstIntro, withSignature, type SendKind, type Violation } from './rules'
 import { parseCloserDecision, type CloserModel, type HandoffReason } from './reply'
 import { mergeExtracted, missingForOffer, type ConversationState, type Extracted } from './state'
 
@@ -38,7 +38,7 @@ export interface TurnResult {
 
 /** The closing SMS (wording in config/prompt.ts), signed. */
 export function closingText(isFirst: boolean, firstName: string): string {
-  return withSignature(closingSms(isFirst, firstName))
+  return withSignature(isFirst ? withFirstIntro(closingSms(), firstName) : closingSms())
 }
 
 export async function closerTurn(params: {
@@ -58,7 +58,7 @@ export async function closerTurn(params: {
   if (!gate.allowed) return result({ action: 'blocked', gateReason: gate.reason })
 
   const isFirst = kind === 'first'
-  const ctx = { isFirst, knowledgeText: knowledge.destination?.body ?? '' }
+  const ctx = { knowledgeText: knowledge.destination?.body ?? '' }
 
   // Form complete before anyone wrote: the closing SMS is the first message.
   if (isFirst && state.missing.length === 0) {
@@ -98,7 +98,8 @@ export async function closerTurn(params: {
       return result({ action: 'wait', extracted, draftViolations, rejectedDrafts })
     }
 
-    const text = withSignature(decision.text!)
+    // The first SMS always opens with the intro (code, not the model): it says who writes.
+    const text = withSignature(isFirst ? withFirstIntro(decision.text!, state.inquiry.firstName) : decision.text!)
     const violations = checkDraft(text, ctx)
     draftViolations.push(violations)
     if (violations.length === 0) {
