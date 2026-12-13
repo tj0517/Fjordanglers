@@ -7,6 +7,10 @@
  *
  * Design pass (tj 2026-12-08): the info cards are 3D cards (.b3d) with their icon in the site's
  * orange (SALMON), and the tiles of the chosen month are ordered best → good → out of season.
+ *
+ * A `flow` type (tj 2026-12-13): it may sit in the column next to the sidebar (day-trips, right
+ * after "About this trip"); there (`ctx.narrow`) the info cards and the species tiles stop at two
+ * per row. On a page without a sidebar (trips, multi-day) it draws at full width as before.
  */
 import { IconTile } from '@/components/site/cards'
 import { SeasonPicker, type SeasonSpecies } from '@/components/site/season-picker'
@@ -51,7 +55,7 @@ export function renderWhereWhen(data: WhereWhenData, ctx: SectionContext) {
       <div className="flex flex-col gap-6">
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark={ctx.dark} />
         {info.length > 0 && (
-          <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 ${info.length === 2 || info.length === 4 ? 'sm:grid-cols-2' : 'md:grid-cols-3'}`}>
+          <ul className={`m-0 grid list-none grid-cols-1 gap-3 p-0 ${ctx.narrow || info.length === 2 || info.length === 4 ? 'sm:grid-cols-2' : 'md:grid-cols-3'}`} data-testid="where-when-info">
             {info.map(card => (
               <li key={card.title} className="b3d flex gap-3.5 rounded-2xl p-5" style={{ background: PAGE_BG, color: NAVY }}>
                 <IconTile>
@@ -65,7 +69,7 @@ export function renderWhereWhen(data: WhereWhenData, ctx: SectionContext) {
             ))}
           </ul>
         )}
-        {picker && <SeasonPicker months={months} species={species} initialMonth={initialMonth} />}
+        {picker && <SeasonPicker months={months} species={species} initialMonth={initialMonth} narrow={ctx.narrow} />}
       </div>
     ),
   }

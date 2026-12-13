@@ -634,7 +634,7 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['step_cards', { label: 'Steps', description: 'Numbered 3D cards (“How booking works”).', schema: stepCardsSchema, width: 'flow' }],
   ['price_list', { label: 'Price list', description: 'Label + amount rows on grain.', schema: priceListSchema, width: 'flow' }],
   ['testimonial', { label: 'Review', description: 'The active testimonial for this hub’s country; none = nothing drawn.', schema: testimonialSchema, width: 'full' }],
-  ['where_when', { label: 'Where and when', description: 'Info cards and the hub’s month picker with species tiles (the calendar is shared by the hub).', schema: whereWhenSchema, width: 'full' }],
+  ['where_when', { label: 'Where and when', description: 'Info cards and the hub’s month picker with species tiles (the calendar is shared by the hub).', schema: whereWhenSchema, width: 'flow' }],
   ['faq', { label: 'FAQ', description: 'Questions and answers, each in its own block.', schema: faqSchema, width: 'full' }],
   ['inquiry_form', { label: 'Inquiry form', description: 'The visitor picks an option, then the inquiry form. An option with an offer pins the inquiry to it; without one the inquiry comes in with no offer.', schema: inquiryFormSchema, width: 'full' }],
   ['salmon_weeks', { label: 'Season + weeks', description: 'A month grid per species (best / in season / closed) and the season’s weeks with a “from” price. No availability.', schema: salmonWeeksSchema, width: 'flow' }],

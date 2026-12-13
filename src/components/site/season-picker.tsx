@@ -69,10 +69,15 @@ export type SeasonMonth = {
   link?: { href: string; label: string }
 }
 
-export function SeasonPicker({ months, species, initialMonth }: {
+export function SeasonPicker({ months, species, initialMonth, narrow = false }: {
   months: readonly SeasonMonth[]
   species: readonly SeasonSpecies[]
   initialMonth?: number
+  /**
+   * In the column next to a page's sidebar (~800 px, design pass 2, tj 2026-12-13): the tiles stop
+   * at two per row, so a name and its note stay readable; full width they go to four.
+   */
+  narrow?: boolean
 }) {
   const [month, setMonth] = useState(initialMonth ?? months[0]?.month ?? 1)
   const current = months.find(m => m.month === month)
@@ -112,7 +117,7 @@ export function SeasonPicker({ months, species, initialMonth }: {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="season-species">
+      <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${narrow ? '' : 'xl:grid-cols-4'}`} data-testid="season-species">
         {orderForMonth(species, month).map(sp => {
           const rating = sp.ratings[month]
           const line = sp.notes?.[month] ?? sp.text
@@ -128,7 +133,7 @@ export function SeasonPicker({ months, species, initialMonth }: {
               }}
             >
               <div className="relative overflow-hidden" style={{ margin: '-6px -6px 2px', height: 150, borderRadius: 12 }}>
-                <Image src={sp.photo} alt={sp.name} fill sizes="(min-width: 1280px) 280px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+                <Image src={sp.photo} alt={sp.name} fill sizes={narrow ? '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw' : '(min-width: 1280px) 280px, (min-width: 640px) 50vw, 100vw'} className="object-cover" />
                 <span className="absolute left-[10px] top-[10px]">
                   <RatingTag rating={rating} />
                 </span>

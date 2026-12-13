@@ -14,6 +14,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, within } from '@testing-library/react'
 import type { LandingPage, LandingSection } from '@/lib/landing/page'
 import type { HubSeasonCalendar } from '@/lib/landing/section-types'
+import { sectionWidth } from '@/lib/landing/section-types'
+import type { Testimonial } from '@/lib/supabase/testimonials'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
@@ -127,4 +129,69 @@ describe('salmon-day is not changed by the hub calendar', () => {
     expect(within(container).queryByText('Brown trout')).toBeNull()
     expect(within(container).queryByRole('group', { name: 'Month' })).toBeNull()
   })
+})
+
+describe('where_when next to the sidebar (tj 2026-12-13: a flow type)', () => {
+  const REVIEW: Testimonial = {
+    id: 't1', quote: 'They found us a guide.', authorName: 'Jonas', authorCountry: 'DE', tripCountry: 'Iceland',
+    rating: 5, photoUrl: null, photoLayout: 'horizontal', source: 'trustpilot', sourceUrl: 'https://www.trustpilot.com/x',
+  }
+  const INFO = [
+    { icon: 'pin', title: 'Pickup', text: 'Hotels in Reykjavík.' },
+    { icon: 'not_covered', title: 'Not covered on a day trip', text: 'The East, the North and the Westfjords' },
+    { icon: 'calendar', title: 'Season', text: '1 April to about 20 October.' },
+  ]
+  // day-trips with the calendar moved up: right after "About this trip", before the flow sections.
+  const dayTrips = () => page('day-trips', [
+    section('offer_summary', { items: [{ facts: ['1 day'], promises: ['We answer within 24 h'], price_label: 'From', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
+    section('fact_grid', { heading: 'At a glance', items: [{ label: 'Pickup', value: 'Your hotel' }] }),
+    section('rich_text', { heading: 'About this trip', body: 'A day on the water.' }),
+    section('where_when', { heading: 'Where it is, and when', items: [{ info: INFO, initial_month: 7 }] }),
+    section('timeline', { heading: 'The day', items: [{ time: null, title: 'Pickup', text: null }] }),
+    section('checklist', { heading: 'What to bring', items: ['Waders'] }),
+    section('included', { heading: 'Included / Not included', items: [{ kind: 'included', text: 'Guide' }] }),
+    section('step_cards', { heading: 'How booking works', items: [{ title: 'Inquiry', text: null, label: null }] }),
+    section('price_list', { heading: 'Price', body: null, items: [{ label: 'Day', amount_cents: 100000, currency: 'USD' }] }),
+    section('testimonial', { heading: 'What anglers said' }),
+    section('faq', { heading: 'Questions anglers ask', items: [{ question: 'Q?', answer: 'A.' }] }),
+  ], CALENDAR)
+
+  it('where_when is a flow type', () => {
+    expect(sectionWidth('where_when')).toBe('flow')
+  })
+
+  it('day-trips: the sidebar runs next to every flow section up to the testimonial, the calendar included', () => {
+    const p = dayTrips()
+    p.refs.testimonial = REVIEW
+    const { container } = render(<LandingPageView page={p} />)
+    const aside = container.querySelector('aside')!
+    const column = aside.previousElementSibling!
+    const inColumn = [...column.querySelectorAll('[data-section-type]')].map(el => el.getAttribute('data-section-type'))
+    expect(inColumn).toEqual(['offer_summary', 'fact_grid', 'rich_text', 'where_when', 'timeline', 'checklist', 'included', 'step_cards', 'price_list'])
+    expect(column.querySelector('[data-section-type="testimonial"]')).toBeNull()
+    expect(container.querySelector('[data-section-type="testimonial"]')).not.toBeNull()
+    expect(container.querySelector('[data-section-type="faq"]')).not.toBeNull()
+  })
+
+  it('in the column: three info cards stop at two per row, the species tiles too', () => {
+    const { container } = render(<LandingPageView page={dayTrips()} />)
+    const calendar = container.querySelector('aside')!.previousElementSibling!.querySelector('[data-section-type="where_when"]')!
+    const info = within(calendar as HTMLElement).getByTestId('where-when-info').className.split(' ')
+    expect(info).toContain('sm:grid-cols-2')
+    expect(info).not.toContain('md:grid-cols-3')
+    const tiles = within(calendar as HTMLElement).getByTestId('season-species').className.split(' ')
+    expect(tiles).toContain('sm:grid-cols-2')
+    expect(tiles).not.toContain('xl:grid-cols-4')
+  })
+
+  for (const slug of ['trips', 'multi-day']) {
+    it(`${slug} (no sidebar): full width as before — three info cards in a row, four tiles on a wide screen`, () => {
+      const { container } = render(<LandingPageView page={page(slug, [
+        section('where_when', { heading: 'When are you coming?', items: [{ info: INFO, initial_month: 4 }] }),
+      ], CALENDAR)} />)
+      expect(container.querySelector('aside')).toBeNull()
+      expect(within(container).getByTestId('where-when-info').className.split(' ')).toContain('md:grid-cols-3')
+      expect(within(container).getByTestId('season-species').className.split(' ')).toContain('xl:grid-cols-4')
+    })
+  }
 })
