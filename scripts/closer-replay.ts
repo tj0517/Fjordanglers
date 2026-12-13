@@ -22,12 +22,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import { getInquiryExperiences } from '@/lib/inquiries/experience-lookup'
-import { createServiceClient } from '@/lib/supabase/server'
-import { getCloserInquiries, getCloserThread, type CloserInquiryRow, type CloserThreadRow } from '@/lib/supabase/queries'
+// Database modules are imported lazily (see `db()`): they validate the app's full env at load,
+// and `pnpm closer:cases` must run with nothing but ANTHROPIC_API_KEY.
+import type { CloserInquiryRow, CloserThreadRow } from '@/lib/supabase/queries'
 import { anthropicCloserModel, DEFAULT_CLOSER_MODEL, type CloserModel } from '@/lib/closer/reply'
 import { checkDraft, isQuietHours, nextDaytime, REMINDER_AFTER_MS, type SendKind, type Violation } from '@/lib/closer/rules'
-import { loadCloserKnowledge, type CloserKnowledge } from '@/lib/closer/knowledge'
+import type { CloserKnowledge } from '@/lib/closer/knowledge'
 import { buildState, EMPTY_EXTRACTED, type CloserInquiry, type CloserMessage, type Extracted } from '@/lib/closer/state'
 import { stripQuoted, toCloserInquiry } from '@/lib/closer/thread'
 import { closerTurn, type TurnResult } from '@/lib/closer/turn'
@@ -74,11 +74,27 @@ function toInquiry(row: CloserInquiryRow, pageTitle: string | null): CloserInqui
   return { ...inquiry, formText: inquiry.formText != null ? scrub(inquiry.formText, row.angler_name) : null }
 }
 
+async function db() {
+  const [server, queries, experiences, knowledge] = await Promise.all([
+    import('@/lib/supabase/server'),
+    import('@/lib/supabase/queries'),
+    import('@/lib/inquiries/experience-lookup'),
+    import('@/lib/closer/knowledge'),
+  ])
+  return {
+    client:                server.createServiceClient(),
+    getCloserInquiries:    queries.getCloserInquiries,
+    getCloserThread:       queries.getCloserThread,
+    getInquiryExperiences: experiences.getInquiryExperiences,
+    loadCloserKnowledge:   knowledge.loadCloserKnowledge,
+  }
+}
+
 const knowledgeCache = new Map<string, Promise<CloserKnowledge>>()
 function knowledgeFor(country: string | null): Promise<CloserKnowledge> {
   const key = country ?? ''
   if (pack != null) return Promise.resolve(pack.knowledgeFor(country))
-  if (!knowledgeCache.has(key)) knowledgeCache.set(key, loadCloserKnowledge({ tripCountry: country }))
+  if (!knowledgeCache.has(key)) knowledgeCache.set(key, db().then(d => d.loadCloserKnowledge({ tripCountry: country })))
   return knowledgeCache.get(key)!
 }
 
@@ -183,7 +199,7 @@ async function replayOne(row: CloserInquiryRow, pageTitle: string | null, model:
   const inquiry = toInquiry(row, pageTitle)
   const knowledge = await knowledgeFor(row.trip_country)
   const sim = new Sim(inquiry, knowledge, model)
-  const thread = pack != null ? (pack.threads.get(row.id) ?? []) : await getCloserThread(createServiceClient(), row.id)
+  const thread = pack != null ? (pack.threads.get(row.id) ?? []) : await db().then(d => d.getCloserThread(d.client, row.id))
   const steps: Step[] = []
 
   const realAfter = (from: Date, to: Date | null) => thread
@@ -333,8 +349,9 @@ async function main() {
     console.error(`[closer-replay] cases file: ${CASES} (${rows.length} inquiries, no database) · model ${modelId}`)
   } else {
     console.error(`[closer-replay] database: ${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://unset').host} (SELECT only) · model ${modelId}`)
-    rows = await getCloserInquiries(createServiceClient(), { id: ID, sinceDays: DAYS, country: COUNTRY })
-    pages = await getInquiryExperiences(rows)
+    const d = await db()
+    rows = await d.getCloserInquiries(d.client, { id: ID, sinceDays: DAYS, country: COUNTRY })
+    pages = await d.getInquiryExperiences(rows)
   }
   if (rows.length === 0) throw new Error('no inquiries found')
 
