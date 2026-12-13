@@ -101,7 +101,7 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
       if (page.pickDays === true && answers.datesMode === 'exact') return null
       return (
         <Question key={key} label="How many days of fishing?" hint={usualDays(page)} error={errors.days} field="days">
-          <Counter label="Days" value={answers.days} min={page.minDays} max={MAX_BRIEF_DAYS} onChange={value => set('days', value)} />
+          <Counter label="Days" unit="day" value={answers.days} min={page.minDays} max={MAX_BRIEF_DAYS} onChange={value => set('days', value)} />
         </Question>
       )
 
@@ -110,9 +110,7 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
       const maxAnglers = Math.max(page.maxAnglersPerGuide * 3, 6)
       return (
         <Question key={key} label="How many anglers?" hint={`More than ${page.maxAnglersPerGuide} anglers — we add a second guide.`} error={errors.anglers} field="anglers">
-          <div className="flex flex-wrap gap-3">
-            <Counter label="Anglers" value={answers.anglers} min={1} max={maxAnglers} onChange={value => set('anglers', value)} />
-          </div>
+          <Counter label="Anglers" unit="angler" value={answers.anglers} min={1} max={maxAnglers} onChange={value => set('anglers', value)} />
         </Question>
       )
     }

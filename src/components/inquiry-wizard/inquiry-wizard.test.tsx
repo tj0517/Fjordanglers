@@ -141,7 +141,7 @@ describe('moving between the steps', () => {
   it('keeps the answers when going back from step 2 to step 1', () => {
     renderForm()
     // Three anglers, then forward and back.
-    fireEvent.click(screen.getByLabelText('One more anglers'))
+    fireEvent.click(screen.getByLabelText('One more angler'))
     completeStepOne()
     fireEvent.click(screen.getByText(/Continue →/))
 

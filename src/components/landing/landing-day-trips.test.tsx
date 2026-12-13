@@ -317,8 +317,8 @@ describe('days on a day-trip page (design pass 2, tj 2026-12-09)', () => {
     const step = within(screen.getByTestId('wizard-step-1'))
     expect(step.getByText('How many days of fishing?')).toBeTruthy()
     // One more, then one fewer twice: it stops at 1 — the offer's 3 is not the floor.
-    const more = step.getByRole('button', { name: 'One more days' })
-    const fewer = step.getByRole('button', { name: 'One fewer days' })
+    const more = step.getByRole('button', { name: 'One more day' })
+    const fewer = step.getByRole('button', { name: 'One fewer day' })
     const value = () => more.parentElement!.textContent!.replace(/[^0-9]/g, '')
     fireEvent.click(more)
     fireEvent.click(fewer)

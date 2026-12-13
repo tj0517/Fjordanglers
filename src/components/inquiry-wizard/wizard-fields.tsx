@@ -92,10 +92,12 @@ export function SegmentedControl({
 
 /**
  * The ± counter (anglers, days): a field with square ± buttons; the number is a read-only output.
- * Sized to its content, not the column.
+ * As wide as its question (tj 2026-12-13: anglers and days the same width) — place it directly in
+ * the question, not in a wrapper that sizes it to its content.
  */
 export function Counter({
   label,
+  unit,
   hint,
   value,
   min,
@@ -103,6 +105,8 @@ export function Counter({
   onChange,
 }: {
   label:  string
+  /** One of what is counted, for the buttons' names: "One more angler" (tj 2026-12-13: singular). */
+  unit:   string
   hint?:  string
   value:  number
   min:    number
@@ -118,9 +122,9 @@ export function Counter({
         {hint != null && <span className="text-[12px] font-normal" style={mutedText}> {hint}</span>}
       </span>
       <span className="flex items-center gap-2.5">
-        <CounterButton label={`One fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => step(-1)}>−</CounterButton>
+        <CounterButton label={`One fewer ${unit}`} disabled={value <= min} onClick={() => step(-1)}>−</CounterButton>
         <output className="w-7 text-center text-[17px] font-bold tabular-nums">{value}</output>
-        <CounterButton label={`One more ${label.toLowerCase()}`} disabled={value >= max} onClick={() => step(1)}>+</CounterButton>
+        <CounterButton label={`One more ${unit}`} disabled={value >= max} onClick={() => step(1)}>+</CounterButton>
       </span>
     </div>
   )
