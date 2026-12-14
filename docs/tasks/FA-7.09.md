@@ -2,7 +2,7 @@
 id: FA-7.09
 title: Islandzkie oferty v2 → nowe strony Islandii — 301, jedna karta + obszar całej wyspy na /trips, wyjątek profili przewodników, archiwizacja ofert migracją
 stage: 7
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -99,3 +99,5 @@ UI: lokalnie `/trips` (desktop + mobile) i jeden profil przewodnika z wyjątku p
 - 2026-12-14 — Zostaje: `/trips` ukrywa 5 przeniesionych ofert, póki `/iceland/trips` jest widoczna (także przed migracją); karta Islandii pierwsza na stronie 1; przy filtrze widoku mapy karta widoczna, póki jakakolwiek część Islandii jest w kadrze.
 - 2026-12-14 — Gałąź `fix/iceland-landing-measurement` (inna sesja) zawiera commit zadania `29e8dfcb` — nie ruszać, usuwa go jej właściciel; na tej gałęzi commit odtworzony jako `c17a6e0b`.
 - 2026-12-14 — Plik migracji przemianowany na `20261214020000_fa_709_archive_iceland_v2_offers.sql` (treść bez zmian): wersja `20261214000000` jest już zajęta przez `fa_s02_closer_sms` na niezmergowanej gałęzi FA-S.02 (`20261214010000` też), a dwie migracje z tą samą wersją wywróciłyby `db push` tej, która wejdzie druga.
+- 2026-12-14 — po review tj: kontur obszaru Islandii na `/trips` zamieniony na Natural Earth 1:50m (453 punkty), notka o źródle w `data/map/iceland-outline.json` zachowana; bez zmian w kodzie.
+- 2026-12-14 tj: accepted, PR #247 — redirects (5 offer URLs + /trips?country=Iceland), Iceland card + area, guide-profile exception, archive migration 20261214020000 (to run on prod after deploy via deploy-db.yml)
