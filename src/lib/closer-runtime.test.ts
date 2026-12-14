@@ -80,7 +80,7 @@ function deps(over: Partial<SweepDeps> = {}, data: { row?: CloserInquiryRow; thr
 const tick = () => new Promise<void>(res => setTimeout(res, 1))
 
 const inbound = (body: string, at: string): CloserThreadRow => ({ direction: 'inbound', channel: 'sms', body, drafted_by: null, occurred_at: at })
-const botSms = (at: string): CloserThreadRow => ({ direction: 'outbound', channel: 'sms', body: 'Hi Anna, FjordAnglers assistant here. Which date?', drafted_by: 'closer', occurred_at: at })
+const botSms = (at: string): CloserThreadRow => ({ direction: 'outbound', channel: 'sms', body: 'Hi Anna, FjordAnglers here. Which date?', drafted_by: 'closer', occurred_at: at })
 
 beforeEach(() => { flags.CLOSER_SMS_ENABLED = 'off'; flags.EMAIL_AGENT_NIGHT_REPLIES = 'on' })
 
@@ -109,7 +109,7 @@ describe('night sweep → the first SMS', () => {
   it('a US inquiry at night, 20 min old, no reply → one SMS to the E.164 number, stored, closer.turn_decided', async () => {
     const { d, emitted, sent, recorded } = deps()
     expect(await closerNightSweep(d)).toEqual({ started: ['i1'], skipped: [] })
-    expect(sent).toEqual([{ to: US, body: 'Hi Anna, FjordAnglers assistant here. Which date suits you?' }])
+    expect(sent).toEqual([{ to: US, body: 'Hi Anna, FjordAnglers here. Which date suits you?' }])
     expect(recorded).toEqual([{ inquiryId: 'i1', externalId: 'SM1' }])
     expect(emitted).toEqual([{ type: 'closer.turn_decided', payload: expect.objectContaining({ kind: 'first', action: 'send', channel: 'sms', send_error: null }) }])
     expect(JSON.stringify(emitted)).not.toContain('Which date')   // no message text in events

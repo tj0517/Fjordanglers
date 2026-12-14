@@ -48,3 +48,14 @@ export function optOutKeyword(body: string): string | null {
   const word = body.trim().replace(/[.!\s]+$/, '').toUpperCase()
   return OPT_OUT_WORDS.includes(word) ? word : null
 }
+
+/** Twilio's standard help words. Alone in a message, they get HELP_REPLY (tj 2026-12-14). */
+const HELP_WORDS = ['HELP', 'INFO']
+
+export function helpKeyword(body: string): string | null {
+  const word = body.trim().replace(/[.!?\s]+$/, '').toUpperCase()
+  return HELP_WORDS.includes(word) ? word : null
+}
+
+/** The fixed answer to HELP (wording from tj 2026-12-14; toll-free verification). */
+export const HELP_REPLY = 'FjordAnglers: replies about your fishing trip inquiry. Contact: contact@fjordanglers.com. Reply STOP to opt out.'

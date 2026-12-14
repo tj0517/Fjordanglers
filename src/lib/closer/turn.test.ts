@@ -158,3 +158,34 @@ describe('closerTurn', () => {
     })
   })
 })
+
+describe('asked if human (tj 2026-12-14)', () => {
+  const at = (m: number) => new Date(now.getTime() + m * 60_000)
+  const thread = (clientText: string): CloserMessage[] => [
+    { author: 'bot', channel: 'sms', body: `${firstIntro('Anna')} Which date suits you?`, at: at(1) },
+    { author: 'client', channel: 'sms', body: clientText, at: at(3) },
+  ]
+
+  it.each(['Are you a bot?', 'May 12. Wait, am I talking to a real person?', 'r u human'])(
+    'red: %j → "automated assistant" SMS, handed over (asked_if_human), no model call', async clientText => {
+      const model = vi.fn()
+      const r = await closerTurn({ state: buildState({ inquiry, messages: thread(clientText) }), kind: 'reply', now: at(4), knowledge, model })
+      expect(r).toMatchObject({ action: 'handoff', handoffReason: 'asked_if_human' })
+      expect(r.text).toBe("I'm FjordAnglers' automated assistant. A person from our team will get back to you.")
+      expect(model).not.toHaveBeenCalled()
+    })
+
+  it('an ordinary reply goes to the model as before', async () => {
+    const model = modelOf(send('Where will you stay?', { exact_date: '2027-05-12' }, 'stay'))
+    const r = await closerTurn({ state: buildState({ inquiry, messages: thread('May 12 please') }), kind: 'reply', now: at(4), knowledge, model })
+    expect(r.action).toBe('send')
+    expect(r.text).toBe('Where will you stay?')     // no signature
+  })
+
+  it('red: a model draft that claims to be a person is never sent', async () => {
+    const human = send("Yes, I'm a real person! Where will you stay?", {}, 'stay')
+    const r = await closerTurn({ state: buildState({ inquiry, messages: thread('May 12 please') }), kind: 'reply', now: at(4), knowledge, model: modelOf(human, human) })
+    expect(r).toMatchObject({ action: 'handoff', handoffReason: 'rules_rejected', text: null })
+    expect(r.draftViolations.flat().map(v => v.rule)).toContain('claims_human')
+  })
+})

@@ -18,8 +18,6 @@ import type { AskedTopic, ConversationState } from './state'
 
 export const MAX_SMS_CHARS = CLOSER_RULES.maxChars
 
-export const SIGNATURE = CLOSER_RULES.signature
-
 // ─── Who may write now ────────────────────────────────────────────────────────
 
 /** No reminders (tj 2026-12-14): the bot writes first, then only when the client has written. */
@@ -83,8 +81,8 @@ type RuleId =
   | 'reply_x'
   | 'forbidden_word'
   | 'price_not_in_knowledge'
-  | 'signature'
   | 'person_name'
+  | 'claims_human'
   | 'reasked'
   | 'price_check'
   | 'price_repeated'
@@ -98,7 +96,7 @@ export interface Violation {
 }
 
 export interface DraftContext {
-  /** The first SMS of the thread: opens with the intro and carries no signature. */
+  /** The first SMS of the thread: opens with the intro. */
   isFirst?:       boolean
   /** What this draft asks about (the model's `asked`). */
   asked?:         AskedTopic | null
@@ -184,7 +182,7 @@ function countQuestions(text: string): number {
 
 /**
  * All the reasons a draft may not be sent. Empty = it may go.
- * The text checked is the full SMS, signature included.
+ * The text checked is the full SMS as sent.
  */
 export function checkDraft(text: string, ctx: DraftContext): Violation[] {
   const v: Violation[] = []
@@ -229,12 +227,6 @@ export function checkDraft(text: string, ctx: DraftContext): Violation[] {
     }
   }
 
-  if (ctx.isFirst === true) {
-    if (body.includes(SIGNATURE)) v.push({ rule: 'signature', detail: 'the first SMS carries no signature' })
-  } else if (!body.endsWith(SIGNATURE)) {
-    v.push({ rule: 'signature', detail: `must end with "${SIGNATURE}"` })
-  }
-
   if (ctx.asked != null && ctx.asked !== 'other' && (ctx.askedBefore ?? []).includes(ctx.asked)) {
     v.push({ rule: 'reasked', detail: `${ctx.asked} was already asked in this thread` })
   }
@@ -263,6 +255,9 @@ export function checkDraft(text: string, ctx: DraftContext): Violation[] {
   const person = firstMatch(CLOSER_RULES.personNames)
   if (person != null) v.push({ rule: 'person_name', detail: person })
 
+  const human = firstMatch(CLOSER_RULES.humanClaims)
+  if (human != null) v.push({ rule: 'claims_human', detail: human })
+
   return v
 }
 
@@ -281,8 +276,7 @@ export function withFirstIntro(text: string, firstName: string): string {
   return `${firstIntro(firstName)} ${body}`.trim()
 }
 
-/** The SMS as sent: the model's text, then the signature on its own line. */
-export function withSignature(text: string): string {
-  const t = text.trim().replace(new RegExp(`\\s*${SIGNATURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '')
-  return `${t}\n${SIGNATURE}`
+/** The client asks whether they are talking to a bot or a person (phrases in config/rules.ts). */
+export function asksIfHuman(text: string): boolean {
+  return CLOSER_RULES.askedIfHuman.some(re => re.test(text))
 }

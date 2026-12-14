@@ -7,14 +7,13 @@ import { describe, it, expect } from 'vitest'
 import {
   amountsIn,
   checkDraft,
+  asksIfHuman,
   firstIntro,
   MAX_SMS_CHARS,
   phoneCountry,
   sendGate,
   smsRecipient,
-  SIGNATURE,
   withFirstIntro,
-  withSignature,
   type DraftContext,
 } from './rules'
 import { guideNamesIn } from './guides'
@@ -27,7 +26,8 @@ Steps: within 24 hours the client gets the guide's offer.`
 
 const ctx: DraftContext = { knowledgeText: ICELAND_KNOWLEDGE }
 
-const ok = (text: string) => withSignature(text)
+/** The SMS as sent (no signature since tj 2026-12-14). */
+const ok = (text: string) => text
 const rulesOf = (text: string, c: DraftContext = ctx) => checkDraft(text, c).map(v => v.rule)
 
 describe('checkDraft — a clean draft passes', () => {
@@ -41,7 +41,7 @@ describe('checkDraft — a clean draft passes', () => {
 
 describe('checkDraft — red proofs', () => {
   it('length: over 320 characters is rejected', () => {
-    const long = ok('a'.repeat(MAX_SMS_CHARS))
+    const long = ok('a'.repeat(MAX_SMS_CHARS + 1))
     expect(rulesOf(long)).toContain('length')
   })
 
@@ -115,12 +115,12 @@ describe('checkDraft — red proofs', () => {
     expect(amountsIn('2 anglers on 14 May 2027, 3 days, within 24 hours')).toEqual([])
   })
 
-  it('signature: a message without it is rejected', () => {
-    expect(rulesOf('Which date suits you?')).toContain('signature')
+  it('no signature is needed: a bare message passes', () => {
+    expect(rulesOf('Which date suits you?')).toEqual([])
   })
 
   it.each(['Tymon', 'Krzychu', 'Lukas'])('person name: signed or written as %s', name => {
-    expect(rulesOf(`Which date suits you?\n– ${name}\n${SIGNATURE}`)).toContain('person_name')
+    expect(rulesOf(`Which date suits you?\n– ${name}`)).toContain('person_name')
   })
 
   it.each([
@@ -137,10 +137,37 @@ describe('checkDraft — red proofs', () => {
   })
 })
 
-describe('withSignature', () => {
-  it('adds the signature once, even if the model already wrote it', () => {
-    expect(withSignature(`Which date?\n${SIGNATURE}`)).toBe(`Which date?\n${SIGNATURE}`)
-    expect(withSignature('Which date?')).toBe(`Which date?\n${SIGNATURE}`)
+describe('the bot never claims to be a person (tj 2026-12-14)', () => {
+  it('the intro is "Hi {name}, FjordAnglers here."', () => {
+    expect(firstIntro('Anna')).toBe('Hi Anna, FjordAnglers here.')
+    expect(rulesOf(withFirstIntro('Which date suits you?', 'Anna'), { ...ctx, isFirst: true })).toEqual([])
+  })
+  it.each([
+    "I'm a real person, happy to help. Which date?",
+    'Yes, I am human. Which date?',
+    "No, I'm not a bot. Which date?",
+    "I'm Anna from the team. Which date?",
+    'This is Sarah. Which date suits you?',
+    'My name is Erik. Which date?',
+  ])('red: %j → claims_human', draft => {
+    expect(rulesOf(draft)).toContain('claims_human')
+  })
+  it.each([
+    "I'm sorry, which date suits you?",
+    'This is a great river. Which date?',
+    "I'm FjordAnglers' automated assistant. A person from our team will get back to you.",
+    'Hi Anna, FjordAnglers here. Which date suits you?',
+  ])('%j is fine', draft => {
+    expect(rulesOf(draft)).not.toContain('claims_human')
+  })
+  it.each([
+    'Are you a bot?', 'r u a robot', 'Is this a real person?', 'am I talking to a human?',
+    'Am I texting with a bot or a person', 'Are you real?', 'is this automated?', 'Are you AI?',
+  ])('asksIfHuman: %j', text => {
+    expect(asksIfHuman(text)).toBe(true)
+  })
+  it.each(['Are you available in May?', 'Is this river good for trout?', 'Two people, May 12', 'are you sure about the price?'])('not asking: %j', text => {
+    expect(asksIfHuman(text)).toBe(false)
   })
 })
 
@@ -290,8 +317,7 @@ describe('red proofs: the new hard rules (tj 2026-12-13)', () => {
     expect(rulesOf(ok('Brynjar knows the south well. Which date?'), { knowledgeText: ICELAND_NAMED, clientText: 'Is Brynjar free?' })).toContain('guide_name')
   })
 
-  it('red: the first SMS carries no signature; later ones must', () => {
-    expect(rulesOf(ok(withFirstIntro('Which date?', 'Anna')), { ...ctx, isFirst: true })).toContain('signature')
-    expect(rulesOf(withFirstIntro('Which date?', 'Anna'), ctx)).toContain('signature')
+  it('red: the old signature is gone — "FjordAnglers assistant" as a sign-off is not added anywhere', () => {
+    expect(withFirstIntro('Which date?', 'Anna')).not.toContain('assistant')
   })
 })

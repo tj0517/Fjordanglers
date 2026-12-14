@@ -10,7 +10,10 @@
  *    will not answer, tj gets an e-mail (src/lib/closer-sms/notify.ts).
  *    No match → unmatched_messages (source 'sms') for a person.
  *
- * The answer is always an empty TwiML <Response/>: the bot's reply goes out through the API,
+ * 2b. HELP / INFO → the fixed HELP_REPLY as TwiML, to anyone (opted out or not, known or not);
+ *    not stored, the bot does not run.
+ *
+ * Otherwise the answer is an empty TwiML <Response/>: the bot's reply goes out through the API,
  * never as TwiML, so every SMS it sends passes the same filter and is stored the same way.
  */
 
@@ -22,7 +25,7 @@ import { recordUnmatchedSms } from '@/lib/supabase/queries'
 import { closerOnInboundMessage } from '@/lib/closer-runtime'
 import { maskRecipient } from '@/lib/channels/console'
 import { recordSmsInbound, recordSmsOptOut } from '@/lib/closer-sms/store'
-import { optOutKeyword, parseTwilioInbound, validTwilioSignature } from '@/lib/closer-sms/twilio'
+import { HELP_REPLY, helpKeyword, optOutKeyword, parseTwilioInbound, validTwilioSignature } from '@/lib/closer-sms/twilio'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -31,8 +34,13 @@ export const maxDuration = 60
 
 const PATH = '/api/webhooks/twilio-sms'
 
-function twiml(): Response {
-  return new Response('<?xml version="1.0" encoding="UTF-8"?><Response></Response>', {
+function xmlEscape(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function twiml(message?: string): Response {
+  const inner = message != null ? `<Message>${xmlEscape(message)}</Message>` : ''
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`, {
     status: 200, headers: { 'Content-Type': 'text/xml' },
   })
 }
@@ -61,6 +69,12 @@ export async function POST(req: Request): Promise<Response> {
 
   const msg = parseTwilioInbound(params)
   if (msg == null) return twiml()
+
+  const help = helpKeyword(msg.body)
+  if (help != null) {
+    console.log(`[twilio-sms] ${maskRecipient(msg.from)} asked for ${help}`)
+    return twiml(HELP_REPLY)
+  }
 
   const db = createServiceClient()
   const angler = (await matchInboundPhone(msg.from)).find(c => c.counterpart === 'angler') ?? null

@@ -82,12 +82,12 @@ beforeEach(async () => {
 
 describe('record_closer_sms_outbound', () => {
   it('one messages row (sms, outbound, drafted_by closer) + message.sent + closer.sms_sent, linked by message_id', async () => {
-    const id = await recordSmsOutbound(svc(), { inquiryId: INQ, body: 'Hi Anna, FjordAnglers assistant here. Which date?', externalId: 'SMout1' })
+    const id = await recordSmsOutbound(svc(), { inquiryId: INQ, body: 'Hi Anna, FjordAnglers here. Which date?', externalId: 'SMout1' })
     expect(await messages()).toEqual([expect.objectContaining({ id, channel: 'sms', direction: 'outbound', counterpart: 'angler', external_id: 'SMout1', status: 'sent', drafted_by: 'closer' })])
     const ev = await events()
     expect(ev.map(e => e.type)).toEqual(['message.sent', 'closer.sms_sent'])
     expect(ev.every(e => e.message_id === id && e.channel === 'sms' && e.actor_kind === 'agent')).toBe(true)
-    expect(ev[1]!.payload).toEqual({ chars: 49 })
+    expect(ev[1]!.payload).toEqual({ chars: 39 })
     expect(JSON.stringify(ev)).not.toContain('Which date')
   })
   it('red: empty body → refused, nothing written', async () => {

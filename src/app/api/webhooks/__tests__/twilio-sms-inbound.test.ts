@@ -111,6 +111,31 @@ describe('routing', () => {
     expect(calls.closer).toEqual([])
   })
 
+  it.each(['HELP', 'help', ' Help. ', 'INFO'])('%s → the fixed HELP text as TwiML; nothing stored, no Closer turn', async body => {
+    const res = await POST(request({ ...SMS, Body: body }))
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('<?xml version="1.0" encoding="UTF-8"?><Response><Message>FjordAnglers: replies about your fishing trip inquiry. Contact: contact@fjordanglers.com. Reply STOP to opt out.</Message></Response>')
+    nothingStored()
+  })
+
+  it('HELP from an unknown number is answered too', async () => {
+    calls.matches = []
+    expect(await (await POST(request({ ...SMS, Body: 'HELP' }))).text()).toContain('<Message>FjordAnglers: replies')
+    nothingStored()
+  })
+
+  it('red: "I need help with dates" is a normal message — stored, the bot runs, no HELP text', async () => {
+    const res = await POST(request({ ...SMS, Body: 'I need help with dates' }))
+    expect(await res.text()).not.toContain('<Message>')
+    expect(calls.inbound).toHaveLength(1)
+  })
+
+  it('red: HELP with a bad signature → 403, no HELP text', async () => {
+    const res = await POST(request({ ...SMS, Body: 'HELP' }, { sign: null }))
+    expect(res.status).toBe(403)
+    expect(await res.text()).not.toContain('FjordAnglers')
+  })
+
   it('"please stop the bot" is a normal message, not an opt-out keyword', async () => {
     await POST(request({ ...SMS, Body: 'please stop the bot' }))
     expect(calls.optOut).toEqual([])
