@@ -24,7 +24,7 @@ function deps(over: Partial<CloserDeps> = {}) {
     emit: async e => { emitted.push({ type: e.type, payload: e.payload }) },
     channel: { canSendFreeform: () => true, send: async p => { sent.push(p.body); return { externalId: null, threadKey: null } }, parseInbound: () => null },
     channelName: 'console',
-    model: async () => ({ action: 'send', text: "Hi Anna, I'm the FjordAnglers assistant; a person from our team sends the offer. Which date suits you?", extracted: {} }),
+    model: async () => ({ action: 'send', text: 'Which date suits you?', asked: 'exact_date', extracted: {} }),
     knowledge: async () => ({ destination: null, tone: [], smsRules: '' }),
     now: () => new Date('2026-12-13T10:01:00Z'),
     ...over,

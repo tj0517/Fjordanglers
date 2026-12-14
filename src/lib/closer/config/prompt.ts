@@ -14,8 +14,9 @@
  */
 
 import type { CloserKnowledge } from '../knowledge'
+import { entryForbidsGuideNames, guideNamesIn, mentionsName } from '../guides'
 import { firstIntro, type SendKind } from '../rules'
-import type { ChecklistItem, CloserMessage, ConversationState } from '../state'
+import { clientText, type ChecklistItem, type CloserMessage, type ConversationState } from '../state'
 import { CLOSER_RULES } from './rules'
 
 // ─── Who the bot is, and how it writes ────────────────────────────────────────
@@ -30,6 +31,20 @@ Your only job: get the inquiry to "ready for an offer" with short SMS messages, 
 - No sign-off: "${CLOSER_RULES.signature}" is added for you.
 - Never promise that you or we will do something ("I'll check", "we'll reach out"): you hand over instead. You may say a person from our team will send the offer.
 - No links. Never tell the client to reply with a given word or number.
+
+=== PRICE ===
+- State the price from the Destination entry ONCE, with its unit, when you know what it depends on (area, species). Never repeat it in a later SMS.
+- Never ask whether the price works, suits them or fits their budget.
+- The client says it is too much, too high or over budget: hand over (price_objection).
+
+=== NEVER ASK TWICE ===
+- With every send, set "asked" to the ONE checklist item your SMS asks about ("other" for any other question, null when it asks nothing).
+- Never ask an item listed under ALREADY ASKED, not even in other words. Ask the next missing item, or wait.
+- The client leaves a choice to us ("depends", "you decide", "not sure", "whatever is best"): put that item in extracted.deferred. The guide decides; never ask it again.
+
+=== GUIDES AND WHO WE ARE ===
+- Name a guide only as the Destination entry allows; the guides it names are listed under GUIDES.
+- "The client writes to a guide by name" means a name under GUIDES. Tymon, Krzychu and Lukas are the FjordAnglers team, and "FjordAnglers" is us: a client writing "Hi Tymon" is not writing to a guide. Answer normally, without explaining who we are.
 
 === WHEN TO HAND OVER (action "handoff", no text) ===
 ready_for_offer — nothing is missing any more.
@@ -49,7 +64,6 @@ The client's message needs no answer ("ok", "thanks"), or they said they will co
 const CHECKLIST_LABEL: Record<ChecklistItem, string> = {
   exact_date:     'the exact date (a day, not only a month)',
   anglers:        'how many will fish',
-  price_accepted: 'whether the price range works for them (give the range from the Destination entry, then ask)',
   stay:           'where they will be staying (town or area)',
   month_or_dates: 'the month or the dates',
   days:           'how many fishing days',
@@ -60,7 +74,7 @@ const CHECKLIST_LABEL: Record<ChecklistItem, string> = {
 function task(kind: SendKind, state: ConversationState): string {
   switch (kind) {
     case 'first':
-      return `TASK: write the FIRST SMS, sent right after the inquiry. Do NOT greet or introduce yourself: this opening is put in front of your text for you: "${firstIntro(state.inquiry.firstName)}". Write only what follows it, at most ${CLOSER_RULES.maxChars - CLOSER_RULES.signature.length - 2 - firstIntro(state.inquiry.firstName).length} characters: ask for the first missing item.`
+      return `TASK: write the FIRST SMS, sent right after the inquiry. Do NOT greet or introduce yourself: this opening is put in front of your text for you: "${firstIntro(state.inquiry.firstName)}". Write only what follows it, at most ${CLOSER_RULES.maxChars - 1 - firstIntro(state.inquiry.firstName).length} characters (the first SMS has no signature): ask for the first missing item.`
     case 'reply':
       return 'TASK: the client has just written (last message in the thread). Answer their question first if the Destination entry answers it, then ask for the next missing item — or hand over, or wait.'
     case 'reminder':
@@ -108,10 +122,13 @@ export function buildCloserPrompt(
     k.exact_date == null && k.month != null && `Month: ${k.month}`,
     k.days != null && `Fishing days: ${k.days}`,
     k.anglers != null && `Anglers: ${k.anglers}`,
-    k.price_accepted === true && 'Price: accepted',
     k.stay != null && `Staying: ${k.stay}`,
     k.target != null && `Target: ${k.target}`,
+    ...k.deferred.map(item => `${CHECKLIST_LABEL[item]}: the guide decides (the client left it to us)`),
   ].filter(Boolean)
+  const asked = [...new Set(state.asked.filter(t => t !== 'other'))]
+  const destination = knowledge.destination?.body ?? ''
+  const guides = guideNamesIn(destination)
 
   const user = [
     '=== INQUIRY ===',
@@ -125,8 +142,16 @@ export function buildCloserPrompt(
     '=== ALREADY KNOWN (never ask again) ===',
     knownLines.length > 0 ? knownLines.join('\n') : 'nothing yet',
     '',
-    '=== STILL MISSING (ask in this order, one at a time) ===',
-    state.missing.length > 0 ? state.missing.map(m => `- ${CHECKLIST_LABEL[m]}`).join('\n') : 'nothing — hand over with ready_for_offer',
+    '=== ALREADY ASKED (never ask again) ===',
+    asked.length > 0 ? asked.map(t => `- ${CHECKLIST_LABEL[t as ChecklistItem]}`).join('\n') : 'nothing yet',
+    '',
+    '=== STILL MISSING (ask in this order, one at a time; skip what is already asked) ===',
+    state.missing.length > 0 ? state.missing.map(m => `- ${CHECKLIST_LABEL[m]}${asked.includes(m) ? ' (already asked: do not ask again)' : ''}`).join('\n') : 'nothing — hand over with ready_for_offer',
+    '',
+    '=== GUIDES (names in the Destination entry) ===',
+    guides.length === 0 ? 'none'
+      : `${guides.join(', ')}${entryForbidsGuideNames(destination) ? ' — the entry forbids naming them: never write these names'
+        : ` — name one only after the client used the name first (used so far: ${guides.filter(n => mentionsName(clientText(state), n)).join(', ') || 'none'})`}`,
     '',
     '=== THREAD ===',
     state.messages.length > 0

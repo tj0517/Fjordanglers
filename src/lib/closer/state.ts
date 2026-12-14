@@ -13,6 +13,8 @@
  * A field it cannot read is simply "not known" — it is asked, never guessed.
  */
 
+import { CLOSER_RULES } from './config/rules'
+
 // ─── Input ────────────────────────────────────────────────────────────────────
 
 /** Who wrote a message, as the bot sees the thread. */
@@ -58,11 +60,13 @@ type TripKind = 'day' | 'multi'
 export type ChecklistItem =
   | 'exact_date'      // day trip: a concrete date, not only a month
   | 'anglers'         // both: how many will fish
-  | 'price_accepted'  // day trip: the client accepted the price range
   | 'stay'            // day trip in a pickup country: where they stay
   | 'month_or_dates'  // multi-day: a month or dates
   | 'days'            // multi-day: how many days
   | 'target'          // multi-day: the main target (species / style)
+
+/** What a bot SMS asked about (the model says it with every send): a checklist item, or something else. */
+export type AskedTopic = ChecklistItem | 'other'
 
 /** What the bot has learned — from the form, or extracted by the model from the client's messages. */
 export interface Extracted {
@@ -70,14 +74,18 @@ export interface Extracted {
   month:          string | null
   days:           number | null
   anglers:        number | null
-  price_accepted: boolean | null
   stay:           string | null
   target:         string | null
+  /**
+   * Items the client left to us ("depends", "you decide", "whatever is best", tj 2026-12-13):
+   * settled as "the guide decides" and never asked again.
+   */
+  deferred:       ChecklistItem[]
 }
 
 export const EMPTY_EXTRACTED: Extracted = {
   exact_date: null, month: null, days: null, anglers: null,
-  price_accepted: null, stay: null, target: null,
+  stay: null, target: null, deferred: [],
 }
 
 /**
@@ -107,7 +115,6 @@ interface LooseBrief {
   flexMonth:  string | null
   days:       number | null
   anglers:    number | null
-  budgetAck:  boolean | null
   species:    string[] | null
   speciesAny: boolean
 }
@@ -123,7 +130,6 @@ function readBrief(raw: unknown): LooseBrief | null {
     flexMonth:  str(b.flex_month),
     days:       num(b.days),
     anglers:    num(b.anglers),
-    budgetAck:  typeof b.budget_ack === 'boolean' ? b.budget_ack : null,
     species:    Array.isArray(b.species) ? b.species.filter((s): s is string => typeof s === 'string') : null,
     speciesAny: b.species_any === true,
   }
@@ -150,9 +156,6 @@ export function extractedFromForm(inquiry: CloserInquiry): Extracted {
 
   out.anglers = brief?.anglers ?? inquiry.partySize ?? null
 
-  // Only a fixed page asks for budget_ack; `true` is "I accept the price shown".
-  if (brief?.budgetAck === true) out.price_accepted = true
-
   if (brief?.species != null && brief.species.length > 0) out.target = brief.species.join(', ')
   else if (brief?.speciesAny === true) out.target = 'no preference'
 
@@ -162,11 +165,13 @@ export function extractedFromForm(inquiry: CloserInquiry): Extracted {
 /** Later knowledge wins over earlier; null never erases what is known. */
 export function mergeExtracted(base: Extracted, update: Partial<Extracted> | null | undefined): Extracted {
   if (update == null) return base
-  const out = { ...base }
+  const out = { ...base, deferred: [...base.deferred] }
   for (const key of Object.keys(EMPTY_EXTRACTED) as (keyof Extracted)[]) {
+    if (key === 'deferred') continue
     const v = update[key]
     if (v !== null && v !== undefined && v !== '') (out[key] as unknown) = v
   }
+  for (const item of update.deferred ?? []) if (!out.deferred.includes(item)) out.deferred.push(item)
   return out
 }
 
@@ -181,17 +186,16 @@ function tripKindOf(inquiry: CloserInquiry, known: Extracted): TripKind {
 }
 
 /**
- * The checklist, in the order the bot asks. `hasPriceKnowledge` false (no Destination entry for the
- * country, tj 2026-12-13): the bot cannot state a price, so "price accepted" is not asked — the
- * thread goes to a person once the date and anglers are known.
+ * The checklist, in the order the bot asks. The price is not on it (tj 2026-12-13): the bot states
+ * a price once and never asks whether it works; an objection hands over. An item the client left
+ * to us (`known.deferred`) is settled: the guide decides.
  */
-export function missingForOffer(inquiry: CloserInquiry, known: Extracted, hasPriceKnowledge = true): ChecklistItem[] {
+export function missingForOffer(inquiry: CloserInquiry, known: Extracted): ChecklistItem[] {
   const kind = tripKindOf(inquiry, known)
   const missing: ChecklistItem[] = []
   if (kind === 'day') {
     if (known.exact_date == null) missing.push('exact_date')
     if (known.anglers == null) missing.push('anglers')
-    if (hasPriceKnowledge && known.price_accepted !== true) missing.push('price_accepted')
     if (stayNeeded(inquiry) && known.stay == null) missing.push('stay')
   } else {
     if (known.month == null && known.exact_date == null) missing.push('month_or_dates')
@@ -199,7 +203,32 @@ export function missingForOffer(inquiry: CloserInquiry, known: Extracted, hasPri
     if (known.anglers == null) missing.push('anglers')
     if (known.target == null) missing.push('target')
   }
-  return missing
+  return missing.filter(item => !known.deferred.includes(item))
+}
+
+/**
+ * Choices a client can leave to the guide. A date or the number of anglers cannot be: "not sure"
+ * there means "not known yet", and an offer cannot be made without them.
+ */
+const DEFERRABLE: readonly ChecklistItem[] = ['target', 'days', 'stay']
+
+/**
+ * The client's last words leave the item the bot just asked about to us ("depends", "you decide")
+ * — read in code, so a deferral settles the item even when the model misses it.
+ */
+function deferredByClient(messages: CloserMessage[], asked: AskedTopic[]): ChecklistItem | null {
+  const lastAsked = asked.at(-1)
+  if (lastAsked == null || lastAsked === 'other' || !DEFERRABLE.includes(lastAsked)) return null
+  const sorted = [...messages].sort((a, b) => a.at.getTime() - b.at.getTime())
+  const lastBot = sorted.findLastIndex(m => m.author === 'bot')
+  if (lastBot === -1) return null
+  const replies = sorted.slice(lastBot + 1).filter(m => m.author === 'client')
+  return replies.some(m => CLOSER_RULES.deferralPhrases.some(re => re.test(m.body))) ? lastAsked : null
+}
+
+/** Everything the client wrote so far: the form and their messages. */
+export function clientText(state: Pick<ConversationState, 'inquiry' | 'messages'>): string {
+  return [state.inquiry.formText ?? '', ...state.messages.filter(m => m.author === 'client').map(m => m.body)].join('\n')
 }
 
 // ─── Thread counters the hard rules read ──────────────────────────────────────
@@ -253,8 +282,8 @@ export interface ConversationState {
   handedOff: boolean
   /** The client asked to stop (FA-S.02 sets it from STOP/UNSUBSCRIBE). */
   optedOut:  boolean
-  /** There is a Destination entry for the country — the bot may state prices from it. */
-  hasPriceKnowledge: boolean
+  /** What each bot SMS so far asked about, in order (from the model's `asked`). Never asked twice. */
+  asked:     AskedTopic[]
 }
 
 export function buildState(params: {
@@ -264,21 +293,23 @@ export function buildState(params: {
   extracted?: Partial<Extracted> | null
   handedOff?: boolean
   optedOut?:  boolean
-  /** Default true. False when agent_knowledge has no Destination entry for the country. */
-  hasPriceKnowledge?: boolean
+  /** What each earlier bot SMS asked about, in order. */
+  asked?:     AskedTopic[]
 }): ConversationState {
   const { inquiry, messages } = params
-  const known = mergeExtracted(extractedFromForm(inquiry), params.extracted)
-  const hasPriceKnowledge = params.hasPriceKnowledge ?? true
+  const asked = params.asked ?? []
+  let known = mergeExtracted(extractedFromForm(inquiry), params.extracted)
+  const deferred = deferredByClient(messages, asked)
+  if (deferred != null) known = mergeExtracted(known, { deferred: [deferred] })
   return {
     inquiry,
     messages,
     kind:      tripKindOf(inquiry, known),
     known,
-    missing:   missingForOffer(inquiry, known, hasPriceKnowledge),
+    missing:   missingForOffer(inquiry, known),
     facts:     threadFacts(messages),
     handedOff: params.handedOff ?? false,
     optedOut:  params.optedOut ?? false,
-    hasPriceKnowledge,
+    asked,
   }
 }

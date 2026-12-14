@@ -68,8 +68,39 @@ export const CLOSER_RULES = {
   /**
    * The opening of the FIRST SMS, put in front of the model's text by code (the model is told not
    * to greet or introduce itself). {name} = the client's first name. Counts towards maxChars.
+   * The first SMS carries no signature: the intro already says who writes.
    */
-  firstIntro: 'Hi {name}, FjordAnglers assistant here. A person from our team takes over to send your offer.',
+  firstIntro: 'Hi {name}, FjordAnglers assistant here.',
+
+  /**
+   * The client leaves a choice to us. Read in code on the reply right after the bot asked about the
+   * target, the number of days or where they stay: that item is settled as "the guide decides".
+   */
+  deferralPhrases: [
+    /\b(depends|might depend|may depend|will depend|would depend)\b/i,
+    /\b(you|the guide|your guide)\s+(decide|choose|pick|tell me)\b/i,
+    /\b(up to you|your call|your choice|dealer'?s choice)\b/i,
+    /\b(not sure|no idea|don'?t know|couldn'?t tell you|can'?t tell you)\b/i,
+    /\b(whatever|whichever|wherever)\s+(is|'s)\s+(best|better|good)\b/i,
+    /\b(no preference|don'?t mind|either (is|works|one)|open to (either|anything|both))\b/i,
+  ],
+
+  /** "Does that price work?" — the bot states a price once and never asks whether it works (tj 2026-12-13). */
+  priceCheckQuestions: [
+    /\b(does|would|will|is|do)\s+(that|this|it|the\s+(price|range|rate|cost|quote))(\s+(price|range|rate|cost|quote))?\s+(work|suit|fit|sound|ok|okay|fine|within)\b/i,
+    /\b(works?|ok|okay|fine)\s+(for|with)\s+(you|your budget)\s*\?/i,
+    /\b(within|fit|fits|in)\s+(your\s+)?budget\b/i,
+  ],
+
+  /**
+   * "You have reached FjordAnglers, an intermediary" — said only when the client wrote to a guide by
+   * a name from the Destination entry. The team's names and "FjordAnglers" never trigger it.
+   */
+  intermediaryPhrases: [
+    /\byou('ve| have)\s+reached\s+FjordAnglers\b/i,
+    /\b(an|the)\s+intermediary\b/i,
+    /\bnot\s+(the\s+guide|.{0,20}directly)\b/i,
+  ],
 
   /** Prices: an amount in a draft must appear in the Destination entry (rule in code). Off = no price check. */
   pricesOnlyFromKnowledge: true,

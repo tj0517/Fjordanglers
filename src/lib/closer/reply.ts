@@ -35,22 +35,31 @@ export type HandoffReason = ModelHandoffReason | 'rules_rejected' | 'model_error
 
 const nullableStr = z.string().trim().min(1).nullable().catch(null)
 
+/** Checklist items (state.ts ChecklistItem), for `asked` and `extracted.deferred`. */
+const ITEMS = ['exact_date', 'anglers', 'stay', 'month_or_dates', 'days', 'target'] as const
+const TOPICS = [...ITEMS, 'other'] as const
+
 const decisionSchema = z.object({
   action:        z.enum(['send', 'handoff', 'wait']),
   text:          z.string().nullable().optional(),
   handoffReason: z.enum(HANDOFF_REASONS).nullable().optional(),
+  /** What the SMS asks about; null = it asks nothing. Required with every send. */
+  asked:         z.enum(TOPICS).nullable().optional(),
   extracted: z.object({
     exact_date:     nullableStr,
     month:          nullableStr,
     days:           z.number().int().min(1).max(60).nullable().catch(null),
     anglers:        z.number().int().min(1).max(30).nullable().catch(null),
-    price_accepted: z.boolean().nullable().catch(null),
     stay:           nullableStr,
     target:         nullableStr,
+    deferred:       z.array(z.enum(ITEMS)).catch([]),
   }).partial(),
 }).superRefine((d, ctx) => {
   if (d.action === 'send' && (d.text == null || d.text.trim() === '')) {
     ctx.addIssue({ code: 'custom', path: ['text'], message: 'send needs text' })
+  }
+  if (d.action === 'send' && d.asked === undefined) {
+    ctx.addIssue({ code: 'custom', path: ['asked'], message: 'send needs asked (a topic, or null)' })
   }
   if (d.action === 'handoff' && d.handoffReason == null) {
     ctx.addIssue({ code: 'custom', path: ['handoffReason'], message: 'handoff needs a reason' })
@@ -72,6 +81,10 @@ const DECISION_TOOL = {
       action: { type: 'string', enum: ['send', 'handoff', 'wait'] },
       text: { type: ['string', 'null'], description: 'The SMS body when action is "send". No signature — it is added for you.' },
       handoffReason: { type: ['string', 'null'], enum: [...HANDOFF_REASONS, null] },
+      asked: {
+        type: ['string', 'null'], enum: [...TOPICS, null],
+        description: 'With every send: the ONE checklist item your SMS asks about, "other" for any other question, null when it asks nothing.',
+      },
       extracted: {
         type: 'object',
         description: 'Everything the client has told us so far (form + all their messages). null when not known.',
@@ -80,9 +93,12 @@ const DECISION_TOOL = {
           month:          { type: ['string', 'null'], description: 'Month of the trip, YYYY-MM' },
           days:           { type: ['integer', 'null'], description: 'Number of fishing days' },
           anglers:        { type: ['integer', 'null'], description: 'How many will fish' },
-          price_accepted: { type: ['boolean', 'null'], description: 'true only when the client accepted the price range you gave' },
           stay:           { type: ['string', 'null'], description: 'Where they stay (town / area)' },
           target:         { type: ['string', 'null'], description: 'Main target: species or style' },
+          deferred:       {
+            type: 'array', items: { type: 'string', enum: [...ITEMS] },
+            description: 'Items the client left to us ("depends", "you decide", "not sure", "whatever is best"): the guide decides, never ask them again.',
+          },
         },
       },
     },

@@ -17,7 +17,7 @@ import { buildCloserPrompt, closingSms } from './config/prompt'
 import type { CloserKnowledge } from './knowledge'
 import { checkDraft, sendGate, withFirstIntro, withSignature, type SendKind, type Violation } from './rules'
 import { parseCloserDecision, type CloserModel, type HandoffReason } from './reply'
-import { mergeExtracted, missingForOffer, type ConversationState, type Extracted } from './state'
+import { clientText, mergeExtracted, missingForOffer, type AskedTopic, type ConversationState, type Extracted } from './state'
 
 type TurnAction = 'send' | 'handoff' | 'wait' | 'blocked'
 
@@ -25,6 +25,8 @@ export interface TurnResult {
   action:        TurnAction
   /** The SMS to send (signature included) — for 'send', and for the closing SMS of a ready_for_offer handoff. */
   text:          string | null
+  /** What the sent SMS asks about (the model's `asked`); kept so the next turns never ask it again. */
+  asked:         AskedTopic | null
   handoffReason: HandoffReason | null
   /** Known after this turn: form + everything extracted so far. */
   extracted:     Extracted
@@ -38,7 +40,7 @@ export interface TurnResult {
 
 /** The closing SMS (wording in config/prompt.ts), signed. */
 export function closingText(isFirst: boolean, firstName: string): string {
-  return withSignature(isFirst ? withFirstIntro(closingSms(), firstName) : closingSms())
+  return isFirst ? withFirstIntro(closingSms(), firstName) : withSignature(closingSms())
 }
 
 export async function closerTurn(params: {
@@ -50,7 +52,7 @@ export async function closerTurn(params: {
 }): Promise<TurnResult> {
   const { state, kind, now, knowledge, model } = params
   const result = (r: Partial<TurnResult> & Pick<TurnResult, 'action'>): TurnResult => ({
-    text: null, handoffReason: null, extracted: state.known, gateReason: null,
+    text: null, asked: null, handoffReason: null, extracted: state.known, gateReason: null,
     draftViolations: [], rejectedDrafts: [], ...r,
   })
 
@@ -58,7 +60,13 @@ export async function closerTurn(params: {
   if (!gate.allowed) return result({ action: 'blocked', gateReason: gate.reason })
 
   const isFirst = kind === 'first'
-  const ctx = { knowledgeText: knowledge.destination?.body ?? '' }
+  const ctx = {
+    isFirst,
+    knowledgeText: knowledge.destination?.body ?? '',
+    askedBefore:   state.asked,
+    clientText:    clientText(state),
+    botTextBefore: state.messages.filter(m => m.author === 'bot').map(m => m.body).join('\n'),
+  }
 
   // Form complete before anyone wrote: the closing SMS is the first message.
   if (isFirst && state.missing.length === 0) {
@@ -81,7 +89,7 @@ export async function closerTurn(params: {
     }
 
     extracted = mergeExtracted(state.known, decision.extracted)
-    const missing = missingForOffer(state.inquiry, extracted, state.hasPriceKnowledge)
+    const missing = missingForOffer(state.inquiry, extracted)
 
     // Ready for an offer: decided by the checklist, whatever the model chose.
     if (missing.length === 0 && !(decision.action === 'handoff' && decision.handoffReason !== 'ready_for_offer')) {
@@ -98,12 +106,13 @@ export async function closerTurn(params: {
       return result({ action: 'wait', extracted, draftViolations, rejectedDrafts })
     }
 
-    // The first SMS always opens with the intro (code, not the model): it says who writes.
-    const text = withSignature(isFirst ? withFirstIntro(decision.text!, state.inquiry.firstName) : decision.text!)
-    const violations = checkDraft(text, ctx)
+    // The first SMS opens with the intro and has no signature (code, not the model); later ones are signed.
+    const text = isFirst ? withFirstIntro(decision.text!, state.inquiry.firstName) : withSignature(decision.text!)
+    const asked = decision.asked ?? null
+    const violations = checkDraft(text, { ...ctx, asked })
     draftViolations.push(violations)
     if (violations.length === 0) {
-      return result({ action: 'send', text, extracted, draftViolations, rejectedDrafts })
+      return result({ action: 'send', text, asked, extracted, draftViolations, rejectedDrafts })
     }
     rejectedDrafts.push(text)
     retryFeedback = violations.map(v => `- ${v.rule}: ${v.detail}`).join('\n')

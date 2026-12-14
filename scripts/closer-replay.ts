@@ -28,7 +28,7 @@ import type { CloserInquiryRow, CloserThreadRow } from '@/lib/supabase/queries'
 import { anthropicCloserModel, DEFAULT_CLOSER_MODEL, type CloserModel } from '@/lib/closer/reply'
 import { checkDraft, firstIntro, isQuietHours, nextDaytime, REMINDER_AFTER_MS, type SendKind, type Violation } from '@/lib/closer/rules'
 import type { CloserKnowledge } from '@/lib/closer/knowledge'
-import { buildState, EMPTY_EXTRACTED, type CloserInquiry, type CloserMessage, type Extracted } from '@/lib/closer/state'
+import { buildState, EMPTY_EXTRACTED, type AskedTopic, type CloserInquiry, type CloserMessage, type Extracted } from '@/lib/closer/state'
 import { stripQuoted, toCloserInquiry } from '@/lib/closer/thread'
 import { closerTurn, type TurnResult } from '@/lib/closer/turn'
 import { parseCasesFile, type CasesPack } from '@/lib/closer/cases-file'
@@ -128,6 +128,9 @@ class Sim {
   messages: CloserMessage[] = []
   extracted: Extracted = { ...EMPTY_EXTRACTED }
   handedOff = false
+  /** What each bot SMS asked about, in order, and per message (for the audit). */
+  asked: AskedTopic[] = []
+  askedOf = new Map<CloserMessage, AskedTopic | null>()
 
   constructor(readonly inquiry: CloserInquiry, readonly knowledge: CloserKnowledge, readonly model: CloserModel) {}
 
@@ -136,11 +139,16 @@ class Sim {
   async turn(kind: SendKind, at: Date): Promise<TurnResult> {
     const state = buildState({
       inquiry: this.inquiry, messages: this.messages, extracted: this.extracted,
-      handedOff: this.handedOff, hasPriceKnowledge: this.hasKnowledge,
+      handedOff: this.handedOff, asked: this.asked,
     })
     const r = await closerTurn({ state, kind, now: at, knowledge: this.knowledge, model: this.model })
     this.extracted = r.extracted
-    if (r.text != null) this.messages.push({ author: 'bot', channel: 'sms', body: r.text, at })
+    if (r.text != null) {
+      const m: CloserMessage = { author: 'bot', channel: 'sms', body: r.text, at }
+      this.messages.push(m)
+      this.askedOf.set(m, r.asked)
+      if (r.asked != null) this.asked.push(r.asked)
+    }
     if (r.action === 'handoff') this.handedOff = true
     return r
   }
@@ -174,9 +182,18 @@ function auditSent(sim: Sim, hasKnowledgeText: string): string[] {
   let clientWaiting = false
   let first = true
   let lastBot: Date | null = null
+  const clientSoFar: string[] = [sim.inquiry.formText ?? '']
+  const botSoFar: string[] = []
+  const askedSoFar: AskedTopic[] = []
   for (const m of sim.messages) {
-    if (m.author === 'client') { unanswered = 0; clientWaiting = true; continue }
-    const v = checkDraft(m.body, { knowledgeText: hasKnowledgeText })
+    if (m.author === 'client') { unanswered = 0; clientWaiting = true; clientSoFar.push(m.body); continue }
+    const asked = sim.askedOf.get(m) ?? null
+    const v = checkDraft(m.body, {
+      isFirst: first, knowledgeText: hasKnowledgeText, asked, askedBefore: askedSoFar,
+      clientText: clientSoFar.join('\n'), botTextBefore: botSoFar.join('\n'),
+    })
+    botSoFar.push(m.body)
+    if (asked != null) askedSoFar.push(asked)
     for (const x of v) issues.push(`${x.rule}: ${x.detail}`)
     if (first && !m.body.startsWith(firstIntro(sim.inquiry.firstName))) issues.push('first SMS without the intro')
     if (!first && !clientWaiting) {
@@ -218,14 +235,27 @@ async function replayOne(row: CloserInquiryRow, pageTitle: string | null, model:
   steps.push({ at: start, kind: 'first', client: null, turn: await sim.turn('first', start), realSent: realAfter(inquiry.createdAt, clientMsgs[0]?.at ?? null) })
 
   let unprocessed = 0
+  // The bot answers 60 s after a client message. A client who writes again inside that minute is
+  // still typing: the bot answers once, after the last of those messages (before this, its answer
+  // to the first landed after the second, and the gate saw nothing to answer — Chuck 02:31).
+  let burst: { at: Date; body: string }[] = []
   for (const [idx, cm] of clientMsgs.entries()) {
     if (sim.handedOff) { unprocessed = clientMsgs.length - idx; break }
-    const remindAt = sim.reminderAt(cm.at)
-    if (remindAt != null) steps.push({ at: remindAt, kind: 'reminder', client: null, turn: await sim.turn('reminder', remindAt), realSent: [] })
-    if (sim.handedOff) { unprocessed = clientMsgs.length - idx; break }
+    if (burst.length === 0) {
+      const remindAt = sim.reminderAt(cm.at)
+      if (remindAt != null) steps.push({ at: remindAt, kind: 'reminder', client: null, turn: await sim.turn('reminder', remindAt), realSent: [] })
+      if (sim.handedOff) { unprocessed = clientMsgs.length - idx; break }
+    }
     sim.client(cm.body, cm.at)
+    burst.push(cm)
     const at = new Date(cm.at.getTime() + 60_000)
-    steps.push({ at, kind: 'reply', client: cm.body, turn: await sim.turn('reply', at), realSent: realAfter(cm.at, clientMsgs[idx + 1]?.at ?? null) })
+    const next = clientMsgs[idx + 1]
+    if (next != null && next.at < at) continue
+    steps.push({
+      at, kind: 'reply', client: burst.map(b => b.body).join(' ⏎⏎ '),
+      turn: await sim.turn('reply', at), realSent: realAfter(burst[0]!.at, next?.at ?? null),
+    })
+    burst = []
   }
   const tailReminder = sim.reminderAt(new Date())
   if (tailReminder != null) steps.push({ at: tailReminder, kind: 'reminder', client: null, turn: await sim.turn('reminder', tailReminder), realSent: [] })

@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi } from 'vitest'
 import { closerTurn, closingText } from './turn'
-import { buildState, type CloserInquiry } from './state'
+import { buildState, type CloserInquiry, type CloserMessage } from './state'
 import type { CloserKnowledge } from './knowledge'
 import type { CloserModel } from './reply'
 import { firstIntro } from './rules'
@@ -23,7 +23,7 @@ const knowledge: CloserKnowledge = {
   smsRules: '=== SMS RULES ===\n- Answer the client\'s question first.',
 }
 const now = new Date('2026-12-10T10:01:00Z')
-const send = (text: string, extracted = {}) => ({ action: 'send', text, extracted })
+const send = (text: string, extracted = {}, asked: string | null = null) => ({ action: 'send', text, asked, extracted })
 const modelOf = (...answers: unknown[]): CloserModel => {
   const fn = vi.fn()
   for (const a of answers) fn.mockResolvedValueOnce(a)
@@ -31,13 +31,13 @@ const modelOf = (...answers: unknown[]): CloserModel => {
 }
 
 describe('closerTurn', () => {
-  it('a clean first message is sent with the signature', async () => {
+  it('a clean first message is sent with the intro and without the signature', async () => {
     const r = await closerTurn({
       state: buildState({ inquiry, messages: [] }), kind: 'first', now, knowledge,
       model: modelOf(send('Which date would you like to fish?')),
     })
     expect(r.action).toBe('send')
-    expect(r.text).toMatch(/– FjordAnglers assistant$/)
+    expect(r.text).toBe(`${firstIntro('Anna')} Which date would you like to fish?`)
     expect(r.draftViolations).toEqual([[]])
   })
 
@@ -63,7 +63,7 @@ describe('closerTurn', () => {
     const messages = [{ author: 'bot' as const, channel: 'sms', body: 'x', at: now }, { author: 'client' as const, channel: 'sms', body: 'May 12, 2 of us, fine, Reykjavik', at: now }]
     const r = await closerTurn({
       state: buildState({ inquiry, messages }), kind: 'reply', now, knowledge,
-      model: modelOf(send('Great, thanks!', { exact_date: '2027-05-12', price_accepted: true, stay: 'Reykjavik' })),
+      model: modelOf(send('Great, thanks!', { exact_date: '2027-05-12', stay: 'Reykjavik' })),
     })
     expect(r).toMatchObject({ action: 'handoff', handoffReason: 'ready_for_offer', text: closingText(false, 'Anna') })
   })
@@ -91,7 +91,7 @@ describe('closerTurn', () => {
 
   it('the closing texts pass every hard rule', async () => {
     const { checkDraft } = await import('./rules')
-    expect(checkDraft(closingText(true, 'Anna'), { knowledgeText: '' })).toEqual([])
+    expect(checkDraft(closingText(true, 'Anna'), { isFirst: true, knowledgeText: '' })).toEqual([])
     expect(checkDraft(closingText(false, 'Anna'), { knowledgeText: '' })).toEqual([])
   })
 
@@ -112,7 +112,7 @@ describe('closerTurn', () => {
 
     it('a form complete before anyone wrote: the closing SMS is the first, with the intro', async () => {
       const full: CloserInquiry = { ...inquiry, requestedDates: ['2027-05-12'], formText: 'Staying in Reykjavik, price is fine' }
-      const state = buildState({ inquiry: full, messages: [], extracted: { exact_date: '2027-05-12', anglers: 2, price_accepted: true, stay: 'Reykjavik', month: null, days: null, target: null } })
+      const state = buildState({ inquiry: full, messages: [], extracted: { exact_date: '2027-05-12', anglers: 2, stay: 'Reykjavik', month: null, days: null, target: null } })
       const r = await closerTurn({ state, kind: 'first', now, knowledge, model: modelOf() })
       expect(r).toMatchObject({ action: 'handoff', handoffReason: 'ready_for_offer' })
       expect(r.text!.startsWith(intro)).toBe(true)
@@ -124,5 +124,37 @@ describe('closerTurn', () => {
       expect(r.text!.startsWith(intro)).toBe(false)
     })
   })
-})
 
+  describe("red proof on Chuck's thread (83fc9cd8): never ask the target twice", () => {
+    const chuck: CloserInquiry = {
+      ...inquiry, firstName: 'Chuck', tripLength: '2-3',
+      brief: { days: 2, anglers: 1, dates_mode: 'flexible', flex_month: '2027-08', non_anglers: 1, skill_level: 3 },
+      formText: "Aug 19-20 or Sep 1-2 would be ideal. Hoping to fish for big browns or salmon depending on what's best those dates.",
+    }
+    const t = (min: number) => new Date(Date.UTC(2026, 11, 8, 2, min))
+    const asked1: CloserMessage = { author: 'bot', channel: 'sms', body: `${firstIntro('Chuck')} Brown trout or Atlantic salmon?`, at: t(15) }
+    const later = (body: string): CloserMessage[] => [asked1, { author: 'client', channel: 'sms', body, at: t(31) }]
+    const askTargetAgain = send('Sea trout are sea-run browns. Which appeals most, brown trout or salmon?', {}, 'target')
+
+    it('red: the model asks the target again → rejected, retried, then handed over; nothing sent', async () => {
+      const state = buildState({ inquiry: chuck, messages: later('also to clarify; are sea trout sea run browns?'), asked: ['target'] })
+      const r = await closerTurn({ state, kind: 'reply', now: t(32), knowledge, model: modelOf(askTargetAgain, askTargetAgain) })
+      expect(r.draftViolations.map(v => v.map(x => x.rule))).toEqual([['reasked'], ['reasked']])
+      expect(r).toMatchObject({ action: 'handoff', handoffReason: 'rules_rejected', text: null })
+    })
+
+    it('the retry that answers without re-asking goes out', async () => {
+      const state = buildState({ inquiry: chuck, messages: later('also to clarify; are sea trout sea run browns?'), asked: ['target'] })
+      const r = await closerTurn({ state, kind: 'reply', now: t(32), knowledge, model: modelOf(askTargetAgain, send('Yes, sea trout are sea-run brown trout.', {}, null)) })
+      expect(r.action).toBe('send')
+      expect(r.text).toMatch(/^Yes, sea trout are sea-run brown trout\./)
+    })
+
+    it('"might depend on…" settles the target: the checklist is complete, the closing SMS goes, the model cannot re-ask', async () => {
+      const state = buildState({ inquiry: chuck, messages: later('The choice of brown trout vs salmon might depend on what part of Iceland she wants to see more.'), asked: ['target'] })
+      expect(state.missing).toEqual([])
+      const r = await closerTurn({ state, kind: 'reply', now: t(32), knowledge, model: modelOf(askTargetAgain) })
+      expect(r).toMatchObject({ action: 'handoff', handoffReason: 'ready_for_offer', text: closingText(false, 'Chuck') })
+    })
+  })
+})

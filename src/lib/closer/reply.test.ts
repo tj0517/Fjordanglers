@@ -8,8 +8,8 @@ import { parseCloserDecision } from './reply'
 
 describe('parseCloserDecision', () => {
   it('accepts a send with text and extracted fields', () => {
-    const d = parseCloserDecision({ action: 'send', text: 'Which date?', extracted: { anglers: 2, month: '2027-05' } })
-    expect(d).toMatchObject({ action: 'send', text: 'Which date?', extracted: { anglers: 2, month: '2027-05' } })
+    const d = parseCloserDecision({ action: 'send', text: 'Which date?', asked: 'exact_date', extracted: { anglers: 2, month: '2027-05' } })
+    expect(d).toMatchObject({ action: 'send', text: 'Which date?', asked: 'exact_date', extracted: { anglers: 2, month: '2027-05' } })
   })
 
   it('accepts a handoff with a known reason and no text', () => {
@@ -28,6 +28,8 @@ describe('parseCloserDecision', () => {
   it.each([
     ['send without text', { action: 'send', extracted: {} }],
     ['send with blank text', { action: 'send', text: '  ', extracted: {} }],
+    ['send without asked (tj 2026-12-13: every send says what it asks)', { action: 'send', text: 'Which date?', extracted: {} }],
+    ['send asking an unknown topic', { action: 'send', text: 'Which date?', asked: 'price_accepted', extracted: {} }],
     ['handoff without a reason', { action: 'handoff', extracted: {} }],
     ['an unknown handoff reason', { action: 'handoff', handoffReason: 'bored', extracted: {} }],
     ['an unknown action', { action: 'call', extracted: {} }],

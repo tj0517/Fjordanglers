@@ -100,12 +100,11 @@ async function runCloserTurn(
     .sort((a, b) => a.at.getTime() - b.at.getTime())
   const knowledge = await loadCloserKnowledge(inquiry, d.knowledge)
   const state = buildState({
-    inquiry, messages, extracted: prior.extracted, handedOff: prior.handedOff,
-    hasPriceKnowledge: knowledge.destination != null,
+    inquiry, messages, extracted: prior.extracted, handedOff: prior.handedOff, asked: prior.asked,
   })
 
   const blocked = (gateReason: string): TurnResult => ({
-    action: 'blocked', text: null, handoffReason: null, extracted: state.known, gateReason,
+    action: 'blocked', text: null, asked: null, handoffReason: null, extracted: state.known, gateReason,
     draftViolations: [], rejectedDrafts: [],
   })
 
@@ -126,6 +125,7 @@ async function runCloserTurn(
       handoff_reason: result.handoffReason,
       gate_reason:    result.gateReason,
       extracted:      result.extracted,
+      asked:          result.asked,
       violations:     result.draftViolations.flat().map(v => v.rule),
       chars:          result.text?.length ?? 0,
       channel:        d.channelName,

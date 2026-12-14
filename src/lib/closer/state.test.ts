@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { buildState, extractedFromForm, missingForOffer, stayNeeded, threadFacts, type CloserInquiry } from './state'
+import { buildState, extractedFromForm, missingForOffer, stayNeeded, threadFacts, type CloserInquiry, type CloserMessage } from './state'
 
 const base: CloserInquiry = {
   id: 'i1', firstName: 'Anna', tripCountry: 'Iceland', tripLength: '1', pageTitle: null, pageSlug: null,
@@ -13,18 +13,18 @@ const base: CloserInquiry = {
   createdAt: new Date('2026-12-10T10:00:00Z'), status: 'new',
 }
 
-describe('day trip checklist: exact date, anglers, price accepted, where they stay (pickup countries)', () => {
-  it('nothing known → all four, in that order (Iceland needs a stay)', () => {
-    expect(missingForOffer(base, extractedFromForm(base))).toEqual(['exact_date', 'anglers', 'price_accepted', 'stay'])
+describe('day trip checklist: exact date, anglers, where they stay (pickup countries) — no price item', () => {
+  it('nothing known → all three, in that order (Iceland needs a stay); the price is never on the list', () => {
+    expect(missingForOffer(base, extractedFromForm(base))).toEqual(['exact_date', 'anglers', 'stay'])
   })
 
   it('a month is not a date', () => {
     const i = { ...base, brief: { dates_mode: 'flexible', flex_month: '2027-05', days: 1, anglers: 2, non_anglers: 0 } }
-    expect(missingForOffer(i, extractedFromForm(i))).toEqual(['exact_date', 'price_accepted', 'stay'])
+    expect(missingForOffer(i, extractedFromForm(i))).toEqual(['exact_date', 'stay'])
   })
 
-  it('the form answers date, anglers and price → only the stay is left', () => {
-    const i = { ...base, brief: { dates_mode: 'exact', date_from: '2027-05-12', days: 1, anglers: 2, non_anglers: 0, budget_ack: true } }
+  it('the form answers date and anglers → only the stay is left', () => {
+    const i = { ...base, brief: { dates_mode: 'exact', date_from: '2027-05-12', days: 1, anglers: 2, non_anglers: 0 } }
     expect(missingForOffer(i, extractedFromForm(i))).toEqual(['stay'])
   })
 
@@ -34,15 +34,9 @@ describe('day trip checklist: exact date, anglers, price accepted, where they st
     expect(stayNeeded({ tripCountry: 'Norway', pageTitle: null, pageSlug: null })).toBe(false)
   })
 
-  it('no Destination entry for the country → "price accepted" is not asked', () => {
-    const i = { ...base, tripCountry: 'Argentina', requestedDates: ['2027-02-03'], partySize: 2 }
-    expect(missingForOffer(i, extractedFromForm(i), false)).toEqual([])
-    expect(missingForOffer(i, extractedFromForm(i), true)).toEqual(['price_accepted'])
-  })
-
   it('v1 forms: requested dates and party size count', () => {
     const i = { ...base, tripCountry: 'Norway', requestedDates: ['2027-06-03'], partySize: 3 }
-    expect(missingForOffer(i, extractedFromForm(i))).toEqual(['price_accepted'])
+    expect(missingForOffer(i, extractedFromForm(i))).toEqual([])
   })
 })
 
@@ -92,5 +86,43 @@ describe('the core is channel-agnostic', () => {
       }
     }
     expect(offending).toEqual([])
+  })
+})
+
+describe('a choice the client leaves to us is settled: the guide decides (tj 2026-12-13)', () => {
+  const chuck = { ...base, tripLength: '2-3', brief: { dates_mode: 'flexible', flex_month: '2027-08', days: 2, anglers: 1, non_anglers: 1 } }
+  const t = (min: number) => new Date(Date.UTC(2026, 11, 8, 2, min))
+  const asked = (body: string): CloserMessage[] => [
+    { author: 'bot', channel: 'sms', body: 'Brown trout or salmon?', at: t(15) },
+    { author: 'client', channel: 'sms', body, at: t(30) },
+  ]
+
+  it.each([
+    'The choice of brown trout vs salmon might depend on what part of Iceland she wants to see more.',
+    'Not sure, you decide.',
+    'Whatever is best those dates.',
+    "I couldn't tell you what she would prefer before she sees it.",
+  ])('"%s" after the bot asked the target → target deferred, no longer missing', body => {
+    const s = buildState({ inquiry: chuck, messages: asked(body), asked: ['target'] })
+    expect(s.known.deferred).toEqual(['target'])
+    expect(s.missing).not.toContain('target')
+  })
+
+  it('red: a real answer is not a deferral', () => {
+    const s = buildState({ inquiry: chuck, messages: asked('Salmon please.'), asked: ['target'] })
+    expect(s.known.deferred).toEqual([])
+    expect(s.missing).toContain('target')
+  })
+
+  it('red: "not sure" about the date does not settle the date — it is not a choice for the guide', () => {
+    const day = { ...base, partySize: 2 }
+    const s = buildState({ inquiry: day, messages: asked('Not sure yet.'), asked: ['exact_date'] })
+    expect(s.known.deferred).toEqual([])
+    expect(s.missing).toContain('exact_date')
+  })
+
+  it('what the model marked deferred stays deferred in later turns (merge keeps it)', () => {
+    const s = buildState({ inquiry: chuck, messages: [], extracted: { deferred: ['target'] } })
+    expect(s.missing).not.toContain('target')
   })
 })

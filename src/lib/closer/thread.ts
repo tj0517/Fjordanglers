@@ -11,7 +11,7 @@
 
 import { anglerTextFromMessage } from '@/lib/inquiries/brief'
 import type { CloserInquiryRow, CloserThreadRow } from '@/lib/supabase/queries'
-import { EMPTY_EXTRACTED, mergeExtracted, type CloserInquiry, type CloserMessage, type Extracted } from './state'
+import { EMPTY_EXTRACTED, mergeExtracted, type AskedTopic, type CloserInquiry, type CloserMessage, type Extracted } from './state'
 
 export function toCloserInquiry(row: CloserInquiryRow, pageTitle: string | null): CloserInquiry {
   return {
@@ -80,7 +80,11 @@ export interface PriorCloserState {
   consoleMessages: CloserMessage[]
   extracted:       Extracted
   handedOff:       boolean
+  /** What each earlier bot SMS asked about, in order (the turn events' `asked`). */
+  asked:           AskedTopic[]
 }
+
+const ASKED_TOPICS = new Set<string>(['exact_date', 'anglers', 'stay', 'month_or_dates', 'days', 'target', 'other'])
 
 const CONSOLE_PLACEHOLDER = '[SMS printed to the console, not sent]'
 
@@ -88,6 +92,7 @@ export function priorCloserState(events: CloserEventRow[]): PriorCloserState {
   let extracted: Extracted = { ...EMPTY_EXTRACTED }
   let handedOff = false
   const consoleMessages: CloserMessage[] = []
+  const asked: AskedTopic[] = []
   for (const e of [...events].sort((a, b) => a.occurred_at.localeCompare(b.occurred_at))) {
     const p = e.payload ?? {}
     if (e.type === 'closer.handed_off') handedOff = true
@@ -95,10 +100,11 @@ export function priorCloserState(events: CloserEventRow[]): PriorCloserState {
     if (p.extracted != null && typeof p.extracted === 'object') {
       extracted = mergeExtracted(extracted, p.extracted as Partial<Extracted>)
     }
+    if (p.action === 'send' && typeof p.asked === 'string' && ASKED_TOPICS.has(p.asked)) asked.push(p.asked as AskedTopic)
     const spoke = p.action === 'send' || (p.action === 'handoff' && typeof p.chars === 'number' && p.chars > 0)
     if (spoke && p.channel === 'console') {
       consoleMessages.push({ author: 'bot', channel: 'console', body: CONSOLE_PLACEHOLDER, at: new Date(e.occurred_at) })
     }
   }
-  return { consoleMessages, extracted, handedOff }
+  return { consoleMessages, extracted, handedOff, asked }
 }

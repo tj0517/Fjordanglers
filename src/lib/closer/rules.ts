@@ -11,7 +11,8 @@
 
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import { CLOSER_RULES } from './config/rules'
-import type { ConversationState } from './state'
+import { entryForbidsGuideNames, guideNamesIn, mentionsName } from './guides'
+import type { AskedTopic, ConversationState } from './state'
 
 // ─── Limits (values from config/rules.ts) ─────────────────────────────────────
 
@@ -144,6 +145,11 @@ type RuleId =
   | 'price_not_in_knowledge'
   | 'signature'
   | 'person_name'
+  | 'reasked'
+  | 'price_check'
+  | 'price_repeated'
+  | 'guide_name'
+  | 'intermediary_unprompted'
   | 'empty'
 
 export interface Violation {
@@ -152,6 +158,16 @@ export interface Violation {
 }
 
 export interface DraftContext {
+  /** The first SMS of the thread: opens with the intro and carries no signature. */
+  isFirst?:       boolean
+  /** What this draft asks about (the model's `asked`). */
+  asked?:         AskedTopic | null
+  /** What the earlier bot SMS asked about. */
+  askedBefore?:   readonly AskedTopic[]
+  /** Everything the client wrote so far (form + messages): a guide's name is allowed once it is here. */
+  clientText?:    string
+  /** The earlier bot SMS: a price is stated once. */
+  botTextBefore?: string
   /** Bodies of the agent_knowledge entries the bot was given for this inquiry. */
   knowledgeText: string
 }
@@ -273,7 +289,36 @@ export function checkDraft(text: string, ctx: DraftContext): Violation[] {
     }
   }
 
-  if (!body.endsWith(SIGNATURE)) v.push({ rule: 'signature', detail: `must end with "${SIGNATURE}"` })
+  if (ctx.isFirst === true) {
+    if (body.includes(SIGNATURE)) v.push({ rule: 'signature', detail: 'the first SMS carries no signature' })
+  } else if (!body.endsWith(SIGNATURE)) {
+    v.push({ rule: 'signature', detail: `must end with "${SIGNATURE}"` })
+  }
+
+  if (ctx.asked != null && ctx.asked !== 'other' && (ctx.askedBefore ?? []).includes(ctx.asked)) {
+    v.push({ rule: 'reasked', detail: `${ctx.asked} was already asked in this thread` })
+  }
+
+  const priceCheck = firstMatch(CLOSER_RULES.priceCheckQuestions)
+  if (priceCheck != null) v.push({ rule: 'price_check', detail: priceCheck })
+
+  if (amountsIn(body).length > 0 && amountsIn(ctx.botTextBefore ?? '').length > 0) {
+    v.push({ rule: 'price_repeated', detail: 'a price was already stated in this thread' })
+  }
+
+  const clientText = ctx.clientText ?? ''
+  const guides = guideNamesIn(ctx.knowledgeText)
+  const forbidden = entryForbidsGuideNames(ctx.knowledgeText)
+  for (const name of guides) {
+    if (mentionsName(body, name) && (forbidden || !mentionsName(clientText, name))) {
+      v.push({ rule: 'guide_name', detail: forbidden ? `${name} (the entry forbids guide names)` : `${name} (the client has not used the name)` })
+    }
+  }
+
+  const intermediary = firstMatch(CLOSER_RULES.intermediaryPhrases)
+  if (intermediary != null && !guides.some(name => mentionsName(clientText, name))) {
+    v.push({ rule: 'intermediary_unprompted', detail: `"${intermediary}" — the client did not write to a guide from the Destination entry` })
+  }
 
   const person = firstMatch(CLOSER_RULES.personNames)
   if (person != null) v.push({ rule: 'person_name', detail: person })

@@ -18,6 +18,7 @@ import {
   withSignature,
   type DraftContext,
 } from './rules'
+import { guideNamesIn } from './guides'
 import { buildState, type CloserInquiry, type CloserMessage } from './state'
 
 const ICELAND_KNOWLEDGE = `## Prices: always approximate
@@ -35,7 +36,7 @@ describe('checkDraft — a clean draft passes', () => {
     expect(rulesOf(ok('A salmon day is about 2,000 USD for 1–2 anglers. Which date suits you?'))).toEqual([])
   })
   it('a first message built with the intro passes every rule', () => {
-    expect(rulesOf(withSignature(withFirstIntro('Which date would you like to fish?', 'Anna')))).toEqual([])
+    expect(rulesOf(withFirstIntro('Which date would you like to fish?', 'Anna'), { ...ctx, isFirst: true })).toEqual([])
   })
 })
 
@@ -231,5 +232,87 @@ describe('sendGate — silence after handoff, a human, or opt-out', () => {
   })
   it('red: opted out', () => {
     expect(sendGate(state(s, { optedOut: true }), 'reply', at('2026-12-10T11:01:00Z')).allowed).toBe(false)
+  })
+})
+
+// ─── tj 2026-12-13: price once, never ask twice, guide names as the entry allows ──
+
+const NZ_KNOWLEDGE = `## Who covers what
+| area | first choice | backup | notes |
+|---|---|---|---|
+| Taupō / Tūrangi | Josh | Dustin | Rivers. |
+| Southland (based in Lumsden) | Kristina | — | Full days only. |
+| Queenstown | — | — | **Gap** |
+
+## Prices (client prices, NZD)
+- Full day: **1,560 NZD per day**.`
+
+const CHILE_KNOWLEDGE = `| area | first choice | backup | notes |
+|---|---|---|---|
+| Punta Arenas | Sebastián | — | Day trips. |
+| Puerto Natales / Torres del Paine park waters | Natales Fly Fishing | — | Day trips. |`
+
+const ICELAND_NAMED = `## Guides
+Never name the guides, not even by first name.
+| area | first choice | backup |
+|---|---|---|
+| South | Brynjar | — |`
+
+describe('guide names come from the Destination entry table', () => {
+  it('first choice and backup columns; no dashes, no gaps', () => {
+    expect(guideNamesIn(NZ_KNOWLEDGE)).toEqual(['Josh', 'Dustin', 'Kristina'])
+  })
+  it('a company name is matched whole: "Puerto Natales" is not a guide', () => {
+    expect(guideNamesIn(CHILE_KNOWLEDGE)).toEqual(['Sebastián', 'Natales Fly Fishing'])
+    expect(rulesOf(ok('Puerto Natales is a good base.'), { knowledgeText: CHILE_KNOWLEDGE })).toEqual([])
+  })
+})
+
+describe('red proofs: the new hard rules (tj 2026-12-13)', () => {
+  const nz = (clientText: string): DraftContext => ({ knowledgeText: NZ_KNOWLEDGE, clientText })
+
+  it('red: "does that price work" is never asked', () => {
+    expect(rulesOf(ok('A full day is 1,560 NZD per day. Does that price work for you?'), nz(''))).toContain('price_check')
+    expect(rulesOf(ok('A full day is 1,560 NZD per day. Does that work for you?'), nz(''))).toContain('price_check')
+    expect(rulesOf(ok('Is that within your budget?'), nz(''))).toContain('price_check')
+  })
+  it('a date question is not a price check', () => {
+    expect(rulesOf(ok('Does the 17th work for the day out?'), nz(''))).not.toContain('price_check')
+  })
+
+  it('red: a price is stated once — a second SMS with a price is rejected', () => {
+    const c = { ...nz(''), botTextBefore: 'A full day is 1,560 NZD per day.' }
+    expect(rulesOf(ok('The 1,560 NZD is for 1 angler. Which date?'), c)).toContain('price_repeated')
+    expect(rulesOf(ok('That is for one angler. Which date?'), c)).not.toContain('price_repeated')
+  })
+
+  it('red: a topic already asked is rejected (Chuck: brown trout or salmon, a second time)', () => {
+    const c: DraftContext = { ...ctx, asked: 'target', askedBefore: ['target'] }
+    expect(rulesOf(ok('Which appeals most, brown trout or salmon?'), c)).toContain('reasked')
+    expect(rulesOf(ok('Which appeals most, brown trout or salmon?'), { ...c, askedBefore: ['exact_date'] })).not.toContain('reasked')
+    expect(rulesOf(ok('Anything else?'), { ...c, asked: 'other', askedBefore: ['other'] })).not.toContain('reasked')
+  })
+
+  it('red: "Hi Tymon" does not make the bot explain who we are (John)', () => {
+    const draft = ok('Hi John, just to clarify, you have reached FjordAnglers, an intermediary agency. Which date?')
+    expect(rulesOf(draft, nz('Hi Tymon, our rough itinerary is Lake Taupo and the Mataura River.'))).toContain('intermediary_unprompted')
+    expect(rulesOf(draft, nz('Hi Krzychu, thanks'))).toContain('intermediary_unprompted')
+    expect(rulesOf(draft, nz('Thanks FjordAnglers'))).toContain('intermediary_unprompted')
+  })
+  it('a client who writes to a guide from the entry gets the intermediary line', () => {
+    expect(rulesOf(ok("Hi, you have reached FjordAnglers, not Kristina directly. Which date?"), nz('Hi Kristina, is the 17th free?'))).not.toContain('intermediary_unprompted')
+  })
+
+  it('red: NZ — a guide is named only after the client used the name (John: Kristina)', () => {
+    expect(rulesOf(ok('That fits Southland with Kristina, based in Lumsden. Which date?'), nz('Mataura River March 17'))).toContain('guide_name')
+    expect(rulesOf(ok('That fits Southland with Kristina, based in Lumsden. Which date?'), nz('Can we fish with Kristina?'))).not.toContain('guide_name')
+  })
+  it('red: an entry that forbids guide names — never, even after the client used it', () => {
+    expect(rulesOf(ok('Brynjar knows the south well. Which date?'), { knowledgeText: ICELAND_NAMED, clientText: 'Is Brynjar free?' })).toContain('guide_name')
+  })
+
+  it('red: the first SMS carries no signature; later ones must', () => {
+    expect(rulesOf(ok(withFirstIntro('Which date?', 'Anna')), { ...ctx, isFirst: true })).toContain('signature')
+    expect(rulesOf(withFirstIntro('Which date?', 'Anna'), ctx)).toContain('signature')
   })
 })
