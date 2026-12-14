@@ -33,7 +33,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { CREAM, INK, PAGE_BG, MUTED, NAVY } from '@/components/site/ui'
-import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
+import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, phoneDescribedBy } from '@/components/forms/fields'
 import { FormSteps } from '@/components/forms/form-steps'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
@@ -306,8 +306,8 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
     name: <Field id="plan-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="plan-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
     phone: (
-      <Field id="plan-phone" field="phone" label="Phone, for a short call" optional error={errors.phone}>
-        <PhoneInput id="plan-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} />
+      <Field id="plan-phone" field="phone" label="Phone, for a short call" optional error={errors.phone} hint={<SmsConsentHint />}>
+        <PhoneInput id="plan-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} describedBy={phoneDescribedBy('plan-phone', errors.phone != null)} />
       </Field>
     ),
     country: (

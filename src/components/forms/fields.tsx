@@ -115,6 +115,25 @@ export function PhoneInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'a
   )
 }
 
+/**
+ * The SMS consent line under every phone field (FA-S.02): needed for the toll-free number's
+ * verification. Wording from tj 2026-12-14. Render it as the Field's `hint`; point the input's
+ * aria-describedby at `${id}-hint`.
+ */
+export function SmsConsentHint() {
+  return (
+    <>
+      By giving your phone number you agree to receive SMS about your inquiry. Reply STOP to opt out.{' '}
+      <a href="/legal/privacy-policy" target="_blank" rel="noopener" className="underline">Privacy policy</a>
+    </>
+  )
+}
+
+/** aria-describedby for a phone input: the consent hint, plus the error when there is one. */
+export function phoneDescribedBy(id: string, hasError: boolean): string {
+  return hasError ? `${id}-hint ${id}-error` : `${id}-hint`
+}
+
 export type FieldOption = { value: string; label: string }
 
 /** A mouse (not a touch screen): the select's list opens as ours. */

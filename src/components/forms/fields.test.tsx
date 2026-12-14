@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
 import { useState } from 'react'
-import { Field, PillPick, SelectField, TextInput, fieldCss, listPlace } from './fields'
+import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, fieldCss, listPlace, phoneDescribedBy } from './fields'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -83,5 +83,23 @@ describe('form fields', () => {
     expect(screen.getByLabelText('2–3 days').closest('label')!.className).toContain(fieldCss.pillOn)
     fireEvent.click(screen.getByLabelText('1 day'))
     expect(onChange).toHaveBeenCalledWith('1')
+  })
+})
+
+// FA-S.02 — the SMS consent line under the phone field (toll-free verification).
+describe('SmsConsentHint', () => {
+  it('says what the number is used for, how to stop, and links the privacy policy', () => {
+    render(
+      <Field id="p" label="Phone" hint={<SmsConsentHint />}>
+        <PhoneInput id="p" describedBy={phoneDescribedBy('p', false)} />
+      </Field>,
+    )
+    const hint = document.getElementById('p-hint')
+    expect(hint?.textContent).toContain('By giving your phone number you agree to receive SMS about your inquiry. Reply STOP to opt out.')
+    expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/legal/privacy-policy')
+    expect(screen.getByLabelText('Phone').getAttribute('aria-describedby')).toBe('p-hint')
+  })
+  it('the error is described too when there is one', () => {
+    expect(phoneDescribedBy('p', true)).toBe('p-hint p-error')
   })
 })
