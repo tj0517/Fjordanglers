@@ -18,6 +18,11 @@ vi.mock('@/lib/supabase/queries', () => ({
   getGuide: (...a: unknown[]) => getGuide(...a),
   getGuideExperiencePages: (...a: unknown[]) => getGuideExperiencePages(...a),
 }))
+// FA-7.09: guide id → the visible pages built from sections that show them.
+const getGuideLandingPages = vi.fn()
+vi.mock('@/lib/supabase/landing-queries', () => ({
+  getGuideLandingPages: (...a: unknown[]) => getGuideLandingPages(...a),
+}))
 
 import GuideProfilePage, { generateMetadata } from '../page'
 
@@ -31,6 +36,8 @@ const OFFER = [{ id: 'o-1' }]
 beforeEach(() => {
   getGuide.mockReset()
   getGuideExperiencePages.mockReset()
+  getGuideLandingPages.mockReset()
+  getGuideLandingPages.mockResolvedValue({})
 })
 
 describe('duplicate redirect (D2)', () => {
@@ -77,5 +84,34 @@ describe('noindex and canonical', () => {
     expect(m).not.toHaveProperty('alternates')
     expect(JSON.stringify(m)).not.toContain('5b1c2d3e-0000-4000-8000-000000000002')
     expect(JSON.stringify(m)).not.toMatch(/\/guides\/(null|undefined)/)
+  })
+})
+
+describe('FA-7.09 — a guide on a visible page built from sections', () => {
+  const ON_PAGE = { 'g-1': [{ hubSlug: 'iceland', slug: 'trips', title: 'Fly fishing in Iceland with local guides' }] }
+
+  it('no active offer, shown on a visible page → indexable, canonical kept', async () => {
+    getGuide.mockResolvedValue(guide())
+    getGuideExperiencePages.mockResolvedValue([])
+    getGuideLandingPages.mockResolvedValue(ON_PAGE)
+    const m = await generateMetadata(params('some-guide'))
+    expect(m).not.toHaveProperty('robots')
+    expect(m.alternates).toEqual({ canonical: 'https://www.fjordanglers.com/guides/some-guide' })
+  })
+
+  it('red: the page hidden (the guide is on no visible page) → noindex again', async () => {
+    getGuide.mockResolvedValue(guide())
+    getGuideExperiencePages.mockResolvedValue([])
+    getGuideLandingPages.mockResolvedValue({ 'other-guide': ON_PAGE['g-1'] })
+    const m = await generateMetadata(params('some-guide'))
+    expect(m.robots).toEqual({ index: false })
+  })
+
+  it('a failed read of the pages falls back to the offer rule — noindex, no 500', async () => {
+    getGuide.mockResolvedValue(guide())
+    getGuideExperiencePages.mockResolvedValue([])
+    getGuideLandingPages.mockRejectedValue(new Error('db down'))
+    const m = await generateMetadata(params('some-guide'))
+    expect(m.robots).toEqual({ index: false })
   })
 })

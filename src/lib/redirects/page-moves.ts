@@ -1,29 +1,93 @@
 /**
  * Old addresses that now live on a page built from sections (design pass 4, tj 2026-12-08) — the one
- * list for the proxy's redirects and the sitemap. A move works only while its target page is visible:
- * a redirect onto a hidden page would be a 404 for search and ad traffic, so until the target is
- * published the old address keeps serving what it serves today (src/proxy.ts checks on every hit).
+ * list for the proxy's redirects, the sitemap, the footer and /trips. A move works only while its
+ * target page is visible: a redirect onto a hidden page would be a 404 for search and ad traffic, so
+ * until the target is published the old address keeps serving what it serves today (src/proxy.ts
+ * checks on every hit).
  *
+ * The targets come from this list only, never from the request (no open redirect).
  * The static redirects that never depend on the database stay in next.config.ts.
- *
- * Waiting for tj's "ok" (not listed yet): the Iceland v2 offer pages (/experiences/<slug>) → the
- * nearest new Iceland page — the proposed mapping is in the design-pass-4 report.
  */
 
 export type PageMove = {
   /** The old path, no trailing slash. */
   from: string
+  /**
+   * Only when the request also carries this query parameter with this value (compared trimmed and
+   * case-insensitively, e.g. /trips?country=Iceland). The parameter is dropped from the target; the
+   * rest of the query string (ad UTMs) is kept. Absent = the path alone moves.
+   */
+  query?: { name: string; value: string }
   /** The page built from sections it moves to. */
   to: { hubSlug: string; slug: string }
 }
 
+const ICELAND_TRIPS = { hubSlug: 'iceland', slug: 'trips' } as const
+
+/**
+ * The Iceland v2 offer pages that the four Iceland pages replace (FA-7.09, tj D1 (a) 2026-12-14): all
+ * of them → /iceland/trips, whatever the offer's status — the offers are archived by a migration that
+ * runs after this code is live. The last one is a retired slug (experience_slug_aliases).
+ */
+export const ICELAND_OFFER_SLUGS = [
+  'iceland-guided-fly-fishing-reykjavik',
+  'brynjar-arnarsson-iceland-fly-fishing',
+  'iceland-fly-fishing-andri-fannberg',
+  'magnus-haukur-iceland-fly-fishing',
+  'bergur-birgisson-far-away-fishing-iceland',
+] as const
+
 export const PAGE_MOVES: readonly PageMove[] = [
   // The old Iceland hub → the new Iceland page (FA-7.07).
-  { from: '/iceland', to: { hubSlug: 'iceland', slug: 'trips' } },
+  { from: '/iceland', to: ICELAND_TRIPS },
+  // The Iceland v2 offers (FA-7.09).
+  ...ICELAND_OFFER_SLUGS.map(slug => ({ from: `/experiences/${slug}`, to: ICELAND_TRIPS })),
+  // The trips listing filtered to Iceland (FA-7.09).
+  { from: '/trips', query: { name: 'country', value: 'iceland' }, to: ICELAND_TRIPS },
 ]
 
-/** The move for a request path ("/iceland" and "/iceland/" alike), or null. */
-export function pageMoveFor(pathname: string): PageMove | null {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
-  return PAGE_MOVES.find(m => m.from === path) ?? null
+function normalPath(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+}
+
+/**
+ * The move for a request ("/iceland" and "/iceland/" alike), or null. A move with a `query` needs
+ * that parameter on the request; a path-only move matches whatever the query string is.
+ */
+export function pageMoveFor(pathname: string, searchParams?: URLSearchParams): PageMove | null {
+  const path = normalPath(pathname)
+  return PAGE_MOVES.find(m => {
+    if (m.from !== path) return false
+    if (m.query == null) return true
+    const value = searchParams?.get(m.query.name)
+    return value != null && value.trim().toLowerCase() === m.query.value
+  }) ?? null
+}
+
+/** The query string a moved request carries to its target: the move's own parameter dropped. */
+export function movedSearch(move: PageMove, searchParams: URLSearchParams): string {
+  const kept = new URLSearchParams(searchParams)
+  if (move.query != null) kept.delete(move.query.name)
+  const search = kept.toString()
+  return search === '' ? '' : `?${search}`
+}
+
+/** The path-only moves (no query condition) — the ones whose old address can sit in a sitemap or a link. */
+export function pathMoves(): PageMove[] {
+  return PAGE_MOVES.filter(m => m.query == null)
+}
+
+/** Where a path-only old address now lives ("/iceland" → "/iceland/trips"), or null if it did not move. */
+export function pathMoveTarget(pathname: string): PageMove['to'] | null {
+  const path = normalPath(pathname)
+  return PAGE_MOVES.find(m => m.query == null && m.from === path)?.to ?? null
+}
+
+/** The offer slugs that moved onto the page `hubSlug/slug` — /trips leaves them out while that page is visible. */
+export function movedOfferSlugs(hubSlug: string, slug: string): string[] {
+  return PAGE_MOVES.flatMap(m => {
+    if (m.query != null || m.to.hubSlug !== hubSlug || m.to.slug !== slug) return []
+    const match = /^\/experiences\/([^/]+)$/.exec(m.from)
+    return match == null ? [] : [match[1]]
+  })
 }
