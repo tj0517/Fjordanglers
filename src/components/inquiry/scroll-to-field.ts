@@ -31,12 +31,16 @@ function blockFor(target: HTMLElement): ScrollLogicalPosition {
 }
 
 /**
- * The element that takes focus for `target`: the control itself, or — for a group
- * (`<fieldset>`) — its first enabled control, which is where a keyboard user starts in it.
+ * The element that takes focus for `target`: the control itself (a text field carries
+ * `data-field` on its `<input>`), or — for a group (`<fieldset>`) — the first enabled control of
+ * the part marked `data-error-focus` when it has one (the month tiles), else its first enabled
+ * control, which is where a keyboard user starts in it.
  */
-function focusTargetOf(target: HTMLElement): HTMLElement {
+export function focusTargetOf(target: HTMLElement): HTMLElement {
   if (target.matches(FOCUSABLE)) return target
-  return target.querySelector<HTMLElement>(FOCUSABLE) ?? target
+  return target.querySelector<HTMLElement>(`[data-error-focus] :is(${FOCUSABLE})`)
+    ?? target.querySelector<HTMLElement>(FOCUSABLE)
+    ?? target
 }
 
 /**

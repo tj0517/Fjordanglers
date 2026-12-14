@@ -29,7 +29,7 @@ import {
   type ReactNode,
 } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
-import { scrollToField } from '@/components/inquiry/scroll-to-field'
+import { focusTargetOf, scrollToField } from '@/components/inquiry/scroll-to-field'
 import { useExperienceFunnel } from '@/components/analytics/experience-funnel'
 import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
@@ -51,8 +51,9 @@ import {
   type WizardPageRules,
   type WizardStep,
 } from './wizard-state'
-import { StepAngler, StepContact, StepTrip, WizardStepFields, asksBudget, type WizardPageInfo } from './wizard-steps'
+import { StepAngler, StepContact, StepTrip, WizardStepFields, type WizardPageInfo } from './wizard-steps'
 import { FormSteps } from '@/components/forms/form-steps'
+import { FORM_STEPS } from '@/lib/forms/form-steps'
 import { Progress, mutedText, rangeLabel } from './wizard-fields'
 import WhatsAppLine from '@/components/experience-v2/whatsapp-line'
 import { cardShadow } from '@/components/experience-v2/offer-box'
@@ -100,9 +101,14 @@ export interface InquiryWizardPage extends WizardPageInfo {
   formType?:        'inquiry_form'
 }
 
-/** Where the form's answers are kept between reloads: per offer, or per page when there is none. */
-function answersKey(page: InquiryWizardPage): string {
-  return page.experiencePageId ?? `page:${page.pageSlug ?? ''}`
+/**
+ * Where the form's answers are kept between reloads: per page (tj 2026-12-13). A page built from
+ * sections keys by its own slug, whichever option is picked — keying by the option's offer shared
+ * the answers with that offer's own page (a month picked on /iceland/day-trips showed up on the NZ
+ * offer). A v2 offer page has no `pageSlug` and keys by its offer id, which no landing key matches.
+ */
+function answersKey(page: Pick<InquiryWizardPage, 'experiencePageId' | 'pageSlug'>): string {
+  return page.pageSlug != null ? `page:${page.pageSlug}` : (page.experiencePageId ?? 'page:')
 }
 
 type SubmitState = 'idle' | 'sending' | 'done' | 'error'
@@ -180,10 +186,8 @@ export function InquiryWizardProvider({ page, guard, children }: {
   children: ReactNode
 }) {
   const rules: WizardPageRules = useMemo(() => ({
-    offerMode:  page.offerMode,
     minDays:    page.minDays,
     maxDays:    page.maxDays,
-    asksBudget: asksBudget(page),
     pickDays:   page.pickDays === true,
   }), [page])
 
@@ -310,7 +314,8 @@ export function InquiryWizardProvider({ page, guard, children }: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           experience_page_id: page.experiencePageId,
-          angler_name:  `${answers.firstName.trim()} ${answers.lastName.trim()}`,
+          // The last name is optional (tj 2026-12-13): no trailing space when it is left out.
+          angler_name:  [answers.firstName.trim(), answers.lastName.trim()].filter(n => n !== '').join(' '),
           angler_email: answers.email.trim(),
           angler_country: answers.country === '' ? null : answers.country,
           angler_phone:   answers.phone.trim() === '' ? null : answers.phone.trim(),
@@ -493,11 +498,11 @@ export function InquiryCard({ option }: { option?: ReactNode }) {
     if (!result.ok && result.field != null) {
       const field = result.field
       // After the render that shows the error: the first question with one gets the focus.
+      // focusTargetOf: a text field's `data-field` is on the input itself — looking inside it
+      // found nothing, and the focus stayed on the Send button (tj 2026-12-13).
       requestAnimationFrame(() => {
-        rootRef.current
-          ?.querySelector(`[data-form-step="${step}"] [data-field="${field}"]`)
-          ?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button')
-          ?.focus()
+        const target = rootRef.current?.querySelector<HTMLElement>(`[data-form-step="${step}"] [data-field="${field}"]`)
+        if (target != null) focusTargetOf(target).focus()
       })
     }
     return result.ok
@@ -523,7 +528,12 @@ export function InquiryCard({ option }: { option?: ReactNode }) {
             <p className="m-0 text-[15px]" style={mutedText}>We answer within {page.responseSlaHours} h; the guide&apos;s offer follows.</p>
           </div>
         )}
-        footer={<p className="m-0 text-center text-[13px]" style={mutedText}>Free and non-binding · nothing is sent before the last step</p>}
+        footer={(
+          <p className="m-0 text-center text-[13px]" style={mutedText}>
+            {/* On the last step the button itself sends — the note would contradict it (tj 2026-12-13). */}
+            {step < TOTAL_STEPS ? 'Free and non-binding · nothing is sent before the last step' : 'Free and non-binding'}
+          </p>
+        )}
         renderStep={i => (
           <WizardStepFields
             step={(i + 1) as WizardStep}
@@ -556,7 +566,7 @@ export function TripSummary() {
     ? (answers.dateFrom === '' ? 'Exact dates — pick the days' : rangeLabel(answers.dateFrom, answers.days))
     : (answers.flexMonth === '' ? 'Flexible — pick a month' : `Flexible · ${new Date(`${answers.flexMonth}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`)
 
-  const who = `${answers.anglers} ${answers.anglers === 1 ? 'angler' : 'anglers'}${answers.nonAnglers > 0 ? ` + ${answers.nonAnglers} non-angler${answers.nonAnglers === 1 ? '' : 's'}` : ''}`
+  const who = `${answers.anglers} ${answers.anglers === 1 ? 'angler' : 'anglers'}`
 
   const rows: [string, string][] = [
     ['Trip',  page.experienceName],
@@ -594,7 +604,7 @@ export function TripSummary() {
 
 const STEP_TITLES: Record<WizardStep, string> = {
   1: 'The trip',
-  2: 'You as an angler',
+  2: FORM_STEPS.inquiry_form[1].title,
   3: 'Where we send the offer',
 }
 

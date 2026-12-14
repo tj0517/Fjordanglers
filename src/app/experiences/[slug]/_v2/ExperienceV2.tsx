@@ -45,7 +45,7 @@ import { InquiryWizardProvider, type InquiryWizardPage } from '@/components/inqu
 import { mergeSpecies } from '@/lib/landing/form-species'
 import { ExperienceFunnelProvider } from '@/components/analytics/experience-funnel'
 import { serializeJsonLd } from '@/lib/seo/offer-jsonld'
-import { v2Description, v2FromPrice, v2OfferJsonLd } from '@/lib/seo/v2-offer-jsonld'
+import { v2Description, v2OfferJsonLd } from '@/lib/seo/v2-offer-jsonld'
 // The inquiry section of S14. The CTAs keep the href even though they also open the wizard.
 import { INQUIRY_ANCHOR } from '@/components/experience-v2/inquiry-anchor'
 import { SITE_URL } from '@/lib/site'
@@ -114,20 +114,13 @@ export default async function ExperienceV2({ slug }: { slug: string }) {
     .filter((url): url is string => url != null && url !== '')
     .map((url, i) => ({ id: String(i), url, is_cover: i === 0 }))
 
-  // What the form needs to know about the page it is on. `fromTotalCents` is the same number
-  // the widget prints as "from …" (FA fee included), so the budget checkbox confirms the price
-  // the angler actually saw, not a different one.
+  // What the form needs to know about the page it is on.
   const wizardPage: InquiryWizardPage = {
     experiencePageId: page.id,
     experienceName:   page.experienceName,
     country:          page.country,
     responseSlaHours: page.responseSlaHours,
     licenseUrl:       page.license?.links.find(link => link.url != null)?.url ?? null,
-    offerMode:        page.offerMode,
-    currency:         page.currency,
-    fromTotalCents:   v2FromPrice(page)?.totalCents ?? null,
-    priceFromCents:     page.priceFromCents,
-    priceToCents:       page.priceToCents,
     minDays:            page.minDays,
     maxDays:            page.maxDays,
     maxAnglersPerGuide: page.maxAnglersPerGuide,

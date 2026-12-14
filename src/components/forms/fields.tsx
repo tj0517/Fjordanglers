@@ -11,7 +11,6 @@
  *                  our own listbox, on a touch screen the phone's native picker
  *   PillPick     — radios drawn as pills; picked = the active filter's .b3d salmon
  *   PillMultiPick — the same pills as checkboxes (several picked)
- *   CheckboxField
  *
  * The calendars and the counter of the inquiry form use the same module (inquiry-wizard/wizard-fields).
  */
@@ -334,6 +333,7 @@ export function PillPick<T extends string>({
   fill = false,
   size = 'md',
   testId,
+  errorFocus = false,
 }: {
   name: string
   options: readonly PillOption<T>[]
@@ -350,6 +350,11 @@ export function PillPick<T extends string>({
   /** `sm`: the offer page's desktop card. */
   size?: 'md' | 'sm'
   testId?: string
+  /**
+   * The question's error sends the focus here, not to the question's first control — the month
+   * tiles of "When do you want to fish?", not its "I have exact dates" switch (tj 2026-12-13).
+   */
+  errorFocus?: boolean
 }) {
   const layoutClass = layout === 'stack' ? css.pillsStack : layout === 'grid' ? css.pillsGrid : css.pills
   return (
@@ -360,6 +365,7 @@ export function PillPick<T extends string>({
       aria-describedby={describedBy}
       className={`${layoutClass} ${invalid ? css.invalid : ''} ${className}`}
       data-testid={testId}
+      data-error-focus={errorFocus || undefined}
     >
       {options.map(option => {
         const on = option.value === value
@@ -427,36 +433,3 @@ export function PillMultiPick<T extends string>({
   )
 }
 
-export function CheckboxField({
-  id,
-  checked,
-  onChange,
-  invalid = false,
-  describedBy,
-  disabled,
-  children,
-}: {
-  id: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-  invalid?: boolean
-  describedBy?: string
-  disabled?: boolean
-  children: ReactNode
-}) {
-  return (
-    <label htmlFor={id} className={css.checkRow}>
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={e => onChange(e.target.checked)}
-        disabled={disabled}
-        aria-invalid={invalid || undefined}
-        aria-describedby={describedBy}
-        className={css.check}
-      />
-      <span>{children}</span>
-    </label>
-  )
-}

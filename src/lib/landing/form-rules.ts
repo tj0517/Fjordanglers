@@ -18,3 +18,11 @@ export type NoOfferFormType = typeof NO_OFFER_FORM_TYPES[number]
  * blocks one (it is the offer page's default, not a rule for an inquiry).
  */
 export const LANDING_MIN_DAYS = 1
+
+/**
+ * The reply time an inquiry form on a page built from sections promises (tj 2026-12-13): one value
+ * for the whole page — subtitle, sidebar, card header, success screen — whichever option is picked.
+ * `landing_pages` has no column for it, so it is this constant, not the picked offer's
+ * `response_sla_hours` (the local seed's Salmon Week says 48: picking it changed the promise).
+ */
+export const LANDING_RESPONSE_SLA_HOURS = 24
