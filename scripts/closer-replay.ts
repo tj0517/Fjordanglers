@@ -26,7 +26,7 @@ import { createInterface } from 'node:readline/promises'
 // and `pnpm closer:cases` must run with nothing but ANTHROPIC_API_KEY.
 import type { CloserInquiryRow, CloserThreadRow } from '@/lib/supabase/queries'
 import { anthropicCloserModel, DEFAULT_CLOSER_MODEL, type CloserModel } from '@/lib/closer/reply'
-import { checkDraft, firstIntro, isQuietHours, nextDaytime, REMINDER_AFTER_MS, type SendKind, type Violation } from '@/lib/closer/rules'
+import { checkDraft, firstIntro, type SendKind, type Violation } from '@/lib/closer/rules'
 import type { CloserKnowledge } from '@/lib/closer/knowledge'
 import { buildState, EMPTY_EXTRACTED, type AskedTopic, type CloserInquiry, type CloserMessage, type Extracted } from '@/lib/closer/state'
 import { stripQuoted, toCloserInquiry } from '@/lib/closer/thread'
@@ -156,37 +156,17 @@ class Sim {
   client(body: string, at: Date) {
     this.messages.push({ author: 'client', channel: 'sms', body, at })
   }
-
-  lastBotAt(): Date | null {
-    return [...this.messages].reverse().find(m => m.author === 'bot')?.at ?? null
-  }
-
-  unanswered(): number {
-    let n = 0
-    for (const m of this.messages) n = m.author === 'client' ? 0 : n + 1
-    return n
-  }
-
-  /** A reminder the bot would have sent before `before`, if the rules allow one. */
-  reminderAt(before: Date): Date | null {
-    const last = this.lastBotAt()
-    if (this.handedOff || last == null || this.unanswered() !== 1) return null
-    const t = nextDaytime(this.inquiry.phone, new Date(last.getTime() + REMINDER_AFTER_MS))
-    return t != null && t < before ? t : null
-  }
 }
 
 function auditSent(sim: Sim, hasKnowledgeText: string): string[] {
   const issues: string[] = []
-  let unanswered = 0
   let clientWaiting = false
   let first = true
-  let lastBot: Date | null = null
   const clientSoFar: string[] = [sim.inquiry.formText ?? '']
   const botSoFar: string[] = []
   const askedSoFar: AskedTopic[] = []
   for (const m of sim.messages) {
-    if (m.author === 'client') { unanswered = 0; clientWaiting = true; clientSoFar.push(m.body); continue }
+    if (m.author === 'client') { clientWaiting = true; clientSoFar.push(m.body); continue }
     const asked = sim.askedOf.get(m) ?? null
     const v = checkDraft(m.body, {
       isFirst: first, knowledgeText: hasKnowledgeText, asked, askedBefore: askedSoFar,
@@ -196,16 +176,10 @@ function auditSent(sim: Sim, hasKnowledgeText: string): string[] {
     if (asked != null) askedSoFar.push(asked)
     for (const x of v) issues.push(`${x.rule}: ${x.detail}`)
     if (first && !m.body.startsWith(firstIntro(sim.inquiry.firstName))) issues.push('first SMS without the intro')
-    if (!first && !clientWaiting) {
-      // Not a reply: must be the one reminder, ≥ 20 h after the last bot message, in daytime.
-      if (unanswered >= 1 && lastBot != null && m.at.getTime() - lastBot.getTime() < REMINDER_AFTER_MS) issues.push('reminder < 20 h')
-      if (isQuietHours(sim.inquiry.phone, m.at) !== false) issues.push('reminder in quiet hours / unknown tz')
-    }
-    unanswered += 1
-    if (unanswered > 2) issues.push('more than 2 unanswered bot messages')
+    // No reminders (tj 2026-12-14): after the first SMS the bot writes only to answer the client.
+    if (!first && !clientWaiting) issues.push('a bot SMS with no client message to answer')
     clientWaiting = false
     first = false
-    lastBot = m.at
   }
   return issues
 }
@@ -241,11 +215,6 @@ async function replayOne(row: CloserInquiryRow, pageTitle: string | null, model:
   let burst: { at: Date; body: string }[] = []
   for (const [idx, cm] of clientMsgs.entries()) {
     if (sim.handedOff) { unprocessed = clientMsgs.length - idx; break }
-    if (burst.length === 0) {
-      const remindAt = sim.reminderAt(cm.at)
-      if (remindAt != null) steps.push({ at: remindAt, kind: 'reminder', client: null, turn: await sim.turn('reminder', remindAt), realSent: [] })
-      if (sim.handedOff) { unprocessed = clientMsgs.length - idx; break }
-    }
     sim.client(cm.body, cm.at)
     burst.push(cm)
     const at = new Date(cm.at.getTime() + 60_000)
@@ -257,15 +226,13 @@ async function replayOne(row: CloserInquiryRow, pageTitle: string | null, model:
     })
     burst = []
   }
-  const tailReminder = sim.reminderAt(new Date())
-  if (tailReminder != null) steps.push({ at: tailReminder, kind: 'reminder', client: null, turn: await sim.turn('reminder', tailReminder), realSent: [] })
 
   const last = [...steps].reverse().find(s => s.turn.action !== 'blocked')?.turn
   const handoff = steps.find(s => s.turn.action === 'handoff')?.turn
   const knowledgeText = knowledge.destination?.body ?? ''
   return {
     inquiry, fullName: row.angler_name, hasKnowledge: sim.hasKnowledge, steps,
-    final: handoff != null ? 'handoff' : sim.unanswered() >= 2 ? 'silent (2 unanswered)' : last?.action ?? '—',
+    final: handoff != null ? 'handoff' : last?.action ?? '—',
     handoffReason: handoff?.handoffReason ?? null,
     botMessages: sim.messages.filter(m => m.author === 'bot').length,
     violationsBefore: steps.flatMap(s => s.turn.draftViolations.flat()),
@@ -312,7 +279,7 @@ function report(replays: Replay[], model: string): string {
     for (const s of r.steps) {
       if (s.client != null) out.push(`**Client** (${d(s.at)}): ${oneLine(s.client)}`)
       const t = s.turn
-      const label = s.kind === 'first' ? 'Bot — first SMS' : s.kind === 'reminder' ? 'Bot — reminder' : 'Bot'
+      const label = s.kind === 'first' ? 'Bot — first SMS' : 'Bot'
       if (t.action === 'send' || (t.action === 'handoff' && t.text != null)) {
         out.push(`> **${label}** (${t.text!.length} chars): ${oneLine(t.text!)}`)
       }
@@ -344,18 +311,12 @@ async function chat(row: CloserInquiryRow, pageTitle: string | null, model: Clos
     if (r.action === 'wait') console.log('⏸  waits')
     if (r.action === 'blocked') console.log(`⛔ blocked — ${r.gateReason}`)
   }
-  console.log(`Chat as ${inquiry.firstName} (${inquiry.tripCountry}, trip ${inquiry.tripLength}). /remind = 20 h later, /quit to stop.`)
+  console.log(`Chat as ${inquiry.firstName} (${inquiry.tripCountry}, trip ${inquiry.tripLength}). /quit to stop.`)
   show(await sim.turn('first', now))
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   for (;;) {
     const line = (await rl.question('you> ')).trim()
     if (line === '/quit' || line === '') break
-    if (line === '/remind') {
-      const last = sim.lastBotAt() ?? now
-      now = nextDaytime(inquiry.phone, new Date(last.getTime() + REMINDER_AFTER_MS)) ?? new Date(last.getTime() + REMINDER_AFTER_MS)
-      show(await sim.turn('reminder', now))
-      continue
-    }
     now = new Date(Math.max(Date.now(), now.getTime() + 60_000))
     sim.client(line, now)
     show(await sim.turn('reply', new Date(now.getTime() + 1000)))

@@ -56,7 +56,7 @@ export async function closerTurn(params: {
     draftViolations: [], rejectedDrafts: [], ...r,
   })
 
-  const gate = sendGate(state, kind, now)
+  const gate = sendGate(state, kind)
   if (!gate.allowed) return result({ action: 'blocked', gateReason: gate.reason })
 
   const isFirst = kind === 'first'

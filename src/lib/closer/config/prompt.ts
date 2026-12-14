@@ -77,8 +77,6 @@ function task(kind: SendKind, state: ConversationState): string {
       return `TASK: write the FIRST SMS, sent right after the inquiry. Do NOT greet or introduce yourself: this opening is put in front of your text for you: "${firstIntro(state.inquiry.firstName)}". Write only what follows it, at most ${CLOSER_RULES.maxChars - 1 - firstIntro(state.inquiry.firstName).length} characters (the first SMS has no signature): ask for the first missing item.`
     case 'reply':
       return 'TASK: the client has just written (last message in the thread). Answer their question first if the Destination entry answers it, then ask for the next missing item — or hand over, or wait.'
-    case 'reminder':
-      return 'TASK: the client has not replied to your last SMS. Write ONE short, friendly reminder that repeats the open question in other words — or wait, if a reminder would be pushy.'
   }
 }
 

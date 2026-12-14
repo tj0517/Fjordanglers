@@ -21,15 +21,6 @@ export const CLOSER_RULES = {
   /** Most "?" in one SMS. */
   maxQuestions: 1,
 
-  /** Bot messages in a row without a client reply: the first + one reminder, then silence. */
-  maxUnanswered: 2,
-
-  /** A reminder goes at the earliest this many hours after the last bot message. */
-  reminderAfterHours: 20,
-
-  /** No reminders between these hours, client's local time (from the phone number). */
-  quietHours: { from: 21, to: 8 },
-
   /** "The guide is free on…" — only a person who checked can say that. */
   availabilityClaims: [
     /\b(is|are|'s|'re|will be|would be)\s+(still\s+)?(free|available|open)\b/i,

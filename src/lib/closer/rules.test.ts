@@ -8,11 +8,10 @@ import {
   amountsIn,
   checkDraft,
   firstIntro,
-  isQuietHours,
   MAX_SMS_CHARS,
-  nextDaytime,
   phoneCountry,
   sendGate,
+  smsRecipient,
   SIGNATURE,
   withFirstIntro,
   withSignature,
@@ -159,62 +158,42 @@ const state = (messages: CloserMessage[], extra: { handedOff?: boolean; optedOut
   buildState({ inquiry, messages, ...extra })
 
 describe('sendGate — first message', () => {
-  it('allowed on an empty thread, even at night', () => {
-    expect(sendGate(state([]), 'first', at('2026-12-10T02:00:00Z')).allowed).toBe(true)
+  it('allowed on an empty thread', () => {
+    expect(sendGate(state([]), 'first').allowed).toBe(true)
   })
   it('red: blocked once the bot has written', () => {
-    expect(sendGate(state([msg('bot', '2026-12-10T10:01:00Z')]), 'first', at('2026-12-10T12:00:00Z')).allowed).toBe(false)
+    expect(sendGate(state([msg('bot', '2026-12-10T10:01:00Z')]), 'first').allowed).toBe(false)
   })
 })
 
 describe('sendGate — at most one bot message per client message', () => {
   it('allowed when the client wrote last', () => {
     const s = state([msg('bot', '2026-12-10T10:01:00Z'), msg('client', '2026-12-10T11:00:00Z')])
-    expect(sendGate(s, 'reply', at('2026-12-10T11:01:00Z')).allowed).toBe(true)
+    expect(sendGate(s, 'reply').allowed).toBe(true)
   })
   it('red: a second reply to the same client message is blocked', () => {
     const s = state([msg('client', '2026-12-10T11:00:00Z'), msg('bot', '2026-12-10T11:01:00Z')])
-    expect(sendGate(s, 'reply', at('2026-12-10T11:02:00Z')).allowed).toBe(false)
+    expect(sendGate(s, 'reply').allowed).toBe(false)
   })
 })
 
-describe('sendGate — at most 2 unanswered: first + one reminder ≥ 20 h later', () => {
-  const firstAt = '2026-12-10T10:00:00Z' // 11:00 in Warsaw
-  it('reminder allowed after 20 h in the daytime', () => {
-    const s = state([msg('bot', firstAt)])
-    expect(sendGate(s, 'reminder', at('2026-12-11T09:00:00Z')).allowed).toBe(true) // 10:00 Warsaw, 23 h
-  })
-  it('red: reminder before 20 h is blocked', () => {
-    const s = state([msg('bot', firstAt)])
-    expect(sendGate(s, 'reminder', at('2026-12-11T05:00:00Z'))).toEqual({ allowed: false, reason: 'less than 20 h since the last bot message' })
-  })
-  it('red: a third unanswered message is blocked', () => {
-    const s = state([msg('bot', firstAt), msg('bot', '2026-12-11T09:00:00Z')])
-    expect(sendGate(s, 'reminder', at('2026-12-13T10:00:00Z')).allowed).toBe(false)
-  })
-  it('red: no reminder when the client has not been written to', () => {
-    expect(sendGate(state([]), 'reminder', at('2026-12-13T10:00:00Z')).allowed).toBe(false)
+describe('no reminders (tj 2026-12-14): after its first SMS the bot writes only to answer the client', () => {
+  it('red: a second bot message with no client reply in between is blocked, however long the wait', () => {
+    expect(sendGate(state([msg('bot', '2026-12-10T10:00:00Z')]), 'reply').allowed).toBe(false)
+    expect(sendGate(state([msg('bot', '2026-12-10T10:00:00Z')]), 'first').allowed).toBe(false)
   })
 })
 
-describe('sendGate — quiet hours 21:00–08:00 client time, for reminders', () => {
-  it('red: reminder at 22:00 Warsaw is blocked', () => {
-    const s = state([msg('bot', '2026-12-10T08:00:00Z')])
-    expect(sendGate(s, 'reminder', at('2026-12-11T21:00:00Z'))).toEqual({ allowed: false, reason: 'quiet hours in the client timezone' })
+describe('phones: only US and Canadian numbers get an SMS (tj 2026-12-14)', () => {
+  it.each([
+    ['+1 (415) 555-2671', '+14155552671'],
+    ['14155552671', '+14155552671'],
+    ['+1 416 555 0123', '+14165550123'],
+  ])('%s → %s', (raw, e164) => {
+    expect(smsRecipient(raw)).toBe(e164)
   })
-  it('a US number: quiet until 08:00 in Los Angeles, from 21:00 in New York', () => {
-    expect(isQuietHours('+14155550100', at('2026-12-11T15:00:00Z'))).toBe(true)  // 07:00 LA
-    expect(isQuietHours('+14155550100', at('2026-12-11T17:00:00Z'))).toBe(false) // 09:00 LA, 12:00 NY
-    expect(isQuietHours('+14155550100', at('2026-12-12T02:30:00Z'))).toBe(true)  // 21:30 NY
-  })
-  it('red: unknown timezone → no reminder at all', () => {
-    const s = buildState({ inquiry: { ...inquiry, phone: null }, messages: [msg('bot', '2026-12-10T08:00:00Z')] })
-    expect(sendGate(s, 'reminder', at('2026-12-11T12:00:00Z'))).toEqual({ allowed: false, reason: 'client timezone unknown — no reminders' })
-  })
-  it('nextDaytime moves a night-time moment to the morning', () => {
-    const t = nextDaytime('+48600100200', at('2026-12-11T22:30:00Z'))! // 23:30 Warsaw
-    expect(isQuietHours('+48600100200', t)).toBe(false)
-    expect(t.toISOString()).toBe('2026-12-12T07:00:00.000Z') // 08:00 Warsaw
+  it.each(['+48600100200', '+64211234567', '+447700900123', '+1 876 555 0123', '+1 555', '', null])('red: %s → no SMS', raw => {
+    expect(smsRecipient(raw)).toBeNull()
   })
   it('reads numbers without a plus or with 00', () => {
     expect(phoneCountry('48600100200')).toBe('PL')
@@ -225,13 +204,13 @@ describe('sendGate — quiet hours 21:00–08:00 client time, for reminders', ()
 describe('sendGate — silence after handoff, a human, or opt-out', () => {
   const s = [msg('bot', '2026-12-10T10:00:00Z'), msg('client', '2026-12-10T11:00:00Z')]
   it('red: handed off', () => {
-    expect(sendGate(state(s, { handedOff: true }), 'reply', at('2026-12-10T11:01:00Z')).allowed).toBe(false)
+    expect(sendGate(state(s, { handedOff: true }), 'reply').allowed).toBe(false)
   })
   it('red: a person wrote by hand', () => {
-    expect(sendGate(state([...s.slice(0, 1), msg('human', '2026-12-10T10:30:00Z'), s[1]!]), 'reply', at('2026-12-10T11:01:00Z')).allowed).toBe(false)
+    expect(sendGate(state([...s.slice(0, 1), msg('human', '2026-12-10T10:30:00Z'), s[1]!]), 'reply').allowed).toBe(false)
   })
   it('red: opted out', () => {
-    expect(sendGate(state(s, { optedOut: true }), 'reply', at('2026-12-10T11:01:00Z')).allowed).toBe(false)
+    expect(sendGate(state(s, { optedOut: true }), 'reply').allowed).toBe(false)
   })
 })
 
