@@ -9,7 +9,7 @@ model_approved:
 effort:
 agent: fa-web
 branch: fix/iceland-landing-measurement
-pr: https://github.com/tj0517/fjordanglers/pull/TBD
+pr: 245
 depends_on: [FA-7.01, FA-7.04, FA-7.07, FA-7.08]
 blocked_by_questions: []
 touches_db: false
