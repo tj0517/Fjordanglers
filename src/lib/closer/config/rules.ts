@@ -2,7 +2,7 @@
  * ╔══════════════════════════════════════════════════════════════════════════════╗
  * ║  CLOSER — HARD-RULE SETTINGS.  tj's file to edit.                            ║
  * ║  The rules themselves are code (src/lib/closer/rules.ts) and cannot be       ║
- * ║  switched off here; this file sets their limits, the signature and the       ║
+ * ║  switched off here; this file sets their limits, the fixed texts and the     ║
  * ║  phrase lists they check against. Every draft is checked against this file   ║
  * ║  before anything is sent; a test proves each rule rejects a bad draft.       ║
  * ╚══════════════════════════════════════════════════════════════════════════════╝
@@ -12,23 +12,11 @@
  */
 
 export const CLOSER_RULES = {
-  /** Every SMS ends with this line. The bot never signs as a person. */
-  signature: '– FjordAnglers assistant',
-
-  /** Longest SMS, signature included. */
+  /** Longest SMS. No SMS carries a signature (tj 2026-12-14). */
   maxChars: 320,
 
   /** Most "?" in one SMS. */
   maxQuestions: 1,
-
-  /** Bot messages in a row without a client reply: the first + one reminder, then silence. */
-  maxUnanswered: 2,
-
-  /** A reminder goes at the earliest this many hours after the last bot message. */
-  reminderAfterHours: 20,
-
-  /** No reminders between these hours, client's local time (from the phone number). */
-  quietHours: { from: 21, to: 8 },
 
   /** "The guide is free on…" — only a person who checked can say that. */
   availabilityClaims: [
@@ -66,11 +54,32 @@ export const CLOSER_RULES = {
   personNames: [/\b(Tymon|Krzychu|Krzysztof|Lukas|Łukasz|Lukasz)\b/i],
 
   /**
+   * The bot never claims to be human and never gives itself a person's name (tj 2026-12-14).
+   * The two name patterns are case-SENSITIVE on purpose: "I'm Anna" / "this is Anna" (a capitalised
+   * name), not "I'm sorry" / "this is great".
+   */
+  humanClaims: [
+    /\b(I'm|I am|I’m|this is|it's|it is)\s+(a\s+|an\s+)?(real\s+|actual\s+)?(human|person|human being|real person|live person)\b/i,
+    /\b(not|no|never)\s+(a\s+|an\s+)?(bot|robot|machine|AI|automated)\b/i,
+    /\b(?:[Mm]y name is|[Tt]his is|[Hh]ere is|I'm|I am|I’m)\s+(?!FjordAnglers\b)[A-Z][a-z]+\b(?!\s+(?:here|from|at)\b[^.?!]*\bFjordAnglers\b(?:\s+assistant)?)/,
+  ],
+
+  /** The client asks whether they are talking to a bot or a person → the reply below, then a person (asked_if_human). */
+  askedIfHuman: [
+    /\b(are|r)\s+(you|u)\s+(a\s+|an\s+)?(real\s+|actual\s+)?(bot|robot|ai|a\.i\.|human|person|machine|computer|automated|real|chatbot|live person)\b/i,
+    /\b(is this|is that|am i)\s+(talking|speaking|chatting|texting|writing)?\s*(to|with)?\s*(a\s+|an\s+)?(real\s+|actual\s+)?(bot|robot|ai|human|person|machine|computer|chatbot|automated)\b/i,
+    /\b(talking|speaking|chatting|texting)\s+(to|with)\s+(a\s+|an\s+)?(real\s+|actual\s+)?(bot|robot|ai|human|person|machine|computer|chatbot)\b/i,
+    /\bautomated\s*(message|reply|text|response)?\s*\?/i,
+  ],
+
+  /** The SMS sent when the client asks if they are talking to a bot (then the thread goes to a person). */
+  askedIfHumanReply: "I'm FjordAnglers' automated assistant. A person from our team will get back to you.",
+
+  /**
    * The opening of the FIRST SMS, put in front of the model's text by code (the model is told not
    * to greet or introduce itself). {name} = the client's first name. Counts towards maxChars.
-   * The first SMS carries no signature: the intro already says who writes.
    */
-  firstIntro: 'Hi {name}, FjordAnglers assistant here.',
+  firstIntro: 'Hi {name}, FjordAnglers here.',
 
   /**
    * The client leaves a choice to us. Read in code on the reply right after the bot asked about the

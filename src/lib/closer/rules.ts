@@ -17,17 +17,11 @@ import type { AskedTopic, ConversationState } from './state'
 // ─── Limits (values from config/rules.ts) ─────────────────────────────────────
 
 export const MAX_SMS_CHARS = CLOSER_RULES.maxChars
-/** First message + one reminder, then silence until the client writes. */
-const MAX_UNANSWERED = CLOSER_RULES.maxUnanswered
-export const REMINDER_AFTER_MS = CLOSER_RULES.reminderAfterHours * 60 * 60 * 1000
-const QUIET_FROM_HOUR = CLOSER_RULES.quietHours.from
-const QUIET_TO_HOUR = CLOSER_RULES.quietHours.to
-
-export const SIGNATURE = CLOSER_RULES.signature
 
 // ─── Who may write now ────────────────────────────────────────────────────────
 
-export type SendKind = 'first' | 'reply' | 'reminder'
+/** No reminders (tj 2026-12-14): the bot writes first, then only when the client has written. */
+export type SendKind = 'first' | 'reply'
 
 export type GateResult = { allowed: true } | { allowed: false; reason: string }
 
@@ -35,7 +29,7 @@ export type GateResult = { allowed: true } | { allowed: false; reason: string }
  * Whether the bot may send a message of this kind now. Checked before the model is called
  * (no cost when the answer is no) and again just before sending.
  */
-export function sendGate(state: ConversationState, kind: SendKind, now: Date): GateResult {
+export function sendGate(state: ConversationState, kind: SendKind): GateResult {
   const f = state.facts
   if (state.optedOut) return { allowed: false, reason: 'client opted out' }
   if (state.handedOff) return { allowed: false, reason: 'handed off to a person' }
@@ -43,7 +37,7 @@ export function sendGate(state: ConversationState, kind: SendKind, now: Date): G
 
   switch (kind) {
     case 'first':
-      // Always allowed right after the inquiry, quiet hours or not — but only once.
+      // Once, right after the inquiry.
       if (f.botHasWritten) return { allowed: false, reason: 'first message already sent' }
       return { allowed: true }
 
@@ -51,85 +45,29 @@ export function sendGate(state: ConversationState, kind: SendKind, now: Date): G
       // At most one bot message per client message.
       if (!f.clientWaiting) return { allowed: false, reason: 'no unanswered client message' }
       return { allowed: true }
-
-    case 'reminder': {
-      if (f.botSinceLastClient === 0) return { allowed: false, reason: 'nothing to remind about' }
-      if (f.botSinceLastClient >= MAX_UNANSWERED) {
-        return { allowed: false, reason: `${MAX_UNANSWERED} messages without a reply — silent` }
-      }
-      if (f.lastBotAt == null || now.getTime() - f.lastBotAt.getTime() < REMINDER_AFTER_MS) {
-        return { allowed: false, reason: 'less than 20 h since the last bot message' }
-      }
-      const quiet = isQuietHours(state.inquiry.phone, now)
-      if (quiet !== false) {
-        return { allowed: false, reason: quiet === 'unknown' ? 'client timezone unknown — no reminders' : 'quiet hours in the client timezone' }
-      }
-      return { allowed: true }
-    }
   }
 }
 
-// ─── Quiet hours ──────────────────────────────────────────────────────────────
+// ─── Phones ───────────────────────────────────────────────────────────────────
 
-/**
- * Every timezone a phone country spans. A reminder goes only when it is daytime in all of
- * them (a US number could be in New York or in Los Angeles; we cannot tell from the number).
- * A country not listed is "unknown" and gets no reminder at all.
- */
-const COUNTRY_ZONES: Record<string, string[]> = {
-  US: ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles'],
-  CA: ['America/Halifax', 'America/Toronto', 'America/Winnipeg', 'America/Edmonton', 'America/Vancouver'],
-  MX: ['America/Mexico_City', 'America/Tijuana'],
-  BR: ['America/Sao_Paulo'],
-  AR: ['America/Argentina/Buenos_Aires'],
-  CL: ['America/Santiago'],
-  AU: ['Australia/Sydney', 'Australia/Adelaide', 'Australia/Brisbane', 'Australia/Perth'],
-  NZ: ['Pacific/Auckland'],
-  GB: ['Europe/London'], IE: ['Europe/Dublin'], PT: ['Europe/Lisbon'], IS: ['Atlantic/Reykjavik'],
-  NO: ['Europe/Oslo'], SE: ['Europe/Stockholm'], DK: ['Europe/Copenhagen'], FI: ['Europe/Helsinki'],
-  DE: ['Europe/Berlin'], AT: ['Europe/Vienna'], CH: ['Europe/Zurich'], NL: ['Europe/Amsterdam'],
-  BE: ['Europe/Brussels'], LU: ['Europe/Luxembourg'], FR: ['Europe/Paris'], ES: ['Europe/Madrid'],
-  IT: ['Europe/Rome'], PL: ['Europe/Warsaw'], CZ: ['Europe/Prague'], SK: ['Europe/Bratislava'],
-  HU: ['Europe/Budapest'], SI: ['Europe/Ljubljana'], HR: ['Europe/Zagreb'], EE: ['Europe/Tallinn'],
-  LV: ['Europe/Riga'], LT: ['Europe/Vilnius'], GR: ['Europe/Athens'], RO: ['Europe/Bucharest'],
-  ZA: ['Africa/Johannesburg'], IL: ['Asia/Jerusalem'], AE: ['Asia/Dubai'], SG: ['Asia/Singapore'],
-  HK: ['Asia/Hong_Kong'], JP: ['Asia/Tokyo'],
+function parsePhone(phone: string | null) {
+  if (phone == null || phone.trim() === '') return null
+  const cleaned = phone.trim().replace(/^00/, '+')
+  return parsePhoneNumberFromString(cleaned.startsWith('+') ? cleaned : `+${cleaned}`) ?? null
 }
 
 export function phoneCountry(phone: string | null): string | null {
-  if (phone == null || phone.trim() === '') return null
-  const cleaned = phone.trim().replace(/^00/, '+')
-  const parsed = parsePhoneNumberFromString(cleaned.startsWith('+') ? cleaned : `+${cleaned}`)
-  return parsed?.country ?? null
+  return parsePhone(phone)?.country ?? null
 }
 
-function zonesForPhone(phone: string | null): string[] | null {
-  const country = phoneCountry(phone)
-  return country != null ? COUNTRY_ZONES[country] ?? null : null
-}
+/** Countries the SMS channel serves (tj 2026-12-14: the US toll-free number). Everyone else stays on e-mail. */
+const SMS_COUNTRIES: readonly string[] = ['US', 'CA']
 
-function hourIn(zone: string, at: Date): number {
-  const h = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', hourCycle: 'h23' }).format(at)
-  return Number(h)
-}
-
-/** true / false, or 'unknown' when the timezone cannot be told from the number (no reminder then). */
-export function isQuietHours(phone: string | null, at: Date): boolean | 'unknown' {
-  const zones = zonesForPhone(phone)
-  if (zones == null) return 'unknown'
-  return zones.some(zone => {
-    const h = hourIn(zone, at)
-    return h >= QUIET_FROM_HOUR || h < QUIET_TO_HOUR
-  })
-}
-
-/** The first moment at or after `from` when a reminder may go (hourly steps), or null if never within 48 h. */
-export function nextDaytime(phone: string | null, from: Date): Date | null {
-  for (let i = 0; i <= 48; i++) {
-    const t = new Date(from.getTime() + i * 60 * 60 * 1000)
-    if (isQuietHours(phone, t) === false) return i === 0 ? t : new Date(Math.floor(t.getTime() / 3_600_000) * 3_600_000)
-  }
-  return null
+/** The number in E.164 when it is a valid US or Canadian number, else null (no SMS). */
+export function smsRecipient(phone: string | null): string | null {
+  const parsed = parsePhone(phone)
+  if (parsed == null || !parsed.isValid() || parsed.country == null || !SMS_COUNTRIES.includes(parsed.country)) return null
+  return parsed.number
 }
 
 // ─── What a draft may say ─────────────────────────────────────────────────────
@@ -143,8 +81,8 @@ type RuleId =
   | 'reply_x'
   | 'forbidden_word'
   | 'price_not_in_knowledge'
-  | 'signature'
   | 'person_name'
+  | 'claims_human'
   | 'reasked'
   | 'price_check'
   | 'price_repeated'
@@ -158,7 +96,7 @@ export interface Violation {
 }
 
 export interface DraftContext {
-  /** The first SMS of the thread: opens with the intro and carries no signature. */
+  /** The first SMS of the thread: opens with the intro. */
   isFirst?:       boolean
   /** What this draft asks about (the model's `asked`). */
   asked?:         AskedTopic | null
@@ -244,7 +182,7 @@ function countQuestions(text: string): number {
 
 /**
  * All the reasons a draft may not be sent. Empty = it may go.
- * The text checked is the full SMS, signature included.
+ * The text checked is the full SMS as sent.
  */
 export function checkDraft(text: string, ctx: DraftContext): Violation[] {
   const v: Violation[] = []
@@ -289,12 +227,6 @@ export function checkDraft(text: string, ctx: DraftContext): Violation[] {
     }
   }
 
-  if (ctx.isFirst === true) {
-    if (body.includes(SIGNATURE)) v.push({ rule: 'signature', detail: 'the first SMS carries no signature' })
-  } else if (!body.endsWith(SIGNATURE)) {
-    v.push({ rule: 'signature', detail: `must end with "${SIGNATURE}"` })
-  }
-
   if (ctx.asked != null && ctx.asked !== 'other' && (ctx.askedBefore ?? []).includes(ctx.asked)) {
     v.push({ rule: 'reasked', detail: `${ctx.asked} was already asked in this thread` })
   }
@@ -323,6 +255,9 @@ export function checkDraft(text: string, ctx: DraftContext): Violation[] {
   const person = firstMatch(CLOSER_RULES.personNames)
   if (person != null) v.push({ rule: 'person_name', detail: person })
 
+  const human = firstMatch(CLOSER_RULES.humanClaims)
+  if (human != null) v.push({ rule: 'claims_human', detail: human })
+
   return v
 }
 
@@ -341,8 +276,7 @@ export function withFirstIntro(text: string, firstName: string): string {
   return `${firstIntro(firstName)} ${body}`.trim()
 }
 
-/** The SMS as sent: the model's text, then the signature on its own line. */
-export function withSignature(text: string): string {
-  const t = text.trim().replace(new RegExp(`\\s*${SIGNATURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '')
-  return `${t}\n${SIGNATURE}`
+/** The client asks whether they are talking to a bot or a person (phrases in config/rules.ts). */
+export function asksIfHuman(text: string): boolean {
+  return CLOSER_RULES.askedIfHuman.some(re => re.test(text))
 }

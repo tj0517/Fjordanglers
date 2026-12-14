@@ -16,7 +16,7 @@ export const ACTOR_KINDS = ['admin', 'guide', 'system', 'agent', 'angler'] as co
 export type ActorKind = typeof ACTOR_KINDS[number]
 
 /** Where it happened. Null for events with no channel of their own. */
-export const EVENT_CHANNELS = ['email', 'whatsapp', 'instagram', 'stripe', 'app'] as const
+export const EVENT_CHANNELS = ['email', 'whatsapp', 'instagram', 'stripe', 'app', 'sms'] as const
 export type EventChannel = typeof EVENT_CHANNELS[number]
 
 /**
@@ -50,10 +50,14 @@ const EMITTED_EVENT_TYPES = [
   'inquiry.lost',             // transition('lost') with a lost_reason_code
   'trip.completed',           // trip finished
   'agent.auto_send_decided',  // hybrid auto-send decision: score, send, reasons (FA-1.27)
-  'closer.turn_decided',      // Closer (SMS bot) turn outcome (FA-S.01); actor agent; payload: kind (first|reply|reminder), action (send|handoff|wait|blocked),
+  'closer.turn_decided',      // Closer (SMS bot) turn outcome (FA-S.01); actor agent; payload: kind (first|reply), action (send|handoff|wait|blocked),
                               // handoff_reason, gate_reason, extracted (date/month/days/anglers/stay/target/deferred as the bot read them), asked (topic of the sent SMS),
                               // violations (rule ids the filter caught), chars, channel (console until FA-S.02). No message text.
   'closer.handed_off',        // Closer hands the thread to a person (FA-S.01); actor agent; payload: reason. The bot is silent on this inquiry from then on
+  'closer.sms_sent',          // the Closer's SMS went out via Twilio (FA-S.02); actor agent; channel sms; message_id; payload: chars. With message.sent, same transaction
+  'closer.sms_received',      // a client's SMS matched to the inquiry (FA-S.02); actor angler; channel sms; message_id; payload: chars. With message.received, same transaction
+  'closer.sms_opted_out',     // the client replied STOP/UNSUBSCRIBE (FA-S.02); actor angler; channel sms; payload: keyword. No SMS to that phone ever again
+  'closer.human_took_over',   // tj takes the SMS thread over or stops the bot in it (FA-S.02); actor admin; payload: mode (take_over|stop). The bot is silent from then on
   'deposit.amount_set',       // admin sets deposit amount (FA-1.28); payload: amount_cents, currency, eur_rate, eur_rate_at
   'inquiry.history_corrected', // admin corrects a past fact by hand (FA-1.38, correctReceivedDate); payload: field, from, to
   'review.requested',         // admin generates a review link (FA-1.59); payload: experience_id

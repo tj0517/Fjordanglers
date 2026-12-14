@@ -1757,7 +1757,10 @@ export async function getCloserThread(client: ServiceClient, inquiryId: string):
   return (data ?? []) as CloserThreadRow[]
 }
 
-/** The Closer's own events on one inquiry (closer.turn_decided / closer.handed_off), oldest first. SELECT only. */
+/**
+ * The Closer's own events on one inquiry, oldest first: its turns, handoffs, and (FA-S.02) the
+ * client's opt-out and tj taking the thread over — after those the bot is silent. SELECT only.
+ */
 export async function getCloserEvents(
   client: ServiceClient,
   inquiryId: string,
@@ -1766,8 +1769,103 @@ export async function getCloserEvents(
     .from('inquiry_events')
     .select('type, occurred_at, payload')
     .eq('inquiry_id', inquiryId)
-    .in('type', ['closer.turn_decided', 'closer.handed_off'])
+    .in('type', CLOSER_EVENT_TYPES)
     .order('occurred_at', { ascending: true })
   if (error != null) throw new Error(`getCloserEvents: ${error.message}`)
   return (data ?? []) as { type: string; occurred_at: string; payload: Record<string, unknown> | null }[]
+}
+
+const CLOSER_EVENT_TYPES = [
+  'closer.turn_decided', 'closer.handed_off', 'closer.sms_opted_out', 'closer.human_took_over',
+]
+
+// ─── FA-S.02 — the Closer's SMS channel ──────────────────────────────────────
+
+/** The phone (E.164) replied STOP/UNSUBSCRIBE at some point: it never gets another SMS. SELECT only. */
+export async function isSmsOptedOut(client: ServiceClient, phone: string): Promise<boolean> {
+  const { data, error } = await client.from('sms_opt_outs').select('phone').eq('phone', phone).maybeSingle()
+  if (error != null) throw new Error(`isSmsOptedOut: ${error.message}`)
+  return data != null
+}
+
+/**
+ * New inquiries with a phone, created in [from, to], still open: the night sweep's candidates.
+ * The phone country, the night window and the thread are checked in src/lib/closer-sms/sweep.ts.
+ */
+export async function getCloserNightCandidates(
+  client: ServiceClient,
+  span: { from: Date; to: Date },
+): Promise<CloserInquiryRow[]> {
+  const { data, error } = await client
+    .from('inquiries')
+    .select(CLOSER_INQUIRY_COLUMNS)
+    .gte('created_at', span.from.toISOString())
+    .lte('created_at', span.to.toISOString())
+    .not('angler_phone', 'is', null)
+    .not('status', 'in', '("cancelled","refunded","lost")')
+    .order('created_at', { ascending: true })
+  if (error != null) throw new Error(`getCloserNightCandidates: ${error.message}`)
+  return (data ?? []) as CloserInquiryRow[]
+}
+
+/** The reasons of every `agent.auto_send_decided` skip on the inquiry (suspicious, repeat, …). SELECT only. */
+export async function getAutoSendSkipReasons(client: ServiceClient, inquiryId: string): Promise<string[]> {
+  const { data, error } = await client
+    .from('inquiry_events')
+    .select('payload')
+    .eq('inquiry_id', inquiryId)
+    .eq('type', 'agent.auto_send_decided')
+  if (error != null) throw new Error(`getAutoSendSkipReasons: ${error.message}`)
+  return (data ?? []).flatMap(r => {
+    const reasons = (r.payload as { reasons?: unknown } | null)?.reasons
+    return Array.isArray(reasons) ? reasons.filter((x): x is string => typeof x === 'string') : []
+  })
+}
+
+export interface CloserThreadListRow {
+  inquiryId:  string
+  anglerName: string
+  country:    string | null
+  createdAt:  string
+  events:     { type: string; occurred_at: string; payload: Record<string, unknown> | null }[]
+}
+
+/** Inquiries the Closer has worked on in the last `sinceDays` days, newest first, with its events. SELECT only. */
+export async function getCloserThreadList(client: ServiceClient, sinceDays = 30): Promise<CloserThreadListRow[]> {
+  const since = new Date(Date.now() - sinceDays * 86_400_000).toISOString()
+  const { data, error } = await client
+    .from('inquiry_events')
+    .select('inquiry_id, type, occurred_at, payload, inquiries!inner(angler_name, trip_country, created_at)')
+    .in('type', CLOSER_EVENT_TYPES)
+    .gte('occurred_at', since)
+    .order('occurred_at', { ascending: true })
+  if (error != null) throw new Error(`getCloserThreadList: ${error.message}`)
+  const byInquiry = new Map<string, CloserThreadListRow>()
+  for (const r of data ?? []) {
+    const inq = r.inquiries as unknown as { angler_name: string; trip_country: string | null; created_at: string }
+    let row = byInquiry.get(r.inquiry_id)
+    if (row == null) {
+      row = { inquiryId: r.inquiry_id, anglerName: inq.angler_name, country: inq.trip_country, createdAt: inq.created_at, events: [] }
+      byInquiry.set(r.inquiry_id, row)
+    }
+    row.events.push({ type: r.type, occurred_at: r.occurred_at, payload: r.payload as Record<string, unknown> | null })
+  }
+  return [...byInquiry.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+/**
+ * An SMS from a number no open inquiry has (FA-S.02): queued in unmatched_messages for a person
+ * to match by hand, as WhatsApp and e-mail are. The Twilio SID goes into raw_payload; no other field.
+ */
+export async function recordUnmatchedSms(
+  client: ServiceClient,
+  p: { from: string; body: string; messageSid: string | null },
+): Promise<void> {
+  const { error } = await client.from('unmatched_messages').insert({
+    source:          'sms',
+    from_identifier: p.from,
+    content:         p.body,
+    raw_payload:     { message_sid: p.messageSid },
+  })
+  if (error != null) throw new Error(`recordUnmatchedSms: ${error.message}`)
 }

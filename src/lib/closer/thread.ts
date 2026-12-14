@@ -82,6 +82,10 @@ export interface PriorCloserState {
   handedOff:       boolean
   /** What each earlier bot SMS asked about, in order (the turn events' `asked`). */
   asked:           AskedTopic[]
+  /** tj took the thread over or stopped the bot in it (closer.human_took_over, FA-S.02). */
+  takenOver:       boolean
+  /** The client replied STOP (closer.sms_opted_out, FA-S.02). */
+  optedOut:        boolean
 }
 
 const ASKED_TOPICS = new Set<string>(['exact_date', 'anglers', 'stay', 'month_or_dates', 'days', 'target', 'other'])
@@ -91,11 +95,15 @@ const CONSOLE_PLACEHOLDER = '[SMS printed to the console, not sent]'
 export function priorCloserState(events: CloserEventRow[]): PriorCloserState {
   let extracted: Extracted = { ...EMPTY_EXTRACTED }
   let handedOff = false
+  let takenOver = false
+  let optedOut = false
   const consoleMessages: CloserMessage[] = []
   const asked: AskedTopic[] = []
   for (const e of [...events].sort((a, b) => a.occurred_at.localeCompare(b.occurred_at))) {
     const p = e.payload ?? {}
     if (e.type === 'closer.handed_off') handedOff = true
+    if (e.type === 'closer.human_took_over') takenOver = true
+    if (e.type === 'closer.sms_opted_out') optedOut = true
     if (e.type !== 'closer.turn_decided') continue
     if (p.extracted != null && typeof p.extracted === 'object') {
       extracted = mergeExtracted(extracted, p.extracted as Partial<Extracted>)
@@ -106,5 +114,5 @@ export function priorCloserState(events: CloserEventRow[]): PriorCloserState {
       consoleMessages.push({ author: 'bot', channel: 'console', body: CONSOLE_PLACEHOLDER, at: new Date(e.occurred_at) })
     }
   }
-  return { consoleMessages, extracted, handedOff, asked }
+  return { consoleMessages, extracted, handedOff, asked, takenOver, optedOut }
 }

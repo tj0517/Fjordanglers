@@ -245,6 +245,39 @@ export type Database = {
           },
         ]
       }
+      closer_turn_leases: {
+        Row: {
+          expires_at: string
+          holder: string
+          inquiry_id: string
+        }
+        Insert: {
+          expires_at: string
+          holder: string
+          inquiry_id: string
+        }
+        Update: {
+          expires_at?: string
+          holder?: string
+          inquiry_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "closer_turn_leases_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "closer_turn_leases_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
       countries: {
         Row: {
           created_at: string
@@ -3301,6 +3334,42 @@ export type Database = {
           },
         ]
       }
+      sms_opt_outs: {
+        Row: {
+          inquiry_id: string | null
+          keyword: string
+          opted_out_at: string
+          phone: string
+        }
+        Insert: {
+          inquiry_id?: string | null
+          keyword: string
+          opted_out_at?: string
+          phone: string
+        }
+        Update: {
+          inquiry_id?: string | null
+          keyword?: string
+          opted_out_at?: string
+          phone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_opt_outs_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sms_opt_outs_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
       spatial_ref_sys: {
         Row: {
           auth_name: string | null
@@ -3886,6 +3955,10 @@ export type Database = {
         Args: { p_token_hash: string }
         Returns: string
       }
+      claim_closer_turn: {
+        Args: { p_inquiry_id: string; p_ttl_seconds?: number }
+        Returns: string
+      }
       column_fill: {
         Args: { p_schema: string; p_table: string }
         Returns: {
@@ -4230,6 +4303,23 @@ export type Database = {
         }
         Returns: string
       }
+      record_closer_sms_inbound: {
+        Args: {
+          p_body: string
+          p_external_id: string
+          p_inquiry_id: string
+          p_occurred_at: string
+        }
+        Returns: string
+      }
+      record_closer_sms_outbound: {
+        Args: { p_body: string; p_external_id: string; p_inquiry_id: string }
+        Returns: string
+      }
+      record_closer_takeover: {
+        Args: { p_admin_id: string; p_inquiry_id: string; p_mode: string }
+        Returns: string
+      }
       record_guide_request_reminder: {
         Args: { p_admin_id: string; p_request_id: string }
         Returns: {
@@ -4237,12 +4327,20 @@ export type Database = {
           reminded_at: string
         }[]
       }
+      record_sms_opt_out: {
+        Args: { p_inquiry_id?: string; p_keyword: string; p_phone: string }
+        Returns: boolean
+      }
       redeem_guide_invite: {
         Args: { p_token_hash: string; p_user_email: string; p_user_id: string }
         Returns: {
           bound_guide_id: string
           outcome: string
         }[]
+      }
+      release_closer_turn: {
+        Args: { p_holder: string; p_inquiry_id: string }
+        Returns: boolean
       }
       remove_gone_push_subscriptions: {
         Args: { p_ids: string[] }

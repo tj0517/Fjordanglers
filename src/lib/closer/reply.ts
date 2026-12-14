@@ -31,7 +31,7 @@ const HANDOFF_REASONS = [
 type ModelHandoffReason = (typeof HANDOFF_REASONS)[number]
 
 /** Reasons only code sets. */
-export type HandoffReason = ModelHandoffReason | 'rules_rejected' | 'model_error'
+export type HandoffReason = ModelHandoffReason | 'rules_rejected' | 'model_error' | 'asked_if_human'
 
 const nullableStr = z.string().trim().min(1).nullable().catch(null)
 
@@ -79,7 +79,7 @@ const DECISION_TOOL = {
     type: 'object' as const,
     properties: {
       action: { type: 'string', enum: ['send', 'handoff', 'wait'] },
-      text: { type: ['string', 'null'], description: 'The SMS body when action is "send". No signature — it is added for you.' },
+      text: { type: ['string', 'null'], description: 'The SMS body when action is "send". No signature, no name.' },
       handoffReason: { type: ['string', 'null'], enum: [...HANDOFF_REASONS, null] },
       asked: {
         type: ['string', 'null'], enum: [...TOPICS, null],

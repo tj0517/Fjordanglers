@@ -8,6 +8,8 @@
  *   - "ready for an offer" is decided by the checklist in code, not by the model.
  *
  * Handoff (tj 2026-12-13): when everything for an offer is known, ONE closing SMS, then silence.
+ * The client asks whether they talk to a bot (tj 2026-12-14): ONE fixed SMS saying it is
+ * FjordAnglers' automated assistant, then a person (asked_if_human) — decided in code, no model call.
  * Every other handoff reason: nothing is sent.
  *
  * Pure apart from the injected model: no database, no channel.
@@ -15,7 +17,8 @@
 
 import { buildCloserPrompt, closingSms } from './config/prompt'
 import type { CloserKnowledge } from './knowledge'
-import { checkDraft, sendGate, withFirstIntro, withSignature, type SendKind, type Violation } from './rules'
+import { CLOSER_RULES } from './config/rules'
+import { asksIfHuman, checkDraft, sendGate, withFirstIntro, type SendKind, type Violation } from './rules'
 import { parseCloserDecision, type CloserModel, type HandoffReason } from './reply'
 import { clientText, mergeExtracted, missingForOffer, type AskedTopic, type ConversationState, type Extracted } from './state'
 
@@ -23,7 +26,7 @@ type TurnAction = 'send' | 'handoff' | 'wait' | 'blocked'
 
 export interface TurnResult {
   action:        TurnAction
-  /** The SMS to send (signature included) — for 'send', and for the closing SMS of a ready_for_offer handoff. */
+  /** The SMS to send — for 'send', and for the one SMS of a ready_for_offer / asked_if_human handoff. */
   text:          string | null
   /** What the sent SMS asks about (the model's `asked`); kept so the next turns never ask it again. */
   asked:         AskedTopic | null
@@ -38,9 +41,9 @@ export interface TurnResult {
   rejectedDrafts:  string[]
 }
 
-/** The closing SMS (wording in config/prompt.ts), signed. */
+/** The closing SMS (wording in config/prompt.ts). */
 export function closingText(isFirst: boolean, firstName: string): string {
-  return isFirst ? withFirstIntro(closingSms(), firstName) : withSignature(closingSms())
+  return isFirst ? withFirstIntro(closingSms(), firstName) : closingSms()
 }
 
 export async function closerTurn(params: {
@@ -56,7 +59,7 @@ export async function closerTurn(params: {
     draftViolations: [], rejectedDrafts: [], ...r,
   })
 
-  const gate = sendGate(state, kind, now)
+  const gate = sendGate(state, kind)
   if (!gate.allowed) return result({ action: 'blocked', gateReason: gate.reason })
 
   const isFirst = kind === 'first'
@@ -66,6 +69,16 @@ export async function closerTurn(params: {
     askedBefore:   state.asked,
     clientText:    clientText(state),
     botTextBefore: state.messages.filter(m => m.author === 'bot').map(m => m.body).join('\n'),
+  }
+
+  // "Am I talking to a bot?" — answered by code, then a person takes over.
+  if (kind === 'reply' && asksIfHuman(waitingClientText(state))) {
+    const text = CLOSER_RULES.askedIfHumanReply
+    const violations = checkDraft(text, ctx)
+    if (violations.length > 0) {
+      return result({ action: 'handoff', handoffReason: 'asked_if_human', draftViolations: [violations], rejectedDrafts: [text] })
+    }
+    return result({ action: 'handoff', handoffReason: 'asked_if_human', text })
   }
 
   // Form complete before anyone wrote: the closing SMS is the first message.
@@ -106,8 +119,8 @@ export async function closerTurn(params: {
       return result({ action: 'wait', extracted, draftViolations, rejectedDrafts })
     }
 
-    // The first SMS opens with the intro and has no signature (code, not the model); later ones are signed.
-    const text = isFirst ? withFirstIntro(decision.text!, state.inquiry.firstName) : withSignature(decision.text!)
+    // The first SMS opens with the intro (code, not the model). No SMS is signed.
+    const text = isFirst ? withFirstIntro(decision.text!, state.inquiry.firstName) : decision.text!.trim()
     const asked = decision.asked ?? null
     const violations = checkDraft(text, { ...ctx, asked })
     draftViolations.push(violations)
@@ -131,3 +144,9 @@ export async function closerTurn(params: {
   }
 }
 
+/** What the client wrote since the bot or a person last wrote. */
+function waitingClientText(state: ConversationState): string {
+  const out: string[] = []
+  for (let i = state.messages.length - 1; i >= 0 && state.messages[i]!.author === 'client'; i--) out.unshift(state.messages[i]!.body)
+  return out.join('\n')
+}

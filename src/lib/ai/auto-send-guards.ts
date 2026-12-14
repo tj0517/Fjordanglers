@@ -54,6 +54,9 @@ const JUDGE_NO_EVIDENCE_REASON = 'judge blocked without evidence'
  * anything else — missing, negative, text, NaN, an object — is "no information" and
  * never suspicious. A large value is likewise just a normal request.
  */
+/** Skips that mean "not a real new client" — the Closer does not text these either (FA-S.02). */
+export const NOT_A_NEW_CLIENT_REASONS: readonly string[] = [TRAP_SKIP_REASON, FAST_SKIP_REASON, REPEAT_SKIP_REASON]
+
 export function suspicionReason(trap: unknown, elapsedMs: unknown): string | null {
   if (typeof trap === 'string' && trap.trim() !== '') return TRAP_SKIP_REASON
   if (typeof elapsedMs === 'number' && Number.isFinite(elapsedMs) && elapsedMs >= 0 && elapsedMs < MIN_FILL_MS) {
