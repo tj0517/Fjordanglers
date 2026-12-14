@@ -35,7 +35,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { INK, MUTED, NAVY, PAGE_BG, SALMON } from '@/components/site/ui'
-import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
+import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, phoneDescribedBy } from '@/components/forms/fields'
 import { FormSteps, navOffset } from '@/components/forms/form-steps'
 import { X } from 'lucide-react'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
@@ -298,8 +298,8 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
     name: <Field id="suggest-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="suggest-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
     phone: (
-      <Field id="suggest-phone" field="phone" label="Phone, for a short call" optional error={errors.phone}>
-        <PhoneInput id="suggest-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} />
+      <Field id="suggest-phone" field="phone" label="Phone, for a short call" optional error={errors.phone} hint={<SmsConsentHint />}>
+        <PhoneInput id="suggest-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} describedBy={phoneDescribedBy('suggest-phone', errors.phone != null)} />
       </Field>
     ),
     country: (

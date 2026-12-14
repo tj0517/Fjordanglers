@@ -123,7 +123,7 @@ export default function PrivacyPolicyPage() {
           Privacy <span style={{ fontStyle: 'italic' }}>Notice</span>
         </h1>
         <p className="text-sm f-body" style={{ color: 'rgba(10,46,77,0.4)' }}>
-          fjordanglers.com &nbsp;·&nbsp; GDPR Privacy Notice &nbsp;·&nbsp; Last updated: November 27, 2026
+          fjordanglers.com &nbsp;·&nbsp; GDPR Privacy Notice &nbsp;·&nbsp; Last updated: December 14, 2026
         </p>
       </header>
 
@@ -233,6 +233,14 @@ export default function PrivacyPolicyPage() {
                 desc: 'Calls with FjordAnglers support may be recorded for training purposes, information verification, and service quality monitoring. Recordings are stored only for the time necessary to fulfill these purposes (typically no longer than 3 months) and are then permanently deleted.',
               },
             ]} />
+            <div id="sms" className="scroll-mt-24">
+              <SubHeading>SMS messages</SubHeading>
+              <Prose>
+                If you give us your phone number on an inquiry form, we may send you SMS about that inquiry. We do
+                not share or sell mobile numbers or SMS opt-in consent with third parties or affiliates for
+                marketing purposes. Reply STOP to any message to opt out.
+              </Prose>
+            </div>
           </section>
 
           <Divider />

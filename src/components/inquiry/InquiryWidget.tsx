@@ -19,6 +19,7 @@
  * CTA: "Send Inquiry" — NEVER "Book Now", "Reserve", or "Pay".
  */
 
+import { SmsConsentHint } from '@/components/forms/fields'
 import { useState, useCallback, useMemo, useEffect, useRef, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X, Minus, Plus, Loader2, Check, Mail } from 'lucide-react'
@@ -676,6 +677,9 @@ function InquiryModal({
                         <option value="GB">United Kingdom</option>
                         <option value="US">United States</option>
                       </select>
+                      <p className="text-[10px] f-body mt-1.5" style={{ color: 'rgba(10,46,77,0.55)' }}>
+                        <SmsConsentHint />
+                      </p>
                     </div>
 
                     {/* Party size */}

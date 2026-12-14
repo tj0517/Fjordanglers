@@ -13,7 +13,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LINE, MUTED, NAVY } from '@/components/site/ui'
-import { Field, PhoneInput, PillPick, TextArea, TextInput, fieldCss as css } from '@/components/forms/fields'
+import { Field, PhoneInput, PillPick, SmsConsentHint, TextArea, TextInput, fieldCss as css, phoneDescribedBy } from '@/components/forms/fields'
 import { nextMonths } from './wizard-state'
 
 /** Muted text — the hint under a question, "(optional)". */
@@ -192,11 +192,11 @@ export function TextField({
   }
 
   return (
-    <Field id={id} label={label} hint={hint} optional={optional} error={error}>
+    <Field id={id} label={label} optional={optional} error={error} hint={type === 'tel' ? <SmsConsentHint /> : undefined}>
       {rows != null
         ? <TextArea {...shared} rows={rows} />
         : type === 'tel'
-        ? <PhoneInput {...shared} autoComplete={autoComplete} />
+        ? <PhoneInput {...shared} describedBy={phoneDescribedBy(id, error != null)} autoComplete={autoComplete} />
         : <TextInput {...shared} type={type} autoComplete={autoComplete} inputMode={inputMode} min={min} />}
     </Field>
   )
