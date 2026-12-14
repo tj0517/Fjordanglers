@@ -40,6 +40,7 @@ import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { firstTouchInquiryFields } from '@/lib/first-touch'
 import { getStoredGclid } from '@/lib/gclid'
 import { trackSubmitLeadForm } from '@/lib/gtag'
+import { useLandingMeasure } from '@/components/analytics/landing-measure'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
 import { TRIP_LENGTH_OPTIONS as DAY_OPTIONS, tripLengthOf } from '@/lib/inquiries/trip-length'
@@ -175,6 +176,7 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
   const trapRef = useRef<HTMLInputElement | null>(null)
   const shownAt = useRef<number | null>(null)
   const sending = useRef(false)
+  const landing = useLandingMeasure()
 
   useEffect(() => { shownAt.current = performance.now() }, [])
 
@@ -210,10 +212,14 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       setState('done')
       // Same Ads/GA call as the v2 form; the trip name is the plan's title or the page — never a guide's name.
-      trackSubmitLeadForm({
-        value: estimateLeadValue({ tripLength: body.trip_length ?? '4-7', groupSize: anglers, location: country ?? undefined }),
-        trip_name: picked?.title ?? pageSlug,
-      })
+      // Not on the admin preview (landing-measure): its test sends are not leads.
+      if (landing?.measure !== false) {
+        trackSubmitLeadForm({
+          value: estimateLeadValue({ tripLength: body.trip_length ?? '4-7', groupSize: anglers, location: country ?? undefined }),
+          trip_name: picked?.title ?? pageSlug,
+        })
+      }
+      landing?.formSubmit('plan_form')
       setValues(EMPTY)
       setDates(NO_DATES)
       clear()

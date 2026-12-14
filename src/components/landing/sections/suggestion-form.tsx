@@ -43,6 +43,7 @@ import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { firstTouchInquiryFields } from '@/lib/first-touch'
 import { getStoredGclid } from '@/lib/gclid'
 import { trackSubmitLeadForm } from '@/lib/gtag'
+import { useLandingMeasure } from '@/components/analytics/landing-measure'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
 import { TRIP_LENGTH_OPTIONS as DAY_OPTIONS, type TripLength } from '@/lib/inquiries/trip-length'
@@ -169,6 +170,7 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
   const trapRef = useRef<HTMLInputElement | null>(null)
   const shownAt = useRef<number | null>(null)
   const sending = useRef(false)
+  const landing = useLandingMeasure()
 
   // Shown = opened: the minimum fill time counts from here, not from the page load.
   useEffect(() => { shownAt.current = performance.now() }, [])
@@ -204,10 +206,14 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       setState('done')
       // Same Ads/GA call as the other forms; the trip name is the page — never a guide's name.
-      trackSubmitLeadForm({
-        value: estimateLeadValue({ tripLength: body.trip_length ?? '1', groupSize: body.party_size, location: country ?? undefined }),
-        trip_name: pageSlug,
-      })
+      // Not on the admin preview (landing-measure): its test sends are not leads.
+      if (landing?.measure !== false) {
+        trackSubmitLeadForm({
+          value: estimateLeadValue({ tripLength: body.trip_length ?? '1', groupSize: body.party_size, location: country ?? undefined }),
+          trip_name: pageSlug,
+        })
+      }
+      landing?.formSubmit('suggestion')
       setValues(EMPTY)
       setDates(NO_DATES)
     } catch (err) {

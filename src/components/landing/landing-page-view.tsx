@@ -13,7 +13,8 @@
  *   - one offer choice for the whole page, so a trip card can pick the offer the form files against.
  *
  * `preview` (admin preview route only) adds a banner and marks hidden sections; the public route
- * never receives hidden ones.
+ * never receives hidden ones. It also turns measuring off (analytics/landing-measure): no
+ * web_events and no Ads conversion from the preview's forms.
  */
 import Link from 'next/link'
 import { SiteNav } from '@/components/layout/nav'
@@ -31,6 +32,7 @@ import { OfferChoiceProvider } from './sections/offer-choice'
 import { PlanPickProvider } from './sections/plan-pick'
 import { pageFromPrice, pageInquiryForm, resolveSections, type ResolvedSection } from './section-registry'
 import { StickyCtaBar } from './sticky-cta-bar'
+import { LandingMeasureProvider } from '@/components/analytics/landing-measure'
 
 /** The hub's name in the crumbs: its one country ("Iceland"), else its region group ("Patagonia"). */
 function hubLabel(hubSlug: string): string {
@@ -146,7 +148,7 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
   const fullBleed = page.heroStyle === 'full_bleed'
 
   return (
-    <>
+    <LandingMeasureProvider measure={!preview}>
       <SiteNav />
       {preview && (
         // Fixed at the bottom: at the top it would sit under the fixed SiteNav. On a phone with the
@@ -238,6 +240,6 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
         </OfferChoiceProvider>
       </main>
       <SiteFooter />
-    </>
+    </LandingMeasureProvider>
   )
 }

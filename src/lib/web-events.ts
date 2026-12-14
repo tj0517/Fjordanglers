@@ -28,6 +28,7 @@ interface WebEventPayload {
   utm_content?:  string
   /** form_step_view / form_step_complete only (design pass 2, batch 8). */
   step?:         number
+  /** Step events; and form_open / form_submit on a page built from sections (landing-measure.tsx). */
   form_type?:    SteppedFormType
 }
 
@@ -63,7 +64,7 @@ export function sendWebEvent(payload: WebEventPayload): void {
   const blob = new Blob([data], { type: 'application/json' })
 
   // Primary: sendBeacon — browser queues it even if the page is closing
-  if (typeof navigator !== 'undefined' && navigator.sendBeacon('/api/events', blob)) {
+  if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && navigator.sendBeacon('/api/events', blob)) {
     return
   }
 
@@ -89,4 +90,21 @@ export function sendFormStepEvent(event: 'form_step_view' | 'form_step_complete'
   const referrer_host = referrerHostFor(path) ?? undefined
   const payload: WebEventPayload & { referrer_host?: string } = { event, path, step, form_type: formType, referrer_host }
   navigator.sendBeacon('/api/events', new Blob([JSON.stringify(payload)], { type: 'application/json' }))
+}
+
+/**
+ * A form on a page built from sections opened (first touch) or sent (the inquiry accepted): the
+ * page's path and the form type (components/analytics/landing-measure). Beacon only, as the step
+ * events: never a second fetch next to the form's own request, and never an error in its send.
+ */
+export function sendFormEvent(event: 'form_open' | 'form_submit', formType: SteppedFormType): void {
+  if (typeof window === 'undefined' || typeof navigator.sendBeacon !== 'function') return
+  const path = window.location.pathname
+  const referrer_host = referrerHostFor(path) ?? undefined
+  const payload: WebEventPayload & { referrer_host?: string } = { event, path, form_type: formType, referrer_host }
+  try {
+    navigator.sendBeacon('/api/events', new Blob([JSON.stringify(payload)], { type: 'application/json' }))
+  } catch {
+    // telemetry loss is acceptable
+  }
 }

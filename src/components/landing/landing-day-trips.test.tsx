@@ -27,8 +27,10 @@ import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/pag
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
+vi.mock('@/lib/gtag', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/gtag')>()), trackSubmitLeadForm: vi.fn() }))
 
 import LandingPageView from './landing-page-view'
+import { trackSubmitLeadForm } from '@/lib/gtag'
 
 const CLASSIC = 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202'
 const BIG_FISH = 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101'
@@ -480,5 +482,54 @@ describe('“Your trip so far” under the form’s heading (design pass 2, tj 2
     render(<LandingPageView page={page([section('faq', { heading: 'FAQ', items: [{ question: 'Q?', answer: 'A.' }] })])} />)
     expect(screen.queryByTestId('inquiry-summary')).toBeNull()
     expect(screen.queryByTestId('inquiry-summary-column')).toBeNull()
+  })
+})
+
+/** The beacons /api/events got, parsed (jsdom has no sendBeacon: a stub records them). */
+function captureBeacons(): { beacons: Record<string, unknown>[]; restore: () => void } {
+  const beacons: Record<string, unknown>[] = []
+  const sendBeacon = vi.fn((_url: string, data: Blob) => { void data.text().then(t => beacons.push(JSON.parse(t) as Record<string, unknown>)); return true })
+  Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true })
+  return { beacons, restore: () => Reflect.deleteProperty(navigator, 'sendBeacon') }
+}
+const settle = () => new Promise(r => setTimeout(r, 0))
+
+describe('measurement before the IS campaign (tj 2026-12-14)', () => {
+  const unresolved = [{ label: 'Classic', offer_id: null }]
+  beforeEach(() => {
+    vi.mocked(trackSubmitLeadForm).mockClear()
+    window.localStorage.setItem('fa_gclid', JSON.stringify({ value: 'test-day-trips', expires: Date.now() + 60_000 }))
+  })
+  afterEach(() => { window.localStorage.removeItem('fa_gclid') })
+
+  it('RED (was missing): the public page sends form_open and form_submit with form_type inquiry_form, the gclid, and the Ads conversion', async () => {
+    const { beacons, restore } = captureBeacons()
+    try {
+      render(<LandingPageView page={page([form(unresolved)])} />)
+      fireEvent.click(offerRadios()[0]!)
+      completeStepOne()
+      const body = await sendRestOfForm()
+      await waitFor(() => expect(trackSubmitLeadForm).toHaveBeenCalledTimes(1))
+      await settle()
+      expect(body).toMatchObject({ gclid: 'test-day-trips', page_slug: 'iceland/day-trips', form_type: 'inquiry_form' })
+      const forms = beacons.filter(e => e.event === 'form_open' || e.event === 'form_submit')
+      expect(forms.map(e => [e.event, e.form_type, e.path])).toEqual([
+        ['form_open', 'inquiry_form', '/'],
+        ['form_submit', 'inquiry_form', '/'],
+      ])
+    } finally { restore() }
+  })
+
+  it('RED (the preview measured): the admin preview sends the inquiry but no web_events and no Ads conversion', async () => {
+    const { beacons, restore } = captureBeacons()
+    try {
+      render(<LandingPageView page={page([form(unresolved)])} preview />)
+      fireEvent.click(offerRadios()[0]!)
+      completeStepOne()
+      await sendRestOfForm()
+      await settle()
+      expect(beacons).toEqual([])
+      expect(trackSubmitLeadForm).not.toHaveBeenCalled()
+    } finally { restore() }
   })
 })
