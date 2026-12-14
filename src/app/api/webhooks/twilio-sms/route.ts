@@ -6,7 +6,8 @@
  * 2. STOP / UNSUBSCRIBE (Twilio's opt-out words) → the phone is opted out for good
  *    (record_sms_opt_out + closer.sms_opted_out). Twilio itself answers the STOP on a toll-free number.
  * 3. A number that matches an open inquiry → messages row + message.received + closer.sms_received
- *    (one transaction), then the Closer's next turn runs after the response.
+ *    (one transaction), then the Closer's next turn runs after the response — or, when the bot
+ *    will not answer, tj gets an e-mail (src/lib/closer-sms/notify.ts).
  *    No match → unmatched_messages (source 'sms') for a person.
  *
  * The answer is always an empty TwiML <Response/>: the bot's reply goes out through the API,
@@ -25,6 +26,8 @@ import { optOutKeyword, parseTwilioInbound, validTwilioSignature } from '@/lib/c
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+// The Closer's turn runs in after(): CLOSER_SETTLE_SECONDS wait + the model + Twilio.
+export const maxDuration = 60
 
 const PATH = '/api/webhooks/twilio-sms'
 
@@ -75,11 +78,12 @@ export async function POST(req: Request): Promise<Response> {
     return twiml()
   }
 
-  await recordSmsInbound(db, { inquiryId: angler.inquiryId, body: msg.body, externalId: msg.messageSid, occurredAt: new Date() })
+  const receivedAt = new Date()
+  await recordSmsInbound(db, { inquiryId: angler.inquiryId, body: msg.body, externalId: msg.messageSid, occurredAt: receivedAt })
   const inquiryId = angler.inquiryId
   after(async () => {
     try {
-      await closerOnInboundMessage(inquiryId)
+      await closerOnInboundMessage(inquiryId, { receivedAt })
     } catch (err) {
       console.error('[twilio-sms] Closer error:', err)
     }

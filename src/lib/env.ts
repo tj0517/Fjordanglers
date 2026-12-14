@@ -195,6 +195,8 @@ export const envSchema = z.object({
   CLOSER_DELAY_MINUTES:   z.coerce.number().int().min(0).max(240).optional().default(15),
   // Minutes from the bot's first SMS during which it answers the client; then it is silent until tj.
   CLOSER_ACTIVE_MINUTES:  z.coerce.number().int().min(1).max(720).optional().default(60),
+  // Seconds an inbound SMS waits before the bot's turn: a client's messages seconds apart get one reply.
+  CLOSER_SETTLE_SECONDS:  z.coerce.number().int().min(0).max(30).optional().default(8),
   // Twilio (FA-S.02). Secrets: .env.local / Vercel env only, never logged.
   TWILIO_ACCOUNT_SID:  z.string().min(1).optional(),
   TWILIO_AUTH_TOKEN:   z.string().min(1).optional(),

@@ -39,7 +39,8 @@ import { buildState } from '@/lib/closer/state'
 import { priorCloserState, threadToMessages, toCloserInquiry, type CloserEventRow } from '@/lib/closer/thread'
 import { closerTurn, type TurnResult } from '@/lib/closer/turn'
 import { firstTurnDue, inNightWindow, sweepSpan, withinBotHour, type NightConfig } from '@/lib/closer-sms/night'
-import { recordSmsOutbound } from '@/lib/closer-sms/store'
+import { claimCloserTurn, recordSmsOutbound, releaseCloserTurn } from '@/lib/closer-sms/store'
+import { sendSilenceNotice, type SilenceNotice } from '@/lib/closer-sms/notify'
 
 function closerEnabled(): boolean {
   return env.CLOSER_SMS_ENABLED === 'on'
@@ -94,6 +95,17 @@ export interface CloserDeps {
   /** CLOSER_SMS_TEST_NUMBERS as E.164; null = every US/CA number. */
   testNumbers: string[] | null
   now:         () => Date
+  /** The inquiry's turn lease (one turn at a time): holder id, or null when another turn runs. */
+  claim:       (inquiryId: string) => Promise<string | null>
+  release:     (inquiryId: string, holder: string) => Promise<void>
+  /** How long an inbound SMS waits before its turn, so messages seconds apart get one reply. */
+  settleMs:    number
+  /** A held lease: how many times, and how far apart, an inbound turn tries again. */
+  busyRetries: number
+  busyRetryMs: number
+  sleep:       (ms: number) => Promise<void>
+  /** E-mails tj that the bot will not answer a client SMS. */
+  notify:      (n: SilenceNotice) => Promise<void>
 }
 
 function testNumbers(): string[] | null {
@@ -136,26 +148,122 @@ function defaultDeps(): CloserDeps {
     night:       nightConfig(),
     testNumbers: testNumbers(),
     now:         () => new Date(),
+    claim:       id => claimCloserTurn(client, id),
+    release:     (id, holder) => releaseCloserTurn(client, id, holder),
+    settleMs:    env.CLOSER_SETTLE_SECONDS * 1000,
+    busyRetries: 3,
+    busyRetryMs: 5000,
+    sleep:       ms => new Promise(res => setTimeout(res, ms)),
+    notify:      async n => { await sendSilenceNotice(n) },
   }
 }
 
-export function closerOnInboundMessage(inquiryId: string, deps?: CloserDeps): Promise<TurnResult | null> {
-  return runCloserTurn(inquiryId, 'reply', 'webhook', deps)
+type Loaded = NonNullable<Awaited<ReturnType<CloserDeps['load']>>>
+
+export interface InboundOptions {
+  /** When the client's SMS was stored (its occurred_at). A newer client SMS takes over the turn. */
+  receivedAt: Date | null
 }
 
-/** One turn. Null when the flag is off or the inquiry does not exist. */
-async function runCloserTurn(
+/**
+ * A client SMS was stored → the bot's next turn. Waits `settleMs` first: when the client sends
+ * another SMS meanwhile, this turn steps aside and the newer one answers both (one reply).
+ * When the bot stays silent — bot hour over, handed over, taken over, stopped, switched off — tj
+ * gets an e-mail at once.
+ */
+export async function closerOnInboundMessage(
+  inquiryId: string,
+  opts: InboundOptions = { receivedAt: null },
+  deps?: CloserDeps,
+): Promise<TurnResult | null> {
+  const d = deps ?? defaultDeps()
+  if (!closerEnabled()) {
+    await notifySilence(d, inquiryId, null, 'the bot is switched off (CLOSER_SMS_ENABLED is off)')
+    return null
+  }
+  if (opts.receivedAt != null && d.settleMs > 0) await d.sleep(d.settleMs)
+  const receivedMs = opts.receivedAt?.getTime() ?? null
+  const newerClientSms = (l: Loaded): string | null =>
+    receivedMs != null && l.thread.some(m => m.direction === 'inbound' && new Date(m.occurred_at).getTime() > receivedMs)
+      ? 'a newer client message will be answered'
+      : null
+
+  for (let attempt = 0; ; attempt++) {
+    const o = await lockedTurn(inquiryId, 'reply', 'webhook', d, newerClientSms)
+    if (o.kind === 'busy') {
+      if (attempt < d.busyRetries) { await d.sleep(d.busyRetryMs); continue }
+      await notifySilence(d, inquiryId, null, 'another bot turn on this thread was still running')
+      return null
+    }
+    if (o.kind !== 'done') return null
+    const reason = silenceReason(o.result, o.sendError)
+    if (reason != null) await notifySilence(d, inquiryId, o.loaded, reason)
+    return o.result
+  }
+}
+
+/** Why the client gets no SMS from this turn, when that needs tj; null when it does not. */
+function silenceReason(result: TurnResult, sendError: string | null): string | null {
+  switch (result.action) {
+    case 'send':    return sendError == null ? null : `the SMS failed to send (${sendError})`
+    case 'handoff': return `the bot handed the thread over (${result.handoffReason ?? 'no reason'})`
+    case 'blocked': return result.gateReason === 'no unanswered client message' ? null : result.gateReason ?? 'blocked'
+    case 'wait':    return null   // the model judged no answer is needed (e.g. "thanks"); the thread shows it
+  }
+}
+
+async function notifySilence(d: CloserDeps, inquiryId: string, loaded: Loaded | null, reason: string): Promise<void> {
+  try {
+    const l = loaded ?? await d.load(inquiryId)
+    if (l == null) return
+    const lastOutbound = l.thread.reduce((at, m) => m.direction === 'outbound' ? m.occurred_at : at, '')
+    const messages = l.thread.filter(m => m.direction === 'inbound' && m.occurred_at > lastOutbound).map(m => m.body)
+    await d.notify({ inquiryId, clientName: l.row.angler_name, messages, reason })
+  } catch (err) {
+    console.error('[closer] could not notify tj:', err instanceof Error ? err.message : String(err))
+  }
+}
+
+type TurnOutcome =
+  | { kind: 'busy' }
+  | { kind: 'gone' }
+  | { kind: 'skipped'; reason: string }
+  | { kind: 'done'; result: TurnResult; loaded: Loaded; sendError: string | null }
+
+/**
+ * One turn under the inquiry's lease: claim, load (after the claim, so a turn that just finished
+ * is seen), optional precheck, decide, send, release. A held lease → 'busy', nothing runs.
+ */
+async function lockedTurn(
   inquiryId: string,
   kind: SendKind,
   source: EventSource,
-  deps?: CloserDeps,
-): Promise<TurnResult | null> {
-  if (!closerEnabled()) return null
-  const d = deps ?? defaultDeps()
+  d: CloserDeps,
+  precheck?: (l: Loaded) => string | null,
+): Promise<TurnOutcome> {
+  const holder = await d.claim(inquiryId)
+  if (holder == null) return { kind: 'busy' }
+  try {
+    const loaded = await d.load(inquiryId)
+    if (loaded == null) return { kind: 'gone' }
+    const skip = precheck?.(loaded) ?? null
+    if (skip != null) return { kind: 'skipped', reason: skip }
+    const { result, sendError } = await decideAndSend(inquiryId, kind, source, d, loaded)
+    return { kind: 'done', result, loaded, sendError }
+  } finally {
+    await d.release(inquiryId, holder).catch((err: unknown) => {
+      console.error('[closer] lease release failed (it lapses on its own):', err instanceof Error ? err.message : String(err))
+    })
+  }
+}
 
-  const loaded = await d.load(inquiryId)
-  if (loaded == null) return null
-
+async function decideAndSend(
+  inquiryId: string,
+  kind: SendKind,
+  source: EventSource,
+  d: CloserDeps,
+  loaded: Loaded,
+): Promise<{ result: TurnResult; sendError: string | null }> {
   const now = d.now()
   const inquiry = toCloserInquiry(loaded.row, loaded.pageTitle)
   const prior = priorCloserState(loaded.events)
@@ -213,7 +321,7 @@ async function runCloserTurn(
   if (result.action === 'handoff') {
     await d.emit({ inquiryId, type: 'closer.handed_off', source, payload: { reason: result.handoffReason } })
   }
-  return result
+  return { result, sendError }
 }
 
 // ─── The night sweep ──────────────────────────────────────────────────────────
@@ -238,8 +346,9 @@ export interface SweepResult {
 }
 
 /**
- * One pass of the night trigger. An inquiry is started at most once: the first turn writes
- * `closer.turn_decided`, and a later pass skips any inquiry that has one.
+ * One pass of the night trigger. An inquiry is started at most once: the first turn runs under the
+ * inquiry's lease and writes `closer.turn_decided`; a pass that overlaps it finds the lease held,
+ * and a later pass finds the event.
  */
 export async function closerNightSweep(deps?: SweepDeps): Promise<SweepResult | null> {
   if (!closerEnabled()) return null
@@ -254,13 +363,13 @@ export async function closerNightSweep(deps?: SweepDeps): Promise<SweepResult | 
     if (smsRecipient(row.angler_phone) == null) { skip('no US/Canadian phone'); continue }
     const reasons = await d.skipReasons(row.id)
     if (reasons.some(r => NOT_A_NEW_CLIENT_REASONS.includes(r))) { skip('suspicious or repeat inquiry'); continue }
-    const loaded = await d.load(row.id)
-    if (loaded == null) continue
-    if (loaded.events.some(e => e.type === 'closer.turn_decided')) { skip('the bot has already run here'); continue }
-    if (threadToMessages(loaded.thread).some(m => m.author === 'human')) { skip('a person has replied'); continue }
-
-    const r = await runCloserTurn(row.id, 'first', 'cron', { ...d, load: async () => loaded })
-    if (r != null) out.started.push(row.id)
+    const o = await lockedTurn(row.id, 'first', 'cron', d, l =>
+      l.events.some(e => e.type === 'closer.turn_decided') ? 'the bot has already run here'
+      : threadToMessages(l.thread).some(m => m.author === 'human') ? 'a person has replied'
+      : null)
+    if (o.kind === 'busy') skip('another bot turn is running on it')
+    else if (o.kind === 'skipped') skip(o.reason)
+    else if (o.kind === 'done') out.started.push(row.id)
   }
   return out
 }

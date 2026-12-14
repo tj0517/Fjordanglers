@@ -52,3 +52,16 @@ export async function recordCloserTakeover(db: Db, p: { inquiryId: string; admin
   if (data !== 'taken_over' && data !== 'already' && data !== 'not_found') throw new Error(`recordCloserTakeover: unexpected ${data}`)
   return data
 }
+
+/** Claims the inquiry's turn lease: the holder id, or null when another turn is running. */
+export async function claimCloserTurn(db: Db, inquiryId: string, ttlSeconds = 120): Promise<string | null> {
+  const { data, error } = await db.rpc('claim_closer_turn', { p_inquiry_id: inquiryId, p_ttl_seconds: ttlSeconds })
+  if (error != null) throw new Error(`claimCloserTurn: ${error.message}`)
+  return data ?? null
+}
+
+/** Frees the lease this holder took. */
+export async function releaseCloserTurn(db: Db, inquiryId: string, holder: string): Promise<void> {
+  const { error } = await db.rpc('release_closer_turn', { p_inquiry_id: inquiryId, p_holder: holder })
+  if (error != null) throw new Error(`releaseCloserTurn: ${error.message}`)
+}

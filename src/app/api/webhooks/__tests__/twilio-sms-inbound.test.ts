@@ -19,18 +19,18 @@ vi.mock('@/lib/env', () => ({ env: mockEnv }))
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn(() => ({})) }))
 
 const calls = vi.hoisted(() => ({
-  inbound: [] as unknown[], optOut: [] as unknown[], unmatched: [] as unknown[], closer: [] as string[], after: 0,
+  inbound: [] as { occurredAt?: Date }[], receivedAt: [] as (Date | null)[], optOut: [] as unknown[], unmatched: [] as unknown[], closer: [] as string[], after: 0,
   matches: [] as { inquiryId: string; counterpart: 'angler' | 'guide'; counterpartId: string | null }[],
 }))
 vi.mock('@/lib/closer-sms/store', () => ({
-  recordSmsInbound: vi.fn(async (_db: unknown, p: unknown) => { calls.inbound.push(p); return 'm1' }),
+  recordSmsInbound: vi.fn(async (_db: unknown, p: { occurredAt?: Date }) => { calls.inbound.push(p); return 'm1' }),
   recordSmsOptOut:  vi.fn(async (_db: unknown, p: unknown) => { calls.optOut.push(p); return true }),
 }))
 vi.mock('@/lib/supabase/queries', () => ({
   recordUnmatchedSms: vi.fn(async (_db: unknown, p: unknown) => { calls.unmatched.push(p) }),
 }))
 vi.mock('@/lib/inquiry-matcher', () => ({ matchInboundPhone: vi.fn(async () => calls.matches) }))
-vi.mock('@/lib/closer-runtime', () => ({ closerOnInboundMessage: vi.fn(async (id: string) => { calls.closer.push(id); return null }) }))
+vi.mock('@/lib/closer-runtime', () => ({ closerOnInboundMessage: vi.fn(async (id: string, opts: { receivedAt: Date | null }) => { calls.closer.push(id); calls.receivedAt.push(opts.receivedAt); return null }) }))
 vi.mock('next/server', async orig => ({
   ...(await orig<typeof import('next/server')>()),
   after: (fn: () => Promise<void>) => { calls.after++; void fn() },
@@ -54,7 +54,7 @@ const nothingStored = () => {
 }
 
 beforeEach(() => {
-  calls.inbound = []; calls.optOut = []; calls.unmatched = []; calls.closer = []; calls.after = 0
+  calls.inbound = []; calls.receivedAt = []; calls.optOut = []; calls.unmatched = []; calls.closer = []; calls.after = 0
   calls.matches = [{ inquiryId: 'inq-1', counterpart: 'angler', counterpartId: null }]
   mockEnv.TWILIO_AUTH_TOKEN = TOKEN
   mockEnv.TWILIO_WEBHOOK_URL = undefined
@@ -99,6 +99,8 @@ describe('routing', () => {
     expect(calls.inbound).toEqual([expect.objectContaining({ inquiryId: 'inq-1', body: 'May 12 works', externalId: 'SM0001' })])
     expect(calls.after).toBe(1)
     await vi.waitFor(() => expect(calls.closer).toEqual(['inq-1']))
+    // The turn knows when this SMS was stored, so a newer one can take over (one reply).
+    expect(calls.receivedAt[0]).toEqual(calls.inbound[0]!.occurredAt)
   })
 
   it.each(['STOP', 'stop', ' Unsubscribe ', 'CANCEL'])('%s → opted out for good; no message row, no Closer turn', async body => {

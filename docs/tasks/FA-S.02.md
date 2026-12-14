@@ -55,6 +55,15 @@ owner: tj
 - [x] Panel: lista wątków Closera (otwarty / przekazany / przejęty), transkrypt, „Take over”,
       zatrzymanie bota w wątku.
 - [x] `CLOSER_SMS_ENABLED` zostaje `off`. Flaga nocnych odpowiedzi agenta e-mailowego — domyślnie bez zmian.
+- [x] (tj 2026-12-14, przed go-live) Bez podwójnych wysyłek: dzierżawa tury per zapytanie
+      (`closer_turn_leases`, `claim_closer_turn` / `release_closer_turn`); przychodzący SMS czeka
+      `CLOSER_SETTLE_SECONDS` (8 s) i ustępuje nowszemu. Red proof: dwa równoległe sweepy → 1 SMS;
+      dwa SMS-y 2 s od siebie → 1 odpowiedź.
+- [x] (tj 2026-12-14) Gdy bot nie odpowie na SMS klienta (koniec godziny bota, przekazany, przejęty,
+      zatrzymany, wyłączony, nieudana wysyłka) → od razu e-mail do tj (Resend, `OWNER_EMAIL`): imię
+      i nazwisko, wiadomość, link do /admin/closer. Red proof.
+- [x] (tj 2026-12-14) Harmonogram: plan Vercel = Pro (commit 8dc83ffb „tj: Vercel Pro confirmed”,
+      cron co 3 h działa na produkcji) → zostaje cron Vercela `*/5 * * * *`, bez pg_cron.
 
 ## Gotowe, gdy
 - [ ] Testy z danymi testowymi Twilio i kanałem konsolowym; red proofy: zły podpis, nieznany numer,

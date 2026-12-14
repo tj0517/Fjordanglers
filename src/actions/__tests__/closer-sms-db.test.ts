@@ -30,7 +30,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { takeOverCloserThread } from '../closer'
 import { UnauthorizedError } from '@/lib/auth/guards'
-import { recordCloserTakeover, recordSmsInbound, recordSmsOptOut, recordSmsOutbound } from '@/lib/closer-sms/store'
+import { claimCloserTurn, recordCloserTakeover, recordSmsInbound, recordSmsOptOut, recordSmsOutbound, releaseCloserTurn } from '@/lib/closer-sms/store'
 import { getCloserEvents, getCloserThreadList, isSmsOptedOut, recordUnmatchedSms } from '@/lib/supabase/queries'
 
 const INQ   = 'f5a00000-0000-4000-8000-000000000001'
@@ -166,5 +166,35 @@ describe('reads', () => {
     await takeOverCloserThread(INQ, 'stop')
     const row = (await getCloserThreadList(svc())).find(r => r.inquiryId === INQ)
     expect(row?.events.map(e => e.type)).toEqual(['closer.human_took_over'])
+  })
+})
+
+describe('claim_closer_turn — one turn at a time per inquiry', () => {
+  it('ten concurrent claims → exactly one holder; after release the next claim wins', async () => {
+    const got = await Promise.all(Array.from({ length: 10 }, () => claimCloserTurn(svc(), INQ)))
+    const holders = got.filter((h): h is string => h != null)
+    expect(holders).toHaveLength(1)
+    expect(await claimCloserTurn(svc(), INQ)).toBeNull()
+    await releaseCloserTurn(svc(), INQ, holders[0]!)
+    const next = await claimCloserTurn(svc(), INQ)
+    expect(next).not.toBeNull()
+    await releaseCloserTurn(svc(), INQ, next!)
+  })
+  it('a lapsed lease can be claimed again; the old holder cannot free the new one', async () => {
+    const old = await claimCloserTurn(svc(), INQ, 1)
+    await new Promise(r => setTimeout(r, 1100))
+    const fresh = await claimCloserTurn(svc(), INQ)
+    expect(fresh).not.toBeNull()
+    await releaseCloserTurn(svc(), INQ, old!)                 // no effect
+    expect(await claimCloserTurn(svc(), INQ)).toBeNull()
+    await releaseCloserTurn(svc(), INQ, fresh!)
+  })
+  it('red: a ttl out of range is refused', async () => {
+    await expect(claimCloserTurn(svc(), INQ, 0)).rejects.toThrow()
+    await expect(claimCloserTurn(svc(), INQ, 3600)).rejects.toThrow()
+  })
+  it('red: anon cannot claim', async () => {
+    const r = await anon().rpc('claim_closer_turn', { p_inquiry_id: INQ })
+    expect(r.error?.code).toBe(PERMISSION_DENIED)
   })
 })

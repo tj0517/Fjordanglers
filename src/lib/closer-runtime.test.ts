@@ -17,6 +17,7 @@ vi.mock('@/lib/env', () => ({ env: flags }))
 import { closerNightSweep, closerOnInboundMessage, emailAgentNightSilenced, type CloserDeps, type SweepDeps } from './closer-runtime'
 import type { CloserInquiryRow, CloserThreadRow } from '@/lib/supabase/queries'
 import type { CloserEventRow } from '@/lib/closer/thread'
+import type { SilenceNotice } from '@/lib/closer-sms/notify'
 
 // 00:10 Warsaw (winter, UTC+1) — inside the 22:00–08:00 window.
 const CREATED = '2026-12-13T23:10:00Z'
@@ -29,29 +30,54 @@ const row: CloserInquiryRow = {
   status: 'new', experience_page_id: null, trip_id: null, page_slug: null,
 }
 
+/** A shared world: what load() sees changes as turns emit events and send SMS (so races are real). */
 function deps(over: Partial<SweepDeps> = {}, data: { row?: CloserInquiryRow; thread?: CloserThreadRow[]; events?: CloserEventRow[] } = {}) {
   const emitted: { type: string; payload: Record<string, unknown> }[] = []
   const sent: { to: string; body: string }[] = []
   const recorded: { inquiryId: string; externalId: string | null }[] = []
+  const notices: SilenceNotice[] = []
   const r = data.row ?? row
+  const world = { thread: [...(data.thread ?? [])], events: [...(data.events ?? [])] }
+  const leases = new Map<string, string>()
+  let clock = 0
   const d: SweepDeps = {
-    load: vi.fn(async () => ({ row: r, pageTitle: null, thread: data.thread ?? [], events: data.events ?? [] })),
-    emit: async e => { emitted.push({ type: e.type, payload: e.payload }) },
-    channel: { canSendFreeform: () => true, send: async p => { sent.push({ to: p.to, body: p.body }); return { externalId: 'SM1', threadKey: null } }, parseInbound: () => null },
+    load: vi.fn(async () => ({ row: r, pageTitle: null, thread: [...world.thread], events: [...world.events] })),
+    emit: async e => {
+      emitted.push({ type: e.type, payload: e.payload })
+      world.events.push({ type: e.type, occurred_at: new Date().toISOString(), payload: e.payload })
+    },
+    channel: {
+      canSendFreeform: () => true,
+      send: async p => { await tick(); sent.push({ to: p.to, body: p.body }); return { externalId: 'SM1', threadKey: null } },
+      parseInbound: () => null,
+    },
     channelName: 'sms',
-    recordSent: async p => { recorded.push({ inquiryId: p.inquiryId, externalId: p.externalId }) },
+    recordSent: async p => {
+      recorded.push({ inquiryId: p.inquiryId, externalId: p.externalId })
+      world.thread.push({ direction: 'outbound', channel: 'sms', body: 'bot', drafted_by: 'closer', occurred_at: (over.now ?? (() => NIGHT_NOW))().toISOString() })
+    },
     isOptedOut: async () => false,
-    model: vi.fn(async () => ({ action: 'send', text: 'Which date suits you?', asked: 'exact_date', extracted: {} })),
+    model: vi.fn(async () => { await tick(); return { action: 'send', text: 'Which date suits you?', asked: 'exact_date', extracted: {} } }),
     knowledge: async () => ({ destination: null, tone: [], smsRules: '' }),
     night: { fromHour: 22, toHour: 8, tz: 'Europe/Warsaw', delayMinutes: 15, activeMinutes: 60 },
     testNumbers: null,
     now: () => NIGHT_NOW,
+    claim: vi.fn(async (id: string) => { await tick(); if (leases.has(id)) return null; const h = `h${++clock}`; leases.set(id, h); return h }),
+    release: async (id, h) => { if (leases.get(id) === h) leases.delete(id) },
+    settleMs: 0,
+    busyRetries: 0,
+    busyRetryMs: 0,
+    sleep: async () => { await tick() },
+    notify: vi.fn(async (n: SilenceNotice) => { notices.push(n) }),
     candidates: vi.fn(async () => [r]),
     skipReasons: async () => [],
     ...over,
   }
-  return { d, emitted, sent, recorded }
+  return { d, emitted, sent, recorded, notices, world }
 }
+
+/** Lets other pending turns run (a real await point, as a DB call or the model would be). */
+const tick = () => new Promise<void>(res => setTimeout(res, 1))
 
 const inbound = (body: string, at: string): CloserThreadRow => ({ direction: 'inbound', channel: 'sms', body, drafted_by: null, occurred_at: at })
 const botSms = (at: string): CloserThreadRow => ({ direction: 'outbound', channel: 'sms', body: 'Hi Anna, FjordAnglers assistant here. Which date?', drafted_by: 'closer', occurred_at: at })
@@ -59,14 +85,21 @@ const botSms = (at: string): CloserThreadRow => ({ direction: 'outbound', channe
 beforeEach(() => { flags.CLOSER_SMS_ENABLED = 'off'; flags.EMAIL_AGENT_NIGHT_REPLIES = 'on' })
 
 describe('kill switch', () => {
-  it('CLOSER_SMS_ENABLED off (the default): nothing is loaded, called, sent or written', async () => {
+  it('CLOSER_SMS_ENABLED off (the default): the sweep loads nothing; nothing is sent or written', async () => {
     const { d, emitted, sent } = deps()
     expect(await closerNightSweep(d)).toBeNull()
-    expect(await closerOnInboundMessage('i1', d)).toBeNull()
     expect(d.load).not.toHaveBeenCalled()
     expect(d.candidates).not.toHaveBeenCalled()
     expect(emitted).toEqual([])
     expect(sent).toEqual([])
+  })
+  it('CLOSER_SMS_ENABLED off: a client SMS gets no reply, and tj is e-mailed', async () => {
+    const { d, emitted, sent, notices } = deps({}, { thread: [inbound('Hello?', '2026-12-13T23:36:00Z')] })
+    expect(await closerOnInboundMessage('i1', { receivedAt: null }, d)).toBeNull()
+    expect(d.model).not.toHaveBeenCalled()
+    expect(sent).toEqual([])
+    expect(emitted).toEqual([])
+    expect(notices).toEqual([expect.objectContaining({ clientName: 'Anna Nowak', messages: ['Hello?'], reason: expect.stringContaining('switched off') })])
   })
 })
 
@@ -167,14 +200,14 @@ describe('inbound SMS → the next turn, only within the bot hour', () => {
   it('the client answers 10 min after the first SMS → the bot replies', async () => {
     const thread = [botSms('2026-12-13T23:26:00Z'), inbound('May 12', '2026-12-13T23:36:00Z')]
     const { d, sent } = deps({ now: () => new Date('2026-12-13T23:36:30Z'), model: vi.fn(async () => ({ action: 'send', text: 'Where will you stay?', asked: 'stay', extracted: { exact_date: '2027-05-12' } })) }, { thread })
-    expect((await closerOnInboundMessage('i1', d))?.action).toBe('send')
+    expect((await closerOnInboundMessage('i1', { receivedAt: null }, d))?.action).toBe('send')
     expect(sent).toHaveLength(1)
   })
 
   it('red: more than 60 min after the first SMS → silent, the thread waits for tj', async () => {
     const thread = [botSms('2026-12-13T23:26:00Z'), inbound('May 12', '2026-12-14T00:40:00Z')]
     const { d, sent, emitted } = deps({ now: () => new Date('2026-12-14T00:40:30Z') }, { thread })
-    expect((await closerOnInboundMessage('i1', d))?.action).toBe('blocked')
+    expect((await closerOnInboundMessage('i1', { receivedAt: null }, d))?.action).toBe('blocked')
     expect(d.model).not.toHaveBeenCalled()
     expect(sent).toEqual([])
     expect(String(emitted[0]!.payload.gate_reason)).toContain('the thread waits for tj')
@@ -184,7 +217,7 @@ describe('inbound SMS → the next turn, only within the bot hour', () => {
     const thread = [botSms('2026-12-13T23:26:00Z'), inbound('May 12', '2026-12-13T23:36:00Z')]
     const events = [{ type: 'closer.human_took_over', occurred_at: '2026-12-13T23:30:00Z', payload: { mode: 'take_over' } }]
     const { d, sent, emitted } = deps({ now: () => new Date('2026-12-13T23:36:30Z') }, { thread, events })
-    expect((await closerOnInboundMessage('i1', d))?.action).toBe('blocked')
+    expect((await closerOnInboundMessage('i1', { receivedAt: null }, d))?.action).toBe('blocked')
     expect(d.model).not.toHaveBeenCalled()
     expect(sent).toEqual([])
     expect(emitted[0]!.payload).toMatchObject({ gate_reason: 'tj took the thread over' })
@@ -194,7 +227,7 @@ describe('inbound SMS → the next turn, only within the bot hour', () => {
     const thread = [botSms('2026-12-13T23:26:00Z'), inbound('Hello?', '2026-12-13T23:36:00Z')]
     const events = [{ type: 'closer.sms_opted_out', occurred_at: '2026-12-13T23:30:00Z', payload: { keyword: 'STOP' } }]
     const { d, sent } = deps({ now: () => new Date('2026-12-13T23:36:30Z') }, { thread, events })
-    expect((await closerOnInboundMessage('i1', d))?.gateReason).toBe('client opted out')
+    expect((await closerOnInboundMessage('i1', { receivedAt: null }, d))?.gateReason).toBe('client opted out')
     expect(sent).toEqual([])
   })
 
@@ -204,7 +237,7 @@ describe('inbound SMS → the next turn, only within the bot hour', () => {
       now: () => new Date('2026-12-13T23:36:30Z'),
       model: vi.fn(async () => ({ action: 'handoff', handoffReason: 'price_objection', extracted: {} })),
     }, { thread })
-    await closerOnInboundMessage('i1', d)
+    await closerOnInboundMessage('i1', { receivedAt: null }, d)
     expect(sent).toEqual([])
     expect(emitted.map(e => e.type)).toEqual(['closer.turn_decided', 'closer.handed_off'])
     expect(emitted[1]!.payload).toEqual({ reason: 'price_objection' })
@@ -234,5 +267,136 @@ describe('e-mail agent night switch (EMAIL_AGENT_NIGHT_REPLIES)', () => {
     expect(emailAgentNightSilenced('600100200', 'PL', NIGHT_NOW)).toBe(false)
     expect(emailAgentNightSilenced(null, null, NIGHT_NOW)).toBe(false)
     expect(emailAgentNightSilenced(US, null, new Date('2026-12-14T11:00:00Z'))).toBe(false)
+  })
+})
+
+describe('no double sends (one turn at a time per inquiry)', () => {
+  beforeEach(() => { flags.CLOSER_SMS_ENABLED = 'on' })
+
+  it('two sweeps at the same moment on the same inquiry → one SMS', async () => {
+    const { d, sent } = deps()
+    const [a, b] = await Promise.all([closerNightSweep(d), closerNightSweep(d)])
+    expect(sent).toHaveLength(1)
+    expect([...a!.started, ...b!.started]).toEqual(['i1'])
+    expect([...a!.skipped, ...b!.skipped]).toEqual([{ inquiryId: 'i1', reason: 'another bot turn is running on it' }])
+  })
+
+  it('a sweep after one has finished → still one SMS (the event is there)', async () => {
+    const { d, sent } = deps()
+    await closerNightSweep(d)
+    expect((await closerNightSweep(d))?.skipped[0]?.reason).toBe('the bot has already run here')
+    expect(sent).toHaveLength(1)
+  })
+
+  it('two client SMS 2 s apart → one reply, answering both', async () => {
+    const at1 = '2026-12-13T23:36:00.000Z'
+    const at2 = '2026-12-13T23:36:02.000Z'
+    const { d, sent, world } = deps({
+      now: () => new Date('2026-12-13T23:36:10Z'),
+      settleMs: 8000,
+      model: vi.fn(async () => { await tick(); return { action: 'send', text: 'Got it — where will you stay?', asked: 'stay', extracted: {} } }),
+    }, { thread: [botSms('2026-12-13T23:26:00Z'), inbound('May 12', at1)] })
+    const first = closerOnInboundMessage('i1', { receivedAt: new Date(at1) }, d)
+    world.thread.push(inbound('for 2 anglers', at2))           // arrives while the first one settles
+    const second = closerOnInboundMessage('i1', { receivedAt: new Date(at2) }, d)
+    const [r1, r2] = await Promise.all([first, second])
+    expect(sent).toHaveLength(1)
+    expect(r1).toBeNull()                                    // stepped aside for the newer message
+    expect(r2?.action).toBe('send')
+  })
+
+  it('two turns racing for one client SMS (e.g. a Twilio retry) → one reply', async () => {
+    const at = '2026-12-13T23:36:00.000Z'
+    const { d, sent } = deps({ now: () => new Date('2026-12-13T23:36:10Z'), busyRetries: 2 },
+      { thread: [botSms('2026-12-13T23:26:00Z'), inbound('May 12', at)] })
+    await Promise.all([
+      closerOnInboundMessage('i1', { receivedAt: new Date(at) }, d),
+      closerOnInboundMessage('i1', { receivedAt: new Date(at) }, d),
+    ])
+    expect(sent).toHaveLength(1)
+  })
+
+  it('the lease is released after a turn that throws', async () => {
+    const { d } = deps({ model: vi.fn(async () => { throw new Error('model down') }) })
+    const release = vi.spyOn(d, 'release')
+    await closerNightSweep(d).catch(() => null)
+    expect(release).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('tj is e-mailed when a client SMS gets no bot reply', () => {
+  beforeEach(() => { flags.CLOSER_SMS_ENABLED = 'on' })
+  const at = '2026-12-14T00:40:00.000Z'
+
+  it('red: bot hour over → e-mail with the name, the message and the reason', async () => {
+    const { d, notices, sent } = deps({ now: () => new Date('2026-12-14T00:40:30Z') },
+      { thread: [botSms('2026-12-13T23:26:00Z'), inbound('Still there?', at)] })
+    await closerOnInboundMessage('i1', { receivedAt: new Date(at) }, d)
+    expect(sent).toEqual([])
+    expect(notices).toEqual([{ inquiryId: 'i1', clientName: 'Anna Nowak', messages: ['Still there?'], reason: expect.stringContaining('waits for tj') }])
+  })
+
+  it('red: taken over → e-mail', async () => {
+    const { d, notices } = deps({ now: () => new Date('2026-12-13T23:36:30Z') }, {
+      thread: [botSms('2026-12-13T23:26:00Z'), inbound('May 12', '2026-12-13T23:36:00Z')],
+      events: [{ type: 'closer.human_took_over', occurred_at: '2026-12-13T23:30:00Z', payload: { mode: 'take_over' } }],
+    })
+    await closerOnInboundMessage('i1', { receivedAt: null }, d)
+    expect(notices.map(n => n.reason)).toEqual(['tj took the thread over'])
+  })
+
+  it('red: handed over (earlier, or in this turn) → e-mail', async () => {
+    const earlier = deps({ now: () => new Date('2026-12-13T23:36:30Z') }, {
+      thread: [botSms('2026-12-13T23:26:00Z'), inbound('Hello?', '2026-12-13T23:36:00Z')],
+      events: [{ type: 'closer.handed_off', occurred_at: '2026-12-13T23:30:00Z', payload: { reason: 'complaint' } }],
+    })
+    await closerOnInboundMessage('i1', { receivedAt: null }, earlier.d)
+    expect(earlier.notices.map(n => n.reason)).toEqual(['handed off to a person'])
+
+    const now = deps({
+      now: () => new Date('2026-12-13T23:36:30Z'),
+      model: vi.fn(async () => ({ action: 'handoff', handoffReason: 'price_objection', extracted: {} })),
+    }, { thread: [botSms('2026-12-13T23:26:00Z'), inbound('Too expensive', '2026-12-13T23:36:00Z')] })
+    await closerOnInboundMessage('i1', { receivedAt: null }, now.d)
+    expect(now.notices.map(n => n.reason)).toEqual(['the bot handed the thread over (price_objection)'])
+  })
+
+  it('red: the SMS failed to send → e-mail', async () => {
+    const { d, notices } = deps({
+      now: () => new Date('2026-12-13T23:36:30Z'),
+      channel: { canSendFreeform: () => true, send: async () => { throw new Error('[sms] Twilio HTTP 400 code 21610') }, parseInbound: () => null },
+    }, { thread: [botSms('2026-12-13T23:26:00Z'), inbound('May 12', '2026-12-13T23:36:00Z')] })
+    await closerOnInboundMessage('i1', { receivedAt: null }, d)
+    expect(notices[0]?.reason).toContain('failed to send')
+  })
+
+  it('only the messages since FA last wrote are quoted', async () => {
+    const { d, notices } = deps({ now: () => new Date('2026-12-14T00:40:30Z') }, {
+      thread: [inbound('first ask', '2026-12-13T23:20:00Z'), botSms('2026-12-13T23:26:00Z'), inbound('one', '2026-12-14T00:39:00Z'), inbound('two', at)],
+    })
+    await closerOnInboundMessage('i1', { receivedAt: null }, d)
+    expect(notices[0]?.messages).toEqual(['one', 'two'])
+  })
+
+  it('no e-mail when the bot answers, or when the message is already answered', async () => {
+    const answered = deps({ now: () => new Date('2026-12-13T23:36:30Z') },
+      { thread: [botSms('2026-12-13T23:26:00Z'), inbound('May 12', '2026-12-13T23:36:00Z')] })
+    await closerOnInboundMessage('i1', { receivedAt: null }, answered.d)
+    expect(answered.sent).toHaveLength(1)
+    expect(answered.notices).toEqual([])
+
+    const nothingWaiting = deps({ now: () => new Date('2026-12-13T23:40:00Z') },
+      { thread: [inbound('May 12', '2026-12-13T23:36:00Z'), botSms('2026-12-13T23:37:00Z')] })
+    await closerOnInboundMessage('i1', { receivedAt: null }, nothingWaiting.d)
+    expect(nothingWaiting.notices).toEqual([])
+  })
+
+  it('the lease stays held past the retries → tj is e-mailed rather than the message being dropped', async () => {
+    const { d, notices, sent } = deps({ claim: vi.fn(async () => null), busyRetries: 2 },
+      { thread: [botSms('2026-12-13T23:26:00Z'), inbound('May 12', '2026-12-13T23:36:00Z')] })
+    await closerOnInboundMessage('i1', { receivedAt: null }, d)
+    expect(d.claim).toHaveBeenCalledTimes(3)
+    expect(sent).toEqual([])
+    expect(notices.map(n => n.reason)).toEqual(['another bot turn on this thread was still running'])
   })
 })

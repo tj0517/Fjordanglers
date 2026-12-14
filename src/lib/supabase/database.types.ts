@@ -245,6 +245,39 @@ export type Database = {
           },
         ]
       }
+      closer_turn_leases: {
+        Row: {
+          expires_at: string
+          holder: string
+          inquiry_id: string
+        }
+        Insert: {
+          expires_at: string
+          holder: string
+          inquiry_id: string
+        }
+        Update: {
+          expires_at?: string
+          holder?: string
+          inquiry_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "closer_turn_leases_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "closer_turn_leases_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
       countries: {
         Row: {
           created_at: string
@@ -3922,6 +3955,10 @@ export type Database = {
         Args: { p_token_hash: string }
         Returns: string
       }
+      claim_closer_turn: {
+        Args: { p_inquiry_id: string; p_ttl_seconds?: number }
+        Returns: string
+      }
       column_fill: {
         Args: { p_schema: string; p_table: string }
         Returns: {
@@ -4300,6 +4337,10 @@ export type Database = {
           bound_guide_id: string
           outcome: string
         }[]
+      }
+      release_closer_turn: {
+        Args: { p_holder: string; p_inquiry_id: string }
+        Returns: boolean
       }
       remove_gone_push_subscriptions: {
         Args: { p_ids: string[] }
