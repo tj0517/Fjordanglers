@@ -10,14 +10,15 @@ import type { Polygon } from 'geojson'
 import { createServiceClient } from './server'
 import { getLandingPageCard, type LandingPageCard } from './landing-queries'
 import type { ExpPage } from '@/components/trips/exp-page'
-import { countryPages } from '@/lib/trips/country-pages'
+import { countryPages, outlineCentre } from '@/lib/trips/country-pages'
 import { movedOfferSlugs } from '@/lib/redirects/page-moves'
 
 const EXP_PAGE_COLUMNS =
   'id, slug, experience_name, country, region, price_from, price_type, currency, hero_image_url, gallery_image_urls, difficulty, technique, target_species, non_angler_friendly, location_lat, location_lng, location_area, location_spots'
 
 /** A country's card on /trips: its page's card (all from the panel) plus the map area. */
-export type TripsCountryCard = LandingPageCard & { country: string; outline: Polygon | null }
+/** `pin`: the outline's centre (`outlineCentre`), where the country's map pin stands; null without an outline. */
+export type TripsCountryCard = LandingPageCard & { country: string; outline: Polygon | null; pin: { lat: number; lng: number } | null }
 
 /**
  * The cards of the countries whose page is visible now; a hidden page, or one that cannot be read,
@@ -27,7 +28,7 @@ export async function getTripsCountryCards(): Promise<TripsCountryCard[]> {
   const cards = await Promise.all(countryPages().map(async c => {
     try {
       const card = await getLandingPageCard(c.hubSlug, c.slug)
-      return card == null ? null : { ...card, country: c.country, outline: c.outline }
+      return card == null ? null : { ...card, country: c.country, outline: c.outline, pin: c.outline == null ? null : outlineCentre(c.outline) }
     } catch (err) {
       console.error(`[getTripsCountryCards] ${c.hubSlug}/${c.slug}:`, err instanceof Error ? err.message : err)
       return null

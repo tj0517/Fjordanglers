@@ -17,7 +17,8 @@ export type MapBounds = { north: number; south: number; east: number; west: numb
  * A whole country drawn as one area that leads to its page (FA-7.09: Iceland → /iceland/trips),
  * in place of that country's pins. `label` is our UI word ("All of Iceland"), `title` the page's own.
  */
-export type MapRegion = { key: string; href: string; label: string; title: string; outline: GeoPolygon }
+/** `pin`: where the country's pin stands, as every trip has one (tj 2026-12-14); null = the area only. */
+export type MapRegion = { key: string; href: string; label: string; title: string; outline: GeoPolygon; pin: { lat: number; lng: number } | null }
 
 function regionLatLngs(region: MapRegion): [number, number][] {
   return region.outline.coordinates[0].map(([lng, lat]) => [lat, lng] as [number, number])
@@ -118,10 +119,24 @@ function AreaLayer({
 }
 
 // ─── Country regions (FA-7.09) ────────────────────────────────────────────────
-// Below the pins; a click (or Enter on the focused shape) opens the country's page.
+// Below the offers' pins; the area and its pin open the country's page, and either one hovered lights both.
+function RegionTooltip({ region, sticky }: { region: MapRegion; sticky: boolean }) {
+  return (
+    <Tooltip sticky={sticky} direction="top" opacity={1} offset={sticky ? undefined : [0, -16]}>
+      <span style={{ display: 'block', fontWeight: 700, color: '#0A2E4D' }}>{region.label}</span>
+      <span style={{ display: 'block', color: 'rgba(10,46,77,0.7)' }}>{region.title}</span>
+    </Tooltip>
+  )
+}
+
 function RegionLayer({ regions }: { regions: MapRegion[] }) {
   const router = useRouter()
   const [hovered, setHovered] = useState<string | null>(null)
+  const handlers = (r: MapRegion) => ({
+    click: (e: L.LeafletMouseEvent) => { L.DomEvent.stopPropagation(e.originalEvent); router.push(r.href) },
+    mouseover: () => setHovered(r.key),
+    mouseout: () => setHovered(prev => (prev === r.key ? null : prev)),
+  })
   return (
     <>
       {regions.map(r => (
@@ -135,17 +150,20 @@ function RegionLayer({ regions }: { regions: MapRegion[] }) {
             weight: 2,
             opacity: 0.8,
           }}
-          eventHandlers={{
-            click: e => { L.DomEvent.stopPropagation(e.originalEvent); router.push(r.href) },
-            mouseover: () => setHovered(r.key),
-            mouseout: () => setHovered(prev => (prev === r.key ? null : prev)),
-          }}
+          eventHandlers={handlers(r)}
         >
-          <Tooltip sticky direction="top" opacity={1}>
-            <span style={{ display: 'block', fontWeight: 700, color: '#0A2E4D' }}>{r.label}</span>
-            <span style={{ display: 'block', color: 'rgba(10,46,77,0.7)' }}>{r.title}</span>
-          </Tooltip>
+          <RegionTooltip region={r} sticky />
         </Polygon>
+      ))}
+      {regions.map(r => r.pin == null ? null : (
+        <Marker
+          key={`${r.key}-pin`}
+          position={[r.pin.lat, r.pin.lng]}
+          icon={hovered === r.key ? pinIconHover() : pinIcon()}
+          eventHandlers={handlers(r)}
+        >
+          <RegionTooltip region={r} sticky={false} />
+        </Marker>
       ))}
     </>
   )

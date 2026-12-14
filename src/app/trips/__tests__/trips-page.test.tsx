@@ -116,6 +116,8 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
     hubSlug: 'iceland', slug: 'trips', title: 'Fly fishing in Iceland with local guides',
     description: 'Brown trout, Arctic char and Atlantic salmon.',
     photo: { path: 'iceland/trips/a.jpg', alt: 'A river', focus: '50% 50%', url: 'https://x.supabase.co/storage/v1/object/public/landing/iceland/trips/a.jpg' },
+    species: ['Sea trout', 'Arctic char'],
+    price: { cents: 120000, currency: 'USD', unit: '/ 2 anglers' },
   }
   const nz = trip({ id: 'e-2', slug: 'nz-day', country: 'New Zealand', region: 'Otago' })
 
@@ -131,6 +133,20 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
     expect(html).toContain('Brown trout, Arctic char and Atlantic salmon.')
     expect(decode(html)).toContain(encodeURIComponent(CARD.photo.url))
     expect(html).toContain('All of Iceland')
+  })
+
+  it('the card carries species and the "from" price, as every trip card (summed up from the page’s trip cards)', async () => {
+    icelandCard = CARD
+    const card = decode(await render()).split('data-testid="trips-country-card"')[1]!.split('href="/experiences/')[0]!
+    expect(card).toContain('Sea trout, Arctic char')
+    expect(card).toContain('from $1,200 / 2 anglers')
+  })
+
+  it('a page whose trip cards hold no price or species: no price line text, no species', async () => {
+    icelandCard = { ...CARD, species: [], price: null }
+    const card = decode(await render()).split('data-testid="trips-country-card"')[1]!.split('href="/experiences/')[0]!
+    expect(card).not.toContain('from $')
+    expect(card).not.toContain('Sea trout')
   })
 
   it('page visible: the moved Iceland offers are left out of the list query, active or not', async () => {
