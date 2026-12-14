@@ -49,4 +49,28 @@ describe('POST /api/events — form steps', () => {
     expect(res.status).toBe(400)
     expect(insertMock).not.toHaveBeenCalled()
   })
+
+  // Measurement on the pages built from sections (tj 2026-12-14): form_open / form_submit name the form.
+  it.each(['form_open', 'form_submit'])('%s with a form type → stored with the form type and no step', async event => {
+    const res = await POST(beacon({ event, path: path(), form_type: 'suggestion' }))
+    expect(res.status).toBe(204)
+    const row = (insertMock.mock.calls[0] as [string, Record<string, unknown>])[1]
+    expect(row).toMatchObject({ event, form_type: 'suggestion' })
+    expect(row).not.toHaveProperty('step')
+  })
+
+  it('form_open without a form type (the v1 widget) → stored as before, no form_type column', async () => {
+    const res = await POST(beacon({ event: 'form_open', path: path() }))
+    expect(res.status).toBe(204)
+    expect((insertMock.mock.calls[0] as [string, Record<string, unknown>])[1]).not.toHaveProperty('form_type')
+  })
+
+  it.each([
+    ['a page view with a form type', { event: 'page_view', form_type: 'suggestion' }],
+    ['form_submit with a step', { event: 'form_submit', step: 3, form_type: 'suggestion' }],
+  ])('red: %s → refused, nothing stored', async (_, body) => {
+    const res = await POST(beacon({ path: path(), ...body }))
+    expect(res.status).toBe(400)
+    expect(insertMock).not.toHaveBeenCalled()
+  })
 })

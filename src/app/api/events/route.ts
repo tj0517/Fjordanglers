@@ -86,7 +86,12 @@ const EventSchema = z
   .strict()
   .refine(
     e => (STEP_EVENTS as readonly string[]).includes(e.event) === (e.step != null && e.form_type != null),
-    { message: 'A form step event needs its step and form_type; other events take neither', path: ['step'] },
+    { message: 'A form step event needs its step and form_type; other events take no step', path: ['step'] },
+  )
+  // form_type without a step: only form_open / form_submit (a page built from sections names its form).
+  .refine(
+    e => e.step != null || e.form_type == null || e.event === 'form_open' || e.event === 'form_submit',
+    { message: 'form_type alone only on form_open / form_submit', path: ['form_type'] },
   )
 
 // ─── POST handler ─────────────────────────────────────────────────────────────
@@ -126,9 +131,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     utm_content:  utm_content  ?? null,
     device,
     referrer_host,
-    // Only on a step event: every other event's row is what it was before these columns
-    // existed, so it still goes in where the migration has not run yet.
-    ...(step != null && form_type != null ? { step, form_type } : {}),
+    // Only when sent: a step event carries both; form_open / form_submit on a page built from
+    // sections carry the form type alone (web_events_step_fields_check allows it — it ties `step`
+    // to the step events). Every other row is what it was before these columns existed.
+    ...(step != null ? { step } : {}),
+    ...(form_type != null ? { form_type } : {}),
   })
 
   if (error) {

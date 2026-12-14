@@ -18,12 +18,15 @@
  *     the fixed nav), and the new step takes the focus;
  *   - on a phone: while a field has the keyboard up, the buttons are kept above it;
  *   - the funnel: form_step_view when a step is shown, form_step_complete when "Continue" on it
- *     passes (web_events), once each per step and page load.
+ *     passes (web_events), once each per step and page load. On a page built from sections, the
+ *     first touch of the card (focus or press inside it) is also `form_open`, with the form type
+ *     (components/analytics/landing-measure); on that page's admin preview nothing is sent.
  */
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { FORM_STEPS, type SteppedFormType } from '@/lib/forms/form-steps'
 import { sendFormStepEvent } from '@/lib/web-events'
+import { useLandingMeasure, useMeasures } from '@/components/analytics/landing-measure'
 import { LINE, MUTED, NAVY, buttonClass, primaryButtonStyle } from '@/components/site/ui'
 
 /** The most empty card (px) left under a short step before the card fits the step instead. */
@@ -95,6 +98,9 @@ export function FormSteps({
 }) {
   const steps = FORM_STEPS[formType]
   const last = current === steps.length - 1
+  const measures = useMeasures()
+  const landing = useLandingMeasure()
+  const touched = () => landing?.formOpen(formType)
   const cardRef = useRef<HTMLFormElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const stepRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -118,10 +124,10 @@ export function FormSteps({
 
   // The funnel: a step shown, once per page load.
   useEffect(() => {
-    if (seen.current.view.has(current)) return
+    if (!measures || seen.current.view.has(current)) return
     seen.current.view.add(current)
     sendFormStepEvent('form_step_view', formType, current + 1)
-  }, [current, formType])
+  }, [current, formType, measures])
 
   // After a step change: the card's top back on screen when it is not, and the focus on the step.
   useEffect(() => {
@@ -157,10 +163,11 @@ export function FormSteps({
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    touched()
     if (sending) return
     if (!onContinue()) return
     setMoved(true)
-    if (seen.current.complete.has(current)) return
+    if (!measures || seen.current.complete.has(current)) return
     seen.current.complete.add(current)
     sendFormStepEvent('form_step_complete', formType, current + 1)
   }
@@ -170,6 +177,8 @@ export function FormSteps({
       ref={cardRef}
       noValidate
       onSubmit={submit}
+      onFocusCapture={touched}
+      onPointerDownCapture={touched}
       className={`flex flex-col gap-6 ${className}`}
       style={{ scrollMarginTop: NAV_OFFSET, ...style }}
       data-testid={testId}
