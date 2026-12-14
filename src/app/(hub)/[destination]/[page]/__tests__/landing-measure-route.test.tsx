@@ -4,7 +4,7 @@
  * sections, with the data read mocked (the read itself is landing-route.test.tsx, on the local stack):
  *
  *   ‣ the public route sends `page_view` for its own path (as the hub and /experiences/* do) and
- *     carries its JSON-LD: BreadcrumbList Home → Iceland → the page, FAQPage from its visible FAQ;
+ *     carries its JSON-LD: BreadcrumbList Home → Iceland (/iceland/trips) → the page, FAQPage from its visible FAQ;
  *   ‣ the admin preview sends nothing and carries no page JSON-LD.
  *
  * Red proofs: before the fix the public route sent no page_view and had no ld+json of its own.
@@ -66,7 +66,7 @@ describe('/<hub>/<page> — public route', () => {
     ])
   })
 
-  it('RED (was missing): BreadcrumbList Home → Iceland → the page, FAQPage from the visible FAQ only', async () => {
+  it('RED (was missing): BreadcrumbList Home → Iceland (/iceland/trips) → the page, FAQPage from the visible FAQ only', async () => {
     const { container } = render(await LandingPageRoute({ params }))
     const [crumbs, faqPage, more] = ldJson(container)
     expect(more).toBeUndefined()
@@ -74,7 +74,7 @@ describe('/<hub>/<page> — public route', () => {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { position: 1, name: 'Home', item: 'https://www.fjordanglers.com' },
-        { position: 2, name: 'Iceland', item: 'https://www.fjordanglers.com/iceland' },
+        { position: 2, name: 'Iceland', item: 'https://www.fjordanglers.com/iceland/trips' },  // not the 301ing /iceland
         { position: 3, name: 'Guided Fishing Day Trips from Reykjavík', item: 'https://www.fjordanglers.com/iceland/day-trips' },
       ],
     })
