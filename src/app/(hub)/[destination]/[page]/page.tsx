@@ -5,6 +5,11 @@
  * so this route never reads the session. A hub that is not on the site, a page that does not exist
  * and a page with `visible = false` are the same 404 — a hidden page can be merged and deployed
  * before its content is filled. Admins see hidden pages on ./preview, never here.
+ *
+ * Only this route measures and describes itself (tj 2026-12-14, before the IS ads campaign): the
+ * `page_view` beacon (as on the hub and /experiences/*), the forms' web_events and the Ads
+ * conversion (LandingPageView's `measure`), and the JSON-LD — BreadcrumbList, plus FAQPage when a
+ * FAQ section is visible (lib/seo/landing-jsonld). The preview does none of it.
  */
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -12,6 +17,10 @@ import { getLandingPage, getPrerenderableLandingParams } from '@/lib/supabase/la
 import LandingPageView from '@/components/landing/landing-page-view'
 import { landingPagePath } from '@/lib/landing/page'
 import { SITE_URL } from '@/lib/site'
+import { WebEventTracker } from '@/components/analytics/WebEventTracker'
+import { hubCountry } from '@/components/landing/sections/shared'
+import { buildLandingJsonLd } from '@/lib/seo/landing-jsonld'
+import { serializeJsonLd } from '@/lib/seo/offer-jsonld'
 
 export const revalidate = 60
 
@@ -52,5 +61,15 @@ export default async function LandingPageRoute({ params }: { params: Promise<Par
   const page = await getLandingPage(destination, slug)
   if (page == null) notFound()
 
-  return <LandingPageView page={page} />
+  const jsonLd = buildLandingJsonLd(page, SITE_URL)
+  return (
+    <>
+      <WebEventTracker country={hubCountry(`${page.hubSlug}/${page.slug}`) ?? undefined} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd.breadcrumb) }} />
+      {jsonLd.faq != null && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd.faq) }} />
+      )}
+      <LandingPageView page={page} />
+    </>
+  )
 }

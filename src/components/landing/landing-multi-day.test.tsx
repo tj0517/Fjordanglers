@@ -20,6 +20,7 @@ vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 vi.mock('@/lib/gtag', () => ({ trackSubmitLeadForm: vi.fn() }))
 
 import LandingPageView from './landing-page-view'
+import { trackSubmitLeadForm } from '@/lib/gtag'
 import { PlanSlider } from './sections/plan-slider'
 import type { SliderPlan } from '@/lib/landing/sample-plans'
 import { rangeLabel } from '@/components/inquiry-wizard/wizard-fields'
@@ -228,6 +229,44 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     cont()                 // → 3
   }
 
+  // Measurement before the IS campaign (tj 2026-12-14): form_open / form_submit with the form type,
+  // the gclid on the inquiry, the Ads conversion — and none of it from the admin preview.
+  async function sendWithBeacons(preview: boolean): Promise<{ beacons: Record<string, unknown>[]; body: Record<string, unknown> }> {
+    vi.mocked(trackSubmitLeadForm).mockClear()
+    window.localStorage.setItem('fa_gclid', JSON.stringify({ value: 'test-multi-day', expires: Date.now() + 60_000 }))
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    const beacons: Record<string, unknown>[] = []
+    Object.defineProperty(navigator, 'sendBeacon', {
+      value: (_url: string, data: Blob) => { void data.text().then(t => beacons.push(JSON.parse(t) as Record<string, unknown>)); return true },
+      configurable: true,
+    })
+    try {
+      render(<LandingPageView page={page([planForm()])} preview={preview} />)
+      toContact(); fillContact(); cont()
+      await screen.findByTestId('plan-form-done')
+      await new Promise(r => setTimeout(r, 0))
+      return { beacons, body: JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown> }
+    } finally {
+      Reflect.deleteProperty(navigator, 'sendBeacon')
+      window.localStorage.removeItem('fa_gclid')
+    }
+  }
+
+  it('RED (was missing): the public page sends form_open and form_submit (plan_form), the gclid and the Ads conversion', async () => {
+    const { beacons, body } = await sendWithBeacons(false)
+    expect(body).toMatchObject({ gclid: 'test-multi-day', page_slug: 'iceland/multi-day', form_type: 'plan_form' })
+    expect(beacons.filter(e => e.event === 'form_open' || e.event === 'form_submit').map(e => [e.event, e.form_type]))
+      .toEqual([['form_open', 'plan_form'], ['form_submit', 'plan_form']])
+    expect(trackSubmitLeadForm).toHaveBeenCalledTimes(1)
+  })
+
+  it('RED (the preview measured): the admin preview sends the inquiry, no web_events, no Ads conversion', async () => {
+    const { beacons, body } = await sendWithBeacons(true)
+    expect(body.page_slug).toBe('iceland/multi-day')
+    expect(beacons).toEqual([])
+    expect(trackSubmitLeadForm).not.toHaveBeenCalled()
+  })
+
   it('three steps from the step map: the trip, the details, the contact — the fields in that order, no budget', () => {
     render(<LandingPageView page={page([planForm()])} />)
     expect(form().textContent).not.toMatch(/budget|price/i)
@@ -395,6 +434,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
       return Promise.resolve().then(() => new Promise(r => setTimeout(r, 0))).then(() => {
         expect(beacons.map(b => [b.event, b.step, b.form_type])).toEqual([
           ['form_step_view', 1, 'plan_form'],
+          ['form_open', undefined, 'plan_form'],   // the first touch of the form, once
           ['form_step_complete', 1, 'plan_form'],
           ['form_step_view', 2, 'plan_form'],
         ])

@@ -31,6 +31,7 @@ import {
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { focusTargetOf, scrollToField } from '@/components/inquiry/scroll-to-field'
 import { useExperienceFunnel } from '@/components/analytics/experience-funnel'
+import { useLandingMeasure } from '@/components/analytics/landing-measure'
 import { trackSubmitLeadForm } from '@/lib/gtag'
 import { estimateLeadValue } from '@/lib/leadValue'
 import { partySizeFromBrief, tripLengthFromBrief } from '@/lib/inquiries/brief'
@@ -240,6 +241,9 @@ export function InquiryWizardProvider({ page, guard, children }: {
   // step 1" would miss most visitors. Steps 2 and 3 count when the form moves onto them.
   // The once-per-page-load guard is the funnel provider's; outside one this is a no-op.
   const funnel = useExperienceFunnel()
+  // A page built from sections (/iceland/day-trips): its web_events and, on its admin preview, no
+  // measuring at all (landing-measure). Null on an offer page.
+  const landing = useLandingMeasure()
 
   const started = useCallback(() => {
     funnel?.formOpen()
@@ -348,15 +352,18 @@ export function InquiryWizardProvider({ page, guard, children }: {
       setSubmitState('done')
       // The same call, the same value formula and the same PLN as the v1 widget (FA-1.60, D1):
       // the Ads conversion and SUBMIT_LEAD_FORM. `sending` above keeps it to one per inquiry.
-      trackSubmitLeadForm({
-        value: estimateLeadValue({
-          tripLength: tripLengthFromBrief(brief),
-          groupSize:  partySizeFromBrief(brief),
-          location:   page.country,
-        }),
-        trip_name: page.experienceName,
-        ...(funnel != null ? { page: funnel.page } : {}),
-      })
+      if (landing?.measure !== false) {
+        trackSubmitLeadForm({
+          value: estimateLeadValue({
+            tripLength: tripLengthFromBrief(brief),
+            groupSize:  partySizeFromBrief(brief),
+            location:   page.country,
+          }),
+          trip_name: page.experienceName,
+          ...(funnel != null ? { page: funnel.page } : {}),
+        })
+      }
+      if (page.formType != null) landing?.formSubmit(page.formType)
       // Name, e-mail and phone must not outlive the submit in the browser.
       clearAnswers(storeKey)
     } catch (err) {
@@ -366,7 +373,7 @@ export function InquiryWizardProvider({ page, guard, children }: {
       setErrorMessage('We could not send that. Please try again, or write to us directly.')
       sending.current = false
     }
-  }, [answers, page.experiencePageId, page.selectedOption, page.formType, storeKey, page.country, page.experienceName, page.pageSlug, rules, funnel, sendToFirstError, guard])
+  }, [answers, page.experiencePageId, page.selectedOption, page.formType, storeKey, page.country, page.experienceName, page.pageSlug, rules, funnel, landing, sendToFirstError, guard])
 
   const next = useCallback(() => {
     if (guard != null && !guard()) return

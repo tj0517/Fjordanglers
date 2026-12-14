@@ -20,6 +20,7 @@ vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 vi.mock('@/lib/gtag', () => ({ trackSubmitLeadForm: vi.fn() }))
 
 import LandingPageView from './landing-page-view'
+import { trackSubmitLeadForm } from '@/lib/gtag'
 
 const PUBLISHED = 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701'
 const DRAFT = 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702'
@@ -110,6 +111,52 @@ describe('suggestion — the block and its short form', () => {
 
   const sform = () => screen.getByTestId('suggestion-form')
   const cont = () => fireEvent.click(within(sform()).getByTestId('form-steps-continue'))
+
+  // Measurement before the IS campaign (tj 2026-12-14): the suggestion files an inquiry with the
+  // gclid, sends form_open / form_submit (suggestion) and the Ads conversion — the preview none of it.
+  async function sendSuggestion(preview: boolean): Promise<{ beacons: Record<string, unknown>[]; body: Record<string, unknown> }> {
+    vi.mocked(trackSubmitLeadForm).mockClear()
+    window.localStorage.setItem('fa_gclid', JSON.stringify({ value: 'test-trips', expires: Date.now() + 60_000 }))
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    const beacons: Record<string, unknown>[] = []
+    Object.defineProperty(navigator, 'sendBeacon', {
+      value: (_url: string, data: Blob) => { void data.text().then(t => beacons.push(JSON.parse(t) as Record<string, unknown>)); return true },
+      configurable: true,
+    })
+    try {
+      render(<LandingPageView page={page([suggestion()])} preview={preview} />)
+      fireEvent.click(screen.getByTestId('suggestion-open'))
+      const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1))
+      const month = next.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+      fireEvent.click(within(within(sform()).getByTestId('month-grid')).getAllByText(month)[0]!)
+      fireEvent.click(within(sform()).getByLabelText('2–3 days'))
+      fill(/How many anglers/, '2')
+      cont(); cont()
+      fill(/Your name/, 'Ann Angler')
+      fill(/E-mail/, 'ann@example.com')
+      await act(async () => { cont() })
+      await screen.findByTestId('suggestion-done')
+      await new Promise(r => setTimeout(r, 0))
+      return { beacons, body: JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)) as Record<string, unknown> }
+    } finally {
+      Reflect.deleteProperty(navigator, 'sendBeacon')
+      window.localStorage.removeItem('fa_gclid')
+    }
+  }
+
+  it('RED (was missing): the public page files the inquiry with the gclid, sends form_open and form_submit (suggestion) and the Ads conversion', async () => {
+    const { beacons, body } = await sendSuggestion(false)
+    expect(body).toMatchObject({ gclid: 'test-trips', page_slug: 'iceland/trips', form_type: 'suggestion' })
+    expect(beacons.filter(e => e.event === 'form_open' || e.event === 'form_submit').map(e => [e.event, e.form_type]))
+      .toEqual([['form_open', 'suggestion'], ['form_submit', 'suggestion']])
+    expect(trackSubmitLeadForm).toHaveBeenCalledTimes(1)
+  })
+
+  it('RED (the preview measured): the admin preview files the inquiry, no web_events, no Ads conversion', async () => {
+    const { beacons } = await sendSuggestion(true)
+    expect(beacons).toEqual([])
+    expect(trackSubmitLeadForm).not.toHaveBeenCalled()
+  })
 
   it('asks in three steps (the step map): when, days, anglers · experience, wading, species · name, e-mail, phone, country — no budget', () => {
     render(<LandingPageView page={page([suggestion()])} />)
