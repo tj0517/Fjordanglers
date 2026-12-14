@@ -11,6 +11,8 @@ import { COUNTRIES } from '@/lib/countries'
 const CONSTRAINT_MESSAGES: Record<string, string> = {
   agent_knowledge_one_active_instructions:
     'There is already one active instructions entry. Deactivate it first.',
+  agent_knowledge_one_active_sms_rules:
+    'There is already one active SMS rules entry. Deactivate it first.',
   agent_knowledge_destination_shape:
     'A destination entry needs a country and no guide.',
   agent_knowledge_guide_shape:
@@ -36,7 +38,7 @@ function mapDbError(message: string): string {
 
 // ─── Zod schemas ──────────────────────────────────────────────────────────────
 
-const KIND_VALUES = ['instructions', 'tone', 'destination', 'guide'] as const
+const KIND_VALUES = ['instructions', 'tone', 'destination', 'guide', 'sms_rules'] as const
 const COUNTRY_VALUES = COUNTRIES
 
 const KnowledgePayloadSchema = z.object({

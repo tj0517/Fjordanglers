@@ -20,6 +20,7 @@ import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matc
 import { emitEvent } from '@/lib/events/emit'
 import { transition } from '@/lib/inquiries/state'
 import { hasAgentAutoReply, autoSendReply } from '@/lib/ai/auto-send'
+import { closerOnInboundMessage } from '@/lib/closer-runtime'
 import { getInquiryStatusForD2 } from '@/lib/supabase/queries'
 
 // ─── FA outbound address set ──────────────────────────────────────────────────
@@ -239,6 +240,15 @@ export async function POST(req: Request) {
         } catch (err) {
           console.error('[email-inbound] Auto-send error:', err)
         }
+      }
+
+      // FA-S.01 — the Closer's next turn on an angler message. Off unless CLOSER_SMS_ENABLED=on
+      // (the function returns at once); on, it prints to the console channel and writes closer.*
+      // events. The SMS webhook (FA-S.02) calls the same function.
+      try {
+        await closerOnInboundMessage(inquiryId)
+      } catch (err) {
+        console.error('[email-inbound] Closer error:', err)
       }
 
     }

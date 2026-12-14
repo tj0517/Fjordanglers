@@ -45,6 +45,8 @@ const ALL_ROWS: TestRow[] = [
   { id: 'k-nz',           kind: 'destination',  country: 'New Zealand', guide_id: null,  title: 'NZ — basics',        body: 'NZ brown trout.',           active: true  },
   { id: 'k-guide-x',      kind: 'guide',        country: null,          guide_id: 'g-x', title: 'Guide X — rates',   body: '400 EUR per day.',          active: true  },
   { id: 'k-guide-y',      kind: 'guide',        country: null,          guide_id: 'g-y', title: 'Guide Y — rates',   body: '500 EUR per day.',          active: true  },
+  { id: 'k-sms',          kind: 'sms_rules',    country: null,          guide_id: null,  title: 'SMS rules',          body: 'One question per SMS.',     active: true  },
+  { id: 'k-sms-old',      kind: 'sms_rules',    country: null,          guide_id: null,  title: 'Old SMS rules',      body: 'Outdated.',                 active: false },
 ]
 
 /**
@@ -125,5 +127,18 @@ describe('loadKnowledge', () => {
     const result = await loadKnowledge({ country: 'Iceland' })
     expect(result.instructions).toBeNull()
     expect(result.usedIds).not.toContain('k-inst')
+  })
+
+  it('FA-S.01: the active sms_rules entry comes back in its own field — never in the e-mail agent\'s entries or usedIds', async () => {
+    const result = await loadKnowledge({ country: 'Iceland', guideId: 'g-x' })
+    expect(result.smsRules?.id).toBe('k-sms')
+    expect(result.entries.some(e => e.kind === 'sms_rules')).toBe(false)
+    expect(result.usedIds).not.toContain('k-sms')
+  })
+
+  it('FA-S.01: no active sms_rules entry → smsRules is null', async () => {
+    mockClient(ALL_ROWS.filter(r => r.kind !== 'sms_rules' || !r.active))
+    const result = await loadKnowledge()
+    expect(result.smsRules).toBeNull()
   })
 })

@@ -76,3 +76,8 @@ backups/
 
 # FA-1.73: copy of main's extract-trip / inquiry-agent, recreated by run-classifier.sh
 .fa-proofs/fa-1.73/old/
+
+# FA-S.01: Closer replay reports — real client messages, never committed
+scripts/closer-replay/out/
+# Cases file with real client words (FA-S.01) — never in git
+scripts/closer-replay/in/

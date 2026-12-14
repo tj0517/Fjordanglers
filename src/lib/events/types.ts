@@ -50,6 +50,10 @@ const EMITTED_EVENT_TYPES = [
   'inquiry.lost',             // transition('lost') with a lost_reason_code
   'trip.completed',           // trip finished
   'agent.auto_send_decided',  // hybrid auto-send decision: score, send, reasons (FA-1.27)
+  'closer.turn_decided',      // Closer (SMS bot) turn outcome (FA-S.01); actor agent; payload: kind (first|reply|reminder), action (send|handoff|wait|blocked),
+                              // handoff_reason, gate_reason, extracted (date/month/days/anglers/stay/target/deferred as the bot read them), asked (topic of the sent SMS),
+                              // violations (rule ids the filter caught), chars, channel (console until FA-S.02). No message text.
+  'closer.handed_off',        // Closer hands the thread to a person (FA-S.01); actor agent; payload: reason. The bot is silent on this inquiry from then on
   'deposit.amount_set',       // admin sets deposit amount (FA-1.28); payload: amount_cents, currency, eur_rate, eur_rate_at
   'inquiry.history_corrected', // admin corrects a past fact by hand (FA-1.38, correctReceivedDate); payload: field, from, to
   'review.requested',         // admin generates a review link (FA-1.59); payload: experience_id
