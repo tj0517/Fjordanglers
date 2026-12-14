@@ -33,11 +33,6 @@ const FIXED_PAGE: InquiryWizardPage = {
   country:            'New Zealand',
   responseSlaHours:   24,
   licenseUrl:         'https://fishandgame.example/licence',
-  offerMode:          'fixed',
-  currency:           'NZD',
-  fromTotalCents:     150000,
-  priceFromCents:     65000,
-  priceToCents:       null,
   minDays:            1,
   maxDays:            3,
   maxAnglersPerGuide: 2,
@@ -49,11 +44,6 @@ const CUSTOM_PAGE_ID = '660e8400-e29b-41d4-a716-446655440111'
 const CUSTOM_PAGE: InquiryWizardPage = {
   ...FIXED_PAGE,
   experiencePageId: CUSTOM_PAGE_ID,
-  offerMode:        'custom',
-  currency:         'EUR',
-  fromTotalCents:   null,
-  priceFromCents:   45050,
-  priceToCents:     320000,
   minDays:          3,
   maxDays:          7,
 }
@@ -95,11 +85,8 @@ function nextMonthValue(): string {
 }
 
 function completeStepTwo() {
-  choose(/I cast 15 m/)
-  choose(/One big fish/)
+  choose('Some experience')
   choose('Some wading and short walks are fine')
-  const price = screen.queryByText(/I have seen the price/)
-  if (price != null) fireEvent.click(price)
 }
 
 function completeStepThree() {
@@ -107,6 +94,7 @@ function completeStepThree() {
   fill(/Last name/, 'Angler')
   fill(/E-mail/, 'anna@angler.test')
   fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
+  fill(/^Phone/, '+48 600 100 200')
 }
 
 beforeEach(() => {
@@ -152,9 +140,8 @@ describe('S14 inline step 1', () => {
 describe('moving between the steps', () => {
   it('keeps the answers when going back from step 2 to step 1', () => {
     renderForm()
-    // Three anglers and one companion, then forward and back.
-    fireEvent.click(screen.getByLabelText('One more anglers'))
-    fireEvent.click(screen.getByLabelText('One more non-anglers'))
+    // Three anglers, then forward and back.
+    fireEvent.click(screen.getByLabelText('One more angler'))
     completeStepOne()
     fireEvent.click(screen.getByText(/Continue →/))
 
@@ -162,9 +149,9 @@ describe('moving between the steps', () => {
     expect(screen.getByTestId('wizard-progress').textContent).toBe('Step 1 of 3')
     // The dialog's copy of step 1 shows what was entered on the page.
     const dialog = screen.getByTestId('inquiry-wizard')
-    // days, anglers, non-anglers — the three ± counters of step 1, in order
+    // days, anglers — the two ± counters of step 1, in order
     const outputs = [...dialog.querySelectorAll('output')].map(o => o.textContent)
-    expect(outputs).toEqual(['1', '3', '1'])
+    expect(outputs).toEqual(['1', '3'])
     expect(dialog.querySelector<HTMLInputElement>('input[name="flex-month"]:checked')?.value).toBe(nextMonthValue())
   })
 
@@ -191,24 +178,18 @@ describe('moving between the steps', () => {
     fireEvent.click(screen.getByTestId('wizard-next'))
 
     expect(screen.getByTestId('wizard-step-2')).toBeTruthy()
-    expect(screen.getByText('Pick the line that fits you best.')).toBeTruthy()
-    expect(screen.getByText('Pick what matters most.')).toBeTruthy()
-    expect(screen.getByText(/Confirm the price/)).toBeTruthy()
+    expect(screen.getByText('Pick the one that fits you best.')).toBeTruthy()
   })
 
-  it('asks a fixed page to confirm the price it shows, and a custom page for a band', () => {
+  it('red: asks no priority and no price any more, and one count of anglers (tj 2026-12-13)', () => {
     renderForm()
-    expect(screen.queryByText(/I have seen the price — from NZ\$1,500/)).toBeNull()
+    expect(screen.queryByLabelText('One more non-anglers')).toBeNull()
     completeStepOne()
     fireEvent.click(screen.getByText(/Continue →/))
-    expect(screen.getByText(/I have seen the price — from NZ\$1,500/)).toBeTruthy()
-
-    cleanup()
-    renderForm(CUSTOM_PAGE)
-    completeStepOne()
-    fireEvent.click(screen.getByText(/Continue →/))
-    expect(screen.getByText('under €1,400')).toBeTruthy()
-    expect(screen.getByText('over €3,200')).toBeTruthy()
+    const step = screen.getByTestId('wizard-step-2')
+    expect(step.textContent).not.toMatch(/What matters most|I have seen the price|planning for/)
+    expect([...step.querySelectorAll('fieldset[data-field="skillLevel"] label')].map(l => l.textContent?.split(/(?=[A-Z][a-z]+ )/)[0]))
+      .toHaveLength(3)
   })
 })
 
@@ -241,10 +222,9 @@ describe('the submit', () => {
       anglers:     2,
       non_anglers: 0,
       skill_level: 3,
-      priority:    'trophy',
       wading:      'some',
-      budget_ack:  true,
     })
+    expect(body.angler_phone).toBe('+48 600 100 200')
   })
 
   it('sends the trap field and an elapsed time, exactly as the v1 widget does', async () => {
@@ -254,21 +234,21 @@ describe('the submit', () => {
     expect(body.form_elapsed_ms as number).toBeGreaterThanOrEqual(0)
   })
 
-  it('sends a band instead of an acknowledgement on a custom page', async () => {
+  it('the last name is optional: the name goes without a trailing space', async () => {
     renderForm(CUSTOM_PAGE)
     completeStepOne()
     fireEvent.click(screen.getByText(/Continue →/))
-    choose(/I cast 15 m/)
-    choose(/One big fish/)
-    choose('€1,400–€2,300')
+    completeStepTwo()
     fireEvent.click(screen.getByTestId('wizard-next'))
     completeStepThree()
+    fill(/Last name/, '')
     fireEvent.click(screen.getByTestId('wizard-next'))
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
 
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string) as { brief: Record<string, unknown> }
-    expect(body.brief.budget_band).toBe('EUR:140000-230000')
-    expect(body.brief).not.toHaveProperty('budget_ack')
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string) as { angler_name: string; brief: Record<string, unknown> }
+    expect(body.angler_name).toBe('Anna')
+    expect(body.brief).not.toHaveProperty('budget_band')
+    expect(body.brief).not.toHaveProperty('priority')
   })
 
   it('shows the thank-you with the SLA and the licence link, and keeps the link external', async () => {
@@ -323,11 +303,24 @@ describe('what the browser is allowed to remember', () => {
     completeStepTwo()
     fireEvent.click(screen.getByTestId('wizard-next'))
     completeStepThree()
-    fill(/Phone or WhatsApp/, '+48 600 100 200')
     fireEvent.click(screen.getByTestId('wizard-next'))
 
     await screen.findByTestId('inquiry-thank-you')
     await waitFor(() => expect(window.sessionStorage.getItem(storageKey(PAGE_ID))).toBeNull())
+  })
+
+  it('a page built from sections keeps its answers under its own slug — never under the offer an option points at (tj 2026-12-13)', () => {
+    // The NZ offer page left a draft behind…
+    window.sessionStorage.setItem(storageKey(PAGE_ID), JSON.stringify({ flexMonth: '2030-01', skillLevel: 5 }))
+    // …and /iceland/day-trips has an option pinned to that same offer.
+    renderForm({ ...FIXED_PAGE, pageSlug: 'iceland/day-trips', selectedOption: 'Big fish', formType: 'inquiry_form' })
+    expect(screen.queryByRole('radio', { name: /January 2030/, checked: true })).toBeNull()
+
+    completeStepOne()
+    const own = JSON.parse(window.sessionStorage.getItem(storageKey('page:iceland/day-trips')) ?? '{}') as Record<string, unknown>
+    expect(own.flexMonth).toBe(nextMonthValue())
+    // The offer page's draft is untouched.
+    expect(JSON.parse(window.sessionStorage.getItem(storageKey(PAGE_ID)) ?? '{}')).toEqual({ flexMonth: '2030-01', skillLevel: 5 })
   })
 
   it('ignores a stored shape from an older form instead of trusting it', () => {
@@ -336,9 +329,9 @@ describe('what the browser is allowed to remember', () => {
     }))
     renderForm()
     // The bad types fall back to the defaults; the good one is kept.
-    // days, anglers, non-anglers — all three back at their defaults
+    // days, anglers — both back at their defaults
     expect([...screen.getByTestId('inquiry-inline').querySelectorAll('output')].map(o => o.textContent))
-      .toEqual(['1', '2', '0'])
+      .toEqual(['1', '2'])
   })
 
   it('still works when sessionStorage throws on every access', () => {
@@ -508,6 +501,7 @@ describe('scroll and focus on the first error (FA-1.61)', () => {
     openStepThree()
     fill(/E-mail/, 'anna@angler.test')
     fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
+    fill(/^Phone/, '+48 600 100 200')
     fireEvent.click(screen.getByTestId('wizard-next'))
 
     const first = screen.getByLabelText(/First name/)
@@ -515,7 +509,8 @@ describe('scroll and focus on the first error (FA-1.61)', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' })
     expect(document.activeElement).toBe(first)
     expect(first.getAttribute('aria-invalid')).toBe('true')
-    expect(screen.getByLabelText(/Last name/).getAttribute('aria-invalid')).toBe('true')
+    // Optional since 2026-12-13: never flagged.
+    expect(screen.getByLabelText(/Last name/).getAttribute('aria-invalid')).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -554,38 +549,20 @@ describe('scroll and focus on the first error (FA-1.61)', () => {
 
     expect(skill.getAttribute('aria-invalid')).toBe('true')
     const alert = skill.querySelector('[role="alert"]')
-    expect(alert?.textContent).toBe('Pick the line that fits you best.')
+    expect(alert?.textContent).toBe('Pick the one that fits you best.')
     expect(alert?.id).not.toBe('')
     expect(skill.getAttribute('aria-describedby')).toBe(alert?.id)
 
-    // The other unanswered groups carry the same pair, each pointing at its own message.
-    const priority = group('priority')
-    expect(priority.getAttribute('aria-invalid')).toBe('true')
-    expect(priority.getAttribute('aria-describedby')).toBe(priority.querySelector('[role="alert"]')?.id)
-    expect(priority.getAttribute('aria-describedby')).not.toBe(skill.getAttribute('aria-describedby'))
   })
 
-  it('step 2: an answered group is neither flagged nor targeted — focus goes to the first one still open', () => {
-    openStepTwo()
-    choose(/I cast 15 m/)
+  it('step 3: the phone is the target when it is the only thing missing (required since 2026-12-13)', () => {
+    openStepThree()
+    completeStepThree()
+    fill(/^Phone/, '')
     fireEvent.click(screen.getByTestId('wizard-next'))
 
-    expect(scrolledElements()).toEqual([group('priority')])
-    expect(document.activeElement).toBe(group('priority').querySelector('input'))
-    expect(group('skillLevel').hasAttribute('aria-invalid')).toBe(false)
-    expect(group('skillLevel').hasAttribute('aria-describedby')).toBe(false)
-  })
-
-  it('step 2: the price acknowledgement is a checkbox, and that is what takes focus (wading is optional, so it is skipped)', () => {
-    openStepTwo()
-    choose(/I cast 15 m/)
-    choose(/One big fish/)
-    fireEvent.click(screen.getByTestId('wizard-next'))
-
-    const price = group('budgetAck')
-    expect(scrolledElements()).toEqual([price])
-    expect(document.activeElement).toBe(price.querySelector('input[type="checkbox"]'))
-    expect(price.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Phone/))
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('step 2: a group taller than the scroll area is aligned to its top, so the question stays readable', () => {

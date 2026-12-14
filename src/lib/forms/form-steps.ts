@@ -27,7 +27,9 @@ export type FormStepDef<F extends string = string> = {
 export const FORM_STEPS = {
   inquiry_form: [
     { id: 'trip', title: 'Your trip', fields: ['option', 'when', 'days', 'party'] },
-    { id: 'details', title: 'Details', fields: ['skill', 'priority', 'wading', 'species', 'price'] },
+    // tj 2026-12-13: no "What matters most" and no budget question; skill in three steps.
+    // tj 2026-12-13: step 2 is "Your fishing" everywhere — progress bar, pop-up heading, the note.
+    { id: 'details', title: 'Your fishing', fields: ['skill', 'species', 'wading'] },
     { id: 'contact', title: 'Contact', fields: ['name', 'email', 'country', 'phone', 'extra'] },
   ],
   plan_form: [

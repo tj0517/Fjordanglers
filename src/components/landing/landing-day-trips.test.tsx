@@ -116,12 +116,13 @@ function cardNext() {
 
 async function sendRestOfForm() {
   cardNext()
-  for (const text of [/I cast 15 m/, /One big fish/, 'Some wading and short walks are fine']) fireEvent.click(screen.getByText(text))
+  for (const text of ['Some experience', 'Some wading and short walks are fine']) fireEvent.click(screen.getByText(text))
   cardNext()
   fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Anna' } })
   fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: 'Angler' } })
   fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'anna@angler.test' } })
   fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
+  fireEvent.change(screen.getByLabelText(/^Phone/), { target: { value: '+48 600 100 200' } })
   cardNext()
   await waitFor(() => expect(fetchMock).toHaveBeenCalled())
   return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<string, unknown>
@@ -184,16 +185,57 @@ describe('the inquiry form pins the inquiry to the offer the visitor picks', () 
     // Details: Continue checks only this step's questions.
     cardNext()
     expect(card().getAttribute('data-step')).toBe('2')
-    expect(screen.getByText('Pick the line that fits you best.')).toBeTruthy()
+    expect(screen.getByText('Pick the one that fits you best.')).toBeTruthy()
     expect(screen.queryByText('Your first name.')).toBeNull()
 
-    fireEvent.click(screen.getByText(/I cast 15 m/))
+    fireEvent.click(screen.getByText('Some experience'))
     fireEvent.click(within(card()).getByTestId('form-steps-back'))
     expect(card().getAttribute('data-step')).toBe('1')
     expect(offerRadios()[1]!.checked).toBe(true)
     cardNext()
-    expect((screen.getByText(/I cast 15 m/).closest('label')!.querySelector('input') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByText('Some experience').closest('label')!.querySelector('input') as HTMLInputElement).checked).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('an error puts the focus on what is missing: the first month tile, then the first empty contact field (tj 2026-12-13)', async () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const card = () => screen.getByTestId('inquiry-card')
+    const focused = () => document.activeElement as HTMLElement
+
+    fireEvent.click(offerRadios()[1]!)
+    cardNext() // no month
+    await waitFor(() => expect(focused().getAttribute('name')).toBe('flex-month'))
+    expect(focused()).toBe(card().querySelector('[data-testid="month-grid"] input'))
+
+    completeStepOne()
+    cardNext()
+    fireEvent.click(screen.getByText('Some experience'))
+    cardNext()
+    cardNext() // step 3, all empty
+    await waitFor(() => expect(focused()).toBe(screen.getByLabelText(/First name/)))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('the month box fits the twelve months — no empty band under them; the calendar keeps its 300 px (tj 2026-12-13)', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const box = () => within(screen.getByTestId('inquiry-card')).getByTestId('dates-box')
+    expect(box().style.minHeight).toBe('')
+    fireEvent.click(within(screen.getByTestId('inquiry-card')).getByText('I have exact dates'))
+    expect(box().style.minHeight).toBe('300px')
+  })
+
+  it('the note under the button says "nothing is sent before the last step" — except on the last step (tj 2026-12-13)', () => {
+    render(<LandingPageView page={page([form(choices)])} />)
+    const card = () => screen.getByTestId('inquiry-card')
+    expect(card().textContent).toContain('nothing is sent before the last step')
+    fireEvent.click(offerRadios()[1]!)
+    completeStepOne()
+    cardNext()
+    fireEvent.click(screen.getByText('Some experience'))
+    cardNext()
+    expect(card().getAttribute('data-step')).toBe('3')
+    expect(card().textContent).not.toContain('nothing is sent')
+    expect(card().textContent).toContain('Free and non-binding')
   })
 
   it('a trip card’s "Check dates" picks its offer in the form', () => {
@@ -316,8 +358,8 @@ describe('days on a day-trip page (design pass 2, tj 2026-12-09)', () => {
     const step = within(screen.getByTestId('wizard-step-1'))
     expect(step.getByText('How many days of fishing?')).toBeTruthy()
     // One more, then one fewer twice: it stops at 1 — the offer's 3 is not the floor.
-    const more = step.getByRole('button', { name: 'One more days' })
-    const fewer = step.getByRole('button', { name: 'One fewer days' })
+    const more = step.getByRole('button', { name: 'One more day' })
+    const fewer = step.getByRole('button', { name: 'One fewer day' })
     const value = () => more.parentElement!.textContent!.replace(/[^0-9]/g, '')
     fireEvent.click(more)
     fireEvent.click(fewer)

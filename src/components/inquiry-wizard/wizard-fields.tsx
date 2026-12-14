@@ -92,10 +92,12 @@ export function SegmentedControl({
 
 /**
  * The ± counter (anglers, days): a field with square ± buttons; the number is a read-only output.
- * Sized to its content, not the column.
+ * As wide as its question (tj 2026-12-13: anglers and days the same width) — place it directly in
+ * the question, not in a wrapper that sizes it to its content.
  */
 export function Counter({
   label,
+  unit,
   hint,
   value,
   min,
@@ -103,6 +105,8 @@ export function Counter({
   onChange,
 }: {
   label:  string
+  /** One of what is counted, for the buttons' names: "One more angler" (tj 2026-12-13: singular). */
+  unit:   string
   hint?:  string
   value:  number
   min:    number
@@ -118,9 +122,9 @@ export function Counter({
         {hint != null && <span className="text-[12px] font-normal" style={mutedText}> {hint}</span>}
       </span>
       <span className="flex items-center gap-2.5">
-        <CounterButton label={`One fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => step(-1)}>−</CounterButton>
+        <CounterButton label={`One fewer ${unit}`} disabled={value <= min} onClick={() => step(-1)}>−</CounterButton>
         <output className="w-7 text-center text-[17px] font-bold tabular-nums">{value}</output>
-        <CounterButton label={`One more ${label.toLowerCase()}`} disabled={value >= max} onClick={() => step(1)}>+</CounterButton>
+        <CounterButton label={`One more ${unit}`} disabled={value >= max} onClick={() => step(1)}>+</CounterButton>
       </span>
     </div>
   )
@@ -157,6 +161,7 @@ export function TextField({
   inputMode,
   rows,
   min,
+  hint,
 }: {
   label:    string
   type?:    'text' | 'email' | 'tel' | 'date'
@@ -172,6 +177,8 @@ export function TextField({
   rows?: number
   /** `type="date"` only — the earliest day the picker offers. */
   min?: string
+  /** A line under the label: why the question is asked. */
+  hint?: string
 }) {
   const id = useId()
   const describedBy = error != null ? `${id}-error` : undefined
@@ -185,7 +192,7 @@ export function TextField({
   }
 
   return (
-    <Field id={id} label={label} optional={optional} error={error}>
+    <Field id={id} label={label} hint={hint} optional={optional} error={error}>
       {rows != null
         ? <TextArea {...shared} rows={rows} />
         : type === 'tel'
@@ -482,6 +489,7 @@ function MonthGrid({
       layout="grid"
       label="Month"
       testId="month-grid"
+      errorFocus
       value={value === '' ? null : value}
       onChange={onChange}
       options={options.map(option => {
@@ -511,7 +519,9 @@ export type DatesValue = {
  * "I have exact dates" / "Flexible — any month", then the calendar: the v2 offer page's range
  * calendar (`DateRangeCalendar`), the day-trip pages' separate days (`DayPickCalendar`), or the
  * twelve months (`MonthGrid`) — the inquiry form, "Plan your trip" and "Get my suggestion" alike.
- * The field slot keeps one height: switching modes never moves the questions below.
+ * The field slot keeps one height: switching modes never moves the questions below — unless
+ * `fitMonths` (the inquiry form, tj 2026-12-13): there the box fits the twelve months and leaves
+ * no empty band under them, at the price of the questions below moving when the mode switches.
  */
 export function DatesPicker({
   value,
@@ -521,6 +531,7 @@ export function DatesPicker({
   maxDays,
   modeName,
   monthName,
+  fitMonths = false,
 }: {
   value:     DatesValue
   onChange:  (patch: Partial<DatesValue>) => void
@@ -531,6 +542,8 @@ export function DatesPicker({
   /** The radio groups' names (one document can hold two forms). */
   modeName:  string
   monthName: string
+  /** The flexible mode's box is as tall as the month grid, not the calendar's 300 px. */
+  fitMonths?: boolean
 }) {
   return (
     <div className="flex flex-col gap-3" data-testid="dates-picker">
@@ -540,7 +553,7 @@ export function DatesPicker({
         value={value.mode}
         onChange={mode => onChange({ mode: mode === 'exact' ? 'exact' : 'flexible' })}
       />
-      <div className={css.calBox} style={{ minHeight: 300 }}>
+      <div className={css.calBox} style={fitMonths && value.mode !== 'exact' ? undefined : { minHeight: 300 }} data-testid="dates-box">
         {value.mode === 'exact' && exact === 'days' ? (
           <div className="mx-auto max-w-[360px]">
             <DayPickCalendar

@@ -60,9 +60,7 @@ function renderPage(page: ExperienceV2, { whatsappUrl = WHATSAPP as string | nul
   }
   const wizardPage: InquiryWizardPage = {
     experiencePageId: page.id, experienceName: page.experienceName, country: page.country,
-    responseSlaHours: page.responseSlaHours, licenseUrl: null, offerMode: page.offerMode,
-    currency: page.currency, fromTotalCents: page.offerMode === 'fixed' ? 150000 : null,
-    priceFromCents: page.priceFromCents, priceToCents: page.priceToCents, minDays: page.minDays,
+    responseSlaHours: page.responseSlaHours, licenseUrl: null, minDays: page.minDays,
     maxDays: page.maxDays, maxAnglersPerGuide: page.maxAnglersPerGuide, whatsappUrl,
   }
 

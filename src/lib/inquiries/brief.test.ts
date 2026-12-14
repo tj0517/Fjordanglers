@@ -12,13 +12,14 @@ import { describe, it, expect } from 'vitest'
 import { briefSchema } from './brief-schema'
 import {
   briefSummaryLines,
+  guideBriefSummaryLines,
   budgetBandLabel,
-  budgetBandOptions,
   composeBriefMessage,
   anglerTextFromMessage,
   partySizeFromBrief,
   requestedDatesFromBrief,
   tripLengthFromBrief,
+  SKILL_CHOICES,
   type Brief,
 } from './brief'
 
@@ -58,6 +59,57 @@ describe('briefSchema — what it accepts', () => {
   it('accepts a one-day exact brief with no end date', () => {
     const { date_to: _unused, ...oneDay } = { ...EXACT, days: 1 }
     expect(briefSchema.safeParse(oneDay).success).toBe(true)
+  })
+})
+
+/** What the form sends since 2026-12-13 (tj): no priority, no budget, no count of companions. */
+const TRIMMED: Brief = {
+  dates_mode:  'exact',
+  date_from:   '2027-07-14',
+  days:        1,
+  anglers:     2,
+  non_anglers: 0,
+  skill_level: 3,
+  species:     ['Brown trout'],
+}
+
+describe('briefSchema — the trimmed form (tj 2026-12-13)', () => {
+  it('accepts a brief with no priority and no budget, and one with no skill either', () => {
+    expect(briefSchema.safeParse(TRIMMED).success).toBe(true)
+    const { skill_level: _unused, ...noSkill } = TRIMMED
+    expect(briefSchema.safeParse(noSkill).success).toBe(true)
+  })
+
+  it('the summary names the skill and invents no priority', () => {
+    const text = briefSummaryLines(TRIMMED).join('\n')
+    expect(text).toContain('Skill level: Some experience')
+    expect(text).not.toContain('Priority')
+  })
+
+  it('no priority → the three answers\' wording: 1 / 3 / 5 read as the angler picked them, never "/5"', () => {
+    const line = (skill_level: number) => briefSummaryLines({ ...TRIMMED, skill_level }).find(l => l.startsWith('Skill level'))
+    expect(line(1)).toMatch(/^Skill level: New to it — /)
+    expect(line(3)).toMatch(/^Skill level: Some experience — /)
+    expect(line(5)).toMatch(/^Skill level: Experienced — /)
+    for (const level of [1, 3, 5]) {
+      expect(line(level)).not.toContain('/5')
+      expect(line(level)).not.toMatch(/Intermediate|Expert|teach me from the first cast/)
+    }
+  })
+
+  it('the three answers name no technique — day trips include spinning (tj 2026-12-13)', () => {
+    for (const c of SKILL_CHOICES) expect(`${c.title} ${c.description}`).not.toMatch(/fly/i)
+  })
+
+  it('priority present (the five-line form) → the old wording, as before', () => {
+    const old = { ...TRIMMED, priority: 'trophy' as const }
+    expect(briefSummaryLines(old).join('\n')).toContain('Skill level: 3/5 — Intermediate')
+    expect(briefSummaryLines({ ...old, skill_level: 5 }).join('\n')).toContain('Skill level: 5/5 — Expert')
+  })
+
+  it('the guide reads the same skill line as FA', () => {
+    expect(guideBriefSummaryLines(TRIMMED).join('\n')).toContain('Skill level: Some experience — ')
+    expect(guideBriefSummaryLines({ ...TRIMMED, priority: 'trophy' }).join('\n')).toContain('Skill level: 3/5 — Intermediate')
   })
 })
 
@@ -187,34 +239,7 @@ describe('the summary a person reads', () => {
   })
 })
 
-describe('budget bands of a custom page (tj 2026-10-07, option A)', () => {
-  it('cuts the page\'s own range into four bands, in the page\'s currency', () => {
-    // The Iceland seed page: €450.50 – €3,200.
-    const bands = budgetBandOptions(45050, 320000, 'EUR')
-    expect(bands.map(b => b.label)).toEqual([
-      'under €1,400',
-      '€1,400–€2,300',
-      '€2,300–€3,200',
-      'over €3,200',
-    ])
-    expect(bands.map(b => b.value)).toEqual([
-      'EUR:0-140000',
-      'EUR:140000-230000',
-      'EUR:230000-320000',
-      'EUR:320000+',
-    ])
-    // Every value the page offers must survive the schema.
-    for (const band of bands) {
-      expect(briefSchema.safeParse({ ...FLEXIBLE, budget_band: band.value }).success).toBe(true)
-    }
-  })
-
-  it('offers no bands — and therefore no question — when the page has no usable range', () => {
-    expect(budgetBandOptions(null, null, 'EUR')).toEqual([])
-    expect(budgetBandOptions(65000, null, 'NZD')).toEqual([])
-    expect(budgetBandOptions(320000, 45050, 'EUR')).toEqual([])
-  })
-
+describe('budget bands of older inquiries (tj 2026-10-07, option A)', () => {
   it('reads a stored band back as the label the angler saw', () => {
     expect(budgetBandLabel('NZD:0-50000')).toBe('under NZ$500')
     expect(budgetBandLabel('EUR:500000+')).toBe('over €5,000')

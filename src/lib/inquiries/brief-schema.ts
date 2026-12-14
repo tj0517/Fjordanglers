@@ -40,8 +40,10 @@ const briefObject = z
     days:        z.number().int().min(1).max(MAX_BRIEF_DAYS),
     anglers:     z.number().int().min(1).max(MAX_PEOPLE),
     non_anglers: z.number().int().min(0).max(MAX_PEOPLE),
-    skill_level: z.number().int().min(1).max(5),
-    priority:    z.enum(PRIORITIES),
+    /** Optional since 2026-12-13: the form asks it (three answers: 1, 3, 5); older briefs carry 1–5. */
+    skill_level: z.number().int().min(1).max(5).optional(),
+    /** The form no longer asks it (tj 2026-12-13); older briefs carry it. */
+    priority:    z.enum(PRIORITIES).optional(),
     /**
      * Until design pass 2, batch 10 (tj 2026-12-09): "How much walking are you up for?" and "Is
      * wading fine?". The form now asks one optional question instead (`wading`); these stay for the

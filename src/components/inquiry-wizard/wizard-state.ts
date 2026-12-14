@@ -12,10 +12,9 @@ import { stepFields, type StepField } from '@/lib/forms/form-steps'
 import {
   DATES_MODES as DATES_MODE_VALUES,
   MAX_BRIEF_DAYS,
-  PRIORITIES as PRIORITY_VALUES,
+  SKILL_CHOICES,
   type Brief,
   type DatesMode,
-  type Priority,
 } from '@/lib/inquiries/brief'
 import { MAX_SPECIES, WADING_LEVELS, type WadingLevel } from '@/lib/forms/form-texts'
 
@@ -36,9 +35,8 @@ export interface WizardAnswers {
   flexMonth:  string
   days:       number
   anglers:    number
-  nonAnglers: number
+  /** One of SKILL_CHOICES' levels (1, 3, 5 — tj 2026-12-13: three answers, the 1–5 scale kept). */
   skillLevel: number | null
-  priority:   Priority | null
   /** Design pass 2, batch 10: "How do you feel about wading and walking?" — optional. */
   wading:     WadingLevel | null
   /** Its "Anything your guide should know?" note — optional. */
@@ -47,14 +45,12 @@ export interface WizardAnswers {
   species:    string[]
   /** "No preference" (never together with `species`). */
   speciesAny: boolean
-  /** `fixed` pages — the angler confirmed the price on the page. */
-  budgetAck:  boolean
-  /** `custom` pages — one of `budgetBandOptions`. */
-  budgetBand: string | null
   firstName:  string
+  /** Optional since 2026-12-13 (tj). */
   lastName:   string
   email:      string
   country:    string
+ /** Required since 2026-12-13 (tj): the number FA texts about the trip. */
   phone:      string
   /** "Anything else" — free text, optional. */
   extra:      string
@@ -62,11 +58,8 @@ export interface WizardAnswers {
 
 /** What the page the form sits on decides about the form's own questions. */
 export interface WizardPageRules {
-  offerMode: 'fixed' | 'custom'
   minDays:   number
   maxDays:   number | null
-  /** Whether step 2 asks the budget question at all — false when the page has no price to show. */
-  asksBudget: boolean
   /**
    * Design pass 2: the calendar picks separate days (a day-trip page — one day, or e.g. two days
    * apart) instead of a first-to-last range. Optional: an offer page leaves it unset (a range).
@@ -82,15 +75,11 @@ export function initialAnswers(rules: Pick<WizardPageRules, 'minDays'>): WizardA
     flexMonth:  '',
     days:       Math.max(1, rules.minDays),
     anglers:    2,
-    nonAnglers: 0,
     skillLevel: null,
-    priority:   null,
     wading:     null,
     wadingNote: '',
     species:    [],
     speciesAny: false,
-    budgetAck:  false,
-    budgetBand: null,
     firstName:  '',
     lastName:   '',
     email:      '',
@@ -136,6 +125,9 @@ function lastDay(dateFrom: string, days: number): string | undefined {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/** The fewest digits a phone number can have and still be one (with or without a country code). */
+const MIN_PHONE_DIGITS = 7
+
 /**
  * Field name → what is wrong with it, for the step the angler is on. An empty object means
  * the step may be left. Messages are shown next to the field, so they say what to do.
@@ -153,14 +145,12 @@ export const QUESTION_KEYS = {
   days:     ['days'],
   party:    ['anglers'],
   skill:    ['skillLevel'],
-  priority: ['priority'],
   wading:   [],
   species:  [],
-  price:    ['budgetAck', 'budgetBand'],
-  name:     ['firstName', 'lastName'],
+  name:     ['firstName'],
   email:    ['email'],
   country:  ['country'],
-  phone:    [],
+  phone:    ['phone'],
   extra:    [],
 } as const satisfies Record<InquiryQuestion, readonly (keyof WizardAnswers)[]>
 
@@ -208,23 +198,14 @@ function validateAll(a: WizardAnswers, rules: WizardPageRules, now: Date): Wizar
   }
 
   {
-    if (a.skillLevel == null) errors.skillLevel = 'Pick the line that fits you best.'
-    if (a.priority == null)   errors.priority   = 'Pick what matters most.'
-    if (rules.asksBudget) {
-      if (rules.offerMode === 'fixed' && !a.budgetAck) {
-        errors.budgetAck = 'Confirm the price so we only send you offers you want.'
-      }
-      if (rules.offerMode === 'custom' && a.budgetBand == null) {
-        errors.budgetBand = 'Pick the range you are planning for.'
-      }
-    }
+    if (a.skillLevel == null) errors.skillLevel = 'Pick the one that fits you best.'
   }
 
   {
     if (a.firstName.trim() === '') errors.firstName = 'Your first name.'
-    if (a.lastName.trim()  === '') errors.lastName  = 'Your last name.'
     if (!EMAIL_RE.test(a.email.trim())) errors.email = 'An address we can send the offer to.'
     if (a.country === '') errors.country = 'Where you are travelling from.'
+    if (a.phone.replace(/\D/g, '').length < MIN_PHONE_DIGITS) errors.phone = 'A number we can text you on about the trip.'
   }
 
   return errors
@@ -245,9 +226,8 @@ export function firstInvalidField(step: WizardStep, errors: WizardErrors): keyof
 // ─── The brief ────────────────────────────────────────────────────────────────
 
 /**
- * The answers as the `brief` the API stores. Only keys the page actually asked about are
- * included: `budget_ack` on a `fixed` page, `budget_band` on a `custom` one, and neither
- * when the page has no price to anchor the question to. An unknown key here would be a 400
+ * The answers as the `brief` the API stores. Only what the form asked is included — no priority and
+ * no budget since 2026-12-13 (tj), and no default standing in for them. An unknown key here would be a 400
  * (`briefSchema` is `.strict()`), which is the point — the two files cannot drift apart
  * silently.
  */
@@ -260,23 +240,16 @@ export function briefFromAnswers(a: WizardAnswers, rules: WizardPageRules): Brie
     ? { dates_mode: 'exact' as const, date_from: a.dateFrom, ...(lastDay(a.dateFrom, a.days) != null ? { date_to: lastDay(a.dateFrom, a.days)! } : {}) }
     : { dates_mode: 'flexible' as const, flex_month: a.flexMonth }
 
-  const budget = !rules.asksBudget
-    ? {}
-    : rules.offerMode === 'fixed'
-      ? { budget_ack: a.budgetAck }
-      : (a.budgetBand != null ? { budget_band: a.budgetBand } : {})
-
   return {
     ...dates,
     days:        picked ? a.dates.length : a.days,
     anglers:     a.anglers,
-    non_anglers: a.nonAnglers,
-    skill_level: a.skillLevel ?? 1,
-    priority:    a.priority ?? 'learning',
+    // One question since 2026-12-13 (tj): "How many anglers?" — no count of companions.
+    non_anglers: 0,
+    ...(a.skillLevel != null ? { skill_level: a.skillLevel } : {}),
     ...(a.wading != null ? { wading: a.wading } : {}),
     ...(a.wadingNote.trim() !== '' ? { wading_note: a.wadingNote.trim().slice(0, 500) } : {}),
     ...(a.speciesAny ? { species_any: true as const } : a.species.length > 0 ? { species: a.species.slice(0, MAX_SPECIES) } : {}),
-    ...budget,
   }
 }
 
@@ -290,10 +263,6 @@ export function storageKey(experiencePageId: string): string {
 
 function str(value: unknown, fallback: string): string {
   return typeof value === 'string' ? value : fallback
-}
-
-function strOrNull(value: unknown, fallback: string | null): string | null {
-  return typeof value === 'string' ? value : value === null ? null : fallback
 }
 
 function int(value: unknown, fallback: number): number {
@@ -343,17 +312,14 @@ export function loadAnswers(experiencePageId: string, fallback: WizardAnswers): 
       flexMonth:  str(v.flexMonth, fallback.flexMonth),
       days:       int(v.days, fallback.days),
       anglers:    int(v.anglers, fallback.anglers),
-      nonAnglers: int(v.nonAnglers, fallback.nonAnglers),
-      skillLevel: intOrNull(v.skillLevel, fallback.skillLevel),
-      priority:   oneOfOrNull(v.priority, PRIORITY_VALUES, fallback.priority),
+      // Only one of today's three answers; a 2 or 4 stored by the older five-line form is dropped.
+      skillLevel: SKILL_CHOICES.some(c => c.level === v.skillLevel) ? intOrNull(v.skillLevel, fallback.skillLevel) : fallback.skillLevel,
       wading:     oneOfOrNull(v.wading, WADING_LEVELS, fallback.wading),
       wadingNote: str(v.wadingNote, fallback.wadingNote),
       species:    Array.isArray(v.species) && v.species.every(s => typeof s === 'string')
         ? [...new Set(v.species as string[])].slice(0, MAX_SPECIES)
         : fallback.species,
       speciesAny: bool(v.speciesAny, fallback.speciesAny),
-      budgetAck:  bool(v.budgetAck, fallback.budgetAck),
-      budgetBand: strOrNull(v.budgetBand, fallback.budgetBand),
       firstName:  str(v.firstName, fallback.firstName),
       lastName:   str(v.lastName, fallback.lastName),
       email:      str(v.email, fallback.email),
