@@ -20,7 +20,7 @@ vi.mock('@/lib/supabase/queries', () => ({
 }))
 
 import { proxy } from '@/proxy'
-import { pageMoveFor } from '../page-moves'
+import { movedOfferSlugs, pageMoveFor, pathMoves, pathMoveTarget } from '../page-moves'
 
 const req = (path: string) => new NextRequest(new URL(path, 'https://www.fjordanglers.com'))
 
@@ -60,5 +60,84 @@ describe('proxy — moved pages', () => {
     await proxy(req('/iceland/day-trips'))
     await proxy(req('/blog'))
     expect(state.asked).toEqual([])
+  })
+})
+
+// ─── FA-7.09: the Iceland v2 offers and /trips?country=Iceland → /iceland/trips ─────────────────
+
+const OLD_OFFERS = [
+  '/experiences/iceland-guided-fly-fishing-reykjavik',
+  '/experiences/brynjar-arnarsson-iceland-fly-fishing',
+  '/experiences/iceland-fly-fishing-andri-fannberg',
+  '/experiences/magnus-haukur-iceland-fly-fishing',
+  '/experiences/bergur-birgisson-far-away-fishing-iceland',
+]
+
+describe('pageMoveFor — FA-7.09', () => {
+  it('the 4 Iceland offers and the retired alias move to iceland/trips; the draft and other offers do not', () => {
+    for (const path of OLD_OFFERS) expect(pageMoveFor(path)?.to, path).toEqual({ hubSlug: 'iceland', slug: 'trips' })
+    expect(pageMoveFor('/experiences/private-fly-fishing-days-in-south-iceland-from-reykjavik')).toBeNull()
+    expect(pageMoveFor('/experiences/seed-backcountry-day-nz')).toBeNull()
+    expect(pageMoveFor('/experiences/iceland-fly-fishing-andri-fannberg/preview')).toBeNull()
+  })
+
+  it('/trips moves only with country=Iceland, any case, trimmed', () => {
+    const q = (s: string) => new URLSearchParams(s)
+    expect(pageMoveFor('/trips', q('country=Iceland'))?.to).toEqual({ hubSlug: 'iceland', slug: 'trips' })
+    expect(pageMoveFor('/trips', q('country=iceland'))?.to).toEqual({ hubSlug: 'iceland', slug: 'trips' })
+    expect(pageMoveFor('/trips/', q('country=%20ICELAND%20'))?.to).toEqual({ hubSlug: 'iceland', slug: 'trips' })
+    expect(pageMoveFor('/trips', q('country=Norway'))).toBeNull()
+    expect(pageMoveFor('/trips', q('utm_source=x'))).toBeNull()
+    expect(pageMoveFor('/trips')).toBeNull()
+  })
+
+  it('the sitemap and footer helpers see path moves only; /trips offers covered by iceland/trips are the 5 slugs', () => {
+    expect(pathMoves().some(m => m.from === '/trips')).toBe(false)
+    expect(pathMoveTarget('/iceland')).toEqual({ hubSlug: 'iceland', slug: 'trips' })
+    expect(pathMoveTarget('/trips')).toBeNull()
+    expect(pathMoveTarget('/norway')).toBeNull()
+    expect(movedOfferSlugs('iceland', 'trips').map(s => `/experiences/${s}`)).toEqual(OLD_OFFERS)
+    expect(movedOfferSlugs('iceland', 'day-trips')).toEqual([])
+  })
+})
+
+describe('proxy — FA-7.09 moves', () => {
+  it('every old offer address: 301 to /iceland/trips with the UTMs, whatever the offer status (the proxy never reads it)', async () => {
+    state.visible.add('iceland/trips')
+    for (const path of OLD_OFFERS) {
+      const res = await proxy(req(`${path}?utm_source=x&utm_campaign=y`))
+      expect(res.status, path).toBe(301)
+      expect(res.headers.get('location'), path).toBe('https://www.fjordanglers.com/iceland/trips?utm_source=x&utm_campaign=y')
+    }
+  })
+
+  it('/trips?country=Iceland and ?country=iceland: 301, country dropped, the rest of the query kept', async () => {
+    state.visible.add('iceland/trips')
+    const a = await proxy(req('/trips?country=Iceland&utm_source=x&utm_campaign=y'))
+    expect(a.status).toBe(301)
+    expect(a.headers.get('location')).toBe('https://www.fjordanglers.com/iceland/trips?utm_source=x&utm_campaign=y')
+    const b = await proxy(req('/trips?utm_source=x&country=iceland'))
+    expect(b.headers.get('location')).toBe('https://www.fjordanglers.com/iceland/trips?utm_source=x')
+    const c = await proxy(req('/trips?country=iceland'))
+    expect(c.headers.get('location')).toBe('https://www.fjordanglers.com/iceland/trips')
+  })
+
+  it('/trips?country=Norway and plain /trips are served, and never ask the database', async () => {
+    state.visible.add('iceland/trips')
+    for (const path of ['/trips?country=Norway&utm_source=x', '/trips', '/trips?page=2']) {
+      const res = await proxy(req(path))
+      expect(res.status, path).toBe(200)
+      expect(res.headers.get('location'), path).toBeNull()
+    }
+    expect(state.asked).toEqual([])
+  })
+
+  it('red: iceland/trips hidden → the old offers and /trips?country=Iceland are served as before', async () => {
+    for (const path of [...OLD_OFFERS, '/trips?country=Iceland']) {
+      const res = await proxy(req(`${path}${path.includes('?') ? '&' : '?'}utm_source=x`))
+      expect(res.status, path).toBe(200)
+      expect(res.headers.get('location'), path).toBeNull()
+    }
+    expect(state.asked).toHaveLength(OLD_OFFERS.length + 1)
   })
 })

@@ -18,6 +18,11 @@ vi.mock('@/lib/supabase/queries', () => ({
   getGuide: (...a: unknown[]) => getGuide(...a),
   getGuideExperiencePages: (...a: unknown[]) => getGuideExperiencePages(...a),
 }))
+// FA-7.09: guide id → the visible pages built from sections that show them.
+const getGuideLandingPages = vi.fn()
+vi.mock('@/lib/supabase/landing-queries', () => ({
+  getGuideLandingPages: (...a: unknown[]) => getGuideLandingPages(...a),
+}))
 
 import GuideProfilePage from '../page'
 
@@ -47,6 +52,8 @@ const card  = (html: string) => /data-testid="guide-contact-card"(.*?)<\/aside>/
 beforeEach(() => {
   getGuide.mockReset()
   getGuideExperiencePages.mockReset()
+  getGuideLandingPages.mockReset()
+  getGuideLandingPages.mockResolvedValue({})
   getGuideExperiencePages.mockResolvedValue([])
 })
 
@@ -164,5 +171,40 @@ describe('hero', () => {
     expect(html).toContain('>HS<')
     expect(html).toContain('9 yrs exp')
     expect(html).toContain('nzriver.jpg')
+  })
+})
+
+describe('FA-7.09 — no trip of their own, shown on visible pages', () => {
+  const PAGES = { 'g-1': [
+    { hubSlug: 'iceland', slug: 'day-trips', title: 'Guided Fishing Day Trips from Reykjavík' },
+    { hubSlug: 'iceland', slug: 'trips', title: 'Fly fishing in Iceland with local guides' },
+  ] }
+
+  it('the trips place links to each page by its panel title; "View trips" leads there', async () => {
+    getGuide.mockResolvedValue(guide())
+    getGuideLandingPages.mockResolvedValue(PAGES)
+    const html = await render()
+    expect(sections(html)).toContain('pages')
+    expect(html).toContain('href="/iceland/day-trips"')
+    expect(html).toContain('Guided Fishing Day Trips from Reykjavík')
+    expect(html).toContain('href="/iceland/trips"')
+    expect(html).toContain('id="experiences"')
+    expect(card(html)).toContain('View trips')
+  })
+
+  it('a guide with an active trip keeps the trips list and gets no page links', async () => {
+    getGuide.mockResolvedValue(guide())
+    getGuideExperiencePages.mockResolvedValue([TRIP])
+    getGuideLandingPages.mockResolvedValue(PAGES)
+    const html = await render()
+    expect(sections(html)).not.toContain('pages')
+    expect(html).not.toContain('href="/iceland/day-trips"')
+  })
+
+  it('red: on no visible page → no page links', async () => {
+    getGuide.mockResolvedValue(guide())
+    const html = await render()
+    expect(sections(html)).not.toContain('pages')
+    expect(html).not.toContain('/iceland/')
   })
 })

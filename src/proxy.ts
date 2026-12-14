@@ -10,9 +10,10 @@
  *     and writes a refreshed token cookie if needed.
  *  2. Unauthenticated requests to /dashboard/* or /admin/* are redirected to /login?next=<path>
  *  3. Already-authenticated users visiting /login or /register are sent to /dashboard.
- *  1b. An old address that moved to a page built from sections (/iceland → /iceland/trips,
- *     src/lib/redirects/page-moves.ts) answers 301 with its query string (ad UTMs) — only while
- *     the target page is visible; otherwise the old address is served as before.
+ *  1b. An old address that moved to a page built from sections (/iceland, the Iceland v2 offers and
+ *     /trips?country=Iceland → /iceland/trips, src/lib/redirects/page-moves.ts) answers 301 with its
+ *     query string (ad UTMs; a query move drops its own parameter) — only while the target page is
+ *     visible; otherwise the old address is served as before.
  *  4. Admins asking for /experiences/<slug>?preview=v2 are rewritten to the
  *     hidden /experiences/<slug>/preview route (FA-1.52) — convenience only,
  *     that route re-checks the session itself.
@@ -24,7 +25,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 import { isAdminUser, isLandingPageVisible } from '@/lib/supabase/queries'
-import { pageMoveFor } from '@/lib/redirects/page-moves'
+import { movedSearch, pageMoveFor } from '@/lib/redirects/page-moves'
 import { landingPagePath } from '@/lib/landing/page'
 
 /** /experiences/<slug> — the public experience route, nothing deeper. */
@@ -47,10 +48,11 @@ export async function proxy(request: NextRequest) {
   const { supabaseResponse, user, supabase } = await updateSession(request)
 
   // ── 1b. Moved pages — 301 onto a visible target, the query string kept ────
-  const move = pageMoveFor(pathname)
+  const move = pageMoveFor(pathname, request.nextUrl.searchParams)
   if (move != null && await isLandingPageVisible(supabase, move.to.hubSlug, move.to.slug)) {
     const target = request.nextUrl.clone()
     target.pathname = landingPagePath(move.to.hubSlug, move.to.slug)
+    target.search = movedSearch(move, request.nextUrl.searchParams)
     const redirect = NextResponse.redirect(target, 301)
     for (const cookie of supabaseResponse.cookies.getAll()) redirect.cookies.set(cookie.name, cookie.value, cookie)
     return redirect

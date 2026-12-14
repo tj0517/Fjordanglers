@@ -34,6 +34,7 @@ import { toBlogPost, toBlogPostSummary, type BlogPostSummary } from '@/lib/blog/
 import { guideFirstName } from '@/lib/guide-first-name'
 import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
 import { loadPageWaters } from './map-waters'
+import { parseLandingPhotos, type LandingPhoto } from '@/lib/landing/photo'
 import { CACHE_TAG_BLOG } from './queries'
 
 export { CACHE_TAG_LANDING } from '@/lib/landing/cache'
@@ -360,4 +361,104 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
 
   const refs: LandingRefs = { guides, offers, testimonial, waters, posts, species, seasonCalendar }
   return { ...page, refs }
+}
+
+// ─── FA-7.09: a page as a card on /trips, and the guides the visible pages show ─────────────────
+
+/** A visible page as one card on a listing (/trips): its title, description and first hero photo, all from the panel. */
+export type LandingPageCard = {
+  hubSlug: string
+  slug: string
+  title: string
+  description: string | null
+  photo: LandingPhoto | null
+}
+
+/**
+ * The card for the page at /<hubSlug>/<slug>, or null when it is hidden or missing — the card is not
+ * drawn then (FA-7.09). Title = the page's h1, description = its hero description, photo = the first
+ * hero_gallery item. Throws on a failed read (the listing catches it and shows no card).
+ */
+export async function getLandingPageCard(hubSlug: string, slug: string): Promise<LandingPageCard | null> {
+  if (!isPageAddress(hubSlug, slug)) return null
+  return unstable_cache(
+    async (): Promise<LandingPageCard | null> => {
+      const { data, error } = await createPublicClient()
+        .from('landing_pages')
+        .select('hub_slug, slug, h1, hero_description, hero_gallery')
+        .eq('hub_slug', hubSlug)
+        .eq('slug', slug)
+        .eq('visible', true)
+        .maybeSingle()
+      if (error != null) throw new Error(`[getLandingPageCard] ${error.message}`)
+      if (data == null) return null
+      const description = data.hero_description?.trim() ?? ''
+      return {
+        hubSlug: data.hub_slug,
+        slug: data.slug,
+        title: data.h1,
+        description: description === '' ? null : description,
+        photo: parseLandingPhotos(data.hero_gallery, env.NEXT_PUBLIC_SUPABASE_URL, `page ${hubSlug}/${slug} card`)[0] ?? null,
+      }
+    },
+    ['landing-page-card', hubSlug, slug],
+    { revalidate: 300, tags: [CACHE_TAG_LANDING] },
+  )()
+}
+
+/** A visible page a guide appears on — for the guide's profile. */
+export type GuideLandingPage = { hubSlug: string; slug: string; title: string }
+
+/**
+ * For every guide a visible page points at, the visible pages that show them (FA-7.09, tj
+ * 2026-12-14): such a guide counts as "has an offer" for the profile's noindex rule and the sitemap.
+ * A guide counts when a visible section of a visible page names them (`guide_id` anywhere in its
+ * items, as the page itself resolves them), or a water of that page names them and the page has a
+ * visible "Your guides" section (where the waters are drawn). Keys are lower-case guide ids; pages
+ * in hub/slug order. Throws on a failed read.
+ */
+export async function getGuideLandingPages(): Promise<Record<string, GuideLandingPage[]>> {
+  return unstable_cache(
+    async (): Promise<Record<string, GuideLandingPage[]>> => {
+      const db = createPublicClient()
+      const { data: pages, error } = await db
+        .from('landing_pages')
+        .select('id, hub_slug, slug, h1')
+        .eq('visible', true)
+        .order('hub_slug')
+        .order('slug')
+      if (error != null) throw new Error(`[getGuideLandingPages] ${error.message}`)
+      const live = (pages ?? []).filter(p => getHubForSlug(p.hub_slug) != null)
+      if (live.length === 0) return {}
+
+      const pageIds = live.map(p => p.id)
+      const [sectionsRes, watersRes] = await Promise.all([
+        db.from('landing_sections').select('page_id, type, items').in('page_id', pageIds).eq('visible', true),
+        db.from('map_water_pages').select('page_id, map_waters(guide_ids)').in('page_id', pageIds),
+      ])
+      if (sectionsRes.error != null) throw new Error(`[getGuideLandingPages] sections: ${sectionsRes.error.message}`)
+      if (watersRes.error != null) throw new Error(`[getGuideLandingPages] waters: ${watersRes.error.message}`)
+
+      const guidesByPage = new Map<string, Set<string>>(pageIds.map(id => [id, new Set<string>()]))
+      const withPortraits = new Set<string>()
+      for (const s of sectionsRes.data ?? []) {
+        if (s.type === 'guide_portraits') withPortraits.add(s.page_id)
+        referencedIds(s.items).guideIds.forEach(id => guidesByPage.get(s.page_id)?.add(id))
+      }
+      for (const link of watersRes.data ?? []) {
+        if (!withPortraits.has(link.page_id)) continue
+        for (const id of link.map_waters?.guide_ids ?? []) guidesByPage.get(link.page_id)?.add(id.toLowerCase())
+      }
+
+      const out: Record<string, GuideLandingPage[]> = {}
+      for (const page of live) {
+        for (const guideId of guidesByPage.get(page.id) ?? []) {
+          (out[guideId] ??= []).push({ hubSlug: page.hub_slug, slug: page.slug, title: page.h1 })
+        }
+      }
+      return out
+    },
+    ['landing-guide-pages'],
+    { revalidate: 300, tags: [CACHE_TAG_LANDING] },
+  )()
 }

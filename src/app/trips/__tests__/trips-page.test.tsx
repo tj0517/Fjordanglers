@@ -7,7 +7,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 type Row = Record<string, unknown>
-const listCalls: { ilike?: [string, string]; range?: [number, number] }[] = []
+const listCalls: { ilike?: [string, string]; range?: [number, number]; not?: [string, string, string] }[] = []
+// FA-7.09: the iceland/trips card, as the panel gives it — null = the page is hidden.
+let icelandCard: Row | null = null
 let rows: Row[] = []
 let count = 0
 
@@ -22,6 +24,7 @@ vi.mock('@/lib/supabase/server', () => ({
         order:  () => q,
         range:  (a: number, b: number) => { call.range = [a, b]; return q },
         ilike:  (col: string, v: string) => { call.ilike = [col, v]; return q },
+        not:    (col: string, op: string, v: string) => { call.not = [col, op, v]; return q },
         then:   (res: (v: { data: Row[]; count: number }) => unknown) => Promise.resolve(res({ data: rows, count })),
       }
       return q
@@ -29,6 +32,9 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }))
 vi.mock('@/lib/supabase/queries', () => ({ getActiveDestinationCountries: async () => ['Iceland'] }))
+vi.mock('@/lib/supabase/landing-queries', () => ({
+  getLandingPageCard: async (hubSlug: string, slug: string) => (hubSlug === 'iceland' && slug === 'trips' ? icelandCard : null),
+}))
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 vi.mock('@/components/analytics/WebEventTracker', () => ({ WebEventTracker: () => null }))
@@ -50,7 +56,7 @@ const render = async (searchParams: Record<string, string> = {}) =>
   renderToStaticMarkup(await TripsPage({ searchParams: Promise.resolve(searchParams) }))
 const decode = (s: string) => s.replace(/&amp;/g, '&')
 
-beforeEach(() => { listCalls.length = 0; rows = [trip()]; count = 1 })
+beforeEach(() => { listCalls.length = 0; rows = [trip()]; count = 1; icelandCard = null })
 
 describe('/trips', () => {
   it('trips on the site trip card: region tag, species, price, link; the gallery photo first', async () => {
@@ -102,5 +108,48 @@ describe('/trips', () => {
     expect(sizes).toBe(TRIPS_LIST_PHOTO_SIZES)
     expect(sizes).toContain('(min-width: 1024px) calc((50vw - 112px) * 1.6)')
     expect(sizes).not.toMatch(/(?<!\d)280px/)
+  })
+})
+
+describe('/trips — FA-7.09 Iceland as one card', () => {
+  const CARD = {
+    hubSlug: 'iceland', slug: 'trips', title: 'Fly fishing in Iceland with local guides',
+    description: 'Brown trout, Arctic char and Atlantic salmon.',
+    photo: { path: 'iceland/trips/a.jpg', alt: 'A river', focus: '50% 50%', url: 'https://x.supabase.co/storage/v1/object/public/landing/iceland/trips/a.jpg' },
+  }
+  const nz = trip({ id: 'e-2', slug: 'nz-day', country: 'New Zealand', region: 'Otago' })
+
+  it('page visible: the card leads the grid on page 1 with the panel title, description and first hero photo; the label is the only own word', async () => {
+    icelandCard = CARD
+    rows = [nz]
+    const html = await render()
+    const card = html.indexOf('data-testid="trips-country-card"')
+    expect(card).toBeGreaterThan(-1)
+    expect(card).toBeLessThan(html.indexOf('href="/experiences/nz-day"'))
+    expect(html).toContain('href="/iceland/trips"')
+    expect(html).toContain('Fly fishing in Iceland with local guides')
+    expect(html).toContain('Brown trout, Arctic char and Atlantic salmon.')
+    expect(decode(html)).toContain(encodeURIComponent(CARD.photo.url))
+    expect(html).toContain('All of Iceland')
+  })
+
+  it('page visible: the moved Iceland offers are left out of the list query, active or not', async () => {
+    icelandCard = CARD
+    await render()
+    expect(listCalls[0]!.not).toEqual(['slug', 'in',
+      '("iceland-guided-fly-fishing-reykjavik","brynjar-arnarsson-iceland-fly-fishing","iceland-fly-fishing-andri-fannberg","magnus-haukur-iceland-fly-fishing","bergur-birgisson-far-away-fishing-iceland")'])
+  })
+
+  it('page 2 and a country filter: no card in the grid', async () => {
+    icelandCard = CARD
+    expect(await render({ page: '2' })).not.toContain('data-testid="trips-country-card"')
+    expect(await render({ country: 'Norway' })).not.toContain('data-testid="trips-country-card"')
+  })
+
+  it('red: the page hidden → no card, no /iceland/trips link, nothing left out of the list', async () => {
+    const html = await render()
+    expect(html).not.toContain('data-testid="trips-country-card"')
+    expect(html).not.toContain('/iceland/trips')
+    expect(listCalls[0]!.not).toBeUndefined()
   })
 })

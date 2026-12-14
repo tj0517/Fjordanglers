@@ -1,8 +1,7 @@
 import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
-import { createServiceClient } from '@/lib/supabase/server'
+import { getTripsCountryCards, getTripsListing, slugsCoveredBy } from '@/lib/supabase/trips-queries'
 import ExpPageMapSection from './exp-page-map-section'
-import type { ExpPage } from '@/components/trips/exp-page'
 import { COUNTRIES } from '@/lib/countries'
 import { WebEventTracker } from '@/components/analytics/WebEventTracker'
 import { SITE_URL } from '@/lib/site'
@@ -73,26 +72,18 @@ export default async function TripsPage({
   const currentPage = Math.max(1, Number(params.page ?? '1'))
   const offset      = (currentPage - 1) * PAGE_SIZE
 
-  const svc = createServiceClient()
-
-  let query = svc
-    .from('experience_pages')
-    .select(
-      'id, slug, experience_name, country, region, price_from, price_type, currency, hero_image_url, gallery_image_urls, difficulty, technique, target_species, non_angler_friendly, location_lat, location_lng, location_area, location_spots',
-      { count: 'exact' },
-    )
-    .eq('status', 'active')
-    .order('created_at', { ascending: false })
-    .range(offset, offset + PAGE_SIZE - 1)
-
-  if (params.country) {
-    query = query.ilike('country', params.country)
-  }
-
-  const { data, count } = await query
-
-  const pages      = (data ?? []) as ExpPage[]
-  const total      = count ?? 0
+  // FA-7.09: a country with its own visible page (Iceland → /iceland/trips) is one card and one map
+  // area; its moved offers leave the list and the map. /trips?country=<that country> never gets here
+  // while the page is visible — the proxy redirects it (src/lib/redirects/page-moves.ts).
+  const countryCards = await getTripsCountryCards()
+  const { pages, total } = await getTripsListing({
+    country: params.country,
+    offset,
+    limit: PAGE_SIZE,
+    excludeSlugs: slugsCoveredBy(countryCards),
+  })
+  // Unfiltered listing only: the cards lead the grid on page 1, the areas are on the map on every page.
+  const shownCards = params.country ? [] : countryCards
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const matchedCountry = params.country
@@ -147,6 +138,8 @@ export default async function TripsPage({
       <ExpPageMapSection
         initialPages={pages}
         initialTotal={total}
+        countryCards={shownCards}
+        cardsInList={currentPage === 1}
         filterKey={baseParams}
         paginationNode={
           total > PAGE_SIZE
