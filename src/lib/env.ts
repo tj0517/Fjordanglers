@@ -200,6 +200,9 @@ export const envSchema = z.object({
   TWILIO_AUTH_TOKEN:   z.string().min(1).optional(),
   // The toll-free number, E.164 (e.g. +18885550123).
   TWILIO_FROM_NUMBER:  z.string().regex(/^\+[1-9]\d{6,14}$/).optional(),
+  // The exact URL pasted into Twilio for incoming messages; Twilio signs it. Default:
+  // NEXT_PUBLIC_APP_URL + /api/webhooks/twilio-sms. Set it when the two differ (www vs apex).
+  TWILIO_WEBHOOK_URL:  z.string().url().optional(),
   // The e-mail agent's replies to inquiries the Closer covers (US/CA phone) inside the night window.
   // 'on' (default): unchanged. 'off': the agent stays silent on those at night; the bot has them.
   EMAIL_AGENT_NIGHT_REPLIES: z.enum(['on', 'off']).optional().default('on'),

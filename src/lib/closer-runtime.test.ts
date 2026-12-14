@@ -6,10 +6,15 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const flags = vi.hoisted(() => ({ CLOSER_SMS_ENABLED: 'off' as 'on' | 'off' }))
+const flags = vi.hoisted(() => ({
+  CLOSER_SMS_ENABLED: 'off' as 'on' | 'off',
+  EMAIL_AGENT_NIGHT_REPLIES: 'on' as 'on' | 'off',
+  CLOSER_NIGHT_FROM_HOUR: 22, CLOSER_NIGHT_TO_HOUR: 8, CLOSER_NIGHT_TZ: 'Europe/Warsaw',
+  CLOSER_DELAY_MINUTES: 15, CLOSER_ACTIVE_MINUTES: 60,
+}))
 vi.mock('@/lib/env', () => ({ env: flags }))
 
-import { closerNightSweep, closerOnInboundMessage, type CloserDeps, type SweepDeps } from './closer-runtime'
+import { closerNightSweep, closerOnInboundMessage, emailAgentNightSilenced, type CloserDeps, type SweepDeps } from './closer-runtime'
 import type { CloserInquiryRow, CloserThreadRow } from '@/lib/supabase/queries'
 import type { CloserEventRow } from '@/lib/closer/thread'
 
@@ -51,7 +56,7 @@ function deps(over: Partial<SweepDeps> = {}, data: { row?: CloserInquiryRow; thr
 const inbound = (body: string, at: string): CloserThreadRow => ({ direction: 'inbound', channel: 'sms', body, drafted_by: null, occurred_at: at })
 const botSms = (at: string): CloserThreadRow => ({ direction: 'outbound', channel: 'sms', body: 'Hi Anna, FjordAnglers assistant here. Which date?', drafted_by: 'closer', occurred_at: at })
 
-beforeEach(() => { flags.CLOSER_SMS_ENABLED = 'off' })
+beforeEach(() => { flags.CLOSER_SMS_ENABLED = 'off'; flags.EMAIL_AGENT_NIGHT_REPLIES = 'on' })
 
 describe('kill switch', () => {
   it('CLOSER_SMS_ENABLED off (the default): nothing is loaded, called, sent or written', async () => {
@@ -214,5 +219,20 @@ describe('console channel', () => {
     await closerNightSweep(d)
     expect(sent).toHaveLength(1)
     expect(emitted[0]!.payload).toMatchObject({ channel: 'console' })
+  })
+})
+
+describe('e-mail agent night switch (EMAIL_AGENT_NIGHT_REPLIES)', () => {
+  it("'on' (the default): the agent is never silenced", () => {
+    expect(emailAgentNightSilenced(US, null, NIGHT_NOW)).toBe(false)
+  })
+  it("'off': silenced only for a US/CA phone inside the night window", () => {
+    flags.EMAIL_AGENT_NIGHT_REPLIES = 'off'
+    expect(emailAgentNightSilenced(US, null, NIGHT_NOW)).toBe(true)
+    expect(emailAgentNightSilenced('(415) 555-2671', 'us', NIGHT_NOW)).toBe(true)   // as typed in the form
+    expect(emailAgentNightSilenced('+48600100200', null, NIGHT_NOW)).toBe(false)
+    expect(emailAgentNightSilenced('600100200', 'PL', NIGHT_NOW)).toBe(false)
+    expect(emailAgentNightSilenced(null, null, NIGHT_NOW)).toBe(false)
+    expect(emailAgentNightSilenced(US, null, new Date('2026-12-14T11:00:00Z'))).toBe(false)
   })
 })

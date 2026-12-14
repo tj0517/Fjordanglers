@@ -1852,3 +1852,20 @@ export async function getCloserThreadList(client: ServiceClient, sinceDays = 30)
   }
   return [...byInquiry.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
+
+/**
+ * An SMS from a number no open inquiry has (FA-S.02): queued in unmatched_messages for a person
+ * to match by hand, as WhatsApp and e-mail are. The Twilio SID goes into raw_payload; no other field.
+ */
+export async function recordUnmatchedSms(
+  client: ServiceClient,
+  p: { from: string; body: string; messageSid: string | null },
+): Promise<void> {
+  const { error } = await client.from('unmatched_messages').insert({
+    source:          'sms',
+    from_identifier: p.from,
+    content:         p.body,
+    raw_payload:     { message_sid: p.messageSid },
+  })
+  if (error != null) throw new Error(`recordUnmatchedSms: ${error.message}`)
+}

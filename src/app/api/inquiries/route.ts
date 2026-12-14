@@ -71,7 +71,6 @@ import { env } from '@/lib/env'
 import { classifyInquiry } from '@/lib/ai/inquiry-agent'
 import { autoSendReply } from '@/lib/ai/auto-send'
 import { emailAgentNightSilenced, EMAIL_AGENT_NIGHT_SKIP_REASON } from '@/lib/closer-runtime'
-import { normalisePhoneForStorage } from '@/lib/inquiries/create'
 import { NO_OFFER_SKIP_REASON, REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
 import { getLandingInquiryTarget } from '@/lib/supabase/landing-queries'
 import { NO_OFFER_FORM_TYPES } from '@/lib/landing/form-rules'
@@ -381,7 +380,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   if (env.AI_AUTO_REPLY_ENABLED && !isRepeat && !isSuspicious) {
     const inquiryId = inquiry.id
-    const anglerPhone = normalisePhoneForStorage(parsed.data.angler_phone ?? null, parsed.data.angler_phone_country?.toUpperCase() ?? undefined)
+    const anglerPhone = parsed.data.angler_phone ?? null
+    const anglerPhoneCountry = parsed.data.angler_phone_country ?? null
     const agentInput = {
       inquiryId,
       anglerName: parsed.data.angler_name,
@@ -406,7 +406,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         // No offer: the skip event is already written above; nothing goes to the angler.
         if (noOffer) return
         // FA-S.02: with EMAIL_AGENT_NIGHT_REPLIES=off, a US/CA inquiry at night is the Closer's (SMS).
-        if (emailAgentNightSilenced(anglerPhone, new Date())) {
+        if (emailAgentNightSilenced(anglerPhone, anglerPhoneCountry, new Date())) {
           try {
             await emitAutoSendDecision(svc, inquiryId, null, false, null, [EMAIL_AGENT_NIGHT_SKIP_REASON])
           } catch (err) {

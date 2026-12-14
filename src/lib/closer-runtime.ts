@@ -18,6 +18,7 @@
  * Not in src/lib/closer on purpose: the core stays free of channels and of the database.
  */
 
+import { isSupportedCountry, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js'
 import { env } from '@/lib/env'
 import { emitEvent, type EventClient } from '@/lib/events/emit'
 import type { EventSource } from '@/lib/events/types'
@@ -40,11 +41,11 @@ import { closerTurn, type TurnResult } from '@/lib/closer/turn'
 import { firstTurnDue, inNightWindow, sweepSpan, withinBotHour, type NightConfig } from '@/lib/closer-sms/night'
 import { recordSmsOutbound } from '@/lib/closer-sms/store'
 
-export function closerEnabled(): boolean {
+function closerEnabled(): boolean {
   return env.CLOSER_SMS_ENABLED === 'on'
 }
 
-export function nightConfig(): NightConfig {
+function nightConfig(): NightConfig {
   return {
     fromHour:      env.CLOSER_NIGHT_FROM_HOUR,
     toHour:        env.CLOSER_NIGHT_TO_HOUR,
@@ -60,9 +61,14 @@ export const EMAIL_AGENT_NIGHT_SKIP_REASON = 'night: the Closer covers this US/C
 /**
  * The e-mail agent stays silent on an inquiry the Closer covers at night (US/CA phone, inside the
  * window) — only when EMAIL_AGENT_NIGHT_REPLIES=off. Default 'on': the agent behaves as before.
+ * `phone` is as the form sent it; `phoneCountry` is the form's country picker (ISO-2), if any.
  */
-export function emailAgentNightSilenced(phone: string | null, at: Date): boolean {
-  return env.EMAIL_AGENT_NIGHT_REPLIES === 'off' && smsRecipient(phone) != null && inNightWindow(at, nightConfig())
+export function emailAgentNightSilenced(phone: string | null, phoneCountry: string | null, at: Date): boolean {
+  if (env.EMAIL_AGENT_NIGHT_REPLIES !== 'off' || phone == null) return false
+  const local = phoneCountry != null && isSupportedCountry(phoneCountry.toUpperCase())
+    ? parsePhoneNumberFromString(phone, phoneCountry.toUpperCase() as CountryCode)?.number ?? null
+    : null
+  return smsRecipient(local ?? phone) != null && inNightWindow(at, nightConfig())
 }
 
 type CloserEventType = 'closer.turn_decided' | 'closer.handed_off'

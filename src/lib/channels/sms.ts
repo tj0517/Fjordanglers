@@ -23,7 +23,7 @@ export interface TwilioConfig {
   fetchImpl?: typeof fetch
 }
 
-export class SmsSendError extends Error {
+class SmsSendError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'SmsSendError'
