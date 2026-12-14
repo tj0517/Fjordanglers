@@ -159,7 +159,7 @@ export default function TermsOfServicePage() {
           Terms of <span style={{ fontStyle: 'italic' }}>Service</span>
         </h1>
         <p className="text-sm f-body" style={{ color: 'rgba(10,46,77,0.4)' }}>
-          fjordanglers.com &nbsp;·&nbsp; Last updated: November 27, 2026
+          fjordanglers.com &nbsp;·&nbsp; Last updated: December 14, 2026
         </p>
       </header>
 
@@ -426,6 +426,18 @@ export default function TermsOfServicePage() {
               offers and bookings are handled by our team. Before your Trip we may contact you to help with
               logistics and to confirm the details.
             </Prose>
+            <div id="sms" className="scroll-mt-24">
+              <SubHeading>SMS</SubHeading>
+              <Prose>
+                If you give us your phone number on an inquiry form, you agree to receive SMS from FjordAnglers about
+                your inquiry. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP
+                for help. For help you can also write to{' '}
+                <a href="mailto:contact@fjordanglers.com" className="font-semibold transition-opacity hover:opacity-70" style={{ color: '#E67E50' }}>
+                  contact@fjordanglers.com
+                </a>
+                . See the <Link href="/legal/privacy-policy#sms" className="font-semibold transition-opacity hover:opacity-70" style={{ color: '#E67E50' }}>Privacy Policy</Link> for how we handle your number.
+              </Prose>
+            </div>
           </section>
 
           <Divider />

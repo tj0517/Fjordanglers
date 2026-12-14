@@ -95,7 +95,7 @@ describe('SmsConsentHint', () => {
       </Field>,
     )
     const hint = document.getElementById('p-hint')
-    expect(hint?.textContent).toContain('By giving your phone number you agree to receive SMS about your inquiry. Reply STOP to opt out.')
+    expect(hint?.textContent?.replace(/\s+/g, ' ')).toContain('By giving your phone number you agree to receive SMS from FjordAnglers about your inquiry. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help.')
     expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/legal/privacy-policy')
     expect(screen.getByLabelText('Phone').getAttribute('aria-describedby')).toBe('p-hint')
   })

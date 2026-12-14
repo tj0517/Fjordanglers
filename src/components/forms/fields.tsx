@@ -117,13 +117,14 @@ export function PhoneInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'a
 
 /**
  * The SMS consent line under every phone field (FA-S.02): needed for the toll-free number's
- * verification. Wording from tj 2026-12-14. Render it as the Field's `hint`; point the input's
+ * verification. Wording from tj 2026-12-14 (second version, with frequency, rates and HELP). Render it as the Field's `hint`; point the input's
  * aria-describedby at `${id}-hint`.
  */
 export function SmsConsentHint() {
   return (
     <>
-      By giving your phone number you agree to receive SMS about your inquiry. Reply STOP to opt out.{' '}
+      By giving your phone number you agree to receive SMS from FjordAnglers about your inquiry. Message
+      frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help.{' '}
       <a href="/legal/privacy-policy" target="_blank" rel="noopener" className="underline">Privacy policy</a>
     </>
   )
