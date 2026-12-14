@@ -134,7 +134,6 @@ function RegionLayer({ regions }: { regions: MapRegion[] }) {
             fillOpacity: hovered === r.key ? 0.32 : 0.18,
             weight: 2,
             opacity: 0.8,
-            className: 'trips-country-region',
           }}
           eventHandlers={{
             click: e => { L.DomEvent.stopPropagation(e.originalEvent); router.push(r.href) },

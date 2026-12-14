@@ -29,7 +29,7 @@ const ICELAND_TRIPS = { hubSlug: 'iceland', slug: 'trips' } as const
  * of them → /iceland/trips, whatever the offer's status — the offers are archived by a migration that
  * runs after this code is live. The last one is a retired slug (experience_slug_aliases).
  */
-export const ICELAND_OFFER_SLUGS = [
+const ICELAND_OFFER_SLUGS = [
   'iceland-guided-fly-fishing-reykjavik',
   'brynjar-arnarsson-iceland-fly-fishing',
   'iceland-fly-fishing-andri-fannberg',
