@@ -8,13 +8,13 @@ import { CountryFlag } from '@/components/ui/country-flag'
 import ExpPageMapWrapper from './exp-page-map-wrapper'
 import { fetchGeoExpPages } from './exp-page-geo-action'
 import type { MapBounds } from './exp-page-map-view'
-import { formatCents, formatPrice } from '@/lib/format-price'
+import { formatPrice } from '@/lib/format-price'
 import type { ExpPage } from '@/components/trips/exp-page'
-import { TripCard, type TripCardData } from '@/components/site/trip-card'
+import { TripCard } from '@/components/site/trip-card'
 import type { TripsCountryCard } from '@/lib/supabase/trips-queries'
 import { landingPagePath } from '@/lib/landing/page'
-import { COUNTRIES } from '@/lib/countries'
 import type { MapRegion } from './exp-page-map-view'
+import { countryName, countryTripCard, tripCard } from './trip-card-data'
 
 /**
  * The list photo's `sizes` (tj, 2026-11-29: thumbnails were pixelated). The shared card says 280px on a
@@ -32,48 +32,10 @@ export const TRIPS_LIST_PHOTO_SIZES = [
   'calc((100vw - 40px) * 1.6)',
 ].join(', ')
 
-/** A page as the site's one trip card draws it: the first gallery photo, else the hero (as on the hub). */
-function tripCard(page: ExpPage): TripCardData {
-  const gallery = (page.gallery_image_urls as string[] | null) ?? []
-  return {
-    slug:      page.slug,
-    name:      page.experience_name,
-    region:    page.region,
-    cover:     gallery[0] ?? page.hero_image_url,
-    species:   (page.target_species as string[] | null) ?? [],
-    priceText: formatPrice({ priceFrom: page.price_from, priceType: page.price_type, currency: page.currency }),
-  }
-}
-
-/** The country's name as the site writes it ("iceland" → "Iceland"). */
-function countryName(country: string): string {
-  return COUNTRIES.find(c => c.toLowerCase() === country) ?? country
-}
-
-/**
- * A country card (FA-7.09): its page's title, description and first hero photo from the panel; the
- * one word of our own is the tag on the photo ("All of Iceland"). Species and "from" price as on every
- * other card (tj 2026-12-14), summed up from the page's own trip cards: their species, and the lowest
- * price with its unit ("from $1,200 / 2 anglers").
- */
-function countryTripCard(card: TripsCountryCard): TripCardData {
-  return {
-    slug:        '',
-    name:        card.title,
-    region:      '',
-    cover:       card.photo?.url ?? null,
-    species:     card.species,
-    priceText:   card.price == null ? '' : `from ${formatCents(card.price.cents, card.price.currency)}${card.price.unit == null ? '' : ` ${card.price.unit}`}`,
-    href:        landingPagePath(card.hubSlug, card.slug),
-    tags:        [`All of ${countryName(card.country)}`],
-    description: card.description,
-  }
-}
-
 /** The country's area on the map: its outline, leading to its page. */
 function countryRegion(card: TripsCountryCard): MapRegion | null {
   if (card.outline == null) return null
-  return { key: card.country, href: landingPagePath(card.hubSlug, card.slug), label: `All of ${countryName(card.country)}`, title: card.title, outline: card.outline, pin: card.pin }
+  return { key: card.country, href: landingPagePath(card.hubSlug, card.slug), label: `All of ${countryName(card.country)}`, title: card.title, outline: card.outline, pin: card.pin, card: countryTripCard(card) }
 }
 
 // ─── Bounds helper ────────────────────────────────────────────────────────────
@@ -320,7 +282,10 @@ export default function ExpPageMapSection({
     return sp.get('country')?.split(',').filter(Boolean) ?? []
   }, [filterKey])
 
-  const mapPinPages = geoPages.length > 0 ? shuffledGeoPages : initialPages.filter(p => p.location_lat != null)
+  // One array per change, not per render: a new one makes the map fit itself again (MapPositioner),
+  // which undid every move — the open card's pan too — while the full pin list was empty.
+  const initialPinPages = useMemo(() => initialPages.filter(p => p.location_lat != null), [initialPages])
+  const mapPinPages = geoPages.length > 0 ? shuffledGeoPages : initialPinPages
   const useViewportFilter = bounds != null && !hasServerFilters && (isDesktop || mobileView === 'map') && geoPages.length > 0
 
   const visiblePages = useViewportFilter
