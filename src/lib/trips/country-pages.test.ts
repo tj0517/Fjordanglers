@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest'
 vi.mock('@/lib/supabase/landing-queries', () => ({ getLandingPageCard: async () => null }))
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({}) }))
 
-import { countryPages } from './country-pages'
+import { countryPages, outlineCentre } from './country-pages'
 import { slugsCoveredBy, type TripsCountryCard } from '@/lib/supabase/trips-queries'
 
 describe('countryPages', () => {
@@ -26,9 +26,24 @@ describe('countryPages', () => {
   })
 })
 
+describe('outlineCentre', () => {
+  it('puts Iceland’s pin in the middle of the island', () => {
+    const c = outlineCentre(countryPages()[0]!.outline!)!
+    expect(c.lat).toBeGreaterThan(64.6)
+    expect(c.lat).toBeLessThan(65.2)
+    expect(c.lng).toBeGreaterThan(-19.5)
+    expect(c.lng).toBeLessThan(-18)
+  })
+
+  it('a unit square → its centre; a ring with no area → null', () => {
+    expect(outlineCentre({ type: 'Polygon', coordinates: [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]] })).toEqual({ lng: 1, lat: 1 })
+    expect(outlineCentre({ type: 'Polygon', coordinates: [[[0, 0], [1, 1], [0, 0]]] })).toBeNull()
+  })
+})
+
 describe('slugsCoveredBy', () => {
   const card = (hubSlug: string, slug: string): TripsCountryCard =>
-    ({ hubSlug, slug, title: 't', description: null, photo: null, country: 'iceland', outline: null })
+    ({ hubSlug, slug, title: 't', description: null, photo: null, species: [], price: null, country: 'iceland', outline: null, pin: null })
 
   it('a visible iceland/trips card covers the 4 offers and the alias; no card covers nothing', () => {
     expect(slugsCoveredBy([card('iceland', 'trips')])).toEqual([

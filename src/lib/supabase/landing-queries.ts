@@ -35,6 +35,7 @@ import { guideFirstName } from '@/lib/guide-first-name'
 import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
 import { loadPageWaters } from './map-waters'
 import { parseLandingPhotos, type LandingPhoto } from '@/lib/landing/photo'
+import { tripCardsSummary, type TripCardsPrice } from '@/lib/landing/trip-cards-summary'
 import { CACHE_TAG_BLOG } from './queries'
 
 export { CACHE_TAG_LANDING } from '@/lib/landing/cache'
@@ -372,26 +373,40 @@ export type LandingPageCard = {
   title: string
   description: string | null
   photo: LandingPhoto | null
+  /** From the page's visible trip cards (`tripCardsSummary`): their species, once each, and lowest price. */
+  species: string[]
+  price: TripCardsPrice | null
 }
 
 /**
  * The card for the page at /<hubSlug>/<slug>, or null when it is hidden or missing — the card is not
  * drawn then (FA-7.09). Title = the page's h1, description = its hero description, photo = the first
- * hero_gallery item. Throws on a failed read (the listing catches it and shows no card).
+ * hero_gallery item; species and price from the page's visible trip cards (`tripCardsSummary`). Throws on
+ * a failed read (the listing catches it and shows no card).
  */
 export async function getLandingPageCard(hubSlug: string, slug: string): Promise<LandingPageCard | null> {
   if (!isPageAddress(hubSlug, slug)) return null
   return unstable_cache(
     async (): Promise<LandingPageCard | null> => {
-      const { data, error } = await createPublicClient()
+      const db = createPublicClient()
+      const { data, error } = await db
         .from('landing_pages')
-        .select('hub_slug, slug, h1, hero_description, hero_gallery')
+        .select('id, hub_slug, slug, h1, hero_description, hero_gallery')
         .eq('hub_slug', hubSlug)
         .eq('slug', slug)
         .eq('visible', true)
         .maybeSingle()
       if (error != null) throw new Error(`[getLandingPageCard] ${error.message}`)
       if (data == null) return null
+      const { data: sections, error: sectionsError } = await db
+        .from('landing_sections')
+        .select('items')
+        .eq('page_id', data.id)
+        .eq('type', 'trip_cards')
+        .eq('visible', true)
+        .order('position')
+      if (sectionsError != null) throw new Error(`[getLandingPageCard] ${sectionsError.message}`)
+      const { species, price } = tripCardsSummary((sections ?? []).map(s => s.items))
       const description = data.hero_description?.trim() ?? ''
       return {
         hubSlug: data.hub_slug,
@@ -399,9 +414,11 @@ export async function getLandingPageCard(hubSlug: string, slug: string): Promise
         title: data.h1,
         description: description === '' ? null : description,
         photo: parseLandingPhotos(data.hero_gallery, env.NEXT_PUBLIC_SUPABASE_URL, `page ${hubSlug}/${slug} card`)[0] ?? null,
+        species,
+        price,
       }
     },
-    ['landing-page-card', hubSlug, slug],
+    ['landing-page-card-v2', hubSlug, slug],
     { revalidate: 300, tags: [CACHE_TAG_LANDING] },
   )()
 }

@@ -29,3 +29,25 @@ export function countryPages(): CountryPage[] {
     return [{ country, hubSlug: m.to.hubSlug, slug: m.to.slug, outline: OUTLINES[country] ?? null }]
   })
 }
+
+/**
+ * Where the country's pin stands (tj 2026-12-14: "Iceland should have the pin, as other trips"): the
+ * centroid of its outline's outer ring (shoelace formula, lng/lat as plane coordinates — fine at the
+ * size of one country). Null for a ring with no area.
+ */
+export function outlineCentre(outline: Polygon): { lat: number; lng: number } | null {
+  const ring = outline.coordinates[0] ?? []
+  let twiceArea = 0
+  let x = 0
+  let y = 0
+  for (let i = 0; i + 1 < ring.length; i++) {
+    const [x0, y0] = ring[i]
+    const [x1, y1] = ring[i + 1]
+    const cross = x0 * y1 - x1 * y0
+    twiceArea += cross
+    x += (x0 + x1) * cross
+    y += (y0 + y1) * cross
+  }
+  if (twiceArea === 0) return null
+  return { lng: x / (3 * twiceArea), lat: y / (3 * twiceArea) }
+}

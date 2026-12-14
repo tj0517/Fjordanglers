@@ -8,7 +8,7 @@ import { CountryFlag } from '@/components/ui/country-flag'
 import ExpPageMapWrapper from './exp-page-map-wrapper'
 import { fetchGeoExpPages } from './exp-page-geo-action'
 import type { MapBounds } from './exp-page-map-view'
-import { formatPrice } from '@/lib/format-price'
+import { formatCents, formatPrice } from '@/lib/format-price'
 import type { ExpPage } from '@/components/trips/exp-page'
 import { TripCard, type TripCardData } from '@/components/site/trip-card'
 import type { TripsCountryCard } from '@/lib/supabase/trips-queries'
@@ -52,8 +52,9 @@ function countryName(country: string): string {
 
 /**
  * A country card (FA-7.09): its page's title, description and first hero photo from the panel; the
- * one word of our own is the tag on the photo ("All of Iceland"). No species, no price — the page
- * holds several trips.
+ * one word of our own is the tag on the photo ("All of Iceland"). Species and "from" price as on every
+ * other card (tj 2026-12-14), summed up from the page's own trip cards: their species, and the lowest
+ * price with its unit ("from $1,200 / 2 anglers").
  */
 function countryTripCard(card: TripsCountryCard): TripCardData {
   return {
@@ -61,8 +62,8 @@ function countryTripCard(card: TripsCountryCard): TripCardData {
     name:        card.title,
     region:      '',
     cover:       card.photo?.url ?? null,
-    species:     [],
-    priceText:   '',
+    species:     card.species,
+    priceText:   card.price == null ? '' : `from ${formatCents(card.price.cents, card.price.currency)}${card.price.unit == null ? '' : ` ${card.price.unit}`}`,
     href:        landingPagePath(card.hubSlug, card.slug),
     tags:        [`All of ${countryName(card.country)}`],
     description: card.description,
@@ -72,7 +73,7 @@ function countryTripCard(card: TripsCountryCard): TripCardData {
 /** The country's area on the map: its outline, leading to its page. */
 function countryRegion(card: TripsCountryCard): MapRegion | null {
   if (card.outline == null) return null
-  return { key: card.country, href: landingPagePath(card.hubSlug, card.slug), label: `All of ${countryName(card.country)}`, title: card.title, outline: card.outline }
+  return { key: card.country, href: landingPagePath(card.hubSlug, card.slug), label: `All of ${countryName(card.country)}`, title: card.title, outline: card.outline, pin: card.pin }
 }
 
 // ─── Bounds helper ────────────────────────────────────────────────────────────
