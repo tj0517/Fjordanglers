@@ -36,30 +36,30 @@ owner: tj
   nie przełączać bez tj.
 
 ## Zakres
-- [ ] Odczyt stanu: `messages.channel`, `inquiry_events.channel`, `unmatched_messages.source`,
+- [x] Odczyt stanu: `messages.channel`, `inquiry_events.channel`, `unmatched_messages.source`,
       `messages.drafted_by` (ograniczenia CHECK) — raport z zapytaniem.
-- [ ] `src/lib/channels/sms.ts`: wysyłka przez API Twilio (fetch, bez SDK). Dane dostępowe tylko
+- [x] `src/lib/channels/sms.ts`: wysyłka przez API Twilio (fetch, bez SDK). Dane dostępowe tylko
       w `.env.local` / env Vercela, nigdy w logach. Odmowa dla numerów spoza US/CA.
-- [ ] Webhook `POST /api/webhooks/twilio-sms` z weryfikacją podpisu `X-Twilio-Signature`
+- [x] Webhook `POST /api/webhooks/twilio-sms` z weryfikacją podpisu `X-Twilio-Signature`
       (red proof: zły podpis → 403, nic nie zapisane).
-- [ ] Dopasowanie przychodzącego SMS-a do najnowszego otwartego zapytania po numerze; nieznany numer
+- [x] Dopasowanie przychodzącego SMS-a do najnowszego otwartego zapytania po numerze; nieznany numer
       → `unmatched_messages` (`source = 'sms'`).
-- [ ] STOP/UNSUBSCRIBE (i pozostałe słowa Twilio) → numer wyciszony na zawsze (`sms_opt_outs`);
+- [x] STOP/UNSUBSCRIBE (i pozostałe słowa Twilio) → numer wyciszony na zawsze (`sms_opt_outs`);
       START nie przywraca. Red proof.
-- [ ] Wyzwalacz nocny: cron co 5 min; okno, opóźnienie i godzina bota z env.
-- [ ] Migracja: kanał `sms`, `drafted_by = 'closer'`, tabela `sms_opt_outs`, funkcje zapisujące
+- [x] Wyzwalacz nocny: cron co 5 min; okno, opóźnienie i godzina bota z env.
+- [x] Migracja: kanał `sms`, `drafted_by = 'closer'`, tabela `sms_opt_outs`, funkcje zapisujące
       wiadomość i zdarzenia w jednej transakcji; zdarzenia `closer.sms_sent`, `closer.sms_received`,
       `closer.sms_opted_out`, `closer.human_took_over`. Prod tylko przez `deploy-db.yml` po zgodzie tj.
 - [ ] Formularz: zgoda SMS pod polem telefonu + link do polityki prywatności — **osobny mały PR**
       (potrzebny do weryfikacji toll-free).
-- [ ] Panel: lista wątków Closera (otwarty / przekazany / przejęty), transkrypt, „Take over”,
+- [x] Panel: lista wątków Closera (otwarty / przekazany / przejęty), transkrypt, „Take over”,
       zatrzymanie bota w wątku.
-- [ ] `CLOSER_SMS_ENABLED` zostaje `off`. Flaga nocnych odpowiedzi agenta e-mailowego — domyślnie bez zmian.
+- [x] `CLOSER_SMS_ENABLED` zostaje `off`. Flaga nocnych odpowiedzi agenta e-mailowego — domyślnie bez zmian.
 
 ## Gotowe, gdy
 - [ ] Testy z danymi testowymi Twilio i kanałem konsolowym; red proofy: zły podpis, nieznany numer,
       STOP, numer spoza US/CA, okno nocne, przejęcie przez tj.
-- [ ] Migracja przechodzi lokalnie i w CI (`db`).
+- [x] Migracja przechodzi lokalnie i w CI (`db`).
 - [ ] CI zielone.
 
 ## Bramki STOP
