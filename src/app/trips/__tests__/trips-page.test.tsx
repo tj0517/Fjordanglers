@@ -121,7 +121,7 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
   }
   const nz = trip({ id: 'e-2', slug: 'nz-day', country: 'New Zealand', region: 'Otago' })
 
-  it('page visible: the card leads the grid on page 1 with the panel title, description and first hero photo; the label is the only own word', async () => {
+  it('page visible: the card leads the grid on page 1 with the panel title and first hero photo, no description; the label is the only own word', async () => {
     icelandCard = CARD
     rows = [nz]
     const html = await render()
@@ -130,7 +130,8 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
     expect(card).toBeLessThan(html.indexOf('href="/experiences/nz-day"'))
     expect(html).toContain('href="/iceland/trips"')
     expect(html).toContain('Fly fishing in Iceland with local guides')
-    expect(html).toContain('Brown trout, Arctic char and Atlantic salmon.')
+    // As every other card (tj 2026-12-14): no description under the title.
+    expect(html).not.toContain('Brown trout, Arctic char and Atlantic salmon.')
     expect(decode(html)).toContain(encodeURIComponent(CARD.photo.url))
     expect(html).toContain('All of Iceland')
   })

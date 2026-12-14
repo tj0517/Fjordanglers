@@ -8,8 +8,9 @@ import L from 'leaflet'
 import Supercluster from 'supercluster'
 import 'leaflet/dist/leaflet.css'
 import type { ExpPage } from '@/components/trips/exp-page'
-import { formatPrice } from '@/lib/format-price'
 import { pinIcon } from '@/components/map/pin-icon'
+import { TripCard, type TripCardData } from '@/components/site/trip-card'
+import { tripCard } from './trip-card-data'
 
 export type MapBounds = { north: number; south: number; east: number; west: number }
 
@@ -17,8 +18,15 @@ export type MapBounds = { north: number; south: number; east: number; west: numb
  * A whole country drawn as one area that leads to its page (FA-7.09: Iceland → /iceland/trips),
  * in place of that country's pins. `label` is our UI word ("All of Iceland"), `title` the page's own.
  */
-/** `pin`: where the country's pin stands, as every trip has one (tj 2026-12-14); null = the area only. */
-export type MapRegion = { key: string; href: string; label: string; title: string; outline: GeoPolygon; pin: { lat: number; lng: number } | null }
+/**
+ * `pin`: where the country's pin stands, as every trip has one (tj 2026-12-14); null = the area only.
+ * `card`: the country's card as the list draws it — the pin's pop-up, as every trip's.
+ */
+export type MapRegion = {
+  key: string; href: string; label: string; title: string; outline: GeoPolygon
+  pin: { lat: number; lng: number } | null
+  card: TripCardData
+}
 
 function regionLatLngs(region: MapRegion): [number, number][] {
   return region.outline.coordinates[0].map(([lng, lat]) => [lat, lng] as [number, number])
@@ -119,7 +127,7 @@ function AreaLayer({
 }
 
 // ─── Country regions (FA-7.09) ────────────────────────────────────────────────
-// Below the offers' pins; the area and its pin open the country's page, and either one hovered lights both.
+// Below the offers' pins. Either one hovered lights both; a click opens the country's card (desktop) or page (phone).
 function RegionTooltip({ region, sticky }: { region: MapRegion; sticky: boolean }) {
   return (
     <Tooltip sticky={sticky} direction="top" opacity={1} offset={sticky ? undefined : [0, -16]}>
@@ -129,11 +137,19 @@ function RegionTooltip({ region, sticky }: { region: MapRegion; sticky: boolean 
   )
 }
 
-function RegionLayer({ regions }: { regions: MapRegion[] }) {
+function RegionLayer({ regions, showPopups }: { regions: MapRegion[]; showPopups: boolean }) {
   const router = useRouter()
   const [hovered, setHovered] = useState<string | null>(null)
-  const handlers = (r: MapRegion) => ({
-    click: (e: L.LeafletMouseEvent) => { L.DomEvent.stopPropagation(e.originalEvent); router.push(r.href) },
+  const pins = useRef<Record<string, L.Marker | null>>({})
+  // With pop-ups (desktop) the pin opens the country's card, as every trip's pin does, and a click on
+  // the area opens that same card; without them (the phone's map) both go straight to the page.
+  const open = (r: MapRegion, e: L.LeafletMouseEvent) => {
+    L.DomEvent.stopPropagation(e.originalEvent)
+    const pin = pins.current[r.key]
+    if (showPopups && pin != null) pin.openPopup()
+    else router.push(r.href)
+  }
+  const hover = (r: MapRegion) => ({
     mouseover: () => setHovered(r.key),
     mouseout: () => setHovered(prev => (prev === r.key ? null : prev)),
   })
@@ -150,7 +166,7 @@ function RegionLayer({ regions }: { regions: MapRegion[] }) {
             weight: 2,
             opacity: 0.8,
           }}
-          eventHandlers={handlers(r)}
+          eventHandlers={{ click: e => open(r, e), ...hover(r) }}
         >
           <RegionTooltip region={r} sticky />
         </Polygon>
@@ -158,11 +174,16 @@ function RegionLayer({ regions }: { regions: MapRegion[] }) {
       {regions.map(r => r.pin == null ? null : (
         <Marker
           key={`${r.key}-pin`}
+          ref={m => { pins.current[r.key] = m }}
           position={[r.pin.lat, r.pin.lng]}
           icon={hovered === r.key ? pinIconHover() : pinIcon()}
-          eventHandlers={handlers(r)}
+          eventHandlers={{
+            ...hover(r),
+            // With pop-ups the bound card opens by itself; the click only must not reach the map (it clears).
+            click: e => { if (showPopups) L.DomEvent.stopPropagation(e.originalEvent); else open(r, e) },
+          }}
         >
-          <RegionTooltip region={r} sticky={false} />
+          {showPopups ? <MapTripPopup trip={r.card} /> : <RegionTooltip region={r} sticky={false} />}
         </Marker>
       ))}
     </>
@@ -337,41 +358,48 @@ function clusterIcon(count: number) {
 }
 
 // ─── Popup card ───────────────────────────────────────────────────────────────
-function ExpPagePopup({ page }: { page: ExpPage }) {
-  const gallery = (page.gallery_image_urls as string[] | null) ?? []
-  const imgUrl  = gallery[0] ?? page.hero_image_url
+/**
+ * A pin's pop-up: the site's own trip card (tj 2026-12-14: the map's cards in our style) — the same
+ * photo, tag, name, species, price and "View trip" as in the list, on the cream pop-up (globals.css
+ * `.fjord-popup`).
+ */
+const POPUP_WIDTH = 290
 
+function MapTripPopup({ trip }: { trip: TripCardData }) {
+  const popup = useRef<L.Popup | null>(null)
   return (
-    <div style={{ width: '220px', fontFamily: 'DM Sans, sans-serif' }}>
-      {imgUrl != null && (
-        <img
-          src={imgUrl}
-          alt={page.experience_name}
-          style={{ width: '100%', height: '120px', objectFit: 'cover', borderRadius: '10px', marginBottom: '10px' }}
-        />
-      )}
-      <p style={{ fontWeight: 700, fontSize: '14px', color: '#0A2E4D', margin: '0 0 4px' }}>
-        {page.experience_name}
-      </p>
-      <p style={{ fontSize: '12px', color: 'rgba(10,46,77,0.5)', margin: '0 0 8px' }}>
-        {page.region}, {page.country}
-      </p>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: '13px', fontWeight: 700, color: '#0A2E4D' }}>
-          {formatPrice({ priceFrom: page.price_from, priceType: page.price_type, currency: page.currency })}
-        </span>
-        <a
-          href={`/experiences/${page.slug}`}
-          style={{
-            background: '#E67E50', color: 'white',
-            borderRadius: '12px', padding: '5px 12px',
-            fontSize: '12px', fontWeight: 600,
-            textDecoration: 'none',
-          }}
-        >
-          Check it out →
-        </a>
-      </div>
+    <Popup ref={popup} closeButton={false} className="fjord-popup" minWidth={POPUP_WIDTH} maxWidth={POPUP_WIDTH} offset={[0, -12]} autoPan={false}>
+      <PopupCard trip={trip} popup={popup} />
+    </Popup>
+  )
+}
+
+/** How far the open card keeps from the map's edges. */
+const POPUP_MARGIN = 24
+
+/**
+ * Leaflet would size and pan to the pop-up when it opens, before React has drawn the card into it —
+ * so it would pan for an empty box and leave the card cut at the map's edge. Instead (autoPan off):
+ * once the card is drawn, size the pop-up again and move the map just enough to show it whole.
+ */
+function PopupCard({ trip, popup }: { trip: TripCardData; popup: React.RefObject<L.Popup | null> }) {
+  const map = useMap()
+  useEffect(() => {
+    const p = popup.current
+    if (p == null) return
+    p.update()
+    const el = p.getElement()
+    if (el == null) return
+    const box = el.getBoundingClientRect()
+    const view = map.getContainer().getBoundingClientRect()
+    const dx = box.left < view.left + POPUP_MARGIN ? box.left - view.left - POPUP_MARGIN
+      : box.right > view.right - POPUP_MARGIN ? box.right - view.right + POPUP_MARGIN : 0
+    const dy = box.top < view.top + POPUP_MARGIN ? box.top - view.top - POPUP_MARGIN : 0
+    if (dx !== 0 || dy !== 0) map.panBy([dx, dy], { duration: 0.3 })
+  }, [popup, map])
+  return (
+    <div style={{ width: POPUP_WIDTH }} data-testid="map-trip-popup">
+      <TripCard trip={trip} sizes={`${Math.round(POPUP_WIDTH * 1.6)}px`} />
     </div>
   )
 }
@@ -496,11 +524,7 @@ function ClusterLayer({
               click:     (e) => onMarkerClick(e, pageId),
             }}
           >
-            {showPopups && (
-              <Popup closeButton={false} className="fjord-popup">
-                <ExpPagePopup page={page} />
-              </Popup>
-            )}
+            {showPopups && <MapTripPopup trip={tripCard(page)} />}
           </Marker>
         )
       })}
@@ -595,7 +619,7 @@ export default function ExpPageMapView({
       />
 
       {/* Whole countries (FA-7.09) — under the offers' own areas and pins */}
-      <RegionLayer regions={regions} />
+      <RegionLayer regions={regions} showPopups={showPopups} />
 
       {/* Area polygons — hidden when their pin is inside a cluster */}
       <AreaLayer pages={pages} areaColors={areaColors} visibleIds={individualIds} />

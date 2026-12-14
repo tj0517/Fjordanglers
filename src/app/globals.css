@@ -325,3 +325,23 @@ body {
   .nav-cta         { display: block; }
   .nav-mobile-menu { display: none; }
 }
+
+/* /trips map: a pin's pop-up is the site's trip card (tj 2026-12-14) — cream, rounded, no Leaflet
+   chrome. Leaflet gives `p` a 1.3em margin and links its own blue; the card sets both itself. */
+.fjord-popup .leaflet-popup-content-wrapper {
+  background: #FDFAF7;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(10, 46, 77, 0.22);
+  padding: 0;
+}
+.fjord-popup .leaflet-popup-content {
+  margin: 14px;
+  font: inherit;
+  line-height: normal;
+}
+.fjord-popup .leaflet-popup-content p {
+  margin: 0;
+}
+.fjord-popup .leaflet-popup-tip {
+  background: #FDFAF7;
+}
