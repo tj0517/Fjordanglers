@@ -177,6 +177,15 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.07 | `/iceland/trips` + „Get my suggestion” jako zapytanie; treść migracją, ukryta | M | sonnet | done (PR #234) | FA-7.04 |
 | FA-7.08 | `/iceland/multi-day` — slider planów (filtry, talia), noclegi, formularz bez budżetu; treść migracją, ukryta | L | opus | done | FA-7.04 |
 
+## Stage S — Closer: bot SMS do domykania zapytań (grudzień 2026)
+
+Cel: 36% → 55% zapytań z ofertą (cena + termin). Dane i uzasadnienie: projekt Claude „Fjordnalgers”, `claude/islandia-kampania-i-domykanie-2026-12-13.md`.
+
+| id | title | diff | model | status | depends |
+|---|---|---|---|---|---|
+| FA-S.01 | Closer — rdzeń + lokalny test na prawdziwych zapytaniach z bazy (`closer:replay`); dziś | L | opus | todo | — |
+| FA-S.02 | Closer — wysyłka od dziś: kanał SMS, podpięcie pod nowe zapytania, wyłącznik, handoff do tj (O-SMS-1, O-SMS-2) | M | opus | todo | FA-S.01 |
+
 ## Stages 2–8
 
 Tasks are written when the preceding stage reaches `review`. Stage outlines: `REBUILD_PLAN.md` §8.
