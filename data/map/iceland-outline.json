@@ -1,0 +1,96 @@
+{
+  "source": {
+    "dataset": "Natural Earth 1:110m Cultural Vectors — Admin 0 Countries (ne_110m_admin_0_countries), feature ADM0_A3 = ISL",
+    "url": "https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson",
+    "licence": "Public domain (Natural Earth, https://www.naturalearthdata.com/about/terms-of-use/)",
+    "taken": "2026-12-14",
+    "note": "The outline as published (20 points), coordinates rounded to 4 decimals (~10 m). Used by /trips for the one map area that stands for all of Iceland (FA-7.09)."
+  },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -14.5087,
+          66.4559
+        ],
+        [
+          -14.7396,
+          65.8087
+        ],
+        [
+          -13.6097,
+          65.1267
+        ],
+        [
+          -14.9098,
+          64.3641
+        ],
+        [
+          -17.7944,
+          63.6787
+        ],
+        [
+          -18.6562,
+          63.4964
+        ],
+        [
+          -19.9728,
+          63.6436
+        ],
+        [
+          -22.763,
+          63.9602
+        ],
+        [
+          -21.7785,
+          64.4021
+        ],
+        [
+          -23.955,
+          64.8911
+        ],
+        [
+          -22.1844,
+          65.085
+        ],
+        [
+          -22.2274,
+          65.3786
+        ],
+        [
+          -24.3262,
+          65.6112
+        ],
+        [
+          -23.6505,
+          66.2625
+        ],
+        [
+          -22.1349,
+          66.4105
+        ],
+        [
+          -20.5763,
+          65.7321
+        ],
+        [
+          -19.0568,
+          66.2766
+        ],
+        [
+          -17.7986,
+          65.9939
+        ],
+        [
+          -16.1678,
+          66.5268
+        ],
+        [
+          -14.5087,
+          66.4559
+        ]
+      ]
+    ]
+  }
+}

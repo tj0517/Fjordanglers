@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useCallback, useRef, useState, useMemo } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Polygon, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { useRouter } from 'next/navigation'
+import type { Polygon as GeoPolygon } from 'geojson'
 import L from 'leaflet'
 import Supercluster from 'supercluster'
 import 'leaflet/dist/leaflet.css'
@@ -10,6 +12,16 @@ import { formatPrice } from '@/lib/format-price'
 import { pinIcon } from '@/components/map/pin-icon'
 
 export type MapBounds = { north: number; south: number; east: number; west: number }
+
+/**
+ * A whole country drawn as one area that leads to its page (FA-7.09: Iceland → /iceland/trips),
+ * in place of that country's pins. `label` is our UI word ("All of Iceland"), `title` the page's own.
+ */
+export type MapRegion = { key: string; href: string; label: string; title: string; outline: GeoPolygon }
+
+function regionLatLngs(region: MapRegion): [number, number][] {
+  return region.outline.coordinates[0].map(([lng, lat]) => [lat, lng] as [number, number])
+}
 
 // ─── Supercluster point properties ────────────────────────────────────────────
 type PointProps = {
@@ -105,8 +117,43 @@ function AreaLayer({
   )
 }
 
+// ─── Country regions (FA-7.09) ────────────────────────────────────────────────
+// Below the pins; a click (or Enter on the focused shape) opens the country's page.
+function RegionLayer({ regions }: { regions: MapRegion[] }) {
+  const router = useRouter()
+  const [hovered, setHovered] = useState<string | null>(null)
+  return (
+    <>
+      {regions.map(r => (
+        <Polygon
+          key={r.key}
+          positions={regionLatLngs(r)}
+          pathOptions={{
+            color: '#0A2E4D',
+            fillColor: '#0A2E4D',
+            fillOpacity: hovered === r.key ? 0.32 : 0.18,
+            weight: 2,
+            opacity: 0.8,
+            className: 'trips-country-region',
+          }}
+          eventHandlers={{
+            click: e => { L.DomEvent.stopPropagation(e.originalEvent); router.push(r.href) },
+            mouseover: () => setHovered(r.key),
+            mouseout: () => setHovered(prev => (prev === r.key ? null : prev)),
+          }}
+        >
+          <Tooltip sticky direction="top" opacity={1}>
+            <span style={{ display: 'block', fontWeight: 700, color: '#0A2E4D' }}>{r.label}</span>
+            <span style={{ display: 'block', color: 'rgba(10,46,77,0.7)' }}>{r.title}</span>
+          </Tooltip>
+        </Polygon>
+      ))}
+    </>
+  )
+}
+
 // ─── MapPositioner ────────────────────────────────────────────────────────────
-function MapPositioner({ pages, countries }: { pages: ExpPage[]; countries: string[] }) {
+function MapPositioner({ pages, countries, regions }: { pages: ExpPage[]; countries: string[]; regions: MapRegion[] }) {
   const map = useMap()
   const mounted = useRef(false)
 
@@ -142,11 +189,12 @@ function MapPositioner({ pages, countries }: { pages: ExpPage[]; countries: stri
       return
     }
 
-    const pts = collectPoints(pages)
+    // The regions' outlines count as points too, so a country shown as an area stays in view.
+    const pts = [...collectPoints(pages), ...regions.flatMap(regionLatLngs)]
     if (pts.length >= 2) {
       map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 7, animate: !isFirst })
     }
-  }, [pages, countries, map])
+  }, [pages, countries, regions, map])
 
   return null
 }
@@ -452,7 +500,11 @@ type Props = {
   showPopups?: boolean
   countries?: string[]
   interactive?: boolean
+  /** FA-7.09: whole countries drawn as one area each, leading to their page. */
+  regions?: MapRegion[]
 }
+
+const NO_REGIONS: MapRegion[] = []
 
 export default function ExpPageMapView({
   pages,
@@ -462,6 +514,7 @@ export default function ExpPageMapView({
   showPopups = true,
   countries = [],
   interactive = true,
+  regions = NO_REGIONS,
 }: Props) {
   const [mapHoveredId, setMapHoveredId] = useState<string | null>(null)
   const [pinnedId, setPinnedId]         = useState<string | null>(null)
@@ -514,7 +567,7 @@ export default function ExpPageMapView({
       touchZoom={interactive}
       keyboard={interactive}
     >
-      <MapPositioner pages={pages} countries={countries} />
+      <MapPositioner pages={pages} countries={countries} regions={regions} />
       {onBoundsChange != null && <BoundsTracker onBoundsChange={onBoundsChange} />}
       <MapClickClearer onClear={() => setPinnedId(null)} />
 
@@ -523,6 +576,9 @@ export default function ExpPageMapView({
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxZoom={19}
       />
+
+      {/* Whole countries (FA-7.09) — under the offers' own areas and pins */}
+      <RegionLayer regions={regions} />
 
       {/* Area polygons — hidden when their pin is inside a cluster */}
       <AreaLayer pages={pages} areaColors={areaColors} visibleIds={individualIds} />
