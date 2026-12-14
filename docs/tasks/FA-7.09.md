@@ -2,13 +2,14 @@
 id: FA-7.09
 title: Islandzkie oferty v2 → nowe strony Islandii — 301, jedna karta + obszar całej wyspy na /trips, wyjątek profili przewodników, archiwizacja ofert migracją
 stage: 7
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: medium
 agent: fa-web
 branch: feat/fa-7.09-iceland-offers-to-pages
+pr: https://github.com/tj0517/Fjordanglers/pull/247
 depends_on: [FA-7.07]
 blocked_by_questions: []
 touches_db: true
