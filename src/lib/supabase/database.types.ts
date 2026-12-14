@@ -3301,6 +3301,42 @@ export type Database = {
           },
         ]
       }
+      sms_opt_outs: {
+        Row: {
+          inquiry_id: string | null
+          keyword: string
+          opted_out_at: string
+          phone: string
+        }
+        Insert: {
+          inquiry_id?: string | null
+          keyword: string
+          opted_out_at?: string
+          phone: string
+        }
+        Update: {
+          inquiry_id?: string | null
+          keyword?: string
+          opted_out_at?: string
+          phone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_opt_outs_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sms_opt_outs_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
       spatial_ref_sys: {
         Row: {
           auth_name: string | null
@@ -4230,12 +4266,33 @@ export type Database = {
         }
         Returns: string
       }
+      record_closer_sms_inbound: {
+        Args: {
+          p_body: string
+          p_external_id: string
+          p_inquiry_id: string
+          p_occurred_at: string
+        }
+        Returns: string
+      }
+      record_closer_sms_outbound: {
+        Args: { p_body: string; p_external_id: string; p_inquiry_id: string }
+        Returns: string
+      }
+      record_closer_takeover: {
+        Args: { p_admin_id: string; p_inquiry_id: string; p_mode: string }
+        Returns: string
+      }
       record_guide_request_reminder: {
         Args: { p_admin_id: string; p_request_id: string }
         Returns: {
           outcome: string
           reminded_at: string
         }[]
+      }
+      record_sms_opt_out: {
+        Args: { p_inquiry_id?: string; p_keyword: string; p_phone: string }
+        Returns: boolean
       }
       redeem_guide_invite: {
         Args: { p_token_hash: string; p_user_email: string; p_user_id: string }

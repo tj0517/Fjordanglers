@@ -181,6 +181,28 @@ export const envSchema = z.object({
   CLOSER_SMS_ENABLED: z.enum(['on', 'off']).optional().default('off'),
   // Model for the Closer; unset = the e-mail agent's model (src/lib/closer/reply.ts DEFAULT_CLOSER_MODEL).
   CLOSER_MODEL: z.string().min(1).optional(),
+  // Where the Closer's message goes (FA-S.02). 'console' (default): printed to the server log, never
+  // sent. 'sms': Twilio — only with CLOSER_SMS_ENABLED=on, and only to US/Canadian numbers.
+  CLOSER_CHANNEL: z.enum(['console', 'sms']).optional().default('console'),
+  // Safety net until the toll-free number is verified: when set (comma-separated E.164), the Closer
+  // texts ONLY these numbers (tj's phone as a test client); every other inquiry is skipped.
+  CLOSER_SMS_TEST_NUMBERS: z.string().optional(),
+  // The night window in which a new inquiry gets the bot (tj 2026-12-14): hours in CLOSER_NIGHT_TZ.
+  CLOSER_NIGHT_FROM_HOUR: z.coerce.number().int().min(0).max(23).optional().default(22),
+  CLOSER_NIGHT_TO_HOUR:   z.coerce.number().int().min(0).max(23).optional().default(8),
+  CLOSER_NIGHT_TZ:        z.string().min(1).optional().default('Europe/Warsaw'),
+  // Minutes after the inquiry with no human reply before the bot's first SMS.
+  CLOSER_DELAY_MINUTES:   z.coerce.number().int().min(0).max(240).optional().default(15),
+  // Minutes from the bot's first SMS during which it answers the client; then it is silent until tj.
+  CLOSER_ACTIVE_MINUTES:  z.coerce.number().int().min(1).max(720).optional().default(60),
+  // Twilio (FA-S.02). Secrets: .env.local / Vercel env only, never logged.
+  TWILIO_ACCOUNT_SID:  z.string().min(1).optional(),
+  TWILIO_AUTH_TOKEN:   z.string().min(1).optional(),
+  // The toll-free number, E.164 (e.g. +18885550123).
+  TWILIO_FROM_NUMBER:  z.string().regex(/^\+[1-9]\d{6,14}$/).optional(),
+  // The e-mail agent's replies to inquiries the Closer covers (US/CA phone) inside the night window.
+  // 'on' (default): unchanged. 'off': the agent stays silent on those at night; the bot has them.
+  EMAIL_AGENT_NIGHT_REPLIES: z.enum(['on', 'off']).optional().default('on'),
 
   // ── Feature flags ──────────────────────────────────────────────────────────
   // Offer-centric experience template (v2). Off by default; a page also needs
