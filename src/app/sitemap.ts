@@ -1,12 +1,12 @@
 import type { MetadataRoute } from 'next'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getBlogPosts } from '@/lib/supabase/queries'
-import { getVisibleLandingPages } from '@/lib/supabase/landing-queries'
+import { getGuideLandingPages, getVisibleLandingPages } from '@/lib/supabase/landing-queries'
 import { landingPagePath } from '@/lib/landing/page'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { SITE_URL } from '@/lib/site'
 import { guideProfilePath } from '@/lib/guide-url'
-import { PAGE_MOVES } from '@/lib/redirects/page-moves'
+import { pathMoves } from '@/lib/redirects/page-moves'
 
 export const revalidate = 3600
 
@@ -68,6 +68,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] landing pages unavailable:', err instanceof Error ? err.message : err)
   }
 
+  // ── Guides a visible page shows (FA-7.09): they count as "has an offer" below ──
+  let guidesOnPages = new Set<string>()
+  try {
+    guidesOnPages = new Set(Object.keys(await getGuideLandingPages()))
+  } catch (err) {
+    console.error('[sitemap] guides on pages unavailable:', err instanceof Error ? err.message : err)
+  }
+
   // ── Dynamic: active experience pages & active guides ─────────────────────
   let experiencePages: MetadataRoute.Sitemap = []
   let guidePages: MetadataRoute.Sitemap = []
@@ -92,12 +100,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority:        0.95,
     }))
 
-    // A profile is listed only with a slug (never a UUID) and with at least one active offer —
-    // a profile without one is noindex, so it stays out of the sitemap too (FA-1.86, tj D3).
+    // A profile is listed only with a slug (never a UUID) and with at least one active offer, or on a
+    // visible page built from sections (FA-7.09, tj 2026-12-14) — any other profile is noindex, so it
+    // stays out of the sitemap too (FA-1.86, tj D3).
     const guidesWithOffer = new Set((expRes.data ?? []).map(exp => exp.guide_id))
     guidePages = (guideRes.data ?? []).flatMap(guide => {
       const path = guideProfilePath(guide)
-      if (path == null || !guidesWithOffer.has(guide.id)) return []
+      if (path == null || !(guidesWithOffer.has(guide.id) || guidesOnPages.has(guide.id.toLowerCase()))) return []
       return [{
         url:             `${SITE_URL}${path}`,
         ...lastModifiedFrom(guide.updated_at),
@@ -113,7 +122,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // src/proxy.ts), so it leaves the sitemap; its target is listed with the pages above. A move whose
   // target is still hidden keeps the old address listed — it is still the live page.
   const listed = new Set(landingPages.map(p => p.url))
-  const moved = new Set(PAGE_MOVES
+  const moved = new Set(pathMoves()
     .filter(m => listed.has(`${SITE_URL}${landingPagePath(m.to.hubSlug, m.to.slug)}`))
     .map(m => `${SITE_URL}${m.from}`))
 

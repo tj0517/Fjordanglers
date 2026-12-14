@@ -11,6 +11,10 @@ import type { MapBounds } from './exp-page-map-view'
 import { formatPrice } from '@/lib/format-price'
 import type { ExpPage } from '@/components/trips/exp-page'
 import { TripCard, type TripCardData } from '@/components/site/trip-card'
+import type { TripsCountryCard } from '@/lib/supabase/trips-queries'
+import { landingPagePath } from '@/lib/landing/page'
+import { COUNTRIES } from '@/lib/countries'
+import type { MapRegion } from './exp-page-map-view'
 
 /**
  * The list photo's `sizes` (tj, 2026-11-29: thumbnails were pixelated). The shared card says 280px on a
@@ -41,6 +45,36 @@ function tripCard(page: ExpPage): TripCardData {
   }
 }
 
+/** The country's name as the site writes it ("iceland" → "Iceland"). */
+function countryName(country: string): string {
+  return COUNTRIES.find(c => c.toLowerCase() === country) ?? country
+}
+
+/**
+ * A country card (FA-7.09): its page's title, description and first hero photo from the panel; the
+ * one word of our own is the tag on the photo ("All of Iceland"). No species, no price — the page
+ * holds several trips.
+ */
+function countryTripCard(card: TripsCountryCard): TripCardData {
+  return {
+    slug:        '',
+    name:        card.title,
+    region:      '',
+    cover:       card.photo?.url ?? null,
+    species:     [],
+    priceText:   '',
+    href:        landingPagePath(card.hubSlug, card.slug),
+    tags:        [`All of ${countryName(card.country)}`],
+    description: card.description,
+  }
+}
+
+/** The country's area on the map: its outline, leading to its page. */
+function countryRegion(card: TripsCountryCard): MapRegion | null {
+  if (card.outline == null) return null
+  return { key: card.country, href: landingPagePath(card.hubSlug, card.slug), label: `All of ${countryName(card.country)}`, title: card.title, outline: card.outline }
+}
+
 // ─── Bounds helper ────────────────────────────────────────────────────────────
 
 function isInBounds(page: ExpPage, b: MapBounds): boolean {
@@ -66,6 +100,15 @@ function isInBounds(page: ExpPage, b: MapBounds): boolean {
   return false
 }
 
+/** Does the map's view show any part of the country's outline (its bounding box)? */
+function cardInBounds(card: TripsCountryCard, b: MapBounds): boolean {
+  const ring = card.outline?.coordinates[0]
+  if (ring == null || ring.length === 0) return false
+  const lngs = ring.map(([lng]) => lng)
+  const lats = ring.map(([, lat]) => lat)
+  return Math.min(...lats) <= b.north && Math.max(...lats) >= b.south && Math.min(...lngs) <= b.east && Math.max(...lngs) >= b.west
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 type Props = {
@@ -73,6 +116,10 @@ type Props = {
   initialTotal: number
   paginationNode: React.ReactNode
   filterKey: string
+  /** FA-7.09: the countries shown as one card and one area (unfiltered listing only). */
+  countryCards: TripsCountryCard[]
+  /** The cards lead the grid on page 1 only; the areas are on the map on every page. */
+  cardsInList: boolean
 }
 
 // ─── Mobile bottom-sheet compact card ─────────────────────────────────────────
@@ -198,6 +245,8 @@ export default function ExpPageMapSection({
   initialTotal,
   paginationNode,
   filterKey,
+  countryCards,
+  cardsInList,
 }: Props) {
   const [bounds, setBounds]             = useState<MapBounds | null>(null)
   const [isDesktop, setIsDesktop]       = useState(false)
@@ -277,6 +326,12 @@ export default function ExpPageMapSection({
     ? shuffledGeoPages.filter(p => isInBounds(p, bounds!))
     : initialPages
 
+  // FA-7.09: with the map filtering by view, a country card stays while its outline is in view.
+  const listedCards = useViewportFilter
+    ? countryCards.filter(c => cardInBounds(c, bounds!))
+    : cardsInList ? countryCards : []
+  const mapRegions = useMemo(() => countryCards.flatMap(c => countryRegion(c) ?? []), [countryCards])
+
   const visibleCount = useViewportFilter ? visiblePages.length : initialTotal
   const isFiltered   = useViewportFilter
 
@@ -318,11 +373,16 @@ export default function ExpPageMapSection({
               )}
             </div>
 
-            {visiblePages.length === 0 ? (
+            {visiblePages.length === 0 && listedCards.length === 0 ? (
               <EmptyState isFiltered={isFiltered} onClear={() => setBounds(null)} />
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-x-7 gap-y-10 xl:grid-cols-2">
+                  {listedCards.map((card, idx) => (
+                    <div key={`country-${card.country}`} className="flex min-w-0 flex-col" data-testid="trips-country-card">
+                      <TripCard trip={countryTripCard(card)} priority={idx < 4} sizes={TRIPS_LIST_PHOTO_SIZES} />
+                    </div>
+                  ))}
                   {visiblePages.map((page, idx) => (
                     <div
                       key={page.id}
@@ -355,6 +415,7 @@ export default function ExpPageMapSection({
                 hoveredPageId={hoveredPageId}
                 onPinClick={handlePinClick}
                 countries={countries}
+                regions={mapRegions}
               />
             </div>
           </aside>
@@ -383,6 +444,7 @@ export default function ExpPageMapSection({
             onPinClick={handlePinClick}
             showPopups={false}
             countries={countries}
+            regions={mapRegions}
           />
         </div>
 
@@ -485,11 +547,16 @@ export default function ExpPageMapSection({
         {' '}experience{initialTotal !== 1 ? 's' : ''} found
       </p>
 
-      {initialPages.length === 0 ? (
+      {initialPages.length === 0 && listedCards.length === 0 ? (
         <EmptyState isFiltered={false} onClear={() => {}} />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2">
+            {listedCards.map((card, idx) => (
+              <div key={`country-${card.country}`} className="flex min-w-0 flex-col" data-testid="trips-country-card">
+                <TripCard trip={countryTripCard(card)} priority={idx < 3} sizes={TRIPS_LIST_PHOTO_SIZES} />
+              </div>
+            ))}
             {initialPages.map((page, idx) => (
               <TripCard key={page.id} trip={tripCard(page)} priority={idx < 3} sizes={TRIPS_LIST_PHOTO_SIZES} />
             ))}

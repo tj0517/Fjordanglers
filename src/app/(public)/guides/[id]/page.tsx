@@ -4,6 +4,8 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getGuide, getGuideExperiencePages, type GuideWithImages } from '@/lib/supabase/queries'
+import { getGuideLandingPages, type GuideLandingPage } from '@/lib/supabase/landing-queries'
+import { landingPagePath } from '@/lib/landing/page'
 import { ExperienceGallery } from '@/components/trips/experience-gallery'
 import { avatarImg } from '@/lib/image'
 import { getLandscapeUrl } from '@/lib/landscapes'
@@ -100,6 +102,19 @@ function SocialIcon({ children }: { children: ReactNode }) {
   )
 }
 
+/**
+ * The visible pages built from sections that show this guide (FA-7.09). A failed read = none: the
+ * profile then falls back to the offer rule alone (noindex without an active offer), never a 500.
+ */
+async function landingPagesOf(guideId: string): Promise<GuideLandingPage[]> {
+  try {
+    return (await getGuideLandingPages())[guideId.toLowerCase()] ?? []
+  } catch (err) {
+    console.error('[guide profile] pages unavailable:', err instanceof Error ? err.message : err)
+    return []
+  }
+}
+
 // ─── METADATA ─────────────────────────────────────────────────────────────────
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -109,9 +124,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const guide = await getGuide(id)
   if (guide == null) return {}
   const profilePath = guideProfilePath(guide)
-  // A profile with no active offer is thin content → noindex (tj D3). One without a slug has no
-  // canonical URL to point at, so it is noindex as well and carries no canonical.
-  const hasOffer = (await getGuideExperiencePages(guide.id)).length > 0
+  // A profile with no active offer is thin content → noindex (tj D3) — unless a visible page built
+  // from sections shows the guide (FA-7.09, tj 2026-12-14): that page is where they are booked now.
+  // One without a slug has no canonical URL to point at, so it is noindex as well and carries no canonical.
+  const hasOffer = (await getGuideExperiencePages(guide.id)).length > 0 || (await landingPagesOf(guide.id)).length > 0
   const indexable = profilePath != null && hasOffer
   const desc = `Fish with ${guide.full_name} — verified local fishing guide in ${guide.country}. ${guide.fish_expertise?.slice(0, 3).join(', ') ?? 'Salmon, sea trout & more'}. Book via FjordAnglers.`
   const ogTitle = `${guide.full_name} — Fishing Guide in ${guide.country} | FjordAnglers`
@@ -169,6 +185,8 @@ export default async function GuideProfilePage({
 
   // Use guide.id (UUID) so getGuideExperiencePages can filter by the UUID FK
   const guideExperiences = await getGuideExperiencePages(guide.id)
+  // No trip of their own → the visible pages that show them stand in the trips list (FA-7.09).
+  const guidePages = guideExperiences.length === 0 ? await landingPagesOf(guide.id) : []
 
   const profileUrl = profilePath != null ? `${SITE_URL}${profilePath}` : null
 
@@ -382,6 +400,25 @@ export default async function GuideProfilePage({
                           priceText: formatPrice({ priceFrom: exp.price_from, priceType: exp.price_type, currency: exp.currency }),
                         }}
                       />
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            {guidePages.length > 0 && (
+              <Section eyebrow="Trips" title={`Fish with ${firstName}`} id="experiences" testId="pages">
+                <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                  {guidePages.map(page => (
+                    <li key={`${page.hubSlug}/${page.slug}`}>
+                      <Link
+                        href={landingPagePath(page.hubSlug, page.slug)}
+                        className="f-body flex items-center justify-between gap-4 text-[16px] font-semibold transition-opacity hover:opacity-70"
+                        style={{ padding: '16px 20px', borderRadius: 14, background: CREAM, border: `1px solid ${LINE}`, color: NAVY, textDecoration: 'none' }}
+                      >
+                        <span>{page.title}</span>
+                        <span aria-hidden="true" style={{ color: SALMON }}>→</span>
+                      </Link>
                     </li>
                   ))}
                 </ul>

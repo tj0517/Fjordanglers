@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import type { ExpPage } from '@/components/trips/exp-page'
-import type { MapBounds } from './exp-page-map-view'
+import type { MapBounds, MapRegion } from './exp-page-map-view'
 
 const ExpPageMapView = dynamic(() => import('./exp-page-map-view'), {
   ssr: false,
@@ -22,6 +22,7 @@ export default function ExpPageMapWrapper({
   showPopups,
   countries,
   interactive,
+  regions,
 }: {
   pages: ExpPage[]
   onBoundsChange?: (bounds: MapBounds) => void
@@ -30,6 +31,7 @@ export default function ExpPageMapWrapper({
   showPopups?: boolean
   countries?: string[]
   interactive?: boolean
+  regions?: MapRegion[]
 }) {
   return (
     <ExpPageMapView
@@ -40,6 +42,7 @@ export default function ExpPageMapWrapper({
       showPopups={showPopups}
       countries={countries}
       interactive={interactive}
+      regions={regions}
     />
   )
 }
