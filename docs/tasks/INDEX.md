@@ -176,6 +176,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.06 | `/iceland/salmon-day` — rzeki, tygodnie łososia z ceną „from” (bez dostępności); treść migracją, ukryta | M | sonnet | done | FA-7.04 |
 | FA-7.07 | `/iceland/trips` + „Get my suggestion” jako zapytanie; treść migracją, ukryta | M | sonnet | done (PR #234) | FA-7.04 |
 | FA-7.08 | `/iceland/multi-day` — slider planów (filtry, talia), noclegi, formularz bez budżetu; treść migracją, ukryta | L | opus | done | FA-7.04 |
+| FA-7.09 | Islandzkie oferty v2 → nowe strony: 301 ze starych adresów i ?country=Iceland na /iceland/trips, karta + obszar całej Islandii na /trips, wyjątek profili przewodników, archiwizacja migracją (kod → migracja) | M | sonnet | in_progress | FA-7.07 |
 
 ## Stage S — Closer: bot SMS do domykania zapytań (grudzień 2026)
 
