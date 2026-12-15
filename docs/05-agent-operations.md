@@ -258,6 +258,115 @@ Uwaga przy takich sprawdzeniach: `grep` w powłoce agenta bywa funkcją opakowuj
 narzędzie, które **pomija pliki ignorowane przez git**, więc „brak trafień" potrafi być
 fałszywy. Do audytu używaj `/usr/bin/grep`.
 
+### PC/WSL2 — tory
+
+Wszystko powyżej dotyczy Maca 8 GB. PC tj to WSL2: 16 rdzeni, WSL widzi 47 GiB RAM, dysk WSL
+1 TB, Windows `C:` pod `/mnt/c` (odczyt 15 XII 2026). Obok FjordAnglers chodzą tu stacki innych
+projektów — DCS (`scl_a`…`scl_d`, porty 553xx–583xx), Seaclouds (55321), HA — i ich `next dev`.
+**Nie ruszamy ich kontenerów ani portów.** Nigdy `supabase stop --all`; `docker stop` tylko na
+kontenerze własnego toru.
+
+**Agent pracuje w torze**, nie w głównym checkoucie: własny worktree, własny stack Supabase
+(`project_id` `fa_<tor>`), własne porty, własny env. Tabela torów (A–D) jest w
+`docs/tasks/_cms-tory.md`; `T` (624xx, `next dev` 3450) to tor próbny.
+
+```
+scripts/lane.sh up     <A|B|C|D|T> <gałąź>   # tor od zera albo ponownie: nowa gałąź z origin/main + db reset
+scripts/lane.sh status <tor>                 # katalog, gałąź, porty, kontenery — do wklejenia w raport
+scripts/lane.sh down   <tor>                 # zatrzymuje tylko stack tego toru, worktree zostaje
+cd ~/fa-lane-<tor> && pnpm dev -p <port next dev toru>
+```
+
+Skrypt można odpalić z głównego checkoutu albo z dowolnego worktree — ścieżkę repo bierze z gita.
+Agent, który zaczął w głównym checkoucie, po `up` przechodzi do `~/fa-lane-<tor>` i pracuje tylko tam.
+
+`up` robi: worktree z `origin/main` na nowej gałęzi, `pnpm install` (prawdziwe `node_modules`,
+Turbopack odrzuca symlink), podmianę `project_id`, portów 544xx → `<prefiks toru>xx`,
+`inspector_port` i adresów `:3000` w `supabase/config.toml`, odchudzony `supabase start` **ze**
+`storage-api`:
+
+```
+supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,realtime,postgres-meta
+```
+
+potem `supabase db reset` (migracje + `seed.sql`) i plik env toru. `config.toml` jest śledzony,
+więc podmiana żyje tylko lokalnie: plik dostaje `git update-index --skip-worktree` i nie pokazuje
+się w `git status`, więc nie wjedzie w commit. Przy ponownym `up` skrypt przywraca wersję z gita,
+przechodzi na nową gałąź i podmienia porty od nowa — zmiana `config.toml` na `origin/main`
+(FA-7.11) trafia do toru razem z portami toru.
+
+**Odmowy** (komunikat + kod 1, zanim cokolwiek się zmieni): Docker nie odpowiada w 10 s; mniej niż
+20 GB wolnego na `/` albo na `/mnt/c` (pełny `C:` dał cztery restarty WSL w październiku; próg
+zmienia `LANE_MIN_FREE_GB`); powłoka eksportuje `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_DB_URL` na
+host inny niż `127.0.0.1` / `localhost` (zmienna procesu wygrywa z plikiem env w `next dev`);
+gałąź już istnieje; w katalogu toru jest `.env.local`, niezacommitowane zmiany albo otwarty PR
+na bieżącej gałęzi (gdy `gh` nie odpowiada — też odmowa); port toru zajęty przez coś innego niż
+kontenery tego toru, w tym `next dev` na porcie toru. Jedna odmowa przychodzi po starcie stacku:
+gdy `supabase status` toru zwraca URL inny niż `http://127.0.0.1:<port api toru>`, pliku env nie
+ma zapisu.
+
+**Env toru to `.env.development.local`** w katalogu toru: pierwsza linia `FA_LANE=<tor>`, potem
+URL i klucze z `supabase status` tego stacku, `SUPABASE_DB_URL`, `NEXT_PUBLIC_APP_URL` na porcie
+toru, atrapy Stripe/Resend z `.env.test`, `RESEND_DEV_FAKE=1`, `EXPERIENCE_V2_ENABLED=true`.
+Skrypt wypisuje tylko nazwy. Plik łapie `.gitignore` (`.env*`). Kto go czyta:
+
+| Kto | Co bierze |
+|---|---|
+| `next dev` | cały plik (Next ładuje go sam w trybie dev) |
+| `src/tests/setup.ts` | tylko połączenie z bazą: `NEXT_PUBLIC_SUPABASE_URL`, oba klucze, `SUPABASE_DB_URL`; reszta z `.env.test`, więc flagi toru nie zmieniają wyników testów |
+| `next.config.ts` | port lokalnego Storage dla `next/image` (z `NEXT_PUBLIC_SUPABASE_URL`) |
+| `playwright.config.ts` | cały plik zamiast `.env.local`, `baseURL` = `NEXT_PUBLIC_APP_URL` |
+
+Bez pliku z `FA_LANE` (główny checkout, CI) wszystko działa jak przedtem: 54421 / 54422 / 3000.
+Bezpiecznik testów odrzuca `NEXT_PUBLIC_SUPABASE_URL` i `SUPABASE_DB_URL` z hostem innym niż
+`127.0.0.1` / `localhost`.
+
+**Plik env toru jest dla agenta nieczytelny — także po ścieżce bezwzględnej.** Reguły `deny` w
+`.claude/settings.json` repo działają względem katalogu, w którym ruszyła sesja, więc plik w innym
+worktree czytany pełną ścieżką przechodził (FA-1.67, test na atrapie). Dlatego na PC tj w
+`~/.claude/settings.json` (ustawienia użytkownika, **poza repo**) są trzy reguły, decyzja tj 15 XII 2026:
+
+```
+"permissions": { "deny": [
+  "Read(~/projects/fjordanglers/**/.env*)",
+  "Read(~/projects/fjordanglers-*/**/.env*)",
+  "Read(~/fa-lane-*/**/.env*)"
+] }
+```
+
+Obejmują tylko katalogi FA (główny checkout, worktree `fjordanglers-*`, tory `fa-lane-*`), w każdym
+podkatalogu; na całą maszynę nie — agenci DCS tworzą i czytają własne `.env.local`. `lane.sh` pisze
+plik env normalnie (reguły dotyczą narzędzi agenta, nie skryptów). Nowa maszyna albo nowy katalog
+FA poza tymi wzorcami = trzeba dopisać regułę tam, nie w repo. Nie poszerzać bez tj.
+
+Co udowodniono (FA-1.67, atrapy): narzędzie Read jest blokowane po ścieżce bezwzględnej w każdym
+katalogu FA. **`cat` po ścieżce bezwzględnej: niezweryfikowane.** W osobnej sesji
+(`claude -p --permission-mode default --allowedTools "Bash(cat *)"`) `cat` atrapy w torze T został
+odrzucony przez kontrolę uprawnień, ale próba kontrolna poza katalogami FA poszła narzędziem Read,
+nie `cat`, więc nie wiadomo, czy odmowa pochodziła z tych reguł (wiersz FA-1.67 w deferred).
+
+**Tor z powrotem po `down`, na tej samej gałęzi.** `lane.sh up` zawsze robi nową gałąź, więc do
+wznowienia pracy w torze nie służy. Z katalogu toru:
+
+```
+grep -x 'project_id = "fa_<tor>"' supabase/config.toml   # musi trafić — inaczej STOP
+supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,realtime,postgres-meta
+```
+
+Baza wraca z wolumenu taka, jak była przed `down`; plik env się nie zmienia (te same porty).
+Jeśli `grep` nie trafia (ktoś edytował `config.toml` albo zmergował go z `main`), w pliku jest
+`project_id = "fjordanglers"` i porty 544xx: każda komenda `supabase` w tym torze trafiłaby w
+**domyślny stack**. Wtedy nie startuj — zapytaj tj (skrypt nie ma na to komendy, wiersz FA-1.67
+w deferred). Sprawdzone na torze T 15 XII 2026: gałąź bez zmian, `API_URL` na 62421, pięć
+kontenerów `fa_t`, domyślny stack nietknięty.
+
+**Docker żyje?** Na Linuksie jest `timeout`: `timeout 10 docker ps --format '{{.Names}}' | head -3`.
+
+**Build obok stacku** jest na PC dozwolony, gdy `free -g` pokazuje w kolumnie `available` co
+najmniej 8 GiB. Mniej → najpierw `lane.sh down` własnego toru (cudzych stacków nie zatrzymujemy),
+a jeśli to nie wystarcza — STOP i pytanie do tj. Przed krokiem w przeglądarce sprawdź `free -g`
+i `docker ps` z tego samego powodu (20 X 2026 maszyna padła na trzech stackach i dwóch `next dev`).
+
 ## 10. Lokalne dema i dowody działania (.fa-proofs/)
 
 **Dema nigdy przez prawdziwego dostawcę. Decyzja tj (21 IX).**
