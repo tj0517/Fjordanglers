@@ -9,6 +9,7 @@ model_approved:
 effort: high
 agent: fa-db
 branch: db/fa-7.11-cms-foundation
+pr: https://github.com/tj0517/Fjordanglers/pull/254
 depends_on: []
 blocked_by_questions: []
 touches_db: true
