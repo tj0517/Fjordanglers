@@ -166,11 +166,6 @@ export function photosIn(value: unknown, path: string[] = []): { path: string; a
   return []
 }
 
-/** The folder of a page's photos in the `landing` bucket — the per-page library (O-41). */
-export function pagePhotoFolder(hubSlug: string, slug: string): string {
-  return `${hubSlug}/${slug}/`
-}
-
 /**
  * Where a hub's season calendar uploads its photos (tj 2026-12-13): `<hub>/_calendar/` — a page slug
  * cannot start with `_`, so no page's folder is this one. The calendar may also keep any photo already

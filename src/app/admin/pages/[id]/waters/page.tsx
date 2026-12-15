@@ -11,7 +11,7 @@ export default async function PageWatersRoute({ params }: { params: Promise<{ id
   const page = await getLandingPageForAdmin(id)
   if (page == null) notFound()
   const waters = await listPageWatersForAdmin(page.id)
-  const path = landingPagePath(page.hubSlug, page.slug)
+  const path = landingPagePath(page) ?? page.h1
   const hasPortraits = page.sections.some(s => s.type === 'guide_portraits')
 
   return (

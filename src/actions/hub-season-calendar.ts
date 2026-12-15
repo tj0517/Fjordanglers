@@ -4,7 +4,11 @@
  * The season calendar of a hub (tj 2026-12-13, `hub_season_calendars`): the months and species tiles
  * every `where_when` section of the hub's pages draws, edited once in /admin/hubs/<slug>.
  *
- *   saveHubSeasonCalendar   create or replace the hub's calendar
+ *   saveHubSeasonCalendar   create or replace the hub's default calendar
+ *
+ * FA-7.11: a hub may have several named calendars, one of them the default (tj 2026-12-15). This
+ * screen edits the default — the one every page of the hub draws unless it chose another — so it
+ * keeps working when FA-7.12 adds a second calendar. A new row is the default (column default).
  *
  * `requireAdmin()` is the first await, then the service role — the browser keys have no write path
  * to the table (RLS: read-only, write privileges revoked). The content is validated by the schema
@@ -22,7 +26,7 @@ import { CACHE_TAG_LANDING } from '@/lib/supabase/landing-queries'
 import type { Json } from '@/lib/supabase/database.types'
 import { requireAdmin } from '@/lib/auth/guards'
 import { getHubForSlug } from '@/lib/destinations'
-import { landingPagePath } from '@/lib/landing/page'
+import { landingPageAddressOf, landingPagePath } from '@/lib/landing/page'
 import { hubSeasonCalendarSchema } from '@/lib/landing/section-types'
 import { auditDiff, fieldErrorsOf, photosIn, type FieldErrors, type FormValue } from '@/lib/landing/editor'
 
@@ -60,7 +64,7 @@ export async function saveHubSeasonCalendar(
   const db = createServiceClient()
 
   const { data: current, error: readError } = await db
-    .from('hub_season_calendars').select('id, months, species').eq('hub_slug', hubSlug).maybeSingle()
+    .from('hub_season_calendars').select('id, months, species').eq('hub_slug', hubSlug).eq('is_default', true).maybeSingle()
   if (readError != null) {
     console.error('[saveHubSeasonCalendar read]', readError.message)
     return fail(`The calendar could not be saved. ${AGAIN}`)
@@ -70,7 +74,7 @@ export async function saveHubSeasonCalendar(
   let audit: { old_data: Json | null; new_data: Json | null }
   if (current == null) {
     const { data: created, error } = await db
-      .from('hub_season_calendars').insert({ hub_slug: hubSlug, ...columns }).select('id').single()
+      .from('hub_season_calendars').insert({ hub_slug: hubSlug, is_default: true, ...columns }).select('id').single()
     if (error != null || created == null) {
       console.error('[saveHubSeasonCalendar insert]', error?.message)
       return fail(`The calendar could not be saved. ${AGAIN}`)
@@ -106,13 +110,15 @@ export async function saveHubSeasonCalendar(
   return { success: true, changed: true }
 }
 
-/** The landing cache, every page of the hub with its preview, and the panel's hub page. */
+/** The landing cache, every page of the hub (any kind, at its own address) with its preview, and the panel's hub page. */
 async function refresh(hubSlug: string): Promise<void> {
   updateTag(CACHE_TAG_LANDING)
-  const { data, error } = await createServiceClient().from('landing_pages').select('slug').eq('hub_slug', hubSlug)
+  const { data, error } = await createServiceClient()
+    .from('landing_pages').select('kind, hub_slug, slug, experience_id, experience_pages(slug)').eq('hub_slug', hubSlug)
   if (error != null) console.error('[hub calendar refresh]', error.message)
   for (const page of data ?? []) {
-    const path = landingPagePath(hubSlug, page.slug)
+    const path = landingPagePath({ ...landingPageAddressOf(page), experienceSlug: page.experience_pages?.slug ?? null })
+    if (path == null) continue
     revalidatePath(path)
     revalidatePath(`${path}/preview`)
   }

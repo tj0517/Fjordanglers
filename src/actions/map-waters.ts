@@ -25,8 +25,8 @@ import { invalidLandingReferences } from '@/lib/supabase/landing-admin'
 import type { Json } from '@/lib/supabase/database.types'
 import { requireAdmin } from '@/lib/auth/guards'
 import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
-import { landingPagePath } from '@/lib/landing/page'
-import { auditDiff, fieldErrorsOf, pagePhotoFolder, type FieldErrors } from '@/lib/landing/editor'
+import { landingPageAddressOf, landingPagePath, landingPhotoFolder } from '@/lib/landing/page'
+import { auditDiff, fieldErrorsOf, type FieldErrors } from '@/lib/landing/editor'
 import { catalogEntry, searchCatalog, type CatalogHit } from '@/lib/map/catalog'
 import { OSM_REF, PAGE_WATERS_MAX, mapWaterPayloadSchema, type MapWaterPayload } from '@/lib/map/water'
 
@@ -45,11 +45,12 @@ function fail(error: string, fieldErrors?: FieldErrors): MapWaterActionResult {
   return fieldErrors == null ? { success: false, error } : { success: false, error, fieldErrors }
 }
 
-type PageRef = { id: string; hub_slug: string; slug: string }
+/** FA-7.11: the address and the photo folder are built by kind; an experience page's address is its offer's slug. */
+type PageRef = { id: string; kind: string; hub_slug: string; slug: string | null; experience_id: string | null; experience_pages: { slug: string } | null }
 
 async function readPage(pageId: string): Promise<PageRef | null | 'error'> {
   const { data, error } = await createServiceClient()
-    .from('landing_pages').select('id, hub_slug, slug').eq('id', pageId).maybeSingle()
+    .from('landing_pages').select('id, kind, hub_slug, slug, experience_id, experience_pages(slug)').eq('id', pageId).maybeSingle()
   if (error != null) {
     console.error('[map waters read page]', error.message)
     return 'error'
@@ -60,7 +61,7 @@ async function readPage(pageId: string): Promise<PageRef | null | 'error'> {
 /** Every page a water is on (for the cache, and the folders its photos may come from). */
 async function pagesOf(waterId: string): Promise<PageRef[] | 'error'> {
   const { data, error } = await createServiceClient()
-    .from('map_water_pages').select('landing_pages(id, hub_slug, slug)').eq('water_id', waterId)
+    .from('map_water_pages').select('landing_pages(id, kind, hub_slug, slug, experience_id, experience_pages(slug))').eq('water_id', waterId)
   if (error != null) {
     console.error('[map waters pages of]', error.message)
     return 'error'
@@ -88,10 +89,12 @@ async function writeAudit(row: {
 function refresh(pages: PageRef[]): void {
   updateTag(CACHE_TAG_LANDING)
   for (const page of pages) {
-    const path = landingPagePath(page.hub_slug, page.slug)
-    revalidatePath(path)
-    revalidatePath(`${path}/waters`)
-    revalidatePath(`${path}/preview`)
+    const path = landingPagePath({ ...landingPageAddressOf(page), experienceSlug: page.experience_pages?.slug ?? null })
+    if (path != null) {
+      revalidatePath(path)
+      revalidatePath(`${path}/waters`)
+      revalidatePath(`${path}/preview`)
+    }
     revalidatePath(`/admin/pages/${page.id}`)
     revalidatePath(`/admin/pages/${page.id}/waters`)
   }
@@ -288,7 +291,7 @@ export async function saveMapWater(pageId: string, waterId: string, payload: Map
   if (pages === 'error') return fail(`The water could not be saved. ${AGAIN}`)
   if (!pages.some(p => p.id === pageId)) return fail('The water is no longer on this page. Reload and try again.')
 
-  const folders = pages.map(p => pagePhotoFolder(p.hub_slug, p.slug))
+  const folders = pages.flatMap(p => landingPhotoFolder(landingPageAddressOf(p)) ?? [])
   const foreign: FieldErrors = {}
   parsed.data.photos.forEach((p, i) => {
     if (!folders.some(f => p.path.startsWith(f))) foreign[`photos.${i}`] = 'This photo is not in this page’s library — use “Replace” to upload it here.'

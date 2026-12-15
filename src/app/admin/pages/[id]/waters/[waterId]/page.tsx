@@ -16,7 +16,7 @@ export default async function MapWaterRoute({ params }: { params: Promise<{ id: 
   const water = await getMapWaterForAdmin(page.id, waterId)
   if (water == null || !water.onPage) notFound()
   const [refOptions, onPage] = await Promise.all([listLandingRefOptions(), listPageWatersForAdmin(page.id)])
-  const path = landingPagePath(page.hubSlug, page.slug)
+  const path = landingPagePath(page) ?? page.h1
   const library = [...pagePhotoLibrary(page), ...water.photos.map(p => ({ path: p.path, alt: p.alt }))]
 
   return (

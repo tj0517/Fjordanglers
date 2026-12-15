@@ -27,8 +27,10 @@ export function SectionEditorPage({
   /** The guides / offers a pointer field may pick (FA-7.04 D8). */
   refOptions?: RefOptions
 }) {
-  const schema = sectionFormSchema(type)
-  const path = landingPagePath(page.hubSlug, page.slug)
+  const schema = sectionFormSchema(type, page.kind)
+  // FA-7.11: the address by kind; null only for a page whose address cannot be built (no preview link then).
+  const path = landingPagePath(page)
+  const label = path ?? page.h1
 
   return (
     <LandingEditorProvider pageId={page.id} supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL} library={pagePhotoLibrary(page)} refOptions={refOptions}>
@@ -38,7 +40,7 @@ export function SectionEditorPage({
           <span style={{ color: 'rgba(10,46,77,0.22)' }}>›</span>
           <Link href="/admin/pages" className="text-xs f-body" style={{ color: 'rgba(10,46,77,0.38)' }}>Pages</Link>
           <span style={{ color: 'rgba(10,46,77,0.22)' }}>›</span>
-          <Link href={`/admin/pages/${page.id}`} className="text-xs f-body" style={{ color: 'rgba(10,46,77,0.38)' }}>{path}</Link>
+          <Link href={`/admin/pages/${page.id}`} className="text-xs f-body" style={{ color: 'rgba(10,46,77,0.38)' }}>{label}</Link>
           <span style={{ color: 'rgba(10,46,77,0.22)' }}>›</span>
           <span className="text-xs f-body font-semibold" style={{ color: '#0A2E4D' }}>{sectionId == null ? 'New section' : 'Section'}</span>
         </div>
@@ -49,13 +51,15 @@ export function SectionEditorPage({
               {sectionId == null ? 'Add a section' : 'Edit section'} — {sectionTypeLabel(type)}
             </h1>
             <p className="text-sm f-body" style={{ color: 'rgba(10,46,77,0.5)' }}>
-              {sectionId == null ? 'It goes at the end of the page and starts hidden — check it in the preview, then show it.' : path}
+              {sectionId == null ? 'It goes at the end of the page and starts hidden — check it in the preview, then show it.' : label}
             </p>
             {note != null && <p role="status" className="mt-2 text-sm f-body" style={{ color: '#1F6B3A' }}>{note}</p>}
           </div>
-          <Link href={`${path}/preview`} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
-            Preview <ExternalLink size={12} />
-          </Link>
+          {path != null && (
+            <Link href={`${path}/preview`} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
+              Preview <ExternalLink size={12} />
+            </Link>
+          )}
         </div>
 
         {type === 'where_when' && (

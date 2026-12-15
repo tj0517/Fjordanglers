@@ -2,13 +2,14 @@
 id: FA-7.11
 title: Fundament CMS pod tory równoległe — cały schemat, adresy i odczyt w jednym PR, bez zmiany strony
 stage: 7
-status: todo
+status: done
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-db
 branch: db/fa-7.11-cms-foundation
+pr: https://github.com/tj0517/Fjordanglers/pull/254
 depends_on: []
 blocked_by_questions: []
 touches_db: true
@@ -69,3 +70,11 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run && supabase db diff --
 
 ## Notatki z realizacji
 - 2026-12-15, tj: CMS ma od razu uwzględniać sekcje współdzielone między niektórymi podstronami, nie wszystkimi; taski podzielić na tory, które mogą iść równolegle, po trzy naraz.
+- 2026-12-15, tj: kryterium „HTML identyczny przed i po” zastąpione porównaniem treści: widoczny tekst, linki, źródła i alty obrazów, pola formularza, title, meta description, canonical, Open Graph, JSON-LD, wpisy sitemapy. Identyfikatory generowane przez framework mogą się różnić bez realnej zmiany.
+- 2026-12-15, tj: kolejność wejścia na prod — jeden PR; tj merguje, a zaraz potem uruchamia i zatwierdza `deploy-db.yml` z `main`. Zastępuje „najpierw migracja, potem merge” z tego pliku i `_cms-tory.md`. Dlatego wymagany opis okna wdrożenia: nowy kod na bazie przed migracją (które trasy padają, które działają, czy `pnpm build` przechodzi).
+- 2026-12-15, tj: worktree `~/fa-lane-a` i `.env.development.local` (z `.env.test` + port 3410, `RESEND_DEV_FAKE=1`, `EXPERIENCE_V2_ENABLED=true`) zakłada agent; sesja pracuje tam przez `cd` i ścieżki bezwzględne.
+- 2026-12-15, tj (STOP model danych — zatwierdzony): 1A jedna strona `hub` na hub (unikat w bazie); 2A `hub_slug` strony `experience` = hub oferty, wymagany, ustawiany przy tworzeniu; 3A strona wybiera kalendarz tylko swojego huba (klucz złożony `(season_calendar_id, hub_slug)`); 4A `is_default` domyślnie `true`, najwyżej jeden domyślny na hub; 5A treść wspólnej sekcji podstawiana w widoku bazy; 6 kalendarze czytelne publicznie jak dziś. Typ wspólnej sekcji w obu tabelach, równość pilnowana kluczem `(shared_section_id, type)`; lista typów niewspółdzielonych w kodzie (FA-7.12).
+- 2026-12-15, tj, dodatki do modelu: (1) widok z `security_invoker = true`, dla `anon`/`authenticated` tylko SELECT; red proof RLS także przez widok. (2) usunięcie kalendarza czyści tylko `season_calendar_id` (`ON DELETE SET NULL (season_calendar_id)`), nigdy `hub_slug`; test usunięcia wybranego kalendarza i zmiany nazwy huba ze stroną z wybranym kalendarzem. (3) `getHubSeasonCalendarForAdmin` i `saveHubSeasonCalendar` czytają i zapisują domyślny kalendarz huba; test z dwoma kalendarzami na jednym hubie.
+- 2026-12-15, tj: domyślny stack `fjordanglers` wolny — zgoda na `supabase db reset` w tym zadaniu.
+- 2026-12-15, tj (decyzja z FA-7.15, dołożona do tego PR): `guide_portraits` przyjmuje pustą listę przewodników. Na stronach `experience` przewodnik przychodzi z oferty przy renderze (FA-7.13), a wszystkie 19 plików treści ma `items: []` — pusta lista przechodzi walidację i renderuje się bez logu błędu (sekcja nic nie rysuje). Na stronach `page` dla odwiedzających bez zmian (pusta sekcja nadal nie jest rysowana, także gdy strona ma wody na mapie), a panel nadal wymaga co najmniej jednego przewodnika: `sectionSchema(type, kind)` daje na `page` ostrzejszy schemat (`pageSchema`) — zapis, formularz i znacznik „nie rysuje się” w liście sekcji. Testy: `src/components/landing/guide-portraits-empty.test.tsx`, `landing-cms-foundation.test.ts` (zapis w panelu wg rodzaju strony).
+- 2026-12-15, tj: accepted PR #254 after wf-review — all criteria proven, CI green on f104be36.

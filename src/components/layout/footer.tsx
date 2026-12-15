@@ -36,7 +36,7 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 /** A hub's link: straight to the page it moved to (/iceland → /iceland/trips, FA-7.09), else the hub itself. */
 function hubHref(hubSlug: string): string {
   const moved = pathMoveTarget(`/${hubSlug}`)
-  return moved != null ? landingPagePath(moved.hubSlug, moved.slug) : `/${hubSlug}`
+  return moved != null ? landingPagePath({ kind: 'page', ...moved }) : `/${hubSlug}`
 }
 
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {

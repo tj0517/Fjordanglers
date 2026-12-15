@@ -35,7 +35,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const page = await getLandingPage(destination, slug)
   if (page == null) return {}
 
-  const url = `${SITE_URL}${landingPagePath(page.hubSlug, page.slug)}`
+  const path = landingPagePath(page)
+  if (path == null) return {}
+  const url = `${SITE_URL}${path}`
   const ogImage = page.heroGallery[0]?.url ?? `${SITE_URL}/brand/og-default.png`
   return {
     title: page.metaTitle,

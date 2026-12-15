@@ -14,7 +14,24 @@ import { parseLandingPhotos, type LandingPhoto } from './photo'
 import type { HubSeasonCalendar } from './section-types'
 
 type PageRow = Database['public']['Tables']['landing_pages']['Row']
-type SectionRow = Database['public']['Tables']['landing_sections']['Row']
+/**
+ * A section as every read sees it: a row of the `landing_sections_resolved` view (FA-7.11), where a
+ * row that points at a shared section already carries that section's content. The view's columns
+ * come back typed as nullable (generated types do that for every view); `landingSectionFromRow`
+ * narrows them.
+ */
+type SectionRow = Database['public']['Views']['landing_sections_resolved']['Row']
+
+/**
+ * What a page is (FA-7.11, `landing_pages.kind`): `page` — /<hub>/<slug> (the Iceland pages);
+ * `hub` — the hub's own page, /<hub>; `experience` — an offer's page, /experiences/<offer slug>.
+ */
+export const LANDING_PAGE_KINDS = ['page', 'hub', 'experience'] as const
+export type LandingPageKind = (typeof LANDING_PAGE_KINDS)[number]
+
+function asKind(value: string): LandingPageKind {
+  return (LANDING_PAGE_KINDS as readonly string[]).includes(value) ? (value as LandingPageKind) : 'page'
+}
 
 /** The closed background list (CHECK landing_sections_background_valid, STYLE.md §4). */
 export const LANDING_BACKGROUNDS = ['cream', 'grain', 'salmon_band'] as const
@@ -27,6 +44,8 @@ function asBackground(value: string): LandingBackground {
 export type LandingSection = {
   id: string
   type: string
+  /** The shared section (`landing_shared_sections`) whose content this one draws; null = its own content (FA-7.11). */
+  sharedSectionId?: string | null
   position: number
   visible: boolean
   background: LandingBackground
@@ -107,8 +126,20 @@ export const EMPTY_LANDING_REFS: LandingRefs = { guides: {}, offers: {}, testimo
 
 export type LandingPage = {
   id: string
+  /**
+   * FA-7.11: decides the address and the photo folder (`landingPagePath`, `landingPhotoFolder`).
+   * Absent = `page` — the same rule as `heroStyle` below: the reads always set it.
+   */
+  kind?: LandingPageKind
+  /** The hub the page belongs to — for an experience page, the hub of its offer. */
   hubSlug: string
-  slug: string
+  /** kind `page` only (`/<hub>/<slug>`); null for hub and experience pages. */
+  slug: string | null
+  /** kind `experience` only: the offer and its slug, which is the page's address. Absent = none. */
+  experienceId?: string | null
+  experienceSlug?: string | null
+  /** The season calendar the page chose (`season_calendar_id`); null or absent = the hub's default. */
+  seasonCalendarId?: string | null
   metaTitle: string
   metaDescription: string
   h1: string
@@ -134,37 +165,53 @@ function nonEmpty(value: string | null | undefined): string | null {
   return value == null || value.trim() === '' ? null : value
 }
 
-function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSection {
+function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSection | null {
+  // Every column of a view is typed nullable; these are NOT NULL in landing_sections itself.
+  if (row.id == null || row.page_id == null || row.type == null || row.position == null) return null
   return {
     id: row.id,
     type: row.type,
+    sharedSectionId: row.shared_section_id,
     position: row.position,
-    visible: row.visible,
-    background: asBackground(row.background),
+    visible: row.visible ?? false,
+    background: asBackground(row.background ?? 'cream'),
     eyebrow: nonEmpty(row.eyebrow),
     heading: nonEmpty(row.heading),
     subtitle: nonEmpty(row.subtitle),
     body: nonEmpty(row.body),
-    photos: parseLandingPhotos(row.photos, supabaseUrl, `section ${row.id}`),
-    items: row.items,
-    formTexts: row.form_texts,
+    photos: parseLandingPhotos(row.photos ?? [], supabaseUrl, `section ${row.id}`),
+    items: row.items ?? [],
+    formTexts: row.form_texts ?? {},
   }
 }
 
-export function landingPageFromRows(page: PageRow, sections: SectionRow[], supabaseUrl: string): LandingPage {
+/** FA-7.11's columns may be absent from a row built by hand (tests); absent = a `page` with no offer and no calendar choice. */
+type PageRowInput = Omit<PageRow, 'kind' | 'experience_id' | 'season_calendar_id'> &
+  Partial<Pick<PageRow, 'kind' | 'experience_id' | 'season_calendar_id'>>
+
+/**
+ * The page row with its sections. `experienceSlug` is the offer's slug for an experience page (the
+ * read joins it); null for the other kinds.
+ */
+export function landingPageFromRows(page: PageRowInput, sections: SectionRow[], supabaseUrl: string, experienceSlug: string | null = null): LandingPage {
   const label = nonEmpty(page.cta_label)
   const href = nonEmpty(page.cta_href)
   const label2 = nonEmpty(page.cta2_label)
   const href2 = nonEmpty(page.cta2_href)
+  const kind = asKind(page.kind ?? 'page')
   return {
     id: page.id,
+    kind,
     hubSlug: page.hub_slug,
     slug: page.slug,
+    experienceId: page.experience_id ?? null,
+    experienceSlug: kind === 'experience' ? experienceSlug : null,
+    seasonCalendarId: page.season_calendar_id ?? null,
     metaTitle: page.meta_title,
     metaDescription: page.meta_description,
     h1: page.h1,
     heroDescription: nonEmpty(page.hero_description),
-    heroGallery: parseLandingPhotos(page.hero_gallery, supabaseUrl, `page ${page.hub_slug}/${page.slug} hero`),
+    heroGallery: parseLandingPhotos(page.hero_gallery, supabaseUrl, `page ${page.id} hero`),
     cta: label != null && href != null ? { label, href } : null,
     cta2: label2 != null && href2 != null ? { label: label2, href: href2 } : null,
     backHref: nonEmpty(page.back_href),
@@ -173,13 +220,59 @@ export function landingPageFromRows(page: PageRow, sections: SectionRow[], supab
     updatedAt: page.updated_at,
     sections: sections
       .filter(s => s.page_id === page.id)
-      .sort((a, b) => a.position - b.position)
-      .map(s => landingSectionFromRow(s, supabaseUrl)),
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+      .map(s => landingSectionFromRow(s, supabaseUrl))
+      .filter(s => s != null),
     refs: EMPTY_LANDING_REFS,
   }
 }
 
-/** The public path of a page. */
-export function landingPagePath(hubSlug: string, slug: string): string {
-  return `/${hubSlug}/${slug}`
+// ─── FA-7.11: the address and the photo folder of a page, by kind (docs/tasks/_cms-tory.md) ──────
+
+/** What a page's address is built from; a `LandingPage` is one. `kind` absent = `page`. */
+export type LandingPageAddress = {
+  kind?: LandingPageKind
+  hubSlug: string
+  slug: string | null
+  experienceSlug?: string | null
+}
+
+/**
+ * The public path of a page: `page` → /<hub>/<slug>, `hub` → /<hub>, `experience` →
+ * /experiences/<offer slug>. The one place an address is built — the sitemap, cache refresh, JSON-LD,
+ * preview, cards and guide profiles all ask here. Null when the address cannot be built: a `page`
+ * without a slug (CHECK landing_pages_kind_shape forbids it) or an experience page whose offer slug
+ * the read did not load — such a page is not linked.
+ */
+export function landingPagePath(page: { kind: 'page'; hubSlug: string; slug: string }): string
+export function landingPagePath(page: LandingPageAddress): string | null
+export function landingPagePath(page: LandingPageAddress): string | null {
+  switch (page.kind ?? 'page') {
+    case 'page': return page.slug == null ? null : `/${page.hubSlug}/${page.slug}`
+    case 'hub': return `/${page.hubSlug}`
+    case 'experience': return page.experienceSlug == null ? null : `/experiences/${page.experienceSlug}`
+  }
+}
+
+/**
+ * The folder of a page's photos in the `landing` bucket — the per-page library (O-41), by kind:
+ * `page` → <hub>/<slug>/, `hub` → <hub>/_hub/, `experience` → experience/<offer id>/. A slug cannot
+ * start with `_`, so `_hub` is never a page's folder. Null when the row breaks its kind's shape.
+ */
+export function landingPhotoFolder(page: { kind?: LandingPageKind; hubSlug: string; slug: string | null; experienceId?: string | null }): string | null {
+  switch (page.kind ?? 'page') {
+    case 'page': return page.slug == null ? null : `${page.hubSlug}/${page.slug}/`
+    case 'hub': return `${page.hubSlug}/_hub/`
+    case 'experience': return page.experienceId == null ? null : `experience/${page.experienceId}/`
+  }
+}
+
+/** A `landing_pages` row (or part of one) as the address / folder functions take it. */
+export function landingPageAddressOf(row: { kind: string; hub_slug: string; slug: string | null; experience_id: string | null }): { kind: LandingPageKind; hubSlug: string; slug: string | null; experienceId: string | null } {
+  return { kind: asKind(row.kind), hubSlug: row.hub_slug, slug: row.slug, experienceId: row.experience_id }
+}
+
+/** The folder of a shared section's photos in the `landing` bucket (FA-7.11 contract). */
+export function sharedSectionPhotoFolder(sharedSectionId: string): string {
+  return `shared/${sharedSectionId}/`
 }

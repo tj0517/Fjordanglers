@@ -40,7 +40,7 @@ import { invalidLandingReferences } from '@/lib/supabase/landing-admin'
 import type { Json } from '@/lib/supabase/database.types'
 import { requireAdmin } from '@/lib/auth/guards'
 import { env } from '@/lib/env'
-import { landingPagePath } from '@/lib/landing/page'
+import { landingPageAddressOf, landingPagePath, landingPhotoFolder } from '@/lib/landing/page'
 import { getHubForSlug } from '@/lib/destinations'
 import { sectionSchema } from '@/lib/landing/section-types'
 import {
@@ -59,7 +59,6 @@ import {
   landingPagePayloadSchema,
   landingSectionPayloadSchema,
   hubCalendarPhotoFolder,
-  pagePhotoFolder,
   photosIn,
   referencesIn,
   sectionContentForSave,
@@ -83,11 +82,13 @@ function fail(error: string, fieldErrors?: FieldErrors): LandingActionResult {
   return fieldErrors == null ? { success: false, error } : { success: false, error, fieldErrors }
 }
 
-type PageRef = { id: string; hub_slug: string; slug: string }
+/** What the address and the photo folder of a page are built from (FA-7.11: by kind; an experience page's address is its offer's slug). */
+type PageRef = { id: string; kind: string; hub_slug: string; slug: string | null; experience_id: string | null; experience_pages: { slug: string } | null }
+const PAGE_REF = 'id, kind, hub_slug, slug, experience_id, experience_pages(slug)'
 
 async function readPage(pageId: string): Promise<PageRef | null | 'error'> {
   const { data, error } = await createServiceClient()
-    .from('landing_pages').select('id, hub_slug, slug').eq('id', pageId).maybeSingle()
+    .from('landing_pages').select(PAGE_REF).eq('id', pageId).maybeSingle()
   if (error != null) {
     console.error('[landing read page]', error.message)
     return 'error'
@@ -114,9 +115,11 @@ async function writeAudit(row: {
 /** Everything that may hold the page as it was: the data cache, the page, its preview, the sitemap, the panel. */
 function refresh(page: PageRef): void {
   updateTag(CACHE_TAG_LANDING)
-  const path = landingPagePath(page.hub_slug, page.slug)
-  revalidatePath(path)
-  revalidatePath(`${path}/preview`)
+  const path = landingPagePath({ ...landingPageAddressOf(page), experienceSlug: page.experience_pages?.slug ?? null })
+  if (path != null) {
+    revalidatePath(path)
+    revalidatePath(`${path}/preview`)
+  }
   revalidatePath('/sitemap.xml')
   revalidatePath('/admin/pages')
   revalidatePath(`/admin/pages/${page.id}`)
@@ -124,10 +127,10 @@ function refresh(page: PageRef): void {
 
 /** Photos outside the page's own folder → a message at each one's field. */
 function foreignPhotos(photos: { path: string; at: string }[], page: PageRef, prefix: string): FieldErrors | null {
-  const folder = pagePhotoFolder(page.hub_slug, page.slug)
+  const folder = landingPhotoFolder(landingPageAddressOf(page))
   const errors: FieldErrors = {}
   for (const p of photos) {
-    if (!p.path.startsWith(folder)) errors[[prefix, p.at].filter(Boolean).join('.')] = 'This photo is not in this page’s library — use “Replace” to upload it here.'
+    if (folder == null || !p.path.startsWith(folder)) errors[[prefix, p.at].filter(Boolean).join('.')] = 'This photo is not in this page’s library — use “Replace” to upload it here.'
   }
   return Object.keys(errors).length === 0 ? null : errors
 }
@@ -142,7 +145,7 @@ export async function saveLandingPage(pageId: string, payload: LandingPagePayloa
   if (!parsed.success) return fail('Some fields need fixing.', fieldErrorsOf(parsed.error))
 
   const db = createServiceClient()
-  const { data: current, error: readError } = await db.from('landing_pages').select('*').eq('id', pageId).maybeSingle()
+  const { data: current, error: readError } = await db.from('landing_pages').select('*, experience_pages(slug)').eq('id', pageId).maybeSingle()
   if (readError != null) {
     console.error('[saveLandingPage read]', readError.message)
     return fail(`The page could not be saved. ${AGAIN}`)
@@ -225,15 +228,17 @@ export async function saveLandingSection(
   const parsed = landingSectionPayloadSchema.safeParse(payload)
   if (!parsed.success) return fail('Some fields need fixing.', fieldErrorsOf(parsed.error))
 
-  const schema = sectionSchema(parsed.data.type)
-  if (schema == null) return fail(`Unknown section type "${parsed.data.type}"`)
-
-  const content = schema.safeParse(sectionContentForSave(parsed.data.content))
-  if (!content.success) return fail('Some fields need fixing.', fieldErrorsOf(content.error, 'content'))
+  if (sectionSchema(parsed.data.type) == null) return fail(`Unknown section type "${parsed.data.type}"`)
 
   const page = await readPage(pageId)
   if (page === 'error') return fail(`The section could not be saved. ${AGAIN}`)
   if (page == null) return fail('The page was not found. Reload and try again.')
+
+  // The page's kind picks the schema: on a `page` page a type may ask for more (tj 2026-12-15).
+  const schema = sectionSchema(parsed.data.type, page.kind)
+  if (schema == null) return fail(`Unknown section type "${parsed.data.type}"`)
+  const content = schema.safeParse(sectionContentForSave(parsed.data.content))
+  if (!content.success) return fail('Some fields need fixing.', fieldErrorsOf(content.error, 'content'))
 
   const foreign = foreignPhotos(photosIn(content.data), page, 'content')
   if (foreign != null) return fail('Some fields need fixing.', foreign)
@@ -463,7 +468,9 @@ export async function requestLandingUploadUrl(
   if (page === 'error') return { success: false, error: `The upload could not start. ${AGAIN}` }
   if (page == null) return { success: false, error: 'The page was not found. Reload and try again.' }
 
-  return issueUploadUrl(pagePhotoFolder(page.hub_slug, page.slug), checked.ext)
+  const folder = landingPhotoFolder(landingPageAddressOf(page))
+  if (folder == null) return { success: false, error: `The upload could not start. ${AGAIN}` }
+  return issueUploadUrl(folder, checked.ext)
 }
 
 /**

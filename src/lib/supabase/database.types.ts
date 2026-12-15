@@ -2076,7 +2076,9 @@ export type Database = {
           created_at: string
           hub_slug: string
           id: string
+          is_default: boolean
           months: Json
+          name: string
           species: Json
           updated_at: string
         }
@@ -2084,7 +2086,9 @@ export type Database = {
           created_at?: string
           hub_slug: string
           id?: string
+          is_default?: boolean
           months?: Json
+          name?: string
           species?: Json
           updated_at?: string
         }
@@ -2092,7 +2096,9 @@ export type Database = {
           created_at?: string
           hub_slug?: string
           id?: string
+          is_default?: boolean
           months?: Json
+          name?: string
           species?: Json
           updated_at?: string
         }
@@ -2100,7 +2106,7 @@ export type Database = {
           {
             foreignKeyName: "hub_season_calendars_hub_slug_fkey"
             columns: ["hub_slug"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "destination_hubs"
             referencedColumns: ["slug"]
           },
@@ -2527,15 +2533,18 @@ export type Database = {
           cta_label: string | null
           cta2_href: string | null
           cta2_label: string | null
+          experience_id: string | null
           h1: string
           hero_description: string | null
           hero_gallery: Json
           hero_style: string
           hub_slug: string
           id: string
+          kind: string
           meta_description: string
           meta_title: string
-          slug: string
+          season_calendar_id: string | null
+          slug: string | null
           updated_at: string
           visible: boolean
         }
@@ -2546,15 +2555,18 @@ export type Database = {
           cta_label?: string | null
           cta2_href?: string | null
           cta2_label?: string | null
+          experience_id?: string | null
           h1: string
           hero_description?: string | null
           hero_gallery?: Json
           hero_style?: string
           hub_slug: string
           id?: string
+          kind?: string
           meta_description: string
           meta_title: string
-          slug: string
+          season_calendar_id?: string | null
+          slug?: string | null
           updated_at?: string
           visible?: boolean
         }
@@ -2565,25 +2577,42 @@ export type Database = {
           cta_label?: string | null
           cta2_href?: string | null
           cta2_label?: string | null
+          experience_id?: string | null
           h1?: string
           hero_description?: string | null
           hero_gallery?: Json
           hero_style?: string
           hub_slug?: string
           id?: string
+          kind?: string
           meta_description?: string
           meta_title?: string
-          slug?: string
+          season_calendar_id?: string | null
+          slug?: string | null
           updated_at?: string
           visible?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "landing_pages_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: true
+            referencedRelation: "experience_pages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "landing_pages_hub_slug_fkey"
             columns: ["hub_slug"]
             isOneToOne: false
             referencedRelation: "destination_hubs"
             referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "landing_pages_season_calendar_fkey"
+            columns: ["season_calendar_id", "hub_slug"]
+            isOneToOne: false
+            referencedRelation: "hub_season_calendars"
+            referencedColumns: ["id", "hub_slug"]
           },
         ]
       }
@@ -2600,6 +2629,7 @@ export type Database = {
           page_id: string
           photos: Json
           position: number
+          shared_section_id: string | null
           subtitle: string | null
           type: string
           updated_at: string
@@ -2617,6 +2647,7 @@ export type Database = {
           page_id: string
           photos?: Json
           position: number
+          shared_section_id?: string | null
           subtitle?: string | null
           type: string
           updated_at?: string
@@ -2634,6 +2665,7 @@ export type Database = {
           page_id?: string
           photos?: Json
           position?: number
+          shared_section_id?: string | null
           subtitle?: string | null
           type?: string
           updated_at?: string
@@ -2647,7 +2679,59 @@ export type Database = {
             referencedRelation: "landing_pages"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "landing_sections_shared_section_fkey"
+            columns: ["shared_section_id", "type"]
+            isOneToOne: false
+            referencedRelation: "landing_shared_sections"
+            referencedColumns: ["id", "type"]
+          },
         ]
+      }
+      landing_shared_sections: {
+        Row: {
+          body: string | null
+          created_at: string
+          eyebrow: string | null
+          form_texts: Json
+          heading: string | null
+          id: string
+          items: Json
+          name: string
+          photos: Json
+          subtitle: string | null
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          eyebrow?: string | null
+          form_texts?: Json
+          heading?: string | null
+          id?: string
+          items?: Json
+          name: string
+          photos?: Json
+          subtitle?: string | null
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          eyebrow?: string | null
+          form_texts?: Json
+          heading?: string | null
+          id?: string
+          items?: Json
+          name?: string
+          photos?: Json
+          subtitle?: string | null
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       manual_cost_entries: {
         Row: {
@@ -3689,6 +3773,42 @@ export type Database = {
           source?: string | null
         }
         Relationships: []
+      }
+      landing_sections_resolved: {
+        Row: {
+          background: string | null
+          body: string | null
+          created_at: string | null
+          eyebrow: string | null
+          form_texts: Json | null
+          heading: string | null
+          id: string | null
+          items: Json | null
+          page_id: string | null
+          photos: Json | null
+          position: number | null
+          shared_section_id: string | null
+          subtitle: string | null
+          type: string | null
+          updated_at: string | null
+          visible: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "landing_sections_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "landing_pages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "landing_sections_shared_section_fkey"
+            columns: ["shared_section_id", "type"]
+            isOneToOne: false
+            referencedRelation: "landing_shared_sections"
+            referencedColumns: ["id", "type"]
+          },
+        ]
       }
       web_funnel_daily: {
         Row: {
