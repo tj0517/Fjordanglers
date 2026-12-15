@@ -2,7 +2,7 @@
 id: FA-7.15
 title: Mapowanie treści experience'ów na sekcje — generator, pliki treści 19 stron i lista braków; bez bazy i bez zmian na stronie
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -75,3 +75,5 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run
 
 ## Notatki z realizacji
 - 2026-12-15, tj: Claude mapuje aktualne dane na nowe sekcje i tworzy strony, Krzychu przegląda.
+- 2026-12-15, tj: eksport robi skrypt tylko do odczytu, kluczem publikowalnym (publishable) przez publiczne REST API, wyłącznie GET; poza nim na prod tylko SELECT przez MCP i `--dry-run` zdjęć (publiczne URL-e).
+- 2026-12-15, tj: przewodnik zawsze pochodzi z oferty; sekcja `guide_portraits` w pliku tylko zaznacza miejsce (`items: []`), bez id przewodnika.

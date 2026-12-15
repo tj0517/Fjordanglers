@@ -182,7 +182,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.12 | Wspólne sekcje i kalendarze sezonu w panelu — jedna treść na wybranych stronach CMS | M | sonnet | todo | FA-7.11, FA-1.67 |
 | FA-7.13 | Strona CMS dla experience'u — tworzenie obok starej, podgląd, przełącznik stara/nowa z cofnięciem, adres bez zmian | L | opus | todo | FA-7.11, FA-1.67 |
 | FA-7.14 | Huby krajów na CMS-ie — 5 hubów zmapowanych od razu, stary widok i formularz usunięte | L | opus | todo | FA-7.11, FA-1.67 |
-| FA-7.15 | Mapowanie treści 19 experience'ów na sekcje — generator, pliki treści, lista braków; bez bazy | L | opus | todo | — |
+| FA-7.15 | Mapowanie treści 19 experience'ów na sekcje — generator, pliki treści, lista braków; bez bazy | L | opus | in_progress | — |
 | FA-7.16 | Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; ukryte; Coyhaique archiwizowane | L | opus | todo | FA-7.12, FA-7.13, FA-7.15 |
 | FA-7.17 | Koniec szablonów v1 i v2 — usunięcie starych stron i starego edytora treści | M | sonnet | todo | FA-7.16 |
 
