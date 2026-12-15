@@ -1,0 +1,109 @@
+{
+  "key": "patagonia--fly-fishing-in-chilean-tierra-del-fuego--magallanes",
+  "hub": "patagonia",
+  "name": "Fly Fishing in Chilean Tierra del Fuego & Magallanes",
+  "pages": [
+    "fly-fishing-in-chilean-tierra-del-fuego--magallanes"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Chinook Salmon",
+        "photo": {
+          "path": "patagonia/_calendar/d8df9f6f-cd67-4da8-9298-fc54b8e5790b.jpg",
+          "alt": "Chinook Salmon",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          10,
+          11
+        ],
+        "good_months": [],
+        "notes": []
+      },
+      {
+        "name": "Sea-run Brown Trout",
+        "photo": {
+          "path": "patagonia/_calendar/7c0da420-22f5-4aa5-9497-e7a9be26abf7.jpg",
+          "alt": "Sea-run Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          11,
+          12
+        ],
+        "good_months": [
+          2,
+          3,
+          4
+        ],
+        "notes": []
+      },
+      {
+        "name": "Brown Trout",
+        "photo": {
+          "path": "patagonia/_calendar/e15f6903-42ee-4513-a6e3-43a34d36e992.jpg",
+          "alt": "Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          10,
+          11,
+          12
+        ],
+        "good_months": [
+          2,
+          3,
+          4
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "key": "patagonia--fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine",
+  "hub": "patagonia",
+  "name": "Fly Fishing Across Punta Arenas, Tierra del Fuego & Torres del Paine",
+  "pages": [
+    "fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Brown Trout",
+        "photo": {
+          "path": "patagonia/_calendar/31408339-94ea-49a8-a445-610bc4d939ef.jpg",
+          "alt": "Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          11,
+          12
+        ],
+        "good_months": [
+          3,
+          4,
+          10
+        ],
+        "notes": []
+      },
+      {
+        "name": "Sea-run Brown Trout",
+        "photo": {
+          "path": "patagonia/_calendar/d56e3c0e-3368-436c-abf2-6e282286caf2.png",
+          "alt": "Sea-run Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          11,
+          12
+        ],
+        "good_months": [
+          3,
+          4
+        ],
+        "notes": []
+      },
+      {
+        "name": "Brook Trout",
+        "photo": {
+          "path": "patagonia/_calendar/3f6b2f75-c0a2-4f12-b5d2-20ca62fc7430.png",
+          "alt": "Brook Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          11,
+          12
+        ],
+        "good_months": [
+          3,
+          4,
+          10
+        ],
+        "notes": []
+      },
+      {
+        "name": "Coho Salmon",
+        "photo": {
+          "path": "patagonia/_calendar/9181d296-99bd-47ad-b436-14a3d09b28ee.jpg",
+          "alt": "Coho Salmon",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          11,
+          12
+        ],
+        "good_months": [
+          3,
+          4,
+          10
+        ],
+        "notes": []
+      },
+      {
+        "name": "Chinook Salmon",
+        "photo": {
+          "path": "patagonia/_calendar/af436496-6b7b-4c37-adaf-2eae8b68f709.jpg",
+          "alt": "Chinook Salmon",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          11,
+          12
+        ],
+        "good_months": [
+          3,
+          4
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

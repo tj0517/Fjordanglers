@@ -1,0 +1,392 @@
+{
+  "slug": "joakim-aberg-alingsas-fishing",
+  "experience_id": "c769b11a-7375-43ea-84f0-9eb31a48a825",
+  "hub": "sweden",
+  "page_version_today": 1,
+  "page": {
+    "meta_title": "Sweden Fishing Guide near Gothenburg — Joakim | FjordAnglers",
+    "meta_description": "Guided zander, perch and pike fishing near Gothenburg with Joakim on lakes Mjörn, Anten and Sävelången, 50 km east of the city. Active Target precision casting.",
+    "h1": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg",
+    "hero_description": "Just 50 kilometres east of Gothenburg, the lakes of Alingsås hold some of southern Sweden's finest predator fishing — and Joakim has made them his life's work. As a Sweden fishing guide specialising in zander, perch and pike, he uses Active Target precision casting to locate and target fish that most anglers miss. A guided fishing trip in Sweden doesn't need a long drive — Joakim's waters are right here.",
+    "hero_gallery": [
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/cc326ec0-3eb4-446a-b63d-96598d1ea0f8.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 1",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/f3710bfc-4539-4b31-89fe-f61ff3a6a03f.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 2",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/213a6cb7-2fb1-40b2-bfb6-fd3548511768.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 3",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/5f47179d-85a6-4d42-9f6a-16c8781034fa.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 4",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/8c21858e-b0d7-4f53-902c-90223bcb8819.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 5",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/b5c89dd1-d412-4301-9bc4-4b360c132915.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 6",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/094830c1-ad46-4e57-8c9e-6bd0869b1838.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 7",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/c173effc-d3a2-4e7e-8185-1ee115e8c6ee.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 8",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/37ded62a-ee6c-400b-8460-cf23c8cd9db9.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 9",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/5a5a5a60-0cad-4c5b-8589-f57761f1c6df.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 10",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/cf5398d4-9179-4a9a-bf42-f003ab018292.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 11",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/0b4bf7e8-7158-40f3-b232-5232c7d95b3c.jpg",
+        "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 12",
+        "focus": "50% 50%"
+      }
+    ],
+    "cta_label": "Check availability",
+    "cta_href": "#zapytanie",
+    "cta2_label": null,
+    "cta2_href": null,
+    "back_href": "/sweden",
+    "hero_style": "gallery",
+    "visible": false
+  },
+  "season_calendar": "sweden--joakim-aberg-alingsas-fishing",
+  "sections": [
+    {
+      "type": "offer_summary",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "photos": [],
+        "items": [
+          {
+            "facts": [
+              "Alingsås - 50km east of Gothenburg",
+              "season Apr–Dec"
+            ],
+            "promises": [],
+            "price_label": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "cta_note": null,
+            "footnote": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "The trip",
+        "heading": "About this trip",
+        "subtitle": null,
+        "body": "Operating mainly on the expansive waters of Lake Mjörn, Lake Anten, and Lake Sävelången, this premium guiding service is located in the municipality of Alingsås, just 50 kilometers east of Gothenburg. Providing customized charters from April to December, the service welcomes everyone from complete beginners and hobbyists to seasoned professionals, with a warm invitation extended to families with children. Guided by a trained biologist, professional angling instructor, and prominent writer for Sweden’s largest fishing magazine, expeditions combine scientific understanding of fish behavior with elite angling methods to ensure a highly successful and educational day on the water.",
+        "photos": [
+          {
+            "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/094830c1-ad46-4e57-8c9e-6bd0869b1838.jpg",
+            "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 1",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/5f47179d-85a6-4d42-9f6a-16c8781034fa.jpg",
+            "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 2",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/5a5a5a60-0cad-4c5b-8589-f57761f1c6df.jpg",
+            "alt": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg — photo 3",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "species_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "heading": "What you fish for",
+        "photos": [],
+        "items": [
+          {
+            "name": "Zander",
+            "season": "Apr–Dec",
+            "text": "Large populations inhabit Lakes Mjörn and Anten; they are primarily targeted using real-time sonar technology.",
+            "photos": [
+              {
+                "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/4f749fd2-a0a6-49a8-b7c0-c85eba966493.jpg",
+                "alt": "Zander",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Perch",
+            "season": "Apr–Dec",
+            "text": "Smaller regional lakes hold \"kilogram-plus\" perch, which are targeted with specialized methods such as ned rigs, dropshots, and bladebaits.",
+            "photos": [
+              {
+                "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/b4813460-f73f-43ee-a32d-78d3a2920344.jpg",
+                "alt": "Perch",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Pike",
+            "season": "Apr–Dec",
+            "text": "Lake Anten is specifically noted for producing trophy specimens exceeding 100 cm in length and 8 kg in weight.",
+            "photos": [
+              {
+                "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/e9cdfad5-9060-46b4-86e9-d935e6d90453.jpg",
+                "alt": "Pike",
+                "focus": "50% 50%"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "fact_grid",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "The essentials",
+        "heading": "At a glance",
+        "photos": [],
+        "items": [
+          {
+            "label": "Techniques",
+            "value": "Spinning, Trolling, Vertical fishing, Active Target precision casting",
+            "icon": "rod"
+          },
+          {
+            "label": "Waters",
+            "value": "Lake",
+            "icon": "pin"
+          },
+          {
+            "label": "Target species",
+            "value": "Zander, Perch, Pike",
+            "icon": "fish"
+          },
+          {
+            "label": "Level",
+            "value": "All Levels · Low effort · Family-friendly",
+            "icon": "level"
+          },
+          {
+            "label": "Start and pick-up",
+            "value": "Alingsås area - exact location sent after booking",
+            "icon": "pin"
+          }
+        ]
+      }
+    },
+    {
+      "type": "trip_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "title": "Full-Day Package",
+            "text": null,
+            "photo": null,
+            "tags": [],
+            "species": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "guide_id": null,
+            "offer_id": "c769b11a-7375-43ea-84f0-9eb31a48a825",
+            "link_href": null,
+            "cta_label": null,
+            "photos": [],
+            "details": [
+              {
+                "label": "What you can catch",
+                "text": "Zander, perch and pike on the Alingsås lakes, 50km east of Gothenburg. Full-day guided fishing trip in Sweden with precision casting and live sonar."
+              }
+            ],
+            "ask_label": null
+          },
+          {
+            "title": "Half-Day Package",
+            "text": "A full 7-hour guided fishing day on lakes Mjörn, Anten and Sävelången, 50 km east of Gothenburg. Joakim brings all gear and tailors the day to your level, from beginners to precision Active Target casting. Maximum 3 anglers on his Finval 555 FishPro.",
+            "photo": null,
+            "tags": [],
+            "species": "Zander, Perch, Pike",
+            "price_from_cents": null,
+            "price_unit": null,
+            "guide_id": null,
+            "offer_id": "c769b11a-7375-43ea-84f0-9eb31a48a825",
+            "link_href": null,
+            "cta_label": null,
+            "photos": [
+              {
+                "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/ccc55677-66f4-4876-b2e2-3b45c0aeaa7a.jpg",
+                "alt": "Half-Day Package",
+                "focus": "50% 50%"
+              }
+            ],
+            "details": [
+              {
+                "label": "What you can catch",
+                "text": "Zander, perch and pike on lakes Mjörn, Anten and Sävelången near Gothenburg. Half-day Sweden fishing guide session — Active Target precision casting."
+              },
+              {
+                "label": "The boat",
+                "text": "The guide operates a Finval 555 FishPro, a modern and safe vessel equipped with a 150 HP Honda engine.\n\nThe boat features a Lowrance Recon bow-mounted motor, dual fish finders, and the Active Target system."
+              },
+              {
+                "label": "Location",
+                "text": "Alingsås area - exact location sent after booking"
+              }
+            ],
+            "ask_label": null
+          },
+          {
+            "title": "Corporate & Group Events (Price upon request)",
+            "text": null,
+            "photo": null,
+            "tags": [],
+            "species": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "guide_id": null,
+            "offer_id": "c769b11a-7375-43ea-84f0-9eb31a48a825",
+            "link_href": null,
+            "cta_label": null,
+            "photos": [],
+            "details": [
+              {
+                "label": "What you can catch",
+                "text": "Pike, perch and zander on the Alingsås lakes near Gothenburg. Sweden fishing guide group sessions — customised for corporate teams and mixed skill levels."
+              }
+            ],
+            "ask_label": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": "The boat",
+        "subtitle": null,
+        "body": "### The Vessel & Technology\n\nExpeditions are conducted aboard a premium Finval 555 Fishpro paired with a 150 HP Honda engine, providing a fast, stable, and highly comfortable ride. The vessel is built specifically to handle demanding lake conditions while maximizing casting space.\n\nIt is packed with the latest marine electronics designed for professional sport fishing, including a Lowrance Recon electric trolling motor, dual sonars, and the highly advanced Lowrance Active Target live-view sonar. This forward-looking technology provides the highest-resolution, real-time views of fish and underwater structures, making it possible to target specific trophy fish with extreme precision. For interested guests, comprehensive instruction on how to interpret sonar screens and operate advanced trolling motors is integrated into the trip, providing skills that can be applied to their own boats in the future.",
+        "photos": [
+          {
+            "path": "experience/c769b11a-7375-43ea-84f0-9eb31a48a825/0d2b9bab-f0c2-49bf-8f65-14074bbce061.jpg",
+            "alt": "The boat",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "guide_portraits",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": null,
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "step_cards",
+      "shared": "how-booking-works",
+      "visible": true,
+      "background": "cream"
+    },
+    {
+      "type": "offer_prices",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Money",
+        "heading": "Price",
+        "body": null
+      }
+    },
+    {
+      "type": "where_when",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Getting there",
+        "heading": "Where it is, and when",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "info": [
+              {
+                "icon": "calendar",
+                "title": "Season",
+                "text": "May, June, July, August, September"
+              }
+            ],
+            "initial_month": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "inquiry_form",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": []
+      }
+    }
+  ]
+}

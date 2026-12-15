@@ -1,0 +1,131 @@
+{
+  "key": "sweden--joakim-aberg-alingsas-fishing",
+  "hub": "sweden",
+  "name": "Precision Predator Fishing: Guided Lake Expeditions near Gothenburg",
+  "pages": [
+    "joakim-aberg-alingsas-fishing"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 4,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Zander",
+        "photo": {
+          "path": "sweden/_calendar/4f749fd2-a0a6-49a8-b7c0-c85eba966493.jpg",
+          "alt": "Zander",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Perch",
+        "photo": {
+          "path": "sweden/_calendar/b4813460-f73f-43ee-a32d-78d3a2920344.jpg",
+          "alt": "Perch",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Pike",
+        "photo": {
+          "path": "sweden/_calendar/e9cdfad5-9060-46b4-86e9-d935e6d90453.jpg",
+          "alt": "Pike",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

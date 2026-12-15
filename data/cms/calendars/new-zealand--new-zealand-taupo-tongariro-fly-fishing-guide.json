@@ -1,0 +1,157 @@
+{
+  "key": "new-zealand--new-zealand-taupo-tongariro-fly-fishing-guide",
+  "hub": "new-zealand",
+  "name": "Guided Fly Fishing on the Tongariro River and Lake Taupō",
+  "pages": [
+    "new-zealand-taupo-tongariro-fly-fishing-guide"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": "Summer (December - February)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": "Summer (December - February)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": "Autumn (March – May)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": "Autumn (March – May)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": "Autumn (March – May)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": "Winter (June – August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": "Winter (June – August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": "Winter (June – August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": "Spring (September – November)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": "Spring (September – November)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": "Spring (September – November)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": "Summer (December - February)",
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Rainbow Trout",
+        "photo": {
+          "path": "new-zealand/_calendar/43988c44-9d93-4364-97ca-6e3b7fd18a94.jpg",
+          "alt": "Rainbow Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          3,
+          7,
+          8,
+          9,
+          12
+        ],
+        "good_months": [
+          4,
+          5,
+          6,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Brown Trout",
+        "photo": {
+          "path": "new-zealand/_calendar/46c90adb-3f17-4fc8-a4b5-15727e656dfb.jpg",
+          "alt": "Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          3,
+          7,
+          8,
+          9,
+          12
+        ],
+        "good_months": [
+          4,
+          5,
+          6,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Saltwater Species: Kingfish & Coastal Predators",
+        "photo": null,
+        "best_months": [
+          1,
+          2,
+          3,
+          7,
+          8,
+          9,
+          12
+        ],
+        "good_months": [
+          4,
+          5,
+          6,
+          10,
+          11
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

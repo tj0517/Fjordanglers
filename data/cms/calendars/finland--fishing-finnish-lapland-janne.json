@@ -1,0 +1,161 @@
+{
+  "key": "finland--fishing-finnish-lapland-janne",
+  "hub": "finland",
+  "name": "Fishing in Finnish Lapland: Salmon, Grayling & Trout",
+  "pages": [
+    "fishing-finnish-lapland-janne"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": "Winter (late November to April)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": "Winter (late November to April)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": "Winter (late November to April)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": "Winter (late November to April)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": "Spring (May)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": "Summer (June to August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": "Summer (June to August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": "Summer (June to August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": "Autumn (September to November)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": "Autumn (September to November)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": "Winter (late November to April)",
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Atlantic Salmon",
+        "photo": {
+          "path": "finland/_calendar/a07b7765-8839-42dc-b2c3-9d04f1ab59aa.jpg",
+          "alt": "Atlantic Salmon",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          6,
+          7,
+          8
+        ],
+        "notes": []
+      },
+      {
+        "name": "Grayling",
+        "photo": {
+          "path": "finland/_calendar/6c671298-2a2f-4978-a47a-863b5601a92b.png",
+          "alt": "Grayling",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "notes": []
+      },
+      {
+        "name": "Brown Trout",
+        "photo": {
+          "path": "finland/_calendar/1f7dca5d-e42d-43ed-8e6b-1c5d84eff981.jpg",
+          "alt": "Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "notes": []
+      },
+      {
+        "name": "Pike",
+        "photo": {
+          "path": "finland/_calendar/41bb17af-4860-4b3a-b056-16e004dca1b3.jpg",
+          "alt": "Pike",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "notes": []
+      },
+      {
+        "name": "Arctic Char",
+        "photo": null,
+        "best_months": [],
+        "good_months": [
+          6,
+          7,
+          8
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

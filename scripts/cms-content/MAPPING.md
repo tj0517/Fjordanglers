@@ -44,7 +44,7 @@ Rules for every row (PAGES.md "Zasady", `_cms-tory.md` contract):
 | 9 | `trip_cards` (v1 options only: Berra, Joakim) | per option: `title` ← `label`, `text` ← `description`, `species` ← `target_species`, `details` ≤4 ← catches / includes / what to bring / boat, `photos` ← option images; `offer_id` = this offer. **No price** (tj A) | — | `description` > 300 → corrections (2) |
 | 10 | `guide_portraits` | `items: []`, no guide id (tj 2026-12-15); the guide comes from the offer | — | Tomi: no guide; Punta Arenas: guide hidden → gap list |
 | 11 | `step_cards` "How booking works" | **shared** section (the Iceland text, tj C), reference only | — | `offer_eta_text` (3 NZ offers) → gap |
-| 12 | `offer_prices` | `eyebrow` "Pricing", `heading` "Price", `body` ← `weather_policy_text` (v2 shows it in its price section, S9; empty on all 19 offers today, so `body: null`). Rows from `experience_prices` at render. | the section stays; FA-7.13 draws nothing with no rows | — |
+| 12 | `offer_prices` | `eyebrow` "Money", `heading` "Price" (v2 S9), `body` ← `weather_policy_text` (v2 shows it in its price section, S9; empty on all 19 offers today, so `body: null`). Rows from `experience_prices` at render. | the section stays; FA-7.13 draws nothing with no rows | — |
 | 13 | `where_when` + season calendar | calendar (shared per hub, chosen by the page) ← `season_months` (months), species ← `species_details` names + first photo, best = page `peak_months` ∩ species months, good = the rest. Month `note` ← `season_periods.title`. Info cards: v1 best months ("calendar"), `nearest_airport` ("pin"). | no season months → no calendar, no section | `season_periods.text` (34 of 36 over a note) → a `rich_text` "Season" section instead of the calendar; lodging links, map (`location_lat/lng`) → gap |
 | 14 | `faq` | `faq[]` (`question`, `answer`) | empty → no section, on the gap list (no questions are invented) | — |
 | 15 | `inquiry_form` | no options (`items: []`); FA-7.13 pins it to the offer | — | — |
@@ -74,5 +74,18 @@ offers on 2026-12-15), `location_lat`/`location_lng` (no map section type).
 
 The source is the `guide-photos` bucket (all 394 files there; 0 outside Storage). The target is
 `landing/experience/<experience_id>/<file name>` (contract); calendar species photos go to
-`landing/<hub>/_hub/`. Alt text = `<experience_name> — photo N`, or the species or block headline
+`landing/<hub>/_calendar/` (`hubCalendarPhotoFolder` in editor.ts). Alt text = `<experience_name> — photo N`, or the species or block headline
 where there is one. `alt` is required, and it is a description, not new marketing copy.
+
+## Applied after approval (2026-12-15)
+
+- Calendar species photos go to `<hub>/_calendar/` (`hubCalendarPhotoFolder` in editor.ts), not
+  `<hub>/_hub/`: the contract's `_hub` is the hub page's own folder.
+- `offer_prices` texts are v2's S9: eyebrow "Money", heading "Price".
+- Photos over 10 MiB (10 found by the dry run) are named in `corrections.json` → `oversized_photos`
+  and never placed; the next photo takes their slot (tj D).
+- Joakim's option labels "(€650)" / "(€450)" lose the amount: an option price is not shown (tj A).
+- SEO descriptions shortened without their "From €…" price: a frozen price in page meta does not
+  follow the offer (contract: prices come from the offer). Old and new text are side by side in the review doc.
+- Structure-only source keys (`content_blocks[].section` — waters / programs) are counted as structure
+  by the comparison, not as content.

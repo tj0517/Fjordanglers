@@ -1,0 +1,1017 @@
+{
+  "slug": "fly-fishing-in-southern-patagonia--torres-del-paine",
+  "gaps": [
+    {
+      "path": "content_blocks.1.image_url",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.1",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.2",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.3",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.4",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.5",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.6",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.7",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.8",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.1.image_urls.9",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_url",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.1",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.2",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.3",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.4",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.5",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.6",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.7",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.8",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.9",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.10",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.2.image_urls.11",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_url",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.1",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.2",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.3",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.4",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.5",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.6",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.7",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.8",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.9",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.10",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.11",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.4.image_urls.8",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.4.image_urls.9",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.4.image_urls.10",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.4.image_urls.11",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_url",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.1",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.2",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.3",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.4",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.5",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.6",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.7",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.8",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.9",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.10",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.5.image_urls.11",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_url",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.1",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.2",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.3",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.4",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.5",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.6",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.7",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.8",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.9",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.10",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.6.image_urls.11",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "location_lat",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "location_lng",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "season_months",
+      "kind": "calendar_own",
+      "note": "własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine, fly-fishing-in-chilean-tierra-del-fuego--magallanes, private-guided-fly-fishing-in-bariloche-northern-patagonia"
+    }
+  ],
+  "applied": [
+    {
+      "path": "meta_description",
+      "why": "seo",
+      "to": "Orvis-endorsed outfitter with permitted access inside Torres del Paine: sea-run browns on the Penitente, Chinook on the Serrano, brook trout on private water."
+    },
+    {
+      "path": "meta_title",
+      "why": "seo",
+      "to": "Fly Fishing Torres del Paine & Puerto Natales | FjordAnglers"
+    }
+  ],
+  "lost": [
+    "bio przewodnika",
+    "lata doświadczenia",
+    "języki („Guide speaks” w „At a glance”)",
+    "ocena i liczba opinii Google",
+    "link do profilu Google",
+    "stowarzyszenie (association)",
+    "czas odpowiedzi przewodnika"
+  ],
+  "notes": [
+    "3 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B).",
+    "`best_months` mówi o dostępności w sezonie 2026/27 — pole niewidoczne na v2, nie weszło."
+  ],
+  "price_hits": [],
+  "trace": {
+    "content_blocks.0.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.1.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.2.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.3.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.4.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.5.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.6.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "country": [
+      "meta"
+    ],
+    "id": [
+      "meta"
+    ],
+    "offer_mode": [
+      "meta"
+    ],
+    "page_version": [
+      "meta"
+    ],
+    "slug": [
+      "meta"
+    ],
+    "experience_name": [
+      "page.h1"
+    ],
+    "meta_title": [
+      "page.meta_title"
+    ],
+    "meta_description": [
+      "page.meta_description"
+    ],
+    "intro_text": [
+      "page.hero_description"
+    ],
+    "gallery_image_urls.0": [
+      "page.hero_gallery.0"
+    ],
+    "gallery_image_urls.1": [
+      "page.hero_gallery.1"
+    ],
+    "gallery_image_urls.2": [
+      "page.hero_gallery.2"
+    ],
+    "gallery_image_urls.3": [
+      "page.hero_gallery.3"
+    ],
+    "gallery_image_urls.4": [
+      "page.hero_gallery.4"
+    ],
+    "gallery_image_urls.5": [
+      "page.hero_gallery.5"
+    ],
+    "gallery_image_urls.6": [
+      "page.hero_gallery.6"
+    ],
+    "gallery_image_urls.7": [
+      "page.hero_gallery.7"
+    ],
+    "region": [
+      "sections.0.content.items.0.facts.0"
+    ],
+    "min_days": [
+      "sections.0.content.items.0.facts.1"
+    ],
+    "max_anglers_per_guide": [
+      "sections.0.content.items.0.facts.2"
+    ],
+    "season_months": [
+      "sections.0.content.items.0.facts.3",
+      "calendar.months"
+    ],
+    "response_sla_hours": [
+      "sections.0.content.items.0.promises.2"
+    ],
+    "story_text": [
+      "sections.1.content.body"
+    ],
+    "content_blocks.0.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.0.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.1.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.1.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.2.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.2.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.2.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.3.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.3.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.3.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.0.image_url": [
+      "sections.2.content.photos.0"
+    ],
+    "content_blocks.0.image_urls.1": [
+      "sections.2.content.photos.1"
+    ],
+    "content_blocks.0.image_urls.2": [
+      "sections.2.content.photos.2"
+    ],
+    "content_blocks.0.image_urls.3": [
+      "sections.2.content.photos.3"
+    ],
+    "content_blocks.0.image_urls.4": [
+      "sections.2.content.photos.4"
+    ],
+    "content_blocks.0.image_urls.5": [
+      "sections.2.content.photos.5"
+    ],
+    "content_blocks.0.image_urls.6": [
+      "sections.2.content.photos.6"
+    ],
+    "content_blocks.0.image_urls.7": [
+      "sections.2.content.photos.7"
+    ],
+    "content_blocks.1.image_url": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.1": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.2": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.3": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.4": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.5": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.6": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.7": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.8": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.1.image_urls.9": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_url": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.1": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.2": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.3": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.4": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.5": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.6": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.7": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.8": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.9": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.10": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.2.image_urls.11": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_url": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.1": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.2": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.3": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.4": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.5": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.6": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.7": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.8": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.9": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.10": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.11": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.4.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.4.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.4.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.5.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.5.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.5.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.6.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.6.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.6.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.4.image_url": [
+      "sections.3.content.photos.0"
+    ],
+    "content_blocks.4.image_urls.1": [
+      "sections.3.content.photos.1"
+    ],
+    "content_blocks.4.image_urls.2": [
+      "sections.3.content.photos.2"
+    ],
+    "content_blocks.4.image_urls.3": [
+      "sections.3.content.photos.3"
+    ],
+    "content_blocks.4.image_urls.4": [
+      "sections.3.content.photos.4"
+    ],
+    "content_blocks.4.image_urls.5": [
+      "sections.3.content.photos.5"
+    ],
+    "content_blocks.4.image_urls.6": [
+      "sections.3.content.photos.6"
+    ],
+    "content_blocks.4.image_urls.7": [
+      "sections.3.content.photos.7"
+    ],
+    "content_blocks.4.image_urls.8": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.4.image_urls.9": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.4.image_urls.10": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.4.image_urls.11": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_url": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.1": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.2": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.3": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.4": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.5": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.6": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.7": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.8": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.9": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.10": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.image_urls.11": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_url": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.1": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.2": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.3": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.4": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.5": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.6": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.7": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.8": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.9": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.10": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.6.image_urls.11": [
+      "gap:photo_to_choose"
+    ],
+    "species_details.0.name": [
+      "sections.4.content.items.0.name"
+    ],
+    "species_details.0.season_months": [
+      "sections.4.content.items.0.season"
+    ],
+    "species_details.0.description": [
+      "sections.4.content.items.0.text"
+    ],
+    "species_details.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.0.image_url": [
+      "sections.4.content.items.0.photos.0"
+    ],
+    "species_details.1.name": [
+      "sections.4.content.items.1.name"
+    ],
+    "species_details.1.season_months": [
+      "sections.4.content.items.1.season"
+    ],
+    "species_details.1.description": [
+      "sections.4.content.items.1.text"
+    ],
+    "species_details.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.1.image_url": [
+      "sections.4.content.items.1.photos.0"
+    ],
+    "species_details.2.name": [
+      "sections.4.content.items.2.name"
+    ],
+    "species_details.2.season_months": [
+      "sections.4.content.items.2.season"
+    ],
+    "species_details.2.description": [
+      "sections.4.content.items.2.text"
+    ],
+    "species_details.2.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.2.image_url": [
+      "sections.4.content.items.2.photos.0"
+    ],
+    "species_details.3.name": [
+      "sections.4.content.items.3.name"
+    ],
+    "species_details.3.season_months": [
+      "sections.4.content.items.3.season"
+    ],
+    "species_details.3.description": [
+      "sections.4.content.items.3.text"
+    ],
+    "species_details.3.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.3.image_url": [
+      "sections.4.content.items.3.photos.0"
+    ],
+    "species_details.4.name": [
+      "sections.4.content.items.4.name"
+    ],
+    "species_details.4.description": [
+      "sections.4.content.items.4.text"
+    ],
+    "species_details.4.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.4.image_url": [
+      "sections.4.content.items.4.photos.0"
+    ],
+    "technique.0": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.1": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.2": [
+      "sections.5.content.items.0.value"
+    ],
+    "environment.0": [
+      "sections.5.content.items.1.value"
+    ],
+    "environment.1": [
+      "sections.5.content.items.1.value"
+    ],
+    "environment.2": [
+      "sections.5.content.items.1.value"
+    ],
+    "environment.3": [
+      "sections.5.content.items.1.value"
+    ],
+    "meeting_point_name": [
+      "sections.5.content.items.2.value"
+    ],
+    "meeting_point_description": [
+      "sections.5.content.items.2.value"
+    ],
+    "includes.0": [
+      "sections.6.content.items.0.text"
+    ],
+    "includes.1": [
+      "sections.6.content.items.1.text"
+    ],
+    "includes.2": [
+      "sections.6.content.items.2.text"
+    ],
+    "includes.3": [
+      "sections.6.content.items.3.text"
+    ],
+    "includes.4": [
+      "sections.6.content.items.4.text"
+    ],
+    "includes.5": [
+      "sections.6.content.items.5.text"
+    ],
+    "includes.6": [
+      "sections.6.content.items.6.text"
+    ],
+    "includes.7": [
+      "sections.6.content.items.7.text"
+    ],
+    "excludes.0": [
+      "sections.6.content.items.8.text"
+    ],
+    "excludes.1": [
+      "sections.6.content.items.9.text"
+    ],
+    "excludes.2": [
+      "sections.6.content.items.10.text"
+    ],
+    "excludes.3": [
+      "sections.6.content.items.11.text"
+    ],
+    "what_to_bring.0": [
+      "sections.7.content.items.0"
+    ],
+    "what_to_bring.1": [
+      "sections.7.content.items.1"
+    ],
+    "what_to_bring.2": [
+      "sections.7.content.items.2"
+    ],
+    "what_to_bring.3": [
+      "sections.7.content.items.3"
+    ],
+    "what_to_bring.4": [
+      "sections.7.content.items.4"
+    ],
+    "day_schedule.0.title": [
+      "sections.8.content.items.0.title"
+    ],
+    "day_schedule.0.time": [
+      "sections.8.content.items.0.time"
+    ],
+    "day_schedule.0.description": [
+      "sections.8.content.items.0.text"
+    ],
+    "day_schedule.1.title": [
+      "sections.8.content.items.1.title"
+    ],
+    "day_schedule.1.time": [
+      "sections.8.content.items.1.time"
+    ],
+    "day_schedule.1.description": [
+      "sections.8.content.items.1.text"
+    ],
+    "day_schedule.2.title": [
+      "sections.8.content.items.2.title"
+    ],
+    "day_schedule.2.time": [
+      "sections.8.content.items.2.time"
+    ],
+    "day_schedule.2.description": [
+      "sections.8.content.items.2.text"
+    ],
+    "day_schedule.3.title": [
+      "sections.8.content.items.3.title"
+    ],
+    "day_schedule.3.time": [
+      "sections.8.content.items.3.time"
+    ],
+    "day_schedule.3.description": [
+      "sections.8.content.items.3.text"
+    ],
+    "day_schedule.4.title": [
+      "sections.8.content.items.4.title"
+    ],
+    "day_schedule.4.time": [
+      "sections.8.content.items.4.time"
+    ],
+    "day_schedule.4.description": [
+      "sections.8.content.items.4.text"
+    ],
+    "peak_months": [
+      "calendar.species.best_months"
+    ],
+    "location_lat": [
+      "gap:no_field"
+    ],
+    "location_lng": [
+      "gap:no_field"
+    ],
+    "faq.0.question": [
+      "sections.13.content.items.0.question"
+    ],
+    "faq.0.answer": [
+      "sections.13.content.items.0.answer"
+    ],
+    "faq.1.question": [
+      "sections.13.content.items.1.question"
+    ],
+    "faq.1.answer": [
+      "sections.13.content.items.1.answer"
+    ],
+    "faq.2.question": [
+      "sections.13.content.items.2.question"
+    ],
+    "faq.2.answer": [
+      "sections.13.content.items.2.answer"
+    ],
+    "faq.3.question": [
+      "sections.13.content.items.3.question"
+    ],
+    "faq.3.answer": [
+      "sections.13.content.items.3.answer"
+    ],
+    "faq.4.question": [
+      "sections.13.content.items.4.question"
+    ],
+    "faq.4.answer": [
+      "sections.13.content.items.4.answer"
+    ],
+    "faq.5.question": [
+      "sections.13.content.items.5.question"
+    ],
+    "faq.5.answer": [
+      "sections.13.content.items.5.answer"
+    ],
+    "faq.6.question": [
+      "sections.13.content.items.6.question"
+    ],
+    "faq.6.answer": [
+      "sections.13.content.items.6.answer"
+    ],
+    "faq.7.question": [
+      "sections.13.content.items.7.question"
+    ],
+    "faq.7.answer": [
+      "sections.13.content.items.7.answer"
+    ],
+    "faq.8.question": [
+      "sections.13.content.items.8.question"
+    ],
+    "faq.8.answer": [
+      "sections.13.content.items.8.answer"
+    ],
+    "faq.9.question": [
+      "sections.13.content.items.9.question"
+    ],
+    "faq.9.answer": [
+      "sections.13.content.items.9.answer"
+    ]
+  }
+}

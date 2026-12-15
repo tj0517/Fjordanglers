@@ -1,0 +1,499 @@
+{
+  "slug": "new-zealand-taupo-tongariro-fly-fishing-guide",
+  "experience_id": "ff60aa14-5aac-4835-8968-0372c60a75ef",
+  "hub": "new-zealand",
+  "page_version_today": 2,
+  "page": {
+    "meta_title": "Tongariro & Taupō Fly Fishing Guide, Tūrangi | FjordAnglers",
+    "meta_description": "Guided fly fishing on the Tongariro, Tauranga-Taupō, Hinemaiaia and Whakapapa rivers with a local Tūrangi guide. 1–2 anglers, all year. Free inquiry.",
+    "h1": "Guided Fly Fishing on the Tongariro River and Lake Taupō",
+    "hero_description": "Fish the Tongariro, Tauranga-Taupō, Hinemaiaia and Whakapapa rivers with Josh, a certified local guide based in Tūrangi. Winter runs of chrome rainbows, summer sight fishing for browns, and raft trips through the upper Tongariro gorge.",
+    "hero_gallery": [
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/47133ddd-4b78-4e98-9d73-3711e4f6d9c3.jpg",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 1",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/c5b8953c-1565-4524-8409-b1ca3da64334.jpg",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 2",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/285e8048-9432-4ef2-ac27-089b82fbfad3.jpg",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 3",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/639d5712-d074-486d-ae32-079bbe731357.jpg",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 4",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/4432803b-cecb-4966-bdfa-78461da7b948.jpg",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 5",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/b53bee4d-920f-4cae-a02f-6a0f033e2dd4.jpg",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 6",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/d6879b4b-ee0c-409e-9802-051aadf6f350.jpg",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 7",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/8344cce3-c651-42ae-a422-fff020af7c29.jpg",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 8",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/c61f6f83-9114-46b7-88f6-f1ade242cc32.png",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 9",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/6376d793-8f17-4cfb-bee6-e8c059147c8b.png",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 10",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/adf6414b-9723-478f-9cb6-00045aeed5b8.png",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 11",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/003f6f34-078a-4313-89c1-8578493ba80e.png",
+        "alt": "Guided Fly Fishing on the Tongariro River and Lake Taupō — photo 12",
+        "focus": "50% 50%"
+      }
+    ],
+    "cta_label": "Check availability",
+    "cta_href": "#zapytanie",
+    "cta2_label": null,
+    "cta2_href": null,
+    "back_href": "/new-zealand",
+    "hero_style": "gallery",
+    "visible": false
+  },
+  "season_calendar": "new-zealand--new-zealand-taupo-tongariro-fly-fishing-guide",
+  "sections": [
+    {
+      "type": "offer_summary",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "photos": [],
+        "items": [
+          {
+            "facts": [
+              "Central North Island",
+              "full day",
+              "1–2 anglers / guide",
+              "season all year"
+            ],
+            "promises": [
+              "Inquiry is free and non-binding",
+              "Deposit only after you accept the offer",
+              "We answer within 24 h"
+            ],
+            "price_label": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "cta_note": null,
+            "footnote": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "The trip",
+        "heading": "About this trip",
+        "subtitle": null,
+        "body": "The Taupō district is New Zealand's best-known year-round trout fishery, and Tūrangi on the Tongariro River sits right at its centre. Josh fishes the rivers that feed Lake Taupō, the lake shore itself, and the wild Whakapapa River on the edge of Tongariro National Park.\nIn one trip you can wade the big pools of the Tongariro, sight fish a tea-coloured bush stream or cast to cruising trout along the lake edge. The area is known for strong, wild rainbow and brown trout, volcanic landscapes and fishing that stays consistent through every season.\nEvery day is planned around you, the season and the water. Josh picks the river with the best conditions that morning, so your time is spent where the fish are.\nBooking through FjordAnglers gives you one contact for the whole trip. If Josh is booked on your dates, or you want to combine different styles over several days, we match you with another verified guide from our network.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Waters",
+        "heading": null,
+        "subtitle": null,
+        "body": "### Tongariro River\n\nPowerful water, famous trout and world-class fly fishing.\nThe mighty Tongariro offers an incredible variety of water, from deep sweeping pools to long gravel runs and fast-flowing rapids. It is famous for its strong migratory rainbow trout and finicky trophy brown trout. A true New Zealand classic and a fly-fishing-only river, it rewards patience, precision and the ability to read the water.\n\n### Tauranga-Taupō River\n\nBeautiful runs, challenging pools and rewarding sight fishing.\nSmaller than the Tongariro, the Tauranga-Taupō, or TT, is a stunning river flowing through native forest. It offers a mix of clear, shallow gravel runs, deep slow-moving pools and fast pocket water. Ideal for nymphing and summer dry-fly fishing, it gives a rewarding day to anglers of all abilities, and it becomes a real challenge when water levels are low.\n\n### Hinemaiaia River\n\nAn intimate bush river with tea-coloured water.\nThe Hinemaiaia is a beautiful, intimate river surrounded by regenerating native bush. Its water is stained by mānuka and kānuka leaves, giving it a tea colour. Steady flows, tight pools and fast little runs create an exciting challenge. With overhanging vegetation and plenty of structure, accurate casting and thoughtful presentation are the key to finding its powerful trout. In the winter season it can be loaded with fish.\n\n### Whakapapa River\n\nRugged backcountry water for experienced anglers.\nThe Whakapapa is a rugged and scenic river, with deep pools, fast boulder runs and clear water flowing through dramatic native landscapes that feel like Jurassic Park. Its powerful currents and challenging structure make it a rewarding destination for experienced anglers. The fish are strong and fussy: Josh finds that nymphing and carefully presented dry-dropper rigs are often the key to success. Rainbow and brown trout here average around 2 kg, with some trophy fish.\n\n### Lake Taupō edges\n\nSight fishing for cruising trout from the shore.\nThe shores of Lake Taupō offer a unique style of fly fishing. Expansive beaches, rocky drop-offs and river mouths create ideal habitat for cruising trout. Sight fishing along the edges, casting into the waves or working a fly through the shallows makes for an unforgettable day. When fresh-run fish move close to shore, they will have you into your backing before you can tighten the drag.",
+        "photos": [
+          {
+            "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/003f6f34-078a-4313-89c1-8578493ba80e.png",
+            "alt": "Tongariro River",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/adf6414b-9723-478f-9cb6-00045aeed5b8.png",
+            "alt": "Tongariro River",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/77a8ece2-93ce-40c3-ac75-a6c2146c8f29.png",
+            "alt": "Tauranga-Taupō River",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/b635ca87-3729-4f47-ad20-3b1e599e586d.png",
+            "alt": "Tauranga-Taupō River",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/cf0f286f-6637-47b0-8105-8ded20b88501.png",
+            "alt": "Hinemaiaia River",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/a8c8f2ec-b9ce-416a-aac8-1b6c9afd249c.png",
+            "alt": "Hinemaiaia River",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/c61f6f83-9114-46b7-88f6-f1ade242cc32.png",
+            "alt": "Whakapapa River",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/6376d793-8f17-4cfb-bee6-e8c059147c8b.png",
+            "alt": "Whakapapa River",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Programs",
+        "heading": null,
+        "subtitle": null,
+        "body": "### Nymphing\n\nthe most reliable method on Taupō's rivers. It produces fish all year, and especially in winter.\n\n### Dry-fly fishing\n\nbest in summer and early autumn, when insects are active. New Zealand is famous for its cicada hatches, and fishing during a hatch feels more like hunting than fishing.\n\n### Streamer fishing\n\neffective for aggressive or moving trout in rivers and on the lake. It excels in winter, when the water carries more colour and migratory fish are in the rivers.\n\n### Raft fishing\n\nfloat the upper Tongariro between December and May. Josh paddles you through grade 3–4 rapids and spectacular gorges to water that few anglers reach on foot.\n\n### Backcountry fly fishing\n\nremote, clear streams with much less pressured fish. It needs good fitness and solid casting in tight spots, and it is tough but very rewarding.\n\n### Lake fly fishing\n\ntarget cruising and feeding trout from the shore or the raft, with streamers, wet flies and nymphs.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "species_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "heading": "What you fish for",
+        "photos": [],
+        "items": [
+          {
+            "name": "Rainbow Trout",
+            "season": "all year",
+            "text": "Taupō's rainbows come from a steelhead strain that cannot reach the ocean, giving a healthy population of hard-fighting fish of 16 to 32 inches. From May to August prime-condition \"chromers\" run up the rivers from the lake.",
+            "photos": [
+              {
+                "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/43988c44-9d93-4364-97ca-6e3b7fd18a94.jpg",
+                "alt": "Rainbow Trout",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Brown Trout",
+            "season": "all year",
+            "text": "Wild browns give exceptional sight fishing, especially in clear backcountry streams in summer. In autumn they feed harder before spawning, and the fish you meet are often larger.\n\nSeason: all year. Best: December–May.",
+            "photos": [
+              {
+                "path": "experience/ff60aa14-5aac-4835-8968-0372c60a75ef/46c90adb-3f17-4fc8-a4b5-15727e656dfb.jpg",
+                "alt": "Brown Trout",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Saltwater Species: Kingfish & Coastal Predators",
+            "season": null,
+            "text": null,
+            "photos": []
+          }
+        ]
+      }
+    },
+    {
+      "type": "fact_grid",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "The essentials",
+        "heading": "At a glance",
+        "photos": [],
+        "items": [
+          {
+            "label": "Techniques",
+            "value": "Fly fishing",
+            "icon": "rod"
+          },
+          {
+            "label": "Waters",
+            "value": "River, Lake, Backcountry",
+            "icon": "pin"
+          },
+          {
+            "label": "Group size",
+            "value": "1–2 anglers per guide",
+            "icon": "group"
+          },
+          {
+            "label": "Terrain",
+            "value": "3–10 km on foot",
+            "icon": "level"
+          }
+        ]
+      }
+    },
+    {
+      "type": "included",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "What's covered",
+        "heading": "Included / Not included",
+        "photos": [],
+        "items": [
+          {
+            "kind": "included",
+            "text": "• A professional, independent local guide for the day"
+          },
+          {
+            "kind": "included",
+            "text": "• Half-day, full-day or multi-day plans tailored to you"
+          },
+          {
+            "kind": "included",
+            "text": "• Help with local accommodation and trip details"
+          },
+          {
+            "kind": "not_included",
+            "text": "Fishing licences: required by law and bought by the angler, usually with the guide on the first morning (approx. non-resident: day $23 NZD, week $89 NZD, season $169 NZD)"
+          },
+          {
+            "kind": "not_included",
+            "text": "Accommodation"
+          },
+          {
+            "kind": "not_included",
+            "text": "Guide gratuities"
+          },
+          {
+            "kind": "not_included",
+            "text": "Fishing licence — you buy it yourself online (Taupō fishery licence: adult day ~NZD 23, week NZD 89, season NZD 169 — changes yearly)"
+          }
+        ]
+      }
+    },
+    {
+      "type": "checklist",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "Packing",
+        "heading": "What to bring",
+        "photos": [],
+        "items": [
+          "Polarised sunglasses — essential for sight fishing",
+          "Warm thermal layers (temperature changes throughout the day)",
+          "Waterproof jacket and rain shell",
+          "Wide-brim hat",
+          "Sunscreen and lip balm",
+          "Warm socks for wading",
+          "Camera"
+        ]
+      }
+    },
+    {
+      "type": "timeline",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "On the water",
+        "heading": "The day",
+        "photos": [],
+        "items": [
+          {
+            "time": "Around 8:00 am",
+            "title": "pickup at your accommodation in the Taupō or Tūrangi area",
+            "text": null
+          },
+          {
+            "time": "On the water",
+            "title": "licence check, rig up, first pool (with a short hike if the spot needs one)",
+            "text": null
+          },
+          {
+            "time": "On the water",
+            "title": "Lunch and refreshments streamside, then a move to a second stretch",
+            "text": null
+          },
+          {
+            "time": "Around 4:30 pm",
+            "title": "Back at your accommodation by 4:30 pm at the latest",
+            "text": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "guide_portraits",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": null,
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "step_cards",
+      "shared": "how-booking-works",
+      "visible": true,
+      "background": "cream"
+    },
+    {
+      "type": "offer_prices",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Money",
+        "heading": "Price",
+        "body": null
+      }
+    },
+    {
+      "type": "where_when",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Getting there",
+        "heading": "Where it is, and when",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "info": [
+              {
+                "icon": "pin",
+                "title": "Nearest airport",
+                "text": "Taupō (TUO) 30 min; Rotorua (ROT) 1 h; Auckland (AKL) 3.5 h by car"
+              },
+              {
+                "icon": "pin",
+                "title": "Where to stay",
+                "text": "The Creel Lodge, Tūrangi, Airbnb in Tūrangi"
+              }
+            ],
+            "initial_month": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": "**Summer (December - February)** · Dec–Feb\n\nPrime time for sight-fishing, nymphing, and dry-fly action. New Zealand is famous for its explosive summer cicada hatches—fishing during a hatch is more like hunting than fishing!\n\n**Autumn (March – May)** · Mar–May\n\nA highly productive, often overlooked transitional period. As water temperatures drop, trout feed aggressively to prepare for winter. Fish are generally larger during this time, and sight-fishing remains consistent.\n\n**Winter (June – August)** · Jun–Aug\n\nThe signature period of the Taupō fishery. Huge numbers of prime-condition Rainbow trout (\"chromers\") migrate into tributaries like the Tongariro and Tauranga-Taupō. This attracts anglers globally for outstanding river fishing using nymphing and streamer tactics.\n\n**Spring (September – November)** · Sep–Nov\n\nA versatile blend of returning lake fish and active river conditions. Enjoy a mix of river nymphing, streamer fishing, and exciting dry-fly action during early insect hatches.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "faq",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Good to know",
+        "heading": "Questions anglers ask",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "question": "When is the best time to fly fish the Tongariro River?",
+            "answer": "For big numbers of rainbow trout, come in winter, from May to August, when the fish run up from Lake Taupō. For sight fishing and dry flies, come in summer, from December to February. The main river is open all year."
+          },
+          {
+            "question": "How much does a guided day cost?",
+            "answer": "A full day with Josh costs NZ$1,320 for one or two anglers. The fishing licence, accommodation and tips are extra."
+          },
+          {
+            "question": "Do I need a fishing licence?",
+            "answer": "Yes. The Taupō rivers and Lake Taupō need a Taupō District licence, bought online from DOC (non-resident week NZ$89, 24 hours NZ$23). The Whakapapa River needs a separate Fish & Game non-resident licence. Josh will help you choose and buy the right one."
+          },
+          {
+            "question": "Is the Tongariro fly fishing only?",
+            "answer": "Yes. The Tongariro and most other rivers in the Taupō district are restricted to fly fishing."
+          },
+          {
+            "question": "I'm new to fly fishing. Is this trip for me?",
+            "answer": "Yes. The Tauranga-Taupō and the lower Tongariro suit anglers of all abilities, and Josh will coach your casting and help you read the water. The Whakapapa and the backcountry streams are best kept for fit, experienced anglers."
+          },
+          {
+            "question": "How big are the trout?",
+            "answer": "Taupō rainbows run from about 16 to 32 inches. On the Whakapapa, rainbows and browns average around 2 kg, with some trophy fish."
+          },
+          {
+            "question": "Can we fish more than one river in a day?",
+            "answer": "Often, yes. Josh usually fishes a second stretch after lunch and chooses the water by the conditions on the day."
+          },
+          {
+            "question": "Do I need my own gear?",
+            "answer": "No. All the gear you need for the day is included in the price, so beginners can arrive with just the clothes from the packing list."
+          },
+          {
+            "question": "How long is a fishing day, and is lunch included?",
+            "answer": "A full day is 8 to 8.5 hours. Josh usually starts at 8:00 am and aims to finish by 4:30 pm at the latest. Lunch and refreshments are included."
+          },
+          {
+            "question": "Can we hike to quieter water?",
+            "answer": "Yes. Josh can add a short hike to reach the fishing spot, and backcountry days involve 3–10 km on foot. Tell us your fitness level when you inquire."
+          },
+          {
+            "question": "Can a group of complete beginners book?",
+            "answer": "Yes. Josh guides small groups of first-timers regularly, and for a larger group he brings a second guide. Send us the group size and experience level, and we confirm how many guides are needed."
+          },
+          {
+            "question": "What's the difference between booking through FjordAnglers and booking directly?",
+            "answer": "We vet every guide in our network for professionalism, local knowledge and fishing skill. If your guide is booked on your dates, or you want different styles on different days, we match you with the right guide from our network, so you have one contact instead of several bookings."
+          }
+        ]
+      }
+    },
+    {
+      "type": "inquiry_form",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,447 @@
+{
+  "slug": "southeast-fishing-finland",
+  "gaps": [
+    {
+      "path": "content_blocks.3.image_urls.2",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.3",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.4",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.3.image_urls.5",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "location_lat",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "location_lng",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "season_months",
+      "kind": "calendar_own",
+      "note": "własny kalendarz — miesiące lub gatunki różnią się od: fishing-finnish-lapland-janne, fishing-gulf-of-finland-tomi"
+    }
+  ],
+  "applied": [
+    {
+      "path": "meta_description",
+      "why": "seo",
+      "to": "Guided fishing on Lake Saimaa with SouthEast Fishing Finland: pike, perch and zander with LiveScope live sonar, from Lappeenranta. All gear included."
+    },
+    {
+      "path": "meta_title",
+      "why": "seo",
+      "to": "Finland Fishing Guide on Lake Saimaa | FjordAnglers"
+    },
+    {
+      "path": "what_to_bring.0",
+      "why": "limit",
+      "to": "Clothing for the weather: wind on the lake feels chilly even in summer and the weather changes quickly, so wind- and water-resistant clothing is recommended."
+    }
+  ],
+  "lost": [
+    "bio przewodnika",
+    "lata doświadczenia",
+    "języki („Guide speaks” w „At a glance”)",
+    "ocena i liczba opinii Google",
+    "link do profilu Google",
+    "stowarzyszenie (association)",
+    "czas odpowiedzi przewodnika"
+  ],
+  "notes": [],
+  "price_hits": [],
+  "trace": {
+    "content_blocks.0.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.1.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.2.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.3.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "country": [
+      "meta"
+    ],
+    "id": [
+      "meta"
+    ],
+    "offer_mode": [
+      "meta"
+    ],
+    "page_version": [
+      "meta"
+    ],
+    "slug": [
+      "meta"
+    ],
+    "experience_name": [
+      "page.h1"
+    ],
+    "meta_title": [
+      "page.meta_title"
+    ],
+    "meta_description": [
+      "page.meta_description"
+    ],
+    "intro_text": [
+      "page.hero_description"
+    ],
+    "hero_image_url": [
+      "page.hero_gallery.0"
+    ],
+    "gallery_image_urls.0": [
+      "page.hero_gallery.1"
+    ],
+    "gallery_image_urls.1": [
+      "page.hero_gallery.2"
+    ],
+    "gallery_image_urls.2": [
+      "page.hero_gallery.3"
+    ],
+    "gallery_image_urls.3": [
+      "page.hero_gallery.4"
+    ],
+    "gallery_image_urls.4": [
+      "page.hero_gallery.5"
+    ],
+    "gallery_image_urls.5": [
+      "page.hero_gallery.6"
+    ],
+    "gallery_image_urls.6": [
+      "page.hero_gallery.7"
+    ],
+    "gallery_image_urls.7": [
+      "page.hero_gallery.8"
+    ],
+    "region": [
+      "sections.0.content.items.0.facts.0"
+    ],
+    "min_days": [
+      "sections.0.content.items.0.facts.1"
+    ],
+    "max_anglers_per_guide": [
+      "sections.0.content.items.0.facts.2"
+    ],
+    "season_months": [
+      "sections.0.content.items.0.facts.3",
+      "calendar.months"
+    ],
+    "response_sla_hours": [
+      "sections.0.content.items.0.promises.2"
+    ],
+    "story_text": [
+      "sections.1.content.body"
+    ],
+    "content_blocks.0.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.0.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.0.image_url": [
+      "sections.2.content.photos.0"
+    ],
+    "content_blocks.0.image_urls.1": [
+      "sections.2.content.photos.1"
+    ],
+    "content_blocks.0.image_urls.2": [
+      "sections.2.content.photos.2"
+    ],
+    "content_blocks.0.image_urls.3": [
+      "sections.2.content.photos.3"
+    ],
+    "content_blocks.1.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.1.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.2.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.2.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.2.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.3.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.3.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.3.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.1.image_url": [
+      "sections.3.content.photos.0"
+    ],
+    "content_blocks.1.image_urls.1": [
+      "sections.3.content.photos.1"
+    ],
+    "content_blocks.1.image_urls.2": [
+      "sections.3.content.photos.2"
+    ],
+    "content_blocks.1.image_urls.3": [
+      "sections.3.content.photos.3"
+    ],
+    "content_blocks.2.image_url": [
+      "sections.3.content.photos.4"
+    ],
+    "content_blocks.2.image_urls.1": [
+      "sections.3.content.photos.5"
+    ],
+    "content_blocks.3.image_url": [
+      "sections.3.content.photos.6"
+    ],
+    "content_blocks.3.image_urls.1": [
+      "sections.3.content.photos.7"
+    ],
+    "content_blocks.3.image_urls.2": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.3": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.4": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.3.image_urls.5": [
+      "gap:photo_to_choose"
+    ],
+    "species_details.0.name": [
+      "sections.4.content.items.0.name"
+    ],
+    "species_details.0.season_months": [
+      "sections.4.content.items.0.season"
+    ],
+    "species_details.0.description": [
+      "sections.4.content.items.0.text"
+    ],
+    "species_details.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.0.image_url": [
+      "sections.4.content.items.0.photos.0"
+    ],
+    "species_details.0.image_urls.1": [
+      "sections.4.content.items.0.photos.1"
+    ],
+    "species_details.1.name": [
+      "sections.4.content.items.1.name"
+    ],
+    "species_details.1.season_months": [
+      "sections.4.content.items.1.season"
+    ],
+    "species_details.1.description": [
+      "sections.4.content.items.1.text"
+    ],
+    "species_details.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.1.image_url": [
+      "sections.4.content.items.1.photos.0"
+    ],
+    "species_details.2.name": [
+      "sections.4.content.items.2.name"
+    ],
+    "species_details.2.season_months": [
+      "sections.4.content.items.2.season"
+    ],
+    "species_details.2.description": [
+      "sections.4.content.items.2.text"
+    ],
+    "species_details.2.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.2.image_url": [
+      "sections.4.content.items.2.photos.0"
+    ],
+    "technique.0": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.1": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.2": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.3": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.4": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.5": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.6": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.7": [
+      "sections.5.content.items.0.value"
+    ],
+    "technique.8": [
+      "sections.5.content.items.0.value"
+    ],
+    "environment.0": [
+      "sections.5.content.items.1.value"
+    ],
+    "meeting_point_name": [
+      "sections.5.content.items.2.value"
+    ],
+    "includes.0": [
+      "sections.6.content.items.0.text"
+    ],
+    "includes.1": [
+      "sections.6.content.items.1.text"
+    ],
+    "includes.2": [
+      "sections.6.content.items.2.text"
+    ],
+    "includes.3": [
+      "sections.6.content.items.3.text"
+    ],
+    "includes.4": [
+      "sections.6.content.items.4.text"
+    ],
+    "excludes.0": [
+      "sections.6.content.items.5.text"
+    ],
+    "excludes.1": [
+      "sections.6.content.items.6.text"
+    ],
+    "excludes.2": [
+      "sections.6.content.items.7.text"
+    ],
+    "what_to_bring.0": [
+      "sections.7.content.items.0"
+    ],
+    "what_to_bring.1": [
+      "sections.7.content.items.1"
+    ],
+    "what_to_bring.2": [
+      "sections.7.content.items.2"
+    ],
+    "season_periods.0.title": [
+      "calendar.months.note"
+    ],
+    "season_periods.0.months": [
+      "calendar.months.note"
+    ],
+    "season_periods.1.title": [
+      "calendar.months.note"
+    ],
+    "season_periods.1.months": [
+      "calendar.months.note"
+    ],
+    "location_lat": [
+      "gap:no_field"
+    ],
+    "location_lng": [
+      "gap:no_field"
+    ],
+    "season_periods.0.text": [
+      "sections.12.content.body"
+    ],
+    "season_periods.1.text": [
+      "sections.12.content.body"
+    ],
+    "faq.0.question": [
+      "sections.13.content.items.0.question"
+    ],
+    "faq.0.answer": [
+      "sections.13.content.items.0.answer"
+    ],
+    "faq.1.question": [
+      "sections.13.content.items.1.question"
+    ],
+    "faq.1.answer": [
+      "sections.13.content.items.1.answer"
+    ],
+    "faq.2.question": [
+      "sections.13.content.items.2.question"
+    ],
+    "faq.2.answer": [
+      "sections.13.content.items.2.answer"
+    ],
+    "faq.3.question": [
+      "sections.13.content.items.3.question"
+    ],
+    "faq.3.answer": [
+      "sections.13.content.items.3.answer"
+    ],
+    "faq.4.question": [
+      "sections.13.content.items.4.question"
+    ],
+    "faq.4.answer": [
+      "sections.13.content.items.4.answer"
+    ],
+    "faq.5.question": [
+      "sections.13.content.items.5.question"
+    ],
+    "faq.5.answer": [
+      "sections.13.content.items.5.answer"
+    ],
+    "faq.6.question": [
+      "sections.13.content.items.6.question"
+    ],
+    "faq.6.answer": [
+      "sections.13.content.items.6.answer"
+    ],
+    "faq.7.question": [
+      "sections.13.content.items.7.question"
+    ],
+    "faq.7.answer": [
+      "sections.13.content.items.7.answer"
+    ],
+    "faq.8.question": [
+      "sections.13.content.items.8.question"
+    ],
+    "faq.8.answer": [
+      "sections.13.content.items.8.answer"
+    ],
+    "faq.9.question": [
+      "sections.13.content.items.9.question"
+    ],
+    "faq.9.answer": [
+      "sections.13.content.items.9.answer"
+    ],
+    "faq.10.question": [
+      "sections.13.content.items.10.question"
+    ],
+    "faq.10.answer": [
+      "sections.13.content.items.10.answer"
+    ]
+  }
+}
