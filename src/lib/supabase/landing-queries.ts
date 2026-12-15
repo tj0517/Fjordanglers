@@ -28,8 +28,10 @@ import { requireAdmin } from '@/lib/auth/guards'
 import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import {
   landingPageFromRows,
+  landingPageAddressOf,
   landingPagePath,
   type LandingGuideRef,
+  type LandingPageKind,
   type LandingOfferRef,
   type LandingPage,
   type LandingRefs,
@@ -504,8 +506,11 @@ export async function getLandingPageCard(hubSlug: string, slug: string): Promise
   )()
 }
 
-/** A visible page a guide appears on — for the guide's profile: its address (`landingPagePath`) and H1. */
-export type GuideLandingPage = { path: string; title: string }
+/**
+ * A visible page a guide appears on — for the guide's profile, which links it with `landingPagePath`
+ * (FA-7.11: by kind; `kind` absent = a page at /<hub>/<slug>).
+ */
+export type GuideLandingPage = { kind?: LandingPageKind; hubSlug: string; slug: string | null; experienceSlug?: string | null; title: string }
 
 /**
  * For every guide a visible page points at, the visible pages that show them (FA-7.09, tj
@@ -521,21 +526,22 @@ export async function getGuideLandingPages(): Promise<Record<string, GuideLandin
       const db = createPublicClient()
       const { data: pages, error } = await db
         .from('landing_pages')
-        .select('id, kind, hub_slug, slug, h1, experience_pages(slug)')
+        .select('id, kind, hub_slug, slug, experience_id, h1, experience_pages(slug)')
         .eq('visible', true)
         .order('hub_slug')
         .order('slug')
       if (error != null) throw new Error(`[getGuideLandingPages] ${error.message}`)
-      // FA-7.11: every kind, at its own address; a page whose address cannot be built is not linked.
+      // FA-7.11: every kind; a page whose address cannot be built is not listed.
       const live = (pages ?? []).flatMap(p => {
         if (getHubForSlug(p.hub_slug) == null) return []
-        const path = landingPagePath({
-          kind: p.kind === 'hub' || p.kind === 'experience' ? p.kind : 'page',
+        const page: GuideLandingPage = {
+          kind: landingPageAddressOf(p).kind,
           hubSlug: p.hub_slug,
           slug: p.slug,
           experienceSlug: p.experience_pages?.slug ?? null,
-        })
-        return path == null ? [] : [{ id: p.id, path, h1: p.h1 }]
+          title: p.h1,
+        }
+        return landingPagePath(page) == null ? [] : [{ id: p.id, page }]
       })
       if (live.length === 0) return {}
 
@@ -561,10 +567,8 @@ export async function getGuideLandingPages(): Promise<Record<string, GuideLandin
       }
 
       const out: Record<string, GuideLandingPage[]> = {}
-      for (const page of live) {
-        for (const guideId of guidesByPage.get(page.id) ?? []) {
-          (out[guideId] ??= []).push({ path: page.path, title: page.h1 })
-        }
+      for (const { id, page } of live) {
+        for (const guideId of guidesByPage.get(id) ?? []) (out[guideId] ??= []).push(page)
       }
       return out
     },

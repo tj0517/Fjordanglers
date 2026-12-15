@@ -150,7 +150,7 @@ describe('a shared section on two pages', () => {
 
   it('the guide a shared section names counts on both pages for the guide’s profile', async () => {
     const pages = (await getGuideLandingPages())[GUIDE] ?? []
-    expect(pages.map(p => p.path)).toEqual(expect.arrayContaining(['/finland/cms-a', '/finland/cms-b']))
+    expect(pages.map(p => landingPagePath(p))).toEqual(expect.arrayContaining(['/finland/cms-a', '/finland/cms-b']))
   })
 
   it('a change to the shared section changes both pages', async () => {
