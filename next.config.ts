@@ -2,15 +2,26 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
 // `next dev` only (FA-7.02, tj 2026-12-06): photos uploaded to the local Supabase stack
-// (http://127.0.0.1:54421/storage/…) render through next/image, so a page built from sections can be
-// walked locally with its photos. Next 16 refuses to optimise images from a local IP unless
+// (http://127.0.0.1:<api port>/storage/…) render through next/image, so a page built from sections can be
+// walked locally with its photos. The port is the local stack's own: a lane's (FA-1.67,
+// `.env.development.local` from `scripts/lane.sh`) when NEXT_PUBLIC_SUPABASE_URL is local, otherwise
+// the default stack's 54421, as before. Next 16 refuses to optimise images from a local IP unless
 // `dangerouslyAllowLocalIP` is set, so that is development-only as well. `next build` / production
 // run with NODE_ENV=production and get neither — the production image config is unchanged.
 const isDev = process.env.NODE_ENV === "development";
+function localSupabasePort(): string {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    const local = url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost");
+    return local && url.port !== "" ? url.port : "54421";
+  } catch {
+    return "54421";
+  }
+}
 const localSupabaseImages = isDev
   ? [
-      { protocol: "http" as const, hostname: "127.0.0.1", port: "54421", pathname: "/storage/v1/object/public/**" },
-      { protocol: "http" as const, hostname: "localhost", port: "54421", pathname: "/storage/v1/object/public/**" },
+      { protocol: "http" as const, hostname: "127.0.0.1", port: localSupabasePort(), pathname: "/storage/v1/object/public/**" },
+      { protocol: "http" as const, hostname: "localhost", port: localSupabasePort(), pathname: "/storage/v1/object/public/**" },
     ]
   : [];
 

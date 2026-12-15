@@ -2,13 +2,14 @@
 id: FA-1.67
 title: Tor jedną komendą — `scripts/lane.sh`: własny worktree, baza, porty i env; testy i obrazki bez portów na sztywno
 stage: 1
-status: todo
+status: done
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-core
 branch: chore/fa-1.67-lanes
+pr: 252
 depends_on: []
 blocked_by_questions: []
 touches_db: false
@@ -77,3 +78,7 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run
 ## Notatki z realizacji
 - 2026-10-22 tj: zadanie z /wf-plan po FA-1.63 (cztery rundy o env, cztery restarty WSL 20–21 X). Stripe w `env.ts` bez zmian — generator wkłada atrapy. Próg dysku 20 GB domyślnie.
 - 2026-12-15 tj: przepisane na tory równoległe — nowa maszyna pozwala na trzy agenty naraz, a każdy ma działać w swoim czystym, pustym środowisku, odciętym od reszty. `dev-env.sh` i `dev-preflight.sh` z poprzedniej wersji zastępuje jeden `lane.sh`; odmowa przy obcych stackach usunięta, bo tory mają współistnieć.
+- 2026-12-15 tj (STOP 1): reguła 11 w `CLAUDE.md` zaakceptowana w pokazanym brzmieniu — Mac / PC, na PC build obok stacku przy co najmniej 8 GiB `available` w `free -g`.
+- 2026-12-15 tj (STOP 2): domyślnego stacku **nie zatrzymujemy** — używa go FA-7.11. Dowód testów zamiast „przy zatrzymanym domyślnym stacku”: `pnpm test run` w torze C z zablokowanymi połączeniami na porty 54420–54429 tylko na ten przebieg (tymczasowy preload Node, który rzuca przy takim połączeniu, i wrapper `psql` w PATH, który odmawia tych portów; oba poza repo), plus red proof: jeden test integracyjny z tą samą blokadą bez env toru musi paść na blokadzie, zanim dotrze do domyślnego stacku. To zastępuje sformułowanie kryterium „Gotowe, gdy”.
+- 2026-12-15 tj (decyzja o deny): luka „env toru czytelny po ścieżce bezwzględnej” — opcja B ograniczona do katalogów FA: w `~/.claude/settings.json` reguły deny na czytanie `.env*` tylko pod `~/projects/fjordanglers`, `~/projects/fjordanglers-*` i `~/fa-lane-*`, nic na całą maszynę (agenci DCS tworzą własny `.env.local`). Diff do akceptacji przed zapisem, test tylko na atrapach, opis reguły w `docs/05` §9.
+- 2026-12-15 tj: odebrane, PR #252; tory, izolacja, testy bez domyślnego stacku i odmowy udowodnione; blokada env: Read udowodniony, cat — niezweryfikowany, wiersz w deferred.

@@ -99,7 +99,7 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.64 | Biblioteka zdjęć per strona w adminie — „Choose from this page” przy każdym polu zdjęć, bez ponownego uploadu | M | opus | done | FA-1.62 |
 | FA-1.65 | Hub kraju v2 — `getDestinationHub()` w warstwie danych, `ExpCard` wyniesiony, szablon: hero z linią dowodu, sezon, gatunki, karty z przewodnikiem, FAQ, recenzje, 3 kroki, inne kraje, kontakt | L | opus | done | — |
 | FA-1.66 | Hub kraju — mapa z pinami lokacji (Leaflet jak `/trips`) + pomiar `hub_view` / `section_view` / `hub_card_click` | M | sonnet | done | FA-1.60, FA-1.65 |
-| FA-1.67 | Tor jedną komendą — `scripts/lane.sh`: własny worktree, baza, porty i env; testy i obrazki bez portów na sztywno | M | sonnet | todo | — |
+| FA-1.67 | Tor jedną komendą — `scripts/lane.sh`: własny worktree, baza, porty i env; testy i obrazki bez portów na sztywno | M | sonnet | done | — |
 | FA-1.68 | Opinie klientów — tabela `testimonials` (źródło Trustpilot/direct + link, zgoda, kolejność) + admin `/admin/testimonials` z uploadem do `guide-photos/testimonials/` | L | opus | done | — |
 | FA-1.69 | Baner z jedną opinią — strona główna + zastępstwo za pusty S10 na v2 i hubie (kraj strony → ogólna; „Read on Trustpilot ›”) | M | sonnet | done | FA-1.68 |
 | FA-1.70 | Treści opinii — zgody klientów, warunki Trustpilota, 3–5 opinii w adminie na prod; robi tj | S | — (człowiek) | todo | FA-1.68 |
