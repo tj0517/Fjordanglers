@@ -2,7 +2,7 @@
 id: FA-7.15
 title: Mapowanie treści experience'ów na sekcje — generator, pliki treści 19 stron i lista braków; bez bazy i bez zmian na stronie
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -87,3 +87,4 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run
 - 2026-12-15, tj: dodatkowo — treści przewodnika (bio, lata doświadczenia, języki, ocena Google, „Guide speaks”) nie są eksportowane ani kopiowane; w przeglądzie wpis „tracone przy przełączeniu” per strona (tylko nazwy pól) + `deferred-tasks.md` dla FA-7.13. Kwoty i waluty w wolnym tekście zostają bez zmian, lista trafień per strona w przeglądzie. `location_area`/`location_spots` na liście braków z nazwy.
 - 2026-12-15, tj (druga runda PR #253): decyzje 1 i 2 z raportu — rekomendacje zostają; pusta sekcja przewodnika (`items: []`) → FA-7.11 (PR #254), nie FA-7.13. Eksport obejmuje też `species_details[].peak_months` (dopisane do listy kolumn): najlepsze miesiące gatunku w kalendarzu = jego własny szczyt; gatunek bez własnego szczytu — reguła jak dotąd (szczyt oferty w jego miesiącach). Gatunek bez własnych `season_months` nie trafia do kalendarza (lista braków), jego karta gatunku zostaje. Janne `includes.5`: wraca posiłek / pakiet na jednodniowej wycieczce (≤200 zn.). Taupo: bez „• ” w liniach included / not included.
 - 2026-12-15, tj: North Island — opcja A + D: strona bez kalendarza (żaden gatunek nie ma własnych miesięcy); `season_months` i `peak_months` oferty na liście braków; fakt „season Oct–May”, karty lotniska i noclegu oraz tekst sezonu bez zmian. W przeglądzie dwa pytania do przewodnika: miesiące dobre/najlepsze dla Rainbow Trout, Brown Trout i Kingfish; czy prowadzi w czerwcu–sierpniu (oferta Oct–May, a tekst nazywa zimę „signature period”). Teksty bez zmian.
+- 2026-12-15, tj: accepted, PR #253 at 07f80a0c. Proven: 19 content files pass the schemas and limits, 0 unknown of 2,765 fields, generator repeatable, 18 calendars match prod species months and peaks, CI green. The real photo copy is FA-7.16.
