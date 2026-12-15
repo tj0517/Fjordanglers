@@ -1,0 +1,425 @@
+{
+  "slug": "berra-mardh-stockholm-boat-fishing",
+  "experience_id": "edb56d1f-14cb-46ad-9d22-98293f50b341",
+  "hub": "sweden",
+  "page_version_today": 1,
+  "page": {
+    "meta_title": "Sweden Fishing Guide in Stockholm Archipelago | FjordAnglers",
+    "meta_description": "Guided boat fishing with Berra: pike, perch, salmon and sea trout in the Stockholm Archipelago, Lake Mälaren, Vänern and Vättern. Gear and cooked lunch.",
+    "h1": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm",
+    "hero_description": "Berra is one of Sweden's most recognisable fishing guides, and his home waters — the Stockholm Archipelago and the great lakes of Mälaren, Vänern and Vättern — are as diverse as any freshwater fishing destination in Scandinavia. From guided boat fishing trips targeting trophy pike to chasing salmon and sea trout in the archipelago, a day on the water with Berra is a Sweden fishing guide experience that has earned its reputation.",
+    "hero_gallery": [
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/7df53a7c-9d40-46fa-9f31-41937ee31d19.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 1",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/33e93a2e-6881-4ffc-9923-02350e602c2e.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 2",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/a4ece187-002f-48c2-93c7-35edacae2b2c.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 3",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/f2f4e2ae-f8f9-4baf-a078-05c807a455b3.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 4",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/e1776bb0-cd88-4ed6-9ffa-b362ac87538e.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 5",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/359a319a-0929-4a35-aecb-8742b4840b83.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 6",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/573da082-3303-4b6d-b68c-885f4e775516.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 7",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/da1b7b63-91b7-48eb-af40-c6ce9dd3adef.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 8",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/b48dce24-b9a9-4d1f-841f-c1d849b46526.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 9",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/f91ecf0a-e7f6-44b8-8c69-070d1369255b.webp",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 10",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/fd8eb502-4dcc-41e4-92a7-afbeb7d52d7d.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 11",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/53a4dc14-b29b-4d16-bdcd-9f1f006e502c.jpg",
+        "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 12",
+        "focus": "50% 50%"
+      }
+    ],
+    "cta_label": "Check availability",
+    "cta_href": "#zapytanie",
+    "cta2_label": null,
+    "cta2_href": null,
+    "back_href": "/sweden",
+    "hero_style": "gallery",
+    "visible": false
+  },
+  "season_calendar": "sweden--berra-mardh-stockholm-boat-fishing",
+  "sections": [
+    {
+      "type": "offer_summary",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "photos": [],
+        "items": [
+          {
+            "facts": [
+              "Stockholm Archipelago, Lake Mälaren, Vänern, Vättern",
+              "season all year"
+            ],
+            "promises": [],
+            "price_label": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "cta_note": null,
+            "footnote": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "The trip",
+        "heading": "About this trip",
+        "subtitle": null,
+        "body": "With over four decades of experience stirring the Swedish fishing pots, including competitive fishing since the 1970s and operating as a specialist dealer, this service offers top-tier guided fishing across the Stockholm archipelago, Lake Mälaren, Lake Vättern, and Lake Vänern. Operating year-round, the guiding is conducted by a highly qualified professional holding a Class 8 Naval Officer degree, high-speed training (allowing transport over 35 knots), a radar degree, and comprehensive maritime safety training including CPR. Whether hosting a small private group or a massive corporate event of up to 100 people, the focus remains on delivering high-quality, unforgettable days on the water.",
+        "photos": [
+          {
+            "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/f2f4e2ae-f8f9-4baf-a078-05c807a455b3.jpg",
+            "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 1",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/f91ecf0a-e7f6-44b8-8c69-070d1369255b.webp",
+            "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 2",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/e1776bb0-cd88-4ed6-9ffa-b362ac87538e.jpg",
+            "alt": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm — photo 3",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "species_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "heading": "What you fish for",
+        "photos": [],
+        "items": [
+          {
+            "name": "Pike",
+            "season": "all year",
+            "text": "A primary target in Stockholm's waters, known for providing aggressive strikes and exciting fights.",
+            "photos": [
+              {
+                "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/11144501-d465-4764-ba7d-e1a30b8960d2.jpg",
+                "alt": "Pike",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Perch",
+            "season": "all year",
+            "text": "A classic target for both half-day and full-day trips, perfect for active spinning or jigging.",
+            "photos": [
+              {
+                "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/f3edaefa-6516-44d1-83cb-9e15a1dc5c6e.jpg",
+                "alt": "Perch",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Zander",
+            "season": "Apr–Oct",
+            "text": "Highly sought-after predators found in the local lake systems.",
+            "photos": []
+          },
+          {
+            "name": "Salmon",
+            "season": "May–Jul",
+            "text": "Available depending on the season and specific fishing locations.",
+            "photos": [
+              {
+                "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/7ed43f87-a7c4-4945-b2e4-aadc68cab8f0.jpg",
+                "alt": "Salmon",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Sea Trout",
+            "season": "Apr–Jun",
+            "text": "An occasional and prized target in nearshore areas.",
+            "photos": [
+              {
+                "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/2c43afee-efbc-4372-a085-8db2f35fcee2.jpg",
+                "alt": "Sea Trout",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Brown Trout",
+            "season": null,
+            "text": "Available on selected waters.",
+            "photos": [
+              {
+                "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/50965a06-3abc-4530-b846-34adc015894f.jpg",
+                "alt": "Brown Trout",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Arctic Char",
+            "season": null,
+            "text": "Available on selected waters.",
+            "photos": [
+              {
+                "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/0d57a9bd-05a3-4aa9-9d91-6d76a9d53d03.jpg",
+                "alt": "Arctic Char",
+                "focus": "50% 50%"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "fact_grid",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "The essentials",
+        "heading": "At a glance",
+        "photos": [],
+        "items": [
+          {
+            "label": "Techniques",
+            "value": "Spinning, Trolling, Lure fishing, Vertical fishing",
+            "icon": "rod"
+          },
+          {
+            "label": "Waters",
+            "value": "Lake, Sea archipelago",
+            "icon": "pin"
+          },
+          {
+            "label": "Target species",
+            "value": "Pike, Perch, Zander, Salmon, Sea Trout, Brown Trout, Arctic Char",
+            "icon": "fish"
+          },
+          {
+            "label": "Level",
+            "value": "All Levels · Low effort",
+            "icon": "level"
+          },
+          {
+            "label": "Start and pick-up",
+            "value": "Huddinge / Stockholm area - arranged at booking",
+            "icon": "pin"
+          }
+        ]
+      }
+    },
+    {
+      "type": "trip_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "title": "Private Guided Fishing (Full or Half Day)",
+            "text": "A full guided fishing day on the Stockholm Archipelago, Lake Mälaren, Vänern or Vättern with Berra. Everything is included: rods, reels, baits, overalls, life jackets, drinks and a cooked Muurika pan lunch. SOF Certified Fishing Guide 2025/2026. Minimum 3 persons per booking.",
+            "photo": null,
+            "tags": [],
+            "species": "Pike, Perch, Zander, Salmon, Sea Trout, Brown Trout, Arctic Char",
+            "price_from_cents": null,
+            "price_unit": null,
+            "guide_id": null,
+            "offer_id": "edb56d1f-14cb-46ad-9d22-98293f50b341",
+            "link_href": null,
+            "cta_label": null,
+            "photos": [],
+            "details": [
+              {
+                "label": "What you can catch",
+                "text": "Chunky, colourful perch and solid pike from Sweden's finest waters."
+              },
+              {
+                "label": "What to bring",
+                "text": "Weather-appropriate clothing suitable for the archipelago or open lakes is recommended. Warm float overalls and life jackets are provided for all guests, but comfortable, layered undergarments ensure maximum comfort during the trip."
+              },
+              {
+                "label": "Location",
+                "text": "Huddinge / Stockholm area"
+              }
+            ],
+            "ask_label": null
+          },
+          {
+            "title": "Corporate Events & Large Group Expeditions",
+            "text": "A 4-hour guided fishing session on Stockholm's waters. All gear, overalls, life jackets and drinks provided. Perfect for those with limited time who still want a professional guided experience with one of Sweden's most recognised fishing guides. Minimum 3 persons per booking.",
+            "photo": null,
+            "tags": [],
+            "species": "Pike, Perch, Zander",
+            "price_from_cents": null,
+            "price_unit": null,
+            "guide_id": null,
+            "offer_id": "edb56d1f-14cb-46ad-9d22-98293f50b341",
+            "link_href": null,
+            "cta_label": null,
+            "photos": [
+              {
+                "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/0430d47c-4454-42e7-a0ea-b7ae6906c666.jpg",
+                "alt": "Corporate Events & Large Group Expeditions",
+                "focus": "50% 50%"
+              }
+            ],
+            "details": [
+              {
+                "label": "What you can catch",
+                "text": "Pike, perch, salmon and sea trout on Stockholm Archipelago and Lake Mälaren. Sweden fishing guide experience for groups — all gear, equipment and cooked lunch provided."
+              },
+              {
+                "label": "What to bring",
+                "text": "Weather-appropriate clothing suitable for the archipelago or open lakes is recommended. Warm float overalls and life jackets are provided for all guests, but comfortable, layered undergarments ensure maximum comfort during the trip."
+              },
+              {
+                "label": "Location",
+                "text": "Huddinge / Stockholm area"
+              },
+              {
+                "label": "Trip Details & Pricing",
+                "text": "Pricing is fully customized based on specific wishes and group sizes, but a standard target price is approximately 8,500 SEK (excluding VAT) per boat, accommodating 3 to 5 persons each. The hot Muurikka lunch can be added for 500 SEK per person."
+              }
+            ],
+            "ask_label": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": "The boat",
+        "subtitle": null,
+        "body": "The Modern Fishing Machine\n\nTrips take place aboard a 2023 22' Silver Eagle BRX sportfishing boat, powered by a 150HP Mercury engine.\n\nThe vessel is a \"fishing machine\" equipped with modern technology, including GPS, a fishfinder, a wireless trolling motor, and downriggers.\n\nThe boat is uniquely wheelchair accessible and features a refrigerator and ice box for guest convenience.",
+        "photos": [
+          {
+            "path": "experience/edb56d1f-14cb-46ad-9d22-98293f50b341/5729c6a4-c3f0-4ccd-89bb-3b4d990f41ce.jpg",
+            "alt": "The boat",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "guide_portraits",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": null,
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "step_cards",
+      "shared": "how-booking-works",
+      "visible": true,
+      "background": "cream"
+    },
+    {
+      "type": "offer_prices",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Money",
+        "heading": "Price",
+        "body": null
+      }
+    },
+    {
+      "type": "where_when",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Getting there",
+        "heading": "Where it is, and when",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "info": [
+              {
+                "icon": "calendar",
+                "title": "Season",
+                "text": "April, May, June, July, August, September"
+              }
+            ],
+            "initial_month": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "inquiry_form",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": []
+      }
+    }
+  ]
+}

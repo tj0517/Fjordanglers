@@ -1,0 +1,399 @@
+{
+  "berra-mardh-stockholm-boat-fishing": {
+    "corrections": {
+      "intro_text": {
+        "sha": "8114ac81cd5f",
+        "to": "Berra is one of Sweden's most recognisable fishing guides, and his home waters — the Stockholm Archipelago and the great lakes of Mälaren, Vänern and Vättern — are as diverse as any freshwater fishing destination in Scandinavia. From guided boat fishing trips targeting trophy pike to chasing salmon and sea trout in the archipelago, a day on the water with Berra is a Sweden fishing guide experience that has earned its reputation.",
+        "why": "name"
+      },
+      "meta_description": {
+        "sha": "7a47bd8bb389",
+        "to": "Guided boat fishing with Berra: pike, perch, salmon and sea trout in the Stockholm Archipelago, Lake Mälaren, Vänern and Vättern. Gear and cooked lunch.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "0d803f7df7f1",
+        "to": "Sweden Fishing Guide in Stockholm Archipelago | FjordAnglers",
+        "why": "seo"
+      },
+      "options.0.description": {
+        "sha": "48b1852e1488",
+        "to": "A full guided fishing day on the Stockholm Archipelago, Lake Mälaren, Vänern or Vättern with Berra. Everything is included: rods, reels, baits, overalls, life jackets, drinks and a cooked Muurika pan lunch. SOF Certified Fishing Guide 2025/2026. Minimum 3 persons per booking.",
+        "why": "limit"
+      }
+    },
+    "notes": [
+      "Ceny opcji nie są na nowej stronie (tj A) — „ceny opcji czytane z oferty w chwili renderu” odłożone dla FA-7.13."
+    ]
+  },
+  "brown-trout-fishing-mistra-norway-inge": {
+    "corrections": {
+      "meta_description": {
+        "sha": "2b607c659a13",
+        "to": "Guided fishing in Norway with Inge, Rapala Proguide, for trophy brown trout on the legendary Mistra River near Lake Storsjøen. World-class Norway fishing guide.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "7eaad1815190",
+        "to": "Norway Fishing Guide — Trophy Trout on the Mistra River",
+        "why": "seo"
+      }
+    },
+    "notes": [
+      "Plan dnia (`day_schedule`) jest w ofercie, ale v2 nie pokazuje go dla ofert `custom` — nie weszło."
+    ]
+  },
+  "fishing-alta-norway-toni": {
+    "corrections": {
+      "meta_description": {
+        "sha": "03fc2668ab89",
+        "to": "20+ years guiding fly fishing in Finnmark, Northern Norway: sea trout, Arctic salmon, tundra expeditions and overnight camping, with a fly casting instructor.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "8a7323ab74aa",
+        "to": "Norway Fly Fishing Guide in Finnmark — Toni | FjordAnglers",
+        "why": "seo"
+      }
+    },
+    "notes": [
+      "Cena „od” w ofercie = 1 EUR (`price_from_cents` 100, odczyt 2026-12-15) — prawdziwą wpisuje tj lub Krzychu w ofercie przed przełączeniem."
+    ]
+  },
+  "fishing-finnish-lapland-janne": {
+    "corrections": {
+      "includes.5": {
+        "sha": "f489c8b8d93b",
+        "to": "Food: salmon lunch in Pello, snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), grilling the catch (ice fishing), meals (3/7-day trips), meal or snack pack (one-day tour)",
+        "why": "limit"
+      },
+      "includes.8": {
+        "sha": "c5577749bb03",
+        "to": "Accommodation on 3- and 7-day trips: the Pello base (a house with a wooden sauna, up to 4 people) or the Ounas base (an off-grid island cabin with solar power, best for 2)",
+        "why": "limit"
+      },
+      "meta_description": {
+        "sha": "45b331e6524b",
+        "to": "All-inclusive guided fishing in Finnish Lapland with Lapland Fishing LTD: Atlantic salmon over 20 kg, trophy pike, grayling, ice fishing. Pickup from Rovaniemi.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "d3f5be1978ad",
+        "to": "Finland Fishing Guide in Lapland | FjordAnglers",
+        "why": "seo"
+      }
+    },
+    "notes": [
+      "Plan dnia (`day_schedule`) jest w ofercie, ale v2 nie pokazuje go dla ofert `custom` — nie weszło."
+    ]
+  },
+  "fishing-gulf-of-finland-tomi": {
+    "corrections": {
+      "meta_description": {
+        "sha": "86ac17e3ddce",
+        "to": "Guided pike, zander and perch fishing in the Helsinki archipelago and nearby lakes, with sea trout and whitefish options. Finland fishing guide, year-round.",
+        "why": "seo"
+      }
+    },
+    "notes": [
+      "Oferta nie ma przypiętego przewodnika (`experience_guides` puste) — sekcja przewodników nic nie pokaże, dopóki ktoś go nie przypnie."
+    ]
+  },
+  "fishing-kristiansand-norway-marcin": {
+    "corrections": {
+      "meta_description": {
+        "sha": "379934ed43fb",
+        "to": "Guided fishing near Kristiansand, Norway, with Marcin (Go Fishing Norway): belly boat pike, sea fjord fishing, multi-day wilderness trips. Gear included.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "8376037fbfc6",
+        "to": "Norway Fishing Guide near Kristiansand | FjordAnglers",
+        "why": "seo"
+      }
+    }
+  },
+  "fishing-stockholm-lake-malaren-dan": {
+    "corrections": {
+      "meta_description": {
+        "sha": "356c0b98f17c",
+        "to": "Guided pike and perch fishing in Stockholm with Dan (FiskeDan) since 2011: Lake Mälaren, the Stockholm Archipelago, Vänern, Vättern and Swedish Lapland.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "d862fcaadf84",
+        "to": "Sweden Fishing Guide — FiskeDan, Stockholm | FjordAnglers",
+        "why": "seo"
+      },
+      "region": {
+        "sha": "3cc6f49edc1e",
+        "to": "Stockholm – Lake Mälaren, Archipelago, Vänern, Vättern",
+        "why": "limit"
+      }
+    }
+  },
+  "fishing-swedish-lapland-kalix": {
+    "corrections": {
+      "meta_description": {
+        "sha": "c5e0ec60f95d",
+        "to": "Guided fishing in Northern Sweden and Lapland with KJOFT Kalix: Atlantic salmon river packages, helicopter trips for arctic char, day trips, ice fishing.",
+        "why": "seo"
+      }
+    },
+    "notes": [
+      "Cena „od” w ofercie = 1 EUR (`price_from_cents` 100, odczyt 2026-12-15) — prawdziwą wpisuje tj lub Krzychu w ofercie przed przełączeniem.",
+      "Jedno zdjęcie galerii (poz. 14 z 26, PNG 11,84 MiB) przekracza limit 10 MiB bucketu `landing` — jest „do wyboru”, skrypt kopiowania je pomija; przed użyciem przekonwertować (tj D)."
+    ],
+    "oversized_photos": [
+      "127caa85-b431-46f7-8e3e-383288076c74.png",
+      "27fd5303-e97a-4aad-9ebf-de9a13687395.png",
+      "35a0b94d-9ca8-4202-bec7-d9dca2df6b89.png",
+      "4eac852c-1c39-46cb-bb7d-2e8fce3ff67f.png",
+      "89ec10a0-6b75-49a4-834f-f8d7c9009888.png",
+      "8edc23cf-e039-426f-90e6-cd70f5477077.png",
+      "9628ee8f-12e1-4185-bcde-dd298e9f2cb3.png",
+      "aa285306-5659-475f-be8c-c7a49b8fb045.png",
+      "b46dfc13-ecdc-4e51-806d-94dc7473d39a.png"
+    ]
+  },
+  "fly-fishing--southland-south-island-new-zealand": {
+    "corrections": {
+      "meta_description": {
+        "sha": "7163611e7ac1",
+        "to": "Fish Southland's clear rivers and spring creeks with Kristina and Daryl, guides with 30 years of local knowledge. New Zealand's highest wild trout density.",
+        "why": "seo"
+      }
+    }
+  },
+  "fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine": {
+    "corrections": {
+      "meta_description": {
+        "sha": "8492e5e7f0db",
+        "to": "Punta Arenas, Torres del Paine and Tierra del Fuego with Sebastián — walk-and-wade guiding across three Magallanes regions, 16 October to 14 April.",
+        "why": "name"
+      },
+      "meta_title": {
+        "sha": "8a492cd4b4cc",
+        "to": "Walk & Wade Fly Fishing, Punta Arenas, Chile | FjordAnglers",
+        "why": "seo"
+      },
+      "story_text": {
+        "sha": "9a0fd7ba8abe",
+        "to": "Explore the far south of Chilean Patagonia with Sebastián, guide with over 20 years of experience - this operation is built on flexibility, technical fly fishing, and reading the water. Rather than sticking to a rigid formula, every day is tailored to the angler’s skill level, the wind, and the rhythm of the river.\n\nWhether you are delicately casting dry flies on small, technical waters near Punta Arenas, swinging a two-handed Spey rod for powerful Chinook salmon on the Río Serrano, or targeting resident brown trout in the unpredictable but rewarding landscape of Tierra del Fuego, the focus is on a highly personalized, close-up experience. With a strict limit of two anglers per guide, Sebastián caters to everyone - from complete beginners wanting to learn, to seasoned experts looking to fine-tune their presentation.",
+        "why": "name"
+      }
+    },
+    "notes": [
+      "Przewodnik oferty jest ukryty (`guides.is_hidden`) — portret się nie pokaże.",
+      "2 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B)."
+    ]
+  },
+  "fly-fishing-in-chilean-tierra-del-fuego--magallanes": {
+    "corrections": {
+      "day_schedule.3.title": {
+        "sha": "e1d0b8b6e596",
+        "to": "Last Light & Release",
+        "why": "limit"
+      },
+      "excludes.2": {
+        "sha": "bad0f2fbf39f",
+        "to": "Accommodation and transfers for multi-day Tierra del Fuego programs (custom-built on inquiry, given the remote location)",
+        "why": "limit"
+      },
+      "meeting_point_description": {
+        "sha": "74a56f38e1d9",
+        "to": "Hotel pickup in Punta Arenas at 8:00, back around 18:00; the spring creeks are about 1.5 hours' drive away. Tierra del Fuego trips are planned individually with Javier.",
+        "why": "limit"
+      },
+      "meta_description": {
+        "sha": "35dd1d41c33c",
+        "to": "Fish the Chilean side of Tierra del Fuego with Javier of Pristine Waters: Chinook salmon in October and November, sea-run browns through April. Walk and wade.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "668954f8579e",
+        "to": "Chinook & Sea-Run Browns, Chilean Tierra del Fuego",
+        "why": "seo"
+      },
+      "story_text": {
+        "sha": "19a0e04f9335",
+        "to": "Operating at the southernmost tip of the continent—where the wind never rests and rivers run cold from glacier to sea—Pristine Waters offers an experience that goes far beyond simply catching fish. Founded by passionate local guide Javier, this operation is built on deep respect for the environment, flawless hospitality, and the belief that the river rewards calm intention.\n\nEvery journey is bespoke. From windswept steppes to ancient lenga forests, your independent guide designs the day around the water you want to fish, the pace you want to keep, and the quiet you came south to find. You will be guided walk-and-wade, run-by-run, through waters only true locals know.\n\nIn Patagonia, the wind is not an inconvenience; it is an instructor that forces adaptation and humility. Your guide is there not just to point out fish, but to read the water, coach your rhythm, and manage the moment. When the fishing pauses, you will enjoy a premium gourmet spread set right on the riverbank, featuring local charcuterie, cheeses, and Chilean wine.",
+        "why": "name"
+      }
+    },
+    "notes": [
+      "3 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B)."
+    ],
+    "oversized_photos": [
+      "d6a0a156-086a-4aca-bc2b-c8859d17160f.png"
+    ]
+  },
+  "fly-fishing-in-southern-patagonia--torres-del-paine": {
+    "corrections": {
+      "meta_description": {
+        "sha": "f28b69f03934",
+        "to": "Orvis-endorsed outfitter with permitted access inside Torres del Paine: sea-run browns on the Penitente, Chinook on the Serrano, brook trout on private water.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "252877b27d06",
+        "to": "Fly Fishing Torres del Paine & Puerto Natales | FjordAnglers",
+        "why": "seo"
+      }
+    },
+    "notes": [
+      "3 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B).",
+      "`best_months` mówi o dostępności w sezonie 2026/27 — pole niewidoczne na v2, nie weszło."
+    ]
+  },
+  "fly-fishing-southern-sweden-peter": {
+    "corrections": {
+      "meta_description": {
+        "sha": "8bc222af1a1e",
+        "to": "Guided sea trout wading on the Baltic coast, live sonar pike fishing and rainbow trout with Piotr (Pexfish) in southern Sweden. Fish photography included.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "dccf664520c0",
+        "to": "Sweden Fishing Guide in Southern Sweden | FjordAnglers",
+        "why": "seo"
+      }
+    }
+  },
+  "guided-fly-fishing-north-island-new-zealand": {
+    "corrections": {
+      "meta_description": {
+        "sha": "59c5ed1429df",
+        "to": "Fish wild rainbow and brown trout on the rivers and lakes of the Taupo region with Dustin of Wild Waters Fly, 8 years guiding in New Zealand's trout country.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "29688678c57a",
+        "to": "Guided Fly Fishing, North Island New Zealand | FjordAnglers",
+        "why": "seo"
+      }
+    },
+    "notes": [
+      "4 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B).",
+      "Brak kalendarza sezonu (tj 2026-12-15, opcja A): żaden z trzech gatunków nie ma własnych miesięcy, więc miesiące oferty (Oct–May) i jej szczyt są na liście braków. Fakt „season Oct–May”, karty lotniska i noclegu oraz tekst sezonu zostają bez zmian.",
+      "Pytanie do przewodnika (1): dobre i najlepsze miesiące dla Rainbow Trout, Brown Trout i Kingfish — z tego Krzychu zbuduje kalendarz w panelu.",
+      "Pytanie do przewodnika (2): czy prowadzi w czerwcu–sierpniu? Miesiące oferty to Oct–May, a jej własny tekst nazywa zimę (Jun–Aug) „the signature period of the Taupō fishery”. Żadnego z tekstów nie zmieniamy przed odpowiedzią."
+    ]
+  },
+  "joakim-aberg-alingsas-fishing": {
+    "corrections": {
+      "intro_text": {
+        "sha": "e371718a8c19",
+        "to": "Just 50 kilometres east of Gothenburg, the lakes of Alingsås hold some of southern Sweden's finest predator fishing — and Joakim has made them his life's work. As a Sweden fishing guide specialising in zander, perch and pike, he uses Active Target precision casting to locate and target fish that most anglers miss. A guided fishing trip in Sweden doesn't need a long drive — Joakim's waters are right here.",
+        "why": "name"
+      },
+      "meta_description": {
+        "sha": "a08fb9c891ae",
+        "to": "Guided zander, perch and pike fishing near Gothenburg with Joakim on lakes Mjörn, Anten and Sävelången, 50 km east of the city. Active Target precision casting.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "53183d09a964",
+        "to": "Sweden Fishing Guide near Gothenburg — Joakim | FjordAnglers",
+        "why": "seo"
+      },
+      "options.0.label": {
+        "sha": "9ba2aba52168",
+        "to": "Full-Day Package",
+        "why": "price"
+      },
+      "options.1.description": {
+        "sha": "e5d3c53caba4",
+        "to": "A full 7-hour guided fishing day on lakes Mjörn, Anten and Sävelången, 50 km east of Gothenburg. Joakim brings all gear and tailors the day to your level, from beginners to precision Active Target casting. Maximum 3 anglers on his Finval 555 FishPro.",
+        "why": "limit"
+      },
+      "options.1.label": {
+        "sha": "6856e3959269",
+        "to": "Half-Day Package",
+        "why": "price"
+      }
+    },
+    "notes": [
+      "Ceny opcji nie są na nowej stronie (tj A) — „ceny opcji czytane z oferty w chwili renderu” odłożone dla FA-7.13."
+    ]
+  },
+  "new-zealand-taupo-tongariro-fly-fishing-guide": {
+    "corrections": {
+      "excludes.0": {
+        "sha": "03a6a1526c23",
+        "to": "Fishing licences: required by law and bought by the angler, usually with the guide on the first morning (approx. non-resident: day $23 NZD, week $89 NZD, season $169 NZD)",
+        "why": "limit"
+      },
+      "includes.0": {
+        "sha": "916f024e6af4",
+        "to": "A professional, independent local guide for the day",
+        "why": "format"
+      },
+      "includes.1": {
+        "sha": "06e069beb6dc",
+        "to": "Half-day, full-day or multi-day plans tailored to you",
+        "why": "format"
+      },
+      "includes.2": {
+        "sha": "a7cc0aeccd51",
+        "to": "Help with local accommodation and trip details",
+        "why": "format"
+      },
+      "species_details.0.description": {
+        "sha": "e50a9c13abae",
+        "to": "Taupō's rainbows come from a steelhead strain that cannot reach the ocean, giving a healthy population of hard-fighting fish of 16 to 32 inches. From May to August prime-condition \"chromers\" run up the rivers from the lake.",
+        "why": "limit"
+      }
+    }
+  },
+  "private-guided-fly-fishing-in-bariloche-northern-patagonia": {
+    "corrections": {
+      "meta_description": {
+        "sha": "2619bcc9f65a",
+        "to": "Fish the Upper Limay and Manso with Juan, owner-guide in Bariloche. Drift boat and wade, migratory browns in autumn, dry fly in early summer.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "332946078703",
+        "to": "Fly Fishing in Bariloche: Upper Limay & Manso | FjordAnglers",
+        "why": "seo"
+      }
+    },
+    "notes": [
+      "4 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B)."
+    ]
+  },
+  "southeast-fishing-finland": {
+    "corrections": {
+      "meta_description": {
+        "sha": "5d9e131cd8a4",
+        "to": "Guided fishing on Lake Saimaa with SouthEast Fishing Finland: pike, perch and zander with LiveScope live sonar, from Lappeenranta. All gear included.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "3a1395595421",
+        "to": "Finland Fishing Guide on Lake Saimaa | FjordAnglers",
+        "why": "seo"
+      },
+      "what_to_bring.0": {
+        "sha": "328701971fab",
+        "to": "Clothing for the weather: wind on the lake feels chilly even in summer and the weather changes quickly, so wind- and water-resistant clothing is recommended.",
+        "why": "limit"
+      }
+    }
+  },
+  "url-fishing-egersund-norway-oystein": {
+    "corrections": {
+      "meta_description": {
+        "sha": "427926854a0f",
+        "to": "Guided inshore fishing in Norway with Øystein — 112 species caught in Norwegian waters. Shore and coastal multispecies fishing near Egersund, year-round.",
+        "why": "seo"
+      },
+      "meta_title": {
+        "sha": "6cc1b768fa61",
+        "to": "Norway Shore Fishing Guide in Egersund | FjordAnglers",
+        "why": "seo"
+      }
+    }
+  }
+}

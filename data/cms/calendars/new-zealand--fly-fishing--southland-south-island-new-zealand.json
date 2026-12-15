@@ -1,0 +1,104 @@
+{
+  "key": "new-zealand--fly-fishing--southland-south-island-new-zealand",
+  "hub": "new-zealand",
+  "name": "Fishing Guide in New Zealand: Guided Fly Fishing in Southland",
+  "pages": [
+    "fly-fishing--southland-south-island-new-zealand"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": "Summer (Dec-Jan)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": "Summer (Dec-Jan)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": "Autumn (Mar–Apr)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": "Autumn (Mar–Apr)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": "Winter (May–Sep)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": "Spring (Oct–Nov)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": "Spring (Oct–Nov)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": "Summer (Dec-Jan)",
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Brown Trout",
+        "photo": {
+          "path": "new-zealand/_calendar/f1b0b13d-d1f3-4578-984a-90d9970853e8.png",
+          "alt": "Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          3,
+          4,
+          10,
+          11,
+          12
+        ],
+        "good_months": [
+          5
+        ],
+        "notes": []
+      },
+      {
+        "name": "Rainbow Trout",
+        "photo": {
+          "path": "new-zealand/_calendar/d694a598-1c5c-4e6e-818b-166ccad29d89.jpg",
+          "alt": "Rainbow Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          3,
+          4,
+          10,
+          11,
+          12
+        ],
+        "good_months": [
+          5
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

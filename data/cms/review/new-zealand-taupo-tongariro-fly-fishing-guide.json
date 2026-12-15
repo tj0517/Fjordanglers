@@ -1,0 +1,682 @@
+{
+  "slug": "new-zealand-taupo-tongariro-fly-fishing-guide",
+  "gaps": [
+    {
+      "path": "gallery_image_urls.11",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.12",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.13",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.14",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.4.image_url",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "content_blocks.4.image_urls.1",
+      "kind": "photo_to_choose",
+      "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
+    },
+    {
+      "path": "offer_eta_text",
+      "kind": "no_field",
+      "note": "czas na ofertę („48–72 h”) — wspólna sekcja nie ma pola per oferta"
+    },
+    {
+      "path": "species_details.2.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Saltwater Species: Kingfish & Coastal Predators” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "peak_months",
+      "kind": "no_months",
+      "note": "szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy"
+    },
+    {
+      "path": "suggested_lodging.0.note",
+      "kind": "no_field",
+      "note": "notatka noclegu „The Creel Lodge, Tūrangi” — karta nie ma pola"
+    },
+    {
+      "path": "suggested_lodging.1.note",
+      "kind": "no_field",
+      "note": "notatka noclegu „Airbnb in Tūrangi” — karta nie ma pola"
+    },
+    {
+      "path": "location_lat",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "location_lng",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "season_months",
+      "kind": "calendar_own",
+      "note": "własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing--southland-south-island-new-zealand"
+    }
+  ],
+  "applied": [
+    {
+      "path": "excludes.0",
+      "why": "limit",
+      "to": "Fishing licences: required by law and bought by the angler, usually with the guide on the first morning (approx. non-resident: day $23 NZD, week $89 NZD, season $169 NZD)"
+    },
+    {
+      "path": "includes.0",
+      "why": "format",
+      "to": "A professional, independent local guide for the day"
+    },
+    {
+      "path": "includes.1",
+      "why": "format",
+      "to": "Half-day, full-day or multi-day plans tailored to you"
+    },
+    {
+      "path": "includes.2",
+      "why": "format",
+      "to": "Help with local accommodation and trip details"
+    },
+    {
+      "path": "species_details.0.description",
+      "why": "limit",
+      "to": "Taupō's rainbows come from a steelhead strain that cannot reach the ocean, giving a healthy population of hard-fighting fish of 16 to 32 inches. From May to August prime-condition \"chromers\" run up the rivers from the lake."
+    }
+  ],
+  "lost": [
+    "bio przewodnika",
+    "lata doświadczenia",
+    "języki („Guide speaks” w „At a glance”)",
+    "ocena i liczba opinii Google",
+    "link do profilu Google",
+    "stowarzyszenie (association)",
+    "czas odpowiedzi przewodnika"
+  ],
+  "notes": [],
+  "price_hits": [
+    {
+      "path": "excludes.0",
+      "match": "$23",
+      "context": "irst morning (approx. non-resident: day $23 NZD, week $89 NZD, season $169 NZD)"
+    },
+    {
+      "path": "excludes.0",
+      "match": "$89",
+      "context": "approx. non-resident: day $23 NZD, week $89 NZD, season $169 NZD)"
+    },
+    {
+      "path": "excludes.0",
+      "match": "$169",
+      "context": "dent: day $23 NZD, week $89 NZD, season $169 NZD)"
+    },
+    {
+      "path": "faq.1.answer",
+      "match": "$1,320",
+      "context": "A full day with Josh costs NZ$1,320 for one or two anglers. The fishing lic"
+    },
+    {
+      "path": "faq.2.answer",
+      "match": "$89, 24",
+      "context": "ht online from DOC (non-resident week NZ$89, 24 hours NZ$23). The Whakapapa River needs"
+    },
+    {
+      "path": "faq.2.answer",
+      "match": "$23",
+      "context": "OC (non-resident week NZ$89, 24 hours NZ$23). The Whakapapa River needs a separate"
+    },
+    {
+      "path": "license_price_text",
+      "match": "NZD 23,",
+      "context": "Taupō fishery licence: adult day ~NZD 23, week NZD 89, season NZD 169 — changes ye"
+    },
+    {
+      "path": "license_price_text",
+      "match": "NZD 89,",
+      "context": "ishery licence: adult day ~NZD 23, week NZD 89, season NZD 169 — changes yearly"
+    },
+    {
+      "path": "license_price_text",
+      "match": "NZD 169",
+      "context": "adult day ~NZD 23, week NZD 89, season NZD 169 — changes yearly"
+    }
+  ],
+  "trace": {
+    "content_blocks.0.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.1.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.2.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.3.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.4.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.5.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.6.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.7.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.8.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.9.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "content_blocks.10.section": [
+      "meta",
+      "sections.3.content.eyebrow"
+    ],
+    "country": [
+      "meta"
+    ],
+    "id": [
+      "meta"
+    ],
+    "offer_mode": [
+      "meta"
+    ],
+    "page_version": [
+      "meta"
+    ],
+    "slug": [
+      "meta"
+    ],
+    "experience_name": [
+      "page.h1"
+    ],
+    "meta_title": [
+      "page.meta_title"
+    ],
+    "meta_description": [
+      "page.meta_description"
+    ],
+    "intro_text": [
+      "page.hero_description"
+    ],
+    "hero_image_url": [
+      "page.hero_gallery.0"
+    ],
+    "gallery_image_urls.0": [
+      "page.hero_gallery.1"
+    ],
+    "gallery_image_urls.1": [
+      "page.hero_gallery.2"
+    ],
+    "gallery_image_urls.2": [
+      "page.hero_gallery.3"
+    ],
+    "gallery_image_urls.3": [
+      "page.hero_gallery.4"
+    ],
+    "gallery_image_urls.4": [
+      "page.hero_gallery.5"
+    ],
+    "gallery_image_urls.5": [
+      "page.hero_gallery.6"
+    ],
+    "gallery_image_urls.6": [
+      "page.hero_gallery.7"
+    ],
+    "gallery_image_urls.7": [
+      "page.hero_gallery.8"
+    ],
+    "gallery_image_urls.8": [
+      "page.hero_gallery.9"
+    ],
+    "gallery_image_urls.9": [
+      "page.hero_gallery.10"
+    ],
+    "gallery_image_urls.10": [
+      "page.hero_gallery.11"
+    ],
+    "gallery_image_urls.11": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.12": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.13": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.14": [
+      "gap:photo_to_choose"
+    ],
+    "region": [
+      "sections.0.content.items.0.facts.0"
+    ],
+    "min_days": [
+      "sections.0.content.items.0.facts.1"
+    ],
+    "max_anglers_per_guide": [
+      "sections.0.content.items.0.facts.2"
+    ],
+    "season_months": [
+      "sections.0.content.items.0.facts.3",
+      "calendar.months"
+    ],
+    "response_sla_hours": [
+      "sections.0.content.items.0.promises.2"
+    ],
+    "story_text": [
+      "sections.1.content.body"
+    ],
+    "content_blocks.0.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.0.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.1.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.1.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.2.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.2.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.2.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.3.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.3.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.3.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.4.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.4.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.4.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.0.image_url": [
+      "sections.2.content.photos.0"
+    ],
+    "content_blocks.0.image_urls.1": [
+      "sections.2.content.photos.1"
+    ],
+    "content_blocks.1.image_url": [
+      "sections.2.content.photos.2"
+    ],
+    "content_blocks.1.image_urls.1": [
+      "sections.2.content.photos.3"
+    ],
+    "content_blocks.2.image_url": [
+      "sections.2.content.photos.4"
+    ],
+    "content_blocks.2.image_urls.1": [
+      "sections.2.content.photos.5"
+    ],
+    "content_blocks.3.image_url": [
+      "sections.2.content.photos.6"
+    ],
+    "content_blocks.3.image_urls.1": [
+      "sections.2.content.photos.7"
+    ],
+    "content_blocks.4.image_url": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.4.image_urls.1": [
+      "gap:photo_to_choose"
+    ],
+    "content_blocks.5.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.5.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.6.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.6.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.7.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.7.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.8.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.8.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.9.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.9.text": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.10.headline": [
+      "sections.3.content.body"
+    ],
+    "content_blocks.10.text": [
+      "sections.3.content.body"
+    ],
+    "species_details.0.name": [
+      "sections.4.content.items.0.name"
+    ],
+    "species_details.0.season_months": [
+      "sections.4.content.items.0.season"
+    ],
+    "species_details.0.description": [
+      "sections.4.content.items.0.text"
+    ],
+    "species_details.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.0.image_url": [
+      "sections.4.content.items.0.photos.0"
+    ],
+    "species_details.1.name": [
+      "sections.4.content.items.1.name"
+    ],
+    "species_details.1.season_months": [
+      "sections.4.content.items.1.season"
+    ],
+    "species_details.1.description": [
+      "sections.4.content.items.1.text"
+    ],
+    "species_details.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.1.image_url": [
+      "sections.4.content.items.1.photos.0"
+    ],
+    "species_details.2.name": [
+      "sections.4.content.items.2.name"
+    ],
+    "technique.0": [
+      "sections.5.content.items.0.value"
+    ],
+    "environment.0": [
+      "sections.5.content.items.1.value"
+    ],
+    "environment.1": [
+      "sections.5.content.items.1.value"
+    ],
+    "environment.2": [
+      "sections.5.content.items.1.value"
+    ],
+    "walking_km_min": [
+      "sections.5.content.items.3.value"
+    ],
+    "walking_km_max": [
+      "sections.5.content.items.3.value"
+    ],
+    "includes.0": [
+      "sections.6.content.items.0.text"
+    ],
+    "includes.1": [
+      "sections.6.content.items.1.text"
+    ],
+    "includes.2": [
+      "sections.6.content.items.2.text"
+    ],
+    "excludes.0": [
+      "sections.6.content.items.3.text"
+    ],
+    "excludes.1": [
+      "sections.6.content.items.4.text"
+    ],
+    "excludes.2": [
+      "sections.6.content.items.5.text"
+    ],
+    "license_required": [
+      "sections.6.content.items.6.text"
+    ],
+    "license_price_text": [
+      "sections.6.content.items.6.text"
+    ],
+    "what_to_bring.0": [
+      "sections.7.content.items.0"
+    ],
+    "what_to_bring.1": [
+      "sections.7.content.items.1"
+    ],
+    "what_to_bring.2": [
+      "sections.7.content.items.2"
+    ],
+    "what_to_bring.3": [
+      "sections.7.content.items.3"
+    ],
+    "what_to_bring.4": [
+      "sections.7.content.items.4"
+    ],
+    "what_to_bring.5": [
+      "sections.7.content.items.5"
+    ],
+    "what_to_bring.6": [
+      "sections.7.content.items.6"
+    ],
+    "day_schedule.0.title": [
+      "sections.8.content.items.0.title"
+    ],
+    "day_schedule.0.time": [
+      "sections.8.content.items.0.time"
+    ],
+    "day_schedule.1.title": [
+      "sections.8.content.items.1.title"
+    ],
+    "day_schedule.1.time": [
+      "sections.8.content.items.1.time"
+    ],
+    "day_schedule.2.title": [
+      "sections.8.content.items.2.title"
+    ],
+    "day_schedule.2.time": [
+      "sections.8.content.items.2.time"
+    ],
+    "day_schedule.3.title": [
+      "sections.8.content.items.3.title"
+    ],
+    "day_schedule.3.time": [
+      "sections.8.content.items.3.time"
+    ],
+    "offer_eta_text": [
+      "gap:no_field"
+    ],
+    "species_details.2.season_months": [
+      "gap:no_months"
+    ],
+    "peak_months": [
+      "gap:no_months"
+    ],
+    "season_periods.0.title": [
+      "calendar.months.note",
+      "sections.13.content.body"
+    ],
+    "season_periods.0.months": [
+      "calendar.months.note",
+      "sections.13.content.body (as \"Dec–Feb\")"
+    ],
+    "season_periods.1.title": [
+      "calendar.months.note",
+      "sections.13.content.body"
+    ],
+    "season_periods.1.months": [
+      "calendar.months.note",
+      "sections.13.content.body (as \"Mar–May\")"
+    ],
+    "season_periods.2.title": [
+      "calendar.months.note",
+      "sections.13.content.body"
+    ],
+    "season_periods.2.months": [
+      "calendar.months.note",
+      "sections.13.content.body (as \"Jun–Aug\")"
+    ],
+    "season_periods.3.title": [
+      "calendar.months.note",
+      "sections.13.content.body"
+    ],
+    "season_periods.3.months": [
+      "calendar.months.note",
+      "sections.13.content.body (as \"Sep–Nov\")"
+    ],
+    "species_details.0.peak_months": [
+      "calendar.species.Rainbow Trout.best_months"
+    ],
+    "species_details.1.peak_months": [
+      "calendar.species.Brown Trout.best_months"
+    ],
+    "nearest_airport": [
+      "sections.12.content.items.0.info.0.text"
+    ],
+    "suggested_lodging.0.name": [
+      "sections.12.content.items.0.info.1.text"
+    ],
+    "suggested_lodging.1.name": [
+      "sections.12.content.items.0.info.1.text"
+    ],
+    "suggested_lodging.0.note": [
+      "gap:no_field"
+    ],
+    "suggested_lodging.1.note": [
+      "gap:no_field"
+    ],
+    "location_lat": [
+      "gap:no_field"
+    ],
+    "location_lng": [
+      "gap:no_field"
+    ],
+    "season_periods.0.text": [
+      "sections.13.content.body"
+    ],
+    "season_periods.1.text": [
+      "sections.13.content.body"
+    ],
+    "season_periods.2.text": [
+      "sections.13.content.body"
+    ],
+    "season_periods.3.text": [
+      "sections.13.content.body"
+    ],
+    "faq.0.question": [
+      "sections.14.content.items.0.question"
+    ],
+    "faq.0.answer": [
+      "sections.14.content.items.0.answer"
+    ],
+    "faq.1.question": [
+      "sections.14.content.items.1.question"
+    ],
+    "faq.1.answer": [
+      "sections.14.content.items.1.answer"
+    ],
+    "faq.2.question": [
+      "sections.14.content.items.2.question"
+    ],
+    "faq.2.answer": [
+      "sections.14.content.items.2.answer"
+    ],
+    "faq.3.question": [
+      "sections.14.content.items.3.question"
+    ],
+    "faq.3.answer": [
+      "sections.14.content.items.3.answer"
+    ],
+    "faq.4.question": [
+      "sections.14.content.items.4.question"
+    ],
+    "faq.4.answer": [
+      "sections.14.content.items.4.answer"
+    ],
+    "faq.5.question": [
+      "sections.14.content.items.5.question"
+    ],
+    "faq.5.answer": [
+      "sections.14.content.items.5.answer"
+    ],
+    "faq.6.question": [
+      "sections.14.content.items.6.question"
+    ],
+    "faq.6.answer": [
+      "sections.14.content.items.6.answer"
+    ],
+    "faq.7.question": [
+      "sections.14.content.items.7.question"
+    ],
+    "faq.7.answer": [
+      "sections.14.content.items.7.answer"
+    ],
+    "faq.8.question": [
+      "sections.14.content.items.8.question"
+    ],
+    "faq.8.answer": [
+      "sections.14.content.items.8.answer"
+    ],
+    "faq.9.question": [
+      "sections.14.content.items.9.question"
+    ],
+    "faq.9.answer": [
+      "sections.14.content.items.9.answer"
+    ],
+    "faq.10.question": [
+      "sections.14.content.items.10.question"
+    ],
+    "faq.10.answer": [
+      "sections.14.content.items.10.answer"
+    ],
+    "faq.11.question": [
+      "sections.14.content.items.11.question"
+    ],
+    "faq.11.answer": [
+      "sections.14.content.items.11.answer"
+    ]
+  }
+}

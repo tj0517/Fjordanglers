@@ -1,0 +1,423 @@
+{
+  "slug": "joakim-aberg-alingsas-fishing",
+  "gaps": [
+    {
+      "path": "options.0.includes.0",
+      "kind": "too_long",
+      "note": "opcja „Full-Day Package”, „What's included”: 395 > 300, brak poprawki"
+    },
+    {
+      "path": "options.0.includes.1",
+      "kind": "too_long",
+      "note": "opcja „Full-Day Package”, „What's included”: 395 > 300, brak poprawki"
+    },
+    {
+      "path": "options.0.includes.2",
+      "kind": "too_long",
+      "note": "opcja „Full-Day Package”, „What's included”: 395 > 300, brak poprawki"
+    },
+    {
+      "path": "options.0.includes.3",
+      "kind": "too_long",
+      "note": "opcja „Full-Day Package”, „What's included”: 395 > 300, brak poprawki"
+    },
+    {
+      "path": "options.0.includes.4",
+      "kind": "too_long",
+      "note": "opcja „Full-Day Package”, „What's included”: 395 > 300, brak poprawki"
+    },
+    {
+      "path": "options.0.content_blocks.0.text",
+      "kind": "too_long",
+      "note": "etykieta punktu „Full Day on the Alingsås Lakes — Zander, Pike and Perch” > 40"
+    },
+    {
+      "path": "options.0.content_blocks.0.headline",
+      "kind": "too_long",
+      "note": "etykieta punktu „Full Day on the Alingsås Lakes — Zander, Pike and Perch” > 40"
+    },
+    {
+      "path": "options.1.content_blocks.0.text",
+      "kind": "too_long",
+      "note": "etykieta punktu „Half-Day Sweden Fishing Guide Session near Gothenburg” > 40"
+    },
+    {
+      "path": "options.1.content_blocks.0.headline",
+      "kind": "too_long",
+      "note": "etykieta punktu „Half-Day Sweden Fishing Guide Session near Gothenburg” > 40"
+    },
+    {
+      "path": "options.2.content_blocks.0.text",
+      "kind": "too_long",
+      "note": "etykieta punktu „Sweden Fishing Guide Group Experience near Gothenburg” > 40"
+    },
+    {
+      "path": "options.2.content_blocks.0.headline",
+      "kind": "too_long",
+      "note": "etykieta punktu „Sweden Fishing Guide Group Experience near Gothenburg” > 40"
+    },
+    {
+      "path": "season_start",
+      "kind": "no_field",
+      "note": "początek/koniec sezonu (v1) — kalendarz pokazuje miesiące"
+    },
+    {
+      "path": "season_end",
+      "kind": "no_field",
+      "note": "początek/koniec sezonu (v1) — kalendarz pokazuje miesiące"
+    },
+    {
+      "path": "location_lat",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "location_lng",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "faq",
+      "kind": "empty",
+      "note": "brak FAQ — nie wymyślamy pytań (sekcja pominięta)"
+    },
+    {
+      "path": "season_months",
+      "kind": "calendar_own",
+      "note": "własny kalendarz — miesiące lub gatunki różnią się od: berra-mardh-stockholm-boat-fishing, fishing-stockholm-lake-malaren-dan, fishing-swedish-lapland-kalix, fly-fishing-southern-sweden-peter"
+    }
+  ],
+  "applied": [
+    {
+      "path": "intro_text",
+      "why": "name",
+      "to": "Just 50 kilometres east of Gothenburg, the lakes of Alingsås hold some of southern Sweden's finest predator fishing — and Joakim has made them his life's work. As a Sweden fishing guide specialising in zander, perch and pike, he uses Active Target precision casting to locate and target fish that most anglers miss. A guided fishing trip in Sweden doesn't need a long drive — Joakim's waters are right here."
+    },
+    {
+      "path": "meta_description",
+      "why": "seo",
+      "to": "Guided zander, perch and pike fishing near Gothenburg with Joakim on lakes Mjörn, Anten and Sävelången, 50 km east of the city. Active Target precision casting."
+    },
+    {
+      "path": "meta_title",
+      "why": "seo",
+      "to": "Sweden Fishing Guide near Gothenburg — Joakim | FjordAnglers"
+    },
+    {
+      "path": "options.0.label",
+      "why": "price",
+      "to": "Full-Day Package"
+    },
+    {
+      "path": "options.1.description",
+      "why": "limit",
+      "to": "A full 7-hour guided fishing day on lakes Mjörn, Anten and Sävelången, 50 km east of Gothenburg. Joakim brings all gear and tailors the day to your level, from beginners to precision Active Target casting. Maximum 3 anglers on his Finval 555 FishPro."
+    },
+    {
+      "path": "options.1.label",
+      "why": "price",
+      "to": "Half-Day Package"
+    }
+  ],
+  "lost": [
+    "pełne imię i nazwisko (nowa strona: tylko imię)",
+    "ocena i liczba opinii",
+    "miasto i kraj (flaga)",
+    "lata doświadczenia",
+    "języki",
+    "tagline / bio",
+    "specjalizacje (gatunki)"
+  ],
+  "notes": [
+    "Ceny opcji nie są na nowej stronie (tj A) — „ceny opcji czytane z oferty w chwili renderu” odłożone dla FA-7.13."
+  ],
+  "price_hits": [],
+  "trace": {
+    "country": [
+      "meta"
+    ],
+    "id": [
+      "meta"
+    ],
+    "options.0.id": [
+      "meta"
+    ],
+    "options.0.kind": [
+      "meta"
+    ],
+    "options.0.sort_order": [
+      "meta"
+    ],
+    "options.1.id": [
+      "meta"
+    ],
+    "options.1.kind": [
+      "meta"
+    ],
+    "options.1.sort_order": [
+      "meta"
+    ],
+    "options.2.id": [
+      "meta"
+    ],
+    "options.2.kind": [
+      "meta"
+    ],
+    "options.2.sort_order": [
+      "meta"
+    ],
+    "page_version": [
+      "meta"
+    ],
+    "slug": [
+      "meta"
+    ],
+    "experience_name": [
+      "page.h1"
+    ],
+    "meta_title": [
+      "page.meta_title"
+    ],
+    "meta_description": [
+      "page.meta_description"
+    ],
+    "intro_text": [
+      "page.hero_description"
+    ],
+    "hero_image_url": [
+      "page.hero_gallery.0"
+    ],
+    "gallery_image_urls.0": [
+      "page.hero_gallery.1"
+    ],
+    "gallery_image_urls.1": [
+      "page.hero_gallery.2"
+    ],
+    "gallery_image_urls.2": [
+      "page.hero_gallery.3"
+    ],
+    "gallery_image_urls.3": [
+      "page.hero_gallery.4"
+    ],
+    "gallery_image_urls.4": [
+      "page.hero_gallery.5"
+    ],
+    "gallery_image_urls.5": [
+      "page.hero_gallery.6"
+    ],
+    "gallery_image_urls.6": [
+      "page.hero_gallery.7"
+    ],
+    "gallery_image_urls.7": [
+      "page.hero_gallery.8"
+    ],
+    "gallery_image_urls.8": [
+      "page.hero_gallery.9"
+    ],
+    "gallery_image_urls.9": [
+      "page.hero_gallery.10"
+    ],
+    "gallery_image_urls.10": [
+      "page.hero_gallery.11"
+    ],
+    "region": [
+      "sections.0.content.items.0.facts.0"
+    ],
+    "season_months": [
+      "sections.0.content.items.0.facts.1",
+      "calendar.months"
+    ],
+    "story_text": [
+      "sections.1.content.body"
+    ],
+    "content_photo_urls.0": [
+      "sections.1.content.photos.0"
+    ],
+    "content_photo_urls.1": [
+      "sections.1.content.photos.1"
+    ],
+    "content_photo_urls.2": [
+      "sections.1.content.photos.2"
+    ],
+    "species_details.0.name": [
+      "sections.2.content.items.0.name"
+    ],
+    "species_details.0.season_months": [
+      "sections.2.content.items.0.season"
+    ],
+    "species_details.0.description": [
+      "sections.2.content.items.0.text"
+    ],
+    "species_details.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.0.image_url": [
+      "sections.2.content.items.0.photos.0"
+    ],
+    "species_details.1.name": [
+      "sections.2.content.items.1.name"
+    ],
+    "species_details.1.season_months": [
+      "sections.2.content.items.1.season"
+    ],
+    "species_details.1.description": [
+      "sections.2.content.items.1.text"
+    ],
+    "species_details.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.1.image_url": [
+      "sections.2.content.items.1.photos.0"
+    ],
+    "species_details.2.name": [
+      "sections.2.content.items.2.name"
+    ],
+    "species_details.2.season_months": [
+      "sections.2.content.items.2.season"
+    ],
+    "species_details.2.description": [
+      "sections.2.content.items.2.text"
+    ],
+    "species_details.2.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.2.image_url": [
+      "sections.2.content.items.2.photos.0"
+    ],
+    "technique.0": [
+      "sections.3.content.items.0.value"
+    ],
+    "technique.1": [
+      "sections.3.content.items.0.value"
+    ],
+    "technique.2": [
+      "sections.3.content.items.0.value"
+    ],
+    "technique.3": [
+      "sections.3.content.items.0.value"
+    ],
+    "environment.0": [
+      "sections.3.content.items.1.value"
+    ],
+    "target_species.0": [
+      "sections.3.content.items.2.value"
+    ],
+    "target_species.1": [
+      "sections.3.content.items.2.value"
+    ],
+    "target_species.2": [
+      "sections.3.content.items.2.value"
+    ],
+    "difficulty": [
+      "sections.3.content.items.3.value"
+    ],
+    "physical_effort": [
+      "sections.3.content.items.3.value"
+    ],
+    "non_angler_friendly": [
+      "sections.3.content.items.3.value"
+    ],
+    "meeting_point_name": [
+      "sections.3.content.items.4.value"
+    ],
+    "options.0.label": [
+      "sections.4.content.items.0.title"
+    ],
+    "options.0.catches_text": [
+      "sections.4.content.items.0.details.0"
+    ],
+    "options.0.includes.0": [
+      "gap:too_long"
+    ],
+    "options.0.includes.1": [
+      "gap:too_long"
+    ],
+    "options.0.includes.2": [
+      "gap:too_long"
+    ],
+    "options.0.includes.3": [
+      "gap:too_long"
+    ],
+    "options.0.includes.4": [
+      "gap:too_long"
+    ],
+    "options.0.content_blocks.0.text": [
+      "gap:too_long"
+    ],
+    "options.0.content_blocks.0.headline": [
+      "gap:too_long"
+    ],
+    "options.1.label": [
+      "sections.4.content.items.1.title"
+    ],
+    "options.1.description": [
+      "sections.4.content.items.1.text"
+    ],
+    "options.1.target_species.0": [
+      "sections.4.content.items.1.species"
+    ],
+    "options.1.target_species.1": [
+      "sections.4.content.items.1.species"
+    ],
+    "options.1.target_species.2": [
+      "sections.4.content.items.1.species"
+    ],
+    "options.1.catches_text": [
+      "sections.4.content.items.1.details.0"
+    ],
+    "options.1.boats.0.description": [
+      "sections.4.content.items.1.details.1"
+    ],
+    "options.1.meeting_point_name": [
+      "sections.4.content.items.1.details.2"
+    ],
+    "options.1.content_blocks.0.text": [
+      "gap:too_long"
+    ],
+    "options.1.content_blocks.0.headline": [
+      "gap:too_long"
+    ],
+    "options.1.boats.0.image_url": [
+      "sections.4.content.items.1.photos.0"
+    ],
+    "options.2.label": [
+      "sections.4.content.items.2.title"
+    ],
+    "options.2.catches_text": [
+      "sections.4.content.items.2.details.0"
+    ],
+    "options.2.content_blocks.0.text": [
+      "gap:too_long"
+    ],
+    "options.2.content_blocks.0.headline": [
+      "gap:too_long"
+    ],
+    "boats.0.heading": [
+      "sections.5.content.body"
+    ],
+    "boats.0.description": [
+      "sections.5.content.body"
+    ],
+    "boats.1.description": [
+      "sections.5.content.body"
+    ],
+    "boats.0.image_url": [
+      "sections.5.content.photos.0"
+    ],
+    "best_months": [
+      "sections.9.content.items.0.info.0.text"
+    ],
+    "season_start": [
+      "gap:no_field"
+    ],
+    "season_end": [
+      "gap:no_field"
+    ],
+    "location_lat": [
+      "gap:no_field"
+    ],
+    "location_lng": [
+      "gap:no_field"
+    ]
+  }
+}

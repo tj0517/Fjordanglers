@@ -1,0 +1,585 @@
+{
+  "slug": "fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine",
+  "gaps": [
+    {
+      "path": "gallery_image_urls.12",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.13",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.14",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.15",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.16",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.17",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.18",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.19",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.20",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.21",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.22",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.23",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.24",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.25",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.26",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.27",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "gallery_image_urls.28",
+      "kind": "photo_to_choose",
+      "note": "galeria hero ponad 12 — do wyboru w panelu"
+    },
+    {
+      "path": "species_details.4.avg_size_text",
+      "kind": "no_field",
+      "note": "średni rozmiar („10 - 15 kg”) — karta gatunku nie ma tego pola"
+    },
+    {
+      "path": "species_details.3.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Coho Salmon” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "peak_months",
+      "kind": "no_months",
+      "note": "szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy"
+    },
+    {
+      "path": "location_lat",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "location_lng",
+      "kind": "no_field",
+      "note": "punkt na mapie — nie ma typu sekcji z mapą"
+    },
+    {
+      "path": "faq",
+      "kind": "empty",
+      "note": "brak FAQ — nie wymyślamy pytań (sekcja pominięta)"
+    },
+    {
+      "path": "season_months",
+      "kind": "calendar_own",
+      "note": "własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing-in-chilean-tierra-del-fuego--magallanes, fly-fishing-in-southern-patagonia--torres-del-paine, private-guided-fly-fishing-in-bariloche-northern-patagonia"
+    }
+  ],
+  "applied": [
+    {
+      "path": "meta_description",
+      "why": "name",
+      "to": "Punta Arenas, Torres del Paine and Tierra del Fuego with Sebastián — walk-and-wade guiding across three Magallanes regions, 16 October to 14 April."
+    },
+    {
+      "path": "meta_title",
+      "why": "seo",
+      "to": "Walk & Wade Fly Fishing, Punta Arenas, Chile | FjordAnglers"
+    },
+    {
+      "path": "story_text",
+      "why": "name",
+      "to": "Explore the far south of Chilean Patagonia with Sebastián, guide with over 20 years of experience - this operation is built on flexibility, technical fly fishing, and reading the water. Rather than sticking to a rigid formula, every day is tailored to the angler’s skill level, the wind, and the rhythm of the river.\n\nWhether you are delicately casting dry flies on small, technical waters near Punta Arenas, swinging a two-handed Spey rod for powerful Chinook salmon on the Río Serrano, or targeting resident brown trout in the unpredictable but rewarding landscape of Tierra del Fuego, the focus is on a highly personalized, close-up experience. With a strict limit of two anglers per guide, Sebastián caters to everyone - from complete beginners wanting to learn, to seasoned experts looking to fine-tune their presentation."
+    }
+  ],
+  "lost": [
+    "bio przewodnika",
+    "lata doświadczenia",
+    "języki („Guide speaks” w „At a glance”)",
+    "ocena i liczba opinii Google",
+    "link do profilu Google",
+    "stowarzyszenie (association)",
+    "czas odpowiedzi przewodnika"
+  ],
+  "notes": [
+    "Przewodnik oferty jest ukryty (`guides.is_hidden`) — portret się nie pokaże.",
+    "2 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B)."
+  ],
+  "price_hits": [],
+  "trace": {
+    "content_blocks.0.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.1.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "content_blocks.2.section": [
+      "meta",
+      "sections.2.content.eyebrow"
+    ],
+    "country": [
+      "meta"
+    ],
+    "id": [
+      "meta"
+    ],
+    "offer_mode": [
+      "meta"
+    ],
+    "page_version": [
+      "meta"
+    ],
+    "slug": [
+      "meta"
+    ],
+    "experience_name": [
+      "page.h1"
+    ],
+    "meta_title": [
+      "page.meta_title"
+    ],
+    "meta_description": [
+      "page.meta_description"
+    ],
+    "intro_text": [
+      "page.hero_description"
+    ],
+    "gallery_image_urls.0": [
+      "page.hero_gallery.0"
+    ],
+    "gallery_image_urls.1": [
+      "page.hero_gallery.1"
+    ],
+    "gallery_image_urls.2": [
+      "page.hero_gallery.2"
+    ],
+    "gallery_image_urls.3": [
+      "page.hero_gallery.3"
+    ],
+    "gallery_image_urls.4": [
+      "page.hero_gallery.4"
+    ],
+    "gallery_image_urls.5": [
+      "page.hero_gallery.5"
+    ],
+    "gallery_image_urls.6": [
+      "page.hero_gallery.6"
+    ],
+    "gallery_image_urls.7": [
+      "page.hero_gallery.7"
+    ],
+    "gallery_image_urls.8": [
+      "page.hero_gallery.8"
+    ],
+    "gallery_image_urls.9": [
+      "page.hero_gallery.9"
+    ],
+    "gallery_image_urls.10": [
+      "page.hero_gallery.10"
+    ],
+    "gallery_image_urls.11": [
+      "page.hero_gallery.11"
+    ],
+    "gallery_image_urls.12": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.13": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.14": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.15": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.16": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.17": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.18": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.19": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.20": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.21": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.22": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.23": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.24": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.25": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.26": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.27": [
+      "gap:photo_to_choose"
+    ],
+    "gallery_image_urls.28": [
+      "gap:photo_to_choose"
+    ],
+    "region": [
+      "sections.0.content.items.0.facts.0"
+    ],
+    "min_days": [
+      "sections.0.content.items.0.facts.1"
+    ],
+    "max_anglers_per_guide": [
+      "sections.0.content.items.0.facts.2"
+    ],
+    "season_months": [
+      "sections.0.content.items.0.facts.3",
+      "calendar.months"
+    ],
+    "response_sla_hours": [
+      "sections.0.content.items.0.promises.2"
+    ],
+    "story_text": [
+      "sections.1.content.body"
+    ],
+    "content_blocks.0.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.0.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.1.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.1.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.2.headline": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.2.text": [
+      "sections.2.content.body"
+    ],
+    "content_blocks.2.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "content_blocks.0.image_url": [
+      "sections.2.content.photos.0"
+    ],
+    "content_blocks.1.image_url": [
+      "sections.2.content.photos.1"
+    ],
+    "content_blocks.2.image_url": [
+      "sections.2.content.photos.2"
+    ],
+    "species_details.0.name": [
+      "sections.3.content.items.0.name"
+    ],
+    "species_details.0.season_months": [
+      "sections.3.content.items.0.season"
+    ],
+    "species_details.0.description": [
+      "sections.3.content.items.0.text"
+    ],
+    "species_details.0.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.0.image_url": [
+      "sections.3.content.items.0.photos.0"
+    ],
+    "species_details.0.image_urls.1": [
+      "sections.3.content.items.0.photos.1"
+    ],
+    "species_details.0.image_urls.2": [
+      "sections.3.content.items.0.photos.2"
+    ],
+    "species_details.0.image_urls.3": [
+      "sections.3.content.items.0.photos.3"
+    ],
+    "species_details.0.image_urls.4": [
+      "sections.3.content.items.0.photos.4"
+    ],
+    "species_details.0.image_urls.5": [
+      "sections.3.content.items.0.photos.5"
+    ],
+    "species_details.1.name": [
+      "sections.3.content.items.1.name"
+    ],
+    "species_details.1.season_months": [
+      "sections.3.content.items.1.season"
+    ],
+    "species_details.1.description": [
+      "sections.3.content.items.1.text"
+    ],
+    "species_details.1.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.1.image_url": [
+      "sections.3.content.items.1.photos.0"
+    ],
+    "species_details.1.image_urls.1": [
+      "sections.3.content.items.1.photos.1"
+    ],
+    "species_details.2.name": [
+      "sections.3.content.items.2.name"
+    ],
+    "species_details.2.season_months": [
+      "sections.3.content.items.2.season"
+    ],
+    "species_details.2.description": [
+      "sections.3.content.items.2.text"
+    ],
+    "species_details.2.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.2.image_url": [
+      "sections.3.content.items.2.photos.0"
+    ],
+    "species_details.3.name": [
+      "sections.3.content.items.3.name"
+    ],
+    "species_details.3.description": [
+      "sections.3.content.items.3.text"
+    ],
+    "species_details.3.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.3.image_url": [
+      "sections.3.content.items.3.photos.0"
+    ],
+    "species_details.3.image_urls.1": [
+      "sections.3.content.items.3.photos.1"
+    ],
+    "species_details.3.image_urls.2": [
+      "sections.3.content.items.3.photos.2"
+    ],
+    "species_details.4.name": [
+      "sections.3.content.items.4.name"
+    ],
+    "species_details.4.season_months": [
+      "sections.3.content.items.4.season"
+    ],
+    "species_details.4.description": [
+      "sections.3.content.items.4.text"
+    ],
+    "species_details.4.avg_size_text": [
+      "gap:no_field"
+    ],
+    "species_details.4.image_urls.0": [
+      "photo (= image_url)"
+    ],
+    "species_details.4.image_url": [
+      "sections.3.content.items.4.photos.0"
+    ],
+    "species_details.4.image_urls.1": [
+      "sections.3.content.items.4.photos.1"
+    ],
+    "technique.0": [
+      "sections.4.content.items.0.value"
+    ],
+    "technique.1": [
+      "sections.4.content.items.0.value"
+    ],
+    "environment.0": [
+      "sections.4.content.items.1.value"
+    ],
+    "environment.1": [
+      "sections.4.content.items.1.value"
+    ],
+    "environment.2": [
+      "sections.4.content.items.1.value"
+    ],
+    "environment.3": [
+      "sections.4.content.items.1.value"
+    ],
+    "meeting_point_name": [
+      "sections.4.content.items.2.value"
+    ],
+    "meeting_point_description": [
+      "sections.4.content.items.2.value"
+    ],
+    "includes.0": [
+      "sections.5.content.items.0.text"
+    ],
+    "includes.1": [
+      "sections.5.content.items.1.text"
+    ],
+    "includes.2": [
+      "sections.5.content.items.2.text"
+    ],
+    "includes.3": [
+      "sections.5.content.items.3.text"
+    ],
+    "excludes.0": [
+      "sections.5.content.items.4.text"
+    ],
+    "excludes.1": [
+      "sections.5.content.items.5.text"
+    ],
+    "excludes.2": [
+      "sections.5.content.items.6.text"
+    ],
+    "excludes.3": [
+      "sections.5.content.items.7.text"
+    ],
+    "excludes.4": [
+      "sections.5.content.items.8.text"
+    ],
+    "what_to_bring.0": [
+      "sections.6.content.items.0"
+    ],
+    "what_to_bring.1": [
+      "sections.6.content.items.1"
+    ],
+    "what_to_bring.2": [
+      "sections.6.content.items.2"
+    ],
+    "what_to_bring.3": [
+      "sections.6.content.items.3"
+    ],
+    "what_to_bring.4": [
+      "sections.6.content.items.4"
+    ],
+    "day_schedule.0.title": [
+      "sections.7.content.items.0.title"
+    ],
+    "day_schedule.0.time": [
+      "sections.7.content.items.0.time"
+    ],
+    "day_schedule.0.description": [
+      "sections.7.content.items.0.text"
+    ],
+    "day_schedule.1.title": [
+      "sections.7.content.items.1.title"
+    ],
+    "day_schedule.1.time": [
+      "sections.7.content.items.1.time"
+    ],
+    "day_schedule.1.description": [
+      "sections.7.content.items.1.text"
+    ],
+    "day_schedule.2.title": [
+      "sections.7.content.items.2.title"
+    ],
+    "day_schedule.2.time": [
+      "sections.7.content.items.2.time"
+    ],
+    "day_schedule.2.description": [
+      "sections.7.content.items.2.text"
+    ],
+    "day_schedule.3.title": [
+      "sections.7.content.items.3.title"
+    ],
+    "day_schedule.3.time": [
+      "sections.7.content.items.3.time"
+    ],
+    "day_schedule.3.description": [
+      "sections.7.content.items.3.text"
+    ],
+    "day_schedule.4.title": [
+      "sections.7.content.items.4.title"
+    ],
+    "day_schedule.4.time": [
+      "sections.7.content.items.4.time"
+    ],
+    "day_schedule.4.description": [
+      "sections.7.content.items.4.text"
+    ],
+    "day_schedule.5.title": [
+      "sections.7.content.items.5.title"
+    ],
+    "day_schedule.5.time": [
+      "sections.7.content.items.5.time"
+    ],
+    "day_schedule.5.description": [
+      "sections.7.content.items.5.text"
+    ],
+    "species_details.3.season_months": [
+      "gap:no_months"
+    ],
+    "peak_months": [
+      "gap:no_months"
+    ],
+    "species_details.0.peak_months": [
+      "calendar.species.Brown Trout.best_months"
+    ],
+    "species_details.1.peak_months": [
+      "calendar.species.Sea-run Brown Trout.best_months"
+    ],
+    "species_details.2.peak_months": [
+      "calendar.species.Brook Trout.best_months"
+    ],
+    "species_details.4.peak_months": [
+      "calendar.species.Chinook Salmon.best_months"
+    ],
+    "location_lat": [
+      "gap:no_field"
+    ],
+    "location_lng": [
+      "gap:no_field"
+    ]
+  }
+}

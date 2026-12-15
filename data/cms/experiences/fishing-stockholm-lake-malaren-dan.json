@@ -1,0 +1,427 @@
+{
+  "slug": "fishing-stockholm-lake-malaren-dan",
+  "experience_id": "a9b9e069-ae44-4120-9b6e-838af38793aa",
+  "hub": "sweden",
+  "page_version_today": 2,
+  "page": {
+    "meta_title": "Sweden Fishing Guide — FiskeDan, Stockholm | FjordAnglers",
+    "meta_description": "Guided pike and perch fishing in Stockholm with Dan (FiskeDan) since 2011: Lake Mälaren, the Stockholm Archipelago, Vänern, Vättern and Swedish Lapland.",
+    "h1": "Fishing in Stockholm & Lake Mälaren: Pike & Zander",
+    "hero_description": "All-inclusive guided boat fishing in the Stockholm archipelago and on Lake Mälaren, with a certified guide. Full days for pike, perch and zander, plus big-pike weeks on Lake Vänern and a fishing camp with overnight stay.",
+    "hero_gallery": [
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/069ab884-83d1-43f1-8af5-909150b69af7.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 1",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/1662771e-8e58-4489-a3db-88685103e692.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 2",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/6c3d18db-3943-4591-b102-2f720271d482.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 3",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/d332bdf7-ab5c-495a-9d1a-eb2d1f4f7cc8.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 4",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/0b775b62-8e83-4747-8276-502b5eea3db0.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 5",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/f0d0ff11-d185-4196-8a1a-93fd4dd6f2af.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 6",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/08cb96a1-17bc-4876-be78-d708cb670738.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 7",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/5ab05b86-8f98-4e52-90bc-60be217edc05.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 8",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/76c0ebe7-bea6-493c-9a75-5dc8dc838720.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 9",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/a1986b94-7ec1-4076-9999-06859254d175.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 10",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/df3829fb-19be-4491-8099-57a053adc0a9.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 11",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/d95cd23b-77c0-4b3a-9acb-716499a4f52d.jpg",
+        "alt": "Fishing in Stockholm & Lake Mälaren: Pike & Zander — photo 12",
+        "focus": "50% 50%"
+      }
+    ],
+    "cta_label": "Check availability",
+    "cta_href": "#zapytanie",
+    "cta2_label": null,
+    "cta2_href": null,
+    "back_href": "/sweden",
+    "hero_style": "gallery",
+    "visible": false
+  },
+  "season_calendar": "sweden--fishing-stockholm-lake-malaren-dan",
+  "sections": [
+    {
+      "type": "offer_summary",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "photos": [],
+        "items": [
+          {
+            "facts": [
+              "Stockholm – Lake Mälaren, Archipelago, Vänern, Vättern",
+              "full day",
+              "1–2 anglers / guide",
+              "season Mar–Nov",
+              "gear included"
+            ],
+            "promises": [
+              "Inquiry is free and non-binding",
+              "Deposit only after you accept the offer",
+              "We answer within 24 h"
+            ],
+            "price_label": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "cta_note": null,
+            "footnote": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "The trip",
+        "heading": "About this trip",
+        "subtitle": null,
+        "body": "A full day with Dan starts from a fully equipped fishing boat and ends with a catch story worth telling. Everything is arranged: electronics, rods, lures, life jackets, coffee and lunch ashore. You only bring the will to fish.\nDan has guided in the Stockholm area since 2011 and knows the archipelago and Lake Mälaren well. The main targets are pike, perch and zander, and the pace and methods follow the weather and your wishes.\nFor anglers who want more, there are big-pike weeks on Lake Vänern in spring, where the aim is size rather than numbers, and a fishing camp on Mälaren with an overnight stay. Groups from three to eighty people are welcome, with more boats and guides arranged when needed.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Waters",
+        "heading": null,
+        "subtitle": null,
+        "body": "### Stockholm archipelago\n\nThe main fishing ground, from Norrtälje in the north to Trosa in the south, including the coasts of Sörmland and Uppland.\n\n### Lake Mälaren\n\nFishing for pike, zander and perch on the lake west of Stockholm, including the Ekö area.\n\n### Other waters\n\nLake Vänern (big-pike weeks in spring), Lake Vättern, Kalmarsund and Lapland are also fished on request. The details are not yet known.",
+        "photos": [
+          {
+            "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/1662771e-8e58-4489-a3db-88685103e692.jpg",
+            "alt": "Stockholm archipelago",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/d332bdf7-ab5c-495a-9d1a-eb2d1f4f7cc8.jpg",
+            "alt": "Stockholm archipelago",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/5ab05b86-8f98-4e52-90bc-60be217edc05.jpg",
+            "alt": "Lake Mälaren",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/76c0ebe7-bea6-493c-9a75-5dc8dc838720.jpg",
+            "alt": "Other waters",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Programs",
+        "heading": null,
+        "subtitle": null,
+        "body": "### All-inclusive full-day fishing\n\nA full day by boat in the Stockholm, Sörmland and Uppland archipelago or on Lake Mälaren, with fully equipped boat, guide, coffee and a lunch ashore. Private parties of three or more, with four or five fishing per boat working well.\n\n### Big-pike weeks on Lake Vänern.\n\nSpring pike fishing that takes patience and aims for the bigger fish rather than the most fish, with a chance of a pike over 10 kg. Full-day trips from equipped boats, with a warm fishing overall provided.\n\n### Fishing camp on Lake Mälaren.\n\nAn overnight stay with a guided fishing day, lunch, bedding and a breakfast bag. The accommodation has a sauna, a restaurant and bar nearby and a grill place by the lake shore, with free parking and beds for up to 58 guests.\n\n### Private and company events.\n\nFishing days for 3 to 80 people, with several boats and guides arranged for larger groups.",
+        "photos": [
+          {
+            "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/eae7cf01-3c5e-4d7d-9a0b-2c579fc86313.png",
+            "alt": "All-inclusive full-day fishing",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/1662771e-8e58-4489-a3db-88685103e692.jpg",
+            "alt": "Big-pike weeks on Lake Vänern.",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/c6f880b1-d57e-41f8-974a-5581ede237ef.png",
+            "alt": "Fishing camp on Lake Mälaren.",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "species_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "heading": "What you fish for",
+        "photos": [],
+        "items": [
+          {
+            "name": "Pike",
+            "season": "Mar–Nov",
+            "text": "The main target in the archipelago, on Mälaren and on Vänern, where a fish of 10 kg is possible.",
+            "photos": [
+              {
+                "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/08cb96a1-17bc-4876-be78-d708cb670738.jpg",
+                "alt": "Pike",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Perch",
+            "season": "Mar–Nov",
+            "text": "Perch is fished on Mälaren and in the archipelago.",
+            "photos": [
+              {
+                "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/5ab05b86-8f98-4e52-90bc-60be217edc05.jpg",
+                "alt": "Perch",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Zander",
+            "season": "Apr–Oct",
+            "text": "Zander is fished on Mälaren and in the archipelago.",
+            "photos": [
+              {
+                "path": "experience/a9b9e069-ae44-4120-9b6e-838af38793aa/76c0ebe7-bea6-493c-9a75-5dc8dc838720.jpg",
+                "alt": "Zander",
+                "focus": "50% 50%"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "fact_grid",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "The essentials",
+        "heading": "At a glance",
+        "photos": [],
+        "items": [
+          {
+            "label": "Techniques",
+            "value": "Spinning, Lure fishing, Vertical fishing, Casting",
+            "icon": "rod"
+          },
+          {
+            "label": "Waters",
+            "value": "Lake, Sea archipelago",
+            "icon": "pin"
+          },
+          {
+            "label": "Start and pick-up",
+            "value": "Designated marina around Stockholm — Designated marinas around Stockholm (location provided upon reservation).",
+            "icon": "pin"
+          },
+          {
+            "label": "Group size",
+            "value": "1–2 anglers per guide",
+            "icon": "group"
+          }
+        ]
+      }
+    },
+    {
+      "type": "included",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "What's covered",
+        "heading": "Included / Not included",
+        "photos": [],
+        "items": [
+          {
+            "kind": "included",
+            "text": "Certified fishing guide (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Fully equipped fishing boat with electronics, fuel and insurance (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Rods and lures (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Life jackets (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Coffee and something sweet (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Lunch and drinks (all-inclusive day, fishing camp)"
+          },
+          {
+            "kind": "included",
+            "text": "Warm fishing overall (big-pike weeks on Vänern)"
+          },
+          {
+            "kind": "included",
+            "text": "Overnight stay, bedding and breakfast bag (fishing camp)"
+          },
+          {
+            "kind": "not_included",
+            "text": "Transport to the meeting marina, lunch (only if the client specifically opts for a budget variant without food)."
+          },
+          {
+            "kind": "not_included",
+            "text": "Extra food and drink (can be arranged on request)."
+          }
+        ]
+      }
+    },
+    {
+      "type": "guide_portraits",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": null,
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "step_cards",
+      "shared": "how-booking-works",
+      "visible": true,
+      "background": "cream"
+    },
+    {
+      "type": "offer_prices",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Money",
+        "heading": "Price",
+        "body": null
+      }
+    },
+    {
+      "type": "where_when",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Getting there",
+        "heading": "Where it is, and when",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "info": [],
+            "initial_month": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "faq",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Good to know",
+        "heading": "Questions anglers ask",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "question": "How many people can fish in one boat?",
+            "answer": "The boat is approved for seven. Four or five fishing together works well, and larger groups get several boats and guides."
+          },
+          {
+            "question": "Is there a minimum group size?",
+            "answer": "Private parties are charged for at least three guests. A smaller group is welcome, with the minimum charge for three."
+          },
+          {
+            "question": "Can I book a company event?",
+            "answer": "Yes, for 3 to 80 people. Several boats and guides are arranged for larger groups."
+          },
+          {
+            "question": "Is lunch included?",
+            "answer": "Yes, with drinks. The guide goes ashore for lunch when the group gets hungry. Lunch can be left out for a lower price."
+          },
+          {
+            "question": "Is the boat safe?",
+            "answer": "It is class C and CE-approved, with a fire extinguisher, flares, first aid and GPS on board. Life jackets are provided, and guests are insured during the trip."
+          },
+          {
+            "question": "What qualifications does the guide have?",
+            "answer": "He is a certified sport fishing guide with ship's officer training class 8 for fast boats."
+          },
+          {
+            "question": "What is a big-pike week?",
+            "answer": "A spring fishing week on Lake Vänern for anglers who want a big pike rather than many fish. It takes patience and offers a chance of a 10 kg fish."
+          },
+          {
+            "question": "Can I stay overnight?",
+            "answer": "Yes, at the fishing camp on Mälaren, with sauna, restaurant and bar nearby, a grill place by the lake and free parking."
+          },
+          {
+            "question": "Where does the guide fish?",
+            "answer": "Mainly from Norrtälje to Trosa, in the archipelago and on Mälaren, and also on Vänern, Vättern, Kalmarsund and in Lapland."
+          }
+        ]
+      }
+    },
+    {
+      "type": "inquiry_form",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "key": "sweden--fly-fishing-southern-sweden-peter",
+  "hub": "sweden",
+  "name": "Fly Fishing in Southern Sweden: Sea Trout & Pike",
+  "pages": [
+    "fly-fishing-southern-sweden-peter"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": "Winter and early spring (January to April)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": "Winter and early spring (January to April)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": "Winter and early spring (January to April)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": "Winter and early spring (January to April)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": "Spring (mid-March to May)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": "Summer (June to August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": "Summer (June to August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": "Summer (June to August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": "Autumn (September to December)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": "Autumn (September to December)",
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Sea Trout",
+        "photo": {
+          "path": "sweden/_calendar/f8d27e93-7850-4bfc-ada9-ba1fa8ee95d4.jpg",
+          "alt": "Sea Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          3
+        ],
+        "good_months": [
+          4
+        ],
+        "notes": []
+      },
+      {
+        "name": "Pike",
+        "photo": {
+          "path": "sweden/_calendar/554cb390-16e6-4809-92f0-bf8db404f75d.jpg",
+          "alt": "Pike",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Rainbow Trout",
+        "photo": {
+          "path": "sweden/_calendar/238199d2-8f34-4cbe-b4ef-97d3659b521d.jpg",
+          "alt": "Rainbow Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Zander",
+        "photo": {
+          "path": "sweden/_calendar/215f6056-f319-489e-bd9d-f9a1dd12d142.jpg",
+          "alt": "Zander",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

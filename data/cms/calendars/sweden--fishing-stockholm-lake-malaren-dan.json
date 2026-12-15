@@ -1,0 +1,129 @@
+{
+  "key": "sweden--fishing-stockholm-lake-malaren-dan",
+  "hub": "sweden",
+  "name": "Fishing in Stockholm & Lake Mälaren: Pike & Zander",
+  "pages": [
+    "fishing-stockholm-lake-malaren-dan"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 3,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Pike",
+        "photo": {
+          "path": "sweden/_calendar/08cb96a1-17bc-4876-be78-d708cb670738.jpg",
+          "alt": "Pike",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Perch",
+        "photo": {
+          "path": "sweden/_calendar/5ab05b86-8f98-4e52-90bc-60be217edc05.jpg",
+          "alt": "Perch",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Zander",
+        "photo": {
+          "path": "sweden/_calendar/76c0ebe7-bea6-493c-9a75-5dc8dc838720.jpg",
+          "alt": "Zander",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

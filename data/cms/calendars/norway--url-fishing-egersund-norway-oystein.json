@@ -1,0 +1,212 @@
+{
+  "key": "norway--url-fishing-egersund-norway-oystein",
+  "hub": "norway",
+  "name": "Shore Fishing in Egersund, Norway: Pollack & Sea Bass",
+  "pages": [
+    "url-fishing-egersund-norway-oystein"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": "Winter (December – February)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": "Winter (December – February)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": "Spring (March – May)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": "Spring (March – May)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": "Spring (March – May)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": "Summer (June – August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": "Summer (June – August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": "Summer (June – August)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": "Autumn (September – November)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": "Autumn (September – November)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": "Autumn (September – November)",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": "Winter (December – February)",
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Pollock",
+        "photo": {
+          "path": "norway/_calendar/8f258b05-fbdd-439f-963c-468f3509092b.png",
+          "alt": "Pollock",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Sea Bass",
+        "photo": {
+          "path": "norway/_calendar/97b8c808-93dc-46f7-97c8-71e25d2e9c44.jpg",
+          "alt": "Sea Bass",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Garfish",
+        "photo": {
+          "path": "norway/_calendar/1d916aea-2fad-4689-812b-72e1880ebb85.jpg",
+          "alt": "Garfish",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          5,
+          6
+        ],
+        "good_months": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "notes": []
+      },
+      {
+        "name": "Haddock",
+        "photo": {
+          "path": "norway/_calendar/7e8ef72c-58a1-4ad2-8706-ec4f1400c749.jpg",
+          "alt": "Haddock",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Mackerel",
+        "photo": {
+          "path": "norway/_calendar/16f721d8-9276-4794-891e-f4bce4099937.png",
+          "alt": "Mackerel",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Spiny Dogfish",
+        "photo": {
+          "path": "norway/_calendar/b742c91a-0824-4c68-a888-cbf5e00665d9.jpg",
+          "alt": "Spiny Dogfish",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Sea Trout",
+        "photo": {
+          "path": "norway/_calendar/55641c4b-3741-4818-bbc5-e35a13500ce8.png",
+          "alt": "Sea Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          3,
+          4,
+          11,
+          12
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

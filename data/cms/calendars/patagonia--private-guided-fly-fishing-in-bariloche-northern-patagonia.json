@@ -1,0 +1,96 @@
+{
+  "key": "patagonia--private-guided-fly-fishing-in-bariloche-northern-patagonia",
+  "hub": "patagonia",
+  "name": "Private Guided Fly Fishing in Bariloche, Northern Patagonia",
+  "pages": [
+    "private-guided-fly-fishing-in-bariloche-northern-patagonia"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Brown Trout",
+        "photo": {
+          "path": "patagonia/_calendar/8ae8e6be-7df4-46d4-8587-4af2e447252d.png",
+          "alt": "Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          4,
+          5,
+          12
+        ],
+        "good_months": [
+          2,
+          3,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Rainbow Trout",
+        "photo": {
+          "path": "patagonia/_calendar/bf04b7d6-e3e9-4177-867b-08d72022d4e3.png",
+          "alt": "Rainbow Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          4,
+          12
+        ],
+        "good_months": [
+          2,
+          3,
+          5,
+          11
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

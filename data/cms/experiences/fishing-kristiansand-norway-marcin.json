@@ -1,0 +1,467 @@
+{
+  "slug": "fishing-kristiansand-norway-marcin",
+  "experience_id": "5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e",
+  "hub": "norway",
+  "page_version_today": 2,
+  "page": {
+    "meta_title": "Norway Fishing Guide near Kristiansand | FjordAnglers",
+    "meta_description": "Guided fishing near Kristiansand, Norway, with Marcin (Go Fishing Norway): belly boat pike, sea fjord fishing, multi-day wilderness trips. Gear included.",
+    "h1": "Fishing in Southern Norway: Pike, Cod & Belly Boat",
+    "hero_description": "Guided fishing near Kristiansand in Southern Norway: pike and perch from belly boats on clear lakes, cod and saithe in the fjords, or a multi-day trip with camping and open-fire cooking. Suits all levels, including families.",
+    "hero_gallery": [
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/bd1160e1-f89e-4ba0-8065-bd6337705139.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 1",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/8657c41a-a24c-4fb5-8105-1c915a8ae4c5.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 2",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/2db2cee4-f79b-4cda-89bb-84bf97278935.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 3",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/36ca6cc6-4882-4f59-aff5-560c1f658667.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 4",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/f24f7c00-d357-4470-8b21-e653082469da.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 5",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/c3771d3c-cd83-4b44-99d4-a256d8ba8d64.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 6",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/03afdb3e-21fe-4f22-85cc-c7b6b15fed30.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 7",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/575c47a7-3a1a-403d-abc1-e3b20adcee29.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 8",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/3c690faf-1077-4578-b763-b191a7aa3f68.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 9",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/5db41037-3637-4258-9623-b1061407aaac.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 10",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/13b58b90-7366-4f75-9c48-2a2f4e8fb9d6.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 11",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/12ed7233-da71-4bc8-8b77-9e508868c52a.jpg",
+        "alt": "Fishing in Southern Norway: Pike, Cod & Belly Boat — photo 12",
+        "focus": "50% 50%"
+      }
+    ],
+    "cta_label": "Plan your trip",
+    "cta_href": "#zapytanie",
+    "cta2_label": null,
+    "cta2_href": null,
+    "back_href": "/norway",
+    "hero_style": "gallery",
+    "visible": false
+  },
+  "season_calendar": "norway--fishing-kristiansand-norway-marcin",
+  "sections": [
+    {
+      "type": "offer_summary",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "photos": [],
+        "items": [
+          {
+            "facts": [
+              "Southern Norway",
+              "full day",
+              "1–2 anglers / guide",
+              "season Apr–Nov",
+              "gear included"
+            ],
+            "promises": [
+              "Inquiry is free and non-binding",
+              "Deposit only after you accept the offer",
+              "We answer within 24 h"
+            ],
+            "price_label": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "cta_note": null,
+            "footnote": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "The trip",
+        "heading": "About this trip",
+        "subtitle": null,
+        "body": "Southern Norway is where fjords meet freshwater lakes, and pike thrive just minutes from the sea. Marcin guides on both, so you can fish a calm lake for predators in the morning or head out on the fjord for cod and saithe, depending on the season and what you want.\nThe focus is quiet, authentic time in nature rather than a busy charter. Trips suit solo anglers, friends and families with children, and no experience is needed: Marcin provides the tackle, the boat and the technical help.\nThe catch can be kept and grilled over an open fire on the shore. On longer trips the fishing is combined with camping or a cabin stay and, if you wish, sightseeing to Norwegian landmarks such as Preikestolen.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Programs",
+        "heading": null,
+        "subtitle": null,
+        "body": "### Belly boat pike and perch\n\nUp to four anglers fish a lake together: two from a motorboat and two from belly boats at water level, a stealthy and very exciting way to approach pike and perch. Lakes around Kristiansand, Grimstad and Arendal are used.\n\n### Fjord sea fishing\n\nA 5-hour trip, extendable by arrangement, on a seaworthy marine boat in the open fjords near Kristiansand. Spinning, trolling and bottom fishing for cod, saithe, pollock and other classic sea species, with full technical support.\n\n### Multi-day wilderness expedition\n\nA made-to-measure itinerary that mixes sea and lake fishing with tent camping or cabins, outdoor cooking of the fresh catch and optional sightseeing. Marcin handles the logistics, from the accommodation to cleaning and packing the catch to take home.",
+        "photos": [
+          {
+            "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/ae46fea1-740f-4d6e-9c50-91043091baa8.png",
+            "alt": "Belly boat pike and perch",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/5eea71eb-a864-4e8a-8b1c-988a154485c4.png",
+            "alt": "Fjord sea fishing",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/e55d39eb-1b50-4f4f-a236-8903572c43a9.png",
+            "alt": "Multi-day wilderness expedition",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "species_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "heading": "What you fish for",
+        "photos": [],
+        "items": [
+          {
+            "name": "Pike",
+            "season": "May–Nov",
+            "text": "The main freshwater target, caught from the belly boat or the motorboat.",
+            "photos": [
+              {
+                "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/c8b9f781-7109-4e82-bdbf-512d351251fb.jpg",
+                "alt": "Pike",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Cod",
+            "season": "all year",
+            "text": "Most common sea species near Kristiansand fjords.",
+            "photos": [
+              {
+                "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/0af404a7-bfec-41cb-827c-eb2899fead3d.png",
+                "alt": "Cod",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Saithe",
+            "season": null,
+            "text": "Common sea catch.",
+            "photos": [
+              {
+                "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/f24f7c00-d357-4470-8b21-e653082469da.jpg",
+                "alt": "Saithe",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Wolffish",
+            "season": null,
+            "text": "A bonus sea catch.",
+            "photos": [
+              {
+                "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/a22f87ef-44f8-46af-ade1-a40f56aeeeb5.jpg",
+                "alt": "Wolffish",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Flounder",
+            "season": null,
+            "text": "Bottom species.",
+            "photos": [
+              {
+                "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/892b8a04-665a-4323-8440-19b7eafc98f2.png",
+                "alt": "Flounder",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Mackerel",
+            "season": "Jun–Sep",
+            "text": "Seasonal sea catch.",
+            "photos": [
+              {
+                "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/848e8777-53af-4e26-8e07-faed47aa0dfe.png",
+                "alt": "Mackerel",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Garfish",
+            "season": "May–Jul",
+            "text": "Seasonal sea catch.",
+            "photos": [
+              {
+                "path": "experience/5b2f8be7-f3a4-4ade-b275-19fd9a40ed8e/70b692df-3da7-4ad1-a728-a030d6e2cd39.png",
+                "alt": "Garfish",
+                "focus": "50% 50%"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "fact_grid",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "The essentials",
+        "heading": "At a glance",
+        "photos": [],
+        "items": [
+          {
+            "label": "Techniques",
+            "value": "Spinning, Belly boat fishing, Bottom fishing, Trolling, Jigging",
+            "icon": "rod"
+          },
+          {
+            "label": "Waters",
+            "value": "Freshwater lake, Sea, Fjord, River",
+            "icon": "pin"
+          },
+          {
+            "label": "Start and pick-up",
+            "value": "Kristiansand - flexible per trip option — Meeting point confirmed after booking. Marcin can pick you up from Oslo Sandefjord-Torp or Stavanger airport at extra cost.",
+            "icon": "pin"
+          },
+          {
+            "label": "Group size",
+            "value": "1–2 anglers per guide",
+            "icon": "group"
+          }
+        ]
+      }
+    },
+    {
+      "type": "included",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "What's covered",
+        "heading": "Included / Not included",
+        "photos": [],
+        "items": [
+          {
+            "kind": "included",
+            "text": "Guiding (all programs; the fjord trip is 5 hours, extendable by arrangement)"
+          },
+          {
+            "kind": "included",
+            "text": "Marine boat (fjord sea fishing)"
+          },
+          {
+            "kind": "included",
+            "text": "Motorboat and two belly boats (belly boat pike and perch)"
+          },
+          {
+            "kind": "included",
+            "text": "All fishing tackle (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Life jackets and safety gear (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Basic camping equipment (multi-day expedition)"
+          },
+          {
+            "kind": "included",
+            "text": "Accommodation arrangements: tents, cabins or hotels (multi-day expedition)"
+          },
+          {
+            "kind": "included",
+            "text": "Outdoor cooking of the fresh catch (multi-day expedition)"
+          },
+          {
+            "kind": "included",
+            "text": "Cleaning and packing the catch (multi-day expedition)"
+          },
+          {
+            "kind": "included",
+            "text": "Sightseeing tours, for example to Preikestolen (multi-day expedition) - optional extra*"
+          },
+          {
+            "kind": "not_included",
+            "text": "Airport pickup from Sandefjord-Torp or Stavanger, at extra cost (all programs)"
+          }
+        ]
+      }
+    },
+    {
+      "type": "checklist",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "Packing",
+        "heading": "What to bring",
+        "photos": [],
+        "items": [
+          "Personal clothing suitable for the current weather conditions, a positive attitude, and a smile—the guide takes care of the rest."
+        ]
+      }
+    },
+    {
+      "type": "guide_portraits",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": null,
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "step_cards",
+      "shared": "how-booking-works",
+      "visible": true,
+      "background": "cream"
+    },
+    {
+      "type": "offer_prices",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Money",
+        "heading": "Price",
+        "body": null
+      }
+    },
+    {
+      "type": "where_when",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Getting there",
+        "heading": "Where it is, and when",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "info": [],
+            "initial_month": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": "**April - November** · Apr–Nov\n\nThe main season for guided trips. Pike and perch are open from May to November on the lakes, and the lake and wilderness trips run from April. Cod, saithe and other sea species are fished on the fjords. Mackerel arrives in June and peaks in July and August, and garfish peak in May and June, so the summer fjord trips bring the most variety.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "faq",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Good to know",
+        "heading": "Questions anglers ask",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "question": "Do I need a fishing licence?",
+            "answer": "No. Sea fishing in Norway is free of charge, and no licence is needed for the pre-selected lake spots."
+          },
+          {
+            "question": "Is it suitable for beginners and families?",
+            "answer": "Yes. Trips are low effort, suit all levels and are family-friendly, and the guide gives full technical support."
+          },
+          {
+            "question": "How many people can fish at once?",
+            "answer": "Up to four on the lake trips, two from the motorboat and two from belly boats. The group size on the fjord boat is not yet known."
+          },
+          {
+            "question": "Which languages does the guide speak?",
+            "answer": "English, Polish and Norwegian."
+          },
+          {
+            "question": "Can I keep my catch?",
+            "answer": "Yes. The guide can grill it over an open fire on the shore, and on multi-day trips he cleans and packs the fish for you."
+          },
+          {
+            "question": "Where do the trips start?",
+            "answer": "Around Kristiansand, with the meeting point confirmed after booking. Pickup from Sandefjord-Torp or Stavanger airport can be arranged at extra cost."
+          },
+          {
+            "question": "Where can I stay on a multi-day trip?",
+            "answer": "In a tent in the wilderness, in a Norwegian cabin or rental house, or in a hotel."
+          },
+          {
+            "question": "How long is the fjord trip?",
+            "answer": "Five hours, and it can be extended by arrangement."
+          }
+        ]
+      }
+    },
+    {
+      "type": "inquiry_form",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": []
+      }
+    }
+  ]
+}
