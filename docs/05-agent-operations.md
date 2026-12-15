@@ -339,6 +339,27 @@ podkatalogu; na całą maszynę nie — agenci DCS tworzą i czytają własne `.
 plik env normalnie (reguły dotyczą narzędzi agenta, nie skryptów). Nowa maszyna albo nowy katalog
 FA poza tymi wzorcami = trzeba dopisać regułę tam, nie w repo. Nie poszerzać bez tj.
 
+Co udowodniono (FA-1.67, atrapy): narzędzie Read jest blokowane po ścieżce bezwzględnej w każdym
+katalogu FA. **`cat` po ścieżce bezwzględnej: niezweryfikowane.** W osobnej sesji
+(`claude -p --permission-mode default --allowedTools "Bash(cat *)"`) `cat` atrapy w torze T został
+odrzucony przez kontrolę uprawnień, ale próba kontrolna poza katalogami FA poszła narzędziem Read,
+nie `cat`, więc nie wiadomo, czy odmowa pochodziła z tych reguł (wiersz FA-1.67 w deferred).
+
+**Tor z powrotem po `down`, na tej samej gałęzi.** `lane.sh up` zawsze robi nową gałąź, więc do
+wznowienia pracy w torze nie służy. Z katalogu toru:
+
+```
+grep -x 'project_id = "fa_<tor>"' supabase/config.toml   # musi trafić — inaczej STOP
+supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,realtime,postgres-meta
+```
+
+Baza wraca z wolumenu taka, jak była przed `down`; plik env się nie zmienia (te same porty).
+Jeśli `grep` nie trafia (ktoś edytował `config.toml` albo zmergował go z `main`), w pliku jest
+`project_id = "fjordanglers"` i porty 544xx: każda komenda `supabase` w tym torze trafiłaby w
+**domyślny stack**. Wtedy nie startuj — zapytaj tj (skrypt nie ma na to komendy, wiersz FA-1.67
+w deferred). Sprawdzone na torze T 15 XII 2026: gałąź bez zmian, `API_URL` na 62421, pięć
+kontenerów `fa_t`, domyślny stack nietknięty.
+
 **Docker żyje?** Na Linuksie jest `timeout`: `timeout 10 docker ps --format '{{.Names}}' | head -3`.
 
 **Build obok stacku** jest na PC dozwolony, gdy `free -g` pokazuje w kolumnie `available` co
