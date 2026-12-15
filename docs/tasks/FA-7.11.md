@@ -2,7 +2,7 @@
 id: FA-7.11
 title: Fundament CMS pod tory równoległe — cały schemat, adresy i odczyt w jednym PR, bez zmiany strony
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
