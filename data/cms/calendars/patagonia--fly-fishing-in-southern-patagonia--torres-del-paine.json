@@ -1,0 +1,133 @@
+{
+  "key": "patagonia--fly-fishing-in-southern-patagonia--torres-del-paine",
+  "hub": "patagonia",
+  "name": "Fly Fishing in Southern Patagonia & Torres del Paine",
+  "pages": [
+    "fly-fishing-in-southern-patagonia--torres-del-paine"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Sea-run Brown Trout",
+        "photo": {
+          "path": "patagonia/_calendar/8c5449d4-a769-4ae4-95b7-7e3e91c1fd44.jpg",
+          "alt": "Sea-run Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          3,
+          12
+        ],
+        "good_months": [
+          4,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Chinook Salmon",
+        "photo": {
+          "path": "patagonia/_calendar/1aeb12aa-b50e-4cfd-997e-14ec7669c598.jpg",
+          "alt": "Chinook Salmon",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          2,
+          3
+        ],
+        "good_months": [
+          1,
+          4
+        ],
+        "notes": []
+      },
+      {
+        "name": "Brook Trout",
+        "photo": {
+          "path": "patagonia/_calendar/d44a8503-2a8d-4b73-849d-4efcedc6307b.jpg",
+          "alt": "Brook Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          12
+        ],
+        "good_months": [
+          3,
+          4,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Brown Trout",
+        "photo": {
+          "path": "patagonia/_calendar/70ea7058-a482-451b-8fd5-a0ed76b04ca8.png",
+          "alt": "Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          1,
+          2,
+          3,
+          12
+        ],
+        "good_months": [
+          4,
+          10,
+          11
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

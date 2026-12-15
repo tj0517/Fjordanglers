@@ -1,0 +1,19 @@
+{
+  "key": "how-booking-works",
+  "name": "How booking works",
+  "source": "landing_sections type step_cards, identical on the 4 Iceland pages (prod read 2026-12-15); tj 2026-12-15 decision C",
+  "type": "step_cards",
+  "content": {
+    "eyebrow": "Booking",
+    "heading": "How booking works",
+    "subtitle": null,
+    "body": null,
+    "photos": [],
+    "items": [
+      { "title": "Tell us the basics", "text": "Your dates, group size, what you want to catch and your experience.", "label": "Today" },
+      { "title": "A short call", "text": "A quick call or message to get the plan right.", "label": "Within 24 h" },
+      { "title": "Your guide's plan", "text": "Within few days you get an offer with the guide, the waters and the total price.", "label": "Few days" },
+      { "title": "Deposit once confirmed", "text": "Only after your guide confirms the dates.", "label": "After confirmation" }
+    ]
+  }
+}

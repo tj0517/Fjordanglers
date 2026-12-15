@@ -1,0 +1,179 @@
+{
+  "key": "sweden--berra-mardh-stockholm-boat-fishing",
+  "hub": "sweden",
+  "name": "The Archipelago Legend: Premium Fishing Expeditions in Stockholm",
+  "pages": [
+    "berra-mardh-stockholm-boat-fishing"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Pike",
+        "photo": {
+          "path": "sweden/_calendar/11144501-d465-4764-ba7d-e1a30b8960d2.jpg",
+          "alt": "Pike",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Perch",
+        "photo": {
+          "path": "sweden/_calendar/f3edaefa-6516-44d1-83cb-9e15a1dc5c6e.jpg",
+          "alt": "Perch",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Zander",
+        "photo": null,
+        "best_months": [],
+        "good_months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "notes": []
+      },
+      {
+        "name": "Salmon",
+        "photo": {
+          "path": "sweden/_calendar/7ed43f87-a7c4-4945-b2e4-aadc68cab8f0.jpg",
+          "alt": "Salmon",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7
+        ],
+        "notes": []
+      },
+      {
+        "name": "Sea Trout",
+        "photo": {
+          "path": "sweden/_calendar/2c43afee-efbc-4372-a085-8db2f35fcee2.jpg",
+          "alt": "Sea Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          4,
+          5,
+          6
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

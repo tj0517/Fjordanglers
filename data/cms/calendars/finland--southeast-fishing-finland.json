@@ -1,0 +1,112 @@
+{
+  "key": "finland--southeast-fishing-finland",
+  "hub": "finland",
+  "name": "Fishing in Finland: Pike, Perch & Zander on Saimaa",
+  "pages": [
+    "southeast-fishing-finland"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 5,
+        "note": "May - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": "May - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": "May - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": "May - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": "May - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": "May - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": "May - November",
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Pike",
+        "photo": {
+          "path": "finland/_calendar/662dbfc9-f5e5-439f-bcf3-0cfa643440df.jpg",
+          "alt": "Pike",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Perch",
+        "photo": {
+          "path": "finland/_calendar/ef0c26f3-f360-449c-8319-a4dd29339bf3.png",
+          "alt": "Perch",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Zander",
+        "photo": {
+          "path": "finland/_calendar/69487d6e-6b47-44ed-a679-f8cd9edf4512.jpg",
+          "alt": "Zander",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

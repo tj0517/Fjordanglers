@@ -1,0 +1,138 @@
+{
+  "key": "norway--fishing-kristiansand-norway-marcin",
+  "hub": "norway",
+  "name": "Fishing in Southern Norway: Pike, Cod & Belly Boat",
+  "pages": [
+    "fishing-kristiansand-norway-marcin"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 4,
+        "note": "April - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": "April - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": "April - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": "April - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": "April - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": "April - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 10,
+        "note": "April - November",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 11,
+        "note": "April - November",
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Pike",
+        "photo": {
+          "path": "norway/_calendar/c8b9f781-7109-4e82-bdbf-512d351251fb.jpg",
+          "alt": "Pike",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "notes": []
+      },
+      {
+        "name": "Cod",
+        "photo": {
+          "path": "norway/_calendar/0af404a7-bfec-41cb-827c-eb2899fead3d.png",
+          "alt": "Cod",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "notes": []
+      },
+      {
+        "name": "Mackerel",
+        "photo": {
+          "path": "norway/_calendar/848e8777-53af-4e26-8e07-faed47aa0dfe.png",
+          "alt": "Mackerel",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          7,
+          8
+        ],
+        "good_months": [
+          6,
+          9
+        ],
+        "notes": []
+      },
+      {
+        "name": "Garfish",
+        "photo": {
+          "path": "norway/_calendar/70b692df-3da7-4ad1-a728-a030d6e2cd39.png",
+          "alt": "Garfish",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          5,
+          6
+        ],
+        "good_months": [
+          7
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,548 @@
+{
+  "slug": "fishing-finnish-lapland-janne",
+  "experience_id": "c430bb25-ae77-4b25-9b09-b73e7ea32a3d",
+  "hub": "finland",
+  "page_version_today": 2,
+  "page": {
+    "meta_title": "Finland Fishing Guide in Lapland | FjordAnglers",
+    "meta_description": "All-inclusive guided fishing in Finnish Lapland with Lapland Fishing LTD: Atlantic salmon over 20 kg, trophy pike, grayling, ice fishing. Pickup from Rovaniemi.",
+    "h1": "Fishing in Finnish Lapland: Salmon, Grayling & Trout",
+    "hero_description": "Tailor-made guided fishing in Finnish Lapland with Janne and his small team: Baltic salmon from a traditional riverboat on the Tornio, grayling and trout on the Ounas and the Kuusamo rivers, and ice fishing.",
+    "hero_gallery": [
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/a07b7765-8839-42dc-b2c3-9d04f1ab59aa.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 1",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/b6453bb9-04d3-4981-b7ec-f30919fe3a92.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 2",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/15450368-7009-4584-bb47-5857b31c114d.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 3",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/965578a5-e966-453c-b0b9-99dce1e59fb6.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 4",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/f7cf4df2-367f-4f08-bc87-5936252da26d.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 5",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/d13ffcdc-d072-4596-9922-6319aed5f2ec.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 6",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/ce129596-4373-4522-ad2d-bfd2a7d1133f.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 7",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/aaa7821f-972d-40a7-8adc-a7150cc1cb20.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 8",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/e1647540-df2d-413a-bde5-9eb5306a6561.webp",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 9",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/1d3a9704-403e-4173-9a47-22a2bbbc38b6.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 10",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/13ec7e9e-e654-49cc-bf8d-a7bbb011a4e0.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 11",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/75551a0e-53be-44c4-91bc-41d573a4f6e3.jpg",
+        "alt": "Fishing in Finnish Lapland: Salmon, Grayling & Trout — photo 12",
+        "focus": "50% 50%"
+      }
+    ],
+    "cta_label": "Plan your trip",
+    "cta_href": "#zapytanie",
+    "cta2_label": null,
+    "cta2_href": null,
+    "back_href": "/finland",
+    "hero_style": "gallery",
+    "visible": false
+  },
+  "season_calendar": "finland--fishing-finnish-lapland-janne",
+  "sections": [
+    {
+      "type": "offer_summary",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "photos": [],
+        "items": [
+          {
+            "facts": [
+              "Finnish Lapland",
+              "full day",
+              "1–2 anglers / guide",
+              "season Dec–Oct",
+              "gear included"
+            ],
+            "promises": [
+              "Inquiry is free and non-binding",
+              "Deposit only after you accept the offer",
+              "We answer within 24 h"
+            ],
+            "price_label": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "cta_note": null,
+            "footnote": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "The trip",
+        "heading": "About this trip",
+        "subtitle": null,
+        "body": "This trip takes you fishing in Lapland, around the Arctic Circle near Rovaniemi and along the wild Tornio valley in western Lapland. Janne works from two riverside bases: a cosy house with a wooden sauna in Pello on the Tornio, Europe's largest free-flowing salmon river, and an off-grid cabin on an island in the Ounas near Rovaniemi. The third home water is the Kemi, Finland's biggest river, where river pike grow very large.\nEvery trip is built around the fish you want and the way you like to fish. You can try Suomi fishing, the traditional Finnish way of fishing for salmon from a wooden riverboat, fly fish or cast from the bank, or walk wild rivers for grayling and migratory trout. From late November to April the lakes and rivers are fished through the ice, a family favourite in Lapland. Trips run from a half day to a full week across several rivers in Finnish Lapland.\nThe fishing here is about more than the catch: the midnight sun over the river in summer, the sauna after a day on the water, coffee by an open fire and a salmon lunch at the base. Janne picks up guests in Rovaniemi, and the boats, gear and permits are taken care of.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Waters",
+        "heading": null,
+        "subtitle": null,
+        "body": "### Rivers in Finnish Lapland\n\nThe Tornio-Muonio forms the border between Finland and Sweden and is Europe's largest free-flowing salmon river, with one of the biggest wild Baltic salmon runs in Europe. About 83,000 salmon and sea trout ran up the river in 2026, and fish over 25 kg are caught every year. Fishing here has centuries of local tradition, and the long summer days of the midnight sun allow fishing late into the night.\nThe Kemi, Finland's biggest river, shaped by its large dams, holds what Janne considers the best pike water in Finland, judged by average size and the number of fish, with pike up to 18 kg. The Ounas, the largest tributary of the Kemi at about 280–300 km, has kilometre after kilometre of grayling water and many side streams, the home water for grayling and trout. The smaller Simo river is a river for fly anglers and has hosted the World Fly Fishing Championships.\nIn the Kuusamo region in eastern Finnish Lapland, the wild Oulanka, Kitka and Kuusinki rivers hold big migratory trout, averaging about 3.5 kg in the Kitka, and fine grayling.\n\n### Lakes\n\nLake Koutus is a small, deep, private wilderness lake with no phone signal and big brown trout of 5 to 10 kg. In winter the lakes are fished through the ice for pike, perch, trout, Arctic char and whitefish.",
+        "photos": [
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/b6453bb9-04d3-4981-b7ec-f30919fe3a92.jpg",
+            "alt": "Rivers in Finnish Lapland",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/f7cf4df2-367f-4f08-bc87-5936252da26d.jpg",
+            "alt": "Rivers in Finnish Lapland",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/04a06e19-48eb-4bda-b865-6fb38d429cd9.png",
+            "alt": "Rivers in Finnish Lapland",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/1ddd74be-5907-4bcc-a7d7-0240693321dc.png",
+            "alt": "Rivers in Finnish Lapland",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/803842e0-a901-452e-a5c1-352f4cdf00a1.png",
+            "alt": "Rivers in Finnish Lapland",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/e83f9ba1-dc97-4ecd-b549-8c48f9e63459.png",
+            "alt": "Rivers in Finnish Lapland",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/d961c454-574d-47bd-affd-f62d54c7596d.png",
+            "alt": "Rivers in Finnish Lapland",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/e196d0f0-94f0-48cf-9b10-685091296555.png",
+            "alt": "Lakes",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Programs",
+        "heading": null,
+        "subtitle": null,
+        "body": "### Suomi fishing: traditional salmon fishing from a riverboat\n\nThe classic Finnish way to fish the Tornio. The guide rows and lets the boat drift downstream over the spots where salmon rest on their way upriver, and you handle the rods and fight the fish. Takes are hard, and a salmon running out more than 100 m of line is not rare. The boat carries up to three adults with the guide, and spots with strong currents are avoided for first-timers. A typical day is about 8 hours, with a coffee break by the fire and a salmon lunch at the Pello base.\n\n### Salmon fly fishing and casting\n\nFly fishing for salmon on the Tornio and other rivers, wading and casting a fly, or casting with spinning or baitcasting gear from the bank, which suits beginners and experienced anglers alike. Half and full days are possible, and a week across several rivers in Finnish Lapland gives the best chance of a big salmon.\n\n### Grayling and trout\n\nFly fishing and spinning for grayling and trout on the Ounas and its tributaries, in the Kuusamo rivers and on Lake Koutus. Options are an 8-hour guided day on the Ounas with permits and equipment (an open-fire meal or a restaurant meal can be added), a 7-day trip for trout and grayling across Finnish Lapland, and a 7-day stay at the Ounas island base for grayling, trout, pike and perch, with motorboat, gear and permits. Trips to the Kuusamo rivers need some walking, and you do not have to be a world-class angler to catch fish there.\n\n### Ice fishing\n\nA 4-hour, family-friendly ice fishing trip from Rovaniemi for trout, Arctic char, whitefish, perch and pike. Ice drills, rods, lures and guiding are included, with coffee or tea and a fire on the ice where you can grill your catch. Children can join safely with the guide's help.\n\n### Big pike fishing on the Kemi\n\nCasting from a boat for big river pike, which fight very differently from lake or sea pike. Choose a 4-hour trip with a snack pack and coffee, or an 8-hour day with cooking on an open fire. Both are for up to 4 anglers and include gear, life jackets, permits and guiding, with pick-up from your hotel or the airport in Rovaniemi. Longer trips can be arranged.\n\n### Packages\n\nA one-day guided tour (half or full day) for 1 to 8 anglers includes the guide, fishing gear, boat and a meal or snack pack. A 3-day trip adds accommodation, meals and fishing at several spots. A 7-day trip is a personal itinerary with guiding, accommodation, meals, gear and transport.",
+        "photos": [
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/567db375-03aa-4743-bc20-a7a66e3ea5bb.png",
+            "alt": "Suomi fishing: traditional salmon fishing from a riverboat",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/c755e70b-32d0-4108-a4f6-009cf4e0d883.png",
+            "alt": "Suomi fishing: traditional salmon fishing from a riverboat",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/a07b7765-8839-42dc-b2c3-9d04f1ab59aa.jpg",
+            "alt": "Salmon fly fishing and casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/15450368-7009-4584-bb47-5857b31c114d.jpg",
+            "alt": "Salmon fly fishing and casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/b6453bb9-04d3-4981-b7ec-f30919fe3a92.jpg",
+            "alt": "Salmon fly fishing and casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/71a867ac-fe3f-4f34-925c-df8b56e20474.png",
+            "alt": "Salmon fly fishing and casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/4a007bcc-cfe4-42f7-a0c8-d19dc90ca931.png",
+            "alt": "Salmon fly fishing and casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/aad3102a-c1fc-4313-9661-9b31a685b6bc.png",
+            "alt": "Grayling and trout",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "species_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "heading": "What you fish for",
+        "photos": [],
+        "items": [
+          {
+            "name": "Atlantic Salmon",
+            "season": "Jun–Aug",
+            "text": "Baltic salmon run up the Tornio–Muonio in huge numbers, and fish over 25 kg are caught every year. The best time at the Pello base is around midsummer, at the end of June.",
+            "photos": [
+              {
+                "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/a07b7765-8839-42dc-b2c3-9d04f1ab59aa.jpg",
+                "alt": "Atlantic Salmon",
+                "focus": "50% 50%"
+              },
+              {
+                "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/15450368-7009-4584-bb47-5857b31c114d.jpg",
+                "alt": "Atlantic Salmon",
+                "focus": "50% 50%"
+              },
+              {
+                "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/11c650cf-119d-49e2-8832-fa1fc0f90423.jpg",
+                "alt": "Atlantic Salmon",
+                "focus": "50% 50%"
+              },
+              {
+                "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/0b2b4e0f-9c8a-4c2f-8bfc-ab66010cb24b.jpg",
+                "alt": "Atlantic Salmon",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Grayling",
+            "season": "Jan–Mar, May–Oct",
+            "text": "Grayling fill the Ounas and the Kuusamo rivers. The biggest reach about 60 cm, and they rise well to the fly; a nymph also works.",
+            "photos": [
+              {
+                "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/6c671298-2a2f-4978-a47a-863b5601a92b.png",
+                "alt": "Grayling",
+                "focus": "50% 50%"
+              },
+              {
+                "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/27cc20a6-51d6-4ae0-88a3-aaef889b0012.png",
+                "alt": "Grayling",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Brown Trout",
+            "season": "May–Sep",
+            "text": "Brown trout live in the rivers and deep lakes. Migratory trout in the Kitka average about 3.5 kg, and Lake Koutus holds trout of 5 to 10 kg.",
+            "photos": [
+              {
+                "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/1f7dca5d-e42d-43ed-8e6b-1c5d84eff981.jpg",
+                "alt": "Brown Trout",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Pike",
+            "season": "May–Sep",
+            "text": "Northern pike in the Kemi reach up to 18 kg. They are most active early in the morning and late in the evening, and early summer and late autumn are especially good.",
+            "photos": [
+              {
+                "path": "experience/c430bb25-ae77-4b25-9b09-b73e7ea32a3d/41bb17af-4860-4b3a-b056-16e004dca1b3.jpg",
+                "alt": "Pike",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Arctic Char",
+            "season": "Jun–Aug",
+            "text": "Arctic char and whitefish are caught through the ice, and whitefish season on the Tornio follows the salmon season.",
+            "photos": []
+          }
+        ]
+      }
+    },
+    {
+      "type": "fact_grid",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "The essentials",
+        "heading": "At a glance",
+        "photos": [],
+        "items": [
+          {
+            "label": "Techniques",
+            "value": "Traditional boat fishing, Fly casting, Spinning, Trolling, Ice fishing, Jigging",
+            "icon": "rod"
+          },
+          {
+            "label": "Waters",
+            "value": "River, Lake, Ice, Wilderness",
+            "icon": "pin"
+          },
+          {
+            "label": "Start and pick-up",
+            "value": "Rovaniemi airport or hotel — Pickup and drop-off from Rovaniemi hotel or airport.",
+            "icon": "pin"
+          },
+          {
+            "label": "Group size",
+            "value": "1–2 anglers per guide",
+            "icon": "group"
+          }
+        ]
+      }
+    },
+    {
+      "type": "included",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "What's covered",
+        "heading": "Included / Not included",
+        "photos": [],
+        "items": [
+          {
+            "kind": "included",
+            "text": "Guiding on every guided trip"
+          },
+          {
+            "kind": "included",
+            "text": "Fishing gear: rods, lures and flies (guided days, 3-day and 7-day trips)"
+          },
+          {
+            "kind": "included",
+            "text": "Fishing permits (Suomi fishing day, pike trips, grayling and trout day on the Ounas)"
+          },
+          {
+            "kind": "included",
+            "text": "Life jackets (Suomi fishing day, pike trips)"
+          },
+          {
+            "kind": "included",
+            "text": "Boat (Suomi fishing day: traditional riverboat; pike trips; Ounas base: boat with motor; Pello base: two river boats with motors)"
+          },
+          {
+            "kind": "included",
+            "text": "Food: salmon lunch in Pello, snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), grilling the catch (ice fishing), meals (3/7-day trips), meal or snack pack (one-day tour)"
+          },
+          {
+            "kind": "included",
+            "text": "ice drills and ice fishing rods (ice fishing trip)"
+          },
+          {
+            "kind": "included",
+            "text": "Pick-up from your hotel or the airport in Rovaniemi (pike trips, grayling and trout trips)"
+          },
+          {
+            "kind": "included",
+            "text": "Accommodation on 3- and 7-day trips: the Pello base (a house with a wooden sauna, up to 4 people) or the Ounas base (an off-grid island cabin with solar power, best for 2)"
+          },
+          {
+            "kind": "included",
+            "text": "Transport (7-day trips)"
+          }
+        ]
+      }
+    },
+    {
+      "type": "checklist",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "Packing",
+        "heading": "What to bring",
+        "photos": [],
+        "items": [
+          "Warm clothing for ice fishing, above all for toes and fingers, as cold and wind are strongest on the open ice"
+        ]
+      }
+    },
+    {
+      "type": "guide_portraits",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": null,
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "step_cards",
+      "shared": "how-booking-works",
+      "visible": true,
+      "background": "cream"
+    },
+    {
+      "type": "offer_prices",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Money",
+        "heading": "Price",
+        "body": null
+      }
+    },
+    {
+      "type": "where_when",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Getting there",
+        "heading": "Where it is, and when",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "info": [],
+            "initial_month": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": "**Winter (late November to April)** · Nov–Apr\n\nThe ice fishing season, once the ice is thick and safe, for pike, perch, trout, Arctic char and whitefish, with a fire, hot drinks and the chance of northern lights. Spring, with sunshine on the ice, is the most popular time. Arctic char trips go north in winter too.\n\n**Spring (May)** · May\n\nThe ice goes and the floods drop in the smaller streams, and late May is a great time for river pike, perch and zander, with the water close to the perfect temperature. The Ounas island base opens on 15 May. Grayling are protected from 1 April to 31 May south of latitude 67°N, which includes the base area, so they are released.\n\n**Summer (June to August)** · Jun–Aug\n\nThe salmon season opens on 8 June on the Finnish side of the Tornio at the Pello base, and closes on 25 August in Finland. The best salmon fishing at Pello is around midsummer, at the end of June, under the midnight sun. Trout and grayling fishing is at its best from late spring to early autumn. In the hottest weeks of July the fish get a rest, and the pike fishing picks up again in August as the water cools.\n\n**Autumn (September to November)** · Sep–Oct\n\nWhitefish season on the Tornio follows the salmon. Autumn is a good time for big pike at home on the Kemi, and grayling fishing continues on the Ounas until the base closes on 31 October. Trout in rivers and streams are protected from 1 September to 30 November and are released.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "faq",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Good to know",
+        "heading": "Questions anglers ask",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "question": "Can beginners fish with Janne?",
+            "answer": "Yes. Both novice and experienced anglers are welcome. Casting suits beginners well, and in the salmon boat the guide finds the fish while you fight it, with strong currents avoided for first-timers."
+          },
+          {
+            "question": "Can I bring children?",
+            "answer": "Yes. The 4-hour ice fishing trip is family-friendly, and children can join safely with the guide's help."
+          },
+          {
+            "question": "What is Suomi fishing?",
+            "answer": "It is the traditional Finnish way of fishing for salmon from a wooden riverboat. The guide rows and drifts the boat over the resting spots while you handle the rods and fight the fish."
+          },
+          {
+            "question": "Can I keep the fish?",
+            "answer": "The rules of the water decide. Janne is not purely catch and release: when the rules allow, a fish is kept and cooked. Sea trout in the Tornio are protected for now, grayling are protected from 1 April to 31 May south of latitude 67°N, and trout in streams from 1 September to 30 November."
+          },
+          {
+            "question": "How big are the fish?",
+            "answer": "Salmon over 25 kg are caught in the Tornio every year, pike reach 18 kg in the Kemi, Lake Koutus holds trout of 5 to 10 kg, Kitka trout average about 3.5 kg, and the biggest grayling reach about 60 cm."
+          },
+          {
+            "question": "How many anglers can join?",
+            "answer": "A one-day tour is for 1 to 8 anglers, the pike trips for up to 4, and a salmon riverboat carries up to three adults including the guide."
+          },
+          {
+            "question": "Are permits included?",
+            "answer": "Yes, fishing permits are included on the salmon, pike and trout trips."
+          },
+          {
+            "question": "How do I get to Lapland?",
+            "answer": "Rovaniemi has more than 30 direct flights from European cities, and trains and buses run to Lapland. Trains are reliable and good value, especially in summer. Pick-up from hotels and the airport in Rovaniemi is included on many trips."
+          },
+          {
+            "question": "Where do I stay?",
+            "answer": "At the Pello base on the Tornio, a cosy house with a wooden sauna for up to four (ideal for two), or at the off-grid island cabin on the Ounas, best for two. Other accommodation, including a higher standard, can be arranged."
+          },
+          {
+            "question": "Is there a phone signal?",
+            "answer": "Not everywhere. Lake Koutus has no phone connection, and the Ounas cabin is off-grid with solar power and a charging station."
+          },
+          {
+            "question": "Is it safe?",
+            "answer": "The guides know first aid, life jackets are provided in the boats, and the fishing spots are chosen with safety in mind. Lapland's main hospital is in Rovaniemi, with helicopter transport from the wilderness when needed."
+          },
+          {
+            "question": "How do I book?",
+            "answer": "Ask FjordAnglers with your preferred dates, group size and the fish you want to catch."
+          }
+        ]
+      }
+    },
+    {
+      "type": "inquiry_form",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": []
+      }
+    }
+  ]
+}

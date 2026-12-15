@@ -1,0 +1,156 @@
+{
+  "key": "sweden--fishing-swedish-lapland-kalix",
+  "hub": "sweden",
+  "name": "Fishing in Swedish Lapland: Char, Trout & Salmon",
+  "pages": [
+    "fishing-swedish-lapland-kalix"
+  ],
+  "data": {
+    "months": [
+      {
+        "month": 1,
+        "note": "Winter",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 2,
+        "note": "Winter",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 3,
+        "note": "Winter",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 4,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 5,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 6,
+        "note": "Summer",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 7,
+        "note": "Summer",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 8,
+        "note": "Summer",
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 9,
+        "note": null,
+        "link_label": null,
+        "link_href": null
+      },
+      {
+        "month": 12,
+        "note": "Winter",
+        "link_label": null,
+        "link_href": null
+      }
+    ],
+    "species": [
+      {
+        "name": "Atlantic Salmon",
+        "photo": {
+          "path": "sweden/_calendar/0879ac00-b5f5-48c1-9b13-34e940a10090.png",
+          "alt": "Atlantic Salmon",
+          "focus": "50% 50%"
+        },
+        "best_months": [
+          7
+        ],
+        "good_months": [
+          6,
+          8
+        ],
+        "notes": []
+      },
+      {
+        "name": "Brown Trout",
+        "photo": {
+          "path": "sweden/_calendar/21f7bb7a-bfce-4e74-8541-673c69a52b26.png",
+          "alt": "Brown Trout",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "notes": []
+      },
+      {
+        "name": "Arctic Char",
+        "photo": {
+          "path": "sweden/_calendar/f1124347-7d01-4e28-b42a-d1fd62026be8.png",
+          "alt": "Arctic Char",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          6,
+          7,
+          8
+        ],
+        "notes": []
+      },
+      {
+        "name": "Grayling",
+        "photo": {
+          "path": "sweden/_calendar/dbae7404-0698-4427-98ec-ee93e084bf31.png",
+          "alt": "Grayling",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "notes": []
+      },
+      {
+        "name": "Pike",
+        "photo": {
+          "path": "sweden/_calendar/5eaa5055-5e5c-4280-abd9-8bacfed9ec46.png",
+          "alt": "Pike",
+          "focus": "50% 50%"
+        },
+        "best_months": [],
+        "good_months": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "notes": []
+      }
+    ]
+  }
+}

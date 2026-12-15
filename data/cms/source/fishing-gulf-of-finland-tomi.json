@@ -1,0 +1,344 @@
+{
+  "id": "044d4b9d-7a7e-495f-9874-6e47249b94c1",
+  "slug": "fishing-gulf-of-finland-tomi",
+  "page_version": 1,
+  "offer_mode": null,
+  "experience_name": "Fishing in Finland: Sea Trout & Pike, Gulf of Finland",
+  "country": "Finland",
+  "region": "Helsinki",
+  "meta_title": "Guided Predator Fishing near Helsinki | FjordAnglers",
+  "meta_description": "Guided pike, zander and perch fishing in the Helsinki archipelago and surrounding lakes. Sea trout and whitefish options available. Finland fishing guide experience year-round.",
+  "hero_image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8135481e-9cc9-4cb7-8ddf-51ae6d42194d.jpg",
+  "og_image_url": null,
+  "gallery_image_urls": [
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5740f384-e30b-4ed6-ba25-ddc69874e23b.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3b21ce45-9a11-4ce4-bb1a-13d74ec2abb4.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/52b33a33-bbdb-4811-912e-d0446fdb6e6f.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/972c9b00-0353-4d3a-b766-f371153bb1d1.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/541d9351-09ad-48b2-913a-d22fd0619f17.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/bd12d64e-58b9-44ac-b82f-ef981e3f55c4.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/30eb1bda-5d25-455d-91ba-62f8030636c3.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/760de193-da11-4352-97fa-052ba9edb20c.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5f7fcded-3899-43ff-a337-2c4700385fb7.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/2ee5090a-8ffb-4a34-a377-11a52cfa4d4f.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/53f5d8e0-e1f5-4dba-97a7-acb018ddc19e.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/de311319-849d-4530-85ad-9864f2f3f1fe.webp"
+  ],
+  "content_photo_urls": [
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/61ebc1a3-b3ad-4d08-a4af-8531bda661ab.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7ef8fe73-e629-4b0a-bb41-6546987e1675.webp",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/16271013-95c6-4153-bbe3-436ff8a033d5.webp"
+  ],
+  "views_image_urls": [],
+  "intro_text": "Year-round guided fishing on the Gulf of Finland and the lakes of southeast Finland. Sea trout in the outer archipelago, big pike, zander and perch with live sonar, and ice fishing in winter, for beginners and experienced anglers.",
+  "story_text": "Tomi spends more than 200 days a year on the water, so he knows where the fish are each season. In spring and autumn he hunts sea trout in the outer archipelago of the Gulf of Finland, a hard-fighting fish that often jumps after the take. Pike, zander and perch are fished on the sea and on the lakes all year.\nYou fish from a fast, spacious boat built for casting, with live sonar that shows the fish in real time. Tomi explains each technique, so a first-timer and a seasoned angler can share the boat. Larger groups fish from several boats.\nOn many days lunch is taken on an island, and suitable food fish can be filleted at the end of the day. Large fish are released to keep the stocks healthy.",
+  "content_blocks": [
+    {
+      "text": "Casting in the outer archipelago with spoons, coastal wobblers and other lures. A demanding fish, but with good chances when the guide picks the spots, and many guests catch their first sea trout here.",
+      "section": "programs",
+      "headline": "Sea trout casting",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/57d4172c-f6f0-41f2-b97e-a12e1bdf7da8.jpg"
+    },
+    {
+      "text": "Pike all year, with soft baits, jerkbaits, spinnerbaits, spoons, jigs and pike flies, and ice jigging in winter. Pike over 10 kg come into the boat every year.",
+      "section": "programs",
+      "headline": "Pike casting",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0ce1fd95-360f-4639-871f-5db8a32184c3.jpg"
+    },
+    {
+      "text": "Soft-plastic fishing for perch, pike and zander, through all water layers. Tomi has fished with jigs for almost 25 years and teaches the different retrieves on the day.",
+      "section": "programs",
+      "headline": "Jig fishing"
+    },
+    {
+      "text": "Precision fishing for big fish only: zander, pike and perch. The guide finds single large fish on the sonar, positions the boat and guides each cast. Long quiet spells are part of it, but the fish can be very large.",
+      "section": "programs",
+      "headline": "Record fish hunt (live sonar)"
+    },
+    {
+      "text": "A relaxed trip for beginners, families and groups, with several techniques and lures, for pike, perch, zander or sea trout depending on the season.",
+      "section": "programs",
+      "headline": "Fishing ABC"
+    },
+    {
+      "text": "Winter fishing on the ice for perch, zander, pike, rainbow trout, burbot or whitefish. The guide drills the holes, sets up the rods and teaches the basics.",
+      "section": "programs",
+      "headline": "Ice fishing"
+    }
+  ],
+  "species_details": [
+    {
+      "name": "Pike",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/085631c5-4201-4c71-980b-c251bb47b984.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/085631c5-4201-4c71-980b-c251bb47b984.jpg"
+      ],
+      "description": "Fished all year. Fish over 10 kg are caught every year, and the late-autumn sea is one of the best times for a big one.",
+      "peak_months": [],
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Zander",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b6b0a910-e4cc-475f-a362-8997e9f9e4c3.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b6b0a910-e4cc-475f-a362-8997e9f9e4c3.jpg"
+      ],
+      "description": "Fished all year, mostly shallower than 10 m to protect the fish, with jigs and live sonar.",
+      "peak_months": [],
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Perch",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/2751a4e6-c144-4194-888c-c0d141e05ceb.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/2751a4e6-c144-4194-888c-c0d141e05ceb.jpg"
+      ],
+      "description": "Best in autumn when large schools feed before winter. Perch over 1 kg are caught.",
+      "peak_months": [],
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Sea Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3335fce9-4afe-4050-9ab2-ee8fc19ab28d.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3335fce9-4afe-4050-9ab2-ee8fc19ab28d.jpg"
+      ],
+      "description": "Fished from ice-out to June and from mid-September until the ice comes, best from October to December. Recent catches include fish of 65 cm.",
+      "peak_months": [
+        10,
+        11,
+        12
+      ],
+      "season_months": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Rainbow Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/feef5b61-7401-4d89-99ca-210682094b01.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/feef5b61-7401-4d89-99ca-210682094b01.jpg"
+      ],
+      "description": "Rainbow trout on the ice.",
+      "peak_months": [],
+      "season_months": [
+        1,
+        2,
+        3,
+        12
+      ]
+    },
+    {
+      "name": "Whitefish",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6329c093-f911-4ccc-af4f-f2e7be20358c.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6329c093-f911-4ccc-af4f-f2e7be20358c.jpg"
+      ],
+      "description": "Whitefish on the ice.",
+      "peak_months": [],
+      "season_months": [
+        1,
+        2,
+        3,
+        12
+      ]
+    },
+    {
+      "name": "Burbot",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d593d42d-35cd-4ca6-9983-ab4eb50462b8.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d593d42d-35cd-4ca6-9983-ab4eb50462b8.jpg"
+      ],
+      "description": "Burbot on the ice.",
+      "peak_months": [],
+      "season_months": [
+        1,
+        2,
+        3,
+        12
+      ]
+    }
+  ],
+  "catches_text": null,
+  "target_species": [
+    "Pike",
+    "Zander",
+    "Perch",
+    "Sea Trout",
+    "Rainbow Trout",
+    "Whitefish",
+    "Burbot"
+  ],
+  "technique": [
+    "Spinning",
+    "Trolling",
+    "Ice fishing",
+    "Vertical fishing"
+  ],
+  "environment": [
+    "Sea",
+    "Lake",
+    "River"
+  ],
+  "difficulty": null,
+  "physical_effort": "Low",
+  "non_angler_friendly": true,
+  "rod_setup": null,
+  "boats": [
+    {
+      "heading": "",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/44004a46-dd0b-4ce7-96c1-901f861a52f4.jpg",
+      "description": "Tomorrow’s Fishing Technology, Today\nThe fishing platform for the day is a top-of-the-line North Silver 615 Fish, propelled by a high-performance 200 HP Mercury Pro XS engine. This vessel is built for ultimate stability and comfort, giving up to four anglers maximum room for casting. abc\n\nWhat truly sets this experience apart is the state-of-the-art electronics suite, featuring a dual Lowrance Active Target 2 live sonar system. This cutting-edge \"live-view\" setup brings the underwater world to life on screen in real-time. Anglers can watch individual predators swim, track the lure, and strike—transforming a classic day on the water into an interactive, high-tech hunt."
+    }
+  ],
+  "accommodations": [],
+  "special_attractions": [],
+  "season_start": null,
+  "season_end": null,
+  "best_months": null,
+  "season_months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "peak_months": [],
+  "season_periods": null,
+  "location_lat": 60.167248,
+  "location_lng": 24.934845,
+  "meeting_point_name": null,
+  "meeting_point_description": null,
+  "walking_km_min": null,
+  "walking_km_max": null,
+  "hero_facts": null,
+  "includes": [
+    "All fishing gear (all programs)",
+    "Certified fishing guide (all programs)",
+    "Statutory liability insurance (all programs)",
+    "Thermal overalls and boots on request, adult sizes (all programs)",
+    "Boat and fuel (all boat trips)",
+    "Life jackets (all boat trips)",
+    "Soft drinks, or coffee and drinking water (all boat trips)",
+    "Filleting of food fish at the end of the day (all boat trips) - optional extra*",
+    "Island lunch (all boat trips)",
+    "Meals, sauna, accommodation and transport (all programs) - optional extra*",
+    "Cabin in the Kotka archipelago (with a fishing trip) - optional extra*"
+  ],
+  "excludes": [],
+  "what_to_bring": [
+    "Warm, water-repellent clothing, even in summer, if you come in your own clothes. Sea winds can be cold and showers come quickly.",
+    "Your clothing and shoe sizes in advance if you want thermal overalls and boots (adult sizes).",
+    "Warm clothing for ice fishing trips."
+  ],
+  "faq": [
+    {
+      "answer": "One to four. Larger groups fish from several boats with trained guides.",
+      "question": "How many people fit in the boat?"
+    },
+    {
+      "answer": "Yes. Trips suit all ages and levels, and the guide explains every technique.",
+      "question": "Is it suitable for beginners and children?"
+    },
+    {
+      "answer": "Yes, suitable food fish in moderate numbers, filleted at the end of the day. Large fish are released.",
+      "question": "Can I take fish home?"
+    },
+    {
+      "answer": "The guide locates single large fish on the screen and guides each cast. It is aimed at trophy zander, pike and perch.",
+      "question": "What is live sonar fishing?"
+    },
+    {
+      "answer": "Pike flies are among the methods used for pike. Fly fishing for sea trout is not yet confirmed.",
+      "question": "Can I fish with a fly?"
+    },
+    {
+      "answer": "Yes, on the ice, and in mild winters sea trout can be fished from the boat into January.",
+      "question": "Do you fish in winter?"
+    },
+    {
+      "answer": "The guide checks conditions before every trip and cancels for strong wind, thunder, ice in the harbour, severe frost or weak ice. A new date is offered first.",
+      "question": "What happens in bad weather?"
+    },
+    {
+      "answer": "Accommodation can be arranged. There is also a cabin about 10 km out in the Kotka archipelago, with beds for 6+2, electricity and a sea-view sauna.",
+      "question": "Can I stay overnight?"
+    },
+    {
+      "answer": "Yes, recreation days and client meetings on the water, with a fishing competition, island lunch, sauna and dinner on request.",
+      "question": "Do you run company days?"
+    },
+    {
+      "answer": "Yes, he can be booked to find fishing spots on your home waters.",
+      "question": "Can the guide come to my waters?"
+    }
+  ],
+  "license_required": null,
+  "license_links": null,
+  "license_price_text": null,
+  "tip_guidance_text": null,
+  "day_schedule": null,
+  "weather_policy_text": null,
+  "offer_eta_text": null,
+  "nearest_airport": null,
+  "suggested_lodging": null,
+  "min_days": null,
+  "max_days": null,
+  "max_anglers_per_guide": null,
+  "response_sla_hours": null,
+  "options": []
+}

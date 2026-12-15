@@ -1,0 +1,470 @@
+{
+  "slug": "southeast-fishing-finland",
+  "experience_id": "739f21c0-de42-41a4-842b-d0398729a339",
+  "hub": "finland",
+  "page_version_today": 2,
+  "page": {
+    "meta_title": "Finland Fishing Guide on Lake Saimaa | FjordAnglers",
+    "meta_description": "Guided fishing on Lake Saimaa with SouthEast Fishing Finland: pike, perch and zander with LiveScope live sonar, from Lappeenranta. All gear included.",
+    "h1": "Fishing in Finland: Pike, Perch & Zander on Saimaa",
+    "hero_description": "Guided boat fishing on Lake Saimaa in South Karelia, Finland. Target pike, perch and zander with casting, jigging and live sonar, in a relaxed atmosphere that suits beginners and experienced anglers alike.",
+    "hero_gallery": [
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/ffd15ef5-47f9-43ec-b63e-9cf0b5c8c351.jpg",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 1",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/662dbfc9-f5e5-439f-bcf3-0cfa643440df.jpg",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 2",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/d114c6fa-a113-4e8a-bb75-8c1cddfdd742.png",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 3",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/c89ec8f5-1e8c-4ac2-b0ef-bf76870cc0b6.jpg",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 4",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/69487d6e-6b47-44ed-a679-f8cd9edf4512.jpg",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 5",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/72251113-ed6d-43d5-a8ca-b2490032be3b.jpg",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 6",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/364feb71-8344-4708-9fe3-dbfc7d958d3a.jpg",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 7",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/b4b62691-be9b-4f88-a830-ea4edb7e1ea4.jpg",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 8",
+        "focus": "50% 50%"
+      },
+      {
+        "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/fd031727-ffef-4da5-a809-69b7dc452038.png",
+        "alt": "Fishing in Finland: Pike, Perch & Zander on Saimaa — photo 9",
+        "focus": "50% 50%"
+      }
+    ],
+    "cta_label": "Plan your trip",
+    "cta_href": "#zapytanie",
+    "cta2_label": null,
+    "cta2_href": null,
+    "back_href": "/finland",
+    "hero_style": "gallery",
+    "visible": false
+  },
+  "season_calendar": "finland--southeast-fishing-finland",
+  "sections": [
+    {
+      "type": "offer_summary",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "photos": [],
+        "items": [
+          {
+            "facts": [
+              "South Karelia, Finland",
+              "full day",
+              "1–2 anglers / guide",
+              "season May–Nov",
+              "gear included"
+            ],
+            "promises": [
+              "Inquiry is free and non-binding",
+              "Deposit only after you accept the offer",
+              "We answer within 24 h"
+            ],
+            "price_label": null,
+            "price_from_cents": null,
+            "price_unit": null,
+            "cta_note": null,
+            "footnote": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "The trip",
+        "heading": "About this trip",
+        "subtitle": null,
+        "body": "A day with Ville on Lake Saimaa is relaxed fishing with serious intent. Saimaa is known for its perch, and it also holds pike and zander, so there is a real chance of a trophy-sized fish on every trip.\nYou fish from a modern boat for up to four guests, with casting decks at the bow and stern and high-quality electronics that show the fish and the structure below. Methods and spots follow the weather, the season and your wishes, and Ville explains each choice as you go. Beginners and experienced anglers fish side by side.\nTrips run on Saimaa itself or on one of the smaller lakes of South Karelia. Precision fishing in the dark hours, when predators are often more aggressive, is also possible.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Waters",
+        "heading": null,
+        "subtitle": null,
+        "body": "### Lake Saimaa and other smaller lakes of South Karelia\n\nA vast lake landscape in South Karelia and the main fishing ground for pike, perch and zander, with shallow weed beds and deeper drop-offs. Peaceful lake surroundings, available for live sonar trips.",
+        "photos": [
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/9945b2b0-de49-4044-9ceb-da3c01b12e81.png",
+            "alt": "Lake Saimaa and other smaller lakes of South Karelia",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/d114c6fa-a113-4e8a-bb75-8c1cddfdd742.png",
+            "alt": "Lake Saimaa and other smaller lakes of South Karelia",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/662dbfc9-f5e5-439f-bcf3-0cfa643440df.jpg",
+            "alt": "Lake Saimaa and other smaller lakes of South Karelia",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/ffd15ef5-47f9-43ec-b63e-9cf0b5c8c351.jpg",
+            "alt": "Lake Saimaa and other smaller lakes of South Karelia",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Programs",
+        "heading": null,
+        "subtitle": null,
+        "body": "### Pike casting\n\nCasting from the boat with jigs, spoons, jerkbaits, spinnerbaits and shads, from shallow weed beds to deep drop-offs. Rod and lure sizes are adjusted so that first-timers and experienced pike anglers both fish comfortably.\n\n### Perch casting\n\nRelaxed fishing for Finland's national fish with jigs, spinners, crankbaits, spintails, jerkbaits, blades, chatterbaits and specialised rigs, from very shallow water to deeper drop-offs. Catch rates are generally high, and a large perch is always possible.\n\n### Live sonar fishing\n\nFish are located live on the screen, so you choose the size of the target: a quality fish for the table or a trophy. The lure is presented by casting or vertical jigging, mostly with soft plastics from 3 cm to 45 cm. Perch, pike or zander are all possible targets, also in the dark hours.",
+        "photos": [
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/662dbfc9-f5e5-439f-bcf3-0cfa643440df.jpg",
+            "alt": "Pike casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/69d2f033-9295-4dc7-b490-4f5c69a74b4b.png",
+            "alt": "Pike casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/bb22689f-9d30-4ebd-a196-477a11ac7c2b.png",
+            "alt": "Pike casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/364feb71-8344-4708-9fe3-dbfc7d958d3a.jpg",
+            "alt": "Pike casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/d114c6fa-a113-4e8a-bb75-8c1cddfdd742.png",
+            "alt": "Perch casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/fd031727-ffef-4da5-a809-69b7dc452038.png",
+            "alt": "Perch casting",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/ffd15ef5-47f9-43ec-b63e-9cf0b5c8c351.jpg",
+            "alt": "Live sonar fishing",
+            "focus": "50% 50%"
+          },
+          {
+            "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/69487d6e-6b47-44ed-a679-f8cd9edf4512.jpg",
+            "alt": "Live sonar fishing",
+            "focus": "50% 50%"
+          }
+        ],
+        "items": []
+      }
+    },
+    {
+      "type": "species_cards",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "heading": "What you fish for",
+        "photos": [],
+        "items": [
+          {
+            "name": "Pike",
+            "season": "May–Nov",
+            "text": "Finland's largest predatory fish and a powerful fighter, found in weed beds and along drop-offs.",
+            "photos": [
+              {
+                "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/662dbfc9-f5e5-439f-bcf3-0cfa643440df.jpg",
+                "alt": "Pike",
+                "focus": "50% 50%"
+              },
+              {
+                "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/364feb71-8344-4708-9fe3-dbfc7d958d3a.jpg",
+                "alt": "Pike",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Perch",
+            "season": "May–Nov",
+            "text": "Abundant in Saimaa, with a chance of a trophy-sized fish. Also an excellent food fish.",
+            "photos": [
+              {
+                "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/ef0c26f3-f360-449c-8319-a4dd29339bf3.png",
+                "alt": "Perch",
+                "focus": "50% 50%"
+              }
+            ]
+          },
+          {
+            "name": "Zander",
+            "season": "May–Oct",
+            "text": "Targeted with live sonar.",
+            "photos": [
+              {
+                "path": "experience/739f21c0-de42-41a4-842b-d0398729a339/69487d6e-6b47-44ed-a679-f8cd9edf4512.jpg",
+                "alt": "Zander",
+                "focus": "50% 50%"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "fact_grid",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "The essentials",
+        "heading": "At a glance",
+        "photos": [],
+        "items": [
+          {
+            "label": "Techniques",
+            "value": "Casting, Live sonar, Vertical jigging, Lure fishing, Night fishing, Spinning, Trolling, Jigging, Vertical fishing",
+            "icon": "rod"
+          },
+          {
+            "label": "Waters",
+            "value": "Lake",
+            "icon": "pin"
+          },
+          {
+            "label": "Start and pick-up",
+            "value": "Lappeenranta, South Karelia",
+            "icon": "pin"
+          },
+          {
+            "label": "Group size",
+            "value": "1–2 anglers per guide",
+            "icon": "group"
+          }
+        ]
+      }
+    },
+    {
+      "type": "included",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "What's covered",
+        "heading": "Included / Not included",
+        "photos": [],
+        "items": [
+          {
+            "kind": "included",
+            "text": "Guiding (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Fishing gear (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Use of the boat with fish-finding electronics (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Coffee and soft drinks (all programs)"
+          },
+          {
+            "kind": "included",
+            "text": "Meals, arranged by agreement and quoted separately (all programs) - optional extra*"
+          },
+          {
+            "kind": "not_included",
+            "text": "State fisheries management fee, paid by each guest before fishing (all programs)"
+          },
+          {
+            "kind": "not_included",
+            "text": "Boat transport to waters outside the Lappeenranta area, charged extra (all programs)"
+          },
+          {
+            "kind": "not_included",
+            "text": "Alcohol; trips are substance-free (all programs)"
+          }
+        ]
+      }
+    },
+    {
+      "type": "checklist",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": "Packing",
+        "heading": "What to bring",
+        "photos": [],
+        "items": [
+          "Clothing for the weather: wind on the lake feels chilly even in summer and the weather changes quickly, so wind- and water-resistant clothing is recommended.",
+          "The state fisheries management fee, paid before fishing starts.",
+          "Your own snacks and drinks, if you like. Trips are substance-free."
+        ]
+      }
+    },
+    {
+      "type": "guide_portraits",
+      "visible": true,
+      "background": "grain",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": null,
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "step_cards",
+      "shared": "how-booking-works",
+      "visible": true,
+      "background": "cream"
+    },
+    {
+      "type": "offer_prices",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Money",
+        "heading": "Price",
+        "body": null
+      }
+    },
+    {
+      "type": "where_when",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Getting there",
+        "heading": "Where it is, and when",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "info": [],
+            "initial_month": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "rich_text",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "body": "**May - November** · May–Nov\n\nGuided trips run from May to November. Fishing on Saimaa and the smaller lakes follows the open-water season, with casting, jigging and live sonar adapted to the water temperature and the weather. In the dark hours of the season, precision fishing is also possible. Which species fish best in which month is not yet known.\n\n**December - April** · Dec–Apr\n\nThe season is given as May to November. Whether any winter trips exist is not yet known.",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
+      "type": "faq",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Good to know",
+        "heading": "Questions anglers ask",
+        "subtitle": null,
+        "photos": [],
+        "items": [
+          {
+            "question": "How many people can fish on one trip?",
+            "answer": "One to four guests per boat."
+          },
+          {
+            "question": "Which languages does the guide speak?",
+            "answer": "Finnish and English."
+          },
+          {
+            "question": "Is it suitable for beginners and children?",
+            "answer": "Yes. Trips suit all ages and skill levels, tailored to the group, though personal discretion is advised. Fishing can need patience and persistence."
+          },
+          {
+            "question": "How long are the trips?",
+            "answer": "About 4, 6 or 8 hours."
+          },
+          {
+            "question": "Do I need a fishing licence?",
+            "answer": "You must pay the state fisheries management fee before fishing starts. The guide supplies the fishing gear."
+          },
+          {
+            "question": "Can I keep my catch?",
+            "answer": "Yes, within the quotas: zander 42–60 cm (2 per person), pike 60–80 cm (2 per person) and perch under 37 cm (5 per person). Only medium-sized fish are kept for the table, and larger fish are released to keep spawning."
+          },
+          {
+            "question": "What lure sizes are used?",
+            "answer": "From small 3 cm models up to 45 cm baits, chosen for the target species."
+          },
+          {
+            "question": "Can we fish at night?",
+            "answer": "Precision fishing in the dark hours is available, when predators are often more aggressive."
+          },
+          {
+            "question": "Is the boat accessible?",
+            "answer": "There is no barrier-free access, but help with boarding is available."
+          },
+          {
+            "question": "What happens in dangerous weather?",
+            "answer": "The guide assesses the conditions before every trip and can cancel for safety. The first aim is to find a new date."
+          },
+          {
+            "question": "Are meals available?",
+            "answer": "Meals can be arranged by agreement and quoted separately; the guide is a trained chef."
+          }
+        ]
+      }
+    },
+    {
+      "type": "inquiry_form",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": null,
+        "heading": null,
+        "subtitle": null,
+        "photos": [],
+        "items": []
+      }
+    }
+  ]
+}
