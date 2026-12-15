@@ -17,7 +17,9 @@
 # The lane env is `.env.development.local`: `next dev` loads it by itself, `.gitignore` and the
 # `.env*` deny rules cover it. Its first line, FA_LANE=<X>, is what `src/tests/setup.ts`,
 # `playwright.config.ts` look for. This script never prints a value, only variable names.
-set -euo pipefail
+set -eEuo pipefail
+# A failing command never exits silently. BASH_COMMAND is the command's text, not expanded values.
+trap 'printf "lane.sh: FAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 
 ENV_FILE=".env.development.local"
 EXCLUDE="studio,imgproxy,mailpit,logflare,vector,edge-runtime,realtime,postgres-meta"
@@ -123,7 +125,7 @@ check_branch_free() {
 
 own_ports() { # ports published by this lane's own containers
   docker ps --filter "label=com.supabase.cli.project=$PROJECT_ID" --format '{{.Ports}}' \
-    | grep -oE ':[0-9]+->' | tr -dc '0-9\n' | sort -u
+    | { grep -oE ':[0-9]+->' || true; } | tr -dc '0-9\n' | sort -u
 }
 
 check_ports() {
@@ -163,10 +165,10 @@ restore_config() {
 }
 
 stack_stop() {
-  # Stops by the project_id in the lane's own config.toml; refuses if that is not this lane's.
-  grep -qx "project_id = \"$PROJECT_ID\"" "$LANE_DIR/supabase/config.toml" \
-    || die "$LANE_DIR/supabase/config.toml is not lane $LANE's ($PROJECT_ID) — not stopping anything"
-  (cd "$LANE_DIR" && supabase stop >/dev/null)
+  # By the lane's own project id from the lane table, never by whatever config.toml says now
+  # (an agent editing config.toml has the committed one there, whose project is the default stack).
+  case "$PROJECT_ID" in fa_[a-z]) ;; *) die "refusing to stop project '$PROJECT_ID'" ;; esac
+  (cd "$LANE_DIR" && supabase stop --project-id "$PROJECT_ID" >/dev/null)
 }
 
 write_env() {
