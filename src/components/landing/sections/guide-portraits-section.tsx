@@ -23,6 +23,10 @@ import { WaterSection } from '@/components/landing/water-map/water-section'
 import { SectionHead, has, type SectionContext } from './shared'
 
 export function renderGuidePortraits(data: GuidePortraitsData, ctx: SectionContext) {
+  // tj 2026-12-15: an empty list is valid and draws nothing, with no error log. On a `page` page it
+  // was skipped before (the schema asked for a guide), so visitors there see no change; on an
+  // `experience` page the guide will come from the offer (FA-7.13).
+  if (data.items.length === 0) return null
   const guides: GuidePortraitData[] = data.items.flatMap(item => {
     const g = ctx.refs.guides[item.guide_id.toLowerCase()]
     if (g == null) return []

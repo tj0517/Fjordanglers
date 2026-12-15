@@ -10,9 +10,12 @@ import { LandingEditorProvider } from '@/components/admin/landing/editor-context
 import { LandingPageForm } from '@/components/admin/landing/page-form'
 import { LandingSectionList } from '@/components/admin/landing/section-list'
 
-/** Would the page draw this section? The same check as the renderer: its type's schema over its content. */
-function renders(s: LandingSection): boolean {
-  const schema = sectionSchema(s.type)
+/**
+ * Would the page draw this section? Its type's schema over its content — on a `page` page the panel's
+ * stricter one (an empty "Your guides" draws nothing there, so it is flagged as before).
+ */
+function renders(s: LandingSection, kind: string | undefined): boolean {
+  const schema = sectionSchema(s.type, kind)
   return schema != null && schema.safeParse({
     eyebrow: s.eyebrow, heading: s.heading, subtitle: s.subtitle, body: s.body, photos: s.photos, items: s.items,
     form_texts: s.formTexts ?? {},
@@ -75,7 +78,7 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
                 heading: s.heading,
                 background: s.background,
                 visible: s.visible,
-                renders: renders(s),
+                renders: renders(s, page.kind),
               }))}
             />
           </section>

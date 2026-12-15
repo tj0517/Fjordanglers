@@ -203,14 +203,25 @@ export const guidePortraitsSchema = z.object({
   subtitle: subtitleField,
   body: z.string().max(1000).nullable().meta({ title: 'Note under the guides', description: 'Plain text.' }),
   photos: noPhotos('guide_portraits'),
-  items: z.array(z.object({
-    guide_id: guideRef,
-  })).min(1, 'Add at least one guide').max(8).meta({
-    title: 'Guides',
-    description: 'First name, photo and base come from the guide’s profile; the waters line from the page’s waters (Waters on the map).',
-  }),
+  items: guidePortraitItems(0),
 })
 export type GuidePortraitsData = z.output<typeof guidePortraitsSchema>
+
+/**
+ * tj 2026-12-15 (from FA-7.15): an empty guide list is valid content and draws nothing, without an
+ * error log — on an `experience` page the guide comes from the offer at render (FA-7.13). On a `page`
+ * page the panel still asks for at least one guide: this is the schema `sectionSchema(type, 'page')`
+ * gives the panel there.
+ */
+const guidePortraitsPageSchema = guidePortraitsSchema.extend({ items: guidePortraitItems(1) })
+
+function guidePortraitItems(min: 0 | 1) {
+  const items = z.array(z.object({ guide_id: guideRef }))
+  return (min === 1 ? items.min(1, 'Add at least one guide') : items).max(8).meta({
+    title: 'Guides',
+    description: 'First name, photo and base come from the guide’s profile; the waters line from the page’s waters (Waters on the map).',
+  })
+}
 
 // ─── timeline — "The day" ────────────────────────────────────────────────────
 
@@ -621,7 +632,15 @@ export type BlogCardsData = z.output<typeof blogCardsSchema>
 export type SectionWidth = 'flow' | 'full'
 
 /** A section type: its name and hint in the panel, its content schema, its width. Lane slots (types/*.ts) list these too. */
-export type SectionType = { label: string; description: string; schema: z.ZodType; width: SectionWidth }
+export type SectionType = {
+  label: string
+  description: string
+  /** What the stored content must be to be drawn — on every kind of page. */
+  schema: z.ZodType
+  width: SectionWidth
+  /** A stricter schema the panel applies on `page` pages only (tj 2026-12-15); absent = `schema`. */
+  pageSchema?: z.ZodType
+}
 
 /** The types every kind of page may use. */
 const CORE_SECTION_TYPES: ReadonlyArray<readonly [string, SectionType]> = [
@@ -630,7 +649,7 @@ const CORE_SECTION_TYPES: ReadonlyArray<readonly [string, SectionType]> = [
   ['trip_cards', { label: 'Trip cards', description: 'Cards with a photo, tags, price “from” and a button; a card can point at a guide’s offer.', schema: tripCardsSchema, width: 'flow' }],
   ['fact_grid', { label: 'Facts at a glance', description: 'Label + value tiles on grain.', schema: factGridSchema, width: 'flow' }],
   ['species_cards', { label: 'Species cards', description: 'Light cards with a photo, name, season and a line.', schema: speciesCardsSchema, width: 'flow' }],
-  ['guide_portraits', { label: 'Guides', description: 'Portraits on grain, picked from the guides’ profiles (first names only).', schema: guidePortraitsSchema, width: 'flow' }],
+  ['guide_portraits', { label: 'Guides', description: 'Portraits on grain, picked from the guides’ profiles (first names only).', schema: guidePortraitsSchema, pageSchema: guidePortraitsPageSchema, width: 'flow' }],
   ['timeline', { label: 'Day timeline', description: 'Time, title and text per step, on grain.', schema: timelineSchema, width: 'flow' }],
   ['checklist', { label: 'Checklist', description: 'Ticked lines on grain (“What to bring”).', schema: checklistSchema, width: 'flow' }],
   ['included', { label: 'Included / not included', description: 'Two light cards: ticks and crosses.', schema: includedSchema, width: 'flow' }],
@@ -663,9 +682,14 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
 ])
 
 
-/** The content schema of a type, or null for a type the code does not know. */
-export function sectionSchema(type: string): z.ZodType | null {
-  return SECTION_TYPES.get(type)?.schema ?? null
+/**
+ * The content schema the panel applies to a type on a page of `kind` (absent = `page`), or null for a
+ * type the code does not know. On `page` pages a type's `pageSchema` applies where it has one.
+ */
+export function sectionSchema(type: string, kind?: string): z.ZodType | null {
+  const def = SECTION_TYPES.get(type)
+  if (def == null) return null
+  return (kind == null || kind === 'page') && def.pageSchema != null ? def.pageSchema : def.schema
 }
 
 /** Whether a type can sit in the column next to the sidebar; null for an unknown type. */
@@ -687,8 +711,8 @@ export function sectionTypeLabel(type: string): string {
  * The JSON Schema the panel's form is generated from — the type's zod schema as JSON (serialisable,
  * so a Server Component hands it to the client form). Input side: defaults are optional.
  */
-export function sectionFormSchema(type: string): Record<string, unknown> | null {
-  const schema = sectionSchema(type)
+export function sectionFormSchema(type: string, kind?: string): Record<string, unknown> | null {
+  const schema = sectionSchema(type, kind)
   if (schema == null) return null
   // Through JSON text: a Client Component prop must be a plain object, and toJSONSchema's result is
   // not one under the Next server bundle ("Only plain objects can be passed to Client Components").

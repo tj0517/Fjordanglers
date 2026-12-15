@@ -27,7 +27,7 @@ export function SectionEditorPage({
   /** The guides / offers a pointer field may pick (FA-7.04 D8). */
   refOptions?: RefOptions
 }) {
-  const schema = sectionFormSchema(type)
+  const schema = sectionFormSchema(type, page.kind)
   // FA-7.11: the address by kind; null only for a page whose address cannot be built (no preview link then).
   const path = landingPagePath(page)
   const label = path ?? page.h1

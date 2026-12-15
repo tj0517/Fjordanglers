@@ -228,15 +228,17 @@ export async function saveLandingSection(
   const parsed = landingSectionPayloadSchema.safeParse(payload)
   if (!parsed.success) return fail('Some fields need fixing.', fieldErrorsOf(parsed.error))
 
-  const schema = sectionSchema(parsed.data.type)
-  if (schema == null) return fail(`Unknown section type "${parsed.data.type}"`)
-
-  const content = schema.safeParse(sectionContentForSave(parsed.data.content))
-  if (!content.success) return fail('Some fields need fixing.', fieldErrorsOf(content.error, 'content'))
+  if (sectionSchema(parsed.data.type) == null) return fail(`Unknown section type "${parsed.data.type}"`)
 
   const page = await readPage(pageId)
   if (page === 'error') return fail(`The section could not be saved. ${AGAIN}`)
   if (page == null) return fail('The page was not found. Reload and try again.')
+
+  // The page's kind picks the schema: on a `page` page a type may ask for more (tj 2026-12-15).
+  const schema = sectionSchema(parsed.data.type, page.kind)
+  if (schema == null) return fail(`Unknown section type "${parsed.data.type}"`)
+  const content = schema.safeParse(sectionContentForSave(parsed.data.content))
+  if (!content.success) return fail('Some fields need fixing.', fieldErrorsOf(content.error, 'content'))
 
   const foreign = foreignPhotos(photosIn(content.data), page, 'content')
   if (foreign != null) return fail('Some fields need fixing.', foreign)

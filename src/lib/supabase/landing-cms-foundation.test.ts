@@ -58,6 +58,7 @@ import {
 } from './landing-queries'
 import { getHubSeasonCalendarForAdmin } from './hubs-admin'
 import { saveHubSeasonCalendar } from '@/actions/hub-season-calendar'
+import { saveLandingSection } from '@/actions/landing'
 import { buildLandingJsonLd } from '@/lib/seo/landing-jsonld'
 import { landingPagePath } from '@/lib/landing/page'
 
@@ -212,5 +213,27 @@ describe('season calendars: the page’s choice, else the hub’s default', () =
       { id: CAL_DEFAULT, months: months(5) },
       { id: CAL_OTHER, months: months(8) },
     ])
+  })
+})
+
+describe('"Your guides" with no guides: the panel save by page kind (tj 2026-12-15)', () => {
+  const empty = {
+    type: 'guide_portraits', background: 'grain' as const, visible: true,
+    content: { eyebrow: null, heading: 'Your guides', subtitle: null, body: null, photos: [], items: [] },
+  }
+
+  it('red: on a page page the panel refuses it at the guide list; nothing is added', async () => {
+    const before = await createServiceClient().from('landing_sections').select('id').eq('page_id', PAGE_A)
+    const result = await saveLandingSection(PAGE_A, null, empty)
+    expect(result).toEqual({ success: false, error: 'Some fields need fixing.', fieldErrors: { 'content.items': 'Add at least one guide' } })
+    const after = await createServiceClient().from('landing_sections').select('id').eq('page_id', PAGE_A)
+    expect(after.data?.length).toBe(before.data?.length)
+  })
+
+  it('on an experience page it saves, and the stored list is empty', async () => {
+    const result = await saveLandingSection(EXP_PAGE, null, empty)
+    if (!result.success || !('sectionId' in result)) throw new Error(`save failed: ${JSON.stringify(result)}`)
+    const { data } = await createServiceClient().from('landing_sections').select('type, items').eq('id', String(result.sectionId)).single()
+    expect(data).toEqual({ type: 'guide_portraits', items: [] })
   })
 })
