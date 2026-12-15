@@ -9,6 +9,7 @@ model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.15-content-mapping
+pr: https://github.com/tj0517/Fjordanglers/pull/253
 depends_on: []
 blocked_by_questions: []
 touches_db: false
