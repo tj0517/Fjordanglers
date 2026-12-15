@@ -321,6 +321,24 @@ Bez pliku z `FA_LANE` (główny checkout, CI) wszystko działa jak przedtem: 544
 Bezpiecznik testów odrzuca `NEXT_PUBLIC_SUPABASE_URL` i `SUPABASE_DB_URL` z hostem innym niż
 `127.0.0.1` / `localhost`.
 
+**Plik env toru jest dla agenta nieczytelny — także po ścieżce bezwzględnej.** Reguły `deny` w
+`.claude/settings.json` repo działają względem katalogu, w którym ruszyła sesja, więc plik w innym
+worktree czytany pełną ścieżką przechodził (FA-1.67, test na atrapie). Dlatego na PC tj w
+`~/.claude/settings.json` (ustawienia użytkownika, **poza repo**) są trzy reguły, decyzja tj 15 XII 2026:
+
+```
+"permissions": { "deny": [
+  "Read(~/projects/fjordanglers/**/.env*)",
+  "Read(~/projects/fjordanglers-*/**/.env*)",
+  "Read(~/fa-lane-*/**/.env*)"
+] }
+```
+
+Obejmują tylko katalogi FA (główny checkout, worktree `fjordanglers-*`, tory `fa-lane-*`), w każdym
+podkatalogu; na całą maszynę nie — agenci DCS tworzą i czytają własne `.env.local`. `lane.sh` pisze
+plik env normalnie (reguły dotyczą narzędzi agenta, nie skryptów). Nowa maszyna albo nowy katalog
+FA poza tymi wzorcami = trzeba dopisać regułę tam, nie w repo. Nie poszerzać bez tj.
+
 **Docker żyje?** Na Linuksie jest `timeout`: `timeout 10 docker ps --format '{{.Names}}' | head -3`.
 
 **Build obok stacku** jest na PC dozwolony, gdy `free -g` pokazuje w kolumnie `available` co
