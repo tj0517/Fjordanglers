@@ -8,13 +8,14 @@
  * `CONSTRAINT NAME:` line — which is what is asserted; the wording of the message is not.
  *
  * Local stack only (the safety fuse in `src/tests/setup.ts` has already refused any other
- * Supabase URL; the Postgres port is the stack's own 54422). Own rows with fixed ids, removed
- * before and after; the seed is not touched.
+ * Supabase URL or SUPABASE_DB_URL). Postgres is the lane's own (`SUPABASE_DB_URL`, FA-1.67) or the
+ * default stack's 54422 without a lane. Own rows with fixed ids, removed before and after; the
+ * seed is not touched.
  */
 import { spawnSync } from 'node:child_process'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 
-const PG_URL = 'postgresql://postgres:postgres@127.0.0.1:54422/postgres'
+const PG_URL = process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54422/postgres'
 const CONSTRAINT = 'guides_active_requires_slug'
 const CHECK_VIOLATION = '23514'
 
