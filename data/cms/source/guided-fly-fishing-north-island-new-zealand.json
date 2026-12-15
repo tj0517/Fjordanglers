@@ -1,0 +1,335 @@
+{
+  "id": "c8e7a317-6728-4cca-9f90-4c33debd26b5",
+  "slug": "guided-fly-fishing-north-island-new-zealand",
+  "page_version": 2,
+  "offer_mode": "fixed",
+  "experience_name": "Fly Fishing - North Island, New Zealand",
+  "country": "New Zealand",
+  "region": "Central North Island",
+  "meta_title": "Guided Fly Fishing in New Zealand's Central North Island | FjordAnglers",
+  "meta_description": "Fish wild rainbow and brown trout on the rivers and lakes of the Taupo region with Dustin Habener of Wild Waters Fly. 8 years guiding in New Zealand's best fly fishing country. From NZD 1,250/day.",
+  "hero_image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e069ff8b-5f74-4fa5-8944-e606de25bd88.jpg",
+  "og_image_url": null,
+  "gallery_image_urls": [
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9a4bb3f5-0ca6-4e12-a11e-67371b18e895.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/bc6c2c7a-e45f-4f22-9a67-67e3305b9699.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/61064264-690c-4555-94c1-a45c83c8cf46.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c6843cab-45f8-480f-b82e-7e505f8ff9f6.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d323b9a8-7dfd-4bc7-95d6-b296befe799b.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b7d42b96-0189-4175-9fa1-03b5219d2c5e.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/26743e2b-0869-41a3-8459-019a6a919ae9.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/4ff7c05a-2e9e-49dd-ac1f-1fa9c2989ee9.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/39552098-7240-4c5e-ac2a-5642a69238eb.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/620fbbec-d0a5-47b3-a79b-d6cc2d559078.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3f2a2504-8dce-4aac-9fa3-7401d5986e0f.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/46ed3377-62f1-400a-9f6f-647ab99031cc.png"
+  ],
+  "content_photo_urls": null,
+  "views_image_urls": null,
+  "intro_text": "Discover Taupō's wild trout fisheries and the coastal flats of Tauranga Harbour. From wading legendary rivers and rafting rapids, to sight-fishing lakes from a casting boat and hunting kingfish in shallow saltwater - book top independent guides for your ultimate NZ fly fishing adventure.",
+  "story_text": "The Central North Island offers an unmatched fly fisher’s playground. The rivers running off the volcanic plateau hold robust populations of wild trout, requiring careful wading, polarized glasses, and tactical sight-fishing in gin-clear pools and backcountry streams.\n\nBeyond the rivers, hidden among the landscape are stunning, remote lakes holding truly large fish. Booking a guided boat trip provides an entirely different dynamic. Using specialized casting boats, your guides can cover more water and sight-fish for massive trout cruising the shallow margins or resting in the depths.\n\nFor those wanting to test their drags, the coastal shallows of Tauranga Harbour offer a world-class saltwater flats experience. Swap your trout rod for a heavy saltwater setup and hunt the estuaries for roaming packs of ocean predators. Every single day on the water is planned by your independent guide around current conditions, tailored strictly to your personal experience level, and fully outfitted with top-notch gear.",
+  "content_blocks": [
+    {
+      "text": "Access remote streams to sight-fish in clear water for unpressured trout. This style requires good fitness and solid casting skills to navigate tight areas, but the reward is unmatched.",
+      "section": "waters",
+      "headline": "River Wading & Backcountry",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7523039d-4560-468f-8c41-380145ed971b.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7523039d-4560-468f-8c41-380145ed971b.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/05326277-0f66-46a7-bce1-2026ab4222e3.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/75eb8c0f-dcb9-4a66-a612-0d7e5dae5db5.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/86ca4a97-8967-4119-9046-d8efd686f2ba.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b2dfaa4b-4fb0-499c-a290-655a239b49a8.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a2a710ff-f22a-48f9-a182-c936183efdfd.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b7063f0c-aa5e-45e5-b96f-adf7e30ed663.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/55aeaed2-3686-4d06-a6ed-b1dcfbbbdea2.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/37fddf61-5814-47b0-96e1-a17e8743e84b.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/73d4b8a2-8785-4e24-97d2-87b6c9e750de.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/4df1bf1d-3308-4224-97fc-fa70dab0a572.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/2f38e510-0b67-4086-964d-9bc857648611.png"
+      ]
+    },
+    {
+      "text": "Target cruising and feeding trout using streamer, wet fly, and nymph techniques from a specialized casting boat on iconic alpine lakes.",
+      "section": "waters",
+      "headline": "Still Water Boat Fishing",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7d0826b9-5400-44c4-a424-605cebe3c4e9.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7d0826b9-5400-44c4-a424-605cebe3c4e9.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/606d3e6c-b0af-4295-86a0-76c6704c2644.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1825d37e-32ed-4b7f-8dc8-167d6c1d6d8d.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/989df8d5-9cdf-4371-9377-266b55f7fe9d.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/793118d7-4575-486c-a807-698330eff36a.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5c6aaab5-c9af-4415-af3c-624672feccf6.png"
+      ]
+    },
+    {
+      "text": "Sight-fish in clear, knee-deep water in Tauranga Harbour for the ultimate prize: the powerful Yellowtail Kingfish, alongside kahawai, silver trevally, and snapper.",
+      "section": "waters",
+      "headline": "The Saltwater Flats",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e7404d71-2e7b-4208-9503-dc7a3f746e91.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e7404d71-2e7b-4208-9503-dc7a3f746e91.jpg",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0f2c92bb-c066-4fde-bbc1-708ccade48ad.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/74e31093-1087-44ff-8b2a-08bb3019cd66.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0b9c83fd-09ed-4874-ae16-1d8ae38f801b.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6b9c5ab8-3ff0-44cb-8e07-c8f54015f91f.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/18236eb5-3088-4de0-acd6-77018a7f6b1c.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8928d335-ccc9-44be-a029-a37e0be2b5a9.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/57c58f22-3edb-4279-8230-193339a20cf1.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1cfc9811-b232-47a0-a77d-8526fa276f45.png"
+      ]
+    },
+    {
+      "text": "Perfect for a taste of world-class fly fishing or fitting a session around other plans. The half-day package offers guided time on carefully selected water, with expert instruction and local insights to help you make the most of every cast. \n\nApproximately 4 hours.\n\n​\n\nIncludes: Quality equipment, pick up and drop off from accommodation, refreshments.",
+      "section": "programs",
+      "headline": "HALF DAY",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f56ea953-f4ce-479f-ab7e-2335e71bbcbe.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f56ea953-f4ce-479f-ab7e-2335e71bbcbe.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/4a7f593a-3ebd-4b66-9820-714172fe537e.png"
+      ]
+    },
+    {
+      "text": "Experience the best of fly fishing in New Zealand with a full day on Taupō’s iconic rivers and Lake Taupō tributaries. With time to adapt to conditions, refine technique, and move between locations, this is the ultimate way to chase large trout in the heart of the North Island.\n\n​\n\nIncludes: Quality equipment, pick up and drop off from accommodation, lunch & refreshments",
+      "section": "programs",
+      "headline": "FULL DAY",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b9aebc59-23cb-45b8-ad6e-35f7614e737c.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b9aebc59-23cb-45b8-ad6e-35f7614e737c.png"
+      ]
+    },
+    {
+      "text": "Take fly fishing in New Zealand to the next level by accessing remote Taupō backcountry rivers by helicopter or raft. Fish untouched water flowing into the Lake Taupō catchment, surrounded by dramatic volcanic landscapes and complete wilderness.",
+      "section": "programs",
+      "headline": "HELI OR RAFT",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/82dfe1a3-97ba-42cd-a60a-0206f651a32a.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/82dfe1a3-97ba-42cd-a60a-0206f651a32a.png"
+      ]
+    },
+    {
+      "text": "An unforgettable multi-day escape into New Zealand’s wilderness. Fish by day, relax by night, camp out alongside the rivers edge, and experience changing water and conditions over multiple sessions - ideal for anglers wanting depth, variety, and a true wild adventure.",
+      "section": "programs",
+      "headline": "OVERNIGHT",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/13b3c73f-061b-4c6e-91f1-a3621ba78322.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/13b3c73f-061b-4c6e-91f1-a3621ba78322.png"
+      ]
+    }
+  ],
+  "species_details": [
+    {
+      "name": "Rainbow Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a376a04d-2c1e-4c36-b106-2ebff6c3d003.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a376a04d-2c1e-4c36-b106-2ebff6c3d003.jpg"
+      ],
+      "description": "The signature sport fish of the region, celebrated for their explosive energy, blistering runs, and spectacular aerial acrobatics. Target them during the massive winter river migrations, or hunt them as they rise from the depths of pristine lakes.",
+      "season_months": []
+    },
+    {
+      "name": "Brown Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/aec3bdcd-6368-4276-abc4-0d6c0b475965.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/aec3bdcd-6368-4276-abc4-0d6c0b475965.jpg"
+      ],
+      "description": "Renowned globally for their size and intelligence. Whether you are stalking them with a dry fly in gin-clear backcountry streams during summer or casting to them as they cruise the lake margins, these selective fish demand stealth and perfect presentation.",
+      "season_months": []
+    },
+    {
+      "name": "Saltwater Species: Kingfish & Coastal Predators",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9e5615c9-cd3f-45bc-8c46-1be45faf3555.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9e5615c9-cd3f-45bc-8c46-1be45faf3555.jpg"
+      ],
+      "description": "The ultimate saltwater prize is the Yellowtail Kingfish, an incredibly powerful predator spotted tailing in knee-deep water. The saltwater fly-fishing roster is rounded out by hard-fighting kahawai, silver trevally, and snapper.",
+      "season_months": []
+    }
+  ],
+  "catches_text": null,
+  "target_species": null,
+  "technique": [
+    "Fly fishing"
+  ],
+  "environment": [
+    "River",
+    "Lake",
+    "Backcountry",
+    "Sea"
+  ],
+  "difficulty": null,
+  "physical_effort": null,
+  "non_angler_friendly": null,
+  "rod_setup": null,
+  "boats": null,
+  "accommodations": null,
+  "special_attractions": null,
+  "season_start": null,
+  "season_end": null,
+  "best_months": null,
+  "season_months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    10,
+    11,
+    12
+  ],
+  "peak_months": [
+    1,
+    2,
+    11,
+    12
+  ],
+  "season_periods": [
+    {
+      "text": "Prime time for sight-fishing, nymphing, and dry-fly action. New Zealand is famous for its explosive summer cicada hatches—fishing during a hatch is more like hunting than fishing!",
+      "title": "Summer (December - February)",
+      "months": [
+        1,
+        2,
+        12
+      ]
+    },
+    {
+      "text": "A highly productive, often overlooked transitional period. As water temperatures drop, trout feed aggressively to prepare for winter. Fish are generally larger during this time, and sight-fishing remains consistent.",
+      "title": "Autumn (March – May)",
+      "months": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "text": "The signature period of the Taupō fishery. Huge numbers of prime-condition Rainbow trout (\"chromers\") migrate into tributaries like the Tongariro and Tauranga-Taupō. This attracts anglers globally for outstanding river fishing using nymphing and streamer tactics.",
+      "title": "Winter (June – August)",
+      "months": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "text": "A versatile blend of returning lake fish and active river conditions. Enjoy a mix of river nymphing, streamer fishing, and exciting dry-fly action during early insect hatches.",
+      "title": "Spring (September – November)",
+      "months": [
+        9,
+        10,
+        11
+      ]
+    }
+  ],
+  "location_lat": -38.686356,
+  "location_lng": 176.069384,
+  "meeting_point_name": null,
+  "meeting_point_description": null,
+  "walking_km_min": 2,
+  "walking_km_max": 8,
+  "hero_facts": null,
+  "includes": [
+    "Services of a professional, independent local guide (including instruction and safety support)",
+    "Tailored half-day, full-day, or multi-day itineraries",
+    "All fly fishing gear provided by the guide (rod, reel, flies, leaders)",
+    "Waders and boots (if required)",
+    "Transport provided by the guide to and from fishing locations",
+    "Note on food and drinks: Lunch and refreshments are included on full-day trips. Specific catering details will be confirmed at the time of booking."
+  ],
+  "excludes": [
+    "Fishing licence (required by NZ law — you buy it yourself online)",
+    "Tip for the guide (optional, not expected but welcome)",
+    "Accommodation"
+  ],
+  "what_to_bring": [
+    "Weather-appropriate clothing (layers are best)",
+    "Warm jacket and rain shell",
+    "Sunglasses (preferably polarised)",
+    "Hat and sunscreen",
+    "A water bottle",
+    "Camera or phone",
+    "Any of you own gear you wish to use"
+  ],
+  "faq": [
+    {
+      "answer": "Not at all. Trips are suitable for complete beginners through to experienced anglers. If you’re new, your guide will teach casting, fly selection, river reading, and fish handling. Experienced anglers benefit from local knowledge, technical water, and advanced tactics.",
+      "question": "Do I need fly fishing experience?"
+    },
+    {
+      "answer": "Yes. A valid freshwater fishing licence is required by law in New Zealand. These can be purchased online prior to your trip. Dustin can advise which licence type you’ll need depending on location. A licence is not needed for salt water / sea fishing in New Zealand.",
+      "question": "Do I need a fishing licence?"
+    },
+    {
+      "answer": "Taupō and surrounds offer many sheltered rivers, so fishing can often continue in light rain or wind. In the case of unsafe conditions, trips may be rescheduled or relocated. Your safety and enjoyment always come first.",
+      "question": "What happens if the weather is bad?"
+    },
+    {
+      "answer": "Yes. The Taupō fishery offers excellent fly fishing all year, with different rivers and techniques shining in different seasons. Winter spawning runs and summer sight-fishing both provide outstanding opportunities. Salt water fly fishing is generally better from November to May.",
+      "question": "Is fly fishing in Taupō a year-round experience?"
+    },
+    {
+      "answer": "For peak seasons, early booking is strongly recommended. Bespoke itineraries and specialty trips often require additional planning. If your itinerary does change, we are can usually change booking given plenty of notice.",
+      "question": "How far in advance should I book?"
+    },
+    {
+      "answer": "You can bring your own equipment although it is not necessary. Wild Waters Fly can supply you with great quality equipment tailored to your needs to fish in New Zealand. There are no extra costs to this it’s all part of the guide fee.",
+      "question": "Do I need my own fishing equipment?"
+    },
+    {
+      "answer": "When you book through FjordAnglers, you get access to our extensive and constantly growing network of top-tier, verified guides. We do the hard work of vetting every independent guide to ensure they meet the highest standards of professionalism, local knowledge, and fishing expertise.\n\nBecause we operate a large network rather than relying on just one individual, we offer unmatched flexibility. If a specific guide is fully booked on your preferred dates, or if you want to combine completely different fishing styles across multiple days (like wading a backcountry river one day and casting from a boat the next), we seamlessly match you with the right experts from our trusted team. You get the absolute best local experience and peace of mind, without the hassle of coordinating multiple independent bookings.",
+      "question": "Booking through FjordAnglers vs directly with the guide — what is the difference?"
+    }
+  ],
+  "license_required": true,
+  "license_links": null,
+  "license_price_text": "Taupō fishery licence: adult day ~NZD 23, week NZD 89, season NZD 169 — changes yearly; saltwater needs no licence",
+  "tip_guidance_text": "Tipping is not expected in New Zealand; 5–10% for a great day is a welcome thank-you.",
+  "day_schedule": [
+    {
+      "time": "07:30",
+      "title": "Pickup at your accommodation in the Taupō area",
+      "description": null
+    },
+    {
+      "time": "08:30",
+      "title": "On the water — river wade, lake boat launch or harbour flats, by conditions",
+      "description": null
+    },
+    {
+      "time": "12:30",
+      "title": "Lunch on the water, then a second spot",
+      "description": null
+    },
+    {
+      "time": "17:00",
+      "title": "Drop-off at your accommodation",
+      "description": null
+    }
+  ],
+  "weather_policy_text": null,
+  "offer_eta_text": "48–72 h",
+  "nearest_airport": "Taupō (TUO) 30 min; Rotorua (ROT) 1 h; Auckland (AKL) 3.5 h by car",
+  "suggested_lodging": [
+    {
+      "url": "https://www.airbnb.com/s/Taupo--New-Zealand",
+      "name": "Taupō lakefront motels and B&Bs",
+      "note": "Anywhere in Taupō town — pickup is included"
+    },
+    {
+      "url": "https://www.thecreel.co.nz",
+      "name": "The Creel Lodge, Tūrangi",
+      "note": "Riverside option 45 min south, on the Tongariro"
+    },
+    {
+      "url": null,
+      "name": "Airbnb in Tūrangi",
+      "note": "Guide can point you to tested places"
+    }
+  ],
+  "min_days": 1,
+  "max_days": null,
+  "max_anglers_per_guide": 2,
+  "response_sla_hours": 24,
+  "options": []
+}

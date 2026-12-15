@@ -1,0 +1,390 @@
+{
+  "id": "977121ba-d828-4e64-aa17-5c1fa597ddf4",
+  "slug": "fly-fishing-in-southern-patagonia--torres-del-paine",
+  "page_version": 2,
+  "offer_mode": "fixed",
+  "experience_name": "Fly Fishing in Southern Patagonia & Torres del Paine",
+  "country": "Chile",
+  "region": "Magallanes / Torres del Paine",
+  "meta_title": "Fly Fishing Torres del Paine & Puerto Natales, Chile | FjordAnglers",
+  "meta_description": "Orvis-endorsed outfitter with permitted access inside Torres del Paine. Sea-run browns on the Penitente, Chinook on the Serrano, brook trout on private water. Guided days from USD 600.",
+  "hero_image_url": null,
+  "og_image_url": null,
+  "gallery_image_urls": [
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c30e35de-53dd-47b3-9438-8c7b2338259c.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1e4a4d80-bd6b-45ba-ac75-eb5fd89d6eea.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/dcb5aecd-58eb-4af9-9be6-69618549e2f7.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/fdc01737-7884-4436-9044-6a4d7e18de7f.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8722b44f-7654-4624-aeea-eae26a1c1a8d.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/289bda9d-cbd4-4522-a7c0-2f33a8e39f23.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6fa80439-13c2-4212-b2ad-b3a5c19438f9.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/437583c1-bf64-4f19-ade6-f2eb0bda2a8f.png"
+  ],
+  "content_photo_urls": null,
+  "views_image_urls": null,
+  "intro_text": "Explore Southern Patagonia with a certified Orvis-Endorsed Outfitter. From sight-fishing spring creeks and chasing sea-run browns on the Río Penitente, to swinging for massive Chinook salmon in Torres del Paine - book exclusive, fully tailored fishing programs in Puerto Natales, Chile.",
+  "story_text": "Southern Patagonia offers some of the most dramatic landscapes and diverse fisheries on the planet. Through FjordAnglers, you gain access to an officially certified Orvis-Endorsed Outfitter based in Puerto Natales. This guarantees the highest standards of professional guiding, service, and environmental conservation.\n\nWhat sets this experience apart is the exclusive access. The operation complies with strict SERNATUR and CONAF requirements, holding official permits to fish inside the world-famous Torres del Paine National Park—waters that most operators cannot legally access. Additionally, you will have exclusive access to private spring creeks and estancias (ranches) spread across the Patagonian steppe.\n\nWhether you are targeting sea-run brown trout on a private ranch, swinging heavy flies for Chinook salmon on a glacial river, or casting dry flies on an intimate spring creek, every trip is completely tailored to your expectations by expert bilingual guides.",
+  "content_blocks": [
+    {
+      "text": "A medium-sized river flowing through the open Patagonian steppe. Known for its strong resident brown trout population and migratory sea-run brown trout entering from the Atlantic. Versatile water perfect for dry flies, nymphs, streamers, and micro-Spey.",
+      "section": "waters",
+      "headline": "Río Penitente",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5d91f7be-7a17-4f6a-9d72-d9b744a4ddd1.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5d91f7be-7a17-4f6a-9d72-d9b744a4ddd1.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/20c99351-afe4-42e8-81f1-4c00cfa9ec98.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f890cfbf-8068-4227-b4bf-36f9ac63cc1a.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8eda9e1e-fc55-4a17-9949-31b619d8387e.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0ee17df4-4a75-43e2-a8ab-0289cfb737b9.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a63da281-f8c2-4c1b-96e4-8540417be969.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c2d59134-acce-4495-97d1-72718943817b.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c85f4345-766a-4a35-812f-093dd53f8d4f.png"
+      ]
+    },
+    {
+      "text": "A powerful, iconic big-water fishery flowing toward the fjords. The main attraction here is the Chinook (King) salmon during the summer months (Dec–Feb). Ideally suited for two-hand (full Spey) fly fishing. (Spinning gear is available for non-fly anglers).",
+      "section": "waters",
+      "headline": "Río Serrano (Torres del Paine)",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b937bb70-fc31-429a-b52a-cba8fb733101.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b937bb70-fc31-429a-b52a-cba8fb733101.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ce309354-57a4-42aa-bc9e-42ee3665fd1a.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9d12b0c3-359f-42f4-88db-ca2e11d6464a.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/998ba886-694d-4e90-bcf4-204568d3d028.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/135d288d-419d-48dc-978a-077a2134b2db.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e733286b-d2cc-45a3-9e60-4e30b234083a.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f6dab601-6cfd-4218-ad4d-ac051f4ed6ab.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/916b7c3e-4e5d-47e9-b47c-5b9c275cc80b.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8c045f14-ce93-49db-ab44-5d9f69fb83b2.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/93e349f5-83b6-47a3-9d35-4aabcadf3329.png"
+      ]
+    },
+    {
+      "text": "Intimate, technical waters located across the region and on private ranches. Home to brown and brook trout, rewarding anglers who enjoy precision, careful presentation, and sight-fishing.",
+      "section": "waters",
+      "headline": "Spring Creeks",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6712fd61-732b-418c-bc2f-1003ded226e0.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6712fd61-732b-418c-bc2f-1003ded226e0.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7c87d536-9015-4303-8470-cee8425492c3.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ed0bfa3e-79f5-48b7-a714-31295208327b.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/691d795c-b069-4e0b-b2f3-1f427c8c3c76.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a553bac6-56b0-45cf-9b91-b836fa6211b4.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d5edd2c1-d5e7-4774-9075-703fc1179a83.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5ea67b74-be24-4b87-8e02-5bd24191fa0d.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/977e9bec-0705-44e3-bb3f-39364bbd880c.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7c522389-fb44-472e-9db9-84c2e72d59f6.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/51c2019d-8261-4460-9bc2-7c98e18fa5d2.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/517f1b08-1c83-4d84-9b7d-814b748f2323.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e9a9b082-35a8-4438-8202-60eb72da5980.png"
+      ]
+    },
+    {
+      "text": "Target trout from a boat in wide, open landscapes surrounded by mountains. Lago Sofía stands out for its unique population of landlocked Coho salmon.",
+      "section": "waters",
+      "headline": "Patagonian Lakes (Maravilla, Porteño, El Toro & Sofía)",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3450af42-256a-4ed5-b463-3d07d0ae7708.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3450af42-256a-4ed5-b463-3d07d0ae7708.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3e72773a-6797-4107-bf45-e52dc35efb87.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b4814499-8b38-4991-bdc9-bdb6f632bd08.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9419f624-46d6-413a-890c-a59009082f5a.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/71da7fff-a3ce-45f5-95ef-1b5fa490398f.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7ab0d7a6-2257-47cf-8eda-6f1e5ff7cdac.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6f8a9aa9-c6a6-41dd-909d-e25b5fad0f16.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ffb24131-0345-4f47-9da4-7d05210925db.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/030f5984-54ac-4e67-8416-fd374f869a59.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/93b6f2c0-8913-4726-b027-4b961006c890.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ba19f48e-cb22-4204-a78a-07e05792fb20.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/02e9ab5b-fc8c-45e0-b158-d74bd5ae507e.png"
+      ]
+    },
+    {
+      "text": "Private, professionally guided day trips across the finest waters of Southern Patagonia. Your guide will pick you up from your accommodation and tailor the location and pace to current water levels, wind, and your experience. Includes a fresh riverside picnic with beers and wine.",
+      "section": "programs",
+      "headline": "Daily Guided Fly Fishing",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/038830b7-6076-4de6-adda-515e27ffebb3.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/038830b7-6076-4de6-adda-515e27ffebb3.jpg",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7fe3af4d-f185-4498-ba60-1a39824cb02c.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/64394012-bd73-4247-924e-899fbfa2272d.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e035d561-b395-4c00-9b16-1b08680e151c.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/fc9ae758-c678-45c6-a2dc-d75dfc5ef0e2.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/31dbb688-d58c-44d0-a609-cf973732043a.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/aeecc361-6b3f-4f44-83e9-efc60a656ad7.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1440f97c-ee89-46e0-8855-5d2b00d3a9b3.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ccbe4a2a-a120-4e57-abd4-65078ce528ef.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/4100d8dd-f22b-4fc7-9e22-8f3cffec0e74.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6d2066aa-e2bc-452e-991b-ab71565fe007.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/31319459-49e3-4180-bce6-3fbe0c54125c.png"
+      ]
+    },
+    {
+      "text": "Ideal for flexibility and exploring beyond the river.\nA 3 to 6 night program based in a comfortable hotel in Puerto Natales, within walking distance of restaurants and the waterfront. This fully flexible program allows you to freely swap fishing days for optional excursions, such as scenic hikes in Torres del Paine or local wildlife viewing. Includes daily breakfast, guided fishing, and private transport.",
+      "section": "programs",
+      "headline": "\"Stay With Guides\" - Hotel Kawi Program (Puerto Natales)",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0ce1c2ee-616c-42b3-bb22-7208e60ec212.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0ce1c2ee-616c-42b3-bb22-7208e60ec212.jpg",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/15b7a39d-cb2d-4f73-a707-4e210ac86b5f.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3e6b7e4d-4494-4200-8606-bd3c3e6a5f68.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7bb9d541-023f-4f40-a5aa-ea3525079e1f.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/80d88e07-b288-4ff0-8ca4-026f8cdac2da.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/af346a41-bc9b-4d29-bf53-b6690df01825.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e97b0208-a3ab-4b33-879b-e5cbeea58388.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/efb405f0-aa3f-4dad-9022-60c5c8424f9d.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/31f5aef2-391b-483d-875b-6f5f737f60e2.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/12debaaa-8f16-4a99-ab36-d44ce1778fc8.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/dda83fcd-8c23-4d70-b248-e7428dd5c2f0.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0d8a6c04-289c-4070-8186-d855e2fe54af.png"
+      ]
+    },
+    {
+      "text": "Ideal for immersion, solitude, and private access.\nThe most immersive fly fishing experience in southern Chile. Based at a working sheep ranch deep in the Patagonian steppe, this all-inclusive program offers immediate, private access to the Río Penitente and local spring creeks. Life here follows the land: early mornings on the water, traditional Patagonian lamb asados (BBQ), relaxing outdoor hot tubs, and chef-prepared home-style meals. (Optional horseback riding available).",
+      "section": "programs",
+      "headline": "The Ranch Program - Estancia Río Penitente",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/41a77583-8f4a-40cf-84ae-15b6fa940ce1.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/41a77583-8f4a-40cf-84ae-15b6fa940ce1.jpg",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e396f4fc-9bcc-4acb-b366-24d4b079f3cf.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5690e7c1-f145-47ef-a3f1-716ab3b8632e.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/043ba4c3-1d6a-461f-833a-46830c29fc32.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/88d25e1d-f8fd-4f06-a6f4-11fca3107e35.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c6dbd8d7-333e-45e0-8e4b-06d385979ef2.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c498e288-1001-4817-be52-eb9ea6f11434.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c867a982-cb08-48d3-85c2-7c55990641af.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0ab05d9b-420c-4de0-99b2-e8c4abe8bc1a.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c7ca4ac1-71d7-4724-a13b-b91f7c3caf63.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0fed732d-1d64-4041-b10f-765e74f7e4ae.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c3db7d41-4deb-4114-b9a8-fbbca6548b92.png"
+      ]
+    }
+  ],
+  "species_details": [
+    {
+      "name": "Sea-run Brown Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8c5449d4-a769-4ae4-95b7-7e3e91c1fd44.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8c5449d4-a769-4ae4-95b7-7e3e91c1fd44.jpg"
+      ],
+      "description": "Hard-fighting migratory browns that travel from the Atlantic Ocean up the Río Penitente and Río Serrano.",
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Chinook Salmon",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1aeb12aa-b50e-4cfd-997e-14ec7669c598.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1aeb12aa-b50e-4cfd-997e-14ec7669c598.jpg"
+      ],
+      "description": "Massive, powerful fish targeted with full Spey setups on the Río Serrano during the summer.",
+      "season_months": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Brook Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d44a8503-2a8d-4b73-849d-4efcedc6307b.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d44a8503-2a8d-4b73-849d-4efcedc6307b.jpg"
+      ],
+      "description": "Stunning, wild fish found primarily in the intimate, clear-water spring creeks spread across the region.",
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Brown Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/70ea7058-a482-451b-8fd5-a0ed76b04ca8.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/70ea7058-a482-451b-8fd5-a0ed76b04ca8.png"
+      ],
+      "description": "Abundant residents across all rivers, lakes, and spring creeks.",
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Coho Salmon",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ee78c1c7-cb2f-4626-b162-9d40f674ca7e.webp",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ee78c1c7-cb2f-4626-b162-9d40f674ca7e.webp"
+      ],
+      "description": "A unique addition to the Patagonian stillwater experience, specifically targeted from a boat in the waters of Lago Sofía.",
+      "season_months": []
+    }
+  ],
+  "catches_text": null,
+  "target_species": null,
+  "technique": [
+    "Fly fishing",
+    "Wade fishing",
+    "Sight fishing"
+  ],
+  "environment": [
+    "River",
+    "Spring Creek",
+    "National Park",
+    "Estancia"
+  ],
+  "difficulty": null,
+  "physical_effort": null,
+  "non_angler_friendly": null,
+  "rod_setup": null,
+  "boats": null,
+  "accommodations": null,
+  "special_attractions": null,
+  "season_start": null,
+  "season_end": null,
+  "best_months": null,
+  "season_months": [
+    1,
+    2,
+    3,
+    4,
+    10,
+    11,
+    12
+  ],
+  "peak_months": [
+    1,
+    2,
+    3,
+    12
+  ],
+  "season_periods": null,
+  "location_lat": -51.73,
+  "location_lng": -72.49,
+  "meeting_point_name": "Puerto Natales",
+  "meeting_point_description": "All programs run out of Puerto Natales, with authorised transport to the water. The ranch program is based at Estancia Río Penitente; hotel programs use Hotel Kawi in town.",
+  "walking_km_min": null,
+  "walking_km_max": null,
+  "hero_facts": null,
+  "includes": [
+    "1 professional bilingual guide per 2 anglers",
+    "Round-trip transportation and access to private waters",
+    "All essential fly fishing gear (rods, reels, flies, waders, and boots)",
+    "Riverside lunch, snacks, and drinks (including beer and wine) on fishing days",
+    "Fishing licence",
+    "Included in Multi-Day Programs (Hotel Kawi / Ranch)",
+    "Accommodation (Double or Single occupancy available)",
+    "Daily meals (Breakfast at Hotel Kawi; All-inclusive home-style meals and Asados at the Ranch)"
+  ],
+  "excludes": [
+    "Airplane tickets",
+    "Guide and staff gratuities",
+    "Travel and medical insurance",
+    "Strong liquors and/or additional drinks beyond standard provisions"
+  ],
+  "what_to_bring": [
+    "Layered, weather-appropriate clothing",
+    "Waterproof jacket",
+    "Polarized sunglasses",
+    "Sun protection (hat, sunscreen)",
+    "Personal medications if needed"
+  ],
+  "faq": [
+    {
+      "answer": "No. These trips are suitable for both beginners and experienced anglers. Each day is fully guided and adapted to your skill level and expectations.",
+      "question": "Do I need previous fly fishing experience?"
+    },
+    {
+      "answer": "Yes. All essential fly fishing equipment, including rods, reels, flies, and terminal tackle is provided. Waders and boots are also available if needed.\n\nGuests are welcome to bring their own gear, as many anglers prefer fishing with familiar equipment.",
+      "question": "Is fishing equipment included?"
+    },
+    {
+      "answer": "Yes, all required fishing licenses are included.",
+      "question": "Are fishing licenses included?"
+    },
+    {
+      "answer": "A full-day experience typically lasts 8 to 9 hours, including travel and fishing time.",
+      "question": "How long is a full-day trip?"
+    },
+    {
+      "answer": "\nPuerto Natales: 8:00 AM\n\nTorres del Paine area: 9:00 AM\nPick-up is directly from your accommodation unless otherwise arranged.",
+      "question": "Where and when is pick-up?"
+    },
+    {
+      "answer": "Patagonia weather is highly variable and an important part of the experience. Trips operate in most conditions, with daily adjustments made to ensure the best and safest fishing possible.",
+      "question": "What happens if the weather is bad?"
+    },
+    {
+      "answer": "Yes. Non-angling guests are welcome. Pricing remains the same as logistical arrangements and guide services are maintained regardless.",
+      "question": "Can non-fishing companions join the trip?"
+    },
+    {
+      "answer": "The season runs from October 16th through April 14th, with peak conditions typically between December and March.",
+      "question": "What is the fishing season in Patagonia?"
+    },
+    {
+      "answer": "The most convenient airport is Teniente Julio Gallardo Airport in Puerto Natales (PNT), located close to our operations and preferred for most guests.\n\nAdditional international access options include:\n\nComandante Armando Tola International Airport (FTE)\n\nPresidente Carlos Ibáñez del Campo International Airport (PUQ)\nTransfers from El Calafate or Punta Arenas can be arranged upon request for an additional cost.",
+      "question": "What are the closest airports?"
+    },
+    {
+      "answer": "Yes. All trips are guided by professional bilingual guides fluent in both English and Spanish, ensuring clear communication and a comfortable experience for international guests.",
+      "question": "Are your guides bilingual?"
+    }
+  ],
+  "license_required": null,
+  "license_links": null,
+  "license_price_text": null,
+  "tip_guidance_text": null,
+  "day_schedule": [
+    {
+      "time": "8:30 – 9:00",
+      "title": "Pick-up",
+      "description": "Pick-up is at approximately 8:30 AM if you are staying in Puerto Natales, or 9:00 AM if you are staying within Torres del Paine National Park."
+    },
+    {
+      "time": "≈ 1 Hour",
+      "title": "Transfer",
+      "description": "Travel to the fishing area generally takes around one hour each way, although travel times may vary depending on the fishing location and road conditions."
+    },
+    {
+      "time": "On the Water",
+      "title": "Fishing",
+      "description": "Once on the water, the day is dedicated to guided fly fishing. The fishing location, techniques, and pace are adapted to water levels, wind, weather, seasonal conditions, and the interests and experience of each angler."
+    },
+    {
+      "time": "Flexible",
+      "title": "Riverside Picnic",
+      "description": "Enjoy a riverside spread featuring a fresh lunch, assorted sweet and savory treats, and refreshing beverages. The timing is flexible and depends on the pace of the fishing and conditions on the water."
+    },
+    {
+      "time": "≈ 5:00",
+      "title": "Drop-off",
+      "description": "You generally return to your accommodation around 5:00 PM. The exact return time may vary depending on the fishing location, road conditions, and the day's activities."
+    }
+  ],
+  "weather_policy_text": null,
+  "offer_eta_text": null,
+  "nearest_airport": null,
+  "suggested_lodging": [],
+  "min_days": 1,
+  "max_days": null,
+  "max_anglers_per_guide": 2,
+  "response_sla_hours": 24,
+  "options": []
+}

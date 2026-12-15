@@ -1,0 +1,199 @@
+{
+  "id": "8c86d9ed-127b-4221-a72c-c7f8ed8473b0",
+  "slug": "fly-fishing-in-chilean-tierra-del-fuego--magallanes",
+  "page_version": 2,
+  "offer_mode": "fixed",
+  "experience_name": "Fly Fishing in Chilean Tierra del Fuego & Magallanes",
+  "country": "Chile",
+  "region": "Magallanes / Tierra del Fuego",
+  "meta_title": "Chinook Salmon & Sea-Run Brown Trout, Chilean Tierra del Fuego | FjordAnglers",
+  "meta_description": "Fish the Chilean side of Tierra del Fuego with Javier Leppe of Pristine Waters — Chinook salmon in October and November, sea-run browns through April. Walk and wade, small private groups.",
+  "hero_image_url": null,
+  "og_image_url": null,
+  "gallery_image_urls": [
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f87bb65d-0cd5-4d98-963f-55b2ef994942.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d296a827-290c-48e3-bcea-105bb007a2d2.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5a1a0762-74af-49c9-b25b-791ffcdf4c65.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/613f903e-5787-447b-b187-599640a8120e.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7e1204c9-463f-4284-94f3-ef9e46d63ef9.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/63bd9dac-4b6a-48c4-aa71-b991c52d852b.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c5f03ced-4ee1-4828-ac71-6a9fa1770f2e.jpg"
+  ],
+  "content_photo_urls": null,
+  "views_image_urls": null,
+  "intro_text": "Experience the wild edge of the world with bespoke, walk-and-wade fly fishing in Chilean Patagonia. Hunt for massive Chinook salmon and legendary sea-run brown trout in Tierra del Fuego, or sight-fish Magallanes spring creeks. Book a fully tailored, private journey with expert local guides.",
+  "story_text": "Operating at the southernmost tip of the continent—where the wind never rests and rivers run cold from glacier to sea—Pristine Waters offers an experience that goes far beyond simply catching fish. Founded by passionate local guide Javier Leppe, this operation is built on deep respect for the environment, flawless hospitality, and the belief that the river rewards calm intention.\n\nEvery journey is bespoke. From windswept steppes to ancient lenga forests, your independent guide designs the day around the water you want to fish, the pace you want to keep, and the quiet you came south to find. You will be guided walk-and-wade, run-by-run, through waters only true locals know.\n\nIn Patagonia, the wind is not an inconvenience; it is an instructor that forces adaptation and humility. Your guide is there not just to point out fish, but to read the water, coach your rhythm, and manage the moment. When the fishing pauses, you will enjoy a premium gourmet spread set right on the riverbank, featuring local charcuterie, cheeses, and Chilean wine.",
+  "content_blocks": [
+    {
+      "text": "A truly unique and remote offering. While the Argentine side of the Río Grande is famous globally, the Chilean side offers an exclusive, low-pressure fishery. Rivers shaped by wind and time hold not only legendary sea-run brown trout but also offer a rare opportunity to target massive Chinook salmon.",
+      "section": "waters",
+      "headline": "Chilean Tierra del Fuego (Río Grande Area)",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d6a0a156-086a-4aca-bc2b-c8859d17160f.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d6a0a156-086a-4aca-bc2b-c8859d17160f.png"
+      ]
+    },
+    {
+      "text": "Rivers and clear-water lagoons winding through the windswept Patagonian steppe and native forests. These waters offer intimate, technical fishing for resident brown trout.",
+      "section": "waters",
+      "headline": "Punta Arenas & Magallanes Spring Creeks",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b5ef212c-1700-4331-9fb8-4d49d7f04848.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b5ef212c-1700-4331-9fb8-4d49d7f04848.png"
+      ]
+    },
+    {
+      "text": "Beneath the iconic massif, the Río Serrano carries glacial waters alive with fish, offering a dramatic backdrop for a day on the water.",
+      "section": "waters",
+      "headline": "Torres del Paine (Río Serrano)",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6f9442e3-98ec-419c-9ad8-4bd49bf81915.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6f9442e3-98ec-419c-9ad8-4bd49bf81915.png"
+      ]
+    }
+  ],
+  "species_details": [
+    {
+      "name": "Chinook Salmon",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d8df9f6f-cd67-4da8-9298-fc54b8e5790b.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d8df9f6f-cd67-4da8-9298-fc54b8e5790b.jpg"
+      ],
+      "description": "A highly unique offering for international anglers. Target these massive, powerful fish in the untamed rivers of Chilean Tierra del Fuego during the early season.",
+      "season_months": [
+        10,
+        11
+      ]
+    },
+    {
+      "name": "Sea-run Brown Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7c0da420-22f5-4aa5-9497-e7a9be26abf7.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7c0da420-22f5-4aa5-9497-e7a9be26abf7.jpg"
+      ],
+      "description": "The ultimate Patagonian prize. Hard-fighting migratory trout with silver skin and the strength of the sea in every pull.",
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Brown Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e15f6903-42ee-4513-a6e3-43a34d36e992.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e15f6903-42ee-4513-a6e3-43a34d36e992.jpg"
+      ],
+      "description": "Beautiful resident fish targeted in the technical, clear-water spring creeks and lagoons around Punta Arenas.",
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        10,
+        11,
+        12
+      ]
+    }
+  ],
+  "catches_text": null,
+  "target_species": null,
+  "technique": [
+    "Fly fishing",
+    "Wade fishing",
+    "Spey casting"
+  ],
+  "environment": [
+    "River",
+    "Spring Creek"
+  ],
+  "difficulty": null,
+  "physical_effort": null,
+  "non_angler_friendly": null,
+  "rod_setup": null,
+  "boats": null,
+  "accommodations": null,
+  "special_attractions": null,
+  "season_start": null,
+  "season_end": null,
+  "best_months": null,
+  "season_months": [
+    1,
+    2,
+    3,
+    4,
+    10,
+    11,
+    12
+  ],
+  "peak_months": [
+    1,
+    10,
+    11,
+    12
+  ],
+  "season_periods": null,
+  "location_lat": -53.16,
+  "location_lng": -70.91,
+  "meeting_point_name": "Punta Arenas",
+  "meeting_point_description": "Pickup from your hotel in Punta Arenas at 8:00, back around 18:00; the spring creeks are about 1.5 hours' drive each way. Tierra del Fuego trips are planned individually with Javier — crossing, accommodation and the number of days.",
+  "walking_km_min": null,
+  "walking_km_max": null,
+  "hero_facts": null,
+  "includes": [
+    "Services of an expert, bilingual fly fishing guide",
+    "Door-to-river transport (Hotel or port pick-up in a 4×4, with flexibility to adjust for weather)",
+    "Premium gear provided by the guide (Rods, waders, boots, and a carefully curated fly box—you can travel light)",
+    "Gourmet riverside lunch (Local cheese, charcuterie, fruit, and Chilean wine served on the bank)"
+  ],
+  "excludes": [
+    "Fishing licence",
+    "Guide gratuities",
+    "Accommodation and specific logistical transfers for multi-day Tierra del Fuego programs (Note: Due to the remote nature of Tierra del Fuego, logistics, access, and accommodation for multi-day trips are custom-built upon inquiry)."
+  ],
+  "what_to_bring": [
+    "Layered outdoor clothing: Thermal base layers and fleece.",
+    "High-quality waterproof & windproof shell jacket: Essential for the Patagonian wind.",
+    "Polarised sunglasses: Crucial for reading the water and spotting fish.",
+    "Warm hat and sun protection: To handle everything from freezing morning winds to bright afternoon glare."
+  ],
+  "faq": [],
+  "license_required": null,
+  "license_links": null,
+  "license_price_text": null,
+  "tip_guidance_text": null,
+  "day_schedule": [
+    {
+      "time": "8:00",
+      "title": "Pickup & Briefing",
+      "description": "We collect you from your hotel or the port and brief you over coffee."
+    },
+    {
+      "time": "9:30",
+      "title": "On the River",
+      "description": "Walk & wade, run by run, guided through water only locals know."
+    },
+    {
+      "time": "13:00",
+      "title": "Riverside Lunch",
+      "description": "We break for a full gourmet spread, set on the bank, wine included."
+    },
+    {
+      "time": "18:00",
+      "title": "Last Light & Release The evening rise, careful releases, and the ride back as the wind finally settles.",
+      "description": "The evening rise, careful releases, and the ride back as the wind finally settles."
+    }
+  ],
+  "weather_policy_text": null,
+  "offer_eta_text": null,
+  "nearest_airport": null,
+  "suggested_lodging": [],
+  "min_days": 1,
+  "max_days": null,
+  "max_anglers_per_guide": 2,
+  "response_sla_hours": 24,
+  "options": []
+}

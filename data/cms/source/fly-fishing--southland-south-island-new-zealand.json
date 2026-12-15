@@ -1,0 +1,299 @@
+{
+  "id": "9eb65954-af16-41b8-bbce-be8e051cb5b8",
+  "slug": "fly-fishing--southland-south-island-new-zealand",
+  "page_version": 2,
+  "offer_mode": "fixed",
+  "experience_name": "Fishing Guide in New Zealand: Guided Fly Fishing in Southland",
+  "country": "New Zealand",
+  "region": "Southland",
+  "meta_title": "Guided Fly Fishing in Southland, New Zealand | FjordAnglers",
+  "meta_description": "Fish Southland's clear rivers and spring creeks with Kristina Placko & Daryl Paskell — guides with 30 years of local knowledge. New Zealand's highest wild trout density. NZD 1,200/day.",
+  "hero_image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/340127b3-ea15-4f39-9f54-bb615579652f.jpg",
+  "og_image_url": null,
+  "gallery_image_urls": [
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/78d0d0bf-a4a7-4fdd-bed1-4b03d61752f4.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a3cb5ef6-bc6a-42b8-b8d7-1500749b57d9.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/de676e68-c85f-4bfb-adbd-7b4adfc8c383.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1047dca8-2cbe-44f4-a01b-b2089e43d1cc.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8bf627cb-543e-4cff-b49b-5c08583608a9.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f1b0b13d-d1f3-4578-984a-90d9970853e8.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/60248138-63b9-44da-8eb9-16071080ab49.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9e4c7e8e-156f-4e24-bbfb-ab2acc96cf8e.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/84192779-3b0e-47e2-8c67-5e59ef77d2e2.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7cd57fb6-7bff-4d70-ad48-d303cb5475a9.jpg",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/eb9ea0b9-6bea-43c0-9d91-4a8847b1ecad.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/041802b6-b62e-42f1-9021-23584ef95c10.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f947498b-7a72-47c2-aed4-48e2f5ffc8c0.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e1f7a03b-c49e-45e2-9a76-173a698858e6.png",
+    "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/39476e0e-cc55-440e-89ba-a0ce759319af.png"
+  ],
+  "content_photo_urls": null,
+  "views_image_urls": null,
+  "intro_text": "Book a private fishing guide in New Zealand: Kristina guides fly fishing for wild brown trout in Southland, from Lumsden, about 1.5 hours from Queenstown. Relaxed, flexible days of walk-and-stalk fly fishing, tailored to your experience, fitness and the conditions on the day.",
+  "story_text": "Kristina is a New Zealand fishing guide based in Lumsden, Southland, about 1.5 hours from Queenstown, guiding wild brown trout throughout the region. Her days are relaxed, flexible and tailored to each client's experience, fitness and the fishing conditions. Whether she is introducing someone to their first trout on a fly or helping an experienced angler sight-fish to a challenging Southland brown, the day is built around the angler.\n\nThe fishing is mostly walk-and-wade sight-fishing in clear water: spotting individual fish, stalking them and presenting the fly. Kristina does not necessarily fish the same river every day. A big part of her guiding is choosing the water that best suits the conditions and the client, based on weather, river flows, fishing pressure and the angler's ability.\n\nLunch, snacks and water are provided, along with fishing equipment if required. Kristina focuses on quality fishing experiences rather than guaranteeing fish sizes or numbers.",
+  "content_blocks": [
+    {
+      "text": "One of Southland's best-known brown trout fisheries, famous for its extensive mayfly hatches and technical dry-fly fishing. The Mataura offers a mix of riffles, runs and pools, which makes it a great river for both beginners and experienced anglers.\n• Target species: brown trout\n• Fishing style: dry fly, nymphing and sight-fishing",
+      "section": "waters",
+      "headline": "Mataura River (Standard Fishing Licence)"
+    },
+    {
+      "text": "The Oreti system offers a wonderful variety of fishing, from open river stretches to smaller, more intimate tributaries. Depending on the location, Kristina can offer sight-fishing, dry-fly fishing and nymphing, with plenty of chances to practise reading water and improving presentation.\n• Target species: predominantly brown trout\n• Fishing style: walk-and-wade, sight-fishing, dry fly and nymphing",
+      "section": "waters",
+      "headline": "Oreti River & tributaries (Standard Fishing Licence)"
+    },
+    {
+      "text": "For experienced anglers, the backcountry offers remote river environments, beautiful scenery and the chance to target wild trout in clear water. These trips often involve longer walks, technical casting and careful stalking. Some fisheries require a Designated Waters licence or other specific permissions, which Kristina confirms when planning the trip.\n• Target species: predominantly brown trout, rainbow trout depending on location\n• Fishing style: technical sight-fishing, dry fly and nymphing",
+      "section": "waters",
+      "headline": "Backcountry Southland, Upper Oreti (licence requirements vary)"
+    },
+    {
+      "text": "For beginners and anglers who want a classic day. Kristina chooses accessible rivers such as the Mataura or the Oreti, with a mix of riffles, runs and pools. She spends the day coaching, spotting fish and helping with presentation, at the angler's own pace.",
+      "section": "programs",
+      "headline": "Walk-and-wade day (Standard Fishing Licence)"
+    },
+    {
+      "text": "For more experienced anglers. Southland's backcountry offers remote, clear-water rivers and wild trout, with longer walks, technical casting and careful stalking. Some waters need a Designated Waters licence or other permissions, which Kristina confirms when planning the trip.",
+      "section": "programs",
+      "headline": "Backcountry day (licence requirements vary) "
+    },
+    {
+      "text": "For anglers who prefer spinning, or want to try it. Daryl leads the spin fishing days on accessible Southland waters, with all the tackle provided and plenty of coaching along the way. If two anglers want to fish in different ways, one fly and one spin, both guides are on the water so everyone gets the attention they deserve.",
+      "section": "programs",
+      "headline": "Program: Light-tackle spin fishing (Standard Fishing Licence)"
+    }
+  ],
+  "species_details": [
+    {
+      "name": "Brown Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f1b0b13d-d1f3-4578-984a-90d9970853e8.png",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f1b0b13d-d1f3-4578-984a-90d9970853e8.png",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/409b6886-1d77-4a95-8ba7-d4b28310b8ab.jpg",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7cd57fb6-7bff-4d70-ad48-d303cb5475a9.jpg"
+      ],
+      "description": "Southland's primary target and its best-known fish. Wild, well-conditioned and often visible in clear water, they make stalking and presenting a fly a real challenge. ",
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Rainbow Trout",
+      "image_url": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d694a598-1c5c-4e6e-818b-166ccad29d89.jpg",
+      "image_urls": [
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d694a598-1c5c-4e6e-818b-166ccad29d89.jpg",
+        "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a3cb5ef6-bc6a-42b8-b8d7-1500749b57d9.jpg"
+      ],
+      "description": "Available in selected waters only.",
+      "season_months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11,
+        12
+      ]
+    }
+  ],
+  "catches_text": "Brown trout dominate the Southland rivers. A realistic size range for many rivers is about 2–5 lb (0.9–2.3 kg), although smaller fish are common and larger trout are certainly possible. Fish in the 5–7 lb range are a fantastic catch, and occasionally anglers meet something considerably bigger. Kristina focuses on quality fishing rather than guaranteeing sizes or numbers. For many clients, the real highlight is spotting a fish, stalking it and presenting a fly to a wild trout in clear water.",
+  "target_species": null,
+  "technique": [
+    "Fly fishing",
+    "Spinning"
+  ],
+  "environment": [],
+  "difficulty": null,
+  "physical_effort": null,
+  "non_angler_friendly": null,
+  "rod_setup": null,
+  "boats": null,
+  "accommodations": null,
+  "special_attractions": null,
+  "season_start": null,
+  "season_end": null,
+  "best_months": null,
+  "season_months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    10,
+    11,
+    12
+  ],
+  "peak_months": [
+    1,
+    2,
+    3,
+    11,
+    12
+  ],
+  "season_periods": [
+    {
+      "text": "The season opens as the rivers reopen. Kristina mainly uses nymphing, with dry-fly opportunities developing as temperatures rise.",
+      "title": "Spring (Oct–Nov)",
+      "months": [
+        10,
+        11
+      ]
+    },
+    {
+      "text": "Summer Prime sight-fishing season. Long days, warmer temperatures and clear water. Dry flies, dry-dropper rigs and nymphing are the main methods, including the Southland Willow Grub season. A particularly enjoyable time for classic walk-and-stalk fishing.",
+      "title": "Summer (Dec-Jan)",
+      "months": [
+        1,
+        2,
+        12
+      ]
+    },
+    {
+      "text": "One of Kristina's favourite times of year. Trout are well-conditioned after summer, and cooler temperatures can produce excellent fishing, including the renowned Mataura mayfly hatches. Dry flies and nymphs are used depending on conditions. April also brings the chance of larger fish moving through certain river systems.",
+      "title": "Autumn (Mar–Apr)",
+      "months": [
+        3,
+        4
+      ]
+    },
+    {
+      "text": "Most backcountry and seasonal fisheries are closed, and Kristina does not offer winter trout guiding in Southland. Some lake fishing is available with other operators.",
+      "title": "Winter (May–Sep)",
+      "months": [
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    }
+  ],
+  "location_lat": -45.737599,
+  "location_lng": 168.442078,
+  "meeting_point_name": null,
+  "meeting_point_description": null,
+  "walking_km_min": 5,
+  "walking_km_max": 15,
+  "hero_facts": {
+    "season": "Oct-April",
+    "location": "Lumsden",
+    "group_size": "1-4",
+    "gear_included": true
+  },
+  "includes": [
+    "Guiding",
+    "Fishing equipment if required (fly or spin gear), including flies, leaders and terminal tackle",
+    "Waders and wading boots if needed",
+    "Lunch, snacks and water throughout the day",
+    "Transport from the Lumsden meeting point"
+  ],
+  "excludes": [
+    "Fishing licence (required; Guide advises on the correct one for the trip)",
+    "Your own reusable water bottle (please bring one)"
+  ],
+  "what_to_bring": [
+    "Polarised sunglasses - essential for sight fishing in clear Southland water",
+    "Warm layered clothing (Southland weather changes fast)",
+    "Waterproof jacket",
+    "Hat",
+    "Sunscreen",
+    "Reusable water bottle",
+    "Sandfly/Insect repellant"
+  ],
+  "faq": [
+    {
+      "answer": "You are welcome to bring your own, but guide can also provide high-quality fly and spin rods, reels, waders, boots, and all terminal tackle for an additional $60 NZD per person. Just bring weather-appropriate clothing and a reusable water bottle.",
+      "question": "Do I need to bring my own fishing gear?"
+    },
+    {
+      "answer": "Absolutely not. Guides love taking anglers from complete beginners to confident casters. Their standard day-license rivers offer a relaxed, intimidation-free environment that is perfect for learning the ropes.",
+      "question": "Do I need prior fly fishing experience?"
+    },
+    {
+      "answer": "If you book a single guide for two anglers, we ask that you both use the same method so the guide can give you their full attention. If you want to fish two different methods simultaneously, we will arrange a second guide for your trip.",
+      "question": "Can one of us fly fish while the other spin fishes?"
+    },
+    {
+      "answer": "Lumsden is a very straightforward and scenic 1.5-hour drive south of Queenstown. You will need your own rental car to meet guide there, as they do not offer daily pickups from Queenstown.",
+      "question": "How do we get to Lumsden if we are staying in Queenstown?"
+    },
+    {
+      "answer": "Yes! A wholesome, hearty lunch and snacks are included in all of our full-day trips to keep your energy up on the river.",
+      "question": "Is food included in the trip?"
+    },
+    {
+      "answer": "Yes. Fishing licences are bought online from Fish & Game NZ. Most guided days on the Mataura and Oreti use a standard non-resident day licence, which can be bought online even on the morning of the trip. Some backcountry waters need a Designated Waters licence or other permissions, which Kristina confirms when planning the trip.",
+      "question": "Do I need a fishing licence to fish in New Zealand?"
+    },
+    {
+      "answer": "The guiding season runs from October to April. December to February is prime sight-fishing season, and March to April brings cooler weather, the renowned Mataura mayfly hatches and a chance at larger fish. Kristina does not guide from May to September.",
+      "question": "When is the best time to fly fish in Southland?"
+    },
+    {
+      "answer": "Yes. Kristina tailors each day to the client's experience and fitness, from a first trout on a fly to technical backcountry sight-fishing for experienced anglers.",
+      "question": "Is Southland suitable for beginners?"
+    },
+    {
+      "answer": "A realistic range for many rivers is about 2–5 lb (0.9–2.3 kg), with fish of 5–7 lb a fantastic catch and larger trout possible. Kristina does not guarantee sizes or numbers.",
+      "question": "How big are the trout in Southland? "
+    },
+    {
+      "answer": "Guided days in Southland start from NZD 1,440 per day for a group up to two anglers. The final price depends on whether you need fishing gear. Lunch, snacks and water are included, and the fishing licence is bought separately.",
+      "question": "How much does a fishing guide in New Zealand cost?"
+    }
+  ],
+  "license_required": true,
+  "license_links": [
+    {
+      "url": "https://fishandgame.org.nz/licences/",
+      "label": null
+    }
+  ],
+  "license_price_text": "Non-resident day licence available online (~NZD 39), even on the morning; designated backcountry waters require a full-season licence (~NZD 273)",
+  "tip_guidance_text": null,
+  "day_schedule": [
+    {
+      "time": "8:30–9:00",
+      "title": "Meet in Lumsden",
+      "description": "Introductions, gear preparation and a quick chat about the day ahead."
+    },
+    {
+      "time": "09:00",
+      "title": "Travel and first waterfishing",
+      "description": "Kristina drives to the river she has chosen for the conditions and the group, and the fishing begins."
+    },
+    {
+      "time": "Midday",
+      "title": "Lunch on the river",
+      "description": "Lunch, snacks and water are provided, and the day continues on the same or a new stretch."
+    },
+    {
+      "time": "16:00–17:00",
+      "title": "Wrap up and return",
+      "description": "Back to Lumsden. The day is not run by the clock: if the fishing is particularly good, Kristina makes the most of it."
+    }
+  ],
+  "weather_policy_text": null,
+  "offer_eta_text": "24–48 h",
+  "nearest_airport": "Queenstown (ZQN) 1.5 h; Invercargill (IVC) 1 h - return airport transfer available (NZD 800)",
+  "suggested_lodging": [
+    {
+      "url": "https://www.airbnb.com/s/Lumsden--New-Zealand",
+      "name": "Lumsden / Mossburn area (within 20 min of your guide)",
+      "note": "Stay here rather than Queenstown — daily pickup only within 20 min of Lumsden"
+    }
+  ],
+  "min_days": 1,
+  "max_days": null,
+  "max_anglers_per_guide": 2,
+  "response_sla_hours": 24,
+  "options": []
+}

@@ -77,3 +77,10 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run
 - 2026-12-15, tj: Claude mapuje aktualne dane na nowe sekcje i tworzy strony, Krzychu przegląda.
 - 2026-12-15, tj: eksport robi skrypt tylko do odczytu, kluczem publikowalnym (publishable) przez publiczne REST API, wyłącznie GET; poza nim na prod tylko SELECT przez MCP i `--dry-run` zdjęć (publiczne URL-e).
 - 2026-12-15, tj: przewodnik zawsze pochodzi z oferty; sekcja `guide_portraits` w pliku tylko zaznacza miejsce (`items: []`), bez id przewodnika.
+- 2026-12-15, tj: zatwierdzone — lista kolumn eksportu (do commitu), `scripts/cms-content/MAPPING.md` i rekomendacje:
+  A) ceny opcji nie trafiają na nowe strony; „ceny opcji czytane z oferty w chwili renderu” (Berra, Joakim) → `deferred-tasks.md` dla FA-7.13;
+  B) 16 opcji `variant`, których v2 dziś nie pokazuje, zostaje poza eksportem i stronami;
+  C) „How booking works” = wspólna sekcja z tekstem stron Islandii; w plikach odwołania (`shared`, `season_calendar`), nie kopie;
+  D) zdjęcie Kalix 11,84 MiB → „za duże, przekonwertować przed użyciem”, skrypt je pomija;
+  E) CTA „Check availability” zostaje (jak na Islandii), etykiety CTA poza grepem dostępności.
+- 2026-12-15, tj: dodatkowo — treści przewodnika (bio, lata doświadczenia, języki, ocena Google, „Guide speaks”) nie są eksportowane ani kopiowane; w przeglądzie wpis „tracone przy przełączeniu” per strona (tylko nazwy pól) + `deferred-tasks.md` dla FA-7.13. Kwoty i waluty w wolnym tekście zostają bez zmian, lista trafień per strona w przeglądzie. `location_area`/`location_spots` na liście braków z nazwy.
