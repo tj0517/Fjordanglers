@@ -2,13 +2,14 @@
 id: FA-1.67
 title: Tor jedną komendą — `scripts/lane.sh`: własny worktree, baza, porty i env; testy i obrazki bez portów na sztywno
 stage: 1
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-core
 branch: chore/fa-1.67-lanes
+pr: 252
 depends_on: []
 blocked_by_questions: []
 touches_db: false
