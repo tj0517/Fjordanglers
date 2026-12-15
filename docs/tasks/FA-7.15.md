@@ -2,7 +2,7 @@
 id: FA-7.15
 title: Mapowanie treści experience'ów na sekcje — generator, pliki treści 19 stron i lista braków; bez bazy i bez zmian na stronie
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
