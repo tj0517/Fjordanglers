@@ -2,7 +2,7 @@
 id: FA-7.11
 title: Fundament CMS pod tory równoległe — cały schemat, adresy i odczyt w jednym PR, bez zmiany strony
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -77,3 +77,4 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run && supabase db diff --
 - 2026-12-15, tj, dodatki do modelu: (1) widok z `security_invoker = true`, dla `anon`/`authenticated` tylko SELECT; red proof RLS także przez widok. (2) usunięcie kalendarza czyści tylko `season_calendar_id` (`ON DELETE SET NULL (season_calendar_id)`), nigdy `hub_slug`; test usunięcia wybranego kalendarza i zmiany nazwy huba ze stroną z wybranym kalendarzem. (3) `getHubSeasonCalendarForAdmin` i `saveHubSeasonCalendar` czytają i zapisują domyślny kalendarz huba; test z dwoma kalendarzami na jednym hubie.
 - 2026-12-15, tj: domyślny stack `fjordanglers` wolny — zgoda na `supabase db reset` w tym zadaniu.
 - 2026-12-15, tj (decyzja z FA-7.15, dołożona do tego PR): `guide_portraits` przyjmuje pustą listę przewodników. Na stronach `experience` przewodnik przychodzi z oferty przy renderze (FA-7.13), a wszystkie 19 plików treści ma `items: []` — pusta lista przechodzi walidację i renderuje się bez logu błędu (sekcja nic nie rysuje). Na stronach `page` dla odwiedzających bez zmian (pusta sekcja nadal nie jest rysowana, także gdy strona ma wody na mapie), a panel nadal wymaga co najmniej jednego przewodnika: `sectionSchema(type, kind)` daje na `page` ostrzejszy schemat (`pageSchema`) — zapis, formularz i znacznik „nie rysuje się” w liście sekcji. Testy: `src/components/landing/guide-portraits-empty.test.tsx`, `landing-cms-foundation.test.ts` (zapis w panelu wg rodzaju strony).
+- 2026-12-15, tj: accepted PR #254 after wf-review — all criteria proven, CI green on f104be36.
