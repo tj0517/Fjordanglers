@@ -73,6 +73,15 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7cd57fb6-7bff-4d70-ad48-d303cb5475a9.jpg"
       ],
       "description": "Southland's primary target and its best-known fish. Wild, well-conditioned and often visible in clear water, they make stalking and presenting a fly a real challenge. ",
+      "peak_months": [
+        1,
+        2,
+        3,
+        4,
+        10,
+        11,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -92,6 +101,15 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a3cb5ef6-bc6a-42b8-b8d7-1500749b57d9.jpg"
       ],
       "description": "Available in selected waters only.",
+      "peak_months": [
+        1,
+        2,
+        3,
+        4,
+        10,
+        11,
+        12
+      ],
       "season_months": [
         1,
         2,

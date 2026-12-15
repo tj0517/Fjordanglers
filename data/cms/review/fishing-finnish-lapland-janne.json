@@ -111,7 +111,7 @@
     {
       "path": "includes.5",
       "why": "limit",
-      "to": "Food: salmon lunch at the Pello base, snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), grilling the catch (ice fishing), meals on 3- and 7-day trips"
+      "to": "Food: salmon lunch in Pello, snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), grilling the catch (ice fishing), meals (3/7-day trips), meal or snack pack (one-day tour)"
     },
     {
       "path": "includes.8",
@@ -582,28 +582,39 @@
       "sections.7.content.items.0"
     ],
     "season_periods.0.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.0.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"Nov–Apr\")"
     ],
     "season_periods.1.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.1.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"May\")"
     ],
     "season_periods.2.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.2.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"Jun–Aug\")"
     ],
     "season_periods.3.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.3.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"Sep–Oct\")"
+    ],
+    "species_details.0.peak_months": [
+      "calendar.species.Atlantic Salmon.best_months"
     ],
     "location_lat": [
       "gap:no_field"

@@ -101,77 +101,18 @@
         "notes": []
       },
       {
-        "name": "Saithe",
-        "photo": {
-          "path": "norway/_calendar/f24f7c00-d357-4470-8b21-e653082469da.jpg",
-          "alt": "Saithe",
-          "focus": "50% 50%"
-        },
-        "best_months": [],
-        "good_months": [
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
-        "notes": []
-      },
-      {
-        "name": "Wolffish",
-        "photo": {
-          "path": "norway/_calendar/a22f87ef-44f8-46af-ade1-a40f56aeeeb5.jpg",
-          "alt": "Wolffish",
-          "focus": "50% 50%"
-        },
-        "best_months": [],
-        "good_months": [
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
-        "notes": []
-      },
-      {
-        "name": "Flounder",
-        "photo": {
-          "path": "norway/_calendar/892b8a04-665a-4323-8440-19b7eafc98f2.png",
-          "alt": "Flounder",
-          "focus": "50% 50%"
-        },
-        "best_months": [],
-        "good_months": [
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
-        "notes": []
-      },
-      {
         "name": "Mackerel",
         "photo": {
           "path": "norway/_calendar/848e8777-53af-4e26-8e07-faed47aa0dfe.png",
           "alt": "Mackerel",
           "focus": "50% 50%"
         },
-        "best_months": [],
+        "best_months": [
+          7,
+          8
+        ],
         "good_months": [
           6,
-          7,
-          8,
           9
         ],
         "notes": []
@@ -183,10 +124,11 @@
           "alt": "Garfish",
           "focus": "50% 50%"
         },
-        "best_months": [],
-        "good_months": [
+        "best_months": [
           5,
-          6,
+          6
+        ],
+        "good_months": [
           7
         ],
         "notes": []

@@ -40,20 +40,21 @@
           "alt": "Sea Trout",
           "focus": "50% 50%"
         },
-        "best_months": [],
-        "good_months": [
+        "best_months": [
           5,
           6
         ],
+        "good_months": [],
         "notes": []
       },
       {
         "name": "Salmon",
         "photo": null,
-        "best_months": [],
+        "best_months": [
+          7
+        ],
         "good_months": [
           6,
-          7,
           8
         ],
         "notes": []
@@ -81,10 +82,11 @@
           "alt": "Arctic Char",
           "focus": "50% 50%"
         },
-        "best_months": [],
-        "good_months": [
+        "best_months": [
           5,
-          6,
+          6
+        ],
+        "good_months": [
           9,
           10
         ],

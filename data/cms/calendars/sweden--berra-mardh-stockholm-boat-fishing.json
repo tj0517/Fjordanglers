@@ -173,54 +173,6 @@
           6
         ],
         "notes": []
-      },
-      {
-        "name": "Brown Trout",
-        "photo": {
-          "path": "sweden/_calendar/50965a06-3abc-4530-b846-34adc015894f.jpg",
-          "alt": "Brown Trout",
-          "focus": "50% 50%"
-        },
-        "best_months": [],
-        "good_months": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12
-        ],
-        "notes": []
-      },
-      {
-        "name": "Arctic Char",
-        "photo": {
-          "path": "sweden/_calendar/0d57a9bd-05a3-4aa9-9d91-6d76a9d53d03.jpg",
-          "alt": "Arctic Char",
-          "focus": "50% 50%"
-        },
-        "best_months": [],
-        "good_months": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12
-        ],
-        "notes": []
       }
     ]
   }

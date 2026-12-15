@@ -67,6 +67,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8f258b05-fbdd-439f-963c-468f3509092b.png"
       ],
       "description": "The pollack can be caught in many ways. Fishing with lures and jiggs are fun - or maybe you will try floatfishing? If you are a flyfisher, you should definitely try it out.",
+      "peak_months": [],
       "season_months": [
         4,
         5,
@@ -86,6 +87,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/97b8c808-93dc-46f7-97c8-71e25d2e9c44.jpg"
       ],
       "description": "The sea bass is hard to catch, so be warned: you could easily catch zero..But if you don't try, and so on...\n\nThe fish is usually caught by using jiggs and wobblers - and is an very exciting challenge for the flyfisher.",
+      "peak_months": [],
       "season_months": [
         10,
         11,
@@ -99,6 +101,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1d916aea-2fad-4689-812b-72e1880ebb85.jpg"
       ],
       "description": "This is a really cool fish which seems to prefer warm summer days. It's usually fished by using float or small wobblers. ",
+      "peak_months": [
+        5,
+        6
+      ],
       "season_months": [
         5,
         6,
@@ -115,6 +121,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7e8ef72c-58a1-4ad2-8706-ec4f1400c749.jpg"
       ],
       "description": "This fish is usually found on deep water away from  shore, but in the winter it can appear close to land. The haddock is usually fished in the dark with a bait on the bottom.",
+      "peak_months": [],
       "season_months": [
         1,
         2,
@@ -130,6 +137,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/16f721d8-9276-4794-891e-f4bce4099937.png"
       ],
       "description": "This tasty fish is usually caught with lures, but the flyfisher may have a surprise here...Using a float is also a good alternative.",
+      "peak_months": [],
       "season_months": [
         5,
         6,
@@ -147,6 +155,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/b742c91a-0824-4c68-a888-cbf5e00665d9.jpg"
       ],
       "description": "If you dress well and walk out in the winter night, you can end up catching sharks. The spiny dogfish give you a good fight - and it is tasty.\n\nThe fish is caught by using a bait on the bottom.",
+      "peak_months": [],
       "season_months": [
         1,
         2,
@@ -162,6 +171,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/55641c4b-3741-4818-bbc5-e35a13500ce8.png"
       ],
       "description": "The sea trout is an exciting fish to hunt. It is usually caught with lures and wobblers. It is the kind of fishing where you are on the move, and you should pack in a rational way: a backpack on your back and a rod in your hand.",
+      "peak_months": [],
       "season_months": [
         1,
         2,

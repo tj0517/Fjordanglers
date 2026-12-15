@@ -245,9 +245,6 @@
     "species_details.3.description": [
       "sections.3.content.items.3.text"
     ],
-    "species_details.3.peak_months": [
-      "calendar"
-    ],
     "species_details.3.image_urls.0": [
       "photo (= image_url)"
     ],
@@ -394,6 +391,9 @@
     ],
     "boats.0.image_url": [
       "sections.7.content.photos.0"
+    ],
+    "species_details.3.peak_months": [
+      "calendar.species.Sea Trout.best_months"
     ],
     "location_lat": [
       "gap:no_field"

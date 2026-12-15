@@ -97,6 +97,12 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8ae8e6be-7df4-46d4-8587-4af2e447252d.png"
       ],
       "description": "The Upper Limay River and Patagonian lakes support a rich population of wild Browns, including massive migratory fish late in the season.",
+      "peak_months": [
+        1,
+        4,
+        5,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -114,6 +120,11 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/bf04b7d6-e3e9-4177-867b-08d72022d4e3.png"
       ],
       "description": "Abundant in rivers, lakes, and reservoirs like Alicurá, offering spectacular action.",
+      "peak_months": [
+        1,
+        4,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -131,6 +142,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a98c9032-e2c0-4e6d-9504-acb4e84482df.png"
       ],
       "description": "Targeted in specific scenic environments like the winding channels, sheltered bays, and fallen trees of Hess Lake.",
+      "peak_months": [],
       "season_months": []
     }
   ],

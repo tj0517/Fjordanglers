@@ -37,7 +37,6 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 - `patagonia--fly-fishing-in-chilean-tierra-del-fuego--magallanes` — Fly Fishing in Chilean Tierra del Fuego & Magallanes: jedna strona
 - `patagonia--fly-fishing-in-southern-patagonia--torres-del-paine` — Fly Fishing in Southern Patagonia & Torres del Paine: jedna strona
 - `sweden--fly-fishing-southern-sweden-peter` — Fly Fishing in Southern Sweden: Sea Trout & Pike: jedna strona
-- `new-zealand--guided-fly-fishing-north-island-new-zealand` — Fly Fishing - North Island, New Zealand: jedna strona
 - `sweden--joakim-aberg-alingsas-fishing` — Precision Predator Fishing: Guided Lake Expeditions near Gothenburg: jedna strona
 - `new-zealand--new-zealand-taupo-tongariro-fly-fishing-guide` — Guided Fly Fishing on the Tongariro River and Lake Taupō: jedna strona
 - `patagonia--private-guided-fly-fishing-in-bariloche-northern-patagonia` — Private Guided Fly Fishing in Bariloche, Northern Patagonia: jedna strona
@@ -84,6 +83,8 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 - `options.1.includes.5` — za długie: opcja „Corporate Events & Large Group Expeditions”, „What's included”: 376 > 300, brak poprawki
 - `options.1.content_blocks.0.text` — za długie: opcja „Corporate Events & Large Group Expeditions”, „Team Building on the Water”: 404 > 300, brak poprawki
 - `options.1.content_blocks.0.headline` — za długie: opcja „Corporate Events & Large Group Expeditions”, „Team Building on the Water”: 404 > 300, brak poprawki
+- `species_details.5.season_months` — bez miesięcy — poza kalendarzem: gatunek „Brown Trout” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `species_details.6.season_months` — bez miesięcy — poza kalendarzem: gatunek „Arctic Char” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
 - `season_start` — brak pola w CMS: początek/koniec sezonu (v1) — kalendarz pokazuje miesiące
 - `season_end` — brak pola w CMS: początek/koniec sezonu (v1) — kalendarz pokazuje miesiące
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
@@ -100,7 +101,7 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 - pełne imię i nazwisko (nowa strona: tylko imię), ocena i liczba opinii, miasto i kraj (flaga), lata doświadczenia, języki, tagline / bio, specjalizacje (gatunki)
 
-**Zdjęcia:** 12 w galerii hero, 11 w sekcjach, 6 w kalendarzu, 0 do wyboru, 0 za duże (> 10 MiB).
+**Zdjęcia:** 12 w galerii hero, 11 w sekcjach, 4 w kalendarzu, 0 do wyboru, 0 za duże (> 10 MiB).
 
 ## Trophy Brown Trout Fishing in Norway: Mistra River (`brown-trout-fishing-mistra-norway-inge`)
 
@@ -176,7 +177,7 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 |---|---|---|---|
 | `meta_description` | SEO, limit | All-inclusive guided fishing trips in Finnish Lapland — Atlantic salmon over 20kg, trophy pike, grayling and ice fishing with Lapland Fishing LTD. Pickup from Rovaniemi. Expert Finland fishing guide. (199) | All-inclusive guided fishing in Finnish Lapland with Lapland Fishing LTD: Atlantic salmon over 20 kg, trophy pike, grayling, ice fishing. Pickup from Rovaniemi. (160) |
 | `meta_title` | SEO, limit | Finland Fishing Guide in Lapland \| Lapland Fishing LTD \| FjordAnglers (69) | Finland Fishing Guide in Lapland \| FjordAnglers (47) |
-| `includes.5` | limit pola | Food: salmon lunch at the Pello base (Suomi fishing day), snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), coffee, tea and a fire for grilling the catch (ice fishing), meals (3-day and 7-day trips), a meal or snack pack (one-day tour) (265) | Food: salmon lunch at the Pello base, snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), grilling the catch (ice fishing), meals on 3- and 7-day trips (179) |
+| `includes.5` | limit pola | Food: salmon lunch at the Pello base (Suomi fishing day), snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), coffee, tea and a fire for grilling the catch (ice fishing), meals (3-day and 7-day trips), a meal or snack pack (one-day tour) (265) | Food: salmon lunch in Pello, snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), grilling the catch (ice fishing), meals (3/7-day trips), meal or snack pack (one-day tour) (199) |
 | `includes.8` | limit pola | Accommodation (3-day and 7-day trips, and the bases): the Pello base, a cosy house with running water, electricity, fridge, freezer, oven, kitchen tools and a wooden sauna for up to 4 people, ideal for 2, or the Ounas base, an off-grid island cabin with solar lights, a charging station, gas stove, oven and fridge, best for 2 (326) | Accommodation on 3- and 7-day trips: the Pello base (a house with a wooden sauna, up to 4 people) or the Ounas base (an off-grid island cabin with solar power, best for 2) (171) |
 
 **Braki — co nie weszło na stronę**
@@ -234,6 +235,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 **Braki — co nie weszło na stronę**
 
+- `species_details.2.season_months` — bez miesięcy — poza kalendarzem: gatunek „Saithe” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `species_details.3.season_months` — bez miesięcy — poza kalendarzem: gatunek „Wolffish” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `species_details.4.season_months` — bez miesięcy — poza kalendarzem: gatunek „Flounder” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: brown-trout-fishing-mistra-norway-inge, fishing-alta-norway-toni, url-fishing-egersund-norway-oystein
@@ -242,7 +246,7 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 - bio przewodnika, lata doświadczenia, języki („Guide speaks” w „At a glance”), ocena i liczba opinii Google, link do profilu Google, stowarzyszenie (association), czas odpowiedzi przewodnika
 
-**Zdjęcia:** 12 w galerii hero, 10 w sekcjach, 7 w kalendarzu, 1 do wyboru, 0 za duże (> 10 MiB).
+**Zdjęcia:** 12 w galerii hero, 10 w sekcjach, 4 w kalendarzu, 1 do wyboru, 0 za duże (> 10 MiB).
 
 ## Fishing in Stockholm & Lake Mälaren: Pike & Zander (`fishing-stockholm-lake-malaren-dan`)
 
@@ -327,11 +331,12 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 - `region` — brak pola w CMS: region („Southland”) — dziś w linii lokalizacji i okruszkach; chip pokazuje hero_facts.location, hero CMS nie ma linii lokalizacji
 - `license_links.0.url` — brak pola w CMS: link do licencji — lista „Included” nie ma pola na link
 - `offer_eta_text` — brak pola w CMS: czas na ofertę („24–48 h”) — wspólna sekcja nie ma pola per oferta
+- `peak_months` — bez miesięcy — poza kalendarzem: szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy
 - `suggested_lodging.0.url` — brak pola w CMS: link noclegu „Lumsden / Mossburn area (within 20 min of your guide)” — karta nie ma pola na link
 - `suggested_lodging.0.note` — brak pola w CMS: notatka noclegu „Lumsden / Mossburn area (within 20 min of your guide)” — karta nie ma pola
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
-- `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: guided-fly-fishing-north-island-new-zealand, new-zealand-taupo-tongariro-fly-fishing-guide
+- `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: new-zealand-taupo-tongariro-fly-fishing-guide
 
 **Kwoty w tekście** (zostają bez zmian — sprawdzić z ofertą)
 
@@ -369,6 +374,8 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 **Braki — co nie weszło na stronę**
 
 - `species_details.4.avg_size_text` — brak pola w CMS: średni rozmiar („10 - 15 kg”) — karta gatunku nie ma tego pola
+- `species_details.3.season_months` — bez miesięcy — poza kalendarzem: gatunek „Coho Salmon” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `peak_months` — bez miesięcy — poza kalendarzem: szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `faq` — puste: brak FAQ — nie wymyślamy pytań (sekcja pominięta)
@@ -378,7 +385,7 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 - bio przewodnika, lata doświadczenia, języki („Guide speaks” w „At a glance”), ocena i liczba opinii Google, link do profilu Google, stowarzyszenie (association), czas odpowiedzi przewodnika
 
-**Zdjęcia:** 12 w galerii hero, 17 w sekcjach, 5 w kalendarzu, 17 do wyboru, 0 za duże (> 10 MiB).
+**Zdjęcia:** 12 w galerii hero, 17 w sekcjach, 4 w kalendarzu, 17 do wyboru, 0 za duże (> 10 MiB).
 
 ## Fly Fishing in Chilean Tierra del Fuego & Magallanes (`fly-fishing-in-chilean-tierra-del-fuego--magallanes`)
 
@@ -404,6 +411,7 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 **Braki — co nie weszło na stronę**
 
 - `content_blocks.0.image_url` — zdjęcie za duże: zdjęcie ponad 10 MiB — nie trafia na stronę; przekonwertować przed użyciem (tj D)
+- `peak_months` — bez miesięcy — poza kalendarzem: szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `faq` — puste: brak FAQ — nie wymyślamy pytań (sekcja pominięta)
@@ -435,6 +443,8 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 **Braki — co nie weszło na stronę**
 
+- `species_details.4.season_months` — bez miesięcy — poza kalendarzem: gatunek „Coho Salmon” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `peak_months` — bez miesięcy — poza kalendarzem: szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine, fly-fishing-in-chilean-tierra-del-fuego--magallanes, private-guided-fly-fishing-in-bariloche-northern-patagonia
@@ -443,7 +453,7 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 - bio przewodnika, lata doświadczenia, języki („Guide speaks” w „At a glance”), ocena i liczba opinii Google, link do profilu Google, stowarzyszenie (association), czas odpowiedzi przewodnika
 
-**Zdjęcia:** 8 w galerii hero, 21 w sekcjach, 5 w kalendarzu, 62 do wyboru, 0 za duże (> 10 MiB).
+**Zdjęcia:** 8 w galerii hero, 21 w sekcjach, 4 w kalendarzu, 62 do wyboru, 0 za duże (> 10 MiB).
 
 ## Fly Fishing in Southern Sweden: Sea Trout & Pike (`fly-fishing-southern-sweden-peter`)
 
@@ -460,6 +470,8 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 **Braki — co nie weszło na stronę**
 
+- `species_details.1.season_months` — bez miesięcy — poza kalendarzem: gatunek „Belone” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `species_details.5.season_months` — bez miesięcy — poza kalendarzem: gatunek „Whitefish” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: berra-mardh-stockholm-boat-fishing, fishing-stockholm-lake-malaren-dan, fishing-swedish-lapland-kalix, joakim-aberg-alingsas-fishing
@@ -473,17 +485,20 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 - bio przewodnika, lata doświadczenia, języki („Guide speaks” w „At a glance”), ocena i liczba opinii Google, link do profilu Google, stowarzyszenie (association), czas odpowiedzi przewodnika
 
-**Zdjęcia:** 12 w galerii hero, 21 w sekcjach, 5 w kalendarzu, 35 do wyboru, 0 za duże (> 10 MiB).
+**Zdjęcia:** 12 w galerii hero, 21 w sekcjach, 4 w kalendarzu, 35 do wyboru, 0 za duże (> 10 MiB).
 
 ## Fly Fishing - North Island, New Zealand (`guided-fly-fishing-north-island-new-zealand`)
 
 - Podgląd: — (link wstawia FA-7.16)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/new-zealand` · sekcji: 16 · kalendarz: new-zealand--guided-fly-fishing-north-island-new-zealand
+- Dziś: v2, fixed · hub `/new-zealand` · sekcji: 16 · kalendarz: brak
 
 **Uwagi i decyzje**
 
 - 4 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B).
+- Brak kalendarza sezonu (tj 2026-12-15, opcja A): żaden z trzech gatunków nie ma własnych miesięcy, więc miesiące oferty (Oct–May) i jej szczyt są na liście braków. Fakt „season Oct–May”, karty lotniska i noclegu oraz tekst sezonu zostają bez zmian.
+- Pytanie do przewodnika (1): dobre i najlepsze miesiące dla Rainbow Trout, Brown Trout i Kingfish — z tego Krzychu zbuduje kalendarz w panelu.
+- Pytanie do przewodnika (2): czy prowadzi w czerwcu–sierpniu? Miesiące oferty to Oct–May, a jej własny tekst nazywa zimę (Jun–Aug) „the signature period of the Taupō fishery”. Żadnego z tekstów nie zmieniamy przed odpowiedzią.
 
 **Skrócone / poprawione teksty** (stara → nowa)
 
@@ -495,6 +510,11 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 **Braki — co nie weszło na stronę**
 
 - `offer_eta_text` — brak pola w CMS: czas na ofertę („48–72 h”) — wspólna sekcja nie ma pola per oferta
+- `species_details.0.season_months` — bez miesięcy — poza kalendarzem: gatunek „Rainbow Trout” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `species_details.1.season_months` — bez miesięcy — poza kalendarzem: gatunek „Brown Trout” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `species_details.2.season_months` — bez miesięcy — poza kalendarzem: gatunek „Saltwater Species: Kingfish & Coastal Predators” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `season_months` — bez kalendarza: brak kalendarza: żaden gatunek nie ma własnych miesięcy — miesiące oferty nie trafiają do kalendarza (zostaje fakt „season” i tekst sezonu)
+- `peak_months` — bez kalendarza: brak kalendarza: szczyt oferty nie ma gdzie trafić
 - `suggested_lodging.0.url` — brak pola w CMS: link noclegu „Taupō lakefront motels and B&Bs” — karta nie ma pola na link
 - `suggested_lodging.0.note` — brak pola w CMS: notatka noclegu „Taupō lakefront motels and B&Bs” — karta nie ma pola
 - `suggested_lodging.1.url` — brak pola w CMS: link noclegu „The Creel Lodge, Tūrangi” — karta nie ma pola na link
@@ -502,7 +522,6 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 - `suggested_lodging.2.note` — brak pola w CMS: notatka noclegu „Airbnb in Tūrangi” — karta nie ma pola
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
-- `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing--southland-south-island-new-zealand, new-zealand-taupo-tongariro-fly-fishing-guide
 
 **Kwoty w tekście** (zostają bez zmian — sprawdzić z ofertą)
 
@@ -514,7 +533,7 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 - bio przewodnika, lata doświadczenia, języki („Guide speaks” w „At a glance”), ocena i liczba opinii Google, link do profilu Google, stowarzyszenie (association), czas odpowiedzi przewodnika
 
-**Zdjęcia:** 12 w galerii hero, 16 w sekcjach, 3 w kalendarzu, 20 do wyboru, 0 za duże (> 10 MiB).
+**Zdjęcia:** 12 w galerii hero, 16 w sekcjach, 0 w kalendarzu, 20 do wyboru, 0 za duże (> 10 MiB).
 
 ## Precision Predator Fishing: Guided Lake Expeditions near Gothenburg (`joakim-aberg-alingsas-fishing`)
 
@@ -574,16 +593,21 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 | Pole | Powód | Stara | Nowa |
 |---|---|---|---|
 | `excludes.0` | limit pola | Fishing licences: Required by law and must be purchased by the angler. It is a straightforward process and is usually best done with the guide on the morning of the first day. (Approximate non-resident costs: Adult Single Day $23 NZD, Week $89 NZD, Full Season $169 NZD. Prices may vary year to year). (301) | Fishing licences: required by law and bought by the angler, usually with the guide on the first morning (approx. non-resident: day $23 NZD, week $89 NZD, season $169 NZD) (170) |
+| `includes.0` | znak wypunktowania (sekcja rysuje własny) | • A professional, independent local guide for the day (53) | A professional, independent local guide for the day (51) |
+| `includes.1` | znak wypunktowania (sekcja rysuje własny) | • Half-day, full-day or multi-day plans tailored to you (55) | Half-day, full-day or multi-day plans tailored to you (53) |
+| `includes.2` | znak wypunktowania (sekcja rysuje własny) | • Help with local accommodation and trip details (48) | Help with local accommodation and trip details (46) |
 | `species_details.0.description` | limit pola | Taupō's rainbows come from a steelhead strain that cannot migrate to the ocean. Over time this has created a very healthy population of hard-fighting fish, anywhere from 16 to 32 inches. From May to August huge numbers of prime-condition rainbows run up the rivers from the lake. These chrome "chromers" draw anglers from all over the world. ⏎ Season: all year. Best: May–August. (378) | Taupō's rainbows come from a steelhead strain that cannot reach the ocean, giving a healthy population of hard-fighting fish of 16 to 32 inches. From May to August prime-condition "chromers" run up the rivers from the lake. (223) |
 
 **Braki — co nie weszło na stronę**
 
 - `offer_eta_text` — brak pola w CMS: czas na ofertę („48–72 h”) — wspólna sekcja nie ma pola per oferta
+- `species_details.2.season_months` — bez miesięcy — poza kalendarzem: gatunek „Saltwater Species: Kingfish & Coastal Predators” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `peak_months` — bez miesięcy — poza kalendarzem: szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy
 - `suggested_lodging.0.note` — brak pola w CMS: notatka noclegu „The Creel Lodge, Tūrangi” — karta nie ma pola
 - `suggested_lodging.1.note` — brak pola w CMS: notatka noclegu „Airbnb in Tūrangi” — karta nie ma pola
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
-- `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing--southland-south-island-new-zealand, guided-fly-fishing-north-island-new-zealand
+- `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing--southland-south-island-new-zealand
 
 **Kwoty w tekście** (zostają bez zmian — sprawdzić z ofertą)
 
@@ -622,6 +646,8 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 **Braki — co nie weszło na stronę**
 
+- `species_details.2.season_months` — bez miesięcy — poza kalendarzem: gatunek „Brook Trout” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje
+- `peak_months` — bez miesięcy — poza kalendarzem: szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy
 - `location_lat` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `location_lng` — brak pola w CMS: punkt na mapie — nie ma typu sekcji z mapą
 - `season_months` — kalendarz: własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine, fly-fishing-in-chilean-tierra-del-fuego--magallanes, fly-fishing-in-southern-patagonia--torres-del-paine
@@ -634,7 +660,7 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 - bio przewodnika, lata doświadczenia, języki („Guide speaks” w „At a glance”), ocena i liczba opinii Google, link do profilu Google, stowarzyszenie (association), czas odpowiedzi przewodnika
 
-**Zdjęcia:** 12 w galerii hero, 11 w sekcjach, 3 w kalendarzu, 6 do wyboru, 0 za duże (> 10 MiB).
+**Zdjęcia:** 12 w galerii hero, 11 w sekcjach, 2 w kalendarzu, 6 do wyboru, 0 za duże (> 10 MiB).
 
 ## Fishing in Finland: Pike, Perch & Zander on Saimaa (`southeast-fishing-finland`)
 

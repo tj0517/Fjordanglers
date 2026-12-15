@@ -110,7 +110,7 @@ export function generateAll(root) {
 // ─── The review doc (Polish) ─────────────────────────────────────────────────
 
 const KIND_PL = {
-  too_long: 'za długie', no_field: 'brak pola w CMS', no_room: 'brak miejsca w sekcji', empty: 'puste',
+  too_long: 'za długie', no_months: 'bez miesięcy — poza kalendarzem', no_calendar: 'bez kalendarza', no_field: 'brak pola w CMS', no_room: 'brak miejsca w sekcji', empty: 'puste',
   photo_to_choose: 'zdjęcie do wyboru', photo_too_large: 'zdjęcie za duże', calendar_own: 'kalendarz',
 }
 
@@ -168,7 +168,7 @@ function reviewDoc({ built, calendars, photoPlan }, shared, kept) {
       L.push('| Pole | Powód | Stara | Nowa |', '|---|---|---|---|')
       const cell = t => String(t).replace(/\|/g, '\\|').replace(/\n+/g, ' ⏎ ')
       for (const a of [...seo, ...other]) {
-        L.push(`| \`${a.path}\` | ${a.why === 'seo' ? 'SEO, limit' : a.why === 'name' ? 'same imiona' : a.why === 'price' ? 'cena opcji (tj A)' : 'limit pola'} | ${cell(a.from)} (${String(a.from).length}) | ${cell(a.to)} (${String(a.to).length}) |`)
+        L.push(`| \`${a.path}\` | ${a.why === 'seo' ? 'SEO, limit' : a.why === 'name' ? 'same imiona' : a.why === 'price' ? 'cena opcji (tj A)' : a.why === 'format' ? 'znak wypunktowania (sekcja rysuje własny)' : 'limit pola'} | ${cell(a.from)} (${String(a.from).length}) | ${cell(a.to)} (${String(a.to).length}) |`)
       }
       L.push('')
     }

@@ -562,6 +562,15 @@
     "what_to_bring.3": [
       "sections.7.content.items.3"
     ],
+    "species_details.0.peak_months": [
+      "calendar.species.Sea Trout.best_months"
+    ],
+    "species_details.1.peak_months": [
+      "calendar.species.Salmon.best_months"
+    ],
+    "species_details.3.peak_months": [
+      "calendar.species.Arctic Char.best_months"
+    ],
     "location_lat": [
       "gap:no_field"
     ],

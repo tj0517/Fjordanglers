@@ -312,6 +312,16 @@
       "note": "zdjęcie ponad limit sekcji (8) — do wyboru w panelu"
     },
     {
+      "path": "species_details.4.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Coho Salmon” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "peak_months",
+      "kind": "no_months",
+      "note": "szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy"
+    },
+    {
       "path": "location_lat",
       "kind": "no_field",
       "note": "punkt na mapie — nie ma typu sekcji z mapą"
@@ -944,8 +954,23 @@
     "day_schedule.4.description": [
       "sections.8.content.items.4.text"
     ],
+    "species_details.4.season_months": [
+      "gap:no_months"
+    ],
     "peak_months": [
-      "calendar.species.best_months"
+      "gap:no_months"
+    ],
+    "species_details.0.peak_months": [
+      "calendar.species.Sea-run Brown Trout.best_months"
+    ],
+    "species_details.1.peak_months": [
+      "calendar.species.Chinook Salmon.best_months"
+    ],
+    "species_details.2.peak_months": [
+      "calendar.species.Brook Trout.best_months"
+    ],
+    "species_details.3.peak_months": [
+      "calendar.species.Brown Trout.best_months"
     ],
     "location_lat": [
       "gap:no_field"

@@ -138,6 +138,11 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0b2b4e0f-9c8a-4c2f-8bfc-ab66010cb24b.jpg"
       ],
       "description": "Baltic salmon run up the Tornio–Muonio in huge numbers, and fish over 25 kg are caught every year. The best time at the Pello base is around midsummer, at the end of June.",
+      "peak_months": [
+        6,
+        7,
+        8
+      ],
       "season_months": [
         6,
         7,
@@ -152,6 +157,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/27cc20a6-51d6-4ae0-88a3-aaef889b0012.png"
       ],
       "description": "Grayling fill the Ounas and the Kuusamo rivers. The biggest reach about 60 cm, and they rise well to the fly; a nymph also works.",
+      "peak_months": [],
       "season_months": [
         1,
         2,
@@ -171,6 +177,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1f7dca5d-e42d-43ed-8e6b-1c5d84eff981.jpg"
       ],
       "description": "Brown trout live in the rivers and deep lakes. Migratory trout in the Kitka average about 3.5 kg, and Lake Koutus holds trout of 5 to 10 kg.",
+      "peak_months": [],
       "season_months": [
         5,
         6,
@@ -186,6 +193,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/41bb17af-4860-4b3a-b056-16e004dca1b3.jpg"
       ],
       "description": "Northern pike in the Kemi reach up to 18 kg. They are most active early in the morning and late in the evening, and early summer and late autumn are especially good.",
+      "peak_months": [],
       "season_months": [
         5,
         6,
@@ -199,6 +207,7 @@
       "image_url": "",
       "image_urls": [],
       "description": "Arctic char and whitefish are caught through the ice, and whitefish season on the Tornio follows the salmon season.\n",
+      "peak_months": [],
       "season_months": [
         6,
         7,

@@ -61,12 +61,12 @@
         "best_months": [
           1,
           4,
+          5,
           12
         ],
         "good_months": [
           2,
           3,
-          5,
           11
         ],
         "notes": []
@@ -76,26 +76,6 @@
         "photo": {
           "path": "patagonia/_calendar/bf04b7d6-e3e9-4177-867b-08d72022d4e3.png",
           "alt": "Rainbow Trout",
-          "focus": "50% 50%"
-        },
-        "best_months": [
-          1,
-          4,
-          12
-        ],
-        "good_months": [
-          2,
-          3,
-          5,
-          11
-        ],
-        "notes": []
-      },
-      {
-        "name": "Brook Trout",
-        "photo": {
-          "path": "patagonia/_calendar/a98c9032-e2c0-4e6d-9504-acb4e84482df.png",
-          "alt": "Brook Trout",
           "focus": "50% 50%"
         },
         "best_months": [

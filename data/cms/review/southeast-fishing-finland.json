@@ -354,16 +354,20 @@
       "sections.7.content.items.2"
     ],
     "season_periods.0.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.0.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"May–Nov\")"
     ],
     "season_periods.1.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.1.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"Dec–Apr\")"
     ],
     "location_lat": [
       "gap:no_field"

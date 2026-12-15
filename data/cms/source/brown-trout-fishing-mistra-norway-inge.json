@@ -87,6 +87,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/5493ed8b-7d41-4cd2-944e-d349d9e6204a.png"
       ],
       "description": "Brown trout are the only target. Big lake-run trout move up from Lake Storsjøen into the Mistra, starting in late May and early June. Inge's own Mistra trout include a fish of 5.4 kg, and the river's record is 9.8 kg. The river also holds grayling and whitefish.",
+      "peak_months": [
+        5,
+        6
+      ],
       "season_months": [
         5,
         6,

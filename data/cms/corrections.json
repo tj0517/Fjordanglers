@@ -64,7 +64,7 @@
     "corrections": {
       "includes.5": {
         "sha": "f489c8b8d93b",
-        "to": "Food: salmon lunch at the Pello base, snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), grilling the catch (ice fishing), meals on 3- and 7-day trips",
+        "to": "Food: salmon lunch in Pello, snack pack and coffee (4-hour pike trip), open-fire cooking (8-hour pike trip), grilling the catch (ice fishing), meals (3/7-day trips), meal or snack pack (one-day tour)",
         "why": "limit"
       },
       "includes.8": {
@@ -274,7 +274,10 @@
       }
     },
     "notes": [
-      "4 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B)."
+      "4 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B).",
+      "Brak kalendarza sezonu (tj 2026-12-15, opcja A): żaden z trzech gatunków nie ma własnych miesięcy, więc miesiące oferty (Oct–May) i jej szczyt są na liście braków. Fakt „season Oct–May”, karty lotniska i noclegu oraz tekst sezonu zostają bez zmian.",
+      "Pytanie do przewodnika (1): dobre i najlepsze miesiące dla Rainbow Trout, Brown Trout i Kingfish — z tego Krzychu zbuduje kalendarz w panelu.",
+      "Pytanie do przewodnika (2): czy prowadzi w czerwcu–sierpniu? Miesiące oferty to Oct–May, a jej własny tekst nazywa zimę (Jun–Aug) „the signature period of the Taupō fishery”. Żadnego z tekstów nie zmieniamy przed odpowiedzią."
     ]
   },
   "joakim-aberg-alingsas-fishing": {
@@ -320,6 +323,21 @@
         "sha": "03a6a1526c23",
         "to": "Fishing licences: required by law and bought by the angler, usually with the guide on the first morning (approx. non-resident: day $23 NZD, week $89 NZD, season $169 NZD)",
         "why": "limit"
+      },
+      "includes.0": {
+        "sha": "916f024e6af4",
+        "to": "A professional, independent local guide for the day",
+        "why": "format"
+      },
+      "includes.1": {
+        "sha": "06e069beb6dc",
+        "to": "Half-day, full-day or multi-day plans tailored to you",
+        "why": "format"
+      },
+      "includes.2": {
+        "sha": "a7cc0aeccd51",
+        "to": "Help with local accommodation and trip details",
+        "why": "format"
       },
       "species_details.0.description": {
         "sha": "e50a9c13abae",

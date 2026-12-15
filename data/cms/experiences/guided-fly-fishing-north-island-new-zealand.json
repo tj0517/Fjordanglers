@@ -78,7 +78,7 @@
     "hero_style": "gallery",
     "visible": false
   },
-  "season_calendar": "new-zealand--guided-fly-fishing-north-island-new-zealand",
+  "season_calendar": null,
   "sections": [
     {
       "type": "offer_summary",

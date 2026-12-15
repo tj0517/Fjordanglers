@@ -121,6 +121,12 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/43988c44-9d93-4364-97ca-6e3b7fd18a94.jpg"
       ],
       "description": "Taupō's rainbows come from a steelhead strain that cannot migrate to the ocean. Over time this has created a very healthy population of hard-fighting fish, anywhere from 16 to 32 inches. From May to August huge numbers of prime-condition rainbows run up the rivers from the lake. These chrome \"chromers\" draw anglers from all over the world.\n\nSeason: all year. Best: May–August.",
+      "peak_months": [
+        5,
+        6,
+        7,
+        8
+      ],
       "season_months": [
         1,
         2,
@@ -143,6 +149,14 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/46c90adb-3f17-4fc8-a4b5-15727e656dfb.jpg"
       ],
       "description": "Wild browns give exceptional sight fishing, especially in clear backcountry streams in summer. In autumn they feed harder before spawning, and the fish you meet are often larger.\n\nSeason: all year. Best: December–May.",
+      "peak_months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -163,6 +177,7 @@
       "image_url": "",
       "image_urls": [],
       "description": "",
+      "peak_months": [],
       "season_months": []
     }
   ],

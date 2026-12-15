@@ -60,6 +60,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d8df9f6f-cd67-4da8-9298-fc54b8e5790b.jpg"
       ],
       "description": "A highly unique offering for international anglers. Target these massive, powerful fish in the untamed rivers of Chilean Tierra del Fuego during the early season.",
+      "peak_months": [
+        10,
+        11
+      ],
       "season_months": [
         10,
         11
@@ -72,6 +76,11 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/7c0da420-22f5-4aa5-9497-e7a9be26abf7.jpg"
       ],
       "description": "The ultimate Patagonian prize. Hard-fighting migratory trout with silver skin and the strength of the sea in every pull.",
+      "peak_months": [
+        1,
+        2,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -88,6 +97,11 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/e15f6903-42ee-4513-a6e3-43a34d36e992.jpg"
       ],
       "description": "Beautiful resident fish targeted in the technical, clear-water spring creeks and lagoons around Punta Arenas.",
+      "peak_months": [
+        1,
+        2,
+        12
+      ],
       "season_months": [
         1,
         2,

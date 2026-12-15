@@ -65,6 +65,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/c8b9f781-7109-4e82-bdbf-512d351251fb.jpg"
       ],
       "description": "The main freshwater target, caught from the belly boat or the motorboat.",
+      "peak_months": [],
       "season_months": [
         5,
         6,
@@ -82,6 +83,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0af404a7-bfec-41cb-827c-eb2899fead3d.png"
       ],
       "description": "Most common sea species near Kristiansand fjords.",
+      "peak_months": [],
       "season_months": [
         1,
         2,
@@ -104,6 +106,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f24f7c00-d357-4470-8b21-e653082469da.jpg"
       ],
       "description": "Common sea catch.",
+      "peak_months": [],
       "season_months": []
     },
     {
@@ -113,6 +116,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a22f87ef-44f8-46af-ade1-a40f56aeeeb5.jpg"
       ],
       "description": "A bonus sea catch.",
+      "peak_months": [],
       "season_months": []
     },
     {
@@ -122,6 +126,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/892b8a04-665a-4323-8440-19b7eafc98f2.png"
       ],
       "description": "Bottom species.",
+      "peak_months": [],
       "season_months": []
     },
     {
@@ -131,6 +136,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/848e8777-53af-4e26-8e07-faed47aa0dfe.png"
       ],
       "description": "Seasonal sea catch.",
+      "peak_months": [
+        7,
+        8
+      ],
       "season_months": [
         6,
         7,
@@ -145,6 +154,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/70b692df-3da7-4ad1-a728-a030d6e2cd39.png"
       ],
       "description": "Seasonal sea catch.",
+      "peak_months": [
+        5,
+        6
+      ],
       "season_months": [
         5,
         6,

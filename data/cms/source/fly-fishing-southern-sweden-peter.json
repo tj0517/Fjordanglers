@@ -144,6 +144,11 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f8d27e93-7850-4bfc-ada9-ba1fa8ee95d4.jpg"
       ],
       "description": "Sea trout are the main winter fish on the coast. Peter's best of 2024 was 71.5 cm, and early-season fish can be thin after spawning.",
+      "peak_months": [
+        1,
+        2,
+        3
+      ],
       "season_months": [
         1,
         2,
@@ -156,6 +161,7 @@
       "image_url": "",
       "image_urls": [],
       "description": "Targeted exclusively during the spring and summer seasons. It is a fantastic table fish that attacks lures with absolute aggression and in massive numbers. Boasting a highly distinct, prehistoric appearance, it is famously known among local anglers as the \"Baltic Marlin.\"",
+      "peak_months": [],
       "season_months": []
     },
     {
@@ -165,6 +171,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/554cb390-16e6-4809-92f0-bf8db404f75d.jpg"
       ],
       "description": "Pike are caught on the coast in winter and early spring and in the lakes for the rest of the year. Guests have caught pike of 106 and 114 cm (10.65 kg) on the fly, and the boat record is 120 cm and 12.25 kg.",
+      "peak_months": [],
       "season_months": [
         1,
         2,
@@ -187,6 +194,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/238199d2-8f34-4cbe-b4ef-97d3659b521d.jpg"
       ],
       "description": "Rainbow trout are fished in the put-and-take lakes.",
+      "peak_months": [],
       "season_months": [
         1,
         2,
@@ -209,6 +217,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/215f6056-f319-489e-bd9d-f9a1dd12d142.jpg"
       ],
       "description": "Zander of up to about 80 cm and perch of up to 40 cm are caught from the boat, with zander best in the evening and at night.",
+      "peak_months": [],
       "season_months": [
         4,
         5,
@@ -226,6 +235,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6cfaf45b-e29e-4412-9336-17d095353935.jpg"
       ],
       "description": "Whitefish, ide and garfish come along the coast in winter and spring.",
+      "peak_months": [],
       "season_months": []
     }
   ],

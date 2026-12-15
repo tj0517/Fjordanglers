@@ -79,11 +79,11 @@
           "focus": "50% 50%"
         },
         "best_months": [
-          1,
           2,
           3
         ],
         "good_months": [
+          1,
           4
         ],
         "notes": []
@@ -98,10 +98,10 @@
         "best_months": [
           1,
           2,
-          3,
           12
         ],
         "good_months": [
+          3,
           4,
           10,
           11
@@ -113,26 +113,6 @@
         "photo": {
           "path": "patagonia/_calendar/70ea7058-a482-451b-8fd5-a0ed76b04ca8.png",
           "alt": "Brown Trout",
-          "focus": "50% 50%"
-        },
-        "best_months": [
-          1,
-          2,
-          3,
-          12
-        ],
-        "good_months": [
-          4,
-          10,
-          11
-        ],
-        "notes": []
-      },
-      {
-        "name": "Coho Salmon",
-        "photo": {
-          "path": "patagonia/_calendar/ee78c1c7-cb2f-4626-b162-9d40f674ca7e.webp",
-          "alt": "Coho Salmon",
           "focus": "50% 50%"
         },
         "best_months": [

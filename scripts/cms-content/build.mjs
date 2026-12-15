@@ -362,7 +362,6 @@ export function buildPage(raw, entry = {}) {
         const text = str(sp.description)
         if (text != null && fits(`species_details.${i}.description`, text, LIMIT.speciesText, 'opis gatunku')) { item.text = text; to(`species_details.${i}.description`, `sections.${idx}.content.items.${k}.text`) }
         if (str(sp.avg_size_text) != null) gap(`species_details.${i}.avg_size_text`, 'no_field', `średni rozmiar („${sp.avg_size_text}”) — karta gatunku nie ma tego pola`)
-        if (arr(sp.peak_months).length > 0) to(`species_details.${i}.peak_months`, 'calendar')
         const pics = []
         if (str(sp.image_url) != null) pics.push({ url: sp.image_url, src: `species_details.${i}.image_url` })
         arr(sp.image_urls).forEach((url, j) => {
@@ -580,31 +579,58 @@ export function buildPage(raw, entry = {}) {
     const months = [...new Set(arr(s.season_months))].sort((a, b) => a - b)
     const peak = new Set(arr(s.peak_months))
     if (months.length > 0) {
-      to('season_months', 'calendar.months')
-      if (peak.size > 0) to('peak_months', 'calendar.species.best_months')
+      // Traces into the calendar count only if the calendar is made (a page whose species all lack months has none).
+      const calTo = []
+      const cto = (from, dest) => calTo.push([from, dest])
+      cto('season_months', 'calendar.months')
       const notes = new Map()
       arr(s.season_periods).forEach((p, i) => {
         const title = str(p.title)
         if (title == null) return
         arr(p.months).forEach(m => notes.set(m, notes.has(m) ? `${notes.get(m)} · ${title}` : title))
-        to(`season_periods.${i}.title`, 'calendar.months.note')
-        if (arr(p.months).length > 0) to(`season_periods.${i}.months`, 'calendar.months.note')
+        cto(`season_periods.${i}.title`, 'calendar.months.note')
+        if (arr(p.months).length > 0) cto(`season_periods.${i}.months`, 'calendar.months.note')
       })
-      const species = arr(s.species_details).flatMap(sp => {
+      let pagePeakUsed = false
+      const species = arr(s.species_details).flatMap((sp, i) => {
         const name = str(sp.name)
         if (name == null) return []
-        const own = arr(sp.season_months).length > 0 ? arr(sp.season_months) : months
-        const ownPeak = arr(sp.peak_months).length > 0 ? new Set(arr(sp.peak_months)) : peak
-        const best = own.filter(m => ownPeak.has(m)).sort((a, b) => a - b)
-        const good = own.filter(m => !ownPeak.has(m)).sort((a, b) => a - b)
+        const own = [...new Set(arr(sp.season_months))].sort((a, b) => a - b)
+        const ownPeak = [...new Set(arr(sp.peak_months))].sort((a, b) => a - b)
+        // No months of its own: the offer's season would be a guess (tj 2026-12-15) — off the calendar; its species card stays.
+        if (own.length === 0) {
+          gap(`species_details.${i}.season_months`, 'no_months', `gatunek „${name}” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje`)
+          if (ownPeak.length > 0) gap(`species_details.${i}.peak_months`, 'no_months', `szczyt gatunku „${name}” bez jego miesięcy — poza kalendarzem`)
+          return []
+        }
+        // Its own peak wins (tj 2026-12-15); without one, today's rule: the offer's peak within the species' months.
+        const best = ownPeak.length > 0 ? ownPeak : own.filter(m => peak.has(m))
+        if (ownPeak.length === 0 && best.length > 0) pagePeakUsed = true
+        if (ownPeak.length > 0) cto(`species_details.${i}.peak_months`, `calendar.species.${name}.best_months`)
+        const good = own.filter(m => !best.includes(m))
         const url = [sp.image_url, ...arr(sp.image_urls)].find(u => str(u) != null && !oversized.has(String(u).split('/').pop())) ?? null
         return [{ name, photo_from: url, best_months: best, good_months: good, notes: [] }]
       })
-      calendar = {
-        hub,
-        months: months.map(m => ({ month: m, note: notes.has(m) && notes.get(m).length <= LIMIT.monthNote ? notes.get(m) : null, link_label: null, link_href: null })),
-        species,
+      if (peak.size > 0 && species.length > 0) {
+        if (pagePeakUsed) cto('peak_months', 'calendar.species.best_months')
+        else gap('peak_months', 'no_months', 'szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy')
       }
+      if (species.length === 0) {
+        // No species with months of its own → no calendar (tj 2026-12-15, North Island: option A).
+        gap('season_months', 'no_calendar', 'brak kalendarza: żaden gatunek nie ma własnych miesięcy — miesiące oferty nie trafiają do kalendarza (zostaje fakt „season” i tekst sezonu)')
+        if (peak.size > 0) gap('peak_months', 'no_calendar', 'brak kalendarza: szczyt oferty nie ma gdzie trafić')
+      } else {
+        for (const [from, dest] of calTo) to(from, dest)
+        calendar = {
+          hub,
+          months: months.map(m => ({ month: m, note: notes.has(m) && notes.get(m).length <= LIMIT.monthNote ? notes.get(m) : null, link_label: null, link_href: null })),
+          species,
+        }
+      }
+    } else {
+      arr(s.species_details).forEach((sp, i) => {
+        if (arr(sp.peak_months).length > 0) gap(`species_details.${i}.peak_months`, 'no_months', 'szczyt gatunku — oferta nie ma miesięcy sezonu, więc nie ma kalendarza')
+      })
     }
     const idx = sections.length
     const info = []
@@ -642,6 +668,8 @@ export function buildPage(raw, entry = {}) {
       const body = withText.map(({ p, i }) => {
         to(`season_periods.${i}.text`, `sections.${pIdx}.content.body`)
         const label = seasonLabel(arr(p.months))
+        if (str(p.title) != null) to(`season_periods.${i}.title`, `sections.${pIdx}.content.body`)
+        if (label != null) to(`season_periods.${i}.months`, `sections.${pIdx}.content.body (as "${label}")`)
         const head = [str(p.title) != null ? `**${p.title.trim()}**` : null, label].filter(Boolean).join(' · ')
         return head === '' ? p.text.trim() : `${head}\n\n${p.text.trim()}`
       }).join('\n\n')

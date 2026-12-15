@@ -87,6 +87,12 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/189d1720-a3eb-42df-a205-fed185f9bfdd.png"
       ],
       "description": "Found primarily near Punta Arenas and Tierra del Fuego. Averages around 800 g (15–16 inches), targeted on single-hand rods with dry flies (like Fat Alberts), requiring careful presentation.",
+      "peak_months": [
+        1,
+        2,
+        11,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -105,6 +111,11 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/fe93d287-dd9b-4e7f-ae92-8633bde824a9.png"
       ],
       "description": "Targeted mainly around Punta Arenas with Spey gear. Averages 3–4 kg, with XL fish reaching 5–7 kg. Best targeted early in the season (through November) and late season (mid-March to mid-April).",
+      "peak_months": [
+        1,
+        2,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -121,6 +132,11 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/3f6b2f75-c0a2-4f12-b5d2-20ca62fc7430.png"
       ],
       "description": "Found in the Punta Arenas area. Similar in size to resident browns (topping out around 20–22 inches / 2 kg) and primarily targeted using streamers and nymphs.",
+      "peak_months": [
+        1,
+        2,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -140,6 +156,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/438ddc25-d839-4f40-a4af-00e9b9bff625.png"
       ],
       "description": "Available in several rivers during the late season (March to April). Averaging 3–5 kg, though highly dependent on rainfall and river levels.",
+      "peak_months": [],
       "season_months": []
     },
     {
@@ -150,6 +167,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9f5ce908-9b93-41e3-9e23-551ea24e2f0c.jpg"
       ],
       "description": "The main attraction in Puerto Natales (Río Serrano). Averaging 10–15 kg, these powerful fish are targeted using two-handed Spey setups. The prime window is mid-December through January.",
+      "peak_months": [
+        1,
+        12
+      ],
       "avg_size_text": "10 - 15 kg",
       "season_months": [
         1,

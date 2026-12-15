@@ -97,6 +97,16 @@
       "note": "opcja „Corporate Events & Large Group Expeditions”, „Team Building on the Water”: 404 > 300, brak poprawki"
     },
     {
+      "path": "species_details.5.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Brown Trout” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "species_details.6.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Arctic Char” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
       "path": "season_start",
       "kind": "no_field",
       "note": "początek/koniec sezonu (v1) — kalendarz pokazuje miesiące"
@@ -543,6 +553,12 @@
     ],
     "boats.0.image_url": [
       "sections.5.content.photos.0"
+    ],
+    "species_details.5.season_months": [
+      "gap:no_months"
+    ],
+    "species_details.6.season_months": [
+      "gap:no_months"
     ],
     "best_months": [
       "sections.9.content.items.0.info.0.text"

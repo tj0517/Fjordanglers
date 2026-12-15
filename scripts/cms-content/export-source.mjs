@@ -63,8 +63,6 @@ const V2_ONLY = ['offer_mode', 'season_periods', 'walking_km_min', 'walking_km_m
   'suggested_lodging', 'min_days', 'max_days', 'max_anglers_per_guide', 'response_sla_hours']
 /** v1 with options (tabs): these page-level blocks are not drawn; each option carries its own (ExperienceV1 options mode). */
 const V1_OPTIONS_MODE_HIDDEN = ['content_blocks', 'special_attractions', 'what_to_bring', 'includes', 'excludes']
-/** Keys of a species entry v2 does not read. */
-const V2_SPECIES_HIDDEN = ['peak_months']
 /** Option columns v1 maps but does not draw. */
 const OPTION_HIDDEN = ['location_lat', 'location_lng']
 
@@ -82,13 +80,8 @@ export function publicView(page, options) {
   const v2 = row.page_version === 2
   for (const col of v2 ? V1_ONLY : V2_ONLY) drop(col)
   if (v2 && row.offer_mode !== 'fixed') drop('day_schedule')
-  if (v2 && Array.isArray(row.species_details)) {
-    row.species_details = row.species_details.map(sp => {
-      const out = { ...sp }
-      for (const k of V2_SPECIES_HIDDEN) { if (!isEmpty(out[k])) hidden.push(`species_details.${k}`); delete out[k] }
-      return out
-    })
-  }
+  // `species_details[].peak_months` is kept on v2 too, although v2 does not draw it: the season calendar's
+  // best months come from it (tj 2026-12-15).
   let shownOptions = []
   if (v2) {
     const drawn = options.filter(o => o.kind === 'archetype' || o.kind === 'addon')

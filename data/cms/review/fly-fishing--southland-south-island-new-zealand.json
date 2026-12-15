@@ -37,6 +37,11 @@
       "note": "czas na ofertę („24–48 h”) — wspólna sekcja nie ma pola per oferta"
     },
     {
+      "path": "peak_months",
+      "kind": "no_months",
+      "note": "szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy"
+    },
+    {
       "path": "suggested_lodging.0.url",
       "kind": "no_field",
       "note": "link noclegu „Lumsden / Mossburn area (within 20 min of your guide)” — karta nie ma pola na link"
@@ -59,7 +64,7 @@
     {
       "path": "season_months",
       "kind": "calendar_own",
-      "note": "własny kalendarz — miesiące lub gatunki różnią się od: guided-fly-fishing-north-island-new-zealand, new-zealand-taupo-tongariro-fly-fishing-guide"
+      "note": "własny kalendarz — miesiące lub gatunki różnią się od: new-zealand-taupo-tongariro-fly-fishing-guide"
     }
   ],
   "applied": [
@@ -413,35 +418,49 @@
     "offer_eta_text": [
       "gap:no_field"
     ],
+    "peak_months": [
+      "gap:no_months"
+    ],
     "season_months": [
       "calendar.months"
     ],
-    "peak_months": [
-      "calendar.species.best_months"
-    ],
     "season_periods.0.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.0.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Oct–Nov\")"
     ],
     "season_periods.1.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.1.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Dec–Feb\")"
     ],
     "season_periods.2.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.2.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Mar–Apr\")"
     ],
     "season_periods.3.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.3.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"May–Sep\")"
+    ],
+    "species_details.0.peak_months": [
+      "calendar.species.Brown Trout.best_months"
+    ],
+    "species_details.1.peak_months": [
+      "calendar.species.Rainbow Trout.best_months"
     ],
     "nearest_airport": [
       "sections.12.content.items.0.info.0.text"

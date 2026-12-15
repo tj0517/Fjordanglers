@@ -168,6 +168,12 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/8c5449d4-a769-4ae4-95b7-7e3e91c1fd44.jpg"
       ],
       "description": "Hard-fighting migratory browns that travel from the Atlantic Ocean up the Río Penitente and Río Serrano.",
+      "peak_months": [
+        1,
+        2,
+        3,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -185,6 +191,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/1aeb12aa-b50e-4cfd-997e-14ec7669c598.jpg"
       ],
       "description": "Massive, powerful fish targeted with full Spey setups on the Río Serrano during the summer.",
+      "peak_months": [
+        2,
+        3
+      ],
       "season_months": [
         1,
         2,
@@ -199,6 +209,11 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/d44a8503-2a8d-4b73-849d-4efcedc6307b.jpg"
       ],
       "description": "Stunning, wild fish found primarily in the intimate, clear-water spring creeks spread across the region.",
+      "peak_months": [
+        1,
+        2,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -216,6 +231,12 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/70ea7058-a482-451b-8fd5-a0ed76b04ca8.png"
       ],
       "description": "Abundant residents across all rivers, lakes, and spring creeks.",
+      "peak_months": [
+        1,
+        2,
+        3,
+        12
+      ],
       "season_months": [
         1,
         2,
@@ -233,6 +254,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ee78c1c7-cb2f-4626-b162-9d40f674ca7e.webp"
       ],
       "description": "A unique addition to the Patagonian stillwater experience, specifically targeted from a boat in the waters of Lago Sofía.",
+      "peak_months": [],
       "season_months": []
     }
   ],

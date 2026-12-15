@@ -129,6 +129,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f04ea53b-0630-4b02-a436-73ba1d8ad435.jpg"
       ],
       "description": "Sea trout are fished along the coast around Alta, mainly from shore and also from kayak or boat, with the best season from May to early June.",
+      "peak_months": [
+        5,
+        6
+      ],
       "season_months": [
         5,
         6
@@ -139,6 +143,9 @@
       "image_url": "",
       "image_urls": [],
       "description": "Atlantic salmon are fished with Toni in guided days in July and August, with only a few guiding weeks each season.",
+      "peak_months": [
+        7
+      ],
       "season_months": [
         6,
         7,
@@ -154,6 +161,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9852345d-8aa5-4475-8067-de089298ba4f.png"
       ],
       "description": "Brown trout live wild in the mountain and tundra lakes and are fished in May and June and again from August to October. Ice fishing for them runs in March and April.",
+      "peak_months": [],
       "season_months": [
         5,
         6,
@@ -170,6 +178,10 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/27ed08f4-cb56-4d81-8b3a-88ad5c3174ad.png"
       ],
       "description": "Arctic char share the same lakes and are the other main target of the lake days and the ice fishing trips.",
+      "peak_months": [
+        5,
+        6
+      ],
       "season_months": [
         5,
         6,
@@ -185,6 +197,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0072d2b3-fbb8-4c6a-8232-c31aa5b44995.png"
       ],
       "description": "Saltwater species include halibut, coalfish and mackerel.",
+      "peak_months": [],
       "season_months": [
         5,
         6,

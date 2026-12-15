@@ -53,6 +53,11 @@ export function compareAll(root) {
           if (dest.startsWith('gap:')) return review.gaps.some(g => g.path === leaf && `gap:${g.kind}` === dest)
           if (dest.startsWith('calendar')) {
             if (calendar == null) return false
+            const own = /^calendar\.species\.(.+)\.best_months$/.exec(dest)
+            if (own != null) {
+              const sp = calendar.data.species.find(x => x.name === own[1])
+              return sp != null && JSON.stringify(sp.best_months) === JSON.stringify([...new Set(value)].sort((a, b) => a - b))
+            }
             if (leaf === 'season_months') return JSON.stringify(calendar.data.months.map(m => m.month)) === JSON.stringify([...new Set(value)].sort((a, b) => a - b))
             return calendar.data.months.length > 0
           }
@@ -62,7 +67,10 @@ export function compareAll(root) {
             if (over) return ok.has(over[1])
             return leaves.some(other => other !== leaf && ok.has(other) && JSON.stringify(at(source, other)) === JSON.stringify(value))
           }
-          const there = at(file, dest.startsWith('page.') ? dest : dest)
+          // A value shown as a derived label (months → "Dec–Feb"): that label must be in the place.
+          const shown = dest.match(/^(\S+) \(as "(.+)"\)$/)
+          if (shown) return strings(at(file, shown[1])).some(x => x.includes(shown[2]))
+          const there = at(file, dest)
           if (there == null || (Array.isArray(there) && there.length === 0) || there === '') return false
           if (typeof value === 'string' && /^https?:\/\//.test(value) && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(value)) {
             return typeof there?.path === 'string' && there.path.startsWith(`experience/${file.experience_id}/`) && there.path.endsWith(fileName(value))

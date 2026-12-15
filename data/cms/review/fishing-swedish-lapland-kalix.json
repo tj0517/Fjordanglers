@@ -871,16 +871,23 @@
       "sections.8.content.items.4.text"
     ],
     "season_periods.0.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.0.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Jun–Aug\")"
     ],
     "season_periods.1.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.1.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Dec–Mar\")"
+    ],
+    "species_details.0.peak_months": [
+      "calendar.species.Atlantic Salmon.best_months"
     ],
     "location_lat": [
       "gap:no_field"

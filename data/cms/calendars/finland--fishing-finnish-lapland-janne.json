@@ -82,12 +82,12 @@
           "alt": "Atlantic Salmon",
           "focus": "50% 50%"
         },
-        "best_months": [],
-        "good_months": [
+        "best_months": [
           6,
           7,
           8
         ],
+        "good_months": [],
         "notes": []
       },
       {

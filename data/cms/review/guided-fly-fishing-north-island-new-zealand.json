@@ -107,6 +107,31 @@
       "note": "czas na ofertę („48–72 h”) — wspólna sekcja nie ma pola per oferta"
     },
     {
+      "path": "species_details.0.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Rainbow Trout” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "species_details.1.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Brown Trout” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "species_details.2.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Saltwater Species: Kingfish & Coastal Predators” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "season_months",
+      "kind": "no_calendar",
+      "note": "brak kalendarza: żaden gatunek nie ma własnych miesięcy — miesiące oferty nie trafiają do kalendarza (zostaje fakt „season” i tekst sezonu)"
+    },
+    {
+      "path": "peak_months",
+      "kind": "no_calendar",
+      "note": "brak kalendarza: szczyt oferty nie ma gdzie trafić"
+    },
+    {
       "path": "suggested_lodging.0.url",
       "kind": "no_field",
       "note": "link noclegu „Taupō lakefront motels and B&Bs” — karta nie ma pola na link"
@@ -140,11 +165,6 @@
       "path": "location_lng",
       "kind": "no_field",
       "note": "punkt na mapie — nie ma typu sekcji z mapą"
-    },
-    {
-      "path": "season_months",
-      "kind": "calendar_own",
-      "note": "własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing--southland-south-island-new-zealand, new-zealand-taupo-tongariro-fly-fishing-guide"
     }
   ],
   "applied": [
@@ -169,7 +189,10 @@
     "czas odpowiedzi przewodnika"
   ],
   "notes": [
-    "4 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B)."
+    "4 opcje `variant` dziś niewidoczne na stronie v2 — nie weszły (tj B).",
+    "Brak kalendarza sezonu (tj 2026-12-15, opcja A): żaden z trzech gatunków nie ma własnych miesięcy, więc miesiące oferty (Oct–May) i jej szczyt są na liście braków. Fakt „season Oct–May”, karty lotniska i noclegu oraz tekst sezonu zostają bez zmian.",
+    "Pytanie do przewodnika (1): dobre i najlepsze miesiące dla Rainbow Trout, Brown Trout i Kingfish — z tego Krzychu zbuduje kalendarz w panelu.",
+    "Pytanie do przewodnika (2): czy prowadzi w czerwcu–sierpniu? Miesiące oferty to Oct–May, a jej własny tekst nazywa zimę (Jun–Aug) „the signature period of the Taupō fishery”. Żadnego z tekstów nie zmieniamy przed odpowiedzią."
   ],
   "price_hits": [
     {
@@ -294,7 +317,7 @@
     ],
     "season_months": [
       "sections.0.content.items.0.facts.3",
-      "calendar.months"
+      "gap:no_calendar"
     ],
     "response_sla_hours": [
       "sections.0.content.items.0.promises.2"
@@ -602,32 +625,17 @@
     "offer_eta_text": [
       "gap:no_field"
     ],
+    "species_details.0.season_months": [
+      "gap:no_months"
+    ],
+    "species_details.1.season_months": [
+      "gap:no_months"
+    ],
+    "species_details.2.season_months": [
+      "gap:no_months"
+    ],
     "peak_months": [
-      "calendar.species.best_months"
-    ],
-    "season_periods.0.title": [
-      "calendar.months.note"
-    ],
-    "season_periods.0.months": [
-      "calendar.months.note"
-    ],
-    "season_periods.1.title": [
-      "calendar.months.note"
-    ],
-    "season_periods.1.months": [
-      "calendar.months.note"
-    ],
-    "season_periods.2.title": [
-      "calendar.months.note"
-    ],
-    "season_periods.2.months": [
-      "calendar.months.note"
-    ],
-    "season_periods.3.title": [
-      "calendar.months.note"
-    ],
-    "season_periods.3.months": [
-      "calendar.months.note"
+      "gap:no_calendar"
     ],
     "nearest_airport": [
       "sections.12.content.items.0.info.0.text"
@@ -665,14 +673,38 @@
     "season_periods.0.text": [
       "sections.13.content.body"
     ],
+    "season_periods.0.title": [
+      "sections.13.content.body"
+    ],
+    "season_periods.0.months": [
+      "sections.13.content.body (as \"Dec–Feb\")"
+    ],
     "season_periods.1.text": [
       "sections.13.content.body"
+    ],
+    "season_periods.1.title": [
+      "sections.13.content.body"
+    ],
+    "season_periods.1.months": [
+      "sections.13.content.body (as \"Mar–May\")"
     ],
     "season_periods.2.text": [
       "sections.13.content.body"
     ],
+    "season_periods.2.title": [
+      "sections.13.content.body"
+    ],
+    "season_periods.2.months": [
+      "sections.13.content.body (as \"Jun–Aug\")"
+    ],
     "season_periods.3.text": [
       "sections.13.content.body"
+    ],
+    "season_periods.3.title": [
+      "sections.13.content.body"
+    ],
+    "season_periods.3.months": [
+      "sections.13.content.body (as \"Sep–Nov\")"
     ],
     "faq.0.question": [
       "sections.14.content.items.0.question"

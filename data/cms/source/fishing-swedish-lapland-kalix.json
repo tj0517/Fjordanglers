@@ -150,6 +150,9 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/19e194cd-e847-47da-ac83-5db542af4d61.jpg"
       ],
       "description": "Baltic salmon run up the northern rivers every summer and are known for their size and fighting power.",
+      "peak_months": [
+        7
+      ],
       "season_months": [
         6,
         7,
@@ -164,6 +167,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/bf952a10-bd73-4166-ad59-4c4ec1a16ff5.png"
       ],
       "description": "BBrown trout is caught on the helicopter trips.",
+      "peak_months": [],
       "season_months": [
         5,
         6,
@@ -180,6 +184,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/78f94956-19d9-48b4-82dd-347b3ab8dfa6.png"
       ],
       "description": "Arctic char are the main fish of the mountain trips, in open water and through the ice in winter.",
+      "peak_months": [],
       "season_months": [
         6,
         7,
@@ -195,6 +200,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/dd269468-6046-4483-bbba-eafbc113c674.png"
       ],
       "description": "Grayling is caught on the helicopter trips.",
+      "peak_months": [],
       "season_months": [
         5,
         6,
@@ -213,6 +219,7 @@
         "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f4337fe2-5c16-4423-a3e6-7bf50f1034b4.png"
       ],
       "description": "Northern pike are fished in the lakes and rivers around Kalix.",
+      "peak_months": [],
       "season_months": [
         5,
         6,

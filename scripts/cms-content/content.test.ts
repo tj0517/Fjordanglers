@@ -7,7 +7,7 @@
  * schema for the other fields; `items` must be [] — the guide comes from the offer, tj 2026-12-15).
  * No database, no network: this reads files only.
  */
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -40,7 +40,7 @@ type PageFile = {
 const OFFER_PRICES_KEYS = { eyebrow: 60, heading: 160, body: 1000 } as const
 
 /** Every reason the page file would be refused; [] = valid. */
-function validatePage(file: PageFile): string[] {
+function validatePage(file: PageFile, calendarsDir = join(CMS, 'calendars')): string[] {
   const errors: string[] = []
   const p = file.page
   const payload = landingPagePayloadSchema.safeParse({
@@ -52,6 +52,12 @@ function validatePage(file: PageFile): string[] {
   if (!payload.success) errors.push(...payload.error.issues.map(i => `page.${i.path.join('.')}: ${i.message}`))
   if (p.visible !== false) errors.push('page.visible: the page must start hidden')
   if (file.sections.length > SECTIONS_MAX) errors.push(`sections: ${file.sections.length} > ${SECTIONS_MAX}`)
+  // No calendar is allowed (a page whose species have no months of their own); a calendar that is named must exist.
+  if (file.season_calendar != null) {
+    const cal = join(calendarsDir, `${file.season_calendar}.json`)
+    if (!existsSync(cal)) errors.push(`season_calendar: "${file.season_calendar}" — no such calendar file`)
+    else if (!(readJson(cal) as { pages: string[] }).pages.includes(file.slug)) errors.push(`season_calendar: "${file.season_calendar}" does not list this page`)
+  }
 
   const photoPaths = photosIn(p.hero_gallery).map(x => x.path)
   file.sections.forEach((s, i) => {
@@ -117,6 +123,20 @@ describe('FA-7.15 content files', () => {
     expect(validatePage(load(f))).toEqual([])
   })
 
+  it('North Island has no calendar (tj 2026-12-15, option A): its months are on the gap list, its season text and facts stay', () => {
+    const slug = 'guided-fly-fishing-north-island-new-zealand'
+    const page = load(`${slug}.json`)
+    expect(page.season_calendar).toBeNull()
+    expect(validatePage(page)).toEqual([])
+    const review = readJson(join(CMS, 'review', `${slug}.json`)) as { gaps: { path: string; kind: string }[] }
+    expect(review.gaps).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: 'season_months', kind: 'no_calendar' }),
+      expect.objectContaining({ path: 'peak_months', kind: 'no_calendar' }),
+    ]))
+    expect(page.sections.some(s => s.type === 'where_when')).toBe(true)
+    expect(JSON.stringify(page.sections)).toContain('Oct–May')
+  })
+
   it('every guide section only marks the place: items [] and no guide id', () => {
     for (const f of pageFiles) {
       const g = load(f).sections.filter(s => s.type === 'guide_portraits')
@@ -158,6 +178,21 @@ describe('FA-7.15 content files', () => {
       const bad = structuredClone(base)
       bad.sections.push({ type: 'mystery_box', visible: true, background: 'cream', content: {} })
       expect(validatePage(bad).join('\n')).toMatch(/mystery_box\): unknown section type/)
+    })
+    it('a page pointing at a missing calendar file', () => {
+      const bad = structuredClone(base)
+      bad.season_calendar = 'norway--no-such-calendar'
+      expect(validatePage(bad).join('\n')).toMatch(/season_calendar: "norway--no-such-calendar" — no such calendar file/)
+    })
+    it('a page whose calendar file was deleted', () => {
+      const tmp = mkdtempSync(join(tmpdir(), 'fa715-nocal-'))
+      try {
+        const page = pageFiles.map(load).find(p => p.season_calendar != null)
+        if (page?.season_calendar == null) throw new Error('fixture: no page with a calendar')
+        cpSync(join(CMS, 'calendars'), tmp, { recursive: true })
+        rmSync(join(tmp, `${page.season_calendar}.json`))
+        expect(validatePage(page, tmp).join('\n')).toMatch(/no such calendar file/)
+      } finally { rmSync(tmp, { recursive: true, force: true }) }
     })
     it('a guide_portraits with a guide id', () => {
       const bad = structuredClone(base)
@@ -236,6 +271,83 @@ describe('FA-7.15 generator', () => {
   })
 })
 
+type Calendar = { key: string; pages: string[]; data: { species: { name: string; best_months: number[]; good_months: number[] }[] } }
+type SourceSpecies = { name?: string; season_months?: number[]; peak_months?: number[] }
+const readCalendars = (root: string) => readdirSync(join(root, 'data/cms/calendars')).filter(n => n.endsWith('.json'))
+  .map(n => readJson(join(root, 'data/cms/calendars', n)) as Calendar)
+const sourceSpecies = (root: string, slug: string) =>
+  ((readJson(join(root, 'data/cms/source', `${slug}.json`)) as { species_details?: SourceSpecies[] }).species_details ?? [])
+
+/** Calendar species that have no months of their own in the offer — each one is an invented season. */
+function speciesWithoutMonths(root: string): string[] {
+  return readCalendars(root).flatMap(c => c.pages.flatMap(slug => c.data.species
+    .filter(sp => !sourceSpecies(root, slug).some(x => x.name === sp.name && (x.season_months ?? []).length > 0))
+    .map(sp => `${slug}: ${sp.name}`)))
+}
+/** Calendar species whose best months are not exactly the species' own peak, where it has one. */
+function ownPeakMismatches(root: string): string[] {
+  return readCalendars(root).flatMap(c => c.pages.flatMap(slug => sourceSpecies(root, slug).flatMap(x => {
+    const peak = [...new Set(x.peak_months ?? [])].sort((a, b) => a - b)
+    const sp = c.data.species.find(y => y.name === x.name)
+    if (peak.length === 0 || sp == null) return []
+    return JSON.stringify(sp.best_months) === JSON.stringify(peak) ? [] : [`${slug}: ${x.name} ${JSON.stringify(sp.best_months)} ≠ ${JSON.stringify(peak)}`]
+  })))
+}
+
+describe('FA-7.15 season calendars (tj 2026-12-15)', () => {
+  const src = (species: SourceSpecies[]) => ({
+    ...(readJson(join(CMS, 'source/new-zealand-taupo-tongariro-fly-fishing-guide.json')) as Record<string, unknown>),
+    season_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], peak_months: [1, 2, 3, 7, 8, 9, 12], species_details: species,
+  })
+
+  it('a species with its own peak gets exactly those best months, not the offer\'s', () => {
+    const { calendar } = buildPage(src([{ name: 'Rainbow Trout', season_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], peak_months: [8, 5, 6, 7] }]), {})
+    expect(calendar?.species).toEqual([expect.objectContaining({ name: 'Rainbow Trout', best_months: [5, 6, 7, 8], good_months: [1, 2, 3, 4, 9, 10, 11, 12] })])
+  })
+
+  it('a species without its own peak keeps today\'s rule: the offer\'s peak within its months', () => {
+    const { calendar } = buildPage(src([{ name: 'Brown Trout', season_months: [1, 2, 3, 4] }]), {})
+    expect(calendar?.species).toEqual([expect.objectContaining({ name: 'Brown Trout', best_months: [1, 2, 3], good_months: [4] })])
+  })
+
+  it('a species without months is left off the calendar and listed; its species card stays', () => {
+    const { calendar, gaps, file } = buildPage(src([{ name: 'Kingfish' }, { name: 'Brown Trout', season_months: [1, 2] }]), {})
+    expect(calendar?.species.map((x: { name: string }) => x.name)).toEqual(['Brown Trout'])
+    expect(gaps).toContainEqual(expect.objectContaining({ path: 'species_details.0.season_months', kind: 'no_months' }))
+    const cards = (file.sections as Section[]).find(x => x.type === 'species_cards')?.content?.items as { name: string }[]
+    expect(cards.map(c => c.name)).toEqual(['Kingfish', 'Brown Trout'])
+  })
+
+  it('in the 19 files: every own peak is the species\' best months, and no species without months is on a calendar', () => {
+    expect(ownPeakMismatches(ROOT)).toEqual([])
+    expect(speciesWithoutMonths(ROOT)).toEqual([])
+  })
+
+  describe('red proofs on a copy of data/cms', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'fa715-cal-'))
+    afterAll(() => rmSync(tmp, { recursive: true, force: true }))
+    cpSync(CMS, join(tmp, 'data/cms'), { recursive: true })
+    const file = join(tmp, 'data/cms/calendars/new-zealand--new-zealand-taupo-tongariro-fly-fishing-guide.json')
+
+    it('the offer\'s peak put back on Taupo Rainbow Trout is caught (by the check and by the comparison)', () => {
+      const cal = readJson(file) as Calendar
+      const rt = cal.data.species.find(x => x.name === 'Rainbow Trout')
+      if (rt == null) throw new Error('fixture: no Rainbow Trout')
+      rt.best_months = [1, 2, 3, 7, 8, 9, 12]
+      writeFileSync(file, JSON.stringify(cal))
+      expect(ownPeakMismatches(tmp)).toEqual(['new-zealand-taupo-tongariro-fly-fishing-guide: Rainbow Trout [1,2,3,7,8,9,12] ≠ [5,6,7,8]'])
+      expect(compareAll(tmp).find(r => r.slug === 'new-zealand-taupo-tongariro-fly-fishing-guide')?.unknown).toContain('species_details.0.peak_months')
+    })
+
+    it('a species without months added to a calendar is caught', () => {
+      const cal = readJson(file) as Calendar
+      cal.data.species.push({ name: 'Saltwater Species: Kingfish & Coastal Predators', best_months: [1, 2], good_months: [3] })
+      writeFileSync(file, JSON.stringify(cal))
+      expect(speciesWithoutMonths(tmp)).toEqual(['new-zealand-taupo-tongariro-fly-fishing-guide: Saltwater Species: Kingfish & Coastal Predators'])
+    })
+  })
+})
+
 describe('FA-7.15 export and photos', () => {
   it('the key guard refuses a secret key and a service-role JWT, accepts the publishable one', () => {
     expect(checkPublicKey('sb_secret_abc').ok).toBe(false)
@@ -251,7 +363,8 @@ describe('FA-7.15 export and photos', () => {
       [{ id: 'o', kind: 'variant', label: 'Hidden' }, { id: 'a', kind: 'addon', label: 'Shown' }])
     expect(v2.row.boats).toBeNull()
     expect(v2.row.day_schedule).toBeNull()
-    expect(v2.row.species_details).toEqual([{ name: 'Pike' }])
+    // A species' own peak is exported on v2 too: the calendar's best months come from it (tj 2026-12-15).
+    expect(v2.row.species_details).toEqual([{ name: 'Pike', peak_months: [6] }])
     expect((v2.row.options as { label: string }[]).map(o => o.label)).toEqual(['Shown'])
     const v1 = publicView({ page_version: 1, hero_facts: { location: 'x' }, includes: ['a'] }, [{ id: 'o', kind: 'variant', label: 'Tab', location_lat: 1 }])
     expect(v1.row.hero_facts).toBeNull()

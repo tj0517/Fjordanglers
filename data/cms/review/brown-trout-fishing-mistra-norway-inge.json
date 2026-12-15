@@ -370,22 +370,31 @@
       "sections.7.content.items.0"
     ],
     "season_periods.0.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.0.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"May–Jun\")"
     ],
     "season_periods.1.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.1.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"Jul–Aug\")"
     ],
     "season_periods.2.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body"
     ],
     "season_periods.2.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.12.content.body (as \"Sep–Apr\")"
+    ],
+    "species_details.0.peak_months": [
+      "calendar.species.Brown Trout.best_months"
     ],
     "location_lat": [
       "gap:no_field"

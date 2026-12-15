@@ -5334,20 +5334,6 @@
     "slug": "berra-mardh-stockholm-boat-fishing"
   },
   {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/50965a06-3abc-4530-b846-34adc015894f.jpg",
-    "to": "landing/sweden/_calendar/50965a06-3abc-4530-b846-34adc015894f.jpg",
-    "alt": "Brown Trout",
-    "use": "calendar:sweden--berra-mardh-stockholm-boat-fishing",
-    "slug": "berra-mardh-stockholm-boat-fishing"
-  },
-  {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/0d57a9bd-05a3-4aa9-9d91-6d76a9d53d03.jpg",
-    "to": "landing/sweden/_calendar/0d57a9bd-05a3-4aa9-9d91-6d76a9d53d03.jpg",
-    "alt": "Arctic Char",
-    "use": "calendar:sweden--berra-mardh-stockholm-boat-fishing",
-    "slug": "berra-mardh-stockholm-boat-fishing"
-  },
-  {
     "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9a547723-428e-4161-879e-8a7da1719aa4.jpg",
     "to": "landing/norway/_calendar/9a547723-428e-4161-879e-8a7da1719aa4.jpg",
     "alt": "Brown Trout",
@@ -5474,27 +5460,6 @@
     "slug": "fishing-kristiansand-norway-marcin"
   },
   {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f24f7c00-d357-4470-8b21-e653082469da.jpg",
-    "to": "landing/norway/_calendar/f24f7c00-d357-4470-8b21-e653082469da.jpg",
-    "alt": "Saithe",
-    "use": "calendar:norway--fishing-kristiansand-norway-marcin",
-    "slug": "fishing-kristiansand-norway-marcin"
-  },
-  {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a22f87ef-44f8-46af-ade1-a40f56aeeeb5.jpg",
-    "to": "landing/norway/_calendar/a22f87ef-44f8-46af-ade1-a40f56aeeeb5.jpg",
-    "alt": "Wolffish",
-    "use": "calendar:norway--fishing-kristiansand-norway-marcin",
-    "slug": "fishing-kristiansand-norway-marcin"
-  },
-  {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/892b8a04-665a-4323-8440-19b7eafc98f2.png",
-    "to": "landing/norway/_calendar/892b8a04-665a-4323-8440-19b7eafc98f2.png",
-    "alt": "Flounder",
-    "use": "calendar:norway--fishing-kristiansand-norway-marcin",
-    "slug": "fishing-kristiansand-norway-marcin"
-  },
-  {
     "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/848e8777-53af-4e26-8e07-faed47aa0dfe.png",
     "to": "landing/norway/_calendar/848e8777-53af-4e26-8e07-faed47aa0dfe.png",
     "alt": "Mackerel",
@@ -5600,13 +5565,6 @@
     "slug": "fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine"
   },
   {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9181d296-99bd-47ad-b436-14a3d09b28ee.jpg",
-    "to": "landing/patagonia/_calendar/9181d296-99bd-47ad-b436-14a3d09b28ee.jpg",
-    "alt": "Coho Salmon",
-    "use": "calendar:patagonia--fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine",
-    "slug": "fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine"
-  },
-  {
     "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/af436496-6b7b-4c37-adaf-2eae8b68f709.jpg",
     "to": "landing/patagonia/_calendar/af436496-6b7b-4c37-adaf-2eae8b68f709.jpg",
     "alt": "Chinook Salmon",
@@ -5663,13 +5621,6 @@
     "slug": "fly-fishing-in-southern-patagonia--torres-del-paine"
   },
   {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/ee78c1c7-cb2f-4626-b162-9d40f674ca7e.webp",
-    "to": "landing/patagonia/_calendar/ee78c1c7-cb2f-4626-b162-9d40f674ca7e.webp",
-    "alt": "Coho Salmon",
-    "use": "calendar:patagonia--fly-fishing-in-southern-patagonia--torres-del-paine",
-    "slug": "fly-fishing-in-southern-patagonia--torres-del-paine"
-  },
-  {
     "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/f8d27e93-7850-4bfc-ada9-ba1fa8ee95d4.jpg",
     "to": "landing/sweden/_calendar/f8d27e93-7850-4bfc-ada9-ba1fa8ee95d4.jpg",
     "alt": "Sea Trout",
@@ -5696,34 +5647,6 @@
     "alt": "Zander",
     "use": "calendar:sweden--fly-fishing-southern-sweden-peter",
     "slug": "fly-fishing-southern-sweden-peter"
-  },
-  {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/6cfaf45b-e29e-4412-9336-17d095353935.jpg",
-    "to": "landing/sweden/_calendar/6cfaf45b-e29e-4412-9336-17d095353935.jpg",
-    "alt": "Whitefish",
-    "use": "calendar:sweden--fly-fishing-southern-sweden-peter",
-    "slug": "fly-fishing-southern-sweden-peter"
-  },
-  {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a376a04d-2c1e-4c36-b106-2ebff6c3d003.jpg",
-    "to": "landing/new-zealand/_calendar/a376a04d-2c1e-4c36-b106-2ebff6c3d003.jpg",
-    "alt": "Rainbow Trout",
-    "use": "calendar:new-zealand--guided-fly-fishing-north-island-new-zealand",
-    "slug": "guided-fly-fishing-north-island-new-zealand"
-  },
-  {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/aec3bdcd-6368-4276-abc4-0d6c0b475965.jpg",
-    "to": "landing/new-zealand/_calendar/aec3bdcd-6368-4276-abc4-0d6c0b475965.jpg",
-    "alt": "Brown Trout",
-    "use": "calendar:new-zealand--guided-fly-fishing-north-island-new-zealand",
-    "slug": "guided-fly-fishing-north-island-new-zealand"
-  },
-  {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/9e5615c9-cd3f-45bc-8c46-1be45faf3555.jpg",
-    "to": "landing/new-zealand/_calendar/9e5615c9-cd3f-45bc-8c46-1be45faf3555.jpg",
-    "alt": "Saltwater Species: Kingfish & Coastal Predators",
-    "use": "calendar:new-zealand--guided-fly-fishing-north-island-new-zealand",
-    "slug": "guided-fly-fishing-north-island-new-zealand"
   },
   {
     "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/4f749fd2-a0a6-49a8-b7c0-c85eba966493.jpg",
@@ -5771,13 +5694,6 @@
     "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/bf04b7d6-e3e9-4177-867b-08d72022d4e3.png",
     "to": "landing/patagonia/_calendar/bf04b7d6-e3e9-4177-867b-08d72022d4e3.png",
     "alt": "Rainbow Trout",
-    "use": "calendar:patagonia--private-guided-fly-fishing-in-bariloche-northern-patagonia",
-    "slug": "private-guided-fly-fishing-in-bariloche-northern-patagonia"
-  },
-  {
-    "from": "https://uwxrstbplaoxfghrchcy.supabase.co/storage/v1/object/public/guide-photos/a98c9032-e2c0-4e6d-9504-acb4e84482df.png",
-    "to": "landing/patagonia/_calendar/a98c9032-e2c0-4e6d-9504-acb4e84482df.png",
-    "alt": "Brook Trout",
     "use": "calendar:patagonia--private-guided-fly-fishing-in-bariloche-northern-patagonia",
     "slug": "private-guided-fly-fishing-in-bariloche-northern-patagonia"
   },

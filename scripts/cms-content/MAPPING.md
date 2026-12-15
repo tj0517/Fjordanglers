@@ -45,7 +45,7 @@ Rules for every row (PAGES.md "Zasady", `_cms-tory.md` contract):
 | 10 | `guide_portraits` | `items: []`, no guide id (tj 2026-12-15); the guide comes from the offer | — | Tomi: no guide; Punta Arenas: guide hidden → gap list |
 | 11 | `step_cards` "How booking works" | **shared** section (the Iceland text, tj C), reference only | — | `offer_eta_text` (3 NZ offers) → gap |
 | 12 | `offer_prices` | `eyebrow` "Money", `heading` "Price" (v2 S9), `body` ← `weather_policy_text` (v2 shows it in its price section, S9; empty on all 19 offers today, so `body: null`). Rows from `experience_prices` at render. | the section stays; FA-7.13 draws nothing with no rows | — |
-| 13 | `where_when` + season calendar | calendar (shared per hub, chosen by the page) ← `season_months` (months), species ← `species_details` names + first photo, best = page `peak_months` ∩ species months, good = the rest. Month `note` ← `season_periods.title`. Info cards: v1 best months ("calendar"), `nearest_airport` ("pin"). | no season months → no calendar, no section | `season_periods.text` (34 of 36 over a note) → a `rich_text` "Season" section instead of the calendar; lodging links, map (`location_lat/lng`) → gap |
+| 13 | `where_when` + season calendar | calendar (shared per hub, chosen by the page) ← `season_months` (months), species ← `species_details` names + first photo, only species with their own `season_months`; best = the species' own `peak_months`, else page `peak_months` ∩ species months; good = the rest (tj 2026-12-15). Month `note` ← `season_periods.title`. Info cards: v1 best months ("calendar"), `nearest_airport` ("pin"). | no season months → no calendar, no section; no species with months of its own → no calendar, offer months and peak on the gap list (North Island) | `season_periods.text` (34 of 36 over a note) → a `rich_text` "Season" section instead of the calendar; lodging links, map (`location_lat/lng`) → gap |
 | 14 | `faq` | `faq[]` (`question`, `answer`) | empty → no section, on the gap list (no questions are invented) | — |
 | 15 | `inquiry_form` | no options (`items: []`); FA-7.13 pins it to the offer | — | — |
 | 16 | `rich_text` "The boat" (v1 only) | `boats[]`: `### heading` + `description`, `photos` ← `image_url` | empty → no section | — |
@@ -89,3 +89,6 @@ where there is one. `alt` is required, and it is a description, not new marketin
   follow the offer (contract: prices come from the offer). Old and new text are side by side in the review doc.
 - Structure-only source keys (`content_blocks[].section` — waters / programs) are counted as structure
   by the comparison, not as content.
+- Second round (tj 2026-12-15): the export keeps `species_details[].peak_months` on v2; calendar best months
+  follow it. A species without its own months is left off the calendar and listed (14); its species card stays.
+  A page left with no calendar species gets no calendar (North Island), its months and peak on the gap list.

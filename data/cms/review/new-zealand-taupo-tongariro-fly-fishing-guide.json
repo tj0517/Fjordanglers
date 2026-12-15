@@ -37,6 +37,16 @@
       "note": "czas na ofertę („48–72 h”) — wspólna sekcja nie ma pola per oferta"
     },
     {
+      "path": "species_details.2.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Saltwater Species: Kingfish & Coastal Predators” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "peak_months",
+      "kind": "no_months",
+      "note": "szczyt oferty nie trafia do kalendarza: każdy gatunek w kalendarzu ma własny szczyt albo nie ma swoich miesięcy"
+    },
+    {
       "path": "suggested_lodging.0.note",
       "kind": "no_field",
       "note": "notatka noclegu „The Creel Lodge, Tūrangi” — karta nie ma pola"
@@ -59,7 +69,7 @@
     {
       "path": "season_months",
       "kind": "calendar_own",
-      "note": "własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing--southland-south-island-new-zealand, guided-fly-fishing-north-island-new-zealand"
+      "note": "własny kalendarz — miesiące lub gatunki różnią się od: fly-fishing--southland-south-island-new-zealand"
     }
   ],
   "applied": [
@@ -67,6 +77,21 @@
       "path": "excludes.0",
       "why": "limit",
       "to": "Fishing licences: required by law and bought by the angler, usually with the guide on the first morning (approx. non-resident: day $23 NZD, week $89 NZD, season $169 NZD)"
+    },
+    {
+      "path": "includes.0",
+      "why": "format",
+      "to": "A professional, independent local guide for the day"
+    },
+    {
+      "path": "includes.1",
+      "why": "format",
+      "to": "Half-day, full-day or multi-day plans tailored to you"
+    },
+    {
+      "path": "includes.2",
+      "why": "format",
+      "to": "Help with local accommodation and trip details"
     },
     {
       "path": "species_details.0.description",
@@ -504,32 +529,49 @@
     "offer_eta_text": [
       "gap:no_field"
     ],
+    "species_details.2.season_months": [
+      "gap:no_months"
+    ],
     "peak_months": [
-      "calendar.species.best_months"
+      "gap:no_months"
     ],
     "season_periods.0.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.0.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Dec–Feb\")"
     ],
     "season_periods.1.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.1.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Mar–May\")"
     ],
     "season_periods.2.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.2.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Jun–Aug\")"
     ],
     "season_periods.3.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body"
     ],
     "season_periods.3.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.13.content.body (as \"Sep–Nov\")"
+    ],
+    "species_details.0.peak_months": [
+      "calendar.species.Rainbow Trout.best_months"
+    ],
+    "species_details.1.peak_months": [
+      "calendar.species.Brown Trout.best_months"
     ],
     "nearest_airport": [
       "sections.12.content.items.0.info.0.text"

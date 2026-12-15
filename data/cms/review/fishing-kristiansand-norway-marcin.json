@@ -7,6 +7,21 @@
       "note": "galeria hero ponad 12 — do wyboru w panelu"
     },
     {
+      "path": "species_details.2.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Saithe” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "species_details.3.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Wolffish” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
+      "path": "species_details.4.season_months",
+      "kind": "no_months",
+      "note": "gatunek „Flounder” bez własnych miesięcy — poza kalendarzem (sezon całej oferty byłby zgadywaniem); karta gatunku zostaje"
+    },
+    {
       "path": "location_lat",
       "kind": "no_field",
       "note": "punkt na mapie — nie ma typu sekcji z mapą"
@@ -344,11 +359,28 @@
     "what_to_bring.0": [
       "sections.6.content.items.0"
     ],
+    "species_details.2.season_months": [
+      "gap:no_months"
+    ],
+    "species_details.3.season_months": [
+      "gap:no_months"
+    ],
+    "species_details.4.season_months": [
+      "gap:no_months"
+    ],
     "season_periods.0.title": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.11.content.body"
     ],
     "season_periods.0.months": [
-      "calendar.months.note"
+      "calendar.months.note",
+      "sections.11.content.body (as \"Apr–Nov\")"
+    ],
+    "species_details.5.peak_months": [
+      "calendar.species.Mackerel.best_months"
+    ],
+    "species_details.6.peak_months": [
+      "calendar.species.Garfish.best_months"
     ],
     "location_lat": [
       "gap:no_field"
