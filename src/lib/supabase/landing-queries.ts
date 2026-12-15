@@ -8,6 +8,12 @@
  * session. RLS already returns only visible pages and visible sections of visible pages; the
  * queries filter on `visible` as well, so a policy change alone cannot publish a draft.
  *
+ * FA-7.11: sections are read from the `landing_sections_resolved` view, never from the table: a
+ * section that points at a shared section comes back with that section's content, so every read
+ * here — page, cards, guide profiles, form species, inquiry target — sees it as the page's own.
+ * The reads by address (/<hub>/<slug>) return `kind = 'page'` only; hub and experience pages have
+ * their own reads (by hub, by offer) below, and no route uses them yet.
+ *
  * A failed read throws instead of returning nothing (the destination_hubs pattern): a page built
  * from an empty answer would be a blank page that search engines index, whereas a thrown error
  * keeps the last good page (ISR serves the stale one) and is not cached.
@@ -22,6 +28,7 @@ import { requireAdmin } from '@/lib/auth/guards'
 import { getHubCountries, getHubForSlug } from '@/lib/destinations'
 import {
   landingPageFromRows,
+  landingPagePath,
   type LandingGuideRef,
   type LandingOfferRef,
   type LandingPage,
@@ -67,22 +74,14 @@ export async function getLandingPage(hubSlug: string, slug: string): Promise<Lan
       const { data: page, error } = await db
         .from('landing_pages')
         .select('*')
+        .eq('kind', 'page')
         .eq('hub_slug', hubSlug)
         .eq('slug', slug)
         .eq('visible', true)
         .maybeSingle()
       if (error != null) throw new Error(`[getLandingPage] ${error.message}`)
       if (page == null) return null
-
-      const { data: sections, error: sectionsError } = await db
-        .from('landing_sections')
-        .select('*')
-        .eq('page_id', page.id)
-        .eq('visible', true)
-        .order('position')
-      if (sectionsError != null) throw new Error(`[getLandingPage] sections: ${sectionsError.message}`)
-
-      return withRefs(db, landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL))
+      return pageWithSections(db, page, null, { hiddenSections: false, label: 'getLandingPage' })
     },
     ['landing-page', hubSlug, slug],
     // FA-7.07: the blog tag too — a journal card must go when its article is unpublished.
@@ -92,20 +91,25 @@ export async function getLandingPage(hubSlug: string, slug: string): Promise<Lan
 
 export type VisibleLandingPage = { hubSlug: string; slug: string; updatedAt: string }
 
-/** Every visible page under a hub on the site — for the sitemap and prerendering. Throws on a failed read. */
+/**
+ * Every visible page at /<hub>/<slug> (kind `page`) under a hub on the site — for the sitemap and
+ * prerendering. Hub and experience pages are not listed (FA-7.11: no route draws them yet). Throws on
+ * a failed read.
+ */
 export async function getVisibleLandingPages(): Promise<VisibleLandingPage[]> {
   return unstable_cache(
     async (): Promise<VisibleLandingPage[]> => {
       const { data, error } = await createPublicClient()
         .from('landing_pages')
         .select('hub_slug, slug, updated_at')
+        .eq('kind', 'page')
         .eq('visible', true)
         .order('hub_slug')
         .order('slug')
       if (error != null) throw new Error(`[getVisibleLandingPages] ${error.message}`)
-      return (data ?? [])
-        .filter(p => getHubForSlug(p.hub_slug) != null)
-        .map(p => ({ hubSlug: p.hub_slug, slug: p.slug, updatedAt: p.updated_at }))
+      return (data ?? []).flatMap(p =>
+        p.slug != null && getHubForSlug(p.hub_slug) != null ? [{ hubSlug: p.hub_slug, slug: p.slug, updatedAt: p.updated_at }] : [],
+      )
     },
     ['landing-visible-pages'],
     { revalidate: 300, tags: [CACHE_TAG_LANDING] },
@@ -139,20 +143,91 @@ export async function getLandingPagePreview(hubSlug: string, slug: string): Prom
   const { data: page, error } = await db
     .from('landing_pages')
     .select('*')
+    .eq('kind', 'page')
     .eq('hub_slug', hubSlug)
     .eq('slug', slug)
     .maybeSingle()
   if (error != null) throw new Error(`[getLandingPagePreview] ${error.message}`)
   if (page == null) return null
+  return pageWithSections(db, page, null, { hiddenSections: true, label: 'getLandingPagePreview' })
+}
 
-  const { data: sections, error: sectionsError } = await db
-    .from('landing_sections')
-    .select('*')
-    .eq('page_id', page.id)
-    .order('position')
-  if (sectionsError != null) throw new Error(`[getLandingPagePreview] sections: ${sectionsError.message}`)
+type PageRow = Database['public']['Tables']['landing_pages']['Row']
 
-  return withRefs(db, landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL))
+/**
+ * A page row with its sections from the resolved view (FA-7.11) and what they point at. The public
+ * read takes visible sections only; the preview every section, each with its `visible` flag.
+ */
+async function pageWithSections(
+  db: SupabaseClient<Database>,
+  page: PageRow,
+  experienceSlug: string | null,
+  opts: { hiddenSections: boolean; label: string },
+): Promise<LandingPage> {
+  let query = db.from('landing_sections_resolved').select('*').eq('page_id', page.id)
+  if (!opts.hiddenSections) query = query.eq('visible', true)
+  const { data: sections, error } = await query.order('position')
+  if (error != null) throw new Error(`[${opts.label}] sections: ${error.message}`)
+  return withRefs(db, landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL, experienceSlug))
+}
+
+// ─── FA-7.11: pages by kind — an offer's page and a hub's page, public and preview ────────────────
+// No route uses them yet: FA-7.13 draws /experiences/<slug> from the first two, FA-7.14 /<hub> from
+// the last two. Same rules as the reads by address above: the public read is anon, cached, visible
+// rows only; the preview is requireAdmin() + the service role, hidden rows included, never cached.
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function experiencePage(db: SupabaseClient<Database>, experienceId: string, visibleOnly: boolean, label: string): Promise<LandingPage | null> {
+  let query = db.from('landing_pages').select('*, experience_pages(slug)').eq('kind', 'experience').eq('experience_id', experienceId)
+  if (visibleOnly) query = query.eq('visible', true)
+  const { data: page, error } = await query.maybeSingle()
+  if (error != null) throw new Error(`[${label}] ${error.message}`)
+  if (page == null) return null
+  return pageWithSections(db, page, page.experience_pages?.slug ?? null, { hiddenSections: !visibleOnly, label })
+}
+
+async function hubPage(db: SupabaseClient<Database>, hubSlug: string, visibleOnly: boolean, label: string): Promise<LandingPage | null> {
+  let query = db.from('landing_pages').select('*').eq('kind', 'hub').eq('hub_slug', hubSlug)
+  if (visibleOnly) query = query.eq('visible', true)
+  const { data: page, error } = await query.maybeSingle()
+  if (error != null) throw new Error(`[${label}] ${error.message}`)
+  if (page == null) return null
+  return pageWithSections(db, page, null, { hiddenSections: !visibleOnly, label })
+}
+
+/** The visible CMS page of an offer (`experience_pages.id`), or null when it has none or it is hidden. */
+export async function getExperienceLandingPage(experienceId: string): Promise<LandingPage | null> {
+  if (!UUID.test(experienceId)) return null
+  return unstable_cache(
+    async () => experiencePage(createPublicClient(), experienceId, true, 'getExperienceLandingPage'),
+    ['landing-experience-page', experienceId.toLowerCase()],
+    { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_BLOG] },
+  )()
+}
+
+/** Admin preview of an offer's CMS page, hidden or not, with every section. requireAdmin() first. */
+export async function getExperienceLandingPagePreview(experienceId: string): Promise<LandingPage | null> {
+  await requireAdmin()
+  if (!UUID.test(experienceId)) return null
+  return experiencePage(createServiceClient(), experienceId, false, 'getExperienceLandingPagePreview')
+}
+
+/** The visible page of a hub on the site (kind `hub`, at most one per hub), or null. */
+export async function getHubLandingPage(hubSlug: string): Promise<LandingPage | null> {
+  if (getHubForSlug(hubSlug) == null) return null
+  return unstable_cache(
+    async () => hubPage(createPublicClient(), hubSlug, true, 'getHubLandingPage'),
+    ['landing-hub-page', hubSlug],
+    { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_BLOG] },
+  )()
+}
+
+/** Admin preview of a hub's page, hidden or not, with every section. requireAdmin() first. */
+export async function getHubLandingPagePreview(hubSlug: string): Promise<LandingPage | null> {
+  await requireAdmin()
+  if (getHubForSlug(hubSlug) == null) return null
+  return hubPage(createServiceClient(), hubSlug, false, 'getHubLandingPagePreview')
 }
 
 /** What an inquiry filed from a page's "Plan your trip" or "Get my suggestion" form, with no offer, is about. */
@@ -188,6 +263,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
   const { data: page, error } = await db
     .from('landing_pages')
     .select('id, h1')
+    .eq('kind', 'page')
     .eq('hub_slug', hubSlug)
     .eq('slug', slug)
     .eq('visible', true)
@@ -196,7 +272,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
   if (page == null) return null
 
   const { data: forms, error: formError } = await db
-    .from('landing_sections')
+    .from('landing_sections_resolved')
     .select('id')
     .eq('page_id', page.id)
     .eq('type', formType)
@@ -222,18 +298,21 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
  * the page read itself: a page built from half its data must not be cached.
  */
 /**
- * The hub's season calendar (tj 2026-12-13, `hub_season_calendars`), read with the page's own client
- * (the table is public: anon and the preview's service role see the same row). Null when the hub has
- * none. A row that fails the schema is logged and treated as none — one bad save in the panel must
- * not take the hub's pages down; a failed read throws, like the page read itself.
+ * The page's season calendar (tj 2026-12-13, `hub_season_calendars`; FA-7.11): the one the page chose
+ * (`season_calendar_id`, always one of its own hub's — key landing_pages_season_calendar_fkey), else
+ * the hub's default. Read with the page's own client (the table is public: anon and the preview's
+ * service role see the same rows). Null when there is none. A row that fails the schema is logged
+ * and treated as none — one bad save in the panel must not take the hub's pages down; a failed read
+ * throws, like the page read itself.
  */
-async function loadSeasonCalendar(db: SupabaseClient<Database>, hubSlug: string): Promise<HubSeasonCalendar | null> {
-  const { data, error } = await db.from('hub_season_calendars').select('months, species').eq('hub_slug', hubSlug).maybeSingle()
+async function loadSeasonCalendar(db: SupabaseClient<Database>, page: Pick<LandingPage, 'hubSlug' | 'seasonCalendarId'>): Promise<HubSeasonCalendar | null> {
+  const query = db.from('hub_season_calendars').select('months, species').eq('hub_slug', page.hubSlug)
+  const { data, error } = await (page.seasonCalendarId != null ? query.eq('id', page.seasonCalendarId) : query.eq('is_default', true)).maybeSingle()
   if (error != null) throw new Error(`[landing refs] season calendar: ${error.message}`)
   if (data == null) return null
   const parsed = hubSeasonCalendarSchema.safeParse(data)
   if (!parsed.success) {
-    console.error(`[landing] ${hubSlug}: season calendar skipped — ${parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')}`)
+    console.error(`[landing] ${page.hubSlug}: season calendar skipped — ${parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')}`)
     return null
   }
   return parsed.data
@@ -255,13 +334,14 @@ async function formSpecies(db: SupabaseClient<Database>, page: LandingPage, cale
   if (fromCalendar.length > 0) return mergeSpecies([fromCalendar])
 
   const { data, error } = await db
-    .from('landing_sections')
+    .from('landing_sections_resolved')
     .select('items, position, landing_pages!inner(slug, hub_slug)')
     .eq('type', 'species_cards')
     .eq('visible', true)
     .eq('landing_pages.hub_slug', page.hubSlug)
   if (error != null) throw new Error(`[landing refs] species: ${error.message}`)
-  const rows = [...(data ?? [])].sort((a, b) => a.landing_pages.slug.localeCompare(b.landing_pages.slug) || a.position - b.position)
+  const rows = [...(data ?? [])].sort((a, b) =>
+    (a.landing_pages.slug ?? '').localeCompare(b.landing_pages.slug ?? '') || (a.position ?? 0) - (b.position ?? 0))
   return mergeSpecies(rows.map(r => speciesNamesOf(r.items)))
 }
 
@@ -356,7 +436,7 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
 
   const hasForm = page.sections.some(s => FORM_SECTION_TYPES.includes(s.type))
   const seasonCalendar = hasForm || page.sections.some(s => s.type === 'where_when')
-    ? await loadSeasonCalendar(db, page.hubSlug)
+    ? await loadSeasonCalendar(db, page)
     : null
   const species = hasForm ? await formSpecies(db, page, seasonCalendar) : []
 
@@ -392,6 +472,7 @@ export async function getLandingPageCard(hubSlug: string, slug: string): Promise
       const { data, error } = await db
         .from('landing_pages')
         .select('id, hub_slug, slug, h1, hero_description, hero_gallery')
+        .eq('kind', 'page')
         .eq('hub_slug', hubSlug)
         .eq('slug', slug)
         .eq('visible', true)
@@ -399,7 +480,7 @@ export async function getLandingPageCard(hubSlug: string, slug: string): Promise
       if (error != null) throw new Error(`[getLandingPageCard] ${error.message}`)
       if (data == null) return null
       const { data: sections, error: sectionsError } = await db
-        .from('landing_sections')
+        .from('landing_sections_resolved')
         .select('items')
         .eq('page_id', data.id)
         .eq('type', 'trip_cards')
@@ -410,7 +491,7 @@ export async function getLandingPageCard(hubSlug: string, slug: string): Promise
       const description = data.hero_description?.trim() ?? ''
       return {
         hubSlug: data.hub_slug,
-        slug: data.slug,
+        slug,
         title: data.h1,
         description: description === '' ? null : description,
         photo: parseLandingPhotos(data.hero_gallery, env.NEXT_PUBLIC_SUPABASE_URL, `page ${hubSlug}/${slug} card`)[0] ?? null,
@@ -423,8 +504,8 @@ export async function getLandingPageCard(hubSlug: string, slug: string): Promise
   )()
 }
 
-/** A visible page a guide appears on — for the guide's profile. */
-export type GuideLandingPage = { hubSlug: string; slug: string; title: string }
+/** A visible page a guide appears on — for the guide's profile: its address (`landingPagePath`) and H1. */
+export type GuideLandingPage = { path: string; title: string }
 
 /**
  * For every guide a visible page points at, the visible pages that show them (FA-7.09, tj
@@ -440,17 +521,27 @@ export async function getGuideLandingPages(): Promise<Record<string, GuideLandin
       const db = createPublicClient()
       const { data: pages, error } = await db
         .from('landing_pages')
-        .select('id, hub_slug, slug, h1')
+        .select('id, kind, hub_slug, slug, h1, experience_pages(slug)')
         .eq('visible', true)
         .order('hub_slug')
         .order('slug')
       if (error != null) throw new Error(`[getGuideLandingPages] ${error.message}`)
-      const live = (pages ?? []).filter(p => getHubForSlug(p.hub_slug) != null)
+      // FA-7.11: every kind, at its own address; a page whose address cannot be built is not linked.
+      const live = (pages ?? []).flatMap(p => {
+        if (getHubForSlug(p.hub_slug) == null) return []
+        const path = landingPagePath({
+          kind: p.kind === 'hub' || p.kind === 'experience' ? p.kind : 'page',
+          hubSlug: p.hub_slug,
+          slug: p.slug,
+          experienceSlug: p.experience_pages?.slug ?? null,
+        })
+        return path == null ? [] : [{ id: p.id, path, h1: p.h1 }]
+      })
       if (live.length === 0) return {}
 
       const pageIds = live.map(p => p.id)
       const [sectionsRes, watersRes] = await Promise.all([
-        db.from('landing_sections').select('page_id, type, items').in('page_id', pageIds).eq('visible', true),
+        db.from('landing_sections_resolved').select('page_id, type, items').in('page_id', pageIds).eq('visible', true),
         db.from('map_water_pages').select('page_id, map_waters(guide_ids)').in('page_id', pageIds),
       ])
       if (sectionsRes.error != null) throw new Error(`[getGuideLandingPages] sections: ${sectionsRes.error.message}`)
@@ -459,8 +550,10 @@ export async function getGuideLandingPages(): Promise<Record<string, GuideLandin
       const guidesByPage = new Map<string, Set<string>>(pageIds.map(id => [id, new Set<string>()]))
       const withPortraits = new Set<string>()
       for (const s of sectionsRes.data ?? []) {
-        if (s.type === 'guide_portraits') withPortraits.add(s.page_id)
-        referencedIds(s.items).guideIds.forEach(id => guidesByPage.get(s.page_id)?.add(id))
+        const pageId = s.page_id
+        if (pageId == null) continue
+        if (s.type === 'guide_portraits') withPortraits.add(pageId)
+        referencedIds(s.items).guideIds.forEach(id => guidesByPage.get(pageId)?.add(id))
       }
       for (const link of watersRes.data ?? []) {
         if (!withPortraits.has(link.page_id)) continue
@@ -470,7 +563,7 @@ export async function getGuideLandingPages(): Promise<Record<string, GuideLandin
       const out: Record<string, GuideLandingPage[]> = {}
       for (const page of live) {
         for (const guideId of guidesByPage.get(page.id) ?? []) {
-          (out[guideId] ??= []).push({ hubSlug: page.hub_slug, slug: page.slug, title: page.h1 })
+          (out[guideId] ??= []).push({ path: page.path, title: page.h1 })
         }
       }
       return out

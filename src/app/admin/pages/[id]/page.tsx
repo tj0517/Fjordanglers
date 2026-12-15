@@ -24,7 +24,9 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
   const { id } = await params
   const page = await getLandingPageForAdmin(id)
   if (page == null) notFound()
-  const path = landingPagePath(page.hubSlug, page.slug)
+  // FA-7.11: the address by kind; null only for a page whose address cannot be built (no links then).
+  const path = landingPagePath(page)
+  const label = path ?? page.h1
 
   return (
     <LandingEditorProvider pageId={page.id} supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL} library={pagePhotoLibrary(page)}>
@@ -34,24 +36,26 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
           <span style={{ color: 'rgba(10,46,77,0.22)' }}>›</span>
           <Link href="/admin/pages" className="text-xs f-body" style={{ color: 'rgba(10,46,77,0.38)' }}>Pages</Link>
           <span style={{ color: 'rgba(10,46,77,0.22)' }}>›</span>
-          <span className="text-xs f-body font-semibold" style={{ color: '#0A2E4D' }}>{path}</span>
+          <span className="text-xs f-body font-semibold" style={{ color: '#0A2E4D' }}>{label}</span>
         </div>
 
         <div className="flex items-start justify-between gap-4 flex-wrap mb-8">
           <div>
             <h1 className="text-[#0A2E4D] text-xl font-bold f-display mb-1">Edit page</h1>
             <p className="text-sm f-body" style={{ color: 'rgba(10,46,77,0.5)' }}>
-              {path} — {page.visible ? 'public' : 'hidden: the public gets a 404'}
+              {label} — {page.visible ? 'public' : 'hidden: the public gets a 404'}
             </p>
           </div>
           <div className="flex gap-3">
-            <Link href={`${path}/preview`} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
-              Preview <ExternalLink size={12} />
-            </Link>
+            {path != null && (
+              <Link href={`${path}/preview`} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
+                Preview <ExternalLink size={12} />
+              </Link>
+            )}
             <Link href={`/admin/pages/${page.id}/waters`} className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
               Waters on the map
             </Link>
-            {page.visible && (
+            {page.visible && path != null && (
               <Link href={path} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
                 Live page <ExternalLink size={12} />
               </Link>

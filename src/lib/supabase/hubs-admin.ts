@@ -12,6 +12,7 @@ import { createServiceClient } from './server'
 import { requireAdmin } from '@/lib/auth/guards'
 import { DESTINATION_HUBS, getHubCountries, getHubForSlug, type DestinationHubSkeleton } from '@/lib/destinations'
 import type { Database } from './database.types'
+import { landingPageAddressOf, landingPagePath } from '@/lib/landing/page'
 
 export type HubAdminRow = Database['public']['Tables']['destination_hubs']['Row']
 
@@ -58,24 +59,32 @@ export type HubSeasonCalendarAdmin = {
 }
 
 /**
- * One hub's season calendar for /admin/hubs/<slug> (tj 2026-12-13, `hub_season_calendars`), with the
- * pages that show it. Null for a slug that is not one of the hubs. Throws on a failed read.
+ * One hub's default season calendar for /admin/hubs/<slug> (tj 2026-12-13, `hub_season_calendars`;
+ * FA-7.11: a hub may have several, this screen edits the default), with the pages that show it: the
+ * hub's pages with a `where_when` section that chose no other calendar. Null for a slug that is not
+ * one of the hubs. Throws on a failed read.
  */
 export async function getHubSeasonCalendarForAdmin(slug: string): Promise<HubSeasonCalendarAdmin | null> {
   await requireAdmin()
   if (getHubForSlug(slug) == null) return null
 
   const db = createServiceClient()
-  const { data, error } = await db.from('hub_season_calendars').select('months, species').eq('hub_slug', slug).maybeSingle()
+  const { data, error } = await db
+    .from('hub_season_calendars').select('months, species').eq('hub_slug', slug).eq('is_default', true).maybeSingle()
   if (error != null) throw new Error(`[getHubSeasonCalendarForAdmin] ${error.message}`)
 
   const { data: sections, error: sectionsError } = await db
-    .from('landing_sections')
-    .select('landing_pages!inner(slug, hub_slug)')
+    .from('landing_sections_resolved')
+    .select('landing_pages!inner(kind, hub_slug, slug, experience_id, season_calendar_id, experience_pages(slug))')
     .eq('type', 'where_when')
     .eq('landing_pages.hub_slug', slug)
+    .is('landing_pages.season_calendar_id', null)
   if (sectionsError != null) throw new Error(`[getHubSeasonCalendarForAdmin] pages: ${sectionsError.message}`)
-  const pages = [...new Set((sections ?? []).map(s => `/${slug}/${s.landing_pages.slug}`))].sort()
+  const paths = (sections ?? []).flatMap(s => {
+    const p = s.landing_pages
+    return landingPagePath({ ...landingPageAddressOf(p), experienceSlug: p.experience_pages?.slug ?? null }) ?? []
+  })
+  const pages = [...new Set(paths)].sort()
 
   return { months: data?.months ?? [], species: data?.species ?? [], pages }
 }

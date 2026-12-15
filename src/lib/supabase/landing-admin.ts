@@ -10,13 +10,17 @@
 import { createServiceClient } from './server'
 import { env } from '@/lib/env'
 import { requireAdmin } from '@/lib/auth/guards'
-import { landingPageFromRows, type LandingPage } from '@/lib/landing/page'
+import { landingPageAddressOf, landingPageFromRows, landingPagePath, type LandingPage, type LandingPageKind } from '@/lib/landing/page'
 import { guideFirstName } from '@/lib/guide-first-name'
 
 export type LandingPageListItem = {
   id: string
+  /** FA-7.11: the list is grouped by kind. */
+  kind: LandingPageKind
   hubSlug: string
-  slug: string
+  slug: string | null
+  /** The public address (`landingPagePath`); null when it cannot be built. */
+  path: string | null
   h1: string
   visible: boolean
   sectionCount: number
@@ -31,18 +35,30 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
 
   const { data: pages, error } = await db
     .from('landing_pages')
-    .select('id, hub_slug, slug, h1, visible, updated_at')
+    .select('id, kind, hub_slug, slug, experience_id, h1, visible, updated_at, experience_pages(slug)')
     .order('hub_slug')
     .order('slug')
   if (error != null) throw new Error(`[listLandingPagesForAdmin] ${error.message}`)
 
-  const { data: sections, error: sectionsError } = await db.from('landing_sections').select('page_id, updated_at')
+  // The resolved view: a shared section's edit is a change to every page that uses it (FA-7.11).
+  const { data: sections, error: sectionsError } = await db.from('landing_sections_resolved').select('page_id, updated_at')
   if (sectionsError != null) throw new Error(`[listLandingPagesForAdmin] sections: ${sectionsError.message}`)
 
   return (pages ?? []).map(p => {
     const own = (sections ?? []).filter(s => s.page_id === p.id)
-    const lastChange = own.reduce((latest, s) => (s.updated_at > latest ? s.updated_at : latest), p.updated_at)
-    return { id: p.id, hubSlug: p.hub_slug, slug: p.slug, h1: p.h1, visible: p.visible, sectionCount: own.length, lastChange }
+    const lastChange = own.reduce((latest, s) => (s.updated_at != null && s.updated_at > latest ? s.updated_at : latest), p.updated_at)
+    const address = landingPageAddressOf(p)
+    return {
+      id: p.id,
+      kind: address.kind,
+      hubSlug: p.hub_slug,
+      slug: p.slug,
+      path: landingPagePath({ ...address, experienceSlug: p.experience_pages?.slug ?? null }),
+      h1: p.h1,
+      visible: p.visible,
+      sectionCount: own.length,
+      lastChange,
+    }
   })
 }
 
@@ -52,18 +68,20 @@ export async function getLandingPageForAdmin(id: string): Promise<LandingPage | 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
   const db = createServiceClient()
 
-  const { data: page, error } = await db.from('landing_pages').select('*').eq('id', id).maybeSingle()
+  const { data: page, error } = await db.from('landing_pages').select('*, experience_pages(slug)').eq('id', id).maybeSingle()
   if (error != null) throw new Error(`[getLandingPageForAdmin] ${error.message}`)
   if (page == null) return null
 
+  // The resolved view (FA-7.11): a section that uses a shared section shows that content, with its
+  // `sharedSectionId` set — the panel for shared sections is FA-7.12's.
   const { data: sections, error: sectionsError } = await db
-    .from('landing_sections')
+    .from('landing_sections_resolved')
     .select('*')
     .eq('page_id', page.id)
     .order('position')
   if (sectionsError != null) throw new Error(`[getLandingPageForAdmin] sections: ${sectionsError.message}`)
 
-  return landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL)
+  return landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL, page.experience_pages?.slug ?? null)
 }
 
 /** An entry of the panel's guide / offer dropdowns (FA-7.04 D8). */

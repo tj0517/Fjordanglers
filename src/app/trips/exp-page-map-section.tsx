@@ -35,7 +35,7 @@ export const TRIPS_LIST_PHOTO_SIZES = [
 /** The country's area on the map: its outline, leading to its page. */
 function countryRegion(card: TripsCountryCard): MapRegion | null {
   if (card.outline == null) return null
-  return { key: card.country, href: landingPagePath(card.hubSlug, card.slug), label: `All of ${countryName(card.country)}`, title: card.title, outline: card.outline, pin: card.pin, card: countryTripCard(card) }
+  return { key: card.country, href: landingPagePath({ kind: 'page', hubSlug: card.hubSlug, slug: card.slug }), label: `All of ${countryName(card.country)}`, title: card.title, outline: card.outline, pin: card.pin, card: countryTripCard(card) }
 }
 
 // ─── Bounds helper ────────────────────────────────────────────────────────────

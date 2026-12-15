@@ -25,7 +25,7 @@ import { ArrowLeft } from 'lucide-react'
 import { GhostButton, INK, LINE, PrimaryButton, SALMON_CTA, buttonClass } from '@/components/site/ui'
 import { HUB_HERO, PHOTO_HERO_H1, PHOTO_HERO_LEAD, PhotoHero } from '@/components/site/photo-hero'
 import { getHubCountries, getHubForSlug } from '@/lib/destinations'
-import type { LandingPage } from '@/lib/landing/page'
+import { landingPagePath, type LandingPage } from '@/lib/landing/page'
 import { env } from '@/lib/env'
 import { HeroGallery } from './hero-gallery'
 import { OfferChoiceProvider } from './sections/offer-choice'
@@ -131,7 +131,10 @@ function SectionList({ sections, preview, gap, firstHasLine = false }: {
 }
 
 export default function LandingPageView({ page, preview = false }: { page: LandingPage; preview?: boolean }) {
-  const pageSlug = `${page.hubSlug}/${page.slug}`
+  // The page's address without its leading slash — `iceland/day-trips` for a page at /<hub>/<slug>
+  // (FA-7.11: built by `landingPagePath`, by kind). The forms send it as `page_slug`; the water cards
+  // link under it.
+  const pageSlug = (landingPagePath(page) ?? `/${page.hubSlug}`).slice(1)
   const ctx = {
     refs: page.refs,
     supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,

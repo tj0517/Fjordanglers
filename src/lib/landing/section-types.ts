@@ -33,6 +33,8 @@
 import { z } from 'zod'
 import { landingObjectPathSchema, landingPhotoInputSchema } from './photo'
 import { FORM_TEXT_DEFAULTS } from '@/lib/forms/form-texts'
+import { EXPERIENCE_SECTION_TYPES } from './types/experience'
+import { HUB_SECTION_TYPES } from './types/hub'
 
 // ─── Shared field builders ───────────────────────────────────────────────────
 
@@ -618,10 +620,11 @@ export type BlogCardsData = z.output<typeof blogCardsSchema>
  */
 export type SectionWidth = 'flow' | 'full'
 
-type SectionType = { label: string; description: string; schema: z.ZodType; width: SectionWidth }
+/** A section type: its name and hint in the panel, its content schema, its width. Lane slots (types/*.ts) list these too. */
+export type SectionType = { label: string; description: string; schema: z.ZodType; width: SectionWidth }
 
-// A Map, not an object literal: a type such as "constructor" must not resolve to Object.prototype.
-const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionType>([
+/** The types every kind of page may use. */
+const CORE_SECTION_TYPES: ReadonlyArray<readonly [string, SectionType]> = [
   ['rich_text', { label: 'Text', description: 'Eyebrow, heading and subtitle over a Markdown text.', schema: richTextSchema, width: 'flow' }],
   ['offer_summary', { label: 'Summary + price box', description: 'Chips and ticked lines under the hero; the sidebar with the “from” price and the page’s CTA runs next to the sections after it.', schema: offerSummarySchema, width: 'full' }],
   ['trip_cards', { label: 'Trip cards', description: 'Cards with a photo, tags, price “from” and a button; a card can point at a guide’s offer.', schema: tripCardsSchema, width: 'flow' }],
@@ -647,6 +650,16 @@ const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionT
   ['suggestion', { label: 'Get my suggestion', description: 'A block with benefits and a button that opens a short form; it files an inquiry with no offer and FA suggests a trip by hand.', schema: suggestionSchema, width: 'full' }],
   ['cta_band', { label: 'CTA band', description: 'One line, a small text and a button (“Still not sure which trip fits?”). Hidden without a button label and link.', schema: ctaBandSchema, width: 'full' }],
   ['blog_cards', { label: 'Journal articles', description: 'Cards of published blog articles picked from a list (“From the journal”).', schema: blogCardsSchema, width: 'full' }],
+]
+
+// A Map, not an object literal: a type such as "constructor" must not resolve to Object.prototype.
+// FA-7.11: experience and hub types live in their lanes' own files (types/experience.ts,
+// types/hub.ts) and are appended after the core ones, so the lanes never edit this list
+// (docs/tasks/_cms-tory.md). Order = the panel's "Add section" order.
+const SECTION_TYPES: ReadonlyMap<string, SectionType> = new Map<string, SectionType>([
+  ...CORE_SECTION_TYPES,
+  ...EXPERIENCE_SECTION_TYPES,
+  ...HUB_SECTION_TYPES,
 ])
 
 

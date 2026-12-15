@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getGuide, getGuideExperiencePages, type GuideWithImages } from '@/lib/supabase/queries'
 import { getGuideLandingPages, type GuideLandingPage } from '@/lib/supabase/landing-queries'
-import { landingPagePath } from '@/lib/landing/page'
 import { ExperienceGallery } from '@/components/trips/experience-gallery'
 import { avatarImg } from '@/lib/image'
 import { getLandscapeUrl } from '@/lib/landscapes'
@@ -410,9 +409,9 @@ export default async function GuideProfilePage({
               <Section eyebrow="Trips" title={`Fish with ${firstName}`} id="experiences" testId="pages">
                 <ul className="m-0 flex list-none flex-col gap-3 p-0">
                   {guidePages.map(page => (
-                    <li key={`${page.hubSlug}/${page.slug}`}>
+                    <li key={page.path}>
                       <Link
-                        href={landingPagePath(page.hubSlug, page.slug)}
+                        href={page.path}
                         className="f-body flex items-center justify-between gap-4 text-[16px] font-semibold transition-opacity hover:opacity-70"
                         style={{ padding: '16px 20px', borderRadius: 14, background: CREAM, border: `1px solid ${LINE}`, color: NAVY, textDecoration: 'none' }}
                       >

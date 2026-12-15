@@ -51,7 +51,7 @@ export async function proxy(request: NextRequest) {
   const move = pageMoveFor(pathname, request.nextUrl.searchParams)
   if (move != null && await isLandingPageVisible(supabase, move.to.hubSlug, move.to.slug)) {
     const target = request.nextUrl.clone()
-    target.pathname = landingPagePath(move.to.hubSlug, move.to.slug)
+    target.pathname = landingPagePath({ kind: 'page', ...move.to })
     target.search = movedSearch(move, request.nextUrl.searchParams)
     const redirect = NextResponse.redirect(target, 301)
     for (const cookie of supabaseResponse.cookies.getAll()) redirect.cookies.set(cookie.name, cookie.value, cookie)

@@ -23,6 +23,7 @@ import { requireAdmin } from '@/lib/auth/guards'
 import { getHubForSlug } from '@/lib/destinations'
 import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
 import { parseLandingPhotos } from '@/lib/landing/photo'
+import { landingPageAddressOf, landingPagePath } from '@/lib/landing/page'
 import {
   MAP_WATER_KINDS,
   waterFeatures,
@@ -154,13 +155,16 @@ export async function listPageWatersForAdmin(pageId: string): Promise<AdminPageW
   if (waters.length > 0) {
     const { data: links, error: linksError } = await db
       .from('map_water_pages')
-      .select('water_id, landing_pages(hub_slug, slug)')
+      .select('water_id, landing_pages(kind, hub_slug, slug, experience_id, h1, experience_pages(slug))')
       .in('water_id', waters.map(w => w.id))
       .neq('page_id', pageId)
     if (linksError != null) throw new Error(`[listPageWatersForAdmin] other pages: ${linksError.message}`)
     for (const l of links ?? []) {
-      if (l.landing_pages == null) continue
-      alsoOn.set(l.water_id, [...(alsoOn.get(l.water_id) ?? []), `${l.landing_pages.hub_slug}/${l.landing_pages.slug}`])
+      const p = l.landing_pages
+      if (p == null) continue
+      // The page's address without its leading slash (`iceland/trips`), by kind (FA-7.11); its H1 when it has none.
+      const path = landingPagePath({ ...landingPageAddressOf(p), experienceSlug: p.experience_pages?.slug ?? null })
+      alsoOn.set(l.water_id, [...(alsoOn.get(l.water_id) ?? []), path?.slice(1) ?? p.h1])
     }
   }
 

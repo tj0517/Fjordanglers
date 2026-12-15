@@ -33,24 +33,29 @@ export function landingFaqEntries(page: Pick<LandingPage, 'sections'>): FaqPageE
   })
 }
 
+/**
+ * The page's breadcrumb and FAQ. The page's own address comes from `landingPagePath` (FA-7.11); a
+ * page without `kind` is a `page` (/<hub>/<slug>). When the address cannot be built (an experience
+ * page whose offer slug was not read) the last crumb carries no URL rather than a wrong one.
+ */
 export function buildLandingJsonLd(
-  page: Pick<LandingPage, 'hubSlug' | 'slug' | 'h1' | 'sections'>,
+  page: Pick<LandingPage, 'hubSlug' | 'slug' | 'h1' | 'sections'> & Partial<Pick<LandingPage, 'kind' | 'experienceSlug'>>,
   siteUrl: string,
 ): LandingJsonLd {
   const hub = getHubForSlug(page.hubSlug)
-  const pagePath = landingPagePath(page.hubSlug, page.slug)
+  const pagePath = landingPagePath({ kind: page.kind ?? 'page', hubSlug: page.hubSlug, slug: page.slug, experienceSlug: page.experienceSlug ?? null })
   const move = pageMoveFor(`/${page.hubSlug}`)
-  const hubPath = move != null ? landingPagePath(move.to.hubSlug, move.to.slug) : `/${page.hubSlug}`
-  const crumbs = [
+  const hubPath = move != null ? landingPagePath({ kind: 'page', ...move.to }) : `/${page.hubSlug}`
+  const crumbs: { name: string; item?: string }[] = [
     { name: 'Home', item: siteUrl },
     // The hub's own landing page is the hub crumb's target: on that page the crumb would repeat it.
     ...(hubPath === pagePath ? [] : [{ name: hub != null ? hubCrumbName(hub) : page.hubSlug, item: `${siteUrl}${hubPath}` }]),
-    { name: page.h1, item: `${siteUrl}${pagePath}` },
+    pagePath != null ? { name: page.h1, item: `${siteUrl}${pagePath}` } : { name: page.h1 },
   ]
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.item })),
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, ...(c.item != null ? { item: c.item } : {}) })),
   }
   return { breadcrumb, faq: buildFaqPageJsonLd(landingFaqEntries(page)) }
 }

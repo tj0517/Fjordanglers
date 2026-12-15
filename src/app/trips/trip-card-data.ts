@@ -41,7 +41,7 @@ export function countryTripCard(card: TripsCountryCard): TripCardData {
     cover:       card.photo?.url ?? null,
     species:     card.species,
     priceText:   card.price == null ? '' : `from ${formatCents(card.price.cents, card.price.currency)}${card.price.unit == null ? '' : ` ${card.price.unit}`}`,
-    href:        landingPagePath(card.hubSlug, card.slug),
+    href:        landingPagePath({ kind: 'page', hubSlug: card.hubSlug, slug: card.slug }),
     tags:        [`All of ${countryName(card.country)}`],
   }
 }

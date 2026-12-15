@@ -19,7 +19,8 @@ import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth/guards'
 import { LANDING_BUCKET, LANDING_UPLOAD_MAX_BYTES } from '@/lib/landing/photo'
-import { hubCalendarPhotoFolder, pagePhotoFolder } from '@/lib/landing/editor'
+import { hubCalendarPhotoFolder } from '@/lib/landing/editor'
+import { landingPageAddressOf, landingPhotoFolder } from '@/lib/landing/page'
 import { getHubForSlug } from '@/lib/destinations'
 import {
   PICKER_BUCKETS,
@@ -108,13 +109,15 @@ export async function copyStoragePhoto(pageId: string, bucket: string, path: str
   if (!isSafeStoragePath(path, { folder: false })) return { success: false, error: 'Unknown photo' }
 
   const db = createServiceClient()
-  const { data: page, error: pageError } = await db.from('landing_pages').select('hub_slug, slug').eq('id', pageId).maybeSingle()
+  const { data: page, error: pageError } = await db.from('landing_pages').select('kind, hub_slug, slug, experience_id').eq('id', pageId).maybeSingle()
   if (pageError != null) {
     console.error('[copyStoragePhoto page]', pageError.message)
     return { success: false, error: `The photo could not be copied. ${AGAIN}` }
   }
   if (page == null) return { success: false, error: 'The page was not found. Reload and try again.' }
-  return copyIntoFolder(pagePhotoFolder(page.hub_slug, page.slug), bucket, path)
+  const folder = landingPhotoFolder(landingPageAddressOf(page))
+  if (folder == null) return { success: false, error: `The photo could not be copied. ${AGAIN}` }
+  return copyIntoFolder(folder, bucket, path)
 }
 
 /** The same for a hub's season calendar (tj 2026-12-13): into `<hub>/_calendar/` of `landing`. */
