@@ -36,6 +36,7 @@ import { requireAdmin } from '@/lib/auth/guards'
 import { getHubForSlug } from '@/lib/destinations'
 import { landingPageAddressOf, landingPagePath } from '@/lib/landing/page'
 import { hubSeasonCalendarSchema } from '@/lib/landing/section-types'
+import { calendarDrawsPicker, EMPTY_CALENDAR_RULE } from '@/lib/landing/season-calendar-draws'
 import { auditDiff, fieldErrorsOf, photosIn, type FieldErrors, type FormValue } from '@/lib/landing/editor'
 
 export type HubCalendarActionResult =
@@ -160,7 +161,21 @@ async function writeCalendarAudit(row: { operation: 'INSERT' | 'UPDATE' | 'DELET
   }
 }
 
-/** A new named calendar of the hub, empty; the hub's default only if the hub has no calendar yet. */
+/** The pages that draw this calendar — those that chose it, and, for the default, the hub's pages that chose none — by address. */
+async function pagesDrawing(calendar: CalendarRow): Promise<string[] | 'error'> {
+  const query = createServiceClient()
+    .from('landing_pages').select('kind, hub_slug, slug, experience_id, h1, experience_pages(slug)').eq('hub_slug', calendar.hub_slug)
+  const { data, error } = await (calendar.is_default
+    ? query.or(`season_calendar_id.eq.${calendar.id},season_calendar_id.is.null`)
+    : query.eq('season_calendar_id', calendar.id))
+  if (error != null) {
+    console.error('[season calendar pages]', error.message)
+    return 'error'
+  }
+  return (data ?? []).map(p => landingPagePath({ ...landingPageAddressOf(p), experienceSlug: p.experience_pages?.slug ?? null }) ?? p.h1).sort()
+}
+
+/** A new named calendar of the hub, empty; the hub's default only if the hub has no calendar yet (an empty first default is allowed). */
 export async function createSeasonCalendar(hubSlug: string, name: string): Promise<HubCalendarActionResult> {
   const { userId } = await requireAdmin()
 
@@ -214,6 +229,16 @@ export async function saveSeasonCalendar(
   const diff = auditDiff<keyof typeof columns>({ name: current.name, months: current.months, species: current.species }, columns)
   if (diff == null) return { success: true, changed: false, calendarId }
 
+  // Emptying a calendar pages draw would blank their month picker (tj review). Filling one in step by
+  // step, and emptying one no page draws, stay allowed.
+  if (calendarDrawsPicker(current) && !calendarDrawsPicker(parsed.data)) {
+    const pages = await pagesDrawing(current)
+    if (pages === 'error') return fail(`The calendar could not be saved. ${AGAIN}`)
+    if (pages.length > 0) {
+      return fail(`This would empty a calendar ${pages.length === 1 ? 'a page draws' : `${pages.length} pages draw`}: ${pages.join(', ')}. ${EMPTY_CALENDAR_RULE} Keep them, or pick another calendar on ${pages.length === 1 ? 'that page' : 'those pages'} first.`)
+    }
+  }
+
   const { error } = await createServiceClient().from('hub_season_calendars').update(columns).eq('id', calendarId)
   if (error != null) {
     console.error('[saveSeasonCalendar update]', error.message)
@@ -226,7 +251,8 @@ export async function saveSeasonCalendar(
 
 /**
  * Make the calendar its hub's default (`isDefault` true), changing every page of the hub that chose
- * none. Unsetting the default (`false`) is refused (tj 2026-12-16): the hub would draw nothing.
+ * none. Unsetting the default (`false`) is refused (tj 2026-12-16): the hub would draw nothing. So is
+ * making an empty calendar the default (tj review): those pages would lose their month picker.
  *
  * The switch is ONE statement — an upsert on `id` of [old default → false, new → true], in that order —
  * so it is atomic: if it fails, the old default stands and the hub is never without one. The order is
@@ -246,6 +272,7 @@ export async function setDefaultSeasonCalendar(calendarId: string, isDefault: bo
     return { success: true, changed: false, calendarId }
   }
   if (current.is_default) return { success: true, changed: false, calendarId }
+  if (!calendarDrawsPicker(current)) return fail(`“${current.name}” is empty, so the pages with no calendar chosen would show no month picker. ${EMPTY_CALENDAR_RULE} Fill it in first.`)
 
   const db = createServiceClient()
   const { data: olds, error: readError } = await db.from('hub_season_calendars').select('id').eq('hub_slug', current.hub_slug).eq('is_default', true)

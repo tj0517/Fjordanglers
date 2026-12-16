@@ -57,6 +57,7 @@ import { requireAdmin } from '@/lib/auth/guards'
 import { env } from '@/lib/env'
 import { landingPageAddressOf, landingPagePath, landingPhotoFolder, sharedSectionPhotoFolder } from '@/lib/landing/page'
 import { sharingRefusal } from '@/lib/landing/shared-section-types'
+import { calendarDrawsPicker, EMPTY_CALENDAR_RULE } from '@/lib/landing/season-calendar-draws'
 import { getHubForSlug } from '@/lib/destinations'
 import { sectionSchema } from '@/lib/landing/section-types'
 import {
@@ -898,13 +899,14 @@ export async function setLandingPageSeasonCalendar(pageId: string, calendarId: s
   if (current.season_calendar_id === calendarId) return { success: true, changed: false }
 
   if (calendarId != null) {
-    const { data: calendar, error } = await db.from('hub_season_calendars').select('id, hub_slug').eq('id', calendarId).maybeSingle()
+    const { data: calendar, error } = await db.from('hub_season_calendars').select('id, hub_slug, name, months, species').eq('id', calendarId).maybeSingle()
     if (error != null) {
       console.error('[setLandingPageSeasonCalendar calendar]', error.message)
       return fail(`The calendar could not be set. ${AGAIN}`)
     }
     if (calendar == null) return fail('The calendar was not found. Reload and try again.')
     if (calendar.hub_slug !== current.hub_slug) return fail(`That calendar belongs to /${calendar.hub_slug}; a page draws only a calendar of its own hub (/${current.hub_slug}).`)
+    if (!calendarDrawsPicker(calendar)) return fail(`“${calendar.name}” is empty, so this page would show no month picker. ${EMPTY_CALENDAR_RULE} Fill it in first, or pick another calendar.`)
   }
 
   const { error } = await db.from('landing_pages').update({ season_calendar_id: calendarId }).eq('id', pageId)

@@ -8,7 +8,8 @@
  *     no choice shows the hub's default; switching the default changes exactly the pages with no choice.
  * Red proofs (tj 2026-12-16): unsetting the default · deleting the default · deleting the hub's only
  * calendar · deleting a calendar a page chose (pages named) · a page picking another hub's calendar ·
- * a non-admin on every new action. The default switch is one statement: twenty switches both ways
+ * a non-admin on every new action · (tj review) an empty calendar made the default, picked by a page, or
+ * saved over a calendar pages draw. The default switch is one statement: twenty switches both ways
  * keep exactly one default, and a switch whose statement fails (rows sent in the wrong order — a real
  * database error, not a mock) leaves the old default standing.
  */
@@ -210,6 +211,72 @@ describe('named calendars of one hub', () => {
     expect(await deleteSeasonCalendar(bariloche)).toEqual({ success: true, changed: true })
     expect(await deleteSeasonCalendar(magallanes)).toEqual({ success: false, error: 'This is the only calendar of /patagonia, so it cannot be deleted.' })
     expect(await defaults()).toEqual(['Magallanes'])
+  })
+})
+
+/**
+ * tj review: an empty calendar must not blank a page. Empty = the month picker would not draw: no
+ * months, or no species with a photo (where-when-section.tsx). State here: Magallanes is the default
+ * and only calendar; p1 and p2 chose it, p3 draws it by default.
+ */
+describe('an empty calendar cannot blank a page (red proofs)', () => {
+  let empty = ''
+  const noPhotos = () => {
+    const c = calendar([5, 6], ['Perch'])
+    return { months: c.months, species: c.species.map(sp => ({ ...sp, photo: null })) }
+  }
+  const MAGALLANES = calendar([2, 3], ['Sea-run brown trout'])
+  async function stored(id: string) {
+    const { data } = await svc().from('hub_season_calendars').select('name, months, species, is_default').eq('id', id).single()
+    return data
+  }
+
+  it('a new calendar starts empty; saving an empty calendar no page draws is allowed (months, no species with a photo)', async () => {
+    const r = await createSeasonCalendar(HUB, 'Empty')
+    empty = (r as { calendarId: string }).calendarId
+    expect(await saveSeasonCalendar(empty, { name: 'Empty', content: noPhotos() })).toMatchObject({ success: true, changed: true })
+  })
+
+  it('red proof 1: an empty calendar cannot be made the default — no months, or no species with a photo', async () => {
+    const refusal = { success: false, error: '“Empty” is empty, so the pages with no calendar chosen would show no month picker. The month picker needs at least one month and one species with a photo. Fill it in first.' }
+    expect(await setDefaultSeasonCalendar(empty, true)).toEqual(refusal)
+    expect(await saveSeasonCalendar(empty, { name: 'Empty', content: { months: [], species: calendar([5], ['Perch']).species } })).toMatchObject({ success: true })
+    expect(await setDefaultSeasonCalendar(empty, true)).toEqual(refusal)
+    expect(await defaults()).toEqual(['Magallanes'])
+    expect(await drawn('fa712-p3')).toEqual({ months: [2, 3], species: ['Sea-run brown trout'] })
+  })
+
+  it('red proof 2: a page cannot pick an empty calendar', async () => {
+    const refusal = { success: false, error: '“Empty” is empty, so this page would show no month picker. The month picker needs at least one month and one species with a photo. Fill it in first, or pick another calendar.' }
+    expect(await setLandingPageSeasonCalendar(page['fa712-p3']!, empty)).toEqual(refusal)
+    expect(await saveSeasonCalendar(empty, { name: 'Empty', content: noPhotos() })).toMatchObject({ success: true })
+    expect(await setLandingPageSeasonCalendar(page['fa712-p3']!, empty)).toEqual(refusal)
+    const { data } = await svc().from('landing_pages').select('season_calendar_id').eq('id', page['fa712-p3']!).single()
+    expect(data?.season_calendar_id).toBeNull()
+  })
+
+  it('red proof 3: a calendar pages draw (chosen or by default) cannot be emptied — the pages are named', async () => {
+    const refusal = { success: false, error: 'This would empty a calendar 3 pages draw: /patagonia/fa712-p1, /patagonia/fa712-p2, /patagonia/fa712-p3. The month picker needs at least one month and one species with a photo. Keep them, or pick another calendar on those pages first.' }
+    expect(await saveSeasonCalendar(magallanes, { name: 'Magallanes', content: { months: [], species: MAGALLANES.species } })).toEqual(refusal)
+    expect(await saveSeasonCalendar(magallanes, { name: 'Magallanes', content: { months: MAGALLANES.months, species: MAGALLANES.species.map(sp => ({ ...sp, photo: null })) } })).toEqual(refusal)
+    expect(await stored(magallanes)).toMatchObject({ months: MAGALLANES.months, species: MAGALLANES.species })
+    for (const slug of SLUGS) expect(await drawn(slug)).toEqual({ months: [2, 3], species: ['Sea-run brown trout'] })
+  })
+
+  it('red proof 3, default only: the pages drawing the default are named', async () => {
+    // Fill "Empty", move p1 and p2 to it: Magallanes is drawn only by p3, through the default.
+    expect(await saveSeasonCalendar(empty, { name: 'Empty', content: calendar([5, 6], ['Perch']) })).toMatchObject({ success: true, changed: true })
+    for (const slug of ['fa712-p1', 'fa712-p2']) expect(await setLandingPageSeasonCalendar(page[slug]!, empty)).toMatchObject({ success: true, changed: true })
+    expect(await saveSeasonCalendar(magallanes, { name: 'Magallanes', content: { months: [], species: [] } })).toEqual({
+      success: false, error: 'This would empty a calendar a page draws: /patagonia/fa712-p3. The month picker needs at least one month and one species with a photo. Keep them, or pick another calendar on that page first.',
+    })
+    expect(await drawn('fa712-p3')).toEqual({ months: [2, 3], species: ['Sea-run brown trout'] })
+  })
+
+  it('emptying a calendar no page draws stays allowed', async () => {
+    for (const slug of ['fa712-p1', 'fa712-p2']) expect(await setLandingPageSeasonCalendar(page[slug]!, magallanes)).toMatchObject({ success: true, changed: true })
+    expect(await saveSeasonCalendar(empty, { name: 'Empty', content: { months: [], species: [] } })).toEqual({ success: true, changed: true, calendarId: empty })
+    expect(await stored(empty)).toMatchObject({ months: [], species: [] })
   })
 })
 
