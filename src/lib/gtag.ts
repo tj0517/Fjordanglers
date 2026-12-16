@@ -66,9 +66,9 @@ export function trackFormStart(params: { form_id: string; form_name: string }) {
 // why `form_start` above has never appeared there). The once-per-load guards live with the
 // callers (src/components/analytics/experience-funnel.tsx); these helpers only send.
 
-/** The template actually rendered (also on ?preview=v2) and the slug of the page. */
+/** The template actually rendered (also on ?preview=v2) and the slug of the page. '3' = the CMS page (FA-7.13). */
 export interface FunnelPage {
-  page_version: '1' | '2'
+  page_version: '1' | '2' | '3'
   page_slug:    string
 }
 

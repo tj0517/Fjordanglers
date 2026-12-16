@@ -31,7 +31,7 @@ import {
 export interface ExperienceFunnel {
   page:     FunnelPage
   /** The same two facts as `page`, in the shape `POST /api/inquiries` stores on the inquiry. */
-  inquiryFields: { page_version: 1 | 2; page_slug: string }
+  inquiryFields: { page_version: 1 | 2 | 3; page_slug: string }
   /** First open of / first interaction with the inquiry form on this page load. */
   formOpen: () => void
   /** Entering a step of the form; each step index counts once per page load. */
@@ -72,10 +72,17 @@ export function ExperienceFunnelProvider({
   version,
   slug,
   sections,
+  measure = true,
   children,
 }: {
-  version:  1 | 2
+  /** 1 = v1, 2 = v2, 3 = the CMS page built from sections (FA-7.13). */
+  version:  1 | 2 | 3
   slug:     string
+  /**
+   * FA-7.13: false on the CMS page's admin preview — no GA4 event is sent at all; the form still
+   * gets `inquiryFields`. Absent = true, as before.
+   */
+  measure?: boolean
   /** CSS selector of each counted section in this template; a section not on the page is skipped. */
   sections: Partial<Record<FunnelSection, string>>
   children: ReactNode
@@ -84,24 +91,25 @@ export function ExperienceFunnelProvider({
   onceRef.current ??= createOnceGuard()
 
   const page: FunnelPage = useMemo(
-    () => ({ page_version: version === 2 ? '2' : '1', page_slug: slug }),
+    () => ({ page_version: version === 3 ? '3' : version === 2 ? '2' : '1', page_slug: slug }),
     [version, slug],
   )
 
   const funnel: ExperienceFunnel = useMemo(() => ({
     page,
     inquiryFields: { page_version: version, page_slug: slug },
-    formOpen: () => onceRef.current?.('form_open', () => trackFormOpen(page)),
-    formStep: step => onceRef.current?.(`form_step:${step.step_index}`, () => trackFormStep(page, step)),
-  }), [page, version, slug])
+    formOpen: () => { if (measure) onceRef.current?.('form_open', () => trackFormOpen(page)) },
+    formStep: step => { if (measure) onceRef.current?.(`form_step:${step.step_index}`, () => trackFormStep(page, step)) },
+  }), [page, version, slug, measure])
 
   useEffect(() => {
+    if (!measure) return
     onceRef.current?.('experience_view', () => trackExperienceView(page))
-  }, [page])
+  }, [page, measure])
 
   // `sections` comes from a server component, so it is one object for the life of the page.
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
+    if (!measure || typeof IntersectionObserver === 'undefined') return
 
     const watched = new Map<Element, FunnelSection>()
     for (const section of FUNNEL_SECTIONS) {
@@ -122,7 +130,7 @@ export function ExperienceFunnelProvider({
 
     for (const el of watched.keys()) observer.observe(el)
     return () => observer.disconnect()
-  }, [page, sections])
+  }, [page, sections, measure])
 
   return <FunnelContext.Provider value={funnel}>{children}</FunnelContext.Provider>
 }
