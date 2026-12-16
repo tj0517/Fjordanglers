@@ -2,7 +2,7 @@
 id: FA-7.14
 title: Huby krajów na CMS-ie — 5 hubów zmapowanych od razu na sekcje, stary widok i formularz huba usunięte w tym samym PR
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -92,3 +92,8 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test && pnpm build
 - 2026-12-16, tj: wygląd FAQ na hubach jak dziś — nagłówek 38, kolumna nagłówka maks. 360 px — w kodzie huba; wspólny renderer `faq` i strony Islandii bez zmian; zrzuty przed/po desktop + mobile; wiersz w deferred usunięty.
 - 2026-12-16, tj: po zmergowaniu FA-7.12 (PR #255) do `main` (tj da znać): `git merge origin/main` (konflikt w `docs/deferred-tasks.md` — obie strony), `supabase db reset`, pełne testy; usunięcie bloku kalendarza z `/admin/hubs` z martwym kodem i dowód, że kalendarz Islandii dalej edytowalny w `/admin/pages/shared` z niezmienioną treścią; dowód w panelu, że obie wspólne sekcje z migracji otwierają się, zapisują i odświeżają 5 hubów; reguła współdzielenia z `src/lib/landing/shared-section-types.ts` na typach `hub_*` — raport, które trzymają tekst jednego huba (np. notka sezonu), z rekomendacją; decyduje tj.
 - 2026-12-16, tj: dowody — podglądu Vercela nie ma (build anulowany, commit tylko z docs); zamiast tego lokalny build produkcyjny i sprawdzenie surowego `{place}` w HTML, a jeśli build nie ruszy w torze — powiedzieć, tj sprawdzi produkcję po wdrożeniu. Lista CI dla końcowego commita. W opisie PR wklejone porównanie przed/po (tytuł, opis, canonical, liczba FAQ, linki ofert dla 5 hubów) i ścieżki zrzutów.
+- 2026-12-16, tj (PR #256 przyjęty, zadanie zamknięte): przyjęte na `92469488` (FA-7.12 i FA-7.13 wmergowane), CI zielone (check, db, knip, secrets).
+- 2026-12-16, tj: reguła współdzielenia zatwierdzona — `hub_season`, `hub_guides` i `hub_articles` nie są współdzielone; pozostałe typy `hub_*` zostają współdzielone.
+- 2026-12-16, tj: zmiana w `pagesDrawing` z FA-7.12 zatwierdzona — kalendarz „rysują” tylko strony z formularzem albo sekcją „Where and when”.
+- 2026-12-16, tj: wdrożenie — tj merguje, potem od razu uruchamia i zatwierdza `deploy-db.yml` z `main`. Dopóki migracja nie wejdzie i nie wygaśnie zapamiętane „brak strony”, huby mogą zwracać 404.
+- 2026-12-16, tj: cel rollbacku to `00012dc3` (main z FA-7.12 i FA-7.13), nie `0d523de6`, który cofnąłby też te dwa zadania. Poprawione w notce rollbacku w PR; plik migracji bez zmian.
