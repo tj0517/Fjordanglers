@@ -124,7 +124,7 @@ export interface CreateInquiryParams {
    * on `inquiries.page_version`. Not `pageVersion` above: that one is the page's opt-in and
    * goes only on the event.
    */
-  pageVersionShown?:  1 | 2 | null
+  pageVersionShown?:  1 | 2 | 3 | null
   /** FA-1.60: slug of the experience page the form was sent from → `inquiries.page_slug`. */
   pageSlug?:          string | null
   /** FA-1.87: the visitor's first touch, already reduced by src/lib/attribution.ts. */

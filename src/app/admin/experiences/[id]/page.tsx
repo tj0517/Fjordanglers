@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ExternalLink, Pencil } from 'lucide-react'
 import { formatPrice } from '@/lib/format-price'
+import { getExperienceCmsAdmin } from '@/lib/supabase/landing-experience'
+import { CmsPagePanel } from '@/components/admin/experience-v2-editor/CmsPagePanel'
 
 export const metadata = { title: 'Experience Page — Admin' }
 
@@ -36,6 +38,9 @@ export default async function AdminExperienceDetailPage({
     .single()
 
   if (page == null) notFound()
+
+  // FA-7.13: the offer's CMS page and why the switch would be refused now.
+  const cms = await getExperienceCmsAdmin(page.id)
 
   const st   = STATUS_STYLE[page.status] ?? STATUS_STYLE.draft
   const date = new Date(page.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -79,6 +84,8 @@ export default async function AdminExperienceDetailPage({
           </Link>
         </div>
       </div>
+
+      {cms != null && <CmsPagePanel experienceId={page.id} slug={page.slug} page={cms.page} problems={cms.problems} />}
 
       {/* Content grid */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6">

@@ -284,7 +284,8 @@ describe('page_version and page_slug — the page the form was sent from', () =>
   })
 
   it('odd values are dropped to NULL, never a 400 — a measurement must not cost an inquiry', async () => {
-    const response = await post({ ...V1_BODY, page_version: 3, page_slug: '../../etc <script>' })
+    // 3 is the CMS look since FA-7.13; 4 is still no version.
+    const response = await post({ ...V1_BODY, page_version: 4, page_slug: '../../etc <script>' })
     expect(response.status).toBe(201)
     const args = createInquiryMock.mock.calls[0][0]
     expect(args.pageVersionShown).toBeNull()

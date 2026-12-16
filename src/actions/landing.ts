@@ -52,6 +52,7 @@ import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import { CACHE_TAG_LANDING } from '@/lib/supabase/landing-queries'
 import { invalidLandingReferences } from '@/lib/supabase/landing-admin'
+import { LIVE_OFFER_FORM_REFUSAL, liveOfferFormLoss } from '@/lib/supabase/landing-experience'
 import type { Json } from '@/lib/supabase/database.types'
 import { requireAdmin } from '@/lib/auth/guards'
 import { env } from '@/lib/env'
@@ -177,6 +178,10 @@ export async function saveLandingPage(pageId: string, payload: LandingPagePayloa
   if (foreign != null) return fail('Some fields need fixing.', foreign)
 
   const columns = landingPageColumns(parsed.data)
+  // FA-7.13 (tj 2026-12-16): an offer's page is switched old / new only in the experience panel
+  // (setExperienceCmsLive) — the form's `visible` is ignored and the stored value kept, so SEO and the
+  // hero still save on a hidden and on a live page alike.
+  if (current.kind === 'experience') columns.visible = current.visible
   const before = {
     meta_title: current.meta_title,
     meta_description: current.meta_description,
@@ -336,6 +341,13 @@ export async function saveLandingSection(
   const diff = auditDiff<keyof typeof before>(before, columns)
   if (diff == null) return { success: true, changed: false, sectionId }
 
+  // tj 2026-12-16: the section editor's "shown" box must not take the form off a live offer page either.
+  if (current.visible && !columns.visible) {
+    const loss = await liveOfferFormLoss(pageId, sectionId)
+    if (loss === 'error') return fail(`The section could not be saved. ${AGAIN}`)
+    if (loss) return fail(LIVE_OFFER_FORM_REFUSAL)
+  }
+
   const { error } = await db.from('landing_sections').update(columns).eq('id', sectionId)
   if (error != null) {
     console.error('[saveLandingSection update]', error.message)
@@ -363,6 +375,13 @@ export async function setLandingSectionVisible(sectionId: string, visible: boole
 
   const page = await readPage(current.page_id)
   if (page === 'error' || page == null) return fail(`The section could not be changed. ${AGAIN}`)
+
+  // tj 2026-12-16: a live offer page keeps a visible inquiry form.
+  if (!visible) {
+    const loss = await liveOfferFormLoss(current.page_id, sectionId)
+    if (loss === 'error') return fail(`The section could not be changed. ${AGAIN}`)
+    if (loss) return fail(LIVE_OFFER_FORM_REFUSAL)
+  }
 
   const { error } = await db.from('landing_sections').update({ visible }).eq('id', sectionId)
   if (error != null) {
@@ -442,6 +461,11 @@ export async function deleteLandingSection(sectionId: string): Promise<LandingAc
 
   const page = await readPage(current.page_id)
   if (page === 'error' || page == null) return fail(`The section could not be deleted. ${AGAIN}`)
+
+  // tj 2026-12-16: a live offer page keeps a visible inquiry form.
+  const loss = await liveOfferFormLoss(current.page_id, sectionId)
+  if (loss === 'error') return fail(`The section could not be deleted. ${AGAIN}`)
+  if (loss) return fail(LIVE_OFFER_FORM_REFUSAL)
 
   const { error } = await db.from('landing_sections').delete().eq('id', sectionId)
   if (error != null) {

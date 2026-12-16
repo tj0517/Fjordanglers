@@ -22,12 +22,17 @@
  *
  * generateMetadata routes the same way the page does: a v2 page describes itself from
  * its own meta_title / meta_description (FA-1.53), anything else keeps v1's unchanged.
+ *
+ * FA-7.13: a third look — the offer's CMS page (./_cms/ExperienceCms) — when the switch in the panel
+ * is on "new" (`routing.cmsLive`, read with the routing and expired by the switch). Off: v1/v2 exactly
+ * as before. Aliases redirect first, whichever look is on.
  */
 
 import { permanentRedirect } from 'next/navigation'
 import { getExperienceRouting, rendersAsV2 } from '@/lib/supabase/queries'
 import ExperienceV1, { generateMetadata as v1Metadata } from './_v1/ExperienceV1'
 import ExperienceV2, { generateMetadata as v2Metadata } from './_v2/ExperienceV2'
+import ExperienceCms, { cmsMetadata } from './_cms/ExperienceCms'
 
 export const revalidate = 3600
 
@@ -40,6 +45,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const routing  = await getExperienceRouting(slug)
+
+  if (routing?.cmsLive === true && routing.canonicalSlug === slug) return cmsMetadata(slug, routing.experienceId)
 
   return rendersAsV2(routing?.pageVersion)
     ? v2Metadata({ params })
@@ -58,6 +65,10 @@ export default async function ExperiencePublicPage({
   // only (never from the request), so this can never become an open redirect.
   if (routing != null && routing.canonicalSlug !== slug) {
     permanentRedirect(`/experiences/${encodeURIComponent(routing.canonicalSlug)}`)
+  }
+
+  if (routing?.cmsLive === true) {
+    return <ExperienceCms slug={slug} experienceId={routing.experienceId} />
   }
 
   if (rendersAsV2(routing?.pageVersion)) {
