@@ -7,8 +7,8 @@
  * `JSON.stringify` between script tags).
  */
 
-import type { DestinationHub } from '@/lib/destinations'
-import { buildFaqPageJsonLd } from './faq-jsonld'
+import type { DestinationHub, DestinationHubSkeleton } from '@/lib/destinations'
+import { buildFaqPageJsonLd, type FaqPageEntry } from './faq-jsonld'
 
 export type HubJsonLdOffer = {
   page: { slug: string; experience_name: string; hero_image_url: string | null }
@@ -26,8 +26,12 @@ export function hubCrumbName(hub: Pick<DestinationHub, 'group' | 'countries'>): 
   return hub.countries != null && hub.countries.length === 1 ? hub.countries[0] : hub.group
 }
 
+/**
+ * FA-7.14: the list's name is the hub page's H1 and the FAQ is its visible FAQ section's — both from
+ * the page built from sections, as the hub shows them.
+ */
 export function buildHubJsonLd(
-  input: { hub: DestinationHub; offers: readonly HubJsonLdOffer[] },
+  input: { hub: DestinationHubSkeleton; name: string; faq: readonly FaqPageEntry[]; offers: readonly HubJsonLdOffer[] },
   siteUrl: string,
 ): HubJsonLd {
   const { hub, offers } = input
@@ -35,7 +39,7 @@ export function buildHubJsonLd(
   const itemList = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: hub.h1,
+    name: input.name,
     numberOfItems: offers.length,
     itemListElement: offers.map((offer, i) => ({
       '@type': 'ListItem',
@@ -61,6 +65,6 @@ export function buildHubJsonLd(
   return {
     itemList,
     breadcrumb,
-    faq: buildFaqPageJsonLd(hub.faq ?? []),
+    faq: buildFaqPageJsonLd(input.faq),
   }
 }

@@ -1,26 +1,26 @@
 import { describe, it, expect } from 'vitest'
 import { buildHubJsonLd, hubCrumbName } from './hub-jsonld'
 import { serializeJsonLd } from './offer-jsonld'
-import type { DestinationHub } from '@/lib/destinations'
+import type { DestinationHubSkeleton } from '@/lib/destinations'
+import type { FaqPageEntry } from './faq-jsonld'
 
 const SITE = 'https://example.test'
 
-const hub = (over: Partial<DestinationHub> = {}): DestinationHub => ({
-  slug: 'norway', group: 'Nordic', countries: ['Norway'],
-  h1: 'Guided Fishing Trips in Norway', intro: 'i', metaTitle: 't', metaDescription: 'd',
-  ...over,
-})
+const HUB: DestinationHubSkeleton = { slug: 'norway', group: 'Nordic', countries: ['Norway'] }
+/** FA-7.14: the list's name is the hub page's H1, the FAQ its visible FAQ section's entries. */
+const input = (faq: FaqPageEntry[], list = offers) => ({ hub: HUB, name: 'Guided Fishing Trips in Norway', faq, offers: list })
 
-const offers = [
+const offers: { page: { slug: string; experience_name: string; hero_image_url: string | null } }[] = [
   { page: { slug: 'a', experience_name: 'Offer A', hero_image_url: 'https://img.test/a.jpg' } },
   { page: { slug: 'b', experience_name: 'Offer B', hero_image_url: null } },
 ]
 
 describe('buildHubJsonLd (FA-1.82)', () => {
   it('always emits ItemList and BreadcrumbList (Home → hub)', () => {
-    const ld = buildHubJsonLd({ hub: hub(), offers }, SITE)
+    const ld = buildHubJsonLd(input([]), SITE)
     expect(ld.itemList['@type']).toBe('ItemList')
     expect(ld.itemList.numberOfItems).toBe(2)
+    expect(ld.itemList.name).toBe('Guided Fishing Trips in Norway')
     expect(ld.breadcrumb['@type']).toBe('BreadcrumbList')
     expect(ld.breadcrumb.itemListElement).toEqual([
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE },
@@ -29,9 +29,9 @@ describe('buildHubJsonLd (FA-1.82)', () => {
   })
 
   it('FAQPage only when the hub has FAQ', () => {
-    expect(buildHubJsonLd({ hub: hub(), offers }, SITE).faq).toBeNull()
-    expect(buildHubJsonLd({ hub: hub({ faq: [] }), offers }, SITE).faq).toBeNull()
-    const ld = buildHubJsonLd({ hub: hub({ faq: [{ question: 'Q1?', answer: 'A1.' }] }), offers }, SITE)
+    expect(buildHubJsonLd(input([]), SITE).faq).toBeNull()
+    expect(buildHubJsonLd(input([]), SITE).faq).toBeNull()
+    const ld = buildHubJsonLd(input([{ question: 'Q1?', answer: 'A1.' }]), SITE)
     expect(ld.faq).toEqual({
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
@@ -40,13 +40,13 @@ describe('buildHubJsonLd (FA-1.82)', () => {
   })
 
   it('a hub with no offers still emits an (empty) ItemList and the breadcrumb', () => {
-    const ld = buildHubJsonLd({ hub: hub(), offers: [] }, SITE)
+    const ld = buildHubJsonLd(input([], []), SITE)
     expect(ld.itemList.numberOfItems).toBe(0)
     expect(ld.breadcrumb).toBeDefined()
   })
 
   it('FAQ text cannot close the script tag', () => {
-    const ld = buildHubJsonLd({ hub: hub({ faq: [{ question: 'Q?', answer: '</script><b>x</b> & y' }] }), offers }, SITE)
+    const ld = buildHubJsonLd(input([{ question: 'Q?', answer: '</script><b>x</b> & y' }]), SITE)
     const text = serializeJsonLd(ld.faq!)
     expect(text).not.toContain('</script>')
     expect(JSON.parse(text).mainEntity[0].acceptedAnswer.text).toBe('</script><b>x</b> & y')

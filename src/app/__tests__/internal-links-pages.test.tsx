@@ -10,6 +10,8 @@
  */
 import { vi, describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { prerender } from 'react-dom/static'
+import type { LandingPage } from '@/lib/landing/page'
 import type { BlogPost, BlogPostSummary } from '@/lib/blog/post'
 import type { ArticleRelated, FeaturedExperiencePage } from '@/lib/supabase/queries'
 import { completeHub } from '@/components/destination-hub/hub.fixture'
@@ -39,6 +41,19 @@ vi.mock('@/lib/supabase/queries', () => ({
   getPrerenderableHubSlugs: async () => [],
   getLatestBlogPosts:       async () => [summary('a', 'Norway'), summary('b', null), summary('c', 'Sweden')],
   getFeaturedGuides:        async () => [],
+}))
+// FA-7.14: the hub is its page built from sections; its articles block reads the hub's live data.
+const HUB_PAGE: LandingPage = {
+  id: 'hub-norway', kind: 'hub', hubSlug: 'norway', slug: null, metaTitle: 'Norway', metaDescription: 'Norway.',
+  h1: 'Guided Fishing Trips in Norway', heroDescription: null, heroGallery: [], cta: null, visible: true, updatedAt: '',
+  sections: [{ id: 's1', type: 'hub_articles', position: 0, visible: true, background: 'cream', eyebrow: 'Journal', heading: 'Read before you go', subtitle: null, body: null, photos: [], items: [] }],
+  refs: { guides: {}, offers: {}, testimonial: null, waters: [] },
+}
+vi.mock('@/lib/supabase/landing-queries', () => ({ getHubLandingPage: async () => HUB_PAGE }))
+vi.mock('@/lib/supabase/landing-hub', () => ({
+  hubSlugOfPage: async () => 'norway',
+  hubLiveData: async () => hubData(),
+  hubGuidesByIds: async () => [],
 }))
 vi.mock('@/lib/supabase/testimonials', () => ({ getTestimonial: async () => null }))
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') }, useRouter: () => ({ push: () => {} }) }))
@@ -76,7 +91,8 @@ describe('FA-1.90 link counts inside <main> (fixtures)', () => {
   })
 
   it('hub with articles: ≥ 1 /blog/', async () => {
-    const html = renderToStaticMarkup(await DestinationHubPage({ params: Promise.resolve({ destination: 'norway' }) }))
+    const { prelude } = await prerender(await DestinationHubPage({ params: Promise.resolve({ destination: 'norway' }) }))
+    const html = await new Response(prelude).text()
     expect(linksInMain(html).blog).toEqual(['/blog/fishing-regulations-norway-2026'])
   })
 

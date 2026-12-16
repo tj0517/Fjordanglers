@@ -74,6 +74,8 @@ import {
 import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, moneyText, type SectionContext } from './sections/shared'
 import type { PageInquiryForm } from './sections/offer-choice'
 import { formTexts } from '@/lib/forms/form-texts'
+import { hubArticlesSchema, hubDestinationsSchema, hubGuidesSchema, hubOffersSchema, hubPlanSchema, hubReviewsSchema, hubSeasonSchema } from '@/lib/landing/types/hub'
+import { renderHubArticles, renderHubDestinations, renderHubGuides, renderHubOffers, renderHubPlan, renderHubReviews, renderHubSeason } from '@/components/destination-hub/hub-sections'
 
 /**
  * `node` goes in the section's frame (its background: cream, grain, the orange band). `below` is drawn
@@ -156,6 +158,14 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['suggestion', defineSection(suggestionSchema, renderSuggestion, { anchor: SUGGESTION_ANCHOR })],
   ['cta_band', defineSection(ctaBandSchema, renderCtaBand)],
   ['blog_cards', defineSection(blogCardsSchema, renderBlogCards, { anchor: 'journal' })],
+  // FA-7.14 (lane C): the country hub's blocks — they draw their own frame and anchors.
+  ['hub_offers', defineSection(hubOffersSchema, renderHubOffers, { frame: 'none' })],
+  ['hub_season', defineSection(hubSeasonSchema, renderHubSeason, { frame: 'none' })],
+  ['hub_guides', defineSection(hubGuidesSchema, renderHubGuides, { frame: 'none' })],
+  ['hub_reviews', defineSection(hubReviewsSchema, renderHubReviews, { frame: 'none' })],
+  ['hub_articles', defineSection(hubArticlesSchema, renderHubArticles, { frame: 'none' })],
+  ['hub_destinations', defineSection(hubDestinationsSchema, renderHubDestinations, { frame: 'none' })],
+  ['hub_plan', defineSection(hubPlanSchema, renderHubPlan, { frame: 'none' })],
 ])
 
 export type ResolvedSection = {

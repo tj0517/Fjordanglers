@@ -12,13 +12,15 @@ import { useHubFunnel } from '@/components/analytics/hub-funnel'
 import { offerHasSpecies, speciesKey } from '@/lib/hub-species'
 import type { HubOffer } from '@/lib/supabase/queries'
 import { TripCard, tripCardFromOffer } from '@/components/site/trip-card'
-import { CREAM, LINE, MUTED, NAVY, SectionHeading } from '@/components/site/ui'
+import { CREAM, LINE, MUTED, NAVY } from '@/components/site/ui'
+import { HubHeading } from './hub-heading'
 
 export type HubTripsProps = {
   offers:  HubOffer[]
   species: string[]
-  /** "Iceland" in "Guided fishing trips in Iceland". */
-  place?:  string
+  /** The section's words (FA-7.14, `hub_offers`), `{place}` already filled in. */
+  eyebrow: string | null
+  heading: string | null
 }
 
 function FilterButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
@@ -40,7 +42,7 @@ function FilterButton({ label, active, onClick }: { label: string; active: boole
   )
 }
 
-export default function HubTrips({ offers, species, place }: HubTripsProps) {
+export default function HubTrips({ offers, species, eyebrow, heading }: HubTripsProps) {
   const [chip, setChip] = useState<string | null>(null)
   const funnel = useHubFunnel()
 
@@ -51,7 +53,7 @@ export default function HubTrips({ offers, species, place }: HubTripsProps) {
   return (
     <section id="trips" data-section="trips" className="flex scroll-mt-24 flex-col gap-7">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <SectionHeading eyebrow="Trips" title={place != null ? `Guided fishing trips in ${place}` : 'Guided fishing trips'} />
+        <HubHeading eyebrow={eyebrow} heading={heading} />
         {species.length > 0 && (
           <div role="group" aria-label="Filter by species" className="flex flex-wrap gap-2" data-testid="hub-species-chips">
             <FilterButton label="All species" active={chip == null} onClick={() => setChip(null)} />
