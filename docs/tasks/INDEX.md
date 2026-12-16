@@ -185,6 +185,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.15 | Mapowanie treści 19 experience'ów na sekcje — generator, pliki treści, lista braków; bez bazy | L | opus | done | — |
 | FA-7.16 | Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; ukryte; Coyhaique archiwizowane | L | opus | todo | FA-7.12, FA-7.13, FA-7.15 |
 | FA-7.17 | Koniec szablonów v1 i v2 — usunięcie starych stron i starego edytora treści | M | sonnet | todo | FA-7.16 |
+| FA-7.18 | Agent mailowy odpowiada na zapytania ze stron /iceland/* (bez oferty); telefon wymagany w ich formularzach | M | sonnet | review | FA-7.13 |
 
 Tory równoległe FA-1.67, FA-7.11–7.17 (kto, gdzie, które pliki, kolejność merge): [`_cms-tory.md`](_cms-tory.md).
 

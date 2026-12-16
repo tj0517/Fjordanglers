@@ -34,9 +34,9 @@
  *     "Inquiry form" whose picked option has no offer — its label comes as `selected_option`): then
  *     `page_slug` must name a visible landing page with a visible section of one of those types
  *     (checked here, server side). The inquiry has no offer and no guide — FA matches one; `trip_country` is the page
- *     hub's country, never the body's. Qualification runs, the AI auto-reply does not: it would
- *     write without a guide or an offer behind it (tj decision 4) — an `agent.auto_send_decided`
- *     event records the skip and why.
+ *     hub's country, never the body's. FA-7.18 (tj 2026-12-16, reversing FA-7.08 decision 4): the
+ *     AI auto-reply runs as for any inquiry, written from the country's knowledge with the page's
+ *     title as a hint (draftReply), not from one guide's.
  *
  * No auth required — anglers do not need an account to submit an inquiry.
  *
@@ -70,7 +70,7 @@ import { normaliseFirstTouchAt, normaliseLandingPath, normaliseReferrerHost } fr
 import { env } from '@/lib/env'
 import { classifyInquiry } from '@/lib/ai/inquiry-agent'
 import { autoSendReply } from '@/lib/ai/auto-send'
-import { NO_OFFER_SKIP_REASON, REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
+import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
 import { getLandingInquiryTarget } from '@/lib/supabase/landing-queries'
 import { NO_OFFER_FORM_TYPES } from '@/lib/landing/form-rules'
 import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@/lib/supabase/queries'
@@ -341,9 +341,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
   }
 
-  // FA-7.08 (tj decision 4): no offer → no AI reply to the angler (qualification still runs).
-  const noOffer = parsed.data.trip_id == null && parsed.data.experience_page_id == null
-  const skipReason = suspicion ?? (isRepeat ? REPEAT_SKIP_REASON : null) ?? (noOffer ? NO_OFFER_SKIP_REASON : null)
+  const skipReason = suspicion ?? (isRepeat ? REPEAT_SKIP_REASON : null)
   if (skipReason != null) {
     try {
       await emitAutoSendDecision(svc, inquiry.id, null, false, null, [skipReason])
@@ -393,7 +391,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     console.error('[inquiries/POST] Email error:', err)
   }
 
-  console.log(`[inquiries/POST] Created inquiry ${inquiry.id} (${parsed.data.trip_id ? `trip ${parsed.data.trip_id}` : noOffer ? `landing ${parsed.data.page_slug}, no offer` : `page ${parsed.data.experience_page_id}`})`)
+  console.log(`[inquiries/POST] Created inquiry ${inquiry.id} (${parsed.data.trip_id ? `trip ${parsed.data.trip_id}` : parsed.data.experience_page_id ? `page ${parsed.data.experience_page_id}` : `landing ${parsed.data.page_slug}, no offer`})`)
 
   if (env.AI_AUTO_REPLY_ENABLED && !isRepeat && !isSuspicious) {
     const inquiryId = inquiry.id
@@ -418,8 +416,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           console.error('[inquiries/POST] Agent error:', err)
         }
 
-        // No offer: the skip event is already written above; nothing goes to the angler.
-        if (noOffer) return
         try {
           await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' })
         } catch (err) {

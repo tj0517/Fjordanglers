@@ -129,6 +129,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PHONE_DIGITS = 7
 
 /**
+ * The phone rule of every inquiry form (the wizard, and since FA-7.18 "Plan your trip" and "Get my
+ * suggestion"): required, at least 7 digits. The error, or undefined when the number passes.
+ */
+export function phoneError(phone: string): string | undefined {
+  return phone.replace(/\D/g, '').length < MIN_PHONE_DIGITS ? 'A number we can text you on about the trip.' : undefined
+}
+
+/**
  * Field name → what is wrong with it, for the step the angler is on. An empty object means
  * the step may be left. Messages are shown next to the field, so they say what to do.
  */
@@ -205,7 +213,8 @@ function validateAll(a: WizardAnswers, rules: WizardPageRules, now: Date): Wizar
     if (a.firstName.trim() === '') errors.firstName = 'Your first name.'
     if (!EMAIL_RE.test(a.email.trim())) errors.email = 'An address we can send the offer to.'
     if (a.country === '') errors.country = 'Where you are travelling from.'
-    if (a.phone.replace(/\D/g, '').length < MIN_PHONE_DIGITS) errors.phone = 'A number we can text you on about the trip.'
+    const phone = phoneError(a.phone)
+    if (phone != null) errors.phone = phone
   }
 
   return errors

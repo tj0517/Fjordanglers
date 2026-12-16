@@ -289,6 +289,30 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
 }
 
 /**
+ * FA-7.18 — the heading (`h1`) of the landing page an inquiry came from, by the inquiry's `page_slug`
+ * ("iceland/multi-day"), for the e-mail agent of an inquiry with no offer. Visible or not: the page
+ * may have been hidden after the inquiry came in, and its title is still what the client saw. Null
+ * when the slug names no page. A failed read throws; the caller decides what a missing title costs.
+ */
+export async function getLandingPageTitle(db: SupabaseClient<Database>, pageSlug: string): Promise<string | null> {
+  const cut = pageSlug.indexOf('/')
+  if (cut < 0) return null
+  const hubSlug = pageSlug.slice(0, cut)
+  const slug = pageSlug.slice(cut + 1)
+  if (!isPageAddress(hubSlug, slug)) return null
+
+  const { data, error } = await db
+    .from('landing_pages')
+    .select('h1')
+    .eq('kind', 'page')
+    .eq('hub_slug', hubSlug)
+    .eq('slug', slug)
+    .maybeSingle()
+  if (error != null) throw new Error(`[getLandingPageTitle] ${error.message}`)
+  return data?.h1 ?? null
+}
+
+/**
  * The guides, offers, testimonial and (FA-7.07) blog posts a page's sections point at (FA-7.04), loaded with the page's
  * own client (anon for the public page, service role for the preview) and filtered the same way for
  * both, so the preview shows what the public will see:
