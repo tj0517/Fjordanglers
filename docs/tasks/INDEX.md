@@ -179,7 +179,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.09 | Islandzkie oferty v2 → nowe strony: 301 ze starych adresów i ?country=Iceland na /iceland/trips, karta + obszar całej Islandii na /trips, wyjątek profili przewodników, archiwizacja migracją (kod → migracja) | M | sonnet | done | FA-7.07 |
 | FA-7.10 | Pomiar i gclid na `/iceland/*` przed kampanią IS: `page_view`, `form_open`/`form_submit` z `form_type`, podgląd bez pomiaru, JSON-LD | M | opus | review | FA-7.04, FA-7.07, FA-7.08 |
 | FA-7.11 | Fundament CMS pod tory równoległe — cały schemat, adresy i odczyt w jednym PR, bez zmiany strony | L | opus | done | — |
-| FA-7.12 | Wspólne sekcje i kalendarze sezonu w panelu — jedna treść na wybranych stronach CMS | M | sonnet | review (PR #255) | FA-7.11, FA-1.67 |
+| FA-7.12 | Wspólne sekcje i kalendarze sezonu w panelu — jedna treść na wybranych stronach CMS | M | sonnet | done (PR #255) | FA-7.11, FA-1.67 |
 | FA-7.13 | Strona CMS dla experience'u — tworzenie obok starej, podgląd, przełącznik stara/nowa z cofnięciem, adres bez zmian | L | opus | todo | FA-7.11, FA-1.67 |
 | FA-7.14 | Huby krajów na CMS-ie — 5 hubów zmapowanych od razu, stary widok i formularz usunięte | L | opus | todo | FA-7.11, FA-1.67 |
 | FA-7.15 | Mapowanie treści 19 experience'ów na sekcje — generator, pliki treści, lista braków; bez bazy | L | opus | done | — |
