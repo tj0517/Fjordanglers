@@ -60,6 +60,8 @@ import { renderSuggestion } from './sections/suggestion-section'
 import { SUGGESTION_ANCHOR } from './sections/suggestion-form'
 import { renderCtaBand } from './sections/cta-band-section'
 import { renderBlogCards } from './sections/blog-cards-section'
+import { renderOfferPrices } from './sections/offer-prices-section'
+import { offerPricesRenderSchema } from '@/lib/landing/types/experience'
 import {
   renderChecklist,
   renderFactGrid,
@@ -156,6 +158,8 @@ const SECTION_REGISTRY: ReadonlyMap<string, SectionEntry> = new Map([
   ['suggestion', defineSection(suggestionSchema, renderSuggestion, { anchor: SUGGESTION_ANCHOR })],
   ['cta_band', defineSection(ctaBandSchema, renderCtaBand)],
   ['blog_cards', defineSection(blogCardsSchema, renderBlogCards, { anchor: 'journal' })],
+  // FA-7.13 (lane B): the offer's price table; its rows are put in by the data layer at render.
+  ['offer_prices', defineSection(offerPricesRenderSchema, renderOfferPrices, { anchor: 'price' })],
 ])
 
 export type ResolvedSection = {

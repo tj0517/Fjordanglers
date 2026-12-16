@@ -33,6 +33,22 @@ import { PlanPickProvider } from './sections/plan-pick'
 import { pageFromPrice, pageInquiryForm, resolveSections, type ResolvedSection } from './section-registry'
 import { StickyCtaBar } from './sticky-cta-bar'
 import { LandingMeasureProvider } from '@/components/analytics/landing-measure'
+import { ExperienceFunnelProvider } from '@/components/analytics/experience-funnel'
+import { offerPageInquiryForm, type OfferPageWizard } from './sections/offer-page-form'
+
+/**
+ * FA-7.13: the page is an offer's CMS page at /experiences/<slug>. Its form files against the offer
+ * with the offer's rules (`offerPageInquiryForm`), the experience funnel measures it as
+ * `page_version` 3 under the plain offer slug (nothing at all in the preview), and the preview banner
+ * says the old page is what the public sees while this one is hidden. Absent: everything as before.
+ */
+export type OfferPageInput = { slug: string; wizard: OfferPageWizard }
+
+/** The sections the funnel counts on an offer's CMS page (GA4 `section_view`), by type. */
+const OFFER_PAGE_FUNNEL_SECTIONS = {
+  pricing: '[data-section-type="offer_prices"]',
+  faq:     '[data-section-type="faq"]',
+}
 
 /** The hub's name in the crumbs: its one country ("Iceland"), else its region group ("Patagonia"). */
 function hubLabel(hubSlug: string): string {
@@ -130,7 +146,7 @@ function SectionList({ sections, preview, gap, firstHasLine = false }: {
   )
 }
 
-export default function LandingPageView({ page, preview = false }: { page: LandingPage; preview?: boolean }) {
+export default function LandingPageView({ page, preview = false, offerPage }: { page: LandingPage; preview?: boolean; offerPage?: OfferPageInput }) {
   // The page's address without its leading slash — `iceland/day-trips` for a page at /<hub>/<slug>
   // (FA-7.11: built by `landingPagePath`, by kind). The forms send it as `page_slug`; the water cards
   // link under it.
@@ -143,21 +159,25 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
     pageSlug,
   }
   const { before, summary, column, after } = resolveSections(page.sections, pageSlug, ctx)
-  const inquiryForm = pageInquiryForm(page.sections, page.refs, pageSlug, page.h1)
+  const inquiryForm = offerPage != null
+    ? offerPageInquiryForm(page.sections, page.refs, offerPage.wizard)
+    : pageInquiryForm(page.sections, page.refs, pageSlug, page.h1)
   const hub = hubLabel(page.hubSlug)
   // A page without a sidebar gets the pinned CTA bar (design pass 9) for its main button.
   const ctaBar = summary == null && page.cta != null
   // Design pass 2, batch 7: an overview page (/iceland/trips) can take the country hub's hero.
   const fullBleed = page.heroStyle === 'full_bleed'
 
-  return (
+  const hiddenNote = offerPage != null ? ' — this page is not live: the public sees the old page' : ' — this page is hidden: the public gets a 404'
+
+  const view = (
     <LandingMeasureProvider measure={!preview}>
       <SiteNav />
       {preview && (
         // Fixed at the bottom: at the top it would sit under the fixed SiteNav. On a phone with the
         // offer bar it sits above that bar, so the admin sees the bar as anglers do.
         <div role="status" className={`f-body fixed ${ctaBar ? 'bottom-24' : summary?.mobile != null ? 'bottom-24 md:bottom-4' : 'bottom-4'} left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0A2E4D] px-5 py-2.5 text-center text-[14px] font-semibold text-white shadow-lg`}>
-          Admin preview{page.visible ? '' : ' — this page is hidden: the public gets a 404'}
+          Admin preview{page.visible ? '' : hiddenNote}
         </div>
       )}
       {/* The client components (the offer choice, the bottom bar) stay inside <main>: as siblings
@@ -244,5 +264,12 @@ export default function LandingPageView({ page, preview = false }: { page: Landi
       </main>
       <SiteFooter />
     </LandingMeasureProvider>
+  )
+
+  if (offerPage == null) return view
+  return (
+    <ExperienceFunnelProvider version={3} slug={offerPage.slug} sections={OFFER_PAGE_FUNNEL_SECTIONS} measure={!preview}>
+      {view}
+    </ExperienceFunnelProvider>
   )
 }

@@ -44,6 +44,7 @@ import {
   type SpeciesDetail,
 } from '@/lib/experience-v2-content'
 import { safeHttpUrl } from '@/lib/safe-http-url'
+import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
 
 // Cache tag constants — used here and revalidated from Server Actions.
 export const CACHE_TAG_EXPERIENCES = 'experiences'
@@ -460,6 +461,13 @@ export type ExperienceRouting = {
   pageVersion:   1 | 2
   /** The slug the page lives at today. Differs from the asked slug for aliases. */
   canonicalSlug: string
+  /** FA-7.13: the offer's id (`experience_pages.id`). */
+  experienceId:  string
+  /**
+   * FA-7.13: the offer's CMS page is switched on ("new"): `landing_pages` kind `experience`,
+   * `visible = true` — the anon read sees visible pages only (RLS), and the query filters on it too.
+   */
+  cmsLive:       boolean
 }
 
 /**
@@ -469,6 +477,9 @@ export type ExperienceRouting = {
  * one — the caller renders v1, which 404s. A retired slug (experience_slug_aliases)
  * resolves to its current page, so the router can 308 to canonicalSlug; the
  * redirect target therefore always comes from the database, never the request.
+ *
+ * FA-7.13: also whether the offer's CMS page is live. Tagged with the landing pages' cache tag as
+ * well, so the switch in the panel (which expires that tag) changes the address at once.
  */
 export async function getExperienceRouting(slug: string): Promise<ExperienceRouting | null> {
   return unstable_cache(
@@ -477,7 +488,7 @@ export async function getExperienceRouting(slug: string): Promise<ExperienceRout
 
       const { data: page, error } = await db
         .from('experience_pages')
-        .select('slug, page_version')
+        .select('id, slug, page_version')
         .eq('slug', slug)
         .eq('status', 'active')
         .maybeSingle()
@@ -487,35 +498,50 @@ export async function getExperienceRouting(slug: string): Promise<ExperienceRout
         return null
       }
 
-      if (page != null) {
-        return { pageVersion: page.page_version === 2 ? 2 : 1, canonicalSlug: page.slug } as const
+      let target = page
+      if (target == null) {
+        const { data: alias, error: aliasError } = await db
+          .from('experience_slug_aliases')
+          .select('experience_id')
+          .eq('slug', slug)
+          .maybeSingle()
+
+        if (aliasError != null) {
+          console.error('[getExperienceRouting] alias', aliasError.message)
+          return null
+        }
+        if (alias == null) return null
+
+        const { data: aliased } = await db
+          .from('experience_pages')
+          .select('id, slug, page_version')
+          .eq('id', alias.experience_id)
+          .eq('status', 'active')
+          .maybeSingle()
+
+        if (aliased == null) return null
+        target = aliased
       }
 
-      const { data: alias, error: aliasError } = await db
-        .from('experience_slug_aliases')
-        .select('experience_id')
-        .eq('slug', slug)
+      const { data: cms, error: cmsError } = await db
+        .from('landing_pages')
+        .select('id')
+        .eq('kind', 'experience')
+        .eq('experience_id', target.id)
+        .eq('visible', true)
         .maybeSingle()
+      // A failed read keeps today's page: the old look is always a safe answer.
+      if (cmsError != null) console.error('[getExperienceRouting] cms page', cmsError.message)
 
-      if (aliasError != null) {
-        console.error('[getExperienceRouting] alias', aliasError.message)
-        return null
-      }
-      if (alias == null) return null
-
-      const { data: target } = await db
-        .from('experience_pages')
-        .select('slug, page_version')
-        .eq('id', alias.experience_id)
-        .eq('status', 'active')
-        .maybeSingle()
-
-      if (target == null) return null
-
-      return { pageVersion: target.page_version === 2 ? 2 : 1, canonicalSlug: target.slug } as const
+      return {
+        pageVersion:   target.page_version === 2 ? 2 : 1,
+        canonicalSlug: target.slug,
+        experienceId:  target.id,
+        cmsLive:       cmsError == null && cms != null,
+      } as const
     },
     ['experience-routing', slug],
-    { revalidate: 3600, tags: [CACHE_TAG_EXPERIENCES] },
+    { revalidate: 3600, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_LANDING] },
   )()
 }
 
