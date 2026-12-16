@@ -2,13 +2,14 @@
 id: FA-7.18
 title: Agent mailowy odpowiada na zapytania ze stron /iceland/*; telefon wymagany w ich formularzach
 stage: 7
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-core
 branch: fix/fa-7.18-landing-agent-reply-phone
+pr: TBD
 depends_on: [FA-7.13]
 blocked_by_questions: []
 touches_db: false
@@ -120,3 +121,9 @@ merge origin/main`, `supabase db reset`, testy jeszcze raz. UI: zrzuty obu formu
 telefonu, wypełnione) na desktopie i mobile przez Playwright MCP do `.playwright-mcp`.
 
 ## Notatki z realizacji
+
+- **2026-12-16 — S.02 niezmergowane.** `origin/feat/fa-s.02-closer-sms-channel` nie jest przodkiem `origin/main`. Jego blok nocnej ciszy (`emailAgentNightSilenced`) stoi zaraz po usuniętym tu `if (noOffer) return`. Kto merguje drugi: zostawia blok nocny, usuwa `if (noOffer) return`; cisza obejmuje wtedy też zapytania bez oferty. Wpis w `docs/deferred-tasks.md`.
+- **2026-12-16 — zmiana uboczna.** Zapytanie bez oferty i bez strony (ręczne, z maila) nie dostaje już w wejściu modelu linii „Your trip”, tylko brak linii o wyprawie. `tripTitleOf` / „Your trip” zostaje w mailach i panelu bez zmian.
+- **2026-12-16 — próba na prawdziwym modelu.** tj uruchomił `scripts/proofs/fa-7.18-trial.mts` (Sonnet `claude-sonnet-4-6`, wiedza z read-only SELECT, md5 zgodne z prod). 3 szkice, sędzia: send=true (0.95 / 0.92 / 0.92). Żaden szkic nie nazywa przewodnika ani wody. Ceny i liczba przewodników z wpisu Iceland. tj przyjął 3 szkice do otwarcia PR.
+- **2026-12-16 — luka w wiedzy (tj).** Wpis Iceland nie mówi nic o brown trout w czerwcu–sierpniu ani o sea trout w czerwcu. Szkice 2 i 3 to dopowiedziały, a sędzia przepuścił. Tekst `agent_knowledge`, prompt i sędzia bez zmian w tym PR (poza zakresem).
+- **2026-12-16 — build.** `origin/main` (303b9dc3, FA-7.14, 16:49) był już bazą gałęzi, merge niepotrzebny. `pnpm build` lokalnie: przy zatrzymanym stacku fa_b, ze zmiennymi z commitowanego `.env.test` wczytanymi do procesu (jak CI, bez tworzenia `.env.local`), wynik 0. Bez nich build pada na braku klucza Stripe przy `/api/stripe/webhook` (środowisko, nie kod).
