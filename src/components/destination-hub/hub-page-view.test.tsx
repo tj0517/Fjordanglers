@@ -182,6 +182,25 @@ describe('HubPageView — a complete hub', () => {
   })
 })
 
+describe('HubPageView — the FAQ in the hub’s own look (tj 2026-12-16)', () => {
+  it('the heading column is at most 360 px and the heading 38 px, as before the CMS', async () => {
+    const root = await view(completeHub())
+    const column = root.querySelector('[data-section="faq"] .max-w-\\[360px\\]')
+    expect(column).not.toBeNull()
+    expect(column!.querySelector('h2')?.getAttribute('style')).toContain('clamp(28px, 4vw, 38px)')
+    expect(column!.textContent).toContain('Answers come from the guides who run these trips.')
+    expect(root.querySelectorAll('[data-section="faq"] details')).toHaveLength(1)
+  })
+
+  it('an Iceland page’s FAQ keeps the shared renderer’s look (unchanged)', async () => {
+    live.data = completeHub()
+    const faq = section('faq', { heading: 'Questions', items: [{ question: 'Q?', answer: 'A.' }] })
+    const root = await html(<LandingPageView page={page({ kind: 'page', hubSlug: 'iceland', slug: 'example', sections: [faq], heroStyle: 'gallery' })} />)
+    expect(root.querySelector('.max-w-\\[360px\\]')).toBeNull()
+    expect(root.querySelector('.flex-\\[1_1_260px\\] h2')?.textContent).toBe('Questions')
+  })
+})
+
 describe('HubPageView — empty live data (red proof: no empty heading)', () => {
   it('draws hero + cards + steps + other destinations + plan, nothing else', async () => {
     const root = await view(emptyHub(), { sections: hubSections().filter(s => s.type !== 'faq') })

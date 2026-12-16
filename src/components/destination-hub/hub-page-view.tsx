@@ -21,14 +21,17 @@ import type { ReactNode } from 'react'
 import { HubFunnelProvider } from '@/components/analytics/hub-funnel'
 import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
-import { GhostButton, PrimaryButton, NAVY, SALMON, SALMON_CTA } from '@/components/site/ui'
+import { GhostButton, PrimaryButton, NAVY, ON_DARK, SALMON, SALMON_CTA } from '@/components/site/ui'
+import { FaqList } from '@/components/site/faq'
 import { PhotoHero, PHOTO_HERO_H1, PHOTO_HERO_LEAD, HUB_HERO } from '@/components/site/photo-hero'
 import s from '@/components/site/grain.module.css'
 import { resolveSections, type ResolvedSection } from '@/components/landing/section-registry'
 import { formatCents } from '@/lib/format-price'
 import { env } from '@/lib/env'
 import { monthRange } from '@/lib/hubs/months'
-import type { LandingPage } from '@/lib/landing/page'
+import type { LandingPage, LandingSection } from '@/lib/landing/page'
+import { faqSchema } from '@/lib/landing/section-types'
+import { HubHeading } from './hub-heading'
 import type { DestinationHubData } from '@/lib/supabase/queries'
 
 /** The hero photo when the page has none and no offer has a photo. */
@@ -118,8 +121,30 @@ function HiddenMark() {
   )
 }
 
+/**
+ * The hub's FAQ body in the hub's own look (tj 2026-12-16): the heading column at most 360 px with a
+ * heading of 38, as before the CMS. The shared `faq` renderer — and every other page's FAQ — is left
+ * as it is. Same schema, so the panel's FAQ form and the JSON-LD read the same section; a section that
+ * does not parse never gets here (the registry skipped it).
+ */
+function HubFaqBody({ raw }: { raw: LandingSection }) {
+  const parsed = faqSchema.safeParse(raw)
+  if (!parsed.success) return null
+  const { eyebrow, heading, subtitle, items } = parsed.data
+  return (
+    <div className="flex flex-wrap items-start gap-x-12 gap-y-7">
+      <div className="flex max-w-[360px] flex-[1_1_240px] flex-col gap-[14px] pt-2">
+        <HubHeading eyebrow={eyebrow} heading={heading} dark size={38}>
+          {subtitle != null && <p className="f-body m-0 mt-1 text-[16px]" style={{ lineHeight: 1.6, color: ON_DARK }}>{subtitle}</p>}
+        </HubHeading>
+      </div>
+      <FaqList entries={items.map(q => ({ question: q.question, answer: q.answer }))} />
+    </div>
+  )
+}
+
 /** One section in the hub's frame (see the header). */
-function HubSectionFrame({ section, preview }: { section: ResolvedSection; preview: boolean }) {
+function HubSectionFrame({ section, raw, preview }: { section: ResolvedSection; raw: LandingSection | undefined; preview: boolean }) {
   const mark = preview && !section.visible ? <HiddenMark /> : null
   const funnel = FUNNEL_SECTION[section.type]
   const common = { id: section.anchor, 'data-section-type': section.type, ...(funnel != null && { 'data-section': funnel }) }
@@ -133,7 +158,7 @@ function HubSectionFrame({ section, preview }: { section: ResolvedSection; previ
     // The hub's FAQ block: its own photo (Finland), not the guides' grain (tj 2026-12-16).
     framed = (
       <section {...common} className={`${s.blur} ${s.finland} scroll-mt-24 text-white`} style={{ borderRadius: 24, padding: 'clamp(20px, 4vw, 48px)' }}>
-        {mark}{section.node}
+        {mark}{raw == null ? section.node : <HubFaqBody raw={raw} />}
       </section>
     )
   } else if (section.background === 'grain') {
@@ -165,6 +190,7 @@ export default function HubPageView({ page, data, place, preview = false }: {
   const resolved = resolveSections(page.sections, page.hubSlug, ctx)
   // A hub page has no sidebar: every section is drawn at the page's width, in order.
   const sections = [...resolved.before, ...(resolved.summary == null ? [] : [resolved.summary.section]), ...resolved.column, ...resolved.after]
+  const raw = new Map(page.sections.map(section => [section.id, section]))
   const hasTrips = data.offers.length > 0 && page.sections.some(section => section.type === 'hub_offers')
 
   const body = (
@@ -177,7 +203,7 @@ export default function HubPageView({ page, data, place, preview = false }: {
       )}
       <HubHero page={page} data={data} place={place} hasTrips={hasTrips} />
       <main className="mx-auto flex flex-col gap-20 px-6 pt-[72px]" style={{ maxWidth: 1200 }}>
-        {sections.map(section => <HubSectionFrame key={section.id} section={section} preview={preview} />)}
+        {sections.map(section => <HubSectionFrame key={section.id} section={section} raw={raw.get(section.id)} preview={preview} />)}
       </main>
       <SiteFooter />
     </div>

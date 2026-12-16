@@ -3,7 +3,7 @@
 -- sections. Data only: no schema change, nothing dropped (tj, 2026-12-16).
 --
 -- The copy is read from `destination_hubs` while this runs (INSERT … SELECT), never pasted, so an edit
--- made in /admin/hubs before the deploy is carried over. It fails loudly — and changes nothing — when
+-- made in /admin/hubs before this runs is carried over. It fails loudly — and changes nothing — when
 -- one of the five rows is missing, when a hub already has its page, or when a hub has a hero photo
 -- set (none has one on 2026-12-16; a photo would have to move into the page's gallery by hand).
 --
@@ -16,8 +16,13 @@
 -- "How it works" and "Plan your trip" are two shared sections, used by all five pages; "Plan your
 -- trip" says "{place}", which its renderer fills with the page's hub ("Patagonia" for Patagonia).
 --
--- Deploy: this migration first, then the code (tj, 2026-12-16). The code on main before FA-7.14 does
--- not read hub pages, so it serves the old hubs unchanged after this runs.
+-- Deploy (tj, 2026-12-16, PR #256): one PR. The code is merged first, and `deploy-db.yml` (migrate-prod,
+-- which runs only from main) is dispatched and approved right after. Between the merge and the end of
+-- this migration the new code finds no hub page and the hubs may answer 404; after it lands they come
+-- back once the cached "no page" expires (getHubLandingPage, up to 300 s) or the landing cache is
+-- refreshed. No edits in /admin/hubs or to hub pages from the merge until both the migration and the
+-- deploy are live. A code rollback to the commit before FA-7.14 (0d523de6) with this migration applied
+-- serves the old hubs unchanged: that code does not read hub pages.
 
 DO $$
 DECLARE
