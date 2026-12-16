@@ -5,8 +5,9 @@
  *     species and in the FAQ JSON-LD — and the guide it names counts on both pages for guide profiles.
  *   ‣ Pages by kind: an offer's page and a hub's page are read by offer and by hub, public (visible only)
  *     and preview (admin, hidden too); they are not at /<hub>/<slug> and not in the sitemap list.
- *   ‣ Calendar: a page draws the calendar it chose, otherwise its hub's default; with two calendars on
- *     one hub, /admin/hubs reads and saves the default (tj 2026-12-15, addition 3).
+ *   ‣ Calendar: a page draws the calendar it chose, otherwise its hub's default (tj 2026-12-15,
+ *     addition 3). The calendars are edited in /admin/pages/shared (FA-7.12; FA-7.14 removed the
+ *     /admin/hubs editor and its tests).
  *
  * Fixtures live under hubs no seeded page uses (finland, new-zealand) and are removed afterwards; the
  * new-zealand hub page is the FA-7.14 migration's, hidden for the run and shown again after.
@@ -57,8 +58,6 @@ import {
   getLandingPagePreview,
   getVisibleLandingPages,
 } from './landing-queries'
-import { getHubSeasonCalendarForAdmin } from './hubs-admin'
-import { saveHubSeasonCalendar } from '@/actions/hub-season-calendar'
 import { saveLandingSection } from '@/actions/landing'
 import { buildLandingJsonLd } from '@/lib/seo/landing-jsonld'
 import { landingPagePath } from '@/lib/landing/page'
@@ -205,22 +204,6 @@ describe('season calendars: the page’s choice, else the hub’s default', () =
   it('a page that chose a calendar draws it; a page that chose none draws the default', async () => {
     expect((await getLandingPage(HUB, 'cms-a'))?.refs.seasonCalendar?.months.map(m => m.month)).toEqual([6])
     expect((await getLandingPage(HUB, 'cms-b'))?.refs.seasonCalendar?.months.map(m => m.month)).toEqual([8])
-  })
-
-  it('two calendars on one hub: /admin/hubs reads the default and lists only the pages that draw it', async () => {
-    const calendar = await getHubSeasonCalendarForAdmin(HUB)
-    expect(calendar?.months).toEqual(months(6))
-    expect(calendar?.pages).toEqual(['/finland/cms-a'])
-  })
-
-  it('two calendars on one hub: saving in /admin/hubs changes the default and leaves the other alone', async () => {
-    const result = await saveHubSeasonCalendar(HUB, { months: months(5), species: [] } as never)
-    expect(result).toEqual({ success: true, changed: true })
-    const { data } = await createServiceClient().from('hub_season_calendars').select('id, months').eq('hub_slug', HUB).order('name')
-    expect(data).toEqual([
-      { id: CAL_DEFAULT, months: months(5) },
-      { id: CAL_OTHER, months: months(8) },
-    ])
   })
 })
 

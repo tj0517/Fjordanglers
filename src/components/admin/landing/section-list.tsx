@@ -4,11 +4,15 @@
  * The sections of a page in /admin/pages (FA-7.02): order (move up / down), show / hide, delete
  * (after a confirmation), a link to each section's editor, and "Add section" from the list of types.
  * Each change is saved at once and the public page follows immediately.
+ *
+ * FA-7.12: a section drawn from a shared section says so and links to it; "Save as shared" turns a
+ * page's own section into a shared one (types that may be shared only); "Add shared section" puts a
+ * shared section at the end of the page, hidden like any new section.
  */
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { deleteLandingSection, reorderLandingSections, setLandingSectionVisible, type LandingActionResult } from '@/actions/landing'
+import { addSharedSectionToPage, deleteLandingSection, reorderLandingSections, saveSectionAsShared, setLandingSectionVisible, type LandingActionResult } from '@/actions/landing'
 import { RED, SelectInput } from '@/components/admin/editor-fields'
 import { useLockedAction } from '@/components/admin/use-locked-action'
 
@@ -20,6 +24,10 @@ export type SectionRow = {
   visible: boolean
   /** False when the section's content fails its type's schema (or its type is unknown): the page skips it. */
   renders: boolean
+  /** The shared section it draws (FA-7.12); null = its own content. */
+  shared: { id: string; name: string } | null
+  /** Its type may be shared ("Save as shared" is offered). */
+  shareable: boolean
 }
 
 const BACKGROUND_LABEL: Record<string, string> = { cream: 'Cream', grain: 'Grain', salmon_band: 'Salmon band' }
@@ -31,15 +39,19 @@ export function LandingSectionList({
   pageId,
   sections,
   types,
+  sharedOptions = [],
 }: {
   pageId: string
   sections: SectionRow[]
   types: { type: string; label: string; description: string }[]
+  /** The shared sections "Add shared section" offers (FA-7.12). */
+  sharedOptions?: { id: string; name: string; typeLabel: string }[]
 }) {
   const router = useRouter()
   const [isPending, run] = useLockedAction()
   const [error, setError] = useState<string | null>(null)
   const [newType, setNewType] = useState(types[0]?.type ?? '')
+  const [newShared, setNewShared] = useState(sharedOptions[0]?.id ?? '')
 
   function act(call: () => Promise<LandingActionResult>) {
     setError(null)
@@ -78,6 +90,11 @@ export function LandingSectionList({
                 <span>{s.typeLabel}</span>
                 <span>· {BACKGROUND_LABEL[s.background] ?? s.background}</span>
                 {!s.visible && <span className="font-semibold">· Hidden</span>}
+                {s.shared != null && (
+                  <span data-testid="shared-badge">
+                    · Shared: <Link href={`/admin/pages/shared/${s.shared.id}`} className="underline font-semibold" style={{ color: '#B4532A' }}>{s.shared.name}</Link>
+                  </span>
+                )}
                 {!s.renders && <span className="font-semibold" style={{ color: RED }}>· Not shown: its content does not fit its type — open it to fix</span>}
               </p>
             </div>
@@ -87,6 +104,21 @@ export function LandingSectionList({
               <button type="button" className={smallButton} style={smallButtonStyle} disabled={isPending} onClick={() => act(() => setLandingSectionVisible(s.id, !s.visible))} aria-label={`${s.visible ? 'Hide' : 'Show'} section ${i + 1}`}>
                 {s.visible ? 'Hide' : 'Show'}
               </button>
+              {s.shared == null && s.shareable && (
+                <button
+                  type="button"
+                  className={smallButton}
+                  style={smallButtonStyle}
+                  disabled={isPending}
+                  onClick={() => {
+                    const name = window.prompt(`Save section ${i + 1} as a shared section — its name in the panel:`, s.heading ?? s.typeLabel)
+                    if (name != null) act(() => saveSectionAsShared(s.id, name))
+                  }}
+                  aria-label={`Save section ${i + 1} as shared`}
+                >
+                  Save as shared
+                </button>
+              )}
               <button
                 type="button"
                 className={smallButton}
@@ -122,6 +154,34 @@ export function LandingSectionList({
         >
           Add section
         </Link>
+      </div>
+
+      <div className="flex items-end gap-3 flex-wrap pt-2" data-testid="add-shared-section">
+        <div className="min-w-[220px]">
+          <label htmlFor="new-shared-section" className="block text-xs font-semibold uppercase tracking-[0.16em] mb-2 f-body" style={{ color: 'rgba(10,46,77,0.55)' }}>
+            Add a shared section
+          </label>
+          {sharedOptions.length === 0 ? (
+            <p className="text-sm f-body" style={{ color: 'rgba(10,46,77,0.5)' }}>
+              None yet — <Link href="/admin/pages/shared" className="underline">create one</Link> or use “Save as shared” above.
+            </p>
+          ) : (
+            <SelectInput id="new-shared-section" value={newShared} onChange={e => setNewShared(e.target.value)}>
+              {sharedOptions.map(o => <option key={o.id} value={o.id}>{o.name} — {o.typeLabel}</option>)}
+            </SelectInput>
+          )}
+        </div>
+        {sharedOptions.length > 0 && (
+          <button
+            type="button"
+            disabled={isPending || newShared === ''}
+            onClick={() => act(() => addSharedSectionToPage(pageId, newShared))}
+            className="px-5 py-3 rounded-2xl text-sm font-semibold f-body disabled:opacity-40"
+            style={{ border: '1.5px solid #0A2E4D', color: '#0A2E4D' }}
+          >
+            Add shared section
+          </button>
+        )}
       </div>
     </div>
   )

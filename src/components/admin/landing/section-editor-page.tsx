@@ -10,6 +10,7 @@ import { pagePhotoLibrary, type FormValue } from '@/lib/landing/editor'
 import { sectionFormSchema, sectionTypeLabel } from '@/lib/landing/section-types'
 import { LandingEditorProvider, type RefOptions } from './editor-context'
 import { LandingSectionForm } from './section-form'
+import { SharedPlacementForm } from './shared-placement-form'
 
 export function SectionEditorPage({
   page,
@@ -18,6 +19,7 @@ export function SectionEditorPage({
   initial,
   note,
   refOptions,
+  shared,
 }: {
   page: LandingPage
   sectionId: string | null
@@ -26,6 +28,8 @@ export function SectionEditorPage({
   note?: string
   /** The guides / offers a pointer field may pick (FA-7.04 D8). */
   refOptions?: RefOptions
+  /** FA-7.12: the section draws this shared section — only its background and visibility are edited here. */
+  shared?: { id: string; name: string; heading: string | null; usedOnCount: number }
 }) {
   const schema = sectionFormSchema(type, page.kind)
   // FA-7.11: the address by kind; null only for a page whose address cannot be built (no preview link then).
@@ -62,7 +66,7 @@ export function SectionEditorPage({
           )}
         </div>
 
-        {type === 'where_when' && (
+        {type === 'where_when' && shared == null && (
           <div data-testid="where-when-hub-calendar" className="mb-8 rounded-2xl px-4 py-3 text-sm f-body" style={{ background: 'rgba(10,46,77,0.05)', color: '#0A2E4D' }}>
             <p>
               <strong>The month calendar is shared by the whole hub /{page.hubSlug}.</strong> Its months, notes and species
@@ -75,7 +79,9 @@ export function SectionEditorPage({
           </div>
         )}
 
-        {schema == null ? (
+        {shared != null && sectionId != null ? (
+          <SharedPlacementForm pageId={page.id} sectionId={sectionId} shared={shared} initial={{ background: initial.background, visible: initial.visible }} />
+        ) : schema == null ? (
           <p role="alert" className="text-sm f-body" style={{ color: '#B3261E' }}>
             The code does not know the section type “{type}”, so it cannot be edited here and the page does not show it.
             Delete it from the page’s list, or ask a developer.

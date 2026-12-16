@@ -49,7 +49,7 @@ export function PhotoField({
   errorKey: string
   hint?: string
 }) {
-  const { pageId, requestUpload, supabaseUrl, library, addToLibrary } = useLandingEditor()
+  const { owner, canBrowseStorage, requestUpload, supabaseUrl, library, addToLibrary } = useLandingEditor()
   const id = useId()
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -103,12 +103,14 @@ export function PhotoField({
           </button>
           {library.length > 0 && (
             <button type="button" className={smallButton} style={smallButtonStyle} disabled={busy} onClick={() => setShowLibrary(s => !s)} aria-expanded={showLibrary}>
-              {pageId == null ? 'Choose from this hub' : 'Choose from this page'}
+              {owner === 'hub' ? 'Choose from this hub' : owner === 'shared' ? 'Choose from this section' : 'Choose from this page'}
             </button>
           )}
-          <button type="button" className={smallButton} style={smallButtonStyle} disabled={busy} onClick={() => setShowStorage(s => !s)} aria-expanded={showStorage}>
-            Choose from storage
-          </button>
+          {canBrowseStorage && (
+            <button type="button" className={smallButton} style={smallButtonStyle} disabled={busy} onClick={() => setShowStorage(s => !s)} aria-expanded={showStorage}>
+              Choose from storage
+            </button>
+          )}
           {onRemove != null && (
             <button type="button" className={smallButton} style={smallButtonStyle} disabled={busy} onClick={onRemove}>Remove</button>
           )}

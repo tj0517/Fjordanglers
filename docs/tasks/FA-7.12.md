@@ -2,13 +2,14 @@
 id: FA-7.12
 title: Wspólne sekcje i kalendarze sezonu w panelu — jedna treść na wybranych stronach CMS, edycja w jednym miejscu
 stage: 7
-status: todo
+status: done
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-7.12-shared-sections
+pr: 255
 depends_on: [FA-7.11, FA-1.67]
 blocked_by_questions: []
 touches_db: false
@@ -71,3 +72,7 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run && pnpm build
 
 ## Notatki z realizacji
 - 2026-12-15, tj: CMS ma od razu uwzględniać sekcje współdzielone między niektórymi podstronami, nie wszystkimi — na przykład kalendarz w danym kraju.
+- 2026-12-16, tj (STOP lista wykluczeń — zatwierdzona): nie można współdzielić `inquiry_form`, `plan_form`, `suggestion`, `offer_summary`, `offer_prices` (po nazwie, typ z toru B). `trip_cards`, `sample_plans`, `where_when`, `testimonial`, `guide_portraits` zostają współdzielalne.
+- 2026-12-16, tj (1b): lista blokująca (A). Reguła w komentarzu przy liście: blokujemy typ, gdy jego zapisana treść należy do jednej strony albo jednej oferty; typ, który czyta dane na żywo ze strony, na której stoi, można współdzielić. Wiersz w deferred-tasks z tą regułą dla torów B i C.
+- 2026-12-16, tj (2): odmowa (A) — nie wolno usunąć ani odznaczyć domyślnego kalendarza, dopóki hub ma kalendarze, ani usunąć jedynego kalendarza huba. Dodatek: usunięcie niedomyślnego kalendarza wybranego przez stronę też odrzucone, z listą stron (FK `ON DELETE SET NULL` po cichu przełączyłby stronę na domyślny); red proof. Zmiana domyślnego zmienia wszystkie strony bez wyboru — przed zapisem panel pokazuje, ile i które; przełączenie nigdy nie zostawia huba bez domyślnego, nawet gdy drugi zapis padnie (test). Bez zmiany schematu; jeśli potrzebna — STOP.
+- 2026-12-16, tj (review PR #255 — przyjęte z jedną poprawką w tym PR): pusty kalendarz nie może wygasić strony. Pusty = picker miesięcy się nie rysuje (brak miesięcy albo brak gatunku ze zdjęciem). Odmowa z powodem: `setDefaultSeasonCalendar` na pusty, `setLandingPageSeasonCalendar` na pusty, `saveSeasonCalendar`, który opróżniłby kalendarz rysowany przez strony (wybrany albo domyślny; strony wymienione). Zapis pustego kalendarza, którego nie rysuje żadna strona, dozwolony; pierwszy kalendarz huba może startować pusty jako domyślny; `saveHubSeasonCalendar` bez zmian (usuwa go FA-7.14).
