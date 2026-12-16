@@ -2,7 +2,7 @@
 id: FA-7.13
 title: Strona CMS dla experience'u — tworzenie obok starej, podgląd, przełącznik stara/nowa z cofnięciem, adres bez zmian
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
