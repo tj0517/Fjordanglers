@@ -134,6 +134,7 @@ describe('suggestion — the block and its short form', () => {
       cont(); cont()
       fill(/Your name/, 'Ann Angler')
       fill(/E-mail/, 'ann@example.com')
+      fill(/^Phone/, '+44 7700 900123')
       await act(async () => { cont() })
       await screen.findByTestId('suggestion-done')
       await new Promise(r => setTimeout(r, 0))
@@ -172,7 +173,7 @@ describe('suggestion — the block and its short form', () => {
     expect([...sform().querySelectorAll('[data-testid="suggest-species-pick"] label')].map(l => l.textContent))
       .toEqual(['Brown trout', 'Arctic char', 'Atlantic salmon', 'No preference — whatever’s best that week'])
     expect(sform().querySelector('input[name="fish"]')).toBeNull()
-    expect(labels(3)).toEqual(['Your name', 'E-mail', 'Phone, for a short call', 'Travelling from'])
+    expect(labels(3)).toEqual(['Your name', 'E-mail', 'Phone', 'Travelling from'])
     expect(sform().textContent).not.toMatch(/budget/i)
     expect([...sform().querySelectorAll<HTMLInputElement>('input[name="suggest-days"]')].map(o => o.value)).toEqual(['1', '2-3', '4-7', '7+'])
   })
@@ -191,6 +192,34 @@ describe('suggestion — the block and its short form', () => {
     expect(screen.queryByText('Your name.')).toBeNull()
   })
 
+  // FA-7.18 (tj 2026-12-16): the phone is required, labelled "Phone", the wizard's rule and message.
+  it.each([
+    ['no phone', ''],
+    ['fewer than 7 digits', '+44 77'],
+  ])('RED: %s on the contact step → nothing sent, the error shown, focus on the phone field', (_, phone) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    render(<LandingPageView page={page([suggestion()])} />)
+    fireEvent.click(screen.getByTestId('suggestion-open'))
+    const next = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1))
+    const month = next.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+    fireEvent.click(within(within(sform()).getByTestId('month-grid')).getAllByText(month)[0]!)
+    fireEvent.click(within(sform()).getByLabelText('2–3 days'))
+    fill(/How many anglers/, '2')
+    cont()
+    cont()
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    fill(/^Phone/, phone)
+    fireEvent.change(within(sform()).getByLabelText(/Travelling from/), { target: { value: 'GB' } })
+    cont()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(sform().getAttribute('data-step')).toBe('3')
+    expect(within(sform()).getByText('A number we can text you on about the trip.')).toBeTruthy()
+    expect(document.activeElement).toBe(within(sform()).getByLabelText(/^Phone/))
+    expect(sform().querySelector('label[for="suggest-phone"]')!.textContent).toBe('Phone *')
+    expect(sform().querySelector('[data-field="phone"]')!.textContent).toMatch(/SMS/)
+  })
+
   it('sends the same request as before the steps: no offer and no brief, page_slug, party_size, trip_length, country, one labelled message', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 'i1', status: 'new' }), { status: 201 }))
     render(<LandingPageView page={page([suggestion()])} />)
@@ -207,7 +236,7 @@ describe('suggestion — the block and its short form', () => {
     cont()
     fill(/Your name/, 'Ann Angler')
     fill(/E-mail/, 'ann@example.com')
-    fill(/Phone, for a short call/, '+44 7700 900123')
+    fill(/^Phone/, '+44 7700 900123')
     fireEvent.change(within(sform()).getByLabelText(/Travelling from/), { target: { value: 'GB' } })
     expect(within(sform()).getByTestId('form-steps-continue').textContent).toBe('Get my suggestion')
     await act(async () => { cont() })

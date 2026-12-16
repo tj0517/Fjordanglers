@@ -113,6 +113,7 @@ describe('"Get my suggestion" — folded by default', () => {
     cont(); cont()
     fireEvent.change(within(form()).getByLabelText(/Your name/), { target: { value: 'Ann Angler' } })
     fireEvent.change(within(form()).getByLabelText(/E-mail/), { target: { value: 'ann@example.com' } })
+    fireEvent.change(within(form()).getByLabelText(/^Phone/), { target: { value: '+44 7700 900123' } })
     await act(async () => { cont() })
     await screen.findByTestId('suggestion-done')
     expect(button().getAttribute('aria-expanded')).toBe('true')

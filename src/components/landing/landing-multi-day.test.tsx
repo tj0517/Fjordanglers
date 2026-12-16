@@ -223,6 +223,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
   function fillContact() {
     fill(/Your name/, 'Anna Angler')
     fill(/E-mail/, 'anna@example.com')
+    fill(/^Phone/, '+48 600 100 200')
   }
   function toContact() {
     fillTrip(); cont()     // → 2
@@ -312,6 +313,32 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(screen.getByText('Your name.')).toBeTruthy()
     expect(within(form()).getByTestId('form-steps-continue').textContent).toBe('Send inquiry')
+  })
+
+  // FA-7.18 (tj 2026-12-16): the phone is required, labelled "Phone", the wizard's rule and message.
+  it.each([
+    ['no phone', ''],
+    ['fewer than 7 digits', '+48 600'],
+  ])('RED: %s on the contact step → nothing sent, the error shown, focus on the phone field', (_, phone) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    render(<LandingPageView page={page([planForm()])} />)
+    toContact()
+    fill(/Your name/, 'Anna Angler')
+    fill(/E-mail/, 'anna@example.com')
+    fill(/^Phone/, phone)
+    cont()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(stepNow()).toBe('3')
+    expect(within(form()).getByText('A number we can text you on about the trip.')).toBeTruthy()
+    expect(document.activeElement).toBe(within(form()).getByLabelText(/^Phone/))
+  })
+
+  it('the phone field is labelled "Phone" and required; the SMS consent stays under it', () => {
+    render(<LandingPageView page={page([planForm()])} />)
+    toContact()
+    const label = form().querySelector('label[for="plan-phone"]')!
+    expect(label.textContent).toBe('Phone *')
+    expect(form().querySelector('[data-field="phone"]')!.textContent).toMatch(/SMS/)
   })
 
   it('"Back" keeps every answer', () => {
