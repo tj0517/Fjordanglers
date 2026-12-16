@@ -8,7 +8,8 @@
  *   ‣ Calendar: a page draws the calendar it chose, otherwise its hub's default; with two calendars on
  *     one hub, /admin/hubs reads and saves the default (tj 2026-12-15, addition 3).
  *
- * Fixtures live under hubs no seeded page uses (finland, new-zealand) and are removed afterwards.
+ * Fixtures live under hubs no seeded page uses (finland, new-zealand) and are removed afterwards; the
+ * new-zealand hub page is the FA-7.14 migration's, hidden for the run and shown again after.
  */
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
@@ -71,7 +72,8 @@ const SHARED_GUIDES = 'f7110000-0000-4000-8000-0000000000c3'
 const CAL_DEFAULT = 'f7110000-0000-4000-8000-0000000000d1'
 const CAL_OTHER = 'f7110000-0000-4000-8000-0000000000d2'
 const EXP_PAGE = 'f7110000-0000-4000-8000-0000000000e1'
-const HUB_PAGE = 'f7110000-0000-4000-8000-0000000000e2'
+/** FA-7.14: the hub page is the migration's own (one per hub); the test hides it and shows it again after. */
+let HUB_PAGE = ''
 const OFFER = 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101'          // seed: active, slug seed-backcountry-day-nz
 const OFFER_SLUG = 'seed-backcountry-day-nz'
 const GUIDE = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'          // seed: active, not hidden
@@ -84,7 +86,7 @@ const pageRow = (id: string, slug: string) => ({
 
 async function cleanUp(): Promise<void> {
   const db = createServiceClient()
-  await db.from('landing_pages').delete().in('id', [PAGE_A, PAGE_B, EXP_PAGE, HUB_PAGE])   // sections cascade
+  await db.from('landing_pages').delete().in('id', [PAGE_A, PAGE_B, EXP_PAGE])   // sections cascade
   await db.from('landing_shared_sections').delete().in('id', [SHARED_SPECIES, SHARED_FAQ, SHARED_GUIDES])
   await db.from('hub_season_calendars').delete().in('hub_slug', [HUB])
   await db.from('audit_log').delete().eq('table_name', 'hub_season_calendars').in('record_id', [CAL_DEFAULT, CAL_OTHER])
@@ -120,11 +122,17 @@ beforeAll(async () => {
   }
   must(await db.from('landing_pages').insert([
     { id: EXP_PAGE, kind: 'experience', hub_slug: 'new-zealand', experience_id: OFFER, meta_title: 'Backcountry', meta_description: 'Offer page', h1: 'Backcountry day', visible: false },
-    { id: HUB_PAGE, kind: 'hub', hub_slug: 'new-zealand', meta_title: 'New Zealand', meta_description: 'Hub page', h1: 'Fly fishing in New Zealand', visible: false },
   ]))
+  const hubPage = await db.from('landing_pages').select('id').eq('kind', 'hub').eq('hub_slug', 'new-zealand').single()
+  if (hubPage.error != null) throw new Error(hubPage.error.message)
+  HUB_PAGE = hubPage.data.id
+  must(await db.from('landing_pages').update({ visible: false }).eq('id', HUB_PAGE))
 })
 
-afterAll(cleanUp)
+afterAll(async () => {
+  await cleanUp()
+  await createServiceClient().from('landing_pages').update({ visible: true }).eq('id', HUB_PAGE)
+})
 
 describe('a shared section on two pages', () => {
   it('both pages draw the same content: the page, the forms’ species and the FAQ JSON-LD', async () => {
