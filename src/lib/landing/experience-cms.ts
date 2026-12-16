@@ -40,12 +40,12 @@ export type CmsOffer = {
   guides: (LandingGuideRef & { isPrimary: boolean })[]
 }
 
-export function cmsOfferFrom(offer: CmsOffer): OfferFrom | null {
+function cmsOfferFrom(offer: CmsOffer): OfferFrom | null {
   return offerFromPrice(offer)
 }
 
 /** The price table's cells: fixed offers (v2) only — the same rows the "from" price comes from. */
-export function cmsOfferPriceRows(offer: CmsOffer): OfferPriceRow[] {
+function cmsOfferPriceRows(offer: CmsOffer): OfferPriceRow[] {
   if (!offer.rendersAsV2 || offer.offerMode !== 'fixed') return []
   return offer.prices.map(r => ({
     days: r.days,

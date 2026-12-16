@@ -15,17 +15,16 @@ import { z } from 'zod'
 import type { SectionType } from '../section-types'
 
 /** What the panel edits and saves: three texts, no rows, no photos. */
-export const offerPricesSchema = z.object({
+const offerPricesSchema = z.object({
   eyebrow: z.string().max(60).nullable().meta({ title: 'Eyebrow', description: 'Small line above the heading (optional).' }),
   heading: z.string().max(160).nullable().meta({ title: 'Heading (H2)' }),
   body: z.string().max(600).nullable().meta({ title: 'Note under the table', description: 'Plain text, e.g. the weather policy. The rows come from the offer’s price list.' }),
   photos: z.array(z.unknown()).max(0, 'offer_prices takes no section photos'),
   items: z.array(z.unknown()).max(0, 'The rows come from the offer’s price list, not from the section'),
 })
-export type OfferPricesData = z.output<typeof offerPricesSchema>
 
 /** One cell of the table as the data layer computes it: the angler's total (guide price + FA fee). */
-export const offerPriceRowSchema = z.object({
+const offerPriceRowSchema = z.object({
   days: z.number().int().min(1),
   anglers: z.number().int().min(1),
   total_cents: z.number().int().min(0),

@@ -37,17 +37,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-let seen: ExperienceFunnel | null = null
-function Probe() {
-  seen = useExperienceFunnel()
+const probe: { seen: ExperienceFunnel | null } = { seen: null }
+function Probe({ onSeen }: { onSeen: (f: ExperienceFunnel | null) => void }) {
+  onSeen(useExperienceFunnel())
   return <section data-section-type="faq">faq</section>
 }
 
 function mount(version: 1 | 2 | 3, measure?: boolean) {
-  seen = null
+  probe.seen = null
   render(
     <ExperienceFunnelProvider version={version} slug="seed-salmon-week" sections={{ faq: '[data-section-type="faq"]' }} measure={measure}>
-      <Probe />
+      <Probe onSeen={f => { probe.seen = f }} />
     </ExperienceFunnelProvider>,
   )
 }
@@ -58,7 +58,7 @@ describe('page_version sent to GA4', () => {
   it.each([[1, '1'], [2, '2'], [3, '3']] as const)('version %s → page_version %s', (version, sent) => {
     mount(version)
     expect(params('experience_view')).toEqual([expect.objectContaining({ page_version: sent, page_slug: 'seed-salmon-week' })])
-    expect(seen?.inquiryFields).toEqual({ page_version: version, page_slug: 'seed-salmon-week' })
+    expect(probe.seen?.inquiryFields).toEqual({ page_version: version, page_slug: 'seed-salmon-week' })
   })
 })
 
@@ -66,21 +66,21 @@ describe('measure={false} — the admin preview', () => {
   it('sends no GA4 event at all, but the form still gets page_version 3 and the plain slug', () => {
     mount(3, false)
     act(() => {
-      seen?.formOpen()
-      seen?.formStep({ step: 'trip', step_index: 0, total_steps: 3 })
+      probe.seen?.formOpen()
+      probe.seen?.formStep({ step: 'trip', step_index: 0, total_steps: 3 })
     })
     // Nothing is even observed for section_view.
     expect(observed).toEqual([])
     expect(observerCallback).toBeNull()
     expect(gtag).not.toHaveBeenCalled()
-    expect(seen?.inquiryFields).toEqual({ page_version: 3, page_slug: 'seed-salmon-week' })
+    expect(probe.seen?.inquiryFields).toEqual({ page_version: 3, page_slug: 'seed-salmon-week' })
   })
 
   it('control: the same provider with measure on sends experience_view, form_open and form_step', () => {
     mount(3)
     act(() => {
-      seen?.formOpen()
-      seen?.formStep({ step: 'trip', step_index: 0, total_steps: 3 })
+      probe.seen?.formOpen()
+      probe.seen?.formStep({ step: 'trip', step_index: 0, total_steps: 3 })
     })
     expect((gtag.mock.calls as GtagCall[]).map(([, a]) => a)).toEqual(['experience_view', 'form_open', 'form_step'])
     expect(observed).toHaveLength(1)
