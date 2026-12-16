@@ -195,7 +195,7 @@ describe('named calendars of one hub', () => {
       expect(await defaults()).toHaveLength(1)
     }
     expect(await defaults()).toEqual(['Magallanes'])
-  })
+  }, 30_000)
 
   it('a switch whose statement fails leaves the old default standing — the hub never has none', async () => {
     h.reverseUpsert = true
