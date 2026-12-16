@@ -2,13 +2,14 @@
 id: FA-7.14
 title: Huby krajów na CMS-ie — 5 hubów zmapowanych od razu na sekcje, stary widok i formularz huba usunięte w tym samym PR
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.14-hubs-cms
+pr: https://github.com/tj0517/Fjordanglers/pull/256
 depends_on: [FA-7.11, FA-1.67]
 blocked_by_questions: []
 touches_db: true
