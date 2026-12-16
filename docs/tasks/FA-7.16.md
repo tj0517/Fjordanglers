@@ -2,7 +2,7 @@
 id: FA-7.16
 title: Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; wszystkie ukryte, zdjęcia w Storage, Coyhaique archiwizowane
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -75,3 +75,4 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run
 - 2026-12-16, tj, decision 4 = A: no fake prices; Taupo's price list is not shown locally.
 - 2026-12-16, tj: to `deferred-tasks.md` without fixing — an FAQ set to cream in the panel (check what the panel allows); `price_from_cents` = 100 on prod for Alta (Toni) and Kalix, tj corrects it before those pages are switched.
 - 2026-12-16, agent (lane D): PR #258 opened, status review. Step 2 proven in the lane: 19 pages created hidden; second run after panel edits (page, section, shared section, calendar) → 0 created, 19 kept, every edit and count identical; public pages and hubs unchanged by content except Coyhaique; Coyhaique 301 → /patagonia with the query kept. Open for tj: empty photo squares on Berra's and Joakim's option cards (options A/B/C in the PR), then the go-live order in the PR.
+- 2026-12-16, tj, decision = A: the empty photo squares on Berra's and Joakim's option cards stay as they are; Krzychu adds a photo per card in the panel before switching those pages on. Task accepted, status done; tj merges and runs the go-live order from PR #258.
