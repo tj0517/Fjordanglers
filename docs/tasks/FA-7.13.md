@@ -9,6 +9,7 @@ model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.13-experience-cms
+pr: https://github.com/tj0517/Fjordanglers/pull/257
 depends_on: [FA-7.11, FA-1.67]
 blocked_by_questions: []
 touches_db: false
