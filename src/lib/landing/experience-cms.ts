@@ -110,20 +110,26 @@ export function pageWithOffer(page: LandingPage, offer: CmsOffer): LandingPage {
 
 // ─── Going live ──────────────────────────────────────────────────────────────
 
+type FormCheckSection = Pick<LandingSection, 'type' | 'visible' | 'items' | 'eyebrow' | 'heading' | 'subtitle' | 'body' | 'photos' | 'formTexts'>
+
+/** A visible inquiry_form section whose content passes its schema: what an offer page needs to take inquiries. */
+export function hasUsableInquiryForm(sections: FormCheckSection[]): boolean {
+  return sections.some(s => s.type === 'inquiry_form' && s.visible && inquiryFormSchema.safeParse({
+    eyebrow: s.eyebrow, heading: s.heading, subtitle: s.subtitle, body: s.body, photos: s.photos, items: s.items, form_texts: s.formTexts ?? {},
+  }).success)
+}
+
 /** What the switch to "new" checks (FA-7.13). An empty list = the page may go live. */
 export function cmsGoLiveProblems(state: {
   offerStatus: string | null
   h1: string | null
-  sections: Pick<LandingSection, 'type' | 'visible' | 'items' | 'eyebrow' | 'heading' | 'subtitle' | 'body' | 'photos' | 'formTexts'>[]
+  sections: FormCheckSection[]
 }): string[] {
   const problems: string[] = []
   if (state.offerStatus !== 'active') {
     problems.push(`The offer is not active (it is “${state.offerStatus ?? 'missing'}”), so its page cannot take inquiries.`)
   }
   if (state.h1 == null || state.h1.trim() === '') problems.push('The page has no H1.')
-  const form = state.sections.some(s => s.type === 'inquiry_form' && s.visible && inquiryFormSchema.safeParse({
-    eyebrow: s.eyebrow, heading: s.heading, subtitle: s.subtitle, body: s.body, photos: s.photos, items: s.items, form_texts: s.formTexts ?? {},
-  }).success)
-  if (!form) problems.push('The page has no visible inquiry form section, so visitors could not send an inquiry.')
+  if (!hasUsableInquiryForm(state.sections)) problems.push('The page has no visible inquiry form section, so visitors could not send an inquiry.')
   return problems
 }

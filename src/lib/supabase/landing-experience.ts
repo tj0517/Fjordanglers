@@ -23,7 +23,7 @@ import { env } from '@/lib/env'
 import { requireAdmin } from '@/lib/auth/guards'
 import { guideFirstName } from '@/lib/guide-first-name'
 import { landingPageFromRows, type LandingPage } from '@/lib/landing/page'
-import { cmsGoLiveProblems, pageWithOffer, type CmsOffer } from '@/lib/landing/experience-cms'
+import { cmsGoLiveProblems, hasUsableInquiryForm, pageWithOffer, type CmsOffer } from '@/lib/landing/experience-cms'
 
 /** queries.ts's tag for guide rows (not exported there); a guide's save expires it. */
 const CACHE_TAG_GUIDES = 'guides'
@@ -205,4 +205,35 @@ export async function readExperienceCmsState(db: SupabaseClient<Database>, exper
 export async function getExperienceCmsAdmin(experienceId: string): Promise<ExperienceCmsAdmin | null> {
   await requireAdmin()
   return readExperienceCmsState(createServiceClient(), experienceId)
+}
+
+// ─── The form of a live offer page (tj 2026-12-16) ────────────────────────────
+
+/** The refusal shown when a change would take the inquiry form off a live offer page. */
+export const LIVE_OFFER_FORM_REFUSAL =
+  'This is the inquiry form of an offer page that is live. Switch the offer back to the old page first (in the experience panel), then hide or delete the form.'
+
+/**
+ * Would hiding or deleting this section leave a LIVE experience page without a visible, valid
+ * inquiry form? True only when the section is such a form and no other one remains. Hidden
+ * experience pages and kinds `page` / `hub` are never refused (false). The caller has already run
+ * requireAdmin(); the read uses the service client. 'error' = the state could not be read.
+ */
+export async function liveOfferFormLoss(pageId: string, sectionId: string): Promise<boolean | 'error'> {
+  const db = createServiceClient()
+  const { data: page, error } = await db.from('landing_pages').select('*').eq('id', pageId).maybeSingle()
+  if (error != null) {
+    console.error('[liveOfferFormLoss page]', error.message)
+    return 'error'
+  }
+  if (page == null || page.kind !== 'experience' || !page.visible) return false
+  const { data: rows, error: sectionsError } = await db
+    .from('landing_sections_resolved').select('*').eq('page_id', pageId).order('position')
+  if (sectionsError != null) {
+    console.error('[liveOfferFormLoss sections]', sectionsError.message)
+    return 'error'
+  }
+  const { sections } = landingPageFromRows(page, rows ?? [], env.NEXT_PUBLIC_SUPABASE_URL)
+  const target = sections.filter(s => s.id === sectionId)
+  return hasUsableInquiryForm(target) && !hasUsableInquiryForm(sections.filter(s => s.id !== sectionId))
 }

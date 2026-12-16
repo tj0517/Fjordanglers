@@ -11,6 +11,10 @@
  *     custom offer with a range, and a v1 offer; a change in `experience_prices` changes the page with
  *     no section edited.
  *
+ *   ‣ RED (tj 2026-12-16): on a LIVE experience page the only visible inquiry form cannot be hidden
+ *     (the switch or the section editor's "shown" box) or deleted; with a second form one may go;
+ *     a hidden experience page and a `page` page behave as before.
+ *
  * Fixture offers of this file only (Norway, fixed ids), removed afterwards.
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
@@ -52,7 +56,8 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getDestinationHub, getExperienceRouting } from './queries'
 import { getExperienceCmsAdmin, getExperienceCmsPage, getExperienceCmsPagePreview, getExperienceCmsStates } from './landing-experience'
 import { createExperienceCmsPage, setExperienceCmsLive } from '@/actions/experience-cms'
-import { saveLandingPage } from '@/actions/landing'
+import { LIVE_OFFER_FORM_REFUSAL } from './landing-experience'
+import { deleteLandingSection, saveLandingPage, saveLandingSection, setLandingSectionVisible } from '@/actions/landing'
 import { formatCents } from '@/lib/format-price'
 import { offerSummarySchema } from '@/lib/landing/section-types'
 import type { LandingPage } from '@/lib/landing/page'
@@ -235,5 +240,68 @@ describe('the "from" price = the hub card’s', () => {
     ])
     expect((await getDestinationHub('norway'))!.offers.find(o => o.id === OFFERS.fixed.id)!.priceText).toBe('from €480 · 1–2 anglers per guide')
     expect((await db.from('landing_sections').select('updated_at, items').eq('page_id', pageId).order('position')).data).toEqual(before)
+  })
+})
+
+describe('RED (tj 2026-12-16): a live offer page keeps its inquiry form', () => {
+  const db = () => createServiceClient()
+  let pageId = ''
+  let formId = ''
+  const formPayload = (visible: boolean) => ({ type: 'inquiry_form', background: 'cream' as const, visible, content: { items: [] } })
+  const formRow = async (id: string) => (await db().from('landing_sections').select('id, visible').eq('id', id).maybeSingle()).data
+
+  beforeAll(async () => {
+    pageId = (await getExperienceCmsAdmin(OFFERS.fixed.id))!.page!.id
+    const { data } = await db().from('landing_sections').select('id').eq('page_id', pageId).eq('type', 'inquiry_form').single()
+    formId = data!.id
+    expect(await setExperienceCmsLive(OFFERS.fixed.id, true)).toMatchObject({ success: true })
+  })
+
+  it('hide (switch) → refused with the reason; the form stays shown', async () => {
+    expect(await setLandingSectionVisible(formId, false)).toEqual({ success: false, error: LIVE_OFFER_FORM_REFUSAL })
+    expect(await formRow(formId)).toEqual({ id: formId, visible: true })
+  })
+
+  it('hide (the section editor’s "shown" box) → refused; the form stays shown', async () => {
+    expect(await saveLandingSection(pageId, formId, formPayload(false))).toEqual({ success: false, error: LIVE_OFFER_FORM_REFUSAL })
+    expect(await formRow(formId)).toEqual({ id: formId, visible: true })
+  })
+
+  it('delete → refused; the form is still there', async () => {
+    expect(await deleteLandingSection(formId)).toEqual({ success: false, error: LIVE_OFFER_FORM_REFUSAL })
+    expect(await formRow(formId)).toEqual({ id: formId, visible: true })
+  })
+
+  it('another section of the live page can still be hidden', async () => {
+    const { data } = await db().from('landing_sections').select('id').eq('page_id', pageId).eq('type', 'offer_prices').single()
+    expect(await setLandingSectionVisible(data!.id, false)).toMatchObject({ success: true, changed: true })
+    expect(await setLandingSectionVisible(data!.id, true)).toMatchObject({ success: true, changed: true })
+  })
+
+  it('control: with a second visible form, one may be hidden and deleted — the last one may not', async () => {
+    const { data: second } = await db().from('landing_sections')
+      .insert({ page_id: pageId, type: 'inquiry_form', position: 50, visible: true, background: 'cream', items: [] }).select('id').single()
+    expect(await setLandingSectionVisible(second!.id, false)).toMatchObject({ success: true, changed: true })
+    expect(await setLandingSectionVisible(second!.id, true)).toMatchObject({ success: true, changed: true })
+    expect(await deleteLandingSection(formId)).toMatchObject({ success: true, changed: true })
+    expect(await formRow(formId)).toBeNull()
+    expect(await deleteLandingSection(second!.id)).toEqual({ success: false, error: LIVE_OFFER_FORM_REFUSAL })
+    formId = second!.id
+  })
+
+  it('a hidden experience page: the form may be hidden and deleted as before', async () => {
+    expect(await setExperienceCmsLive(OFFERS.fixed.id, false)).toMatchObject({ success: true })
+    expect(await setLandingSectionVisible(formId, false)).toMatchObject({ success: true, changed: true })
+    expect(await saveLandingSection(pageId, formId, formPayload(true))).toMatchObject({ success: true, changed: true })
+    expect(await deleteLandingSection(formId)).toMatchObject({ success: true, changed: true })
+  })
+
+  it('a page of kind "page" (visible): its only inquiry form may be hidden and deleted as before', async () => {
+    expect((await db().from('landing_pages').select('visible').eq('id', SIDE_PAGE.id).single()).data?.visible).toBe(true)
+    const { data: form } = await db().from('landing_sections')
+      .insert({ page_id: SIDE_PAGE.id, type: 'inquiry_form', position: 0, visible: true, background: 'cream', items: [] }).select('id').single()
+    expect(await setLandingSectionVisible(form!.id, false)).toMatchObject({ success: true, changed: true })
+    expect(await setLandingSectionVisible(form!.id, true)).toMatchObject({ success: true, changed: true })
+    expect(await deleteLandingSection(form!.id)).toMatchObject({ success: true, changed: true })
   })
 })
