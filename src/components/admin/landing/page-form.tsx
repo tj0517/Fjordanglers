@@ -28,7 +28,12 @@ type Values = Omit<LandingPagePayload, 'heroGallery' | 'cta2Label' | 'cta2Href' 
 const smallButton = 'px-3 py-1.5 rounded-xl text-xs font-semibold f-body disabled:opacity-30 disabled:cursor-not-allowed'
 const smallButtonStyle = { border: '1.5px solid rgba(10,46,77,0.2)', color: '#0A2E4D', background: '#FDFAF7' }
 
-export function LandingPageForm({ pageId, initial }: { pageId: string; initial: Values }) {
+/**
+ * `experienceId` (FA-7.13): set for an offer's CMS page. Its visibility is the switch "On the site: old /
+ * new" in the experience panel, never this form — the checkbox gives way to a note with a link there, and
+ * the server keeps the stored value whatever the form sends (`saveLandingPage`, tj 2026-12-16).
+ */
+export function LandingPageForm({ pageId, initial, experienceId = null }: { pageId: string; initial: Values; experienceId?: string | null }) {
   const router = useRouter()
   const [values, setValues] = useState<Values>(initial)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -83,10 +88,17 @@ export function LandingPageForm({ pageId, initial }: { pageId: string; initial: 
     <form onSubmit={submit} className="flex flex-col gap-8" data-testid="landing-page-form">
       <section className="flex flex-col gap-5">
         <h2 className="text-sm font-bold uppercase tracking-[0.14em] f-body" style={{ color: '#0A2E4D' }}>Visibility</h2>
-        <label className="inline-flex items-center gap-3 text-sm f-body" style={{ color: '#0A2E4D' }}>
-          <input type="checkbox" checked={values.visible} onChange={e => set('visible', e.target.checked)} data-testid="page-visible" />
-          <span><strong>Page is public.</strong> Unticked, the page answers 404 to everyone; admins still see it in the preview.</span>
-        </label>
+        {experienceId != null ? (
+          <p className="text-sm f-body" style={{ color: '#0A2E4D' }} data-testid="page-visible-experience">
+            This is an offer’s page: it is switched between the old and the new look in the{' '}
+            <a href={`/admin/experiences/${experienceId}`} className="underline font-semibold">experience panel</a>.
+          </p>
+        ) : (
+          <label className="inline-flex items-center gap-3 text-sm f-body" style={{ color: '#0A2E4D' }}>
+            <input type="checkbox" checked={values.visible} onChange={e => set('visible', e.target.checked)} data-testid="page-visible" />
+            <span><strong>Page is public.</strong> Unticked, the page answers 404 to everyone; admins still see it in the preview.</span>
+          </label>
+        )}
       </section>
 
       <section className="flex flex-col gap-5">

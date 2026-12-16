@@ -215,3 +215,43 @@ export function customRange(
 export function anglersPerGuideLabel(maxAnglersPerGuide: number): string {
   return maxAnglersPerGuide === 1 ? '1 angler per guide' : `1–${maxAnglersPerGuide} anglers per guide`
 }
+
+/** The "from" amount an offer is advertised with — one number and its currency. */
+export interface OfferFrom {
+  cents:    number
+  currency: string
+}
+
+/**
+ * The "from" price of an offer as its hub card prints it (FA-7.13: the CMS page's `offer_summary`
+ * shows the same number) — the three cases of `getDestinationHub`, in the same order:
+ *   - v2 `custom`: the lower bound of the stored range (`customRange`), no fee added;
+ *   - v2 `fixed`: the lowest total of the current rows (`fromPrice`) — `prices` must already be the
+ *     page's effective current rows (the primary guide's override folded in), as `getExperienceV2`
+ *     and the hub hand them over;
+ *   - otherwise (v1): the legacy `price_from` (major units), none for `price_type = 'request'`.
+ * Null = "price on request". `rendersAsV2` is `rendersAsV2(page_version)` — the hub's own switch.
+ */
+export function offerFromPrice(offer: {
+  rendersAsV2:        boolean
+  offerMode:          'fixed' | 'custom'
+  prices:             readonly PriceRow[]
+  feePct:             number
+  maxAnglersPerGuide: number
+  priceFromCents:     number | null
+  priceToCents:       number | null
+  currency:           string
+  /** `experience_pages.price_from` — legacy major units, read for v1 only. */
+  v1PriceFrom:        number
+  v1PriceType:        string
+}): OfferFrom | null {
+  if (offer.rendersAsV2 && offer.offerMode === 'custom') {
+    const range = customRange(offer.priceFromCents, offer.priceToCents, offer.currency)
+    return range == null ? null : { cents: range.fromCents, currency: range.currency }
+  }
+  if (offer.rendersAsV2) {
+    const from = fromPrice({ prices: offer.prices, feePct: offer.feePct, maxAnglersPerGuide: offer.maxAnglersPerGuide })
+    return from == null ? null : { cents: from.totalCents, currency: from.currency }
+  }
+  return offer.v1PriceType === 'request' ? null : { cents: Math.round(offer.v1PriceFrom * 100), currency: offer.currency }
+}

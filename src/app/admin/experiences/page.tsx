@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getExperienceCmsStates } from '@/lib/supabase/landing-experience'
 import { createServiceClient } from '@/lib/supabase/server'
 import { Plus, ExternalLink } from 'lucide-react'
 import { PublishAllDraftsButton } from './PublishAllDraftsButton'
@@ -25,6 +26,8 @@ export default async function AdminExperiencesPage() {
 
   const rows = pages ?? []
   const guideCounts = await getExperienceGuideCounts()
+  // FA-7.13: each offer's CMS page — none, hidden (the old page is on the site) or live.
+  const cmsStates = await getExperienceCmsStates()
 
   const counts = {
     active:   rows.filter(r => r.status === 'active').length,
@@ -121,6 +124,12 @@ export default async function AdminExperiencesPage() {
                       ? { background: 'rgba(10,46,77,0.9)', color: '#F8FAFB' }
                       : { background: 'rgba(10,46,77,0.07)', color: 'rgba(10,46,77,0.55)' }}>
                     v{row.page_version === 2 ? 2 : 1}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded-full f-body" data-testid={`cms-state-${row.slug}`}
+                    style={cmsStates[row.id] === 'live'
+                      ? { background: 'rgba(22,163,74,0.12)', color: '#16A34A' }
+                      : { background: 'rgba(10,46,77,0.07)', color: 'rgba(10,46,77,0.55)' }}>
+                    CMS: {cmsStates[row.id] === 'live' ? 'live' : cmsStates[row.id] === 'hidden' ? 'hidden' : 'none'}
                   </span>
                   <p className="text-[10px] f-body" style={{ color: 'rgba(10,46,77,0.45)' }}>
                     {guides.total} {guides.total === 1 ? 'guide' : 'guides'}{paused > 0 ? ` (${paused} paused)` : ''}

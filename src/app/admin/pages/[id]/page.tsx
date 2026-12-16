@@ -102,6 +102,7 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
             <h2 id="page-heading" className="text-[#0A2E4D] text-lg font-bold f-display mb-4">Page</h2>
             <LandingPageForm
               pageId={page.id}
+              experienceId={page.kind === 'experience' ? page.experienceId ?? null : null}
               initial={{
                 metaTitle: page.metaTitle,
                 metaDescription: page.metaDescription,

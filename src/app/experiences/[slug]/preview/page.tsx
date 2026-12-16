@@ -8,12 +8,19 @@
  *
  * force-dynamic because the answer depends on the caller's session; noindex
  * because it must never enter the index next to the public page.
+ *
+ * FA-7.13: the same address previews the offer's CMS page when it has one — the link /admin/pages
+ * and the experience panel give (`<page address>/preview`, FA-7.11's convention). `?preview=v2`
+ * (the v2 editor's link, kept by the proxy's rewrite) always previews v2, as before; an offer with
+ * no CMS page previews v2 as before.
  */
 
 import { notFound } from 'next/navigation'
 import { isAdminRequest } from '@/lib/auth/guards'
 import { getExperienceRouting } from '@/lib/supabase/queries'
 import ExperienceV2 from '../_v2/ExperienceV2'
+import ExperienceCms from '../_cms/ExperienceCms'
+import { getExperienceCmsAdmin } from '@/lib/supabase/landing-experience'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,8 +31,10 @@ export const metadata = {
 
 export default async function ExperienceV2PreviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { slug } = await params
 
@@ -34,6 +43,11 @@ export default async function ExperienceV2PreviewPage({
   // Same 404 as the public page for a slug that does not exist.
   const routing = await getExperienceRouting(slug)
   if (routing == null) notFound()
+
+  if ((await searchParams)?.preview !== 'v2' && routing.canonicalSlug === slug) {
+    const cms = await getExperienceCmsAdmin(routing.experienceId)
+    if (cms?.page != null) return <ExperienceCms slug={slug} experienceId={routing.experienceId} preview />
+  }
 
   return <ExperienceV2 slug={slug} />
 }
