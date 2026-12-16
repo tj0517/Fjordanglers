@@ -2,7 +2,7 @@
 id: FA-7.13
 title: Strona CMS dla experience'u — tworzenie obok starej, podgląd, przełącznik stara/nowa z cofnięciem, adres bez zmian
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -79,3 +79,6 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test && pnpm build
 ## Notatki z realizacji
 - 2026-12-15, tj: najpierw CMS obok każdego experience'u, potem treść, potem przegląd Krzycha; przepinanie stron jedna po drugiej z panelu; stare usuwamy, gdy wszystkie są gotowe.
 - 2026-12-15, tj („Okej” na plan): adresy `/experiences/…` bez zmian; cena „od” + tabela z oferty, bez kalkulatora; rekord oferty zostaje.
+- 2026-12-16, tj (kolejność z FA-S.02, decyzja B): startujemy bez czekania na #243, także z częścią w `src/app/api/inquiries/route.ts`. Zmiana #243 w route.ts to ~12 linii wokół nocnej autoodpowiedzi e-mail — diff tego zadania trzyma się od tego bloku z daleka. Kto merguje drugi, robi `git merge origin/main` i powtarza testy zapytań.
+- 2026-12-16, tj (checkbox „visible” w formularzu strony, decyzja B): jednorazowa zgoda na edycję `src/components/admin/landing/page-form.tsx` i `saveLandingPage` w `src/actions/landing.ts` (+ testy), tylko po to: dla `kind = experience` checkbox zastąpiony notką, że stronę przełącza się w panelu experience'u (z linkiem); serwer dla `kind = experience` ignoruje `visible` z formularza i zostawia wartość z bazy (zapis nie jest odrzucany — SEO i hero dalej da się edytować na ukrytej i na żywej stronie). Tylko nowa akcja przełącznika zmienia `visible` strony experience'u. Red proof: spreparowany zapis visible=true na ukrytej zostawia ukrytą, visible=false na żywej zostawia żywą; strony `page` i `hub` bez zmian. Diff minimalny — tor A może edytować te same pliki.
+- 2026-12-16, tj: poza zakresem — na żywej stronie experience'u admin nadal może ukryć albo usunąć sekcję formularza; potwierdzić odczytem i dopisać do `docs/deferred-tasks.md` jako decyzję tj przed tym, jak FA-7.16 przełączy jakąkolwiek stronę.
