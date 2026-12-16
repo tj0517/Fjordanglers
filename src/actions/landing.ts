@@ -160,6 +160,10 @@ export async function saveLandingPage(pageId: string, payload: LandingPagePayloa
   if (foreign != null) return fail('Some fields need fixing.', foreign)
 
   const columns = landingPageColumns(parsed.data)
+  // FA-7.13 (tj 2026-12-16): an offer's page is switched old / new only in the experience panel
+  // (setExperienceCmsLive) — the form's `visible` is ignored and the stored value kept, so SEO and the
+  // hero still save on a hidden and on a live page alike.
+  if (current.kind === 'experience') columns.visible = current.visible
   const before = {
     meta_title: current.meta_title,
     meta_description: current.meta_description,

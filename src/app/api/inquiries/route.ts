@@ -109,7 +109,8 @@ const InquirySchema = z.object({
   // FA-1.60 — the template the visitor saw and the page they sent it from, as the browser
   // reports them (analytics, like gclid/utm — nothing the inquiry depends on). An odd value
   // is stored as NULL, never a 400: a measurement must not cost an inquiry.
-  page_version:    z.union([z.literal(1), z.literal(2)]).nullable().optional().catch(null),
+  // FA-7.13: 3 = the offer's CMS page (a page built from sections at /experiences/<slug>).
+  page_version:    z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable().optional().catch(null),
   // FA-7.04 (tj P1): a page built from sections sends `<hub>/<page>` (`iceland/day-trips`), so one
   // slash between segments is allowed; anything else is still dropped to NULL.
   page_slug:       z.string().max(200).regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/).nullable().optional().catch(null),
@@ -188,6 +189,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   let tripCountry: string | null = null
   let pageId: string | null = null
   let pageVersion: number | null = null
+  // FA-7.13: on an inquiry from the CMS look (page_version 3) the page is the offer's own address.
+  let pageSlug: string | null = parsed.data.page_slug ?? null
 
   if (parsed.data.trip_id != null) {
     // trip_id is the expedition UUID stored in experience_pages.trip_id.
@@ -228,7 +231,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // Fetch experience page title
     const { data: expPage } = await svc
       .from('experience_pages')
-      .select('id, guide_id, experience_name, country, page_version')
+      .select('id, slug, guide_id, experience_name, country, page_version, min_days, max_days')
       .eq('id', parsed.data.experience_page_id!)
       .eq('status', 'active')
       .single()
@@ -242,6 +245,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     tripCountry = expPage.country
     pageId      = expPage.id
     pageVersion = expPage.page_version
+
+    // FA-7.13 (tj 2026-12-16): the CMS look's form runs on the offer's rules, and the API holds it to
+    // them — the brief's days within the offer's min/max. Its page is the offer's slug, read here,
+    // never the one the request names, so conversion is compared per offer whatever the body says.
+    if (parsed.data.page_version === 3) {
+      const days = parsed.data.brief?.days ?? null
+      if (days != null && (days < expPage.min_days || (expPage.max_days != null && days > expPage.max_days))) {
+        const range = expPage.max_days != null ? `${expPage.min_days}–${expPage.max_days}` : `at least ${expPage.min_days}`
+        return NextResponse.json(
+          { error: 'Invalid input', details: { brief: [`This trip takes ${range} days`] } },
+          { status: 400 },
+        )
+      }
+      pageSlug = expPage.slug
+    }
   }
 
   // Sort dates before storing
@@ -291,7 +309,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       gclid:             parsed.data.gclid ?? null,
       utm:               parsed.data.utm ?? null,
       pageVersionShown:  parsed.data.page_version ?? null,
-      pageSlug:          parsed.data.page_slug ?? null,
+      pageSlug,
       firstReferrerHost: parsed.data.first_referrer_host,
       landingPath:       parsed.data.landing_path,
       firstTouchAt:      parsed.data.first_touch_at,
