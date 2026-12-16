@@ -441,12 +441,12 @@ describe('slug aliases', () => {
 
     expect(await readAliases(PAGE.target)).toEqual(['fa156-old-twin'])
     // Read with the publishable key, as the public page does.
-    expect(await getExperienceRouting('fa156-old-twin')).toEqual({ pageVersion: 1, canonicalSlug: slugOf('target') })
+    expect(await getExperienceRouting('fa156-old-twin')).toEqual({ pageVersion: 1, canonicalSlug: slugOf('target'), experienceId: PAGE.target, cmsLive: false })
   })
 
   it('accepts the slug of an archived page — that is the merge case', async () => {
     expect(await addExperienceSlugAlias(PAGE.target, slugOf('archived'))).toEqual({ success: true, warnings: [] })
-    expect(await getExperienceRouting(slugOf('archived'))).toEqual({ pageVersion: 1, canonicalSlug: slugOf('target') })
+    expect(await getExperienceRouting(slugOf('archived'))).toEqual({ pageVersion: 1, canonicalSlug: slugOf('target'), experienceId: PAGE.target, cmsLive: false })
   })
 
   it('refuses the slug of a live page', async () => {
