@@ -15,8 +15,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { hubCrumbName } from '@/lib/seo/hub-jsonld'
-import { pathMoveTarget } from '@/lib/redirects/page-moves'
-import { landingPagePath } from '@/lib/landing/page'
+import { pageMoveTargetPath, pathMoveTarget } from '@/lib/redirects/page-moves'
 import { Eyebrow, GhostButton, ON_DARK, PrimaryButton } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 import { FOR_GUIDES_HREF } from '@/lib/partner-links'
@@ -36,7 +35,7 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 /** A hub's link: straight to the page it moved to (/iceland → /iceland/trips, FA-7.09), else the hub itself. */
 function hubHref(hubSlug: string): string {
   const moved = pathMoveTarget(`/${hubSlug}`)
-  return moved != null ? landingPagePath({ kind: 'page', ...moved }) : `/${hubSlug}`
+  return moved != null ? pageMoveTargetPath(moved) : `/${hubSlug}`
 }
 
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {

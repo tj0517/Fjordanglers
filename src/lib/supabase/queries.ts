@@ -1607,15 +1607,11 @@ export async function isAdminUser(
 export async function isLandingPageVisible(
   client: SupabaseClient<Database>,
   hubSlug: string,
-  slug: string,
+  /** null = the hub's own page (kind 'hub', /<hubSlug>) — a PAGE_MOVES target since FA-7.16. */
+  slug: string | null,
 ): Promise<boolean> {
-  const { data, error } = await client
-    .from('landing_pages')
-    .select('id')
-    .eq('hub_slug', hubSlug)
-    .eq('slug', slug)
-    .eq('visible', true)
-    .maybeSingle()
+  const base = client.from('landing_pages').select('id').eq('hub_slug', hubSlug).eq('visible', true)
+  const { data, error } = await (slug == null ? base.eq('kind', 'hub').is('slug', null) : base.eq('slug', slug)).maybeSingle()
   return error == null && data != null
 }
 

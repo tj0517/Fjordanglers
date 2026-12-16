@@ -45,9 +45,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## The Archipelago Legend: Premium Fishing Expeditions in Stockholm (`berra-mardh-stockholm-boat-fishing`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/berra-mardh-stockholm-boat-fishing/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v1 · hub `/sweden` · sekcji: 11 · kalendarz: sweden--berra-mardh-stockholm-boat-fishing
+- Dziś: v1 · hub `/sweden` · sekcji: 12 · kalendarz: sweden--berra-mardh-stockholm-boat-fishing
 
 **Uwagi i decyzje**
 
@@ -105,9 +105,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Trophy Brown Trout Fishing in Norway: Mistra River (`brown-trout-fishing-mistra-norway-inge`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/brown-trout-fishing-mistra-norway-inge/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, custom · hub `/norway` · sekcji: 15 · kalendarz: norway--brown-trout-fishing-mistra-norway-inge
+- Dziś: v2, custom · hub `/norway` · sekcji: 16 · kalendarz: norway--brown-trout-fishing-mistra-norway-inge
 
 **Uwagi i decyzje**
 
@@ -134,9 +134,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fishing in Alta, Norway: Sea Trout, Char & Salmon (`fishing-alta-norway-toni`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fishing-alta-norway-toni/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, custom · hub `/norway` · sekcji: 14 · kalendarz: norway--fishing-alta-norway-toni
+- Dziś: v2, custom · hub `/norway` · sekcji: 15 · kalendarz: norway--fishing-alta-norway-toni
 
 **Uwagi i decyzje**
 
@@ -163,9 +163,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fishing in Finnish Lapland: Salmon, Grayling & Trout (`fishing-finnish-lapland-janne`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fishing-finnish-lapland-janne/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, custom · hub `/finland` · sekcji: 15 · kalendarz: finland--fishing-finnish-lapland-janne
+- Dziś: v2, custom · hub `/finland` · sekcji: 16 · kalendarz: finland--fishing-finnish-lapland-janne
 
 **Uwagi i decyzje**
 
@@ -194,9 +194,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fishing in Finland: Sea Trout & Pike, Gulf of Finland (`fishing-gulf-of-finland-tomi`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fishing-gulf-of-finland-tomi/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v1 · hub `/finland` · sekcji: 14 · kalendarz: finland--fishing-gulf-of-finland-tomi
+- Dziś: v1 · hub `/finland` · sekcji: 15 · kalendarz: finland--fishing-gulf-of-finland-tomi
 
 **Uwagi i decyzje**
 
@@ -222,9 +222,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fishing in Southern Norway: Pike, Cod & Belly Boat (`fishing-kristiansand-norway-marcin`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fishing-kristiansand-norway-marcin/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, custom · hub `/norway` · sekcji: 14 · kalendarz: norway--fishing-kristiansand-norway-marcin
+- Dziś: v2, custom · hub `/norway` · sekcji: 15 · kalendarz: norway--fishing-kristiansand-norway-marcin
 
 **Skrócone / poprawione teksty** (stara → nowa)
 
@@ -250,9 +250,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fishing in Stockholm & Lake Mälaren: Pike & Zander (`fishing-stockholm-lake-malaren-dan`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fishing-stockholm-lake-malaren-dan/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/sweden` · sekcji: 13 · kalendarz: sweden--fishing-stockholm-lake-malaren-dan
+- Dziś: v2, fixed · hub `/sweden` · sekcji: 14 · kalendarz: sweden--fishing-stockholm-lake-malaren-dan
 
 **Skrócone / poprawione teksty** (stara → nowa)
 
@@ -276,9 +276,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fishing in Swedish Lapland: Char, Trout & Salmon (`fishing-swedish-lapland-kalix`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fishing-swedish-lapland-kalix/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/sweden` · sekcji: 16 · kalendarz: sweden--fishing-swedish-lapland-kalix
+- Dziś: v2, fixed · hub `/sweden` · sekcji: 17 · kalendarz: sweden--fishing-swedish-lapland-kalix
 
 **Uwagi i decyzje**
 
@@ -316,9 +316,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fishing Guide in New Zealand: Guided Fly Fishing in Southland (`fly-fishing--southland-south-island-new-zealand`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fly-fishing--southland-south-island-new-zealand/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/new-zealand` · sekcji: 16 · kalendarz: new-zealand--fly-fishing--southland-south-island-new-zealand
+- Dziś: v2, fixed · hub `/new-zealand` · sekcji: 17 · kalendarz: new-zealand--fly-fishing--southland-south-island-new-zealand
 
 **Skrócone / poprawione teksty** (stara → nowa)
 
@@ -354,9 +354,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fly Fishing Across Punta Arenas, Tierra del Fuego & Torres del Paine (`fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/patagonia` · sekcji: 13 · kalendarz: patagonia--fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine
+- Dziś: v2, fixed · hub `/patagonia` · sekcji: 14 · kalendarz: patagonia--fly-fishing-across-punta-arenas-tierra-del-fuego--torres-del-paine
 
 **Uwagi i decyzje**
 
@@ -389,9 +389,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fly Fishing in Chilean Tierra del Fuego & Magallanes (`fly-fishing-in-chilean-tierra-del-fuego--magallanes`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fly-fishing-in-chilean-tierra-del-fuego--magallanes/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/patagonia` · sekcji: 13 · kalendarz: patagonia--fly-fishing-in-chilean-tierra-del-fuego--magallanes
+- Dziś: v2, fixed · hub `/patagonia` · sekcji: 14 · kalendarz: patagonia--fly-fishing-in-chilean-tierra-del-fuego--magallanes
 
 **Uwagi i decyzje**
 
@@ -425,9 +425,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fly Fishing in Southern Patagonia & Torres del Paine (`fly-fishing-in-southern-patagonia--torres-del-paine`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fly-fishing-in-southern-patagonia--torres-del-paine/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/patagonia` · sekcji: 15 · kalendarz: patagonia--fly-fishing-in-southern-patagonia--torres-del-paine
+- Dziś: v2, fixed · hub `/patagonia` · sekcji: 16 · kalendarz: patagonia--fly-fishing-in-southern-patagonia--torres-del-paine
 
 **Uwagi i decyzje**
 
@@ -457,9 +457,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fly Fishing in Southern Sweden: Sea Trout & Pike (`fly-fishing-southern-sweden-peter`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/fly-fishing-southern-sweden-peter/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/sweden` · sekcji: 16 · kalendarz: sweden--fly-fishing-southern-sweden-peter
+- Dziś: v2, fixed · hub `/sweden` · sekcji: 17 · kalendarz: sweden--fly-fishing-southern-sweden-peter
 
 **Skrócone / poprawione teksty** (stara → nowa)
 
@@ -489,9 +489,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fly Fishing - North Island, New Zealand (`guided-fly-fishing-north-island-new-zealand`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/guided-fly-fishing-north-island-new-zealand/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/new-zealand` · sekcji: 16 · kalendarz: brak
+- Dziś: v2, fixed · hub `/new-zealand` · sekcji: 17 · kalendarz: brak
 
 **Uwagi i decyzje**
 
@@ -537,9 +537,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Precision Predator Fishing: Guided Lake Expeditions near Gothenburg (`joakim-aberg-alingsas-fishing`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/joakim-aberg-alingsas-fishing/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v1 · hub `/sweden` · sekcji: 11 · kalendarz: sweden--joakim-aberg-alingsas-fishing
+- Dziś: v1 · hub `/sweden` · sekcji: 12 · kalendarz: sweden--joakim-aberg-alingsas-fishing
 
 **Uwagi i decyzje**
 
@@ -584,9 +584,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Guided Fly Fishing on the Tongariro River and Lake Taupō (`new-zealand-taupo-tongariro-fly-fishing-guide`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/new-zealand-taupo-tongariro-fly-fishing-guide/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/new-zealand` · sekcji: 16 · kalendarz: new-zealand--new-zealand-taupo-tongariro-fly-fishing-guide
+- Dziś: v2, fixed · hub `/new-zealand` · sekcji: 17 · kalendarz: new-zealand--new-zealand-taupo-tongariro-fly-fishing-guide
 
 **Skrócone / poprawione teksty** (stara → nowa)
 
@@ -629,9 +629,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Private Guided Fly Fishing in Bariloche, Northern Patagonia (`private-guided-fly-fishing-in-bariloche-northern-patagonia`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/private-guided-fly-fishing-in-bariloche-northern-patagonia/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, fixed · hub `/patagonia` · sekcji: 13 · kalendarz: patagonia--private-guided-fly-fishing-in-bariloche-northern-patagonia
+- Dziś: v2, fixed · hub `/patagonia` · sekcji: 14 · kalendarz: patagonia--private-guided-fly-fishing-in-bariloche-northern-patagonia
 
 **Uwagi i decyzje**
 
@@ -664,9 +664,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Fishing in Finland: Pike, Perch & Zander on Saimaa (`southeast-fishing-finland`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/southeast-fishing-finland/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, custom · hub `/finland` · sekcji: 15 · kalendarz: finland--southeast-fishing-finland
+- Dziś: v2, custom · hub `/finland` · sekcji: 16 · kalendarz: finland--southeast-fishing-finland
 
 **Skrócone / poprawione teksty** (stara → nowa)
 
@@ -690,9 +690,9 @@ Względem dzisiejszej strony v2 ten tekst **nie mówi**:
 
 ## Shore Fishing in Egersund, Norway: Pollack & Sea Bass (`url-fishing-egersund-norway-oystein`)
 
-- Podgląd: — (link wstawia FA-7.16)
+- Podgląd: https://www.fjordanglers.com/experiences/url-fishing-egersund-norway-oystein/preview (tylko zalogowany admin; działa po migracji FA-7.16 na prod. Przełącznik stara/nowa: panel oferty w /admin/experiences)
 - Zaakceptowane: nie
-- Dziś: v2, custom · hub `/norway` · sekcji: 14 · kalendarz: norway--url-fishing-egersund-norway-oystein
+- Dziś: v2, custom · hub `/norway` · sekcji: 15 · kalendarz: norway--url-fishing-egersund-norway-oystein
 
 **Skrócone / poprawione teksty** (stara → nowa)
 

@@ -2,13 +2,14 @@
 id: FA-7.16
 title: Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; wszystkie ukryte, zdjęcia w Storage, Coyhaique archiwizowane
 stage: 7
-status: todo
+status: done
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.16-experience-pages-load
+pr: https://github.com/tj0517/Fjordanglers/pull/258
 depends_on: [FA-7.12, FA-7.13, FA-7.15]
 blocked_by_questions: []
 touches_db: true
@@ -67,3 +68,11 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run
 
 ## Notatki z realizacji
 - 2026-12-15, tj („Okej” na plan): Coyhaique pomijamy i archiwizujemy; Southland przełączany na końcu.
+- 2026-12-16, tj (STOP 1): both model pages approved (desktop + mobile); FAQ on the grain background accepted (the generator had set cream — closed questions were white on cream).
+- 2026-12-16, tj, decision 1 = A: the migration creates nothing and passes when none of the 19 offers exist (CI, a fresh database); it fails and writes nothing when some but not all exist. Go-live instructions get a read-only check right after `deploy-db.yml`: CMS pages linked to the 19 offers (expected 19) and how many are visible (expected 0); if either differs, stop there.
+- 2026-12-16, tj, decision 2 = A: a calendar name over 60 characters is shortened with the rule of `clip()` in `src/actions/experience-cms.ts` (at a word, with "…").
+- 2026-12-16, tj, decision 3 = A: a `testimonial` section on all 19 pages, directly after `offer_prices`, cream, eyebrow and heading as on the Iceland pages; through the generator, MAPPING.md updated. Proof in the lane with an invented testimonial in the lane's database only: Taupo draws it, Mistra draws nothing and logs no error.
+- 2026-12-16, tj, decision 4 = A: no fake prices; Taupo's price list is not shown locally.
+- 2026-12-16, tj: to `deferred-tasks.md` without fixing — an FAQ set to cream in the panel (check what the panel allows); `price_from_cents` = 100 on prod for Alta (Toni) and Kalix, tj corrects it before those pages are switched.
+- 2026-12-16, agent (lane D): PR #258 opened, status review. Step 2 proven in the lane: 19 pages created hidden; second run after panel edits (page, section, shared section, calendar) → 0 created, 19 kept, every edit and count identical; public pages and hubs unchanged by content except Coyhaique; Coyhaique 301 → /patagonia with the query kept. Open for tj: empty photo squares on Berra's and Joakim's option cards (options A/B/C in the PR), then the go-live order in the PR.
+- 2026-12-16, tj, decision = A: the empty photo squares on Berra's and Joakim's option cards stay as they are; Krzychu adds a photo per card in the panel before switching those pages on. Task accepted, status done; tj merges and runs the go-live order from PR #258.

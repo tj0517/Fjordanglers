@@ -22,6 +22,7 @@ import { compareAll } from './compare.mjs'
 import { checkPublicKey } from './key-guard.mjs'
 import { publicView } from './export-source.mjs'
 import { TARGET_RE, uniqueTargets } from './copy-photos.mjs'
+import { clip, loadPages, payload, sql } from './migration-sql.mjs'
 
 const ROOT = resolve(__dirname, '../..')
 const CMS = join(ROOT, 'data/cms')
@@ -142,6 +143,23 @@ describe('FA-7.15 content files', () => {
       const g = load(f).sections.filter(s => s.type === 'guide_portraits')
       expect(g).toHaveLength(1)
       expect(g[0]?.content?.items).toEqual([])
+    }
+  })
+
+  it('every FAQ sits on a grain block, as the FAQ list needs (FA-7.16: on cream its closed questions are white on cream)', () => {
+    for (const f of pageFiles) {
+      for (const s of load(f).sections.filter(x => x.type === 'faq')) expect(s.background, f).toBe('grain')
+    }
+  })
+
+  it('every page has the testimonial directly after offer_prices, on cream, with the Iceland pages\' texts (tj 2026-12-16)', () => {
+    for (const f of pageFiles) {
+      const sections = load(f).sections
+      const i = sections.findIndex(s => s.type === 'offer_prices')
+      expect(sections.filter(s => s.type === 'testimonial'), f).toHaveLength(1)
+      expect(sections[i + 1]?.type, f).toBe('testimonial')
+      expect(sections[i + 1]?.background, f).toBe('cream')
+      expect(sections[i + 1]?.content, f).toMatchObject({ eyebrow: 'Reviews', heading: 'What anglers said', items: [] })
     }
   })
 
@@ -377,5 +395,46 @@ describe('FA-7.15 export and photos', () => {
     const targets = uniqueTargets(plan)
     expect(targets.length).toBeGreaterThan(0)
     for (const t of targets) expect(t.to).toMatch(TARGET_RE)
+  })
+})
+
+// ─── FA-7.16: the data migration generated from these files ────────────────────
+
+describe('FA-7.16 migration generator', () => {
+  const MIGRATION = join(ROOT, 'supabase/migrations/20261216040000_fa_716_experience_pages.sql')
+
+  it('the committed migration is what the generator writes from data/cms today (regenerate after any change)', () => {
+    const header = readFileSync(join(ROOT, 'scripts/cms-content/migration-header.sql'), 'utf8')
+    expect(readFileSync(MIGRATION, 'utf8')).toBe(header + sql(payload(loadPages()), { coyhaique: true }))
+  })
+
+  it('clip() is the panel\'s rule: the copy\'s body is the body of clip() in src/actions/experience-cms.ts', () => {
+    const body = (src: string) => {
+      const m = /function clip\(text: ?string, max: ?number\): ?string \{([\s\S]*?)\n\}|export function clip\(text, max\) \{([\s\S]*?)\n\}/.exec(src)
+      return (m?.[1] ?? m?.[2] ?? '').replace(/\s+/g, ' ').trim()
+    }
+    const app = body(readFileSync(join(ROOT, 'src/actions/experience-cms.ts'), 'utf8'))
+    expect(app).not.toBe('')
+    expect(body(readFileSync(join(ROOT, 'scripts/cms-content/migration-sql.mjs'), 'utf8'))).toBe(app)
+    expect(clip('Fly Fishing Across Punta Arenas, Tierra del Fuego & Torres del Paine', 60)).toBe('Fly Fishing Across Punta Arenas, Tierra del Fuego & Torres…')
+  })
+
+  it('every calendar the migration inserts has a name of at most 60 characters and its page\'s hub', () => {
+    const data = payload(loadPages())
+    const calendars = data.calendars as Record<string, { hub: string; name: string }>
+    const cals = Object.values(calendars)
+    expect(cals).toHaveLength(18)
+    for (const c of cals) expect(c.name.length).toBeLessThanOrEqual(60)
+    for (const p of data.pages as { hub: string; calendar: string | null }[]) if (p.calendar != null) expect(calendars[p.calendar]?.hub).toBe(p.hub)
+  })
+
+  it('pages are hidden, every section is either own content or the shared booking reference, and no price is in the payload', () => {
+    const data = payload(loadPages())
+    expect(data.pages).toHaveLength(19)
+    for (const p of data.pages) {
+      expect(p.page.visible).toBe(false)
+      expect(p.sections.filter((s: { shared?: string }) => s.shared != null).map((s: { shared?: string }) => s.shared)).toEqual(['how-booking-works'])
+    }
+    expect(JSON.stringify(data)).not.toMatch(/"price_from_cents":\s*\d/)
   })
 })

@@ -537,35 +537,35 @@
     ],
     "season_periods.0.title": [
       "calendar.months.note",
-      "sections.13.content.body"
+      "sections.14.content.body"
     ],
     "season_periods.0.months": [
       "calendar.months.note",
-      "sections.13.content.body (as \"Dec–Feb\")"
+      "sections.14.content.body (as \"Dec–Feb\")"
     ],
     "season_periods.1.title": [
       "calendar.months.note",
-      "sections.13.content.body"
+      "sections.14.content.body"
     ],
     "season_periods.1.months": [
       "calendar.months.note",
-      "sections.13.content.body (as \"Mar–May\")"
+      "sections.14.content.body (as \"Mar–May\")"
     ],
     "season_periods.2.title": [
       "calendar.months.note",
-      "sections.13.content.body"
+      "sections.14.content.body"
     ],
     "season_periods.2.months": [
       "calendar.months.note",
-      "sections.13.content.body (as \"Jun–Aug\")"
+      "sections.14.content.body (as \"Jun–Aug\")"
     ],
     "season_periods.3.title": [
       "calendar.months.note",
-      "sections.13.content.body"
+      "sections.14.content.body"
     ],
     "season_periods.3.months": [
       "calendar.months.note",
-      "sections.13.content.body (as \"Sep–Nov\")"
+      "sections.14.content.body (as \"Sep–Nov\")"
     ],
     "species_details.0.peak_months": [
       "calendar.species.Rainbow Trout.best_months"
@@ -574,13 +574,13 @@
       "calendar.species.Brown Trout.best_months"
     ],
     "nearest_airport": [
-      "sections.12.content.items.0.info.0.text"
+      "sections.13.content.items.0.info.0.text"
     ],
     "suggested_lodging.0.name": [
-      "sections.12.content.items.0.info.1.text"
+      "sections.13.content.items.0.info.1.text"
     ],
     "suggested_lodging.1.name": [
-      "sections.12.content.items.0.info.1.text"
+      "sections.13.content.items.0.info.1.text"
     ],
     "suggested_lodging.0.note": [
       "gap:no_field"
@@ -595,88 +595,88 @@
       "gap:no_field"
     ],
     "season_periods.0.text": [
-      "sections.13.content.body"
+      "sections.14.content.body"
     ],
     "season_periods.1.text": [
-      "sections.13.content.body"
+      "sections.14.content.body"
     ],
     "season_periods.2.text": [
-      "sections.13.content.body"
+      "sections.14.content.body"
     ],
     "season_periods.3.text": [
-      "sections.13.content.body"
+      "sections.14.content.body"
     ],
     "faq.0.question": [
-      "sections.14.content.items.0.question"
+      "sections.15.content.items.0.question"
     ],
     "faq.0.answer": [
-      "sections.14.content.items.0.answer"
+      "sections.15.content.items.0.answer"
     ],
     "faq.1.question": [
-      "sections.14.content.items.1.question"
+      "sections.15.content.items.1.question"
     ],
     "faq.1.answer": [
-      "sections.14.content.items.1.answer"
+      "sections.15.content.items.1.answer"
     ],
     "faq.2.question": [
-      "sections.14.content.items.2.question"
+      "sections.15.content.items.2.question"
     ],
     "faq.2.answer": [
-      "sections.14.content.items.2.answer"
+      "sections.15.content.items.2.answer"
     ],
     "faq.3.question": [
-      "sections.14.content.items.3.question"
+      "sections.15.content.items.3.question"
     ],
     "faq.3.answer": [
-      "sections.14.content.items.3.answer"
+      "sections.15.content.items.3.answer"
     ],
     "faq.4.question": [
-      "sections.14.content.items.4.question"
+      "sections.15.content.items.4.question"
     ],
     "faq.4.answer": [
-      "sections.14.content.items.4.answer"
+      "sections.15.content.items.4.answer"
     ],
     "faq.5.question": [
-      "sections.14.content.items.5.question"
+      "sections.15.content.items.5.question"
     ],
     "faq.5.answer": [
-      "sections.14.content.items.5.answer"
+      "sections.15.content.items.5.answer"
     ],
     "faq.6.question": [
-      "sections.14.content.items.6.question"
+      "sections.15.content.items.6.question"
     ],
     "faq.6.answer": [
-      "sections.14.content.items.6.answer"
+      "sections.15.content.items.6.answer"
     ],
     "faq.7.question": [
-      "sections.14.content.items.7.question"
+      "sections.15.content.items.7.question"
     ],
     "faq.7.answer": [
-      "sections.14.content.items.7.answer"
+      "sections.15.content.items.7.answer"
     ],
     "faq.8.question": [
-      "sections.14.content.items.8.question"
+      "sections.15.content.items.8.question"
     ],
     "faq.8.answer": [
-      "sections.14.content.items.8.answer"
+      "sections.15.content.items.8.answer"
     ],
     "faq.9.question": [
-      "sections.14.content.items.9.question"
+      "sections.15.content.items.9.question"
     ],
     "faq.9.answer": [
-      "sections.14.content.items.9.answer"
+      "sections.15.content.items.9.answer"
     ],
     "faq.10.question": [
-      "sections.14.content.items.10.question"
+      "sections.15.content.items.10.question"
     ],
     "faq.10.answer": [
-      "sections.14.content.items.10.answer"
+      "sections.15.content.items.10.answer"
     ],
     "faq.11.question": [
-      "sections.14.content.items.11.question"
+      "sections.15.content.items.11.question"
     ],
     "faq.11.answer": [
-      "sections.14.content.items.11.answer"
+      "sections.15.content.items.11.answer"
     ]
   }
 }

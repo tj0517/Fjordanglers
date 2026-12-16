@@ -573,6 +573,10 @@ export function buildPage(raw, entry = {}) {
     if (body != null) to('weather_policy_text', `sections.${idx}.content.body`)
   }
 
+  // ── 13b. testimonial: the hub country's active testimonial at render, nothing when there is none
+  // (tj 2026-12-16, FA-7.16 decision 3A). The Iceland pages' texts; no content of its own.
+  push('testimonial', { eyebrow: 'Reviews', heading: 'What anglers said', photos: [], items: [] })
+
   // ── 14. where_when + the season calendar, then the season periods' texts ──
   let calendar = null
   {
@@ -691,7 +695,7 @@ export function buildPage(raw, entry = {}) {
       to(`faq.${i}.answer`, `sections.${idx}.content.items.${items.length}.answer`)
       items.push({ question: q, answer: a })
     })
-    if (items.length > 0) push('faq', { eyebrow: 'Good to know', heading: 'Questions anglers ask', subtitle: null, photos: [], items })
+    if (items.length > 0) push('faq', { eyebrow: 'Good to know', heading: 'Questions anglers ask', subtitle: null, photos: [], items }, 'grain')
     else gaps.push({ path: 'faq', kind: 'empty', note: 'brak FAQ — nie wymyślamy pytań (sekcja pominięta)' })
   }
 
