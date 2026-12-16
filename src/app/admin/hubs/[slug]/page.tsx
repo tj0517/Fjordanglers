@@ -1,9 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { HubContentForm } from '@/components/admin/hub-content-form'
+import { HubFieldsForm } from './hub-fields-form'
 import { HubSeasonCalendarForm } from '@/components/admin/hub-season-calendar-form'
 import { getHubForAdmin, getHubSeasonCalendarForAdmin } from '@/lib/supabase/hubs-admin'
-import { parseFaq } from '@/lib/experience-v2-content'
 import { env } from '@/lib/env'
 import { toFormValue } from '@/lib/landing/editor'
 import { hubSeasonCalendarFormSchema, hubSeasonCalendarSchema } from '@/lib/landing/section-types'
@@ -34,28 +33,14 @@ export default async function EditHubPage({ params }: { params: Promise<{ slug: 
         /{row.slug} — {row.h1}
       </p>
 
-      <HubContentForm
+      <HubFieldsForm
         slug={row.slug}
-        initialValues={{
-          h1: row.h1,
-          intro: row.intro,
-          metaTitle: row.meta_title,
-          metaDescription: row.meta_description,
-          seasonMonths: row.season_months,
-          peakMonths: row.peak_months,
-          seasonNote: row.season_note ?? '',
-          species: row.species,
-          faq: parseFaq(row.faq),
-          heroQuoteText: row.hero_quote_text ?? '',
-          heroQuoteAuthor: row.hero_quote_author ?? '',
-          heroQuoteCountry: row.hero_quote_country ?? '',
-          proofNote: row.proof_note ?? '',
-          contactName: row.contact_name ?? '',
-          contactEmail: row.contact_email ?? '',
-          contactWhatsapp: row.contact_whatsapp ?? '',
-          heroImageUrl: row.hero_image_url,
-        }}
+        initialValues={{ h1: row.h1, seasonMonths: row.season_months, peakMonths: row.peak_months, species: row.species }}
       />
+      <p className="mt-6 max-w-2xl text-sm f-body" style={{ color: 'rgba(10,46,77,0.6)' }}>
+        The hub page itself — H1, intro, SEO, photo, FAQ and every section — is edited in{' '}
+        <Link href="/admin/pages" className="underline font-semibold">Pages</Link>.
+      </p>
 
       {/* tj 2026-12-13: one season calendar per hub, drawn by every "Where and when" section of its pages. */}
       <section id="season-calendar" className="mt-14 scroll-mt-6">

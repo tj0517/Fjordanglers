@@ -14,7 +14,7 @@ import { DESTINATION_HUBS, getHubCountries, getHubForSlug, type DestinationHubSk
 import type { Database } from './database.types'
 import { landingPageAddressOf, landingPagePath } from '@/lib/landing/page'
 
-export type HubAdminRow = Database['public']['Tables']['destination_hubs']['Row']
+type HubAdminRow = Database['public']['Tables']['destination_hubs']['Row']
 
 export type HubListItem = {
   slug: string
@@ -38,14 +38,17 @@ export async function listHubsForAdmin(): Promise<HubListItem[]> {
   }))
 }
 
-/** One hub's row and skeleton; null for a slug that is not one of the hubs, or has no row. */
-export async function getHubForAdmin(slug: string): Promise<{ skeleton: DestinationHubSkeleton; row: HubAdminRow } | null> {
+/** The columns /admin/hubs still edits (FA-7.14, tj D1 2026-12-16). */
+type HubAdminFields = Pick<HubAdminRow, 'slug' | 'h1' | 'season_months' | 'peak_months' | 'species'>
+
+/** One hub's editable fields and skeleton; null for a slug that is not one of the hubs, or has no row. */
+export async function getHubForAdmin(slug: string): Promise<{ skeleton: DestinationHubSkeleton; row: HubAdminFields } | null> {
   await requireAdmin()
 
   const skeleton = getHubForSlug(slug)
   if (skeleton == null) return null
 
-  const { data, error } = await createServiceClient().from('destination_hubs').select('*').eq('slug', slug).maybeSingle()
+  const { data, error } = await createServiceClient().from('destination_hubs').select('slug, h1, season_months, peak_months, species').eq('slug', slug).maybeSingle()
   if (error != null) throw new Error(`[getHubForAdmin] ${error.message}`)
   return data == null ? null : { skeleton, row: data }
 }

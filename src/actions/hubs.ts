@@ -4,7 +4,9 @@
  * Hub editor action (FA-1.85). Only an admin writes (`requireAdmin()` first, then the service
  * role); the browser keys have no write path to `destination_hubs` (migration 20261111000000).
  *
- *   saveHubContent   edit the editorial content of one of the six hubs
+ *   saveHubFields    edit what one of the six hubs keeps in `destination_hubs` (FA-7.14, tj D1
+ *                    2026-12-16): its name on breadcrumbs and links, season months, species. The rest
+ *                    of a hub is its page in /admin/pages.
  *
  * There is no "new hub" and no delete: the hubs that exist are the ones in `destinations.ts`, each
  * with its row from the data migration. A slug outside that list, or a hub without a row, is refused.
@@ -24,8 +26,7 @@ import { requireAdmin } from '@/lib/auth/guards'
 import { DESTINATION_HUBS, getHubForSlug } from '@/lib/destinations'
 import { CACHE_TAG_HUBS } from '@/lib/supabase/queries'
 import { hubAuditDiff } from '@/lib/hubs/audit'
-import { env } from '@/lib/env'
-import { HubContentPayloadSchema, hubConstraintMessage, isHubImageUrl, type HubContentPayload, type HubContentValues } from '@/lib/hubs/editor'
+import { HubFieldsPayloadSchema, hubConstraintMessage, type HubFieldsPayload, type HubFieldsValues } from '@/lib/hubs/editor'
 
 export type HubActionResult =
   | { success: true; slug: string; changed: boolean }
@@ -34,25 +35,12 @@ export type HubActionResult =
 const fail = (error: string): HubActionResult => ({ success: false, error })
 
 /** The payload → the table's columns. */
-function toColumns(v: HubContentValues) {
+function toColumns(v: HubFieldsValues) {
   return {
     h1: v.h1,
-    intro: v.intro,
-    meta_title: v.metaTitle,
-    meta_description: v.metaDescription,
     season_months: v.seasonMonths,
     peak_months: v.peakMonths,
-    season_note: v.seasonNote,
     species: v.species,
-    faq: v.faq,
-    hero_quote_text: v.heroQuoteText,
-    hero_quote_author: v.heroQuoteAuthor,
-    hero_quote_country: v.heroQuoteCountry,
-    proof_note: v.proofNote,
-    contact_name: v.contactName,
-    contact_email: v.contactEmail,
-    contact_whatsapp: v.contactWhatsapp,
-    hero_image_url: v.heroImageUrl,
   }
 }
 
@@ -63,25 +51,22 @@ function refreshPublicPages(): void {
   revalidatePath('/admin/hubs')
 }
 
-export async function saveHubContent(slug: string, payload: HubContentPayload): Promise<HubActionResult> {
+export async function saveHubFields(slug: string, payload: HubFieldsPayload): Promise<HubActionResult> {
   const { userId } = await requireAdmin()
 
   // The slug must be one of the hubs in code — before anything touches the database.
   if (typeof slug !== 'string' || getHubForSlug(slug) == null) return fail('Unknown hub')
 
-  const parsed = HubContentPayloadSchema.safeParse(payload)
+  const parsed = HubFieldsPayloadSchema.safeParse(payload)
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Validation error')
-  if (parsed.data.heroImageUrl != null && !isHubImageUrl(parsed.data.heroImageUrl, env.NEXT_PUBLIC_SUPABASE_URL)) {
-    return fail('The hero image must be uploaded with the image field, or be a site path starting with "/".')
-  }
   const columns = toColumns(parsed.data)
 
   const supabase = createServiceClient()
 
   const { data: current, error: readError } = await supabase
-    .from('destination_hubs').select('*').eq('slug', slug).maybeSingle()
+    .from('destination_hubs').select('id, h1, season_months, peak_months, species').eq('slug', slug).maybeSingle()
   if (readError != null) {
-    console.error('[saveHubContent read]', readError.message)
+    console.error('[saveHubFields read]', readError.message)
     return fail('The hub could not be saved. Try again, and tell a developer if it keeps happening.')
   }
   if (current == null) return fail('This hub has no content row — it cannot be created here.')
@@ -95,7 +80,7 @@ export async function saveHubContent(slug: string, payload: HubContentPayload): 
   if (error != null) {
     const human = hubConstraintMessage(error.message)
     if (human != null) return fail(human)
-    console.error('[saveHubContent update]', error.message)
+    console.error('[saveHubFields update]', error.message)
     return fail('The hub could not be saved. Try again, and tell a developer if it keeps happening.')
   }
   if ((data ?? []).length === 0) return fail('The hub was not found. Reload the page and try again.')

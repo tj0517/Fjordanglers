@@ -3,28 +3,20 @@
  * Pure: a before and an after in, the row's `old_data` / `new_data` out.
  *
  * Small on purpose: only the fields that changed, each in full. Hub fields are short (the longest
- * is the FAQ, at most 12 entries), so — unlike a blog body — there is no reason to hash them. An
+ * is the species list, at most 20 names), so — unlike a blog body — there is no reason to hash them. An
  * edit that changes nothing yields `null`, and the action writes no row.
  */
 
 import type { Json } from '@/lib/supabase/database.types'
 import type { HubContentRow } from '@/lib/hubs/content'
 
-/** The columns an editor change can touch. `id`, `slug` and `created_at` never change; `updated_at` is the trigger's. */
-const TRACKED = [
-  'h1', 'intro', 'meta_title', 'meta_description', 'season_months', 'peak_months', 'season_note',
-  'species', 'faq', 'hero_quote_text', 'hero_quote_author', 'hero_quote_country', 'proof_note',
-  'contact_name', 'contact_email', 'contact_whatsapp', 'hero_image_url',
-] as const
+/** The columns an editor change can touch (FA-7.14: the four that /admin/hubs still edits). `id`, `slug` and `created_at` never change; `updated_at` is the trigger's. */
+const TRACKED = ['h1', 'season_months', 'peak_months', 'species'] as const
 
 type AuditedHubColumn = (typeof TRACKED)[number]
 export type AuditedHub = Pick<HubContentRow, AuditedHubColumn>
 
-/**
- * JSON text with object keys in a fixed order. Postgres stores `jsonb` with its own key order
- * (shorter keys first: `answer` before `question`), so the FAQ as read back and the FAQ as the form
- * sends it are the same data in a different order — they must not count as a change.
- */
+/** JSON text with object keys in a fixed order: the same data in another key order is not a change. */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
   if (value != null && typeof value === 'object') {
