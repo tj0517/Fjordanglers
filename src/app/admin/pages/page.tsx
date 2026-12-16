@@ -23,6 +23,9 @@ export default async function AdminLandingPagesPage() {
           Pages built from sections. Every text, photo, order and visibility is edited here; a saved change is on
           the site at once — no deploy. New pages come with their content in a release.
         </p>
+        <Link href="/admin/pages/shared" className="mt-3 inline-block text-sm f-body underline font-semibold" style={{ color: '#0A2E4D' }}>
+          Shared sections and season calendars →
+        </Link>
       </div>
 
       <div className="flex flex-col gap-8">

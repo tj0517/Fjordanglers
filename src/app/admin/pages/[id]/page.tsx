@@ -3,12 +3,15 @@ import { notFound } from 'next/navigation'
 import { ExternalLink } from 'lucide-react'
 import { env } from '@/lib/env'
 import { getLandingPageForAdmin } from '@/lib/supabase/landing-admin'
+import { getPageCalendarChoice, listSharedSectionOptions } from '@/lib/supabase/landing-shared'
+import { sharingRefusal } from '@/lib/landing/shared-section-types'
 import { landingPagePath, type LandingSection } from '@/lib/landing/page'
 import { pagePhotoLibrary } from '@/lib/landing/editor'
 import { sectionSchema, sectionTypeLabel, sectionTypeOptions } from '@/lib/landing/section-types'
 import { LandingEditorProvider } from '@/components/admin/landing/editor-context'
 import { LandingPageForm } from '@/components/admin/landing/page-form'
 import { LandingSectionList } from '@/components/admin/landing/section-list'
+import { PageCalendarChoice } from '@/components/admin/landing/page-calendar-choice'
 
 /**
  * Would the page draw this section? Its type's schema over its content — on a `page` page the panel's
@@ -30,6 +33,8 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
   // FA-7.11: the address by kind; null only for a page whose address cannot be built (no links then).
   const path = landingPagePath(page)
   const label = path ?? page.h1
+  const [sharedOptions, calendars] = await Promise.all([listSharedSectionOptions(), getPageCalendarChoice(page)])
+  const sharedName = new Map(sharedOptions.map(o => [o.id, o.name]))
 
   return (
     <LandingEditorProvider pageId={page.id} supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL} library={pagePhotoLibrary(page)}>
@@ -58,6 +63,9 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
             <Link href={`/admin/pages/${page.id}/waters`} className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
               Waters on the map
             </Link>
+            <Link href="/admin/pages/shared" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
+              Shared sections
+            </Link>
             {page.visible && path != null && (
               <Link href={path} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
                 Live page <ExternalLink size={12} />
@@ -72,6 +80,7 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
             <LandingSectionList
               pageId={page.id}
               types={sectionTypeOptions()}
+              sharedOptions={sharedOptions.map(o => ({ id: o.id, name: o.name, typeLabel: sectionTypeLabel(o.type) }))}
               sections={page.sections.map(s => ({
                 id: s.id,
                 typeLabel: sectionTypeLabel(s.type),
@@ -79,8 +88,15 @@ export default async function EditLandingPage({ params }: { params: Promise<{ id
                 background: s.background,
                 visible: s.visible,
                 renders: renders(s, page.kind),
+                shared: s.sharedSectionId != null ? { id: s.sharedSectionId, name: sharedName.get(s.sharedSectionId) ?? 'Shared section' } : null,
+                shareable: sharingRefusal(s.type) == null,
               }))}
             />
+            {calendars != null && (
+              <div className="mt-10">
+                <PageCalendarChoice pageId={page.id} hubSlug={page.hubSlug} options={calendars.options} chosen={calendars.chosen} />
+              </div>
+            )}
           </section>
           <section aria-labelledby="page-heading" className="lg:order-1">
             <h2 id="page-heading" className="text-[#0A2E4D] text-lg font-bold f-display mb-4">Page</h2>
