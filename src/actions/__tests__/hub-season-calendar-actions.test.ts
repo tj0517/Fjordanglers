@@ -91,13 +91,23 @@ async function row() {
   const { data } = await createServiceClient().from('hub_season_calendars').select('id, months, species').eq('hub_slug', HUB).maybeSingle()
   return data
 }
+/**
+ * This hub's calendar audit rows only — an INSERT names the hub, an UPDATE is found by the row's id.
+ * FA-7.12: hub-season-calendars-named.test.ts writes calendar audit rows of another hub at the same
+ * time (vitest runs files in parallel), so neither file may read or delete the other's.
+ */
+async function auditFilter(): Promise<string> {
+  const { data } = await createServiceClient().from('hub_season_calendars').select('id').eq('hub_slug', HUB)
+  const ids = (data ?? []).map(c => c.id)
+  return [`new_data->>hub_slug.eq.${HUB}`, ...(ids.length > 0 ? [`record_id.in.(${ids.join(',')})`] : [])].join(',')
+}
 async function auditRows() {
-  const { data } = await createServiceClient().from('audit_log').select('operation, record_id').eq('table_name', 'hub_season_calendars')
+  const { data } = await createServiceClient().from('audit_log').select('operation, record_id').eq('table_name', 'hub_season_calendars').or(await auditFilter())
   return data ?? []
 }
 async function cleanUp() {
   const db = createServiceClient()
-  await db.from('audit_log').delete().eq('table_name', 'hub_season_calendars')
+  await db.from('audit_log').delete().eq('table_name', 'hub_season_calendars').or(await auditFilter())
   await db.from('hub_season_calendars').delete().eq('hub_slug', HUB)
 }
 
