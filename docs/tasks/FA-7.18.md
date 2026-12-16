@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: fix/fa-7.18-landing-agent-reply-phone
-pr: TBD
+pr: https://github.com/tj0517/Fjordanglers/pull/259
 depends_on: [FA-7.13]
 blocked_by_questions: []
 touches_db: false
