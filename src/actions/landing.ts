@@ -490,7 +490,8 @@ async function pagesUsing(sharedSectionId: string): Promise<PageRef[] | 'error'>
   }
   const pages = new Map<string, PageRef>()
   for (const row of data ?? []) pages.set(row.landing_pages.id, row.landing_pages)
-  return [...pages.values()]
+  // In label order, so the refusal message, the audit row and the panel list name the pages alike.
+  return [...pages.values()].sort((a, b) => pageLabel(a).localeCompare(pageLabel(b)))
 }
 
 function pageLabel(page: PageRef): string {
