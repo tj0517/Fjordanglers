@@ -23,6 +23,19 @@ const DATA = resolve('data/cms')
 const TAG = '$fa716$'
 const CALENDAR_NAME_MAX = 60
 
+/**
+ * The panel's shortening rule, `clip()` in src/actions/experience-cms.ts (tj 2026-12-16, decision 2A):
+ * `text` cut to `max` characters at a word, with an ellipsis. Copied because a 'use server' file
+ * exports only actions; content.test.ts checks this copy against the original's source.
+ */
+export function clip(text, max) {
+  const t = text.trim()
+  if (t.length <= max) return t
+  const cut = t.slice(0, max - 1)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`
+}
+
 function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8'))
 }
@@ -50,8 +63,7 @@ export function payload(pages) {
     if (p.season_calendar == null) continue
     const c = readJson(join(DATA, 'calendars', `${p.season_calendar}.json`))
     if (c.hub !== p.hub) throw new Error(`${p.slug}: calendar ${c.key} is of hub ${c.hub}, the page of ${p.hub}`)
-    if (c.name.length > CALENDAR_NAME_MAX) throw new Error(`calendar ${c.key}: name is ${c.name.length} characters, the limit is ${CALENDAR_NAME_MAX}`)
-    calendars[c.key] = { hub: c.hub, name: c.name, months: c.data.months, species: c.data.species }
+    calendars[c.key] = { hub: c.hub, name: clip(c.name, CALENDAR_NAME_MAX), months: c.data.months, species: c.data.species }
   }
   const sharedKeys = new Set(pages.flatMap(p => p.sections.filter(s => s.shared != null).map(s => s.shared)))
   if ([...sharedKeys].some(k => k !== 'how-booking-works')) throw new Error(`unknown shared sections: ${[...sharedKeys]}`)
@@ -72,7 +84,21 @@ export function payload(pages) {
   }
 }
 
-export function sql(data) {
+/** Coyhaique (tj 2026-12-15): archived, never deleted; /experiences/<slug> answers 301 → /patagonia (PAGE_MOVES). */
+export const COYHAIQUE = { id: 'a50e474d-5745-4c0b-9a2c-6692482c57c0', slug: 'fly-fishing-coyhaique-aysen' }
+
+const COYHAIQUE_SQL = `
+  -- Coyhaique: archived, never deleted (tj 2026-12-15). Absent (CI, a fresh database) → nothing to
+  -- do. Active → archived. Already archived (a second run) → nothing to do. Any other state → stop.
+  SELECT e.status INTO coyhaique_status FROM public.experience_pages e WHERE e.id = '${COYHAIQUE.id}';
+  IF coyhaique_status = 'active' THEN
+    UPDATE public.experience_pages SET status = 'archived' WHERE id = '${COYHAIQUE.id}';
+  ELSIF coyhaique_status IS NOT NULL AND coyhaique_status <> 'archived' THEN
+    RAISE EXCEPTION 'FA-7.16: Coyhaique (${COYHAIQUE.slug}) is %, expected active or archived', coyhaique_status;
+  END IF;
+`
+
+export function sql(data, { coyhaique = false } = {}) {
   return `DO $do$
 DECLARE
   pages     CONSTANT jsonb := ${quote(data.pages)};
@@ -88,6 +114,7 @@ DECLARE
   created text[] := '{}';
   kept text[] := '{}';
   missing text[] := '{}';
+  coyhaique_status text;
 BEGIN
   FOR p IN SELECT value FROM jsonb_array_elements(pages) LOOP
     IF NOT EXISTS (SELECT 1 FROM public.experience_pages e WHERE e.id = (p ->> 'experience_id')::uuid) THEN
@@ -161,24 +188,27 @@ BEGIN
   RAISE NOTICE 'FA-7.16: % pages created, % kept as they were (%), % offers not in this database',
     cardinality(created), cardinality(kept), array_to_string(kept, ', '), cardinality(missing);
 
-  -- Missing offers (policy proposed to tj at the STOP, FA-7.16): a database without any of the offers
+  -- Missing offers (tj 2026-12-16, decision 1A): a database without any of the offers
   -- (CI, a fresh lane before its seed) creates nothing and passes; a database with some but not all
   -- of them — production with an offer gone — fails and writes nothing.
   IF cardinality(missing) > 0 AND cardinality(missing) < jsonb_array_length(pages) THEN
     RAISE EXCEPTION 'FA-7.16: these offers are not in the database: %', array_to_string(missing, ', ');
   END IF;
-END
+${coyhaique ? COYHAIQUE_SQL : ''}END
 $do$;
 `
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [out, ...slugs] = process.argv.slice(2)
-  if (out == null) {
-    console.error('usage: migration-sql.mjs <out.sql> [slug …]')
+  const args = process.argv.slice(2)
+  const migration = args.includes('--migration')
+  const [out, ...slugs] = args.filter(a => a !== '--migration')
+  if (out == null || (migration && slugs.length > 0)) {
+    console.error('usage: migration-sql.mjs <out.sql> [slug …]   |   migration-sql.mjs --migration <migration file>')
     process.exit(1)
   }
   const pages = loadPages(slugs)
-  writeFileSync(out, sql(payload(pages)))
-  console.log(`${out}: ${pages.length} pages`)
+  const header = migration ? readFileSync(join(DATA, '..', '..', 'scripts', 'cms-content', 'migration-header.sql'), 'utf8') : ''
+  writeFileSync(out, header + sql(payload(pages), { coyhaique: migration }))
+  console.log(`${out}: ${pages.length} pages${migration ? ' + Coyhaique' : ''}`)
 }

@@ -6,7 +6,7 @@ import { landingPagePath } from '@/lib/landing/page'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { SITE_URL } from '@/lib/site'
 import { guideProfilePath } from '@/lib/guide-url'
-import { pathMoves } from '@/lib/redirects/page-moves'
+import { pageMoveTargetPath, pathMoves } from '@/lib/redirects/page-moves'
 
 export const revalidate = 3600
 
@@ -123,7 +123,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // target is still hidden keeps the old address listed — it is still the live page.
   const listed = new Set(landingPages.map(p => p.url))
   const moved = new Set(pathMoves()
-    .filter(m => listed.has(`${SITE_URL}${landingPagePath({ kind: 'page', ...m.to })}`))
+    .filter(m => listed.has(`${SITE_URL}${pageMoveTargetPath(m.to)}`))
     .map(m => `${SITE_URL}${m.from}`))
 
   return [...staticPages, ...destinationHubPages, ...landingPages, ...blogPages, ...experiencePages, ...guidePages]

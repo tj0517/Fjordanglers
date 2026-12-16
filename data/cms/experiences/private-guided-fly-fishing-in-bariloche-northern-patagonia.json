@@ -358,6 +358,17 @@
       }
     },
     {
+      "type": "testimonial",
+      "visible": true,
+      "background": "cream",
+      "content": {
+        "eyebrow": "Reviews",
+        "heading": "What anglers said",
+        "photos": [],
+        "items": []
+      }
+    },
+    {
       "type": "where_when",
       "visible": true,
       "background": "cream",

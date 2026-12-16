@@ -18,8 +18,16 @@ export type PageMove = {
    * rest of the query string (ad UTMs) is kept. Absent = the path alone moves.
    */
   query?: { name: string; value: string }
-  /** The page built from sections it moves to. */
-  to: { hubSlug: string; slug: string }
+  /**
+   * The page built from sections it moves to: `slug` = a page at /<hubSlug>/<slug>, `null` = the hub's
+   * own page at /<hubSlug> (kind 'hub', FA-7.14).
+   */
+  to: { hubSlug: string; slug: string | null }
+}
+
+/** The public address of a move's target: /<hub>/<slug>, or /<hub> for the hub's own page. */
+export function pageMoveTargetPath(to: PageMove['to']): string {
+  return to.slug == null ? `/${to.hubSlug}` : `/${to.hubSlug}/${to.slug}`
 }
 
 const ICELAND_TRIPS = { hubSlug: 'iceland', slug: 'trips' } as const
@@ -44,6 +52,8 @@ export const PAGE_MOVES: readonly PageMove[] = [
   ...ICELAND_OFFER_SLUGS.map(slug => ({ from: `/experiences/${slug}`, to: ICELAND_TRIPS })),
   // The trips listing filtered to Iceland (FA-7.09).
   { from: '/trips', query: { name: 'country', value: 'iceland' }, to: ICELAND_TRIPS },
+  // Coyhaique, archived (FA-7.16, tj 2026-12-15) → the Patagonia hub page (FA-7.14).
+  { from: '/experiences/fly-fishing-coyhaique-aysen', to: { hubSlug: 'patagonia', slug: null } },
 ]
 
 function normalPath(pathname: string): string {

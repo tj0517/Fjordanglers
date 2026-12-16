@@ -24,7 +24,7 @@ const OUTLINES: Record<string, Polygon> = {
 
 export function countryPages(): CountryPage[] {
   return PAGE_MOVES.flatMap(m => {
-    if (m.from !== '/trips' || m.query?.name !== 'country') return []
+    if (m.from !== '/trips' || m.query?.name !== 'country' || m.to.slug == null) return []
     const country = m.query.value
     return [{ country, hubSlug: m.to.hubSlug, slug: m.to.slug, outline: OUTLINES[country] ?? null }]
   })

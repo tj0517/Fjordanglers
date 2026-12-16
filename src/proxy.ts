@@ -25,8 +25,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 import { isAdminUser, isLandingPageVisible } from '@/lib/supabase/queries'
-import { movedSearch, pageMoveFor } from '@/lib/redirects/page-moves'
-import { landingPagePath } from '@/lib/landing/page'
+import { movedSearch, pageMoveFor, pageMoveTargetPath } from '@/lib/redirects/page-moves'
 
 /** /experiences/<slug> — the public experience route, nothing deeper. */
 const EXPERIENCE_PATH = /^\/experiences\/([^/]+)\/?$/
@@ -51,7 +50,7 @@ export async function proxy(request: NextRequest) {
   const move = pageMoveFor(pathname, request.nextUrl.searchParams)
   if (move != null && await isLandingPageVisible(supabase, move.to.hubSlug, move.to.slug)) {
     const target = request.nextUrl.clone()
-    target.pathname = landingPagePath({ kind: 'page', ...move.to })
+    target.pathname = pageMoveTargetPath(move.to)
     target.search = movedSearch(move, request.nextUrl.searchParams)
     const redirect = NextResponse.redirect(target, 301)
     for (const cookie of supabaseResponse.cookies.getAll()) redirect.cookies.set(cookie.name, cookie.value, cookie)

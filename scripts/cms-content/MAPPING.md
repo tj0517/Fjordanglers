@@ -45,12 +45,13 @@ Rules for every row (PAGES.md "Zasady", `_cms-tory.md` contract):
 | 10 | `guide_portraits` | `items: []`, no guide id (tj 2026-12-15); the guide comes from the offer | — | Tomi: no guide; Punta Arenas: guide hidden → gap list |
 | 11 | `step_cards` "How booking works" | **shared** section (the Iceland text, tj C), reference only | — | `offer_eta_text` (3 NZ offers) → gap |
 | 12 | `offer_prices` | `eyebrow` "Money", `heading` "Price" (v2 S9), `body` ← `weather_policy_text` (v2 shows it in its price section, S9; empty on all 19 offers today, so `body: null`). Rows from `experience_prices` at render. | the section stays; FA-7.13 draws nothing with no rows | — |
+| 12b | `testimonial` "What anglers said" (tj 2026-12-16, FA-7.16) | nothing from the offer: `eyebrow` "Reviews", `heading` "What anglers said" (the Iceland pages' texts), cream; at render the active testimonial for the page hub's countries | no active testimonial → nothing drawn | — |
 | 13 | `where_when` + season calendar | calendar (shared per hub, chosen by the page) ← `season_months` (months), species ← `species_details` names + first photo, only species with their own `season_months`; best = the species' own `peak_months`, else page `peak_months` ∩ species months; good = the rest (tj 2026-12-15). Month `note` ← `season_periods.title`. Info cards: v1 best months ("calendar"), `nearest_airport` ("pin"). | no season months → no calendar, no section; no species with months of its own → no calendar, offer months and peak on the gap list (North Island) | `season_periods.text` (34 of 36 over a note) → a `rich_text` "Season" section instead of the calendar; lodging links, map (`location_lat/lng`) → gap |
 | 14 | `faq` | `faq[]` (`question`, `answer`) | empty → no section, on the gap list (no questions are invented) | — |
 | 15 | `inquiry_form` | no options (`items: []`); FA-7.13 pins it to the offer | — | — |
 | 16 | `rich_text` "The boat" (v1 only) | `boats[]`: `### heading` + `description`, `photos` ← `image_url` | empty → no section | — |
 
-Not mapped, on purpose: reviews (FA-7.13 reads them), guide data, prices, related trips.
+Not mapped, on purpose: the offer's own published reviews (v2 draws them before a country testimonial; 0 on prod on 2026-12-16), guide data, prices, related trips. The country testimonial is section 12b.
 
 **Lost with the switch** (tj 2026-12-15; field names only, nothing exported): today's pages show the
 guide's bio, years of experience, languages ("Guide speaks" in "At a glance"), Google rating and
@@ -92,3 +93,9 @@ where there is one. `alt` is required, and it is a description, not new marketin
 - Second round (tj 2026-12-15): the export keeps `species_details[].peak_months` on v2; calendar best months
   follow it. A species without its own months is left off the calendar and listed (14); its species card stays.
   A page left with no calendar species gets no calendar (North Island), its months and peak on the gap list.
+
+## FA-7.16 (tj 2026-12-16)
+
+- Every `faq` sits on `grain`: the FAQ list is built for a dark block, on cream its closed questions are white on cream.
+- A `testimonial` section after `offer_prices` on every page (row 12b).
+- Calendar names over 60 characters are shortened by the migration generator with the rule of `clip()` in `src/actions/experience-cms.ts`; the calendar files keep the full name.

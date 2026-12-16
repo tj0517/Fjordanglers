@@ -13,14 +13,16 @@ vi.mock('@/lib/supabase/middleware', () => ({
 }))
 vi.mock('@/lib/supabase/queries', () => ({
   isAdminUser: async () => false,
-  isLandingPageVisible: async (_db: unknown, hub: string, slug: string) => {
-    state.asked.push(`${hub}/${slug}`)
-    return state.visible.has(`${hub}/${slug}`)
+  // A hub's own page (slug null, FA-7.16) is keyed by the hub alone.
+  isLandingPageVisible: async (_db: unknown, hub: string, slug: string | null) => {
+    const key = slug == null ? hub : `${hub}/${slug}`
+    state.asked.push(key)
+    return state.visible.has(key)
   },
 }))
 
 import { proxy } from '@/proxy'
-import { movedOfferSlugs, pageMoveFor, pathMoves, pathMoveTarget } from '../page-moves'
+import { movedOfferSlugs, pageMoveFor, pageMoveTargetPath, pathMoves, pathMoveTarget } from '../page-moves'
 
 const req = (path: string) => new NextRequest(new URL(path, 'https://www.fjordanglers.com'))
 
@@ -139,5 +141,55 @@ describe('proxy — FA-7.09 moves', () => {
       expect(res.headers.get('location'), path).toBeNull()
     }
     expect(state.asked).toHaveLength(OLD_OFFERS.length + 1)
+  })
+})
+
+// ─── FA-7.16: Coyhaique, archived → the Patagonia hub page (a hub target, slug null) ─────────────
+
+const COYHAIQUE = '/experiences/fly-fishing-coyhaique-aysen'
+
+describe('pageMoveFor — FA-7.16 Coyhaique', () => {
+  it('Coyhaique moves to the Patagonia hub page; the other Patagonia offers do not', () => {
+    expect(pageMoveFor(COYHAIQUE)?.to).toEqual({ hubSlug: 'patagonia', slug: null })
+    expect(pageMoveFor(`${COYHAIQUE}/`)?.to).toEqual({ hubSlug: 'patagonia', slug: null })
+    expect(pageMoveFor('/experiences/fly-fishing-in-southern-patagonia--torres-del-paine')).toBeNull()
+    expect(pageMoveFor('/patagonia')).toBeNull()
+  })
+
+  it('a target address is /<hub>/<slug> for a page and /<hub> for a hub page', () => {
+    expect(pageMoveTargetPath({ hubSlug: 'iceland', slug: 'trips' })).toBe('/iceland/trips')
+    expect(pageMoveTargetPath({ hubSlug: 'patagonia', slug: null })).toBe('/patagonia')
+  })
+
+  it('it is a path move (out of the sitemap while live) and covers no /trips card', () => {
+    expect(pathMoveTarget(COYHAIQUE)).toEqual({ hubSlug: 'patagonia', slug: null })
+    expect(pathMoves().some(m => m.from === COYHAIQUE)).toBe(true)
+    expect(movedOfferSlugs('iceland', 'trips')).not.toContain('fly-fishing-coyhaique-aysen')
+  })
+})
+
+describe('proxy — FA-7.16 Coyhaique', () => {
+  it('the Patagonia hub page visible: 301 to /patagonia with the query string kept', async () => {
+    state.visible.add('patagonia')
+    const res = await proxy(req(`${COYHAIQUE}?utm_source=google&utm_campaign=chile&gclid=abc`))
+    expect(state.asked).toEqual(['patagonia'])
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe('https://www.fjordanglers.com/patagonia?utm_source=google&utm_campaign=chile&gclid=abc')
+    const plain = await proxy(req(COYHAIQUE))
+    expect(plain.headers.get('location')).toBe('https://www.fjordanglers.com/patagonia')
+  })
+
+  it('red: the Patagonia hub page hidden → no redirect, the old address is served as before', async () => {
+    const res = await proxy(req(`${COYHAIQUE}?utm_source=x`))
+    expect(state.asked).toEqual(['patagonia'])
+    expect(res.status).toBe(200)
+    expect(res.headers.get('location')).toBeNull()
+  })
+
+  it('another Patagonia offer is served and never asks the database', async () => {
+    state.visible.add('patagonia')
+    const res = await proxy(req('/experiences/fly-fishing-in-southern-patagonia--torres-del-paine'))
+    expect(res.status).toBe(200)
+    expect(state.asked).toEqual([])
   })
 })
