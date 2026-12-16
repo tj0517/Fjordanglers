@@ -691,7 +691,7 @@ export function buildPage(raw, entry = {}) {
       to(`faq.${i}.answer`, `sections.${idx}.content.items.${items.length}.answer`)
       items.push({ question: q, answer: a })
     })
-    if (items.length > 0) push('faq', { eyebrow: 'Good to know', heading: 'Questions anglers ask', subtitle: null, photos: [], items })
+    if (items.length > 0) push('faq', { eyebrow: 'Good to know', heading: 'Questions anglers ask', subtitle: null, photos: [], items }, 'grain')
     else gaps.push({ path: 'faq', kind: 'empty', note: 'brak FAQ — nie wymyślamy pytań (sekcja pominięta)' })
   }
 

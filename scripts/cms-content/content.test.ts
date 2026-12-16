@@ -145,6 +145,12 @@ describe('FA-7.15 content files', () => {
     }
   })
 
+  it('every FAQ sits on a grain block, as the FAQ list needs (FA-7.16: on cream its closed questions are white on cream)', () => {
+    for (const f of pageFiles) {
+      for (const s of load(f).sections.filter(x => x.type === 'faq')) expect(s.background, f).toBe('grain')
+    }
+  })
+
   it('the shared "How booking works" passes its schema and every page references it', () => {
     const shared = readJson(join(CMS, 'shared/how-booking-works.json')) as { type: string; content: Record<string, unknown> }
     expect(sectionSchema(shared.type)?.safeParse(sectionContentForSave(shared.content)).success).toBe(true)

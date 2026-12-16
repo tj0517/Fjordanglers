@@ -2,7 +2,7 @@
 id: FA-7.16
 title: Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; wszystkie ukryte, zdjęcia w Storage, Coyhaique archiwizowane
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
