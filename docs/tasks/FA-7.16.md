@@ -2,13 +2,14 @@
 id: FA-7.16
 title: Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; wszystkie ukryte, zdjęcia w Storage, Coyhaique archiwizowane
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.16-experience-pages-load
+pr: https://github.com/tj0517/Fjordanglers/pull/258
 depends_on: [FA-7.12, FA-7.13, FA-7.15]
 blocked_by_questions: []
 touches_db: true
@@ -73,3 +74,4 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run
 - 2026-12-16, tj, decision 3 = A: a `testimonial` section on all 19 pages, directly after `offer_prices`, cream, eyebrow and heading as on the Iceland pages; through the generator, MAPPING.md updated. Proof in the lane with an invented testimonial in the lane's database only: Taupo draws it, Mistra draws nothing and logs no error.
 - 2026-12-16, tj, decision 4 = A: no fake prices; Taupo's price list is not shown locally.
 - 2026-12-16, tj: to `deferred-tasks.md` without fixing — an FAQ set to cream in the panel (check what the panel allows); `price_from_cents` = 100 on prod for Alta (Toni) and Kalix, tj corrects it before those pages are switched.
+- 2026-12-16, agent (lane D): PR #258 opened, status review. Step 2 proven in the lane: 19 pages created hidden; second run after panel edits (page, section, shared section, calendar) → 0 created, 19 kept, every edit and count identical; public pages and hubs unchanged by content except Coyhaique; Coyhaique 301 → /patagonia with the query kept. Open for tj: empty photo squares on Berra's and Joakim's option cards (options A/B/C in the PR), then the go-live order in the PR.
