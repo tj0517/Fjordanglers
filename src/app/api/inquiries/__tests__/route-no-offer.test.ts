@@ -8,8 +8,9 @@
  *   ‣ page_slug names a visible page with a visible `plan_form` section → 201; the row has no offer and no
  *     guide, trip_country = 'Iceland' (the hub's country, the column's existing format — never the
  *     body's), page_slug / landing_path / party_size / message as sent; `inquiry.created` written.
- *   ‣ the AI auto-reply is skipped with an `agent.auto_send_decided` event (sent=false + reason);
- *     qualification (classification only) still runs; no message row to the angler.
+ *   ‣ FA-7.18 (tj 2026-12-16, reversing decision 4): qualification and the AI auto-reply both run,
+ *     as for an inquiry with an offer; the route writes no skip event. A repeat and a suspicious
+ *     inquiry with no offer still get no auto-reply.
  *   ‣ the admin inbox counts it as waiting on FA: in the lead tab and in the "needs attention / no
  *     offer" (SLA) filter, the same rule as any inquiry.
  *   ‣ design pass 2 (tj 2026-12-09): a page whose only form is the "Inquiry form" (`inquiry_form`,
@@ -64,8 +65,9 @@ vi.mock('@/lib/rate-limit/inquiries', async (orig) => {
 })
 
 import { applyBaseFilters, type BaseFilterParams, type InquiryRow } from '@/app/admin/inquiries/InquiriesClient'
-import { NO_OFFER_SKIP_REASON } from '@/lib/ai/auto-send-guards'
+import { REPEAT_SKIP_REASON } from '@/lib/ai/auto-send-guards'
 import { planFormBody } from '@/components/landing/sections/plan-form'
+import { suggestionBody } from '@/components/landing/sections/suggestion-form'
 
 const db = createSupabase<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -81,6 +83,7 @@ const PAGES = {
   inquiryForm: { id: 'f7080000-7080-4708-8708-0000000000a3', slug: `fa708-offer-${RUN}` },
   noForm:     { id: 'f7080000-7080-4708-8708-0000000000a5', slug: `fa708-noform-${RUN}` },
   hiddenPage: { id: 'f7080000-7080-4708-8708-0000000000a4', slug: `fa708-hiddenpage-${RUN}` },
+  suggestion: { id: 'f7080000-7080-4708-8708-0000000000a6', slug: `fa718-suggest-${RUN}` },
 } as const
 const EMAIL_DOMAIN = `fa708-${RUN}.seed.test`
 
@@ -135,6 +138,7 @@ beforeAll(async () => {
     { page_id: PAGES.inquiryForm.id, type: 'inquiry_form', position: 0, visible: true, background: 'grain', items: [{ label: 'Big fish', offer_id: null }] },
     { page_id: PAGES.noForm.id, type: 'trip_cards', position: 0, visible: true, background: 'cream', items: [] },
     { page_id: PAGES.hiddenPage.id, type: 'plan_form', position: 0, visible: true, background: 'grain', items: [] },
+    { page_id: PAGES.suggestion.id, type: 'suggestion', position: 0, visible: true, background: 'grain', items: [] },
   ]
   const { error } = await db.from('landing_sections').insert(sections)
   if (error != null) throw new Error(`fixture sections: ${error.message}`)
@@ -191,21 +195,20 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
     expect(JSON.stringify(row)).not.toMatch(/budget/i)
 
     const events = await eventsOf(row!.id)
-    expect(events.map(e => e.type)).toEqual(['inquiry.created', 'agent.auto_send_decided'])
+    expect(events.map(e => e.type)).toEqual(['inquiry.created'])
   })
 
-  it('skips the auto-reply with an event saying why; qualification still runs; nothing to the angler but the receipt', async () => {
+  it('FA-7.18: qualification and the auto-reply both run; the route writes no skip event; the receipt goes out', async () => {
     const email = `ai@${EMAIL_DOMAIN}`
     expect((await post(body({ angler_email: email }))).status).toBe(201)
     await flushAfter()
 
     const [row] = await inquiriesOf(email)
-    const skip = (await eventsOf(row!.id)).find(e => e.type === 'agent.auto_send_decided')
-    expect(skip?.payload).toMatchObject({ sent: false, score: null, draft_message_id: null, reasons: [NO_OFFER_SKIP_REASON] })
+    expect((await eventsOf(row!.id)).filter(e => e.type === 'agent.auto_send_decided')).toEqual([])
 
     expect(ai.classify).toHaveBeenCalledTimes(1)
     expect(ai.classify.mock.calls[0]![0]).toMatchObject({ inquiryId: row!.id, tripTitle: 'Multi-day test trips in Iceland' })
-    expect(ai.autoSend).not.toHaveBeenCalled()
+    expect(ai.autoSend).toHaveBeenCalledWith({ inquiryId: row!.id, counterpart: 'angler', channel: 'email' })
 
     const { data: messages } = await db.from('messages').select('id').eq('inquiry_id', row!.id)
     expect(messages).toEqual([])
@@ -243,7 +246,7 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
       selected_option: 'Big fish', page_slug: slug, landing_path: `/${slug}`,
       utm: { utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'iceland-day' }, status: 'new', source: 'web_form',
     })
-    expect((await eventsOf(row!.id)).map(e => e.type)).toEqual(['inquiry.created', 'agent.auto_send_decided'])
+    expect((await eventsOf(row!.id)).map(e => e.type)).toEqual(['inquiry.created'])
     expect(mail.angler).toHaveBeenCalledTimes(1)
     expect(mail.fa).toHaveBeenCalledTimes(1)
     expect(mail.fa.mock.calls[0]![0]).toMatchObject({ selectedOption: 'Big fish' })
@@ -366,5 +369,70 @@ describe('POST /api/inquiries — no offer, from a page with a "Plan your trip" 
     const response = await post(body({ angler_email: email }))
     expect(response.status).toBe(429)
     expect(await inquiriesOf(email)).toEqual([])
+  })
+})
+
+// FA-7.18 (tj 2026-12-16): an inquiry with no offer takes the same path as one with an offer — the
+// agent drafts, the judge decides, the daily cap holds. Every other block stays.
+describe('FA-7.18 — the agent answers an inquiry with no offer', () => {
+  /** One body per form type that files an inquiry with no offer, as each form builds it. */
+  const FORMS = {
+    plan_form: (email: string) => body({ angler_email: email }),
+    suggestion: (email: string) => ({
+      ...suggestionBody({
+        when: 'July, two weeks', days: '4-7', experience: 'Some experience',
+        wading: null, wadingNote: '', species: [], speciesAny: true,
+        anglers: '3', name: 'Suggest Tester', email, phone: '+49 151 000 000', country: 'DE',
+      }, `iceland/${PAGES.suggestion.slug}`),
+      landing_path: `/iceland/${PAGES.suggestion.slug}`, trip_notes_extra: '', form_elapsed_ms: 9000,
+    }),
+    inquiry_form: (email: string) => body({
+      angler_email: email, page_slug: `iceland/${PAGES.inquiryForm.slug}`, landing_path: `/iceland/${PAGES.inquiryForm.slug}`,
+      form_type: 'inquiry_form', selected_option: 'Big fish',
+    }),
+  } as const
+
+  for (const [formType, build] of Object.entries(FORMS)) {
+    it(`${formType}: autoSendReply is called for the inquiry; no skip event is written by the route`, async () => {
+      const email = `fa718-${formType}@${EMAIL_DOMAIN}`
+      expect((await post(build(email))).status).toBe(201)
+      await flushAfter()
+
+      const [row] = await inquiriesOf(email)
+      expect(row).toMatchObject({ trip_id: null, experience_page_id: null, trip_country: 'Iceland' })
+      expect(ai.autoSend).toHaveBeenCalledTimes(1)
+      expect(ai.autoSend).toHaveBeenCalledWith({ inquiryId: row!.id, counterpart: 'angler', channel: 'email' })
+      // autoSendReply is mocked: every agent.auto_send_decided here would be the route's own skip.
+      const events = await eventsOf(row!.id)
+      expect(events.map(e => e.type)).toEqual(['inquiry.created'])
+      expect(JSON.stringify(events)).not.toMatch(/no offer/i)
+    })
+  }
+
+  it('a repeat with no offer (same e-mail within 24 h): saved, no autoSendReply, the repeat event', async () => {
+    const email = `fa718-repeat@${EMAIL_DOMAIN}`
+    expect((await post(body({ angler_email: email }))).status).toBe(201)
+    await flushAfter()
+    expect(ai.autoSend).toHaveBeenCalledTimes(1)
+    ai.autoSend.mockClear()
+
+    expect((await post(body({ angler_email: email }))).status).toBe(201)
+    await flushAfter()
+    expect(ai.autoSend).not.toHaveBeenCalled()
+    const rows = (await inquiriesOf(email)).sort((a, b) => a.created_at.localeCompare(b.created_at))
+    expect(rows).toHaveLength(2)
+    const skips = (await eventsOf(rows[1]!.id)).filter(e => e.type === 'agent.auto_send_decided')
+    expect(skips.map(e => e.payload)).toEqual([expect.objectContaining({ sent: false, reasons: [REPEAT_SKIP_REASON] })])
+  })
+
+  it('a suspicious inquiry with no offer (sent in under 2 s): saved, no autoSendReply, the suspicion event', async () => {
+    const email = `fa718-fast@${EMAIL_DOMAIN}`
+    expect((await post(body({ angler_email: email, form_elapsed_ms: 500 }))).status).toBe(201)
+    await flushAfter()
+    expect(ai.autoSend).not.toHaveBeenCalled()
+    expect(ai.classify).not.toHaveBeenCalled()
+    const [row] = await inquiriesOf(email)
+    const skips = (await eventsOf(row!.id)).filter(e => e.type === 'agent.auto_send_decided')
+    expect(skips.map(e => e.payload)).toEqual([expect.objectContaining({ sent: false, reasons: ['form submitted less than 2 s after it was shown'] })])
   })
 })
