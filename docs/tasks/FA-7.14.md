@@ -2,7 +2,7 @@
 id: FA-7.14
 title: Huby krajów na CMS-ie — 5 hubów zmapowanych od razu na sekcje, stary widok i formularz huba usunięte w tym samym PR
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
