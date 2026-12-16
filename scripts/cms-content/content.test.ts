@@ -421,10 +421,11 @@ describe('FA-7.16 migration generator', () => {
 
   it('every calendar the migration inserts has a name of at most 60 characters and its page\'s hub', () => {
     const data = payload(loadPages())
-    const cals = Object.values(data.calendars) as { hub: string; name: string }[]
+    const calendars = data.calendars as Record<string, { hub: string; name: string }>
+    const cals = Object.values(calendars)
     expect(cals).toHaveLength(18)
     for (const c of cals) expect(c.name.length).toBeLessThanOrEqual(60)
-    for (const p of data.pages) if (p.calendar != null) expect(data.calendars[p.calendar].hub).toBe(p.hub)
+    for (const p of data.pages as { hub: string; calendar: string | null }[]) if (p.calendar != null) expect(calendars[p.calendar]?.hub).toBe(p.hub)
   })
 
   it('pages are hidden, every section is either own content or the shared booking reference, and no price is in the payload', () => {
