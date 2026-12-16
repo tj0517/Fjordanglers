@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getLandingPageForAdmin, listLandingRefOptions } from '@/lib/supabase/landing-admin'
+import { getSharedSectionForAdmin } from '@/lib/supabase/landing-shared'
 import { toFormValue } from '@/lib/landing/editor'
 import { SectionEditorPage } from '@/components/admin/landing/section-editor-page'
 
@@ -16,6 +17,8 @@ export default async function EditLandingSectionPage({
   const page = await getLandingPageForAdmin(id)
   const section = page?.sections.find(s => s.id === sectionId)
   if (page == null || section == null) notFound()
+  // FA-7.12: a section drawing a shared section edits only its background and visibility here.
+  const shared = section.sharedSectionId != null ? await getSharedSectionForAdmin(section.sharedSectionId) : null
 
   return (
     <SectionEditorPage
@@ -25,6 +28,7 @@ export default async function EditLandingSectionPage({
       sectionId={section.id}
       type={section.type}
       note={added === '1' ? 'Section added (hidden). Tick “Section is shown on the page” when it is ready.' : undefined}
+      shared={shared == null ? undefined : { id: shared.id, name: shared.name, heading: shared.heading, usedOnCount: shared.usedOn.length }}
       initial={{
         background: section.background,
         visible: section.visible,

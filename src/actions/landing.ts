@@ -14,6 +14,21 @@
  *   requestLandingUploadUrl   a signed upload URL for one photo of one page
  *   requestHubCalendarUploadUrl  … or of one hub's season calendar (tj 2026-12-13)
  *
+ * Shared sections (FA-7.12) — one content on several pages; the page keeps its own position,
+ * visibility and background (FA-7.11 contract):
+ *   createSharedSection         a new, empty shared section of a shareable type
+ *   saveSharedSection           its name and content; every page using it changes (all refreshed)
+ *   deleteSharedSection         only while no page uses it
+ *   addSharedSectionToPage      "Add shared section": a reference at the end of the page, hidden
+ *   saveSectionAsShared         "Save as shared": a page's own section becomes a shared one it points at
+ *   detachSharedSection         "Detach": the page gets its own copy, photos included, and lives on alone
+ *   saveSharedSectionPlacement  a reference's own background and visibility
+ *   requestSharedSectionUploadUrl  a signed upload URL into shared/<id>/
+ *   setLandingPageSeasonCalendar   the page's season calendar (one of its hub's), or the hub's default
+ * A shared section's photos live under shared/<id>/ of the `landing` bucket; "Save as shared" copies a
+ * page's photos there and "Detach" copies them back into the page's folder, so no page ever draws a
+ * file another owner may drop. Which types may be shared: lib/landing/shared-section-types.ts.
+ *
  * A section's content is validated by its type's schema (section-types.ts) — the schema the page
  * renders with — and a refusal names the field (`fieldErrors`). Every photo must have alt text and
  * must sit in the page's own folder of the `landing` bucket (the per-page library, O-41).
@@ -41,7 +56,9 @@ import { LIVE_OFFER_FORM_REFUSAL, liveOfferFormLoss } from '@/lib/supabase/landi
 import type { Json } from '@/lib/supabase/database.types'
 import { requireAdmin } from '@/lib/auth/guards'
 import { env } from '@/lib/env'
-import { landingPageAddressOf, landingPagePath, landingPhotoFolder } from '@/lib/landing/page'
+import { landingPageAddressOf, landingPagePath, landingPhotoFolder, sharedSectionPhotoFolder } from '@/lib/landing/page'
+import { sharingRefusal } from '@/lib/landing/shared-section-types'
+import { calendarDrawsPicker, EMPTY_CALENDAR_RULE } from '@/lib/landing/season-calendar-draws'
 import { getHubForSlug } from '@/lib/destinations'
 import { sectionSchema } from '@/lib/landing/section-types'
 import {
@@ -69,7 +86,7 @@ import {
 } from '@/lib/landing/editor'
 
 export type LandingActionResult =
-  | { success: true; changed: boolean; sectionId?: string }
+  | { success: true; changed: boolean; sectionId?: string; sharedSectionId?: string }
   | { success: false; error: string; fieldErrors?: FieldErrors }
 
 export type LandingUploadUrlResult =
@@ -98,7 +115,7 @@ async function readPage(pageId: string): Promise<PageRef | null | 'error'> {
 }
 
 async function writeAudit(row: {
-  table_name: 'landing_pages' | 'landing_sections'
+  table_name: 'landing_pages' | 'landing_sections' | 'landing_shared_sections'
   operation: 'INSERT' | 'UPDATE' | 'DELETE'
   record_id: string
   old_data: Json | null
@@ -307,6 +324,8 @@ export async function saveLandingSection(
   }
   if (current == null) return fail('The section was not found. Reload and try again.')
   if (current.type !== parsed.data.type) return fail('The type of a section cannot change — add a new section instead.')
+  // FA-7.12: a reference holds no content of its own — its content is edited once, in Shared sections.
+  if (current.shared_section_id != null) return fail('This section is shared: edit its content in Shared sections, or detach it to give this page its own copy.')
 
   const before = {
     background: current.background,
@@ -458,10 +477,473 @@ export async function deleteLandingSection(sectionId: string): Promise<LandingAc
     page_id: current.page_id, type: current.type, position: current.position, visible: current.visible,
     background: current.background, eyebrow: current.eyebrow, heading: current.heading,
     subtitle: current.subtitle, body: current.body, photos: current.photos, items: current.items,
-    form_texts: current.form_texts,
+    form_texts: current.form_texts, shared_section_id: current.shared_section_id,
   }
   await writeAudit({ table_name: 'landing_sections', operation: 'DELETE', record_id: sectionId, old_data: row, new_data: null, changed_by: userId })
   refresh(page)
+  return { success: true, changed: true }
+}
+
+// ─── Shared sections (FA-7.12) ─────────────────────────────────────────────────
+
+const SharedNameSchema = z.string().trim().min(1, 'Give the shared section a name').max(80, 'A name is at most 80 characters')
+
+type ContentColumns = {
+  eyebrow: string | null
+  heading: string | null
+  subtitle: string | null
+  body: string | null
+  photos: Json
+  items: Json
+  form_texts: Json
+}
+
+/** What a reference row holds of content: nothing (CHECK landing_sections_shared_has_no_content). */
+const NO_CONTENT: ContentColumns = { eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], form_texts: {} }
+
+function contentColumnsOf(row: ContentColumns): ContentColumns {
+  return { eyebrow: row.eyebrow, heading: row.heading, subtitle: row.subtitle, body: row.body, photos: row.photos, items: row.items, form_texts: row.form_texts }
+}
+
+/** Every page with a section pointing at the shared section (hidden ones too), once each. */
+async function pagesUsing(sharedSectionId: string): Promise<PageRef[] | 'error'> {
+  const { data, error } = await createServiceClient()
+    .from('landing_sections').select(`landing_pages!inner(${PAGE_REF})`).eq('shared_section_id', sharedSectionId)
+  if (error != null) {
+    console.error('[landing shared pages]', error.message)
+    return 'error'
+  }
+  const pages = new Map<string, PageRef>()
+  for (const row of data ?? []) pages.set(row.landing_pages.id, row.landing_pages)
+  // In label order, so the refusal message, the audit row and the panel list name the pages alike.
+  return [...pages.values()].sort((a, b) => pageLabel(a).localeCompare(pageLabel(b)))
+}
+
+function pageLabel(page: PageRef): string {
+  return landingPagePath({ ...landingPageAddressOf(page), experienceSlug: page.experience_pages?.slug ?? null }) ?? page.id
+}
+
+function refreshShared(sharedSectionId: string, pages: PageRef[]): void {
+  for (const page of pages) refresh(page)
+  updateTag(CACHE_TAG_LANDING)
+  revalidatePath('/admin/pages/shared')
+  revalidatePath(`/admin/pages/shared/${sharedSectionId}`)
+}
+
+/** A photo object (the landingPhotoInputSchema shape) with its path replaced from `moved`, anywhere in `value`. */
+function withPhotoPaths(value: Json, moved: ReadonlyMap<string, string>): Json {
+  if (Array.isArray(value)) return value.map(v => withPhotoPaths(v, moved))
+  if (value != null && typeof value === 'object') {
+    const o = value as { [key: string]: Json | undefined }
+    if (typeof o.path === 'string' && typeof o.alt === 'string' && typeof o.focus === 'string') {
+      return { ...o, path: moved.get(o.path) ?? o.path } as Json
+    }
+    return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === undefined ? null : withPhotoPaths(v, moved)])) as Json
+  }
+  return value
+}
+
+/**
+ * A copy of every photo of the content into `folder` of the `landing` bucket (a fresh name each,
+ * never overwriting), and the content with the new paths — so the new owner never draws a file the
+ * old owner may drop. A photo already directly in `folder` stays. Null when a copy fails: nothing
+ * else has been written then (a file already copied stays, unused).
+ */
+async function copyPhotosInto(content: { photos: Json; items: Json }, folder: string): Promise<{ photos: Json; items: Json } | null> {
+  const storage = createServiceClient().storage.from(LANDING_BUCKET)
+  const moved = new Map<string, string>()
+  for (const { path } of photosIn([content.photos, content.items])) {
+    if (moved.has(path) || (path.startsWith(folder) && !path.slice(folder.length).includes('/'))) continue
+    const name = path.slice(path.lastIndexOf('/') + 1)
+    const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : ''
+    const target = `${folder}${crypto.randomUUID()}${ext}`
+    const { error } = await storage.copy(path, target)
+    if (error != null) {
+      console.error('[landing shared copy photo]', path, error.message)
+      return null
+    }
+    moved.set(path, target)
+  }
+  return { photos: withPhotoPaths(content.photos, moved), items: withPhotoPaths(content.items, moved) }
+}
+
+/** A new, empty shared section of a type that may be shared; its content is filled in its editor. */
+export async function createSharedSection(payload: { name: string; type: string }): Promise<LandingActionResult> {
+  const { userId } = await requireAdmin()
+
+  const parsed = z.object({ name: SharedNameSchema, type: z.string().min(1).max(40) }).safeParse(payload)
+  if (!parsed.success) return fail('Some fields need fixing.', fieldErrorsOf(parsed.error))
+  if (sectionSchema(parsed.data.type) == null) return fail(`Unknown section type "${parsed.data.type}"`)
+  const refusal = sharingRefusal(parsed.data.type)
+  if (refusal != null) return fail(`This type cannot be shared. ${refusal}`)
+
+  const { data: created, error } = await createServiceClient()
+    .from('landing_shared_sections').insert({ name: parsed.data.name, type: parsed.data.type }).select('id').single()
+  if (error != null || created == null) {
+    console.error('[createSharedSection insert]', error?.message)
+    return fail(`The shared section could not be created. ${AGAIN}`)
+  }
+  await writeAudit({
+    table_name: 'landing_shared_sections', operation: 'INSERT', record_id: created.id,
+    old_data: null, new_data: { name: parsed.data.name, type: parsed.data.type }, changed_by: userId,
+  })
+  revalidatePath('/admin/pages/shared')
+  return { success: true, changed: true, sharedSectionId: created.id }
+}
+
+/**
+ * The shared section's name and content. The content is checked by its type's schema for every kind
+ * of page that uses it (an unused one: the `page` kind's, the strictest), its photos must sit in
+ * shared/<id>/, and its guide / offer pointers must be active. Every page using it is refreshed.
+ */
+export async function saveSharedSection(
+  sharedSectionId: string,
+  payload: { name: string; content: LandingSectionPayload['content'] },
+): Promise<LandingActionResult> {
+  const { userId } = await requireAdmin()
+
+  if (!IdSchema.safeParse(sharedSectionId).success) return fail('Unknown shared section')
+  const parsed = z.object({ name: SharedNameSchema, content: landingSectionPayloadSchema.shape.content }).safeParse(payload)
+  if (!parsed.success) return fail('Some fields need fixing.', fieldErrorsOf(parsed.error))
+
+  const db = createServiceClient()
+  const { data: current, error: readError } = await db.from('landing_shared_sections').select('*').eq('id', sharedSectionId).maybeSingle()
+  if (readError != null) {
+    console.error('[saveSharedSection read]', readError.message)
+    return fail(`The shared section could not be saved. ${AGAIN}`)
+  }
+  if (current == null) return fail('The shared section was not found. Reload and try again.')
+  const refusal = sharingRefusal(current.type)
+  if (refusal != null) return fail(`This type cannot be shared. ${refusal}`)
+
+  const pages = await pagesUsing(sharedSectionId)
+  if (pages === 'error') return fail(`The shared section could not be saved. ${AGAIN}`)
+
+  const kinds = pages.length === 0 ? ['page'] : [...new Set(pages.map(p => p.kind))]
+  let out: Record<string, unknown> = {}
+  for (const kind of kinds) {
+    const schema = sectionSchema(current.type, kind)
+    if (schema == null) return fail(`Unknown section type "${current.type}"`)
+    const content = schema.safeParse(sectionContentForSave(parsed.data.content))
+    if (!content.success) return fail('Some fields need fixing.', fieldErrorsOf(content.error, 'content'))
+    out = (content.data ?? {}) as Record<string, unknown>
+  }
+
+  const folder = sharedSectionPhotoFolder(sharedSectionId)
+  const foreign: FieldErrors = {}
+  for (const p of photosIn(out)) {
+    if (!p.path.startsWith(folder)) foreign[['content', p.at].filter(Boolean).join('.')] = 'This photo is not in this shared section’s library — use “Replace” to upload it here.'
+  }
+  if (Object.keys(foreign).length > 0) return fail('Some fields need fixing.', foreign)
+
+  let badRefs: FieldErrors
+  try {
+    badRefs = await invalidLandingReferences(referencesIn(out, ['content']))
+  } catch (err) {
+    console.error('[saveSharedSection references]', err instanceof Error ? err.message : err)
+    return fail(`The shared section could not be saved. ${AGAIN}`)
+  }
+  if (Object.keys(badRefs).length > 0) return fail('Some fields need fixing.', badRefs)
+
+  const columns = {
+    name: parsed.data.name,
+    eyebrow: textOf(out.eyebrow),
+    heading: textOf(out.heading),
+    subtitle: textOf(out.subtitle),
+    body: textOf(out.body),
+    photos: listOf(out.photos),
+    items: listOf(out.items),
+    form_texts: textsOf(out.form_texts),
+  }
+  const before = { name: current.name, ...contentColumnsOf(current) }
+  const diff = auditDiff<keyof typeof before>(before, columns)
+  if (diff == null) return { success: true, changed: false, sharedSectionId }
+
+  const { error } = await db.from('landing_shared_sections').update(columns).eq('id', sharedSectionId)
+  if (error != null) {
+    console.error('[saveSharedSection update]', error.message)
+    return fail(`The shared section could not be saved. ${AGAIN}`)
+  }
+  await writeAudit({
+    table_name: 'landing_shared_sections', operation: 'UPDATE', record_id: sharedSectionId,
+    old_data: { ...(diff.old_data as Record<string, Json>), pages: pages.map(pageLabel) },
+    new_data: diff.new_data,
+    changed_by: userId,
+  })
+  refreshShared(sharedSectionId, pages)
+  return { success: true, changed: true, sharedSectionId }
+}
+
+/** Delete a shared section no page uses; one in use is refused with the pages named. Its photos stay in Storage. */
+export async function deleteSharedSection(sharedSectionId: string): Promise<LandingActionResult> {
+  const { userId } = await requireAdmin()
+
+  if (!IdSchema.safeParse(sharedSectionId).success) return fail('Unknown shared section')
+
+  const db = createServiceClient()
+  const { data: current, error: readError } = await db.from('landing_shared_sections').select('*').eq('id', sharedSectionId).maybeSingle()
+  if (readError != null) {
+    console.error('[deleteSharedSection read]', readError.message)
+    return fail(`The shared section could not be deleted. ${AGAIN}`)
+  }
+  if (current == null) return fail('The shared section was not found. Reload and try again.')
+
+  const pages = await pagesUsing(sharedSectionId)
+  if (pages === 'error') return fail(`The shared section could not be deleted. ${AGAIN}`)
+  const inUse = (list: PageRef[]) =>
+    fail(`It is used on ${list.length} page${list.length === 1 ? '' : 's'}: ${list.map(pageLabel).join(', ')}. Remove it from ${list.length === 1 ? 'that page' : 'those pages'} or detach it there first.`)
+  if (pages.length > 0) return inUse(pages)
+
+  const { error } = await db.from('landing_shared_sections').delete().eq('id', sharedSectionId)
+  if (error != null) {
+    // 23503: a page started using it meanwhile (landing_sections_shared_section_fkey is RESTRICT).
+    if (error.code === '23503') {
+      const now = await pagesUsing(sharedSectionId)
+      if (now !== 'error' && now.length > 0) return inUse(now)
+    }
+    console.error('[deleteSharedSection delete]', error.message)
+    return fail(`The shared section could not be deleted. ${AGAIN}`)
+  }
+  await writeAudit({
+    table_name: 'landing_shared_sections', operation: 'DELETE', record_id: sharedSectionId,
+    old_data: { name: current.name, type: current.type, ...contentColumnsOf(current) }, new_data: null, changed_by: userId,
+  })
+  revalidatePath('/admin/pages/shared')
+  return { success: true, changed: true }
+}
+
+/** "Add shared section": a reference at the end of the page; like any new section it starts hidden. */
+export async function addSharedSectionToPage(pageId: string, sharedSectionId: string): Promise<LandingActionResult> {
+  const { userId } = await requireAdmin()
+
+  if (!IdSchema.safeParse(pageId).success) return fail('Unknown page')
+  if (!IdSchema.safeParse(sharedSectionId).success) return fail('Unknown shared section')
+
+  const page = await readPage(pageId)
+  if (page === 'error') return fail(`The section could not be added. ${AGAIN}`)
+  if (page == null) return fail('The page was not found. Reload and try again.')
+
+  const db = createServiceClient()
+  const { data: shared, error: sharedError } = await db.from('landing_shared_sections').select('id, type').eq('id', sharedSectionId).maybeSingle()
+  if (sharedError != null) {
+    console.error('[addSharedSectionToPage read]', sharedError.message)
+    return fail(`The section could not be added. ${AGAIN}`)
+  }
+  if (shared == null) return fail('The shared section was not found. Reload and try again.')
+  const refusal = sharingRefusal(shared.type)
+  if (refusal != null) return fail(`This type cannot be shared. ${refusal}`)
+
+  const { data: existing, error: posError } = await db.from('landing_sections').select('position').eq('page_id', pageId)
+  if (posError != null) {
+    console.error('[addSharedSectionToPage positions]', posError.message)
+    return fail(`The section could not be added. ${AGAIN}`)
+  }
+  if ((existing ?? []).length >= SECTIONS_MAX) return fail(`A page holds at most ${SECTIONS_MAX} sections.`)
+  const position = (existing ?? []).reduce((max, s) => Math.max(max, s.position), -1) + 1
+
+  const row = { page_id: pageId, type: shared.type, shared_section_id: shared.id, position, visible: false, background: 'cream', ...NO_CONTENT }
+  const { data: created, error } = await db.from('landing_sections').insert(row).select('id').single()
+  if (error != null || created == null) {
+    console.error('[addSharedSectionToPage insert]', error?.message)
+    return fail(`The section could not be added. ${AGAIN}`)
+  }
+  await writeAudit({
+    table_name: 'landing_sections', operation: 'INSERT', record_id: created.id,
+    old_data: null, new_data: { page_id: pageId, type: shared.type, shared_section_id: shared.id, position, visible: false, background: 'cream' }, changed_by: userId,
+  })
+  refresh(page)
+  revalidatePath('/admin/pages/shared')
+  revalidatePath(`/admin/pages/shared/${shared.id}`)
+  return { success: true, changed: true, sectionId: created.id, sharedSectionId: shared.id }
+}
+
+/**
+ * "Save as shared": the page's own section becomes a new shared section (its photos copied into
+ * shared/<id>/) and the section points at it, keeping its position, visibility and background.
+ * The page looks the same. If pointing the section at it fails, the new shared section is deleted.
+ */
+export async function saveSectionAsShared(sectionId: string, name: string): Promise<LandingActionResult> {
+  const { userId } = await requireAdmin()
+
+  if (!IdSchema.safeParse(sectionId).success) return fail('Unknown section')
+  const parsedName = SharedNameSchema.safeParse(name)
+  if (!parsedName.success) return fail('Some fields need fixing.', fieldErrorsOf(parsedName.error, 'name'))
+
+  const db = createServiceClient()
+  const { data: current, error: readError } = await db.from('landing_sections').select('*').eq('id', sectionId).maybeSingle()
+  if (readError != null) {
+    console.error('[saveSectionAsShared read]', readError.message)
+    return fail(`The section could not be shared. ${AGAIN}`)
+  }
+  if (current == null) return fail('The section was not found. Reload and try again.')
+  if (current.shared_section_id != null) return fail('This section is already shared.')
+  const refusal = sharingRefusal(current.type)
+  if (refusal != null) return fail(`This type cannot be shared. ${refusal}`)
+
+  const page = await readPage(current.page_id)
+  if (page === 'error' || page == null) return fail(`The section could not be shared. ${AGAIN}`)
+
+  const sharedId = crypto.randomUUID()
+  const copied = await copyPhotosInto(current, sharedSectionPhotoFolder(sharedId))
+  if (copied == null) return fail(`The section’s photos could not be copied. ${AGAIN}`)
+
+  const content = { ...contentColumnsOf(current), ...copied }
+  const { error: insertError } = await db
+    .from('landing_shared_sections').insert({ id: sharedId, name: parsedName.data, type: current.type, ...content })
+  if (insertError != null) {
+    console.error('[saveSectionAsShared insert]', insertError.message)
+    return fail(`The section could not be shared. ${AGAIN}`)
+  }
+  const { error: updateError } = await db.from('landing_sections').update({ shared_section_id: sharedId, ...NO_CONTENT }).eq('id', sectionId)
+  if (updateError != null) {
+    console.error('[saveSectionAsShared update]', updateError.message)
+    const { error: undoError } = await db.from('landing_shared_sections').delete().eq('id', sharedId)
+    if (undoError != null) console.error('[saveSectionAsShared undo]', undoError.message)
+    return fail(`The section could not be shared. ${AGAIN}`)
+  }
+  await writeAudit({
+    table_name: 'landing_shared_sections', operation: 'INSERT', record_id: sharedId,
+    old_data: null, new_data: { name: parsedName.data, type: current.type, from_section: sectionId, ...content }, changed_by: userId,
+  })
+  await writeAudit({
+    table_name: 'landing_sections', operation: 'UPDATE', record_id: sectionId,
+    old_data: { shared_section_id: null, ...contentColumnsOf(current) }, new_data: { shared_section_id: sharedId }, changed_by: userId,
+  })
+  refreshShared(sharedId, [page])
+  return { success: true, changed: true, sectionId, sharedSectionId: sharedId }
+}
+
+/**
+ * "Detach": the section gets its own copy of the shared content, its photos copied into the page's
+ * folder, and stops pointing at the shared section — later edits or a delete of it leave this page alone.
+ */
+export async function detachSharedSection(sectionId: string): Promise<LandingActionResult> {
+  const { userId } = await requireAdmin()
+
+  if (!IdSchema.safeParse(sectionId).success) return fail('Unknown section')
+
+  const db = createServiceClient()
+  const { data: current, error: readError } = await db
+    .from('landing_sections').select('id, page_id, shared_section_id').eq('id', sectionId).maybeSingle()
+  if (readError != null) {
+    console.error('[detachSharedSection read]', readError.message)
+    return fail(`The section could not be detached. ${AGAIN}`)
+  }
+  if (current == null) return fail('The section was not found. Reload and try again.')
+  if (current.shared_section_id == null) return fail('This section is not shared — it already has its own content.')
+
+  const { data: shared, error: sharedError } = await db.from('landing_shared_sections').select('*').eq('id', current.shared_section_id).maybeSingle()
+  if (sharedError != null || shared == null) {
+    console.error('[detachSharedSection shared]', sharedError?.message)
+    return fail(`The section could not be detached. ${AGAIN}`)
+  }
+  const page = await readPage(current.page_id)
+  if (page === 'error' || page == null) return fail(`The section could not be detached. ${AGAIN}`)
+  const folder = landingPhotoFolder(landingPageAddressOf(page))
+  if (folder == null) return fail(`The section could not be detached. ${AGAIN}`)
+
+  const copied = await copyPhotosInto(shared, folder)
+  if (copied == null) return fail(`The section’s photos could not be copied. ${AGAIN}`)
+  const content = { ...contentColumnsOf(shared), ...copied }
+
+  // One statement: the reference and the content change together (CHECK: never both, never neither half-way).
+  const { error } = await db.from('landing_sections').update({ shared_section_id: null, ...content }).eq('id', sectionId).eq('shared_section_id', shared.id)
+  if (error != null) {
+    console.error('[detachSharedSection update]', error.message)
+    return fail(`The section could not be detached. ${AGAIN}`)
+  }
+  await writeAudit({
+    table_name: 'landing_sections', operation: 'UPDATE', record_id: sectionId,
+    old_data: { shared_section_id: shared.id }, new_data: { shared_section_id: null, ...content }, changed_by: userId,
+  })
+  refreshShared(shared.id, [page])
+  return { success: true, changed: true, sectionId }
+}
+
+const PlacementSchema = z.object({
+  background: landingSectionPayloadSchema.shape.background,
+  visible: z.boolean(),
+})
+
+/** A reference's own background and visibility — what stays the page's own (FA-7.11 contract). */
+export async function saveSharedSectionPlacement(
+  sectionId: string,
+  payload: { background: string; visible: boolean },
+): Promise<LandingActionResult> {
+  const { userId } = await requireAdmin()
+
+  if (!IdSchema.safeParse(sectionId).success) return fail('Unknown section')
+  const parsed = PlacementSchema.safeParse(payload)
+  if (!parsed.success) return fail('Some fields need fixing.', fieldErrorsOf(parsed.error))
+
+  const db = createServiceClient()
+  const { data: current, error: readError } = await db
+    .from('landing_sections').select('id, page_id, background, visible, shared_section_id').eq('id', sectionId).maybeSingle()
+  if (readError != null) {
+    console.error('[saveSharedSectionPlacement read]', readError.message)
+    return fail(`The section could not be saved. ${AGAIN}`)
+  }
+  if (current == null) return fail('The section was not found. Reload and try again.')
+  if (current.shared_section_id == null) return fail('This section has its own content — save it with “Save section”.')
+
+  const diff = auditDiff<'background' | 'visible'>({ background: current.background, visible: current.visible }, parsed.data)
+  if (diff == null) return { success: true, changed: false, sectionId }
+
+  const page = await readPage(current.page_id)
+  if (page === 'error' || page == null) return fail(`The section could not be saved. ${AGAIN}`)
+
+  const { error } = await db.from('landing_sections').update(parsed.data).eq('id', sectionId)
+  if (error != null) {
+    console.error('[saveSharedSectionPlacement update]', error.message)
+    return fail(`The section could not be saved. ${AGAIN}`)
+  }
+  await writeAudit({ table_name: 'landing_sections', operation: 'UPDATE', record_id: sectionId, ...diff, changed_by: userId })
+  refresh(page)
+  return { success: true, changed: true, sectionId }
+}
+
+/**
+ * The page's season calendar (FA-7.12): one of its own hub's (the database's key enforces it too), or
+ * null for the hub's default.
+ */
+export async function setLandingPageSeasonCalendar(pageId: string, calendarId: string | null): Promise<LandingActionResult> {
+  const { userId } = await requireAdmin()
+
+  if (!IdSchema.safeParse(pageId).success) return fail('Unknown page')
+  if (calendarId != null && !IdSchema.safeParse(calendarId).success) return fail('Unknown calendar')
+
+  const db = createServiceClient()
+  const { data: current, error: readError } = await db
+    .from('landing_pages').select(`${PAGE_REF}, season_calendar_id`).eq('id', pageId).maybeSingle()
+  if (readError != null) {
+    console.error('[setLandingPageSeasonCalendar read]', readError.message)
+    return fail(`The calendar could not be set. ${AGAIN}`)
+  }
+  if (current == null) return fail('The page was not found. Reload and try again.')
+  if (current.season_calendar_id === calendarId) return { success: true, changed: false }
+
+  if (calendarId != null) {
+    const { data: calendar, error } = await db.from('hub_season_calendars').select('id, hub_slug, name, months, species').eq('id', calendarId).maybeSingle()
+    if (error != null) {
+      console.error('[setLandingPageSeasonCalendar calendar]', error.message)
+      return fail(`The calendar could not be set. ${AGAIN}`)
+    }
+    if (calendar == null) return fail('The calendar was not found. Reload and try again.')
+    if (calendar.hub_slug !== current.hub_slug) return fail(`That calendar belongs to /${calendar.hub_slug}; a page draws only a calendar of its own hub (/${current.hub_slug}).`)
+    if (!calendarDrawsPicker(calendar)) return fail(`“${calendar.name}” is empty, so this page would show no month picker. ${EMPTY_CALENDAR_RULE} Fill it in first, or pick another calendar.`)
+  }
+
+  const { error } = await db.from('landing_pages').update({ season_calendar_id: calendarId }).eq('id', pageId)
+  if (error != null) {
+    console.error('[setLandingPageSeasonCalendar update]', error.message)
+    return fail(`The calendar could not be set. ${AGAIN}`)
+  }
+  await writeAudit({
+    table_name: 'landing_pages', operation: 'UPDATE', record_id: pageId,
+    old_data: { season_calendar_id: current.season_calendar_id }, new_data: { season_calendar_id: calendarId }, changed_by: userId,
+  })
+  refresh(current)
+  revalidatePath('/admin/pages/shared')
   return { success: true, changed: true }
 }
 
@@ -511,6 +993,25 @@ export async function requestHubCalendarUploadUrl(
   const checked = checkUpload(file)
   if (!checked.ok) return { success: false, error: checked.error }
   return issueUploadUrl(hubCalendarPhotoFolder(hubSlug), checked.ext)
+}
+
+/** The same for one new photo or PDF of a shared section (FA-7.12): into shared/<id>/ of `landing`. */
+export async function requestSharedSectionUploadUrl(
+  sharedSectionId: string,
+  file: { contentType: string; size: number },
+): Promise<LandingUploadUrlResult> {
+  await requireAdmin()
+
+  if (!IdSchema.safeParse(sharedSectionId).success) return { success: false, error: 'Unknown shared section' }
+  const checked = checkUpload(file)
+  if (!checked.ok) return { success: false, error: checked.error }
+  const { data, error } = await createServiceClient().from('landing_shared_sections').select('id').eq('id', sharedSectionId).maybeSingle()
+  if (error != null) {
+    console.error('[requestSharedSectionUploadUrl read]', error.message)
+    return { success: false, error: `The upload could not start. ${AGAIN}` }
+  }
+  if (data == null) return { success: false, error: 'The shared section was not found. Reload and try again.' }
+  return issueUploadUrl(sharedSectionPhotoFolder(sharedSectionId), checked.ext)
 }
 
 /** The type and size, checked before any URL exists (the bucket checks them again on upload). */
