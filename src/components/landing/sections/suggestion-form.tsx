@@ -24,8 +24,8 @@
  * pages — they replace "Which fish, or what kind of fishing?"), sent as the message's "Wading: …" /
  * "Species: …" lines. Their texts are the section's (`form_texts` in /admin).
  *
- * Phone (design pass 2, tj 2026-12-09): optional, as on "Plan your trip" — `angler_phone`, with the
- * country picked as its dialling region (`angler_phone_country`).
+ * Phone (design pass 2, tj 2026-12-09; required since FA-7.18, tj 2026-12-16, the wizard's rule):
+ * `angler_phone`, with the country picked as its dialling region (`angler_phone_country`).
  *
  * Required, as on FA-7.08's plan form: when, days, anglers, name, e-mail. Fish / style and experience
  * may stay empty. The form's fields and messages are code (PAGES.md: forms stay in code); the block's
@@ -35,6 +35,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { INK, MUTED, NAVY, PAGE_BG, SALMON } from '@/components/site/ui'
+import { phoneError } from '@/components/inquiry-wizard/wizard-state'
 import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, phoneDescribedBy } from '@/components/forms/fields'
 import { FormSteps, navOffset } from '@/components/forms/form-steps'
 import { X } from 'lucide-react'
@@ -112,7 +113,9 @@ function validateSuggestion(v: SuggestionValues): Errors {
   if (v.name.trim() === '') e.name = 'Your name.'
   else if (v.name.trim().length > 100) e.name = 'At most 100 characters.'
   if (!EMAIL_RE.test(v.email.trim())) e.email = 'An address we can reply to.'
-  if (v.phone.trim().length > 50) e.phone = 'At most 50 characters.'
+  const phone = phoneError(v.phone)
+  if (phone != null) e.phone = phone
+  else if (v.phone.trim().length > 50) e.phone = 'At most 50 characters.'
   return e
 }
 
@@ -304,7 +307,7 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
     name: <Field id="suggest-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="suggest-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
     phone: (
-      <Field id="suggest-phone" field="phone" label="Phone, for a short call" optional error={errors.phone} hint={<SmsConsentHint />}>
+      <Field id="suggest-phone" field="phone" label="Phone" required error={errors.phone} hint={<SmsConsentHint />}>
         <PhoneInput id="suggest-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} describedBy={phoneDescribedBy('suggest-phone', errors.phone != null)} />
       </Field>
     ),

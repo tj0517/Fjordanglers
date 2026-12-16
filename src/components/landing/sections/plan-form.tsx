@@ -33,6 +33,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { CREAM, INK, PAGE_BG, MUTED, NAVY } from '@/components/site/ui'
+import { phoneError } from '@/components/inquiry-wizard/wizard-state'
 import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, phoneDescribedBy } from '@/components/forms/fields'
 import { FormSteps } from '@/components/forms/form-steps'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
@@ -110,7 +111,9 @@ function validatePlanForm(v: PlanFormValues): Errors {
     if (n == null || n > MAX_PEOPLE) e.nonAnglers = `0–${MAX_PEOPLE}.`
   }
   if (v.wadingNote.trim().length > 500) e.wading = 'At most 500 characters in the note.'
-  if (v.phone.trim().length > 50) e.phone = 'At most 50 characters.'
+  const phone = phoneError(v.phone)
+  if (phone != null) e.phone = phone
+  else if (v.phone.trim().length > 50) e.phone = 'At most 50 characters.'
   return e
 }
 
@@ -312,7 +315,7 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
     name: <Field id="plan-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="plan-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
     phone: (
-      <Field id="plan-phone" field="phone" label="Phone, for a short call" optional error={errors.phone} hint={<SmsConsentHint />}>
+      <Field id="plan-phone" field="phone" label="Phone" required error={errors.phone} hint={<SmsConsentHint />}>
         <PhoneInput id="plan-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} describedBy={phoneDescribedBy('plan-phone', errors.phone != null)} />
       </Field>
     ),

@@ -33,15 +33,22 @@ vi.mock('@/lib/env', () => ({
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
 
 // FA-1.72: the trip title is switchable so a test can see the trip-page line in the conversation.
+// FA-7.18: a set title means "the inquiry has an offer of that name"; null means no offer. tripTitleOf
+// is the real one (exp?.name ?? 'Your trip'), so the same mock serves the code before and after FA-7.18.
 const mockTrip = vi.hoisted(() => ({ title: null as string | null }))
 vi.mock('@/lib/inquiries/experience-lookup', () => ({
-  getInquiryExperience: async () => null,
-  tripTitleOf: () => mockTrip.title,
+  getInquiryExperience: async () => (mockTrip.title == null ? null : { name: mockTrip.title }),
+  tripTitleOf: (exp: { name: string } | null) => exp?.name ?? 'Your trip',
 }))
+
+// FA-7.18: the landing page's title, read by page_slug for an inquiry with no offer.
+const landing = vi.hoisted(() => ({ getLandingPageTitle: vi.fn() }))
+vi.mock('@/lib/supabase/landing-queries', () => ({ getLandingPageTitle: landing.getLandingPageTitle }))
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { draftReply, DraftReplyError } from './draft-reply'
 import { composeBriefMessage } from '@/lib/inquiries/brief'
+import { assembleConversation } from './extract-trip'
 
 // ─── Mock DB helpers ─────────────────────────────────────────────────────────
 
@@ -656,5 +663,101 @@ describe('draftReply — the e-mail comes out of <email> tags (FA-1.73)', () => 
   it('two blocks: formatIssue multiple_blocks', async () => {
     const result = await draftWith('<email>Hi</email><email>Hello</email>')
     expect(result.formatIssue).toBe('multiple_blocks')
+  })
+})
+
+// ─── FA-7.18: an inquiry with no offer ────────────────────────────────────────
+
+describe('draftReply — an inquiry with no offer, from a landing page (FA-7.18)', () => {
+  const PAGE_TITLE = 'Multi-day fly fishing trips in Iceland'
+  const LANDING_INQUIRY = {
+    ...INQUIRY_DATA,
+    message:          'Plan your trip\nDate window: August\nAnglers: 4',
+    requested_dates:  [],
+    party_size:       4,
+    trip_country:     'Iceland',
+    status:           'new',
+    source:           'web_form',
+    page_slug:        'iceland/multi-day',
+    selected_option:  'Big fish',
+  }
+  // A guide entry is active in the table: it must not reach a draft while no guide is assigned.
+  const KNOWLEDGE_WITH_GUIDE = [
+    ...DEFAULT_KNOWLEDGE_ROWS,
+    { id: 'k-guide', kind: 'guide', country: 'Iceland', guide_id: 'guide-1', title: 'Guide Bergur', body: 'Bergur fishes the Laxá.' },
+    { id: 'k-nz',    kind: 'destination', country: 'New Zealand', guide_id: null, title: 'New Zealand', body: 'NZ season.' },
+  ]
+
+  function promptSent(): string {
+    return (anthropicCreate.mock.calls[0][0] as { messages: { content: string }[] }).messages[0].content
+  }
+
+  beforeEach(() => {
+    anthropicCreate.mockClear()
+    anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: 'Draft reply text from stub.' }] })
+    landing.getLandingPageTitle.mockReset()
+    landing.getLandingPageTitle.mockResolvedValue(PAGE_TITLE)
+    mockTrip.title = null
+  })
+
+  afterEach(() => {
+    mockTrip.title = null
+  })
+
+  it('the model input has the page title under the trip-page label and the picked option, never "Your trip" — RED on main', async () => {
+    mockDb([], null, KNOWLEDGE_WITH_GUIDE, LANDING_INQUIRY)
+    const result = await draftReply({ inquiryId: 'inq-landing', counterpart: 'angler', channel: 'email', allowFormOnly: true })
+
+    const prompt = promptSent()
+    expect(landing.getLandingPageTitle).toHaveBeenCalledWith(expect.anything(), 'iceland/multi-day')
+    expect(prompt).toContain(`Trip page the client came from (hint only — not the client's choice of region or style): ${PAGE_TITLE}`)
+    expect(prompt).toContain('Option the client picked on that page: Big fish')
+    expect(prompt).not.toContain('Your trip')
+    // The judge reads the same text.
+    expect(result.conversation).toContain(PAGE_TITLE)
+    expect(result.conversation).toContain('Big fish')
+    expect(prompt).toContain(result.conversation)
+  })
+
+  it('knowledge: instructions + tone + the Iceland entry; no guide entry and no other country', async () => {
+    mockDb([], null, KNOWLEDGE_WITH_GUIDE, LANDING_INQUIRY)
+    const result = await draftReply({ inquiryId: 'inq-landing', counterpart: 'angler', channel: 'email', allowFormOnly: true })
+
+    expect(result.usedEntries.map(e => e.id)).toEqual(['k-inst', 'k-tone', 'k-iceland'])
+    expect(result.usedEntries.some(e => e.kind === 'guide')).toBe(false)
+    expect(promptSent()).not.toContain('Bergur')
+  })
+
+  it('no option picked ("Plan your trip"): the title only, no option line', async () => {
+    mockDb([], null, DEFAULT_KNOWLEDGE_ROWS, { ...LANDING_INQUIRY, selected_option: null })
+    await draftReply({ inquiryId: 'inq-landing', counterpart: 'angler', channel: 'email', allowFormOnly: true })
+    expect(promptSent()).toContain(PAGE_TITLE)
+    expect(promptSent()).not.toContain('Option the client picked')
+  })
+
+  it('the page title cannot be read: the draft is still written, with no trip line and no "Your trip"', async () => {
+    landing.getLandingPageTitle.mockRejectedValue(new Error('db down'))
+    mockDb([], null, DEFAULT_KNOWLEDGE_ROWS, LANDING_INQUIRY)
+    const result = await draftReply({ inquiryId: 'inq-landing', counterpart: 'angler', channel: 'email', allowFormOnly: true })
+    expect(result.draftId).toBe('draft-msg-id-1')
+    // The prompt's fixed rules name the label themselves; the inquiry block is the conversation.
+    expect(result.conversation).not.toContain('Trip page the client came from')
+    expect(promptSent()).not.toContain('Your trip')
+  })
+
+  it('an inquiry WITH an offer gets the input it got before FA-7.18: the offer name, no page lookup, no option line', async () => {
+    mockTrip.title = 'Highland Salmon with Bergur'
+    const withOffer = { ...LANDING_INQUIRY, experience_page_id: 'page-1', selected_option: 'Classic' }
+    mockDb([], null, DEFAULT_KNOWLEDGE_ROWS, withOffer)
+    const result = await draftReply({ inquiryId: 'inq-offer', counterpart: 'angler', channel: 'email', allowFormOnly: true })
+
+    // Exactly what the code before FA-7.18 built: the offer's name and the brief, nothing else.
+    const before = assembleConversation(
+      withOffer.angler_name, withOffer.message, withOffer.requested_dates, withOffer.party_size,
+      'Highland Salmon with Bergur', [], null, withOffer.source, { brief: undefined },
+    )
+    expect(result.conversation).toBe(before)
+    expect(landing.getLandingPageTitle).not.toHaveBeenCalled()
+    expect(promptSent()).not.toContain('Classic')
   })
 })

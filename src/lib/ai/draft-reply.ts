@@ -20,7 +20,8 @@ import { env } from '@/lib/env'
 import { assembleConversation, type ConversationMessage } from './extract-trip'
 import { loadKnowledge, type KnowledgeEntry } from './knowledge'
 import { buildDraftPrompt, buildDraftSubject, extractEmail, type DraftContext, type DraftFormatIssue } from './draft-reply-prompt'
-import { getInquiryExperience, tripTitleOf } from '@/lib/inquiries/experience-lookup'
+import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'
+import { getLandingPageTitle } from '@/lib/supabase/landing-queries'
 
 export interface DraftReplyParams {
   inquiryId:   string
@@ -71,7 +72,7 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
   // Fetch inquiry context
   const { data: inquiry, error: inquiryErr } = await supabase
     .from('inquiries')
-    .select('angler_name, message, requested_dates, party_size, trip_country, assigned_guide_id, trip_id, experience_page_id, status, source, brief')
+    .select('angler_name, message, requested_dates, party_size, trip_country, assigned_guide_id, trip_id, experience_page_id, status, source, brief, page_slug, selected_option')
     .eq('id', inquiryId)
     .single()
 
@@ -127,13 +128,18 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
     )
   }
 
-  // Fetch trip title for conversation context
-  const tripTitle = tripTitleOf(
-    await getInquiryExperience({
-      experience_page_id: inquiry.experience_page_id,
-      trip_id:            inquiry.trip_id,
-    }),
-  )
+  // Trip title for conversation context: the offer's name. FA-7.18 (tj 2026-12-16): an inquiry with
+  // no offer gets the title of the landing page it came from (under the same "trip page" label: a
+  // hint, not the client's choice) and the option picked there; with neither, no trip line at all —
+  // never a made-up "Your trip". An inquiry with an offer gets exactly what it got before.
+  const experience = await getInquiryExperience({
+    experience_page_id: inquiry.experience_page_id,
+    trip_id:            inquiry.trip_id,
+  })
+  const tripTitle = experience != null
+    ? experience.name
+    : inquiry.page_slug != null ? await landingTitleOrNull(supabase, inquiry.page_slug) : null
+  const selectedOption = experience == null ? inquiry.selected_option : null
 
   // Assemble conversation
   const conversation = assembleConversation(
@@ -146,7 +152,7 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
     guideName,
     inquiry.source,
     // FA-1.55: the v2 form's answers reach the model the same way the form fields do.
-    { brief: inquiry.brief },
+    { brief: inquiry.brief, selectedOption },
   )
 
   // Build prompt + call model
@@ -222,5 +228,15 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
     usedEntries: [instructions, ...entries],
     conversation,
     formatIssue,
+  }
+}
+
+/** The landing page's title, or null when it cannot be read: a missing hint must not stop the draft. */
+async function landingTitleOrNull(supabase: ReturnType<typeof createServiceClient>, pageSlug: string): Promise<string | null> {
+  try {
+    return await getLandingPageTitle(supabase, pageSlug)
+  } catch (err) {
+    console.error('[draftReply] landing page title lookup failed:', err instanceof Error ? err.message : err)
+    return null
   }
 }

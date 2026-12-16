@@ -1,7 +1,7 @@
 /**
  * FA-7.07 — "Get my suggestion" on /iceland/trips: an inquiry with no offer through the FA-7.08
- * no-offer path (O-58, tj 2026-12-08: qualification runs, no AI auto-reply, the skip recorded; tj
- * decisions 1–3). Integration test against the LOCAL database (the setup's fuse refuses any other
+ * no-offer path (O-58, tj 2026-12-08; tj decisions 1–3; FA-7.18, tj 2026-12-16: qualification and the
+ * AI auto-reply both run, as for an inquiry with an offer). Integration test against the LOCAL database (the setup's fuse refuses any other
  * URL): the real route, the real createInquiry and its events. Mocked: the two e-mails, the AI calls
  * (nothing reaches Anthropic or Resend), the rate limiter (switchable) and `after()` (a queue the
  * test flushes).
@@ -11,7 +11,7 @@
  *   ‣ then shown for the rest of this file (restored to hidden afterwards): the form's own body →
  *     201; no offer, no guide, trip_country 'Iceland' from the hub; anglers → party_size, days →
  *     trip_length, country → angler_country, the rest in one labelled message; `inquiry.created`
- *     and the auto-reply skip event; qualification called; no message row to the angler.
+ *     only; qualification and the auto-reply both called (FA-7.18).
  *   ‣ RED: a missing required field and a days value outside the column's CHECK → 400, nothing written.
  *   ‣ RED (tj decision 1): a visible page with no form that takes an inquiry without an offer → 404;
  *     a visible page whose suggestion section is hidden → 404.
@@ -56,7 +56,6 @@ vi.mock('@/lib/rate-limit/inquiries', async (orig) => {
   }
 })
 
-import { NO_OFFER_SKIP_REASON } from '@/lib/ai/auto-send-guards'
 import { suggestionBody } from '@/components/landing/sections/suggestion-form'
 
 const db = createSupabase<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -204,21 +203,20 @@ describe('POST /api/inquiries — "Get my suggestion" on a visible iceland/trips
     expect(JSON.stringify(row)).not.toMatch(/budget/i)
 
     const events = await eventsOf(row!.id)
-    expect(events.map(e => e.type)).toEqual(['inquiry.created', 'agent.auto_send_decided'])
+    expect(events.map(e => e.type)).toEqual(['inquiry.created'])
   })
 
-  it('skips the auto-reply with an event saying why; qualification still runs; no message to the angler', async () => {
+  it('FA-7.18: qualification and the auto-reply both run; the route writes no skip event', async () => {
     const email = `ai@${EMAIL_DOMAIN}`
     expect((await post(body({ angler_email: email }))).status).toBe(201)
     await flushAfter()
 
     const [row] = await inquiriesOf(email)
-    const skip = (await eventsOf(row!.id)).find(e => e.type === 'agent.auto_send_decided')
-    expect(skip?.payload).toMatchObject({ sent: false, score: null, draft_message_id: null, reasons: [NO_OFFER_SKIP_REASON] })
+    expect((await eventsOf(row!.id)).filter(e => e.type === 'agent.auto_send_decided')).toEqual([])
 
     expect(ai.classify).toHaveBeenCalledTimes(1)
     expect(ai.classify.mock.calls[0]![0]).toMatchObject({ inquiryId: row!.id, tripTitle: 'Fly fishing in Iceland with local guides' })
-    expect(ai.autoSend).not.toHaveBeenCalled()
+    expect(ai.autoSend).toHaveBeenCalledWith({ inquiryId: row!.id, counterpart: 'angler', channel: 'email' })
 
     const { data: messages } = await db.from('messages').select('id').eq('inquiry_id', row!.id)
     expect(messages).toEqual([])
