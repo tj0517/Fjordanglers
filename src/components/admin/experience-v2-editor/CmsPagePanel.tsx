@@ -88,7 +88,7 @@ export function CmsPagePanel({ experienceId, slug, page, problems }: Props) {
       {result != null && !result.success && (
         <div role="alert" className="mt-4 text-sm f-body" style={{ color: '#B91C1C' }} data-testid="cms-error">
           <p className="font-semibold">{result.error}</p>
-          {result.problems != null && <ul className="list-disc pl-5 mt-1">{result.problems.map(p => <li key={p}>{p}</li>)}</ul>}
+          {result.problems != null && !(page != null && !page.visible && problems.length > 0) && <ul className="list-disc pl-5 mt-1">{result.problems.map(p => <li key={p}>{p}</li>)}</ul>}
         </div>
       )}
     </section>
