@@ -16,6 +16,11 @@ export const NON_SHAREABLE_SECTION_TYPES: ReadonlyMap<string, string> = new Map(
   ['offer_summary', 'The summary and price box describe one trip, next to that page’s own button.'],
   // Lane B's type (FA-7.13): its rows are read from the page's offer. Blocked by name before it exists.
   ['offer_prices', 'The price table is read from one page’s offer.'],
+  // Lane C's hub types (FA-7.14): these store one hub's own content. The other hub types store only
+  // headings that say {place} (filled with each page's hub) and draw live data, so they may be shared.
+  ['hub_season', 'The season note is written for one hub: its guides, rivers and months.'],
+  ['hub_guides', 'The guides picked here belong to one hub.'],
+  ['hub_articles', 'The articles picked here belong to one hub.'],
 ])
 
 /** Null when the type may be shared; else why not (shown to the admin). */

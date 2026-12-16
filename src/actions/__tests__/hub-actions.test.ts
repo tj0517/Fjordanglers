@@ -1,5 +1,6 @@
 /**
- * Integration test for the hub editor action against the local Supabase stack (FA-1.85).
+ * Integration test for the hub editor action against the local Supabase stack (FA-1.85; FA-7.14: the
+ * action edits only the name, season months and species — the rest of a hub is its page).
  * Env is loaded by vitest setupFiles (src/tests/setup.ts), whose fuse aborts on a non-local URL.
  *
  * The guard is the real `requireAdmin`: `createClient` (the cookie session) is replaced by a client
@@ -13,7 +14,7 @@
  *
  * Red proofs (each refusal is asserted, and the row is read back to show it did not change):
  *   a non-admin / signed-out caller · a slug that is not a hub · a month 13 · a best month outside the
- *   season · a meta description of 161 characters · a half-filled contact · a hub without a row
+ *   season · a name of 121 characters · a field the panel no longer edits (intro) · a hub without a row
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
@@ -88,29 +89,21 @@ vi.mock('@/lib/supabase/server', async importOriginal => {
   }
 })
 
-import { saveHubContent } from '@/actions/hubs'
+import { saveHubFields } from '@/actions/hubs'
 import { UnauthorizedError } from '@/lib/auth/guards'
 import { DESTINATION_HUBS } from '@/lib/destinations'
 import { createServiceClient } from '@/lib/supabase/server'
-import type { HubContentPayload } from '@/lib/hubs/editor'
+import type { HubFieldsPayload } from '@/lib/hubs/editor'
 
 const ADMIN_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01'
 const svc = () => createServiceClient()
 const TEST = 'fa185-test-hub'
 
-const payload = (over: Partial<HubContentPayload> = {}): HubContentPayload => ({
+const payload = (over: Partial<HubFieldsPayload> = {}): HubFieldsPayload => ({
   h1: 'FA-1.85 test hub',
-  intro: 'Intro of the test hub.',
-  metaTitle: 'Test hub',
-  metaDescription: 'Description of the test hub.',
   seasonMonths: [5, 6, 7],
   peakMonths: [6],
-  seasonNote: null,
   species: [],
-  faq: [{ question: 'When?', answer: 'Summer.' }],
-  heroQuoteText: null, heroQuoteAuthor: null, heroQuoteCountry: null,
-  proofNote: null,
-  contactName: null, contactEmail: null, contactWhatsapp: null, heroImageUrl: null,
   ...over,
 })
 
@@ -159,11 +152,11 @@ beforeEach(() => {
   h.revalidatePath.mockClear()
 })
 
-describe('saveHubContent — who may write (red proofs)', () => {
+describe('saveHubFields — who may write (red proofs)', () => {
   it('an angler (a signed-in non-admin) is refused, and nothing changes', async () => {
     h.as = 'angler'
     const before = await row()
-    await expect(saveHubContent(TEST, payload({ h1: 'Hacked' }))).rejects.toThrow(UnauthorizedError)
+    await expect(saveHubFields(TEST, payload({ h1: 'Hacked' }))).rejects.toThrow(UnauthorizedError)
     expect(await row()).toEqual(before)
     expect(await auditRows()).toHaveLength(0)
     expect(h.revalidateTag).not.toHaveBeenCalled()
@@ -172,22 +165,22 @@ describe('saveHubContent — who may write (red proofs)', () => {
   it('a signed-out caller is refused, and nothing changes', async () => {
     h.as = 'anon'
     const before = await row()
-    await expect(saveHubContent(TEST, payload({ h1: 'Hacked' }))).rejects.toThrow(UnauthorizedError)
+    await expect(saveHubFields(TEST, payload({ h1: 'Hacked' }))).rejects.toThrow(UnauthorizedError)
     expect(await row()).toEqual(before)
     expect(await auditRows()).toHaveLength(0)
   })
 })
 
-describe('saveHubContent — what it refuses (red proofs)', () => {
+describe('saveHubFields — what it refuses (red proofs)', () => {
   it('a slug that is not a hub', async () => {
-    const result = await saveHubContent('atlantis', payload())
+    const result = await saveHubFields('atlantis', payload())
     expect(result).toEqual({ success: false, error: 'Unknown hub' })
     const { data } = await svc().from('destination_hubs').select('slug').eq('slug', 'atlantis')
     expect(data).toEqual([])   // and nothing was created
   })
 
   it('a hub that exists in code but has no row cannot be created here', async () => {
-    const result = await saveHubContent('fa185-no-row', payload())
+    const result = await saveHubFields('fa185-no-row', payload())
     expect(result).toMatchObject({ success: false })
     expect(result.success === false && result.error).toMatch(/no content row/)
     const { data } = await svc().from('destination_hubs').select('slug').eq('slug', 'fa185-no-row')
@@ -196,17 +189,15 @@ describe('saveHubContent — what it refuses (red proofs)', () => {
 
   // The messages are the form schema's own (src/lib/hubs/editor.ts), not the table's sentences for the
   // same rules: the table is the second line, and a regex that fits both would not show the first is there.
-  const refusals: [string, Partial<HubContentPayload>, RegExp][] = [
+  const refusals: [string, Partial<HubFieldsPayload> & Record<string, unknown>, RegExp][] = [
     ['a month 13 in the season', { seasonMonths: [1, 13], peakMonths: [] }, /^A month is 1–12$/],
     ['a best month outside the season', { seasonMonths: [5, 6], peakMonths: [6, 9] }, /^Best months must be inside the season \(Sep are not\)$/],
-    ['a meta description of 161 characters', { metaDescription: 'x'.repeat(161) }, /^Meta description is too long — 160 characters at most$/],
-    ['a contact with only a name', { contactName: 'Krzysztof' }, /^Contact: the e-mail and the WhatsApp number are missing — fill all of it or none$/],
-    ['a quote with no author', { heroQuoteText: 'Great.', heroQuoteCountry: 'NZ' }, /^Hero quote: the author is missing — fill all of it or none$/],
-    ['a FAQ entry with no answer', { faq: [{ question: 'Q?', answer: '' }] }, /^Answer cannot be blank$/],
+    ['a name of 121 characters', { h1: 'x'.repeat(121) }, /^Name is too long — 120 characters at most$/],
+    ['a field the panel no longer edits (the page holds it)', { intro: 'Sneaked in.' }, /intro/],
   ]
   it.each(refusals)('%s', async (_label, over, message) => {
     const before = await row()
-    const result = await saveHubContent(TEST, payload(over))
+    const result = await saveHubFields(TEST, payload(over))
     expect(result.success).toBe(false)
     expect(result.success === false && result.error).toMatch(message)
     expect(await row()).toEqual(before)
@@ -215,31 +206,24 @@ describe('saveHubContent — what it refuses (red proofs)', () => {
   })
 })
 
-describe('saveHubContent — a save', () => {
-  it('updates the row, writes ONE audit_log row with the changed fields, and refreshes the hub pages', async () => {
-    const result = await saveHubContent(TEST, payload({
-      h1: 'Edited headline',
-      faq: [{ question: 'When?', answer: 'Summer, mostly.' }],
-      contactName: 'Krzysztof', contactEmail: 'k@example.com', contactWhatsapp: '+48 123 456 789',
-    }))
+describe('saveHubFields — a save', () => {
+  it('updates the four fields, leaves every other column alone, writes ONE audit_log row, refreshes the hub pages', async () => {
+    const result = await saveHubFields(TEST, payload({ h1: 'Edited name', species: ['Atlantic salmon'] }))
     expect(result).toEqual({ success: true, slug: TEST, changed: true })
 
     const saved = await row()
     expect(saved).toMatchObject({
-      h1: 'Edited headline', intro: 'Intro of the test hub.', season_months: [5, 6, 7],
-      faq: [{ question: 'When?', answer: 'Summer, mostly.' }],
-      contact_name: 'Krzysztof', contact_email: 'k@example.com', contact_whatsapp: '48123456789',
+      h1: 'Edited name', season_months: [5, 6, 7], peak_months: [6], species: ['Atlantic salmon'],
+      // Not the panel's any more (FA-7.14): untouched.
+      intro: 'Original intro.', meta_title: 'Original', faq: [{ question: 'Original?', answer: 'Original.' }],
     })
 
     const audit = await auditRows()
     expect(audit).toHaveLength(1)
     expect(audit[0]).toMatchObject({ table_name: 'destination_hubs', operation: 'UPDATE', record_id: saved.id, changed_by: ADMIN_ID })
-    // Only what changed, each field in full: peak_months, species, season_note… did not change and are not in the row.
-    expect(Object.keys(audit[0].new_data as object).sort()).toEqual(
-      ['contact_email', 'contact_name', 'contact_whatsapp', 'faq', 'h1', 'intro', 'meta_description', 'meta_title', 'season_months'],
-    )
-    expect(audit[0].old_data).toMatchObject({ h1: 'Original headline', faq: [{ question: 'Original?', answer: 'Original.' }] })
-    expect(audit[0].new_data).toMatchObject({ h1: 'Edited headline', contact_whatsapp: '48123456789' })
+    expect(Object.keys(audit[0].new_data as object).sort()).toEqual(['h1', 'season_months', 'species'])
+    expect(audit[0].old_data).toMatchObject({ h1: 'Original headline', species: [] })
+    expect(audit[0].new_data).toMatchObject({ h1: 'Edited name', species: ['Atlantic salmon'] })
 
     expect(h.revalidateTag).toHaveBeenCalledWith('hubs', {})
     for (const hub of DESTINATION_HUBS) expect(h.revalidatePath).toHaveBeenCalledWith(`/${hub.slug}`)
@@ -247,20 +231,15 @@ describe('saveHubContent — a save', () => {
   })
 
   it('a second save is a second audit row', async () => {
-    await saveHubContent(TEST, payload({ h1: 'Edited again' }))
+    await saveHubFields(TEST, payload({ h1: 'Edited again' }))
     expect(await auditRows()).toHaveLength(2)
   })
 
   it('a save that changes nothing writes no audit row and refreshes nothing', async () => {
     const current = await row()
-    const same = payload({
-      h1: current.h1, intro: current.intro, metaTitle: current.meta_title, metaDescription: current.meta_description,
-      seasonMonths: current.season_months, peakMonths: current.peak_months,
-      faq: current.faq as { question: string; answer: string }[],
-      contactName: current.contact_name, contactEmail: current.contact_email, contactWhatsapp: current.contact_whatsapp,
-    })
+    const same = payload({ h1: current.h1, seasonMonths: current.season_months, peakMonths: current.peak_months, species: current.species })
     const before = await auditRows()
-    expect(await saveHubContent(TEST, same)).toEqual({ success: true, slug: TEST, changed: false })
+    expect(await saveHubFields(TEST, same)).toEqual({ success: true, slug: TEST, changed: false })
     expect(await auditRows()).toHaveLength(before.length)
     expect((await row()).updated_at).toBe(current.updated_at)
     expect(h.revalidateTag).not.toHaveBeenCalled()
@@ -270,7 +249,7 @@ describe('saveHubContent — a save', () => {
     const before = (await auditRows()).length
     h.failAudit = true
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const result = await saveHubContent(TEST, payload({ h1: 'Saved despite the audit failure' }))
+    const result = await saveHubFields(TEST, payload({ h1: 'Saved despite the audit failure' }))
     expect(result).toMatchObject({ success: true, changed: true })
     expect((await row()).h1).toBe('Saved despite the audit failure')
     h.failAudit = false

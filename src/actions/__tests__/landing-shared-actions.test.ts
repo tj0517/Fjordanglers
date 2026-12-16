@@ -302,10 +302,10 @@ describe('"Save as shared"', () => {
 
 describe('red proofs: types that cannot be shared', () => {
   it('the exclusion list is the approved one (tj 2026-12-16)', () => {
-    expect([...NON_SHAREABLE_SECTION_TYPES.keys()].sort()).toEqual(['inquiry_form', 'offer_prices', 'offer_summary', 'plan_form', 'suggestion'])
+    expect([...NON_SHAREABLE_SECTION_TYPES.keys()].sort()).toEqual(['hub_articles', 'hub_guides', 'hub_season', 'inquiry_form', 'offer_prices', 'offer_summary', 'plan_form', 'suggestion'])
   })
 
-  it.each(['inquiry_form', 'plan_form', 'suggestion', 'offer_summary'])('%s: create and save-as-shared refused with the reason', async type => {
+  it.each(['inquiry_form', 'plan_form', 'suggestion', 'offer_summary', 'hub_season', 'hub_guides', 'hub_articles'])('%s: create and save-as-shared refused with the reason', async type => {
     const created = await createSharedSection({ name: 'FA-7.12 test — excluded', type })
     expect(created).toEqual({ success: false, error: `This type cannot be shared. ${NON_SHAREABLE_SECTION_TYPES.get(type)}` })
 

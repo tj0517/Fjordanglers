@@ -22,7 +22,7 @@ import { SiteNav } from '@/components/layout/nav'
 import { PLAN_YOUR_TRIP_HREF } from '@/lib/site-links'
 import { SiteFooter } from '@/components/layout/footer'
 import { GuideLink } from '@/components/guides/guide-link'
-import { monthRange } from '@/components/destination-hub/destination-hub-view'
+import { monthRange } from '@/lib/hubs/months'
 import { ContactExpertButton } from '@/components/ui/contact-expert-button'
 import { FaqList } from '@/components/site/faq'
 import { TripCard, tripCardFromOffer } from '@/components/site/trip-card'
@@ -41,7 +41,7 @@ export type HomeData = {
 }
 
 type Tile = {
-  slug: string; span: string; tall: boolean; photo: string | null; overlay: string
+  slug: string; span: string; tall: boolean; photo: string; overlay: string
   /** Where the photo is cropped, when its subject is not in the middle. */
   position?: string
 }
@@ -131,9 +131,9 @@ function H2({ children, style }: { children: string; style?: CSSProperties }) {
 function CountryTile({ tile, hub, month }: { tile: Tile; hub: DestinationHubData; month: number }) {
   const name   = hubCrumbName(hub.hub)
   const big    = tile.tall && tile.span !== s.s3
-  const photo  = tile.photo ?? hub.hub.heroImageUrl ?? hub.ogImage
-  const tag    = seasonTag(hub.hub.seasonMonths ?? [], month)
-  const season = monthRange(hub.hub.seasonMonths ?? [])
+  const photo  = tile.photo
+  const tag    = seasonTag(hub.hub.seasonMonths, month)
+  const season = monthRange(hub.hub.seasonMonths)
   const where  = regions(hub)
   const days   = tripsLine(hub, ', ')
   const facts = (tile.tall

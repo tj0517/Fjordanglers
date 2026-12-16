@@ -34,21 +34,15 @@ const OFFERS: HubOffer[] = [
 
 const BASE_HUB: DestinationHubData['hub'] = {
   slug: 'fixture-hub', group: 'New Zealand', h1: 'Fixture Fly Fishing Trips',
-  intro: 'Fixture intro text.', metaTitle: 'Fixture', metaDescription: 'Fixture',
+  seasonMonths: [], peakMonths: [], species: [],
 }
 
-/** Every editorial field filled, reviews present — all nine sections. */
+/** Season and species filled, reviews present — every live block has something to show. */
 export const completeHub = (): DestinationHubData => ({
   hub: {
     ...BASE_HUB,
     seasonMonths: [10, 11, 12, 1, 2, 3, 4],
     peakMonths:   [12, 1, 2],
-    seasonNote:   'Fixture season note.',
-    species:      [],
-    faq:          [{ question: 'Fixture question?', answer: 'Fixture answer.' }],
-    heroQuote:    { text: 'Fixture quote.', author: 'Fixture Author', country: 'Fixtureland' },
-    proofNote:    'gear included',
-    contact:      { name: 'Fixture Founder', email: 'fixture@example.com', whatsapp: '+48 000 000 000' },
   },
   offers:     OFFERS,
   guideCount: 3,
@@ -64,9 +58,9 @@ export const completeHub = (): DestinationHubData => ({
   articles:  [],
 })
 
-/** No faq, reviews, season, species or contact — what a hub looks like before tj writes it. */
+/** No reviews, season or species. */
 export const emptyHub = (): DestinationHubData => ({
-  hub: { ...BASE_HUB, seasonMonths: [], peakMonths: [], species: [], faq: [] },
+  hub: { ...BASE_HUB },
   offers:     OFFERS,
   guideCount: 2,
   guides:     [],

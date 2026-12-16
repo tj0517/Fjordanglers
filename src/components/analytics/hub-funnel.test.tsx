@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 /**
- * FA-1.66 — the country hub in GA4, on the real hub view (fixture data).
+ * FA-1.66 — the country hub in GA4, on the real hub markup (fixture data).
+ *
+ * FA-7.14: the hub is a page built from sections, whose blocks are async Server Components. The page
+ * is rendered on the server (react-dom/static `prerender`) and its HTML mounted inside the real
+ * HubFunnelProvider, next to the live trips block (a client component: its card clicks need React's
+ * handlers, which static HTML does not carry). The markers the funnel watches are the real page's.
  *
  * What is proven here:
  *   • hub_view, section_view and hub_card_click go to GA4 (send_to) with the hub's page_slug;
@@ -12,10 +17,59 @@
  *   • nothing on the hub sends the Ads conversion or SUBMIT_LEAD_FORM.
  */
 
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { render, cleanup, fireEvent, act } from '@testing-library/react'
-import DestinationHubView from '@/components/destination-hub/destination-hub-view'
+import { prerender } from 'react-dom/static'
+import type { LandingPage, LandingSection } from '@/lib/landing/page'
+
+const live = vi.hoisted(() => ({ data: null as unknown }))
+vi.mock('@/lib/supabase/landing-hub', () => ({
+  hubSlugOfPage: async () => 'new-zealand',
+  hubLiveData: async () => live.data,
+  hubGuidesByIds: async () => [],
+}))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }), usePathname: () => '/' }))
+vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
+vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
+
+import { HubFunnelProvider } from './hub-funnel'
+import HubPageView from '@/components/destination-hub/hub-page-view'
+import HubTrips from '@/components/destination-hub/hub-trips'
 import { completeHub } from '@/components/destination-hub/hub.fixture'
+
+const pageSection = (type: string, over: Partial<LandingSection> = {}): LandingSection => ({
+  id: `id-${type}`, type, position: 0, visible: true, background: 'cream',
+  eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], ...over,
+})
+
+/** The hub page's server HTML, minus the trips block (mounted live below). */
+let pageHtml = ''
+beforeAll(async () => {
+  live.data = completeHub()
+  const page: LandingPage = {
+    id: 'p', kind: 'hub', hubSlug: 'fixture-hub', slug: null, metaTitle: 't', metaDescription: 'd', h1: 'Fixture hub',
+    heroDescription: null, heroGallery: [], cta: null, visible: true, updatedAt: '',
+    sections: [
+      pageSection('hub_season', { heading: 'Season' }),
+      pageSection('hub_reviews'),
+      pageSection('faq', { background: 'grain', heading: 'FAQ', items: [{ question: 'Q?', answer: 'A.' }] }),
+    ],
+    refs: { guides: {}, offers: {}, testimonial: null, waters: [] },
+  }
+  // preview: the server HTML without the provider — the test mounts the real one around it.
+  const { prelude } = await prerender(<HubPageView page={page} data={completeHub()} place="New Zealand" preview />)
+  pageHtml = (await new Response(prelude).text()).replace(/<div role="status"[\s\S]*?<\/div>/, '')
+})
+
+function Hub() {
+  const data = completeHub()
+  return (
+    <HubFunnelProvider slug="fixture-hub">
+      <HubTrips offers={data.offers} species={data.species} eyebrow="Trips" heading="Guided fishing trips" />
+      <div dangerouslySetInnerHTML={{ __html: pageHtml }} />
+    </HubFunnelProvider>
+  )
+}
 
 type GtagCall = [command: string, action: string, params: Record<string, unknown>]
 
@@ -71,19 +125,19 @@ afterEach(() => {
 
 describe('the hub funnel', () => {
   it('sends hub_view once per page load, re-renders included', () => {
-    const view = render(<DestinationHubView data={completeHub()} />)
-    view.rerender(<DestinationHubView data={completeHub()} />)
+    const view = render(<Hub />)
+    view.rerender(<Hub />)
     expect(callsOf('hub_view')).toEqual([HUB])
   })
 
   it('watches exactly season, trips, faq and reviews', () => {
-    render(<DestinationHubView data={completeHub()} />)
+    render(<Hub />)
     const watched = observers.flatMap(o => o.targets).map(t => t.getAttribute('data-section'))
     expect(watched).toEqual(['season', 'trips', 'faq', 'reviews'])
   })
 
   it('sends section_view once per section, only when half of it is on screen', () => {
-    const { container } = render(<DestinationHubView data={completeHub()} />)
+    const { container } = render(<Hub />)
     show(section(container, 'season'), 0.3)
     expect(callsOf('section_view')).toEqual([])
     show(section(container, 'season'), 0.6)
@@ -99,7 +153,7 @@ describe('the hub funnel', () => {
   })
 
   it('does not send section_view again when the visitor comes back to a section', () => {
-    const { container } = render(<DestinationHubView data={completeHub()} />)
+    const { container } = render(<Hub />)
     show(section(container, 'season'), 0.9)
     show(section(container, 'season'), 0)
     show(section(container, 'season'), 0.9)
@@ -107,7 +161,7 @@ describe('the hub funnel', () => {
   })
 
   it('sends hub_card_click with experience_slug and the card slot among the cards shown', () => {
-    const { container, getByRole } = render(<DestinationHubView data={completeHub()} />)
+    const { container, getByRole } = render(<Hub />)
     // jsdom does not navigate; the click only has to reach the card's handler.
     container.addEventListener('click', e => e.preventDefault())
     const cards = () => [...container.querySelectorAll('[data-testid="hub-cards"] > article > a')]
@@ -123,7 +177,7 @@ describe('the hub funnel', () => {
   })
 
   it('never sends the Ads conversion or SUBMIT_LEAD_FORM', () => {
-    const { container } = render(<DestinationHubView data={completeHub()} />)
+    const { container } = render(<Hub />)
     container.addEventListener('click', e => e.preventDefault())
     for (const name of ['season', 'trips', 'faq', 'reviews']) show(section(container, name), 1)
     fireEvent.click(container.querySelector('[data-testid="hub-cards"] > article > a')!)

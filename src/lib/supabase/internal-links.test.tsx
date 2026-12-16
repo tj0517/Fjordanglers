@@ -12,6 +12,8 @@
  */
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { prerender } from 'react-dom/static'
+import type { LandingPage } from '@/lib/landing/page'
 import { createFakeDb, fakeClient, type FakeDb } from '@/tests/fake-supabase'
 
 const h = vi.hoisted(() => ({ db: null as unknown as FakeDb }))
@@ -28,6 +30,18 @@ vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null, PLAN_YOUR_TRIP_
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 vi.mock('@/components/ui/contact-expert-button', () => ({ ContactExpertButton: () => null }))
 vi.mock('@/components/analytics/WebEventTracker', () => ({ WebEventTracker: () => null }))
+// FA-7.14: the hub is its page built from sections (the in-memory database has no CMS tables); its
+// trips and articles blocks still read the live data through the real queries.ts.
+const HUB_PAGE: LandingPage = {
+  id: 'hub-norway', kind: 'hub', hubSlug: 'norway', slug: null, metaTitle: 'Norway', metaDescription: 'Norway.',
+  h1: 'Guided Fishing Trips in Norway', heroDescription: null, heroGallery: [], cta: null, visible: true, updatedAt: '',
+  sections: ['hub_offers', 'hub_articles'].map((type, position) => ({
+    id: `s-${type}`, type, position, visible: true, background: 'cream' as const,
+    eyebrow: null, heading: type === 'hub_articles' ? 'Read before you go' : 'Trips', subtitle: null, body: null, photos: [], items: [],
+  })),
+  refs: { guides: {}, offers: {}, testimonial: null, waters: [] },
+}
+vi.mock('./landing-queries', () => ({ getHubLandingPage: async () => HUB_PAGE }))
 
 import { getArticleRelated, getDestinationHub, getLatestBlogPosts } from './queries'
 import ArticleRelated from '@/components/blog/article-related'
@@ -216,9 +230,12 @@ describe('fail-soft: the blog read fails (a build has no database; an outage)', 
     expect(data?.articles).toEqual([])
     expect(data?.offers).toHaveLength(1)
 
-    const html = renderToStaticMarkup(await DestinationHubPage({ params: Promise.resolve({ destination: 'norway' }) }))
+    const { prelude } = await prerender(await DestinationHubPage({ params: Promise.resolve({ destination: 'norway' }) }))
+    const html = await new Response(prelude).text()
     expect(html).toContain('Guided Fishing Trips in Norway')
+    expect(html).toContain('href="/experiences/fa190-norway-')
     expect(html).not.toContain('data-block="articles"')
+    expect(html).not.toContain('Read before you go')
     expect(errors).toHaveBeenCalledWith(expect.stringContaining('blog posts unavailable'), expect.anything())
   })
 })

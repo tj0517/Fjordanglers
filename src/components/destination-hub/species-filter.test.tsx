@@ -21,7 +21,7 @@ const chip = (container: HTMLElement, label: string) =>
 describe('species filter', () => {
   it('FA-1.65: clicking a chip leaves only the cards with that species; "All" restores them', () => {
     const { offers, species } = completeHub()
-    const { container } = render(<HubTrips offers={offers} species={species} />)
+    const { container } = render(<HubTrips offers={offers} species={species} eyebrow="Trips" heading="Guided fishing trips in Norway" />)
     expect(cardNames(container)).toEqual(['Trip a', 'Trip b', 'Trip c'])
 
     fireEvent.click(chip(container, 'Kingfish'))
@@ -38,21 +38,21 @@ describe('species filter', () => {
 
   it('FA-1.65: matching ignores case and spacing — "Rainbow Trout" keeps the card that says "rainbow trout"', () => {
     const { offers, species } = completeHub()
-    const { container } = render(<HubTrips offers={offers} species={species} />)
+    const { container } = render(<HubTrips offers={offers} species={species} eyebrow="Trips" heading="Guided fishing trips in Norway" />)
     fireEvent.click(chip(container, 'Rainbow Trout'))
     expect(cardNames(container)).toEqual(['Trip a', 'Trip b'])
   })
 
   it('FA-1.65: a chip no offer has says so instead of leaving an empty grid', () => {
     const { offers } = completeHub()
-    const { container, getByTestId } = render(<HubTrips offers={offers} species={['Sea Trout']} />)
+    const { container, getByTestId } = render(<HubTrips offers={offers} species={['Sea Trout']} eyebrow="Trips" heading="Guided fishing trips in Norway" />)
     fireEvent.click(chip(container, 'Sea Trout'))
     expect(getByTestId('hub-cards-empty').textContent).toBe('No trips for Sea Trout yet.')
   })
 
   it('FA-1.65: no species → no chips section, the cards still render', () => {
     const { offers } = completeHub()
-    const { container } = render(<HubTrips offers={offers} species={[]} />)
+    const { container } = render(<HubTrips offers={offers} species={[]} eyebrow="Trips" heading="Guided fishing trips in Norway" />)
     expect(container.querySelector('[data-section="species"]')).toBeNull()
     expect(cardNames(container)).toHaveLength(3)
   })
@@ -73,7 +73,7 @@ describe('hubSpecies — which chips', () => {
   it('FA-1.65: the override shows up as the chips on the page', () => {
     const offers = [offer({ id: 'x', targetSpecies: ['Brown Trout'] })]
     const species = hubSpecies(['Chinook Salmon'], offers.map(o => o.targetSpecies))
-    const { container } = render(<HubTrips offers={offers} species={species} />)
+    const { container } = render(<HubTrips offers={offers} species={species} eyebrow="Trips" heading="Guided fishing trips in Norway" />)
     const labels = [...container.querySelectorAll('[data-testid="hub-species-chips"] button')].map(b => b.textContent)
     expect(labels).toEqual(['All species', 'Chinook Salmon'])
   })

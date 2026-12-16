@@ -1,43 +1,59 @@
 import { notFound } from 'next/navigation'
 import { getDestinationHub, getPrerenderableHubSlugs } from '@/lib/supabase/queries'
+import { getHubLandingPage } from '@/lib/supabase/landing-queries'
 import { WebEventTracker } from '@/components/analytics/WebEventTracker'
-import DestinationHubView from '@/components/destination-hub/destination-hub-view'
+import HubPageView from '@/components/destination-hub/hub-page-view'
 import { SITE_URL } from '@/lib/site'
-import { buildHubJsonLd } from '@/lib/seo/hub-jsonld'
+import { buildHubJsonLd, hubCrumbName } from '@/lib/seo/hub-jsonld'
+import { landingFaqEntries } from '@/lib/seo/landing-jsonld'
 import { serializeJsonLd } from '@/lib/seo/offer-jsonld'
 
 export const revalidate = 60
 
+/**
+ * A country hub at `/<hub>` (FA-1.65), drawn from its page built from sections (FA-7.14): the page
+ * (`landing_pages` kind 'hub') holds the words — H1, intro, SEO, photo, FAQ, the section texts — and is
+ * edited in /admin/pages; the offers, guides, reviews, articles and season months are read live.
+ *
+ * Both reads are needed: a hub with no visible page (hidden in the panel) or a slug that is not a hub
+ * is a 404. `/iceland` never gets here: it is moved to `/iceland/trips` (lib/redirects/page-moves).
+ */
+async function loadHub(destination: string) {
+  const [page, data] = await Promise.all([getHubLandingPage(destination), getDestinationHub(destination)])
+  return page == null || data == null ? null : { page, data }
+}
+
 // ─── Static params & metadata ─────────────────────────────────────────────────
 
-// The hubs' copy is in the database (FA-1.85): prerendered when it can be read at build time, otherwise
-// rendered on first request and cached (see getPrerenderableHubSlugs).
+// Prerendered when the hubs can be read at build time, otherwise rendered on first request and
+// cached (see getPrerenderableHubSlugs).
 export async function generateStaticParams() {
   return (await getPrerenderableHubSlugs()).map(destination => ({ destination }))
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ destination: string }> }) {
   const { destination } = await params
-  const data = await getDestinationHub(destination)
-  if (data == null) return {}
+  const hub = await loadHub(destination)
+  if (hub == null) return {}
 
-  const { hub } = data
-  const ogImage = data.ogImage ?? `${SITE_URL}/brand/og-default.png`
+  const { page, data } = hub
+  const ogImage = page.heroGallery[0]?.url ?? data.ogImage ?? `${SITE_URL}/brand/og-default.png`
+  const url = `${SITE_URL}/${data.hub.slug}`
 
   return {
-    title: hub.metaTitle,
-    description: hub.metaDescription,
-    alternates: { canonical: `${SITE_URL}/${hub.slug}` },
+    title: page.metaTitle,
+    description: page.metaDescription,
+    alternates: { canonical: url },
     openGraph: {
-      title: hub.metaTitle,
-      description: hub.metaDescription,
-      url: `${SITE_URL}/${hub.slug}`,
-      images: [{ url: ogImage, width: 1200, height: 630, alt: hub.h1 }],
+      title: page.metaTitle,
+      description: page.metaDescription,
+      url,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: page.h1 }],
     },
     twitter: {
       card: 'summary_large_image' as const,
-      title: hub.metaTitle,
-      description: hub.metaDescription,
+      title: page.metaTitle,
+      description: page.metaDescription,
       images: [ogImage],
     },
   }
@@ -51,10 +67,11 @@ export default async function DestinationHubPage({
   params: Promise<{ destination: string }>
 }) {
   const { destination } = await params
-  const data = await getDestinationHub(destination)
-  if (data == null) notFound()
+  const hub = await loadHub(destination)
+  if (hub == null) notFound()
 
-  const jsonLd = buildHubJsonLd(data, SITE_URL)
+  const { page, data } = hub
+  const jsonLd = buildHubJsonLd({ hub: data.hub, name: page.h1, faq: landingFaqEntries(page), offers: data.offers }, SITE_URL)
 
   // The hub carries its own navigation and footer (the 2026-11 redesign), so it lives outside the
   // (public) layout and its SiteNav / SiteFooter.
@@ -66,7 +83,7 @@ export default async function DestinationHubPage({
       {jsonLd.faq != null && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd.faq) }} />
       )}
-      <DestinationHubView data={data} />
+      <HubPageView page={page} data={data} place={hubCrumbName(data.hub)} />
     </>
   )
 }
