@@ -2,13 +2,14 @@
 id: FA-7.12
 title: Wspólne sekcje i kalendarze sezonu w panelu — jedna treść na wybranych stronach CMS, edycja w jednym miejscu
 stage: 7
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-7.12-shared-sections
+pr: 255
 depends_on: [FA-7.11, FA-1.67]
 blocked_by_questions: []
 touches_db: false
