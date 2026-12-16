@@ -35,6 +35,7 @@ import { getHubForSlug } from '@/lib/destinations'
 import { landingPageAddressOf, landingPagePath } from '@/lib/landing/page'
 import { hubSeasonCalendarSchema } from '@/lib/landing/section-types'
 import { calendarDrawsPicker, EMPTY_CALENDAR_RULE } from '@/lib/landing/season-calendar-draws'
+import { FORM_SECTION_TYPES } from '@/lib/landing/form-species'
 import { auditDiff, fieldErrorsOf, photosIn, type FieldErrors, type FormValue } from '@/lib/landing/editor'
 
 export type HubCalendarActionResult =
@@ -88,10 +89,18 @@ async function writeCalendarAudit(row: { operation: 'INSERT' | 'UPDATE' | 'DELET
   }
 }
 
-/** The pages that draw this calendar — those that chose it, and, for the default, the hub's pages that chose none — by address. */
+/** The section types that make a page draw its season calendar (the page loader's rule). */
+const CALENDAR_SECTION_TYPES: readonly string[] = [...FORM_SECTION_TYPES, 'where_when']
+
+/**
+ * The pages that draw this calendar — those that chose it, and, for the default, the hub's pages that
+ * chose none — by address. A page draws a calendar only when it has a form or a "Where and when"
+ * section (the page loader's rule, landing-queries.ts); FA-7.14: a hub page (`kind='hub'`) has
+ * neither by default, so it is not named unless such a section is added to it.
+ */
 async function pagesDrawing(calendar: CalendarRow): Promise<string[] | 'error'> {
   const query = createServiceClient()
-    .from('landing_pages').select('kind, hub_slug, slug, experience_id, h1, experience_pages(slug)').eq('hub_slug', calendar.hub_slug)
+    .from('landing_pages').select('kind, hub_slug, slug, experience_id, h1, experience_pages(slug), landing_sections(type)').eq('hub_slug', calendar.hub_slug)
   const { data, error } = await (calendar.is_default
     ? query.or(`season_calendar_id.eq.${calendar.id},season_calendar_id.is.null`)
     : query.eq('season_calendar_id', calendar.id))
@@ -99,7 +108,9 @@ async function pagesDrawing(calendar: CalendarRow): Promise<string[] | 'error'> 
     console.error('[season calendar pages]', error.message)
     return 'error'
   }
-  return (data ?? []).map(p => landingPagePath({ ...landingPageAddressOf(p), experienceSlug: p.experience_pages?.slug ?? null }) ?? p.h1).sort()
+  return (data ?? [])
+    .filter(p => p.landing_sections.some(sec => CALENDAR_SECTION_TYPES.includes(sec.type)))
+    .map(p => landingPagePath({ ...landingPageAddressOf(p), experienceSlug: p.experience_pages?.slug ?? null }) ?? p.h1).sort()
 }
 
 /** A new named calendar of the hub, empty; the hub's default only if the hub has no calendar yet (an empty first default is allowed). */
