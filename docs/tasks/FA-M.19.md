@@ -2,7 +2,7 @@
 id: FA-M.19
 title: Panel przewodnika — sekcja „Get paid through FjordAnglers” (status konta, przycisk weryfikacji); status w adminie przewodnika
 stage: M
-status: todo
+status: blocked
 difficulty: M
 model: sonnet
 model_approved:
@@ -59,3 +59,4 @@ git diff main...HEAD -- 'src/app/**' | grep -n '^+.*\.from('
 ```
 
 ## Notatki z realizacji
+- **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.

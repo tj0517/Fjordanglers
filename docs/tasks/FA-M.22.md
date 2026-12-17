@@ -2,7 +2,7 @@
 id: FA-M.22
 title: Treści do modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności i w potwierdzeniu
 stage: M
-status: todo
+status: blocked
 difficulty: S
 model: sonnet
 model_approved:
@@ -58,3 +58,4 @@ pnpm exec tsc --noEmit && pnpm lint && pnpm knip
 ```
 
 ## Notatki z realizacji
+- **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.

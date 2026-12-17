@@ -2,7 +2,7 @@
 id: FA-M.17
 title: Ustawienia Stripe Connect (robi tj) — profil platformy, kraje, branding, zdarzenia kont, test na koncie z Islandii
 stage: M
-status: todo
+status: blocked
 difficulty: S
 model: —
 model_approved:
@@ -52,3 +52,4 @@ a w trybie testowym potwierdzono, że przelew do konta z Islandii przechodzi. Be
 Notatki z realizacji poniżej (id transferu testowego, lista zdarzeń, lista krajów).
 
 ## Notatki z realizacji
+- **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.

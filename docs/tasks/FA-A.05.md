@@ -1,0 +1,81 @@
+---
+id: FA-A.05
+title: `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały
+stage: A
+status: todo
+difficulty: L
+model: opus
+model_approved:
+effort: high
+agent: fa-core
+branch: chore/fa-a.05-core-inquiry-engine
+depends_on: [FA-A.02]
+blocked_by_questions: []
+touches_db: false
+touches_prod: true
+estimate_h: 8
+owner: tj
+---
+
+# FA-A.05 — Silnik zapytań do wspólnego pakietu (cz. 1)
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne (każda zmiana stanu emituje zdarzenie; strażnik na każdej mutacji)
+- `docs/03-conventions.md`, `docs/01-architecture.md` — konwencje i architektura
+- `docs/adr/0002-monorepo-shared-data-layer.md`, `docs/adr/0003-events-before-screens.md`
+- `apps/web/src/lib/inquiries/*` (`state.ts` z `transition()`, `create.ts`, `history.ts`, `brief*.ts`, `qualified.ts`, `trip-*.ts`, `header-trip.ts`, `experience-lookup.ts`) i ich testy
+- `apps/web/src/lib/events/*` (`emit.ts`, `types.ts`), `apps/web/src/lib/messages/send.ts`, `apps/web/src/lib/channels/*` (`email.ts`, `whatsapp.ts`, `instagram.ts`, `types.ts`), kod Closera z FA-S.03
+- wołający: `apps/web/src/actions/inquiries.ts`, `actions/messages.ts`, `app/api/inquiries/route.ts`, `app/api/webhooks/*`, `app/admin/**`
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Nowy panel i stary panel mają zmieniać fazę zapytania, zapisywać historię i wysyłać wiadomości tym
+samym kodem. Silnik przechodzi do `packages/core` — przeniesiony, nie skopiowany — a `apps/web`
+(strona, webhooki, stary panel) woła go stamtąd. Zachowanie nie zmienia się w niczym: te same 10
+statusów, te same zdarzenia, te same maile.
+
+## Jak to ma wyglądać
+Bez widocznej zmiany dla użytkownika.
+
+## Zakres
+- [ ] Odczyt bieżącego stanu: lista plików silnika i lista wszystkich miejsc, które je importują (do raportu); liczba testów w tych katalogach przed zmianą.
+- [ ] Pakiet `@fa/core`: `inquiries/`, `events/`, `messages/`, `channels/` przeniesione przez `git mv` razem z testami; zależność tylko od `@fa/db`, nigdy od `next/*` ani od kodu aplikacji.
+- [ ] Miejsca, w których silnik sięga dziś po rzeczy aplikacji (np. adres strony, zmienne środowiskowe, `revalidate`), dostają je jako argument albo przez mały interfejs — lista takich miejsc w raporcie.
+- [ ] `apps/web` importuje silnik z `@fa/core`; stare ścieżki znikają (bez plików-przekaźników).
+- [ ] Reguła ESLint: `packages/core` nie importuje z `apps/*` ani z `next/*`.
+- [ ] Wpis w `docs/01-architecture.md`: co jest w `@fa/core` po tym zadaniu.
+
+## Gotowe, gdy
+- [ ] `grep -rnE "from '@/lib/(inquiries|events|messages|channels)" apps/web/src` = 0.
+- [ ] Liczba testów silnika po zmianie nie mniejsza niż przed (obie liczby w raporcie); `pnpm turbo run test` zielone.
+- [ ] Red proof granicy: celowy import `next/cache` w `packages/core` → `pnpm lint` z błędem (wynik wklejony).
+- [ ] Żywa ścieżka lokalnie z flagami fake: nowe zapytanie z formularza → odpowiedź → oferta → link → wpłata testowa; `select type, count(*) from inquiry_events where inquiry_id = …` przed i po zadaniu daje tę samą listę typów zdarzeń w tej samej kolejności (oba wyniki wklejone, zapis w `.fa-proofs/`).
+- [ ] Lista tras z `pnpm build` w `apps/web` identyczna jak przed zadaniem.
+- [ ] CI na head PR zielone; `pnpm knip` czysty.
+
+## Poza zakresem
+- AI (`lib/ai/*`) i link depozytu (`inquiries/deposit*.ts`, `lib/stripe/*`) → FA-A.06.
+- Nowe fazy zapytań → FA-A.20. Tu nazwy i liczba statusów zostają.
+- Naprawy znalezionych błędów (kopie z Zoho nie trafiają do wątków, `offer-sla` na starych nazwach statusów, weryfikacja podpisu w `email-inbound`) → `docs/deferred-tasks.md`, osobne zadania.
+- Przepisywanie tras starego panelu.
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- Żadnych zmian w bazie, zmiennych środowiskowych ani adresach webhooków.
+- Demo wyłącznie z flagami fake (`RESEND_DEV_FAKE=1` itd.), nigdy przez prawdziwego dostawcę; `.env.local` nie jest kopiowany do worktree.
+- Merge do `main` = wdrożenie na produkcję gorącej ścieżki (zapytania, wysyłka maili, webhooki): przed merge pokaż tj wynik żywej ścieżki i plan cofnięcia, czekaj na zgodę. Po merge tj sprawdza jedno prawdziwe zapytanie testowe.
+- Jeśli przeniesienie wymaga zmiany zachowania (inna kolejność zdarzeń, inny moment wysyłki) — STOP i raport, bez „drobnej poprawki przy okazji”.
+
+## Weryfikacja
+```
+pnpm turbo run typecheck lint test build
+pnpm knip
+```
+
+## Decyzje techniczne
+- 2026-12-17 · Silnik w dwóch PR-ach: tu fazy, zdarzenia, wiadomości i kanały; AI i link depozytu w FA-A.06 · jeden PR na całość byłby nie do przejrzenia na ścieżce, której nie wolno złamać; ten podział idzie wzdłuż zależności (AI i depozyt wołają silnik, nie odwrotnie).
+- 2026-12-17 · Przeniesienie bez zmiany zachowania; 10 obecnych statusów zostaje do FA-A.20.
+
+## Notatki z realizacji
+- 2026-12-17, tj: silnik (fazy + historia, wiadomości + wysyłka, AI, link depozytu) wycinamy do wspólnego pakietu, nigdy nie kopiujemy.

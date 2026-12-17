@@ -2,7 +2,7 @@
 id: FA-M.21
 title: Zwrot depozytu z przedpłatą przewodnika — przycisk w adminie, pełny zwrot z cofnięciem przelewu, zdarzenia
 stage: M
-status: todo
+status: blocked
 difficulty: M
 model: sonnet
 model_approved:
@@ -65,3 +65,4 @@ pnpm exec tsc --noEmit && pnpm lint && pnpm knip
 
 ## Notatki z realizacji
 - **2026-12-09, tj (/wf-plan):** pełna wersja ze zwrotami w pierwszym wydaniu (D1).
+- **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.
