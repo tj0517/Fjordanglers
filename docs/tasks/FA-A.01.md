@@ -1,0 +1,86 @@
+---
+id: FA-A.01
+title: Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych
+stage: A
+status: todo
+difficulty: L
+model: opus
+model_approved:
+effort: high
+agent: fa-core
+branch: chore/fa-a.01-monorepo-apps-web
+depends_on: [FA-7.17, FA-S.03]
+blocked_by_questions: []
+touches_db: false
+touches_prod: true
+estimate_h: 8
+owner: tj
+---
+
+# FA-A.01 — Repo na dwie aplikacje: `apps/web`
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md` — konwencje kodu
+- `docs/adr/0002-monorepo-shared-data-layer.md` — decyzja: pnpm workspaces + Turborepo, `apps/web`, `apps/admin`, `packages/*`
+- `docs/REBUILD_PLAN.md` §8 „Etap 2” — pierwotny opis tego kroku
+- `pnpm-workspace.yaml` (dziś tylko ustawienia buildów), `package.json`, `tsconfig.json` (`@/*` → `./src/*`), `vercel.json` (3 crony), `next.config.ts`, `knip.json`, `eslint.config.mjs`, `playwright.config.ts`, `sentry.*.config.ts`, `instrumentation.ts`
+- `.github/workflows/ci.yml`, `.github/workflows/deploy-db.yml` — ścieżki do poprawienia
+- `docs/05-agent-operations.md` §9 (tory na PC/WSL, `scripts/lane.sh`) — skrypty zakładają dzisiejszy układ katalogów
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Repo dostaje układ, w którym obok obecnej aplikacji może stanąć druga (nowy panel admina) i wspólne
+pakiety. W tym zadaniu przenosimy tylko to, co jest: cała obecna aplikacja trafia do `apps/web` i
+działa dokładnie tak samo — te same adresy, te same crony, ten sam build. To czysta hydraulika, ale
+od niej zależy każde następne zadanie etapu A.
+
+## Jak to ma wyglądać
+Bez widocznej zmiany dla użytkownika.
+
+## Zakres
+- [ ] Odczyt bieżącego stanu: lista tras z `pnpm build` na `main` zapisana do pliku (wzorzec do porównania), lista otwartych PR-ów dotykających `src/` (do raportu).
+- [ ] `git mv` aplikacji do `apps/web` (kod, `public/`, konfiguracje Next, Sentry, Playwright, `vercel.json`); historia plików zachowana.
+- [ ] Korzeń: `pnpm-workspace.yaml` z `apps/*` i `packages/*`, `turbo.json` z zadaniami `build`, `lint`, `typecheck`, `test`; skrypty w korzeniu wołają je przez turbo.
+- [ ] `supabase/` zostaje w korzeniu repo; ścieżki w skryptach i CI, które na nie wskazują, dalej działają.
+- [ ] CI (`ci.yml`) i `knip.json` poprawione na nowe ścieżki; wszystkie dotychczasowe joby (check, knip, db, sync, secrets) zostają i są zielone.
+- [ ] `scripts/lane.sh`, `dev.sh` i opis torów w `docs/05-agent-operations.md` §9 zgodne z nowym układem.
+
+## Gotowe, gdy
+- [ ] Lista tras z `pnpm build` przed i po jest identyczna — `diff` dwóch plików pusty, wklejony.
+- [ ] `git diff --stat -M main...HEAD -- apps/web/src` pokazuje same przeniesienia (rename 100%) poza plikami wypisanymi w raporcie z powodem.
+- [ ] CI na head PR zielone — lista jobów wklejona; `db diff --local` pusty.
+- [ ] Wdrożenie podglądowe z katalogu `apps/web`: `curl` strony głównej, `/iceland`, jednej strony experience'u, `/admin` (przekierowanie na login), `/api/cron/offer-sla` bez nagłówka (401/403) — kody wklejone i równe tym z produkcji.
+- [ ] Po wdrożeniu produkcyjnym (wkleja tj): w Vercelu widać 3 crony z tymi samymi harmonogramami co przed zmianą.
+- [ ] `pnpm knip` czysty.
+
+## Poza zakresem
+- `packages/db`, `packages/core` → FA-A.02, FA-A.05, FA-A.06.
+- `apps/admin` → FA-A.03.
+- Jakiekolwiek zmiany w kodzie aplikacji poza ścieżkami importów i konfiguracją.
+- Przenoszenie `supabase/` do pakietu (decyzja techniczna niżej).
+- `packages/ui`, reguły ESLint granic między pakietami → FA-A.02.
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- Start dopiero, gdy tj potwierdzi zamrożenie: wszystkie otwarte PR-y dotykające `src/` są zmergowane albo świadomie odłożone (w tym FA-7.10 i FA-7.18, które 17.12 są w `review`). Pokaż listę i czekaj.
+- Zmiana „Root Directory” projektu w Vercelu na `apps/web` — robi tj, w chwili merge. Agent nie dotyka ustawień Vercela. Przed merge pokaż dokładną instrukcję (co, gdzie, w jakiej kolejności względem merge) i czekaj.
+- Żadnych zmian zmiennych środowiskowych, sekretów ani adresów webhooków.
+- Merge do `main` = wdrożenie na produkcję: po merge tj sprawdza żywą ścieżkę (zapytanie → oferta → depozyt) na produkcji; plan cofnięcia (revert + przywrócenie Root Directory) opisany w PR.
+
+## Weryfikacja
+```
+pnpm install --frozen-lockfile
+pnpm turbo run typecheck lint test build
+pnpm knip
+supabase db reset && supabase db diff --local
+```
+
+## Decyzje techniczne
+- 2026-12-17 · `supabase/` zostaje w korzeniu · `deploy-db.yml` i job `db` w CI wskazują na ten katalog, a bramka migracji na prod jest gorącą ścieżką; przeniesienie nie daje nic nowemu panelowi · odrzucono: `packages/db/supabase` z planu przebudowy.
+- 2026-12-17 · Przenosiny jednym PR-em przez `git mv`, bez zmian w treści plików · review ma widzieć same rename'y; każda zmiana treści w tym PR ukryłaby się w 900+ przeniesionych plikach.
+- 2026-12-17 · Turborepo zgodnie z ADR-0002, minimalny `turbo.json`.
+
+## Notatki z realizacji
+- 2026-12-17, tj: jedno repo, dwa projekty na Vercelu, nowy panel na subdomenie; stary `/admin` działa równolegle.

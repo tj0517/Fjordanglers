@@ -2,7 +2,7 @@
 id: FA-M.20
 title: Link depozytu z przedpłatą przewodnika — pole w panelu, przelew na konto Connect po płatności (dokładna prowizja odjęta), zapis podziału i zdarzenia
 stage: M
-status: todo
+status: blocked
 difficulty: L
 model: opus
 model_approved:
@@ -77,3 +77,4 @@ grep -rn "deposit_amount_cents" src | grep -v __tests__
 
 ## Notatki z realizacji
 - **2026-12-09, tj:** O-60 dokładna prowizja po płatności (przelew z webhooka, nie automatyczny podział w linku); O-61 przelew od razu; O-62 kwota ręcznie.
+- **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.

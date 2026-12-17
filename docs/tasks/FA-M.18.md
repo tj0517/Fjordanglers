@@ -2,7 +2,7 @@
 id: FA-M.18
 title: Konto wypłat przewodnika (backend) — założenie konta Connect, link do weryfikacji, synchronizacja statusu z webhooka
 stage: M
-status: todo
+status: blocked
 difficulty: L
 model: opus
 model_approved:
@@ -70,3 +70,4 @@ ls supabase/migrations | tail -3
 ```
 
 ## Notatki z realizacji
+- **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.

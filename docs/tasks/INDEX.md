@@ -157,12 +157,12 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.14 | Poprawki panelu przewodnika po teście — banery (i), logo, bez blokady sezonu, „Open FjordAnglers app” po podłączeniu kalendarza z linku, link zaproszenia z ekranu bez listingu, logowanie Google schowane | M | sonnet | done (PR #221) | — |
 | FA-M.15 | Reset hasła z `await` na wysyłce + strona lądowania (GET nie zużywa tokenu); retry z `Idempotency-Key` we wspólnym `sendEmail`; maile po depozycie do wędkarza/przewodnika wyłączone | M | sonnet | done (PR #220) | — |
 | FA-M.16 | ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent; aktualizacja `CLAUDE.md` i ADR-0001 | S | sonnet | done (PR #238) | — |
-| FA-M.17 | Ustawienia Stripe Connect — profil platformy, kraje (EOG, UK, CH, US, CA), branding, zdarzenia kont na `brilliant-glow`, test przelewu do konta IS; robi tj | S | — (człowiek) | todo | — |
-| FA-M.18 | Konto wypłat przewodnika (backend) — konto Connect (Accounts v2, recipient), link do weryfikacji, stan konta z webhooka + `audit_log` | L | opus | todo | FA-M.16, FA-M.17 |
-| FA-M.19 | Panel przewodnika — sekcja „Get paid through FjordAnglers” (stan, przycisk weryfikacji); stan w adminie przewodnika | M | sonnet | todo | FA-M.18 |
-| FA-M.20 | Link depozytu z przedpłatą przewodnika — pole w panelu, przelew po płatności (przedpłata − dokładna prowizja Stripe), zapis podziału, przychód FA = depozyt − przedpłata | L | opus | todo | FA-M.18 |
-| FA-M.21 | Zwrot depozytu z przedpłatą — przycisk w adminie, pełny zwrot + cofnięcie przelewu, roszczenie przy nieudanym cofnięciu | M | sonnet | todo | FA-M.20 |
-| FA-M.22 | Treści modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności, potwierdzenie z rozbiciem | S | sonnet | todo | FA-M.16 |
+| FA-M.17 | Ustawienia Stripe Connect — profil platformy, kraje (EOG, UK, CH, US, CA), branding, zdarzenia kont na `brilliant-glow`, test przelewu do konta IS; robi tj | S | — (człowiek) | blocked | — |
+| FA-M.18 | Konto wypłat przewodnika (backend) — konto Connect (Accounts v2, recipient), link do weryfikacji, stan konta z webhooka + `audit_log` | L | opus | blocked | FA-M.16, FA-M.17 |
+| FA-M.19 | Panel przewodnika — sekcja „Get paid through FjordAnglers” (stan, przycisk weryfikacji); stan w adminie przewodnika | M | sonnet | blocked | FA-M.18 |
+| FA-M.20 | Link depozytu z przedpłatą przewodnika — pole w panelu, przelew po płatności (przedpłata − dokładna prowizja Stripe), zapis podziału, przychód FA = depozyt − przedpłata | L | opus | blocked | FA-M.18 |
+| FA-M.21 | Zwrot depozytu z przedpłatą — przycisk w adminie, pełny zwrot + cofnięcie przelewu, roszczenie przy nieudanym cofnięciu | M | sonnet | blocked | FA-M.20 |
+| FA-M.22 | Treści modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności, potwierdzenie z rozbiciem | S | sonnet | blocked | FA-M.16 |
 
 ## Stage 7 — front: strony z sekcji (Islandia, grudzień 2026)
 
@@ -197,6 +197,53 @@ Cel: 36% → 55% zapytań z ofertą (cena + termin). Dane i uzasadnienie: projek
 |---|---|---|---|---|---|
 | FA-S.01 | Closer — rdzeń + lokalny test na prawdziwych zapytaniach z bazy (`closer:replay`); dziś | L | opus | todo | — |
 | FA-S.02 | Closer — wysyłka od dziś: kanał SMS, podpięcie pod nowe zapytania, wyłącznik, handoff do tj (O-SMS-1, O-SMS-2) | M | opus | todo | FA-S.01 |
+| FA-S.03 | Closer w main, wyłączony — gałąź FA-S.02 doprowadzona do main, domyślnie nic nie robi | M | sonnet | todo | — |
+
+## Stage A — nowy panel admina (`admin.fjordanglers.com`), obok starego `/admin`
+
+Fundament (wspólny, po kolei):
+
+| id | title | diff | model | status | depends |
+|---|---|---|---|---|---|
+| FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | todo | FA-7.17, FA-S.03 |
+| FA-A.02 | `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji | L | opus | todo | FA-A.01 |
+| FA-A.03 | Nowy panel — szkielet `apps/admin` na subdomenie, logowanie, puste sekcje | M | sonnet | todo | FA-A.02 |
+| FA-A.04 | Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela | L | opus | todo | FA-A.03 |
+| FA-A.05 | `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały | L | opus | todo | FA-A.02 |
+| FA-A.06 | `packages/core` cz. 2 — AI przy zapytaniu i link do zaliczki | L | opus | todo | FA-A.05 |
+
+Tor Krzycha (dane do uzupełniania):
+
+| id | title | diff | model | status | depends |
+|---|---|---|---|---|---|
+| FA-A.10 | Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości | L | opus | todo | FA-A.02 |
+| FA-A.11 | Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik | L | opus | todo | FA-A.10, FA-A.04 |
+| FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | todo | FA-A.11 |
+| FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | todo | FA-A.04 |
+| FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | todo | FA-A.13 |
+| FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | todo | FA-A.10, FA-A.14 |
+| FA-A.16 | Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki | L | opus | todo | FA-A.11 |
+| FA-A.17 | Lokalizacje tym samym torem | M | sonnet | todo | FA-A.15 |
+| FA-A.18 | Strona instrukcji bota | S | sonnet | todo | FA-A.04 |
+| FA-A.19 | Bot i agent biorą fakty z potwierdzonych danych | L | opus | todo | FA-A.15, FA-A.06 |
+
+Tor tj (zapytania i liczby):
+
+| id | title | diff | model | status | depends |
+|---|---|---|---|---|---|
+| FA-A.20 | Nowe fazy zapytań w silniku (New, Zbieranie informacji, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Odłożone) | L | opus | todo | FA-A.05 |
+| FA-A.21 | AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek | L | opus | todo | FA-A.20, FA-A.06 |
+| FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | todo | FA-A.21, FA-A.03 |
+| FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | sonnet | todo | FA-A.22 |
+| FA-A.24 | Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada) | L | opus | todo | FA-A.23 |
+| FA-A.25 | Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta | M | sonnet | todo | FA-A.23 |
+| FA-A.26 | Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki | L | opus | todo | FA-A.23, FA-A.10 |
+| FA-A.27 | Prośba do przewodnika o day trip z karty zapytania | M | sonnet | todo | FA-A.23 |
+| FA-A.28 | Numbers — lejek z wyborem okresu | L | opus | todo | FA-A.21, FA-A.26 |
+| FA-A.29 | Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe | M | sonnet | todo | FA-A.23 |
+| FA-A.30 | Przeniesienie Pages do nowego panelu | M | sonnet | todo | FA-A.04 |
+
+Pełne pliki zadań: FA-A.01–A.06. FA-A.10–A.30 dostają pliki przed startem swojego toru (wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026).
 
 ## Stages 2–8
 
@@ -234,3 +281,7 @@ FA-7.01–7.08 dopisane 6 XII 2026 (/wf-plan fa „strony Islandii”, paczka `d
 FA-M.16–M.22 dopisane 9 XII 2026 (/wf-plan fa „Stripe Connect — przedpłata przewodnika jednym linkiem”; prośby Seby i Jána). Decyzje tj: wariant A (link na koncie FA, przelew części przewodnika na jego konto Connect, FA jako agent przewodnika); O-60 dokładna prowizja po płatności; O-61 przelew i wypłata od razu (ryzyko zwrotu po wypłacie przyjęte); O-62 kwota ręcznie; D1 pełna wersja ze zwrotami (M.21). Kraje: EOG, UK, CH, US, CA — Chile/Argentyna poza zasięgiem z platformy w PL. Ścieżka: M.16 + M.17 → M.18 → M.20 → M.21; M.19 po M.18; M.22 przed pierwszym linkiem live.
 
 FA-7.11–7.17 dopisane, FA-1.67 przepisane 15 XII 2026 (/wf-plan fa „wszystkie experience'y i huby na CMS”). Decyzje tj: adresy `/experiences/…` bez zmian; cena „od” + tabela z oferty, bez kalkulatora; Coyhaique wypada; rekord oferty zostaje, usuwamy wygląd i stary edytor; sekcje współdzielone między wybranymi stronami; huby od razu na CMS, bez wersji obok; podział na tory równoległe, każdy w swoim czystym środowisku (wzór DCS). Fala 0: FA-7.11 ∥ FA-1.67 ∥ FA-7.15. Fala 1: FA-7.12 ∥ FA-7.13 ∥ FA-7.14. Potem FA-7.16 → przegląd Krzycha i przepinanie stron (Southland ostatni) → FA-7.17.
+
+FA-M.17–M.22 wstrzymane 16 XII 2026 (tj): szukamy uniwersalnego rozwiązania wypłat.
+
+FA-A.01–A.30 i FA-S.03 dopisane 17 XII 2026 (/wf-plan fa „nowy panel admina”). Decyzje tj 16–17 XII: nowy panel jako druga aplikacja z tego samego repo na subdomenie, stary `/admin` równolegle; kolejność: fundament, potem tor Krzycha (dane przewodników z rozmów, potwierdzane) równolegle z torem tj (Inquiries, Numbers); agent nigdy nie zgaduje; jedna reguła ceny (od ceny z cennika −10% dla FA, +20% dla klienta); SMS z panelu tylko USA/Kanada, reszta przez zrzuty i iMessage; agent mailowy odpisuje sam jak dziś do czasu dopracowania bota. Poza planem, później: reguła „powiadomienie → po 5 min odpowiedź” z losowym opóźnieniem 2–8 min, bot sprawdzający obszar na mapie, skrzynka na zrzuty.
