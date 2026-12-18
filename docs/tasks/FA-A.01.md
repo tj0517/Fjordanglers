@@ -2,13 +2,14 @@
 id: FA-A.01
 title: Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: chore/fa-a.01-monorepo-apps-web
+pr: 261
 depends_on: [FA-7.17, FA-S.03]
 blocked_by_questions: []
 touches_db: false
