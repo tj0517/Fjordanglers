@@ -82,5 +82,8 @@ supabase db reset && supabase db diff --local
 - 2026-12-17 · Przenosiny jednym PR-em przez `git mv`, bez zmian w treści plików · review ma widzieć same rename'y; każda zmiana treści w tym PR ukryłaby się w 900+ przeniesionych plikach.
 - 2026-12-17 · Turborepo zgodnie z ADR-0002, minimalny `turbo.json`.
 
+- 2026-12-18 · Lista tras liczona z buildu w czystym eksporcie `origin/main` (`git archive`) z commitowanym `.env.test` jako `.env.local`, tak jak w CI · `.env.local` w checkoucie wskazuje na produkcję i nie może zasilać buildu · odrzucono: build w checkoucie z nadpisanymi zmiennymi (Next i tak doczytałby resztę z `.env.local`).
+- 2026-12-18 · Lista tras = typ + wzorzec trasy z najwyższego poziomu tabeli `next build` plus linia Proxy; bez kolumn Revalidate/Expire i bez rozwiniętych ścieżek z `generateStaticParams` · te ścieżki zależą od danych w lokalnej bazie, nie od układu repo · odrzucono: porównanie całej tabeli z rozwinięciami.
+
 ## Notatki z realizacji
 - 2026-12-17, tj: jedno repo, dwa projekty na Vercelu, nowy panel na subdomenie; stary `/admin` działa równolegle.
