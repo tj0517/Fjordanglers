@@ -491,3 +491,9 @@ git diff --quiet HEAD^ HEAD -- . ':(exclude)docs/**' ':(exclude).claude/**' ':(e
 ```
 `scripts/vercel-ignore-build.sh` zawiera tę samą logikę, ale IBS jest ustawiony bezpośrednio
 w Vercelu (Settings → Git → Ignored Build Step), nie przez skrypt.
+
+**Od FA-A.01 (Root Directory = `apps/web`) Vercel uruchamia tę komendę w `apps/web`**, więc `.`
+to tylko `apps/web/**` (bez `*.md`). Build ruszy przy zmianie w aplikacji; **nie ruszy**, gdy
+commit zmienia wyłącznie rzeczy z korzenia: `pnpm-lock.yaml`, `package.json`,
+`pnpm-workspace.yaml`, `turbo.json`, `supabase/`, `scripts/`, `.github/`, `docs/`, przyszłe
+`packages/*`. Poszerzenie IBS o lockfile i `packages/*` — FA-A.02 (deferred).
