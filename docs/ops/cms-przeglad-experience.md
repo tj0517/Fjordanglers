@@ -1,7 +1,7 @@
 # Przegląd stron experience w CMS (FA-7.15)
 
 Lista dla Krzycha: co z dzisiejszych ofert weszło na nowe strony, co nie weszło i dlaczego, co zostało skrócone.
-Plik generuje `node scripts/cms-content/generate.mjs` — ręcznie wypełniamy tylko linie „Podgląd:” i „Zaakceptowane:”
+Plik generuje `cd apps/web && node scripts/cms-content/generate.mjs` — ręcznie wypełniamy tylko linie „Podgląd:” i „Zaakceptowane:”
 (generator ich nie nadpisuje). Poprawki tekstów idą do `data/cms/corrections.json`, nie tutaj.
 
 Zasady: puste pole = nic na stronie (bez zaślepek); cena i przewodnik nie są kopiowane do sekcji — czyta je strona z oferty;

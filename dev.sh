@@ -1,9 +1,9 @@
 #!/bin/zsh
-# Load .env.local into shell and launch Claude Code
+# Load apps/web/.env.local into shell and launch Claude Code
 # Usage: ./dev.sh
 
 set -a
-source "$(dirname "$0")/.env.local"
+source "$(dirname "$0")/apps/web/.env.local"
 set +a
 
 exec claude "$@"

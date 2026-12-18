@@ -73,7 +73,11 @@
         "!.next/cache/**"
       ]
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": [
+        "//#lint:repo"
+      ]
+    },
     "typecheck": {
       "dependsOn": [
         "^typecheck"
@@ -88,6 +92,13 @@
         ".env*"
       ],
       "cache": false
+    },
+    "//#lint:repo": {
+      "inputs": [
+        "$TURBO_ROOT$/whatsapp-bridge/**",
+        "$TURBO_ROOT$/.agents/**",
+        "$TURBO_ROOT$/eslint.config.mjs"
+      ]
     }
   }
 }

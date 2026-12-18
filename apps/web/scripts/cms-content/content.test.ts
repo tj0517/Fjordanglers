@@ -401,7 +401,7 @@ describe('FA-7.15 export and photos', () => {
 // ─── FA-7.16: the data migration generated from these files ────────────────────
 
 describe('FA-7.16 migration generator', () => {
-  const MIGRATION = join(ROOT, 'supabase/migrations/20261216040000_fa_716_experience_pages.sql')
+  const MIGRATION = join(ROOT, '..', '..', 'supabase/migrations/20261216040000_fa_716_experience_pages.sql')
 
   it('the committed migration is what the generator writes from data/cms today (regenerate after any change)', () => {
     const header = readFileSync(join(ROOT, 'scripts/cms-content/migration-header.sql'), 'utf8')

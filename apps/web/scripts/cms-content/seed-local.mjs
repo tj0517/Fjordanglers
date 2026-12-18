@@ -22,7 +22,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const SOURCE = resolve('data/cms/source')
-const OUT = resolve('supabase/seeds/d-experiences.sql')
+const OUT = resolve('../../supabase/seeds/d-experiences.sql')
 const TAG = '$fa716seed$'
 
 /** license_* are aliases of keys inside the license_info column (export-source.mjs PAGE_COLUMNS). */

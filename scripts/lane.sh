@@ -14,9 +14,9 @@
 # but this lane's own containers. After the stack is up it refuses to write the env when the
 # stack's API URL is not exactly http://127.0.0.1:<port> or http://localhost:<port>.
 #
-# The lane env is `.env.development.local`: `next dev` loads it by itself, `.gitignore` and the
-# `.env*` deny rules cover it. Its first line, FA_LANE=<X>, is what `src/tests/setup.ts`,
-# `playwright.config.ts` look for. This script never prints a value, only variable names.
+# The lane env is `apps/web/.env.development.local`: `next dev` loads it by itself, `.gitignore` and the
+# `.env*` deny rules cover it. Its first line, FA_LANE=<X>, is what `apps/web/src/tests/setup.ts`,
+# `apps/web/playwright.config.ts` look for. This script never prints a value, only variable names.
 set -eEuo pipefail
 # A failing command never exits silently. BASH_COMMAND is the command's text, not expanded values.
 trap 'printf "lane.sh: FAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
@@ -52,6 +52,8 @@ lane_conf() {
     || die "run this from inside a FjordAnglers checkout or worktree"
   MAIN_REPO="$(dirname "$common")"
   LANE_DIR="$HOME/fa-lane-${lower}"
+  # The app (FA-A.01): its env files and `next dev` live here; supabase/ stays at the lane root.
+  APP_DIR="$LANE_DIR/apps/web"
   API_PORT="${PFX}21"
   DB_PORT="${PFX}22"
   # Every port the lane's config.toml names after substitution (544NN → <PFX>NN, 8083 → <PFX>83).
@@ -102,8 +104,11 @@ check_inherited_env() {
 }
 
 check_lane_dir() {
-  [ -e "$LANE_DIR/.env.local" ] \
-    && die "$LANE_DIR/.env.local exists — it points at production and must never be in a lane. Remove it by hand; nothing was changed."
+  local f
+  for f in "$LANE_DIR/.env.local" "$APP_DIR/.env.local"; do
+    [ -e "$f" ] \
+      && die "$f exists — it points at production and must never be in a lane. Remove it by hand; nothing was changed."
+  done
   local dirty
   dirty="$(git -C "$LANE_DIR" status --porcelain 2>/dev/null | head -5)"
   [ -z "$dirty" ] || die "uncommitted changes in $LANE_DIR — commit or remove them first:
@@ -184,8 +189,8 @@ write_env() {
   case "$db" in postgresql://*@127.0.0.1:"$DB_PORT"/*|postgresql://*@localhost:"$DB_PORT"/*) ;;
     *) die "DB_URL of lane $LANE is not local on port $DB_PORT — refusing to write the env" ;; esac
 
-  [ -f "$LANE_DIR/.env.test" ] || die "$LANE_DIR/.env.test is missing (Stripe/Resend placeholders come from it)"
-  tmp="$(umask 077; mktemp "$LANE_DIR/.env.lane.XXXXXX")"
+  [ -f "$APP_DIR/.env.test" ] || die "$APP_DIR/.env.test is missing (Stripe/Resend placeholders come from it)"
+  tmp="$(umask 077; mktemp "$APP_DIR/.env.lane.XXXXXX")"
   {
     printf 'FA_LANE=%s\n' "$LANE"
     printf 'NEXT_PUBLIC_SUPABASE_URL=%s\n' "$api"
@@ -194,13 +199,13 @@ write_env() {
     printf 'SUPABASE_DB_URL=%s\n' "$db"
     printf 'NEXT_PUBLIC_APP_URL=http://localhost:%s\n' "$NEXT_PORT"
     for v in STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY RESEND_API_KEY; do
-      grep -m1 -E "^$v=." "$LANE_DIR/.env.test" || { rm -f "$tmp"; die "$v is missing in .env.test"; }
+      grep -m1 -E "^$v=." "$APP_DIR/.env.test" || { rm -f "$tmp"; die "$v is missing in .env.test"; }
     done
     printf 'RESEND_DEV_FAKE=1\n'
     printf 'EXPERIENCE_V2_ENABLED=true\n'
   } > "$tmp"
-  mv "$tmp" "$LANE_DIR/$ENV_FILE"
-  say "wrote $LANE_DIR/$ENV_FILE with: $(cut -d= -f1 "$LANE_DIR/$ENV_FILE" | tr '\n' ' ')"
+  mv "$tmp" "$APP_DIR/$ENV_FILE"
+  say "wrote $APP_DIR/$ENV_FILE with: $(cut -d= -f1 "$APP_DIR/$ENV_FILE" | tr '\n' ' ')"
 }
 
 cmd_up() {
@@ -245,7 +250,8 @@ cmd_up() {
 
   [ -z "$(git -C "$LANE_DIR" status --porcelain)" ] || die "git status in $LANE_DIR is not clean after up — investigate"
   [ ! -e "$LANE_DIR/.env.local" ] || die "$LANE_DIR/.env.local appeared — investigate"
-  say "lane $LANE ready. Next: cd $LANE_DIR && pnpm dev -p $NEXT_PORT"
+  [ ! -e "$APP_DIR/.env.local" ] || die "$APP_DIR/.env.local appeared — investigate"
+  say "lane $LANE ready. Next: cd $APP_DIR && pnpm dev -p $NEXT_PORT"
   cmd_status "$LANE"
 }
 
@@ -259,8 +265,8 @@ cmd_status() {
   echo "git status:  $([ -z "$(git -C "$LANE_DIR" status --porcelain)" ] && echo clean || echo DIRTY)"
   echo "ports:       api $API_PORT · db $DB_PORT · next $NEXT_PORT"
   echo "config.toml: project_id=$(sed -nE 's/^project_id = "(.*)"/\1/p' "$LANE_DIR/supabase/config.toml") · skip-worktree=$(git -C "$LANE_DIR" ls-files -v supabase/config.toml | cut -c1 | sed 's/S/yes/;s/H/NO/')"
-  echo "env file:    $([ -f "$LANE_DIR/$ENV_FILE" ] && echo "$ENV_FILE ($(cut -d= -f1 "$LANE_DIR/$ENV_FILE" | tr '\n' ' '))" || echo missing)"
-  echo ".env.local:  $([ -e "$LANE_DIR/.env.local" ] && echo PRESENT || echo absent)"
+  echo "env file:    $([ -f "$APP_DIR/$ENV_FILE" ] && echo "apps/web/$ENV_FILE ($(cut -d= -f1 "$APP_DIR/$ENV_FILE" | tr '\n' ' '))" || echo missing)"
+  echo ".env.local:  $([ -e "$LANE_DIR/.env.local" ] || [ -e "$APP_DIR/.env.local" ] && echo PRESENT || echo absent)"
   echo "next dev:    $([ -n "$(ss -ltnH "sport = :$NEXT_PORT" 2>/dev/null)" ] && echo "listening on $NEXT_PORT" || echo "not running")"
   echo "containers:"
   docker ps --filter "label=com.supabase.cli.project=$PROJECT_ID" --format '  {{.Names}}  {{.Status}}' | sort

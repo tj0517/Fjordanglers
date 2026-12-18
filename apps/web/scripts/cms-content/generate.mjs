@@ -133,7 +133,7 @@ function reviewDoc({ built, calendars, photoPlan }, shared, kept) {
   const L = []
   L.push('# Przegląd stron experience w CMS (FA-7.15)', '')
   L.push('Lista dla Krzycha: co z dzisiejszych ofert weszło na nowe strony, co nie weszło i dlaczego, co zostało skrócone.')
-  L.push('Plik generuje `node scripts/cms-content/generate.mjs` — ręcznie wypełniamy tylko linie „Podgląd:” i „Zaakceptowane:”')
+  L.push('Plik generuje `cd apps/web && node scripts/cms-content/generate.mjs` — ręcznie wypełniamy tylko linie „Podgląd:” i „Zaakceptowane:”')
   L.push('(generator ich nie nadpisuje). Poprawki tekstów idą do `data/cms/corrections.json`, nie tutaj.', '')
   L.push('Zasady: puste pole = nic na stronie (bez zaślepek); cena i przewodnik nie są kopiowane do sekcji — czyta je strona z oferty;')
   L.push('teksty za długie nie są ucinane, tylko skracane ręcznie (stara i nowa wersja poniżej).', '')
@@ -211,7 +211,7 @@ function main() {
     slug: b.src.slug, gaps: b.gaps, applied: b.applied.map(({ path, why, to }) => ({ path, why, to })), lost: b.lost, notes: b.notes, price_hits: b.priceHits, trace: b.trace,
   })]))
   writeFileSync(dir('photo-plan.json'), json(result.photoPlan))
-  const docPath = join(root, 'docs/ops/cms-przeglad-experience.md')
+  const docPath = join(root, '..', '..', 'docs/ops/cms-przeglad-experience.md')
   const shared = readJson(join(dir('shared'), `${SHARED_BOOKING}.json`))
   const doc = reviewDoc(result, shared, keptLines(docPath))
   mkdirSync(join(root, 'docs/ops'), { recursive: true })
