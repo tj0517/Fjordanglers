@@ -35,7 +35,7 @@ Work is organised as tasks in `docs/tasks/` (one file each, numbered `FA-<stage>
 
 ## Stack (as it actually is)
 
-Next.js 16 App Router (`src/proxy.ts` is the middleware) · TypeScript strict · Supabase
+Next.js 16 App Router (`apps/web/src/proxy.ts` is the middleware) · TypeScript strict · Supabase
 (Postgres 17, Auth, Storage) project `uwxrstbplaoxfghrchcy` · Stripe Checkout on FA's
 account (Connect only for guide prepayment transfers, ADR-0006) · Resend (transactional + inbound) · Anthropic SDK (inquiry agent) ·
 Vercel (hosting + cron) · Meta WhatsApp Cloud API · Google Ads API · pnpm.
@@ -48,8 +48,8 @@ Target layout after stage 2: `apps/web`, `apps/admin`, `packages/{db,core,ui,con
    `db push` to production without an explicit STOP approval in the task.
 2. **Production state is established by reading it now**, never from memory, notes, or
    the types file. The types file was stale for three months once; assume it can be again.
-3. **No `.from(...)` outside the data layer.** Today that is `src/actions/*` and
-   `src/lib/supabase/queries.ts`; after stage 2 it is `packages/core` only. Pages and
+3. **No `.from(...)` outside the data layer.** Today that is `apps/web/src/actions/*` and
+   `apps/web/src/lib/supabase/queries.ts`; after stage 2 it is `packages/core` only. Pages and
    components never query Supabase directly.
 4. **Every mutation checks who is calling.** `requireAdmin()` / `requireGuide()` /
    `requireToken()` before any service-role write. A layout check is not authorisation.
@@ -78,6 +78,10 @@ Target layout after stage 2: `apps/web`, `apps/admin`, `packages/{db,core,ui,con
 
 | Question | File |
 |---|---|
+| The app (fjordanglers.com): code, `public/`, `data/`, its tools (`cms-content`, `map`, `proofs`) | `apps/web/` (`src/`, `public/`, `data/`, `scripts/`) |
+| Migrations, seed, local stack config | `supabase/` (repo root) |
+| Repo tools: agent guard, lanes, DB backup, Ignored Build Step | `scripts/` (repo root) |
+| Workspace and tasks (`build`, `lint`, `typecheck`, `test`) | `pnpm-workspace.yaml`, `turbo.json` |
 | What do the words mean (inquiry, offer, deal, qualified, live destination…) | `docs/00-glossary.md` |
 | Target architecture, data-layer rules, state machine, event log | `docs/01-architecture.md` |
 | Target schema, current schema, what is being dropped, column mapping | `docs/02-data-model.md` |

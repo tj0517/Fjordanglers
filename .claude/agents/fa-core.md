@@ -3,7 +3,7 @@ name: fa-core
 description: |
   Domain layer specialist. Use for repositories, use-cases, auth guards, the inquiry
   state machine, event emission, matchers, the AI agent, e-mail sending and the metrics
-  catalogue. Today that is src/actions and src/lib; after stage 2 it is packages/core.
+  catalogue. Today that is apps/web/src/actions and apps/web/src/lib; after stage 2 it is packages/core.
   Never writes migrations (ask fa-db) or React (ask fa-admin / fa-web).
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet

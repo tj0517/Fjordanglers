@@ -274,7 +274,7 @@ kontenerze własnego toru.
 scripts/lane.sh up     <A|B|C|D|T> <gałąź>   # tor od zera albo ponownie: nowa gałąź z origin/main + db reset
 scripts/lane.sh status <tor>                 # katalog, gałąź, porty, kontenery — do wklejenia w raport
 scripts/lane.sh down   <tor>                 # zatrzymuje tylko stack tego toru, worktree zostaje
-cd ~/fa-lane-<tor> && pnpm dev -p <port next dev toru>
+cd ~/fa-lane-<tor>/apps/web && pnpm dev -p <port next dev toru>
 ```
 
 Skrypt można odpalić z głównego checkoutu albo z dowolnego worktree — ścieżkę repo bierze z gita.
@@ -299,13 +299,13 @@ przechodzi na nową gałąź i podmienia porty od nowa — zmiana `config.toml` 
 20 GB wolnego na `/` albo na `/mnt/c` (pełny `C:` dał cztery restarty WSL w październiku; próg
 zmienia `LANE_MIN_FREE_GB`); powłoka eksportuje `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_DB_URL` na
 host inny niż `127.0.0.1` / `localhost` (zmienna procesu wygrywa z plikiem env w `next dev`);
-gałąź już istnieje; w katalogu toru jest `.env.local`, niezacommitowane zmiany albo otwarty PR
+gałąź już istnieje; w katalogu toru albo w jego `apps/web` jest `.env.local`, niezacommitowane zmiany albo otwarty PR
 na bieżącej gałęzi (gdy `gh` nie odpowiada — też odmowa); port toru zajęty przez coś innego niż
 kontenery tego toru, w tym `next dev` na porcie toru. Jedna odmowa przychodzi po starcie stacku:
 gdy `supabase status` toru zwraca URL inny niż `http://127.0.0.1:<port api toru>`, pliku env nie
 ma zapisu.
 
-**Env toru to `.env.development.local`** w katalogu toru: pierwsza linia `FA_LANE=<tor>`, potem
+**Env toru to `apps/web/.env.development.local`** w katalogu toru (od FA-A.01 aplikacja siedzi w `apps/web`, `supabase/` zostaje w korzeniu): pierwsza linia `FA_LANE=<tor>`, potem
 URL i klucze z `supabase status` tego stacku, `SUPABASE_DB_URL`, `NEXT_PUBLIC_APP_URL` na porcie
 toru, atrapy Stripe/Resend z `.env.test`, `RESEND_DEV_FAKE=1`, `EXPERIENCE_V2_ENABLED=true`.
 Skrypt wypisuje tylko nazwy. Plik łapie `.gitignore` (`.env*`). Kto go czyta:
@@ -313,9 +313,9 @@ Skrypt wypisuje tylko nazwy. Plik łapie `.gitignore` (`.env*`). Kto go czyta:
 | Kto | Co bierze |
 |---|---|
 | `next dev` | cały plik (Next ładuje go sam w trybie dev) |
-| `src/tests/setup.ts` | tylko połączenie z bazą: `NEXT_PUBLIC_SUPABASE_URL`, oba klucze, `SUPABASE_DB_URL`; reszta z `.env.test`, więc flagi toru nie zmieniają wyników testów |
-| `next.config.ts` | port lokalnego Storage dla `next/image` (z `NEXT_PUBLIC_SUPABASE_URL`) |
-| `playwright.config.ts` | cały plik zamiast `.env.local`, `baseURL` = `NEXT_PUBLIC_APP_URL` |
+| `apps/web/src/tests/setup.ts` | tylko połączenie z bazą: `NEXT_PUBLIC_SUPABASE_URL`, oba klucze, `SUPABASE_DB_URL`; reszta z `.env.test`, więc flagi toru nie zmieniają wyników testów |
+| `apps/web/next.config.ts` | port lokalnego Storage dla `next/image` (z `NEXT_PUBLIC_SUPABASE_URL`) |
+| `apps/web/playwright.config.ts` | cały plik zamiast `.env.local`, `baseURL` = `NEXT_PUBLIC_APP_URL` |
 
 Bez pliku z `FA_LANE` (główny checkout, CI) wszystko działa jak przedtem: 54421 / 54422 / 3000.
 Bezpiecznik testów odrzuca `NEXT_PUBLIC_SUPABASE_URL` i `SUPABASE_DB_URL` z hostem innym niż
