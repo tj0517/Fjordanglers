@@ -2,7 +2,7 @@
 id: FA-S.03
 title: Closer w main, wyłączony — gałąź FA-S.02 doprowadzona do main, domyślnie nic nie robi
 stage: S
-status: todo
+status: dropped
 difficulty: M
 model: sonnet
 model_approved:
@@ -78,3 +78,4 @@ supabase db reset && supabase db diff --local
 
 ## Notatki z realizacji
 - 2026-12-16, tj: Closer wrzucamy przed wycięciem silnika („tak” na pytanie albo–albo; przyjęte: wyłączony do `main` przed cięciem, powiedziane tj wprost, bez sprzeciwu).
+- 2026-12-18, tj: zmiana planu — Closer (SMS) budowany od zera. #242 i #243 odłożone na stałe: bez merge i bez rebase; FA-S.03 porzucone. FA-A.01 nie czeka na nic i rusza z przenosinami od razu.

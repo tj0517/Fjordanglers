@@ -88,3 +88,4 @@ supabase db reset && supabase db diff --local
 ## Notatki z realizacji
 - 2026-12-17, tj: jedno repo, dwa projekty na Vercelu, nowy panel na subdomenie; stary `/admin` działa równolegle.
 - 2026-12-18, tj (bramka zamrożenia): #242, #243 (Closer) — merge przed przenosinami; FA-S.03 w torze B wnosi je do main, `git mv` dopiero po jego merge. `db/fa-m.05-migration`, `fix/copy-beyond-nordics` — martwe (zadania skończone, zmiany są w main), bez rebase. `feat/home-redesign-2026-11` — odłożona, nie wchodzi przed przenosinami; jeśli kiedyś, to rebase na `apps/web/src`.
+- 2026-12-18, tj: zmiana planu — Closer (SMS) budowany od zera. #242 i #243 odłożone na stałe: bez merge i bez rebase; FA-S.03 porzucone. FA-A.01 nie czeka na nic i rusza z przenosinami od razu.

@@ -197,7 +197,7 @@ Cel: 36% → 55% zapytań z ofertą (cena + termin). Dane i uzasadnienie: projek
 |---|---|---|---|---|---|
 | FA-S.01 | Closer — rdzeń + lokalny test na prawdziwych zapytaniach z bazy (`closer:replay`); dziś | L | opus | todo | — |
 | FA-S.02 | Closer — wysyłka od dziś: kanał SMS, podpięcie pod nowe zapytania, wyłącznik, handoff do tj (O-SMS-1, O-SMS-2) | M | opus | todo | FA-S.01 |
-| FA-S.03 | Closer w main, wyłączony — gałąź FA-S.02 doprowadzona do main, domyślnie nic nie robi | M | sonnet | todo | — |
+| FA-S.03 | Closer w main, wyłączony — gałąź FA-S.02 doprowadzona do main, domyślnie nic nie robi | M | sonnet | dropped | — |
 
 ## Stage A — nowy panel admina (`admin.fjordanglers.com`), obok starego `/admin`
 
