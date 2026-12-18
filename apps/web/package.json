@@ -1,5 +1,5 @@
 {
-  "name": "fjordanglers",
+  "name": "@fa/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,13 +8,9 @@
     "start": "next start",
     "lint": "eslint --report-unused-disable-directives",
     "typecheck": "tsc --noEmit",
-    "knip": "knip",
     "map:basemap-style": "node scripts/map/build-basemap-style.mjs --flavor light --labels towns --out public/map/style.json",
     "test": "vitest",
-    "test:e2e": "playwright test",
-    "supabase:types": "supabase gen types typescript --project-id ${SUPABASE_PROJECT_ID:?SUPABASE_PROJECT_ID is not set} > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" src/lib/supabase/database.types.ts",
-    "supabase:types:local": "supabase gen types typescript --local > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" src/lib/supabase/database.types.ts",
-    "supabase:push": "supabase db push"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.110.0",
@@ -72,9 +68,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "jsdom": "^29.1.1",
-    "knip": "^6.37.0",
     "playwright": "^1.58.2",
-    "supabase": "^2.0.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.0.18"

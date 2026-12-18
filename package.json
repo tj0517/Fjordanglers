@@ -1,0 +1,24 @@
+{
+  "name": "fjordanglers",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.30.3",
+  "scripts": {
+    "dev": "pnpm --filter @fa/web dev",
+    "build": "turbo run build",
+    "start": "pnpm --filter @fa/web start",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test --",
+    "test:e2e": "pnpm --filter @fa/web test:e2e",
+    "knip": "knip",
+    "supabase:types": "supabase gen types typescript --project-id ${SUPABASE_PROJECT_ID:?SUPABASE_PROJECT_ID is not set} > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" apps/web/src/lib/supabase/database.types.ts",
+    "supabase:types:local": "supabase gen types typescript --local > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" apps/web/src/lib/supabase/database.types.ts",
+    "supabase:push": "supabase db push"
+  },
+  "devDependencies": {
+    "knip": "^6.37.0",
+    "supabase": "^2.0.0",
+    "turbo": "2.11.14"
+  }
+}
