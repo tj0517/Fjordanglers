@@ -2,7 +2,7 @@
 id: FA-A.01
 title: Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:

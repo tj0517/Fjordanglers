@@ -205,7 +205,7 @@ Fundament (wspólny, po kolei):
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | todo | FA-7.17, FA-S.03 |
+| FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | in_progress | FA-7.17, FA-S.03 |
 | FA-A.02 | `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji | L | opus | todo | FA-A.01 |
 | FA-A.03 | Nowy panel — szkielet `apps/admin` na subdomenie, logowanie, puste sekcje | M | sonnet | todo | FA-A.02 |
 | FA-A.04 | Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela | L | opus | todo | FA-A.03 |
