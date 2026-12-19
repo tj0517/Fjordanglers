@@ -27,10 +27,10 @@ vi.mock('@/lib/env', () => ({
 vi.mock('@/lib/stripe/client', () => ({
   stripe: { webhooks: { constructEvent: vi.fn() }, paymentLinks: { retrieve: vi.fn() } },
 }))
-vi.mock('@/lib/inquiries/state', () => ({ transition: vi.fn() }))
-vi.mock('@/lib/events/emit', () => ({ emitEvent: vi.fn() }))
-vi.mock('@/lib/inquiries/experience-lookup', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/inquiries/experience-lookup')>()),
+vi.mock('@fa/core/inquiries/state', () => ({ transition: vi.fn() }))
+vi.mock('@fa/core/events/emit', () => ({ emitEvent: vi.fn() }))
+vi.mock('@fa/core/inquiries/experience-lookup', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/core/inquiries/experience-lookup')>()),
   getInquiryExperience: vi.fn(async () => null),
 }))
 vi.mock('next/headers', () => ({

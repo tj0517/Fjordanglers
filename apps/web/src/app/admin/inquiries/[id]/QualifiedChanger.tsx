@@ -4,7 +4,7 @@ import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { setInquiryQualified } from '@/actions/inquiries'
-import type { QualifiedValue } from '@/lib/inquiries/qualified'
+import type { QualifiedValue } from '@fa/core/inquiries/qualified'
 
 const OPTIONS: { value: QualifiedValue; label: string }[] = [
   { value: 'yes',     label: 'Yes'           },

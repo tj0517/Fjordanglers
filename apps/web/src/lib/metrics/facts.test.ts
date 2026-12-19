@@ -1,6 +1,6 @@
 // PERMANENT shared helper — see facts.ts header.
 import { describe, expect, it } from 'vitest'
-import { STATUSES } from '@/lib/inquiries/state'
+import { STATUSES } from '@fa/core/inquiries/state'
 import { OPEN_DEAL_STATUSES, bookedAt, bookedMonthWarsaw, isBooked, type BookingRow } from './facts'
 
 describe('isBooked', () => {

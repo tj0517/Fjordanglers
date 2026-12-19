@@ -6,18 +6,18 @@
  * If this is the first outbound message to a guide on this inquiry, also
  * emits guide.contacted.
  *
- * SERVER-ONLY. Callers: src/actions/messages.ts and src/lib/ai/inquiry-agent.ts.
+ * SERVER-ONLY: `./messages/*` and `./channels/*` have no browser export (package.json), so a client
+ * component importing them does not build. Callers in apps/web: src/actions/messages.ts and
+ * src/lib/ai/auto-send.ts; provider settings come in as `channels`, the package reads no env.
  */
 
-import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@fa/db/database.types'
-import { emitEvent, type EventActor } from '@/lib/events/emit'
-import { emailAdapter } from '@/lib/channels/email'
-import { whatsappAdapter } from '@/lib/channels/whatsapp'
-import { instagramAdapter } from '@/lib/channels/instagram'
-import type { EventChannel } from '@/lib/events/types'
-
-type Client = SupabaseClient<Database>
+import type { DbClient } from '@fa/db/db-client'
+import { emitEvent, type EventActor } from '../events/emit'
+import { emailAdapter } from '../channels/email'
+import { whatsappAdapter } from '../channels/whatsapp'
+import { instagramAdapter } from '../channels/instagram'
+import type { ChannelConfig } from '../channels/config'
+import type { EventChannel } from '../events/types'
 
 /** Thrown when sendMessage cannot promote a draft — row not found or already sent. */
 export class DraftNotFoundError extends Error {
@@ -56,8 +56,9 @@ export interface SendMessageResult {
 }
 
 export async function sendMessage(
-  client: Client,
+  client: DbClient,
   params: SendMessageParams,
+  channels: ChannelConfig,
 ): Promise<SendMessageResult> {
   const {
     inquiryId, channel, counterpart, to, subject, body,
@@ -125,7 +126,7 @@ export async function sendMessage(
 
   try {
     if (channel === 'email') {
-      const result = await emailAdapter.send({ to, subject, body, threadKey })
+      const result = await emailAdapter.send({ to, subject, body, threadKey }, channels.email)
       externalId   = result.externalId
       newThreadKey = result.threadKey
     } else if (channel === 'whatsapp') {
@@ -142,11 +143,11 @@ export async function sendMessage(
       const lastInboundAt = lastInbound?.occurred_at ? new Date(lastInbound.occurred_at as string) : null
       const result = await whatsappAdapter.send({
         to, body, templateName: params.templateName, lastInboundAt,
-      })
+      }, channels.whatsapp)
       externalId   = result.externalId
       newThreadKey = result.threadKey
     } else if (channel === 'instagram') {
-      const result = await instagramAdapter.send({ to, body })
+      const result = await instagramAdapter.send({ to, body }, channels.instagram)
       externalId   = result.externalId
       newThreadKey = result.threadKey
     }

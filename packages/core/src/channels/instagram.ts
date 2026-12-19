@@ -2,26 +2,24 @@
  * Instagram channel adapter — FA-1.13.
  *
  * Stub adapter that compiles and runs without INSTAGRAM_ACCESS_TOKEN.
- * enabled is a getter (re-evaluated on every read, vi.stubEnv-mockable).
- * send() throws a readable error even when enabled=false.
+ * enabled(config) tells whether a token was given.
+ * send() throws a readable error even when enabled is false.
  * Full implementation ships with Meta business verification (O-16).
  */
 
-import { env } from '@/lib/env'
+import type { InstagramConfig } from './config'
 import type { ChannelAdapter, InboundMessage, SendParams, SendResult } from './types'
 
-function isInstagramConfigured(): boolean {
-  return Boolean(env.INSTAGRAM_ACCESS_TOKEN)
-}
-
-export const instagramAdapter: ChannelAdapter & { readonly enabled: boolean } = {
-  get enabled() { return isInstagramConfigured() },
+export const instagramAdapter: ChannelAdapter<InstagramConfig> & { enabled(config: InstagramConfig): boolean } = {
+  enabled(config: InstagramConfig): boolean {
+    return Boolean(config.accessToken)
+  },
 
   canSendFreeform(_lastInboundAt: Date | null): boolean {
     return false
   },
 
-  async send(_params: SendParams): Promise<SendResult> {
+  async send(_params: SendParams, _config: InstagramConfig): Promise<SendResult> {
     throw new Error(
       '[instagram-adapter] Instagram channel is not configured. ' +
       'Set INSTAGRAM_ACCESS_TOKEN to enable this channel.',

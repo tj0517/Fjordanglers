@@ -30,7 +30,7 @@ vi.mock('@/lib/inquiry-matcher', () => ({
   matchInquiryByRecipient: vi.fn().mockResolvedValue('inq-outbound'),
 }))
 
-vi.mock('@/lib/events/emit', () => ({
+vi.mock('@fa/core/events/emit', () => ({
   emitEvent:  vi.fn().mockResolvedValue('evt-1'),
   EventError: class EventError extends Error {},
 }))
@@ -40,16 +40,16 @@ vi.mock('@/lib/ai/auto-send', () => ({
   autoSendReply:     vi.fn().mockResolvedValue(null),
 }))
 
-vi.mock('@/lib/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', () => ({
   transition:      vi.fn().mockResolvedValue({ from: 'new', to: 'qualifying' }),
   TransitionError: class TransitionError extends Error {},
 }))
 
 import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
-import { emitEvent } from '@/lib/events/emit'
+import { emitEvent } from '@fa/core/events/emit'
 import { autoSendReply } from '@/lib/ai/auto-send'
-import { transition } from '@/lib/inquiries/state'
+import { transition } from '@fa/core/inquiries/state'
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 

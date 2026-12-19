@@ -11,7 +11,7 @@
  *   • a storage that throws does not take the form with it.
  *
  * The rules of the state (validation, the brief, the bands) are unit-tested in
- * ../../lib/inquiries/brief.test.ts and in wizard-state's own exports; this file is about what
+ * packages/core/src/inquiries/brief.test.ts and in wizard-state's own exports; this file is about what
  * a person clicking through actually gets.
  */
 

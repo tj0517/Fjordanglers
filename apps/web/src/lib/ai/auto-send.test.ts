@@ -41,7 +41,7 @@ vi.mock('@/lib/ai/judge-reply', () => ({
   judgeReply: vi.fn(),
 }))
 
-vi.mock('@/lib/messages/send', () => ({
+vi.mock('@fa/core/messages/send', () => ({
   sendMessage: vi.fn(),
   DraftNotFoundError: class DraftNotFoundError extends Error { constructor(id: string) { super(id) } },
 }))
@@ -59,7 +59,7 @@ import { createServiceClient } from '@fa/db/server'
 import { draftReply, DraftReplyError } from '@/lib/ai/draft-reply'
 import { judgeReply, type JudgeResult } from '@/lib/ai/judge-reply'
 import type { KnowledgeEntry } from '@/lib/ai/knowledge'
-import { sendMessage } from '@/lib/messages/send'
+import { sendMessage } from '@fa/core/messages/send'
 import { assembleConversation } from '@/lib/ai/extract-trip'
 import { autoSendReply, hasAgentAutoReply } from './auto-send'
 

@@ -13,7 +13,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
 import { getGuidePhone } from '@/lib/guide-contacts'
-import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'
+import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import { createGuideRequest, withdrawOtherOpenRequests } from './requests'
 import type { GuideRequestPushJob } from '@/lib/push/guide-request-push'
 

@@ -6,18 +6,17 @@
  * parseInbound: parses a single Meta message object from the webhook payload.
  */
 
-import { env } from '@/lib/env'
+import type { WhatsappConfig } from './config'
 import type { ChannelAdapter, InboundMessage, SendParams, SendResult } from './types'
 
-export const whatsappAdapter: ChannelAdapter = {
+export const whatsappAdapter: ChannelAdapter<WhatsappConfig> = {
   canSendFreeform(lastInboundAt: Date | null): boolean {
     if (lastInboundAt == null) return false
     return Date.now() - lastInboundAt.getTime() < 24 * 60 * 60 * 1000
   },
 
-  async send(params: SendParams): Promise<SendResult> {
-    const phoneNumberId = env.WHATSAPP_PHONE_NUMBER_ID
-    const accessToken   = env.WHATSAPP_ACCESS_TOKEN
+  async send(params: SendParams, config: WhatsappConfig): Promise<SendResult> {
+    const { phoneNumberId, accessToken } = config
     if (!phoneNumberId || !accessToken) {
       throw new Error(
         '[whatsapp-adapter] WHATSAPP_PHONE_NUMBER_ID or WHATSAPP_ACCESS_TOKEN not configured',

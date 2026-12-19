@@ -39,7 +39,7 @@ Bez widocznej zmiany dla użytkownika.
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu: lista plików AI i depozytu, ich importerów i zmiennych środowiskowych, które czytają (same nazwy) — do raportu; liczba testów przed zmianą.
-- [ ] `@fa/core`: `ai/` oraz tworzenie linku depozytu (`inquiries/deposit*`, `stripe/`) przeniesione przez `git mv` razem z testami.
+- [ ] `@fa/core`: `ai/`, `stripe/` i tworzenie linku depozytu przeniesione przez `git mv` razem z testami (`inquiries/deposit*` jest już w `@fa/core` po FA-A.05).
 - [ ] Trasa webhooka Stripe zostaje w `apps/web`; logika, którą woła, jest w `@fa/core`.
 - [ ] `apps/web` importuje z `@fa/core`; stare ścieżki znikają.
 - [ ] Konfiguracja (klucze, model, limity wysyłki) wchodzi do pakietu przez jeden jawny punkt, nie przez czytanie `process.env` w wielu plikach — lista zmiennych bez wartości w raporcie.

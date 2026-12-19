@@ -13,12 +13,12 @@ vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
-vi.mock('@/lib/events/emit', () => ({
+vi.mock('../events/emit', () => ({
   emitEvent: vi.fn().mockResolvedValue('event-1'),
 }))
 
 import { createServiceClient } from '@fa/db/server'
-import { emitEvent } from '@/lib/events/emit'
+import { emitEvent } from '../events/emit'
 import { createInquiry } from './create'
 import { warsawToday } from './history'
 

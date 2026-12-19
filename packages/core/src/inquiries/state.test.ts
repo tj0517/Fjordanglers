@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { EventClient } from '@/lib/events/emit'
+import type { EventClient } from '../events/emit'
 import {
   ALLOWED_TRANSITIONS,
   STATUSES,

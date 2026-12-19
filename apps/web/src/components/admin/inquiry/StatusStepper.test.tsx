@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, it, expect } from 'vitest'
 import { StatusStepper } from './StatusStepper'
-import { STATUSES } from '@/lib/inquiries/state'
+import { STATUSES } from '@fa/core/inquiries/state'
 
 describe('StatusStepper', () => {
   it('renders one step per non-terminal status from STATUSES', () => {

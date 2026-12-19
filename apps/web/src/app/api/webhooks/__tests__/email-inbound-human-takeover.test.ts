@@ -33,11 +33,11 @@ vi.mock('@/lib/ai/draft-reply', () => ({
   DraftReplyError: class DraftReplyError extends Error {},
 }))
 vi.mock('@/lib/ai/judge-reply', () => ({ judgeReply: vi.fn() }))
-vi.mock('@/lib/messages/send', () => ({
+vi.mock('@fa/core/messages/send', () => ({
   sendMessage: vi.fn(),
   DraftNotFoundError: class DraftNotFoundError extends Error {},
 }))
-vi.mock('@/lib/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', () => ({
   transition:      vi.fn().mockResolvedValue({ from: 'new', to: 'qualifying' }),
   TransitionError: class TransitionError extends Error {},
 }))
@@ -45,8 +45,8 @@ vi.mock('@/lib/inquiries/state', () => ({
 import { createServiceClient } from '@fa/db/server'
 import { draftReply } from '@/lib/ai/draft-reply'
 import { judgeReply } from '@/lib/ai/judge-reply'
-import { sendMessage } from '@/lib/messages/send'
-import { transition } from '@/lib/inquiries/state'
+import { sendMessage } from '@fa/core/messages/send'
+import { transition } from '@fa/core/inquiries/state'
 
 // ─── In-memory database ───────────────────────────────────────────────────────
 
