@@ -2,13 +2,14 @@
 id: FA-A.11
 title: Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.11-guides-screen
+pr: 272
 depends_on: [FA-A.10, FA-A.04]
 blocked_by_questions: []
 touches_db: true
@@ -108,3 +109,6 @@ pnpm --filter admin test:e2e
 - 2026-12-19, tj: niepotwierdzony kraj i baza na liście są na szaro.
 - 2026-12-19, tj: potwierdzoną wartość można wycofać.
 - 2026-12-19, tj: ekran jest po angielsku.
+- 2026-12-19, tj po podglądzie na żywo: ekran OK, bez zmian.
+- 2026-12-19, tj po podglądzie: po potwierdzeniu jednej z dwóch sprzecznych propozycji druga dalej czeka — tak ma być.
+- 2026-12-19, tj po podglądzie: opis źródła zostaje jak jest, razem z identyfikatorem wiadomości, dopóki FA-A.13 nie przyniesie linków.
