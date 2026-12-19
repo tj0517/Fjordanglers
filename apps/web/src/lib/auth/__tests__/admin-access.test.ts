@@ -77,6 +77,7 @@ function signIn(session: Session) {
 
 const ANGLER: Session = { user: { id: 'angler-1' }, role: 'angler' }
 const GUIDE: Session = { user: { id: 'guide-1' }, role: 'guide' }
+const STAFF: Session = { user: { id: 'staff-1' }, role: 'staff' }
 const ADMIN: Session = { user: { id: 'admin-1' }, role: 'admin' }
 const ANON: Session = { user: null, role: null }
 
@@ -94,7 +95,7 @@ describe('requireAdminPage', () => {
     await expect(requireAdminPage()).rejects.toThrow('REDIRECT:/login?next=/admin')
   })
 
-  it.each([['angler', ANGLER], ['guide', GUIDE], ['no profile row', { user: { id: 'u' }, role: null }]])(
+  it.each([['angler', ANGLER], ['guide', GUIDE], ['staff', STAFF], ['no profile row', { user: { id: 'u' }, role: null }]])(
     '%s → /',
     async (_label, session) => {
       signIn(session)
@@ -141,8 +142,8 @@ describe('proxy — /admin', () => {
     expect(new URL(res.headers.get('location')!).pathname).toBe('/')
   })
 
-  it('guide → redirect to /', async () => {
-    signIn(GUIDE)
+  it.each([['guide', GUIDE], ['staff', STAFF]])('%s → redirect to /', async (_label, session) => {
+    signIn(session)
     const { proxy } = await import('@/proxy')
     const res = await proxy(req('/admin/inquiries'))
     expect(new URL(res.headers.get('location')!).pathname).toBe('/')
@@ -243,15 +244,17 @@ describe('every /admin page checks the role first', () => {
   })
 
   it.each(['inquiries/page.tsx', 'finances/page.tsx', 'guides/page.tsx', 'page.tsx', 'guides/[id]/edit/page.tsx'])(
-    '%s — angler session: redirected, no service-role read',
+    '%s — angler and staff sessions: redirected, no service-role read',
     async (page) => {
-      signIn(ANGLER)
       const mod = await import(/* @vite-ignore */ join(ADMIN_DIR, page)) as {
         default: (p: typeof params) => Promise<unknown>
         generateMetadata?: (p: typeof params) => Promise<unknown>
       }
-      await expect(mod.default(params)).rejects.toThrow('REDIRECT:/')
-      if (mod.generateMetadata) await expect(mod.generateMetadata(params)).rejects.toThrow('REDIRECT:/')
+      for (const session of [ANGLER, STAFF]) {
+        signIn(session)
+        await expect(mod.default(params)).rejects.toThrow('REDIRECT:/')
+        if (mod.generateMetadata) await expect(mod.generateMetadata(params)).rejects.toThrow('REDIRECT:/')
+      }
       expect(state.serviceClients).toBe(0)
       expect(state.serviceTables).toEqual([])
     },
