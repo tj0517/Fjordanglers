@@ -2,13 +2,14 @@
 id: FA-A.02
 title: `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: chore/fa-a.02-packages-db
+pr: 262
 depends_on: [FA-A.01]
 blocked_by_questions: []
 touches_db: false
