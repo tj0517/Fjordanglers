@@ -41,7 +41,7 @@ Until stage 2 the same responsibilities live in one Next.js app: `packages/db` i
 - **Types are generated in CI** from migrations. `as any` is a lint error in
   `packages/core`.
 
-## 2a. What is in `@fa/core` (FA-A.05)
+## 2a. What is in `@fa/core` (FA-A.05, FA-A.06)
 
 The inquiry engine, used by the website, the webhooks and both panels:
 
@@ -51,23 +51,33 @@ The inquiry engine, used by the website, the webhooks and both panels:
 | `@fa/core/events/*` | `emit` (`emitEvent()`), `types` (the event types) |
 | `@fa/core/messages/send` | `sendMessage()`, the one path for an outbound message |
 | `@fa/core/channels/*` | `email`, `whatsapp`, `instagram` adapters, their contract (`types`) and settings (`config`) |
+| `@fa/core/ai/*` | `inquiry-agent` (classifies a new inquiry), `draft-reply`, `judge-reply`, `auto-send` (the agent's reply: draft → judge → daily cap → send or hold) with its rules in `auto-send-guards`, `extract-trip`, `knowledge`, `draft-deposit-link`, settings (`config`) |
+| `@fa/core/stripe/deposit-link` | `createDepositLink()`, `updateDepositLinkDetails()`, `deactivateDepositLink()` — the only place that creates a payment link |
+| `@fa/core/stripe/client` · `product-details` | `createStripeClient(secretKey)` · limits and checks of the product name and description |
 
-Not there yet: `lib/ai/*`, `lib/stripe/*` and creating the payment link (FA-A.06).
+The Stripe webhook routes stay in `apps/web`: their addresses are set at Stripe.
 
 **Dependencies.** `@fa/db`, never an app, `next/*` or `@supabase/*` (ESLint, `eslint.boundaries.mjs`).
 
 **How configuration reaches it.** As arguments. The package reads no environment variable and
-imports no provider client:
+holds no provider client:
 - `sendMessage(client, params, channels)` — `ChannelConfig` (`channels/config.ts`): the sender and
   key for Resend, the WhatsApp and Instagram settings, and the app's "do not really send" switch;
 - `recordPastPayment(client, id, input, deps)` — `RecordPastPaymentDeps`: switch off a Stripe
-  payment link, look up a past EUR rate.
+  payment link, look up a past EUR rate;
+- `autoSendReply(params, deps)` — `AutoSendDeps`: `AiConfig` (`ai/config.ts`: the Anthropic key and
+  the daily auto-send cap, 20 when not set) and the same `ChannelConfig`;
+- `classifyInquiry`, `draftReply`, `judgeReply`, `draftDepositLinkMessage`, `extractTripDetails` — the
+  Anthropic key as an argument. Models, prompts and thresholds are code, not settings;
+- `createDepositLink(client, params, deps)` — `DepositLinkDeps`: the Stripe client, the site address
+  for the redirect after payment, `AiConfig`. `params` carries the actor; the caller has checked them.
 
-Neither has a default, so a caller that forgets them does not compile. `apps/web` builds both in
+None has a default, so a caller that forgets them does not compile. `apps/web` builds them all in
 `src/lib/core-deps.ts`; another app that calls these functions builds its own.
 
-**Server-only.** `./messages/*` and `./channels/*` have no `browser` export in `package.json`: a
-client component that imports them fails the build. `inquiries/create` and `experience-lookup` go
+**Server-only.** `./messages/*`, `./channels/*`, `./ai/*` and `./stripe/*` have no `browser` export in
+`package.json`: a client component that imports them fails the build. The one exception is
+`stripe/product-details`, plain checks that the link form uses. `inquiries/create` and `experience-lookup` go
 through `@fa/db/server`, which needs `next/headers`. The rest of `inquiries/` and `events/` is plain
 logic (labels, limits, types) that client components do use.
 
@@ -235,7 +245,7 @@ Supabase project; `apps/admin` refuses any session whose role is not `admin`.
 | Stripe Checkout (deposit) | `apps/web/api/webhooks/stripe` | `core/payments/webhook.ts` | Idempotent on `payments.provider_session_id`; idempotency key must not include `Date.now()` |
 | Resend inbound e-mail | `apps/web/api/webhooks/resend` | `core/messaging/inbound.ts` | Dedupe on `messages.external_id` |
 | Meta WhatsApp Cloud | `apps/web/api/webhooks/whatsapp` | same | same |
-| Anthropic inquiry agent | called from `core/agent/` | — | Gated by `AI_AUTO_REPLY_ENABLED` (strict `'true'`/`'false'` enum, not `z.coerce.boolean`). Daily auto-send cap: `AI_AUTO_SEND_DAILY_CAP` (default 20 since FA-1.72, default defined in `src/lib/ai/auto-send-guards.ts`) |
+| Anthropic inquiry agent | called from `packages/core/src/ai/` | — | Gated by `AI_AUTO_REPLY_ENABLED` (strict `'true'`/`'false'` enum, not `z.coerce.boolean`). Daily auto-send cap: `AI_AUTO_SEND_DAILY_CAP` (default 20 since FA-1.72, default defined in `packages/core/src/ai/auto-send-guards.ts`) |
 | Google Ads API | `apps/admin/api/cron/sync-google-ads` (GET) | `core/ads/sync.ts` | Vercel cron sends GET |
 | GA4 Data API | `apps/admin/api/cron/sync-ga4` | `core/metrics/snapshots.ts` | stage 5 |
 | NBP/ECB FX | `apps/admin/api/cron/fx-rates` | `core/finance/fx.ts` | stage 5 |

@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "exports": {
+    "./ai/*": {
+      "browser": null,
+      "default": "./src/ai/*.ts"
+    },
     "./channels/*": {
       "browser": null,
       "default": "./src/channels/*.ts"
@@ -11,6 +15,11 @@
       "browser": null,
       "default": "./src/messages/*.ts"
     },
+    "./stripe/product-details": "./src/stripe/product-details.ts",
+    "./stripe/*": {
+      "browser": null,
+      "default": "./src/stripe/*.ts"
+    },
     "./*": "./src/*.ts"
   },
   "scripts": {
@@ -18,8 +27,10 @@
     "test": "vitest"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.110.0",
     "@fa/db": "workspace:*",
     "libphonenumber-js": "^1.13.13",
+    "stripe": "^20.4.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {

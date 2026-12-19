@@ -1,7 +1,7 @@
 'use server'
 
 import { createServiceClient } from '@fa/db/server'
-import { env } from '@/lib/env'
+import { aiConfig } from '@/lib/core-deps'
 import { requireAdmin } from '@fa/db/auth/guards'
 import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import {
@@ -9,7 +9,7 @@ import {
   assembleConversation,
   type ExtractedTripDetails,
   type ConversationMessage,
-} from '@/lib/ai/extract-trip'
+} from '@fa/core/ai/extract-trip'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,7 +30,7 @@ export async function extractTripDetailsAI(
   inquiryId: string,
 ): Promise<ExtractTripDetailsResult> {
   await requireAdmin()
-  const apiKey = env.ANTHROPIC_API_KEY
+  const apiKey = aiConfig.anthropicApiKey
   if (!apiKey) {
     return { success: false, error: 'ANTHROPIC_API_KEY is not configured' }
   }

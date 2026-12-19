@@ -16,9 +16,8 @@
  * SERVER-ONLY.
  */
 
-import { env } from '@/lib/env'
-import { emitEvent, type EventClient } from '@fa/core/events/emit'
-import type { JudgeResult } from '@/lib/ai/judge-reply'
+import { emitEvent, type EventClient } from '../events/emit'
+import type { JudgeResult } from './judge-reply'
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -60,8 +59,9 @@ export function suspicionReason(trap: unknown, elapsedMs: unknown): string | nul
   return null
 }
 
-export function dailyAutoSendCap(): number {
-  return env.AI_AUTO_SEND_DAILY_CAP ?? DEFAULT_AUTO_SEND_DAILY_CAP
+/** `configured` is the app's setting (AI_AUTO_SEND_DAILY_CAP in apps/web), undefined when it is not set. */
+export function dailyAutoSendCap(configured: number | undefined): number {
+  return configured ?? DEFAULT_AUTO_SEND_DAILY_CAP
 }
 
 /**

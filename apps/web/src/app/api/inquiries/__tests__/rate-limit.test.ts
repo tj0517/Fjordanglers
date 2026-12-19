@@ -39,8 +39,8 @@ const mockEnv = vi.hoisted(() => ({
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
 vi.mock('@fa/db/server', () => ({ createServiceClient: mocks.createServiceClient }))
 vi.mock('@fa/core/inquiries/create', () => ({ createInquiry: mocks.createInquiry }))
-vi.mock('@/lib/ai/inquiry-agent', () => ({ classifyInquiry: mocks.classifyInquiry }))
-vi.mock('@/lib/ai/auto-send', () => ({
+vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: mocks.classifyInquiry }))
+vi.mock('@fa/core/ai/auto-send', () => ({
   autoSendReply:     mocks.autoSendReply,
   hasAgentAutoReply: vi.fn().mockResolvedValue(false),
 }))

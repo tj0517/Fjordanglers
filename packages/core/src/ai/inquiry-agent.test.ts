@@ -29,14 +29,10 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }))
 
-vi.mock('@/lib/env', () => ({
-  env: { ANTHROPIC_API_KEY: 'test-key', NEXT_PUBLIC_APP_URL: 'https://test.example.com' },
-}))
-
 vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
 import { createServiceClient } from '@fa/db/server'
-import { classifyInquiry } from '@/lib/ai/inquiry-agent'
+import { classifyInquiry } from './inquiry-agent'
 
 type ExistingRow = {
   trip_country: string | null
@@ -75,6 +71,7 @@ function mockDb(existing: ExistingRow) {
 }
 
 const classifyParams = {
+  apiKey:         'test-key',
   inquiryId:      'inq-1',
   anglerName:     'Test Angler',
   tripTitle:      'Aysén Spring Creeks',

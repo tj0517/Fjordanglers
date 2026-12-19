@@ -6,7 +6,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
-vi.mock('@/lib/stripe/client', () => ({ stripe: {} }))
+vi.mock('@fa/core/stripe/client', () => ({ createStripeClient: () => ({}) }))
 vi.mock('@fa/db/auth/guards', () => ({
   requireAdmin: vi.fn().mockResolvedValue({ userId: 'admin-1' }),
   UnauthorizedError: class extends Error {},

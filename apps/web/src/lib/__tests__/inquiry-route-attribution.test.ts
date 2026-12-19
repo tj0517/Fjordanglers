@@ -26,8 +26,8 @@ const mockEnv = vi.hoisted(() => ({
   RESEND_API_KEY:        'test-resend',
 }))
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
-vi.mock('@/lib/ai/inquiry-agent', () => ({ classifyInquiry: vi.fn() }))
-vi.mock('@/lib/ai/auto-send', () => ({ autoSendReply: vi.fn(), hasAgentAutoReply: vi.fn().mockResolvedValue(false) }))
+vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: vi.fn() }))
+vi.mock('@fa/core/ai/auto-send', () => ({ autoSendReply: vi.fn(), hasAgentAutoReply: vi.fn().mockResolvedValue(false) }))
 vi.mock('@/lib/email', () => ({
   sendInquiryReceivedFaEmail:     vi.fn().mockResolvedValue(undefined),
   sendInquiryReceivedAnglerEmail: vi.fn().mockResolvedValue(undefined),

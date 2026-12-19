@@ -12,7 +12,7 @@
  * shaped `client_flags` throws (fail-safe: the caller does not send); the call leaves room for the
  * answer (max_tokens >= 512).
  *
- * Anthropic and @/lib/env are mocked; no network.
+ * Anthropic is mocked; no network.
  */
 
 import { vi, describe, it, expect, beforeEach } from 'vitest'
@@ -25,10 +25,11 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }))
 
-vi.mock('@/lib/env', () => ({ env: { ANTHROPIC_API_KEY: 'test-key' } }))
-
-import { judgeReply } from './judge-reply'
+import { judgeReply as judgeReplyWithKey } from './judge-reply'
 import type { KnowledgeEntry } from './knowledge'
+
+const judgeReply = (conversation: string, draft: string, knowledge: KnowledgeEntry[] = []) =>
+  judgeReplyWithKey(conversation, draft, knowledge, 'test-key')
 
 const CONVERSATION = '[ANGLER] Hi, two of us want to fish NZ rivers in February.'
 const DRAFT        = 'Thanks! The guided day is 1 440 NZD plus 60 NZD for the licence.'

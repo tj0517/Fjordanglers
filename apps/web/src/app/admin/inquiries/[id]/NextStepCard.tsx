@@ -22,7 +22,7 @@ import {
 import { setDepositAmount, updateInquiryStatus, type SetDepositAmountResult } from '@/actions/inquiries'
 import { nextStatuses, STATUS_LABELS, STATUS_MEANINGS, type InquiryStatus } from '@fa/core/inquiries/state'
 import { ALLOWED_DEPOSIT_CURRENCIES, DEPOSIT_PERCENT, depositHintCents, formatDepositAmount } from '@fa/core/inquiries/deposit'
-import { PRODUCT_NAME_MAX, PRODUCT_DESCRIPTION_MAX, type ProductDetails } from '@/lib/stripe/product-details'
+import { PRODUCT_NAME_MAX, PRODUCT_DESCRIPTION_MAX, type ProductDetails } from '@fa/core/stripe/product-details'
 import { Button } from '@/components/ui/button'
 
 // ─── Types ────────────────────────────────────────────────────────────────────

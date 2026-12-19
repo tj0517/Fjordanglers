@@ -11,11 +11,20 @@ const mockEnv = vi.hoisted(() => ({
   WHATSAPP_PHONE_NUMBER_ID: 'phone-123',
   WHATSAPP_ACCESS_TOKEN:    'token-abc',
   INSTAGRAM_ACCESS_TOKEN:   undefined as string | undefined,
+  ANTHROPIC_API_KEY:        'ai-key' as string | undefined,
+  AI_AUTO_SEND_DAILY_CAP:   undefined as number | undefined,
+  NEXT_PUBLIC_APP_URL:      'https://site.example.com',
+  STRIPE_SECRET_KEY:        'sk_test_dummy',
 }))
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
 
+const stripeMock = vi.hoisted(() => ({ create: vi.fn(), updateLink: vi.fn() }))
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: (key: string) => { stripeMock.create(key); return { paymentLinks: { update: stripeMock.updateLink } } },
+}))
+
 import { emailAdapter } from '@fa/core/channels/email'
-import { channelConfig } from '../core-deps'
+import { aiConfig, autoSendDeps, channelConfig, depositLinkDeps, pastPaymentDeps } from '../core-deps'
 
 const TO = 'jan.kowalski@example.com'
 const MESSAGE = { to: TO, subject: 'Hi', body: 'Hello' }
@@ -60,5 +69,31 @@ describe('channelConfig', () => {
   it('WhatsApp and Instagram settings come from the environment', () => {
     expect({ ...channelConfig.whatsapp }).toEqual({ phoneNumberId: 'phone-123', accessToken: 'token-abc' })
     expect(channelConfig.instagram.accessToken).toBeUndefined()
+  })
+})
+
+describe('AI and deposit-link settings (FA-A.06)', () => {
+  it('the AI key and the daily cap are read when used, not when the module loads', () => {
+    expect(aiConfig.anthropicApiKey).toBe('ai-key')
+    expect(aiConfig.autoSendDailyCap).toBeUndefined()
+    mockEnv.ANTHROPIC_API_KEY = undefined
+    mockEnv.AI_AUTO_SEND_DAILY_CAP = 3
+    expect(autoSendDeps.ai.anthropicApiKey).toBeUndefined()
+    expect(autoSendDeps.ai.autoSendDailyCap).toBe(3)
+  })
+
+  it('the agent sends with the site\'s channel settings', () => {
+    expect(autoSendDeps.channels).toBe(channelConfig)
+  })
+
+  it('the Stripe client is created on first use, once, with the site\'s key; a link is switched off with it', async () => {
+    expect(depositLinkDeps.siteUrl).toBe('https://site.example.com')
+    expect(stripeMock.create).not.toHaveBeenCalled()
+
+    await pastPaymentDeps.deactivatePaymentLink('plink_1')
+    await pastPaymentDeps.deactivatePaymentLink('plink_2')
+
+    expect(stripeMock.create.mock.calls).toEqual([['sk_test_dummy']])
+    expect(stripeMock.updateLink.mock.calls).toEqual([['plink_1', { active: false }], ['plink_2', { active: false }]])
   })
 })

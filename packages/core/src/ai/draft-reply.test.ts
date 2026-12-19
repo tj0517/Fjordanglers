@@ -7,7 +7,7 @@
  *   - throws a readable error when the conversation thread is empty
  *   - throws DraftReplyError when there is no active instructions entry
  *
- * Anthropic, Supabase and @/lib/env are mocked.
+ * Anthropic and Supabase are mocked.
  * Knowledge is provided via the agent_knowledge mock rows in mockDb().
  */
 
@@ -23,20 +23,13 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }))
 
-vi.mock('@/lib/env', () => ({
-  env: {
-    ANTHROPIC_API_KEY: 'test-key',
-    NEXT_PUBLIC_APP_URL: 'https://test.example.com',
-  },
-}))
-
 vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
 // FA-1.72: the trip title is switchable so a test can see the trip-page line in the conversation.
 // FA-7.18: a set title means "the inquiry has an offer of that name"; null means no offer. tripTitleOf
 // is the real one (exp?.name ?? 'Your trip'), so the same mock serves the code before and after FA-7.18.
 const mockTrip = vi.hoisted(() => ({ title: null as string | null }))
-vi.mock('@fa/core/inquiries/experience-lookup', () => ({
+vi.mock('../inquiries/experience-lookup', () => ({
   getInquiryExperience: async () => (mockTrip.title == null ? null : { name: mockTrip.title }),
   tripTitleOf: (exp: { name: string } | null) => exp?.name ?? 'Your trip',
 }))
@@ -46,9 +39,11 @@ const landing = vi.hoisted(() => ({ getLandingPageTitle: vi.fn() }))
 vi.mock('@fa/db/landing-queries', () => ({ getLandingPageTitle: landing.getLandingPageTitle }))
 
 import { createServiceClient } from '@fa/db/server'
-import { draftReply, DraftReplyError } from './draft-reply'
-import { composeBriefMessage } from '@fa/core/inquiries/brief'
+import { draftReply as draftReplyWithKey, DraftReplyError, type DraftReplyParams } from './draft-reply'
+import { composeBriefMessage } from '../inquiries/brief'
 import { assembleConversation } from './extract-trip'
+
+const draftReply = (params: Omit<DraftReplyParams, 'apiKey'>) => draftReplyWithKey({ ...params, apiKey: 'test-key' })
 
 // ─── Mock DB helpers ─────────────────────────────────────────────────────────
 

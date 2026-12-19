@@ -18,15 +18,15 @@ vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: {
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: () => ({
     products:     { create: vi.fn() },
     prices:       { create: vi.fn() },
     paymentLinks: { create: vi.fn(), update: vi.fn() },
-  },
+  }),
 }))
 
-vi.mock('@/lib/ai/draft-deposit-link', () => ({
+vi.mock('@fa/core/ai/draft-deposit-link', () => ({
   draftDepositLinkMessage:     vi.fn().mockResolvedValue('Here is your link.'),
   buildStripeProductName:      vi.fn().mockReturnValue('Test Trip · 1 person'),
   buildStripeProductDescription: vi.fn().mockReturnValue('FjordAnglers booking & curation fee.'),
@@ -35,7 +35,7 @@ vi.mock('@/lib/ai/draft-deposit-link', () => ({
   DraftDepositLinkError:       class DraftDepositLinkError extends Error {},
 }))
 
-vi.mock('@/lib/ai/knowledge', () => ({
+vi.mock('@fa/core/ai/knowledge', () => ({
   loadKnowledge: vi.fn().mockResolvedValue({
     instructions: { id: 'k1', kind: 'instructions', country: null, guide_id: null, title: 'Instructions', body: 'Be helpful.' },
     entries:  [],
@@ -339,8 +339,8 @@ describe('markClientAccepted — FA-1.29 D1: no awaiting_payment transition', ()
 
 // ─── FA-1.29: createPaymentLink ───────────────────────────────────────────────
 
-import { stripe } from '@/lib/stripe/client'
-import { draftDepositLinkMessage } from '@/lib/ai/draft-deposit-link'
+import { stripe } from '@/lib/core-deps'
+import { draftDepositLinkMessage } from '@fa/core/ai/draft-deposit-link'
 
 const PRODUCT = { name: 'Salmon week — 12 Jun · 2 people', description: 'Booking fee, edited by the admin.' }
 

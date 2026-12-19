@@ -26,11 +26,11 @@ const mockEnv = vi.hoisted(() => ({
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
 
 const classifyInquiryMock = vi.fn()
-vi.mock('@/lib/ai/inquiry-agent', () => ({ classifyInquiry: classifyInquiryMock }))
+vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: classifyInquiryMock }))
 
 const autoSendReplyMock = vi.fn()
-vi.mock('@/lib/ai/auto-send', () => ({
-  autoSendReply:     autoSendReplyMock,
+vi.mock('@fa/core/ai/auto-send', () => ({
+  autoSendReply:     (params: unknown) => autoSendReplyMock(params),
   hasAgentAutoReply: vi.fn().mockResolvedValue(false),
 }))
 
