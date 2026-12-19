@@ -24,6 +24,7 @@ import { getAppUrl } from '@/lib/app-url'
 import { parseGuidePhone, setGuidePhone, getGuidePhone } from '@/lib/guide-contacts'
 import { sendGuideRequestByWhatsApp, loadGuideRequestFacts, buildGuideReminderMessage, waMeUrl } from '@/lib/guide-requests/send'
 import { listReminderStates, recordGuideRequestReminder, type ReminderOutcome } from '@/lib/guide-requests/reminder'
+import { markWaitingForGuide } from '@/lib/inquiry-ai'
 import { notifyGuideOfNewRequest } from '@/lib/push/guide-request-push'
 import {
   withdrawGuideRequest, acceptGuideRequestOnBehalf, detachGuideWithoutRequest,
@@ -57,6 +58,7 @@ export async function sendGuideRequest(inquiryId: string, guideId: string): Prom
     schedulePush: job => after(() => notifyGuideOfNewRequest(client, job)),
   })
   if (!result.ok) return { success: false, error: SEND_ERRORS[result.reason] }
+  await markWaitingForGuide(inquiryId)
 
   revalidatePath(`/admin/inquiries/${inquiryId}`)
   revalidatePath('/admin/inquiries')

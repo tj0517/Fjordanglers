@@ -12,6 +12,7 @@
         "NEXT_PUBLIC_*",
         "AI_AUTO_REPLY_ENABLED",
         "AI_AUTO_SEND_DAILY_CAP",
+        "AI_PHASE_ENABLED",
         "ANTHROPIC_API_KEY",
         "CALENDAR_LINK_KEY",
         "CI",

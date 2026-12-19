@@ -18,6 +18,7 @@ import { loadKnowledge } from '../ai/knowledge'
 import { emitEvent, type EventActor } from '../events/emit'
 import { formatDepositAmount } from '../inquiries/deposit'
 import { getInquiryExperience, tripTitleOf, TRIP_TITLE_FALLBACK } from '../inquiries/experience-lookup'
+import type { FunnelDeps } from '../inquiries/funnel-facts'
 import { transition, TransitionError } from '../inquiries/state'
 import { checkProductDetails, linkProductFromEvents, type ProductDetails } from './product-details'
 
@@ -27,6 +28,8 @@ export interface DepositLinkDeps {
   siteUrl: string
   /** For the draft of the message that carries the link. */
   ai:      AiConfig
+  /** What the app lets the funnel facts of a phase change use (FA-A.21). */
+  funnel?: FunnelDeps
 }
 
 interface DepositLinkParams {
@@ -246,6 +249,7 @@ export async function createDepositLink(
     await transition(svc, inquiryId, 'awaiting_payment', {
       actor,
       reason: 'Payment link created',
+      funnel: deps.funnel,
     })
   } catch (err) {
     if (!(err instanceof TransitionError && err.message.includes('already'))) {

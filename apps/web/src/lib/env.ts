@@ -170,6 +170,9 @@ export const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   // Feature flag: auto-reply agent on new inquiries. Off by default.
   AI_AUTO_REPLY_ENABLED: z.enum(['true', 'false']).optional().default('false').transform(v => v === 'true'),
+  // Feature flag: after every message the AI sets the phase and writes the summary (FA-A.21). Off by
+  // default, independent of AI_AUTO_REPLY_ENABLED. Turning it on also starts one pass over all open inquiries.
+  AI_PHASE_ENABLED: z.enum(['true', 'false']).optional().default('false').transform(v => v === 'true'),
   // Daily cap on auto-sends (rolling 24 h). Unset = the default (20) in packages/core/src/ai/auto-send-guards.ts.
   AI_AUTO_SEND_DAILY_CAP: z.coerce.number().int().positive().optional(),
 
