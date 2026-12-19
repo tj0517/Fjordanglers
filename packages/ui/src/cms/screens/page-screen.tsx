@@ -109,6 +109,7 @@ export async function PageScreen({ links, id, state, controls }: {
             <LandingPageForm
               pageId={page.id}
               experienceId={page.kind === 'experience' ? page.experienceId ?? null : null}
+              visibleIn={page.kind !== 'page' ? 'form' : links.offerSwitch == null ? 'page' : page.experienceId != null ? 'new-panel' : 'form'}
               initial={{
                 metaTitle: page.metaTitle,
                 metaDescription: page.metaDescription,

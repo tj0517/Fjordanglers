@@ -10,13 +10,12 @@ const TONES = {
   plain:   'bg-primary/4 text-primary/70 border-primary/10 hover:text-primary',
 }
 
+/** The look of `Button`, for a link that stands in for one. */
+export const buttonClass = (tone: keyof typeof TONES = 'plain') =>
+  `rounded-full border px-3.5 py-1.5 text-xs font-semibold f-body cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-progress ${TONES[tone]}`
+
 export function Button({ tone = 'plain', ...props }: ComponentProps<'button'> & { tone?: keyof typeof TONES }) {
-  return (
-    <button
-      type="button" {...props}
-      className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold f-body cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-progress ${TONES[tone]}`}
-    />
-  )
+  return <button type="button" {...props} className={buttonClass(tone)} />
 }
 
 export function ErrorText({ children }: { children: string | null }) {
