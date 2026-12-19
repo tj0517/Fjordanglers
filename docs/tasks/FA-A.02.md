@@ -2,7 +2,7 @@
 id: FA-A.02
 title: `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -88,3 +88,4 @@ pnpm knip
 - 2026-12-19 · Lockfile dopisany ręcznie o nowy pakiet i sprawdzony `--frozen-lockfile` · zwykła instalacja podnosiła `zod` 4.3.6 → 4.6.5, `picomatch` i `tinyglobby`; `@supabase/ssr` zniknęło z `apps/web`, bo po przenosinach nikt go tam nie używa.
 
 ## Notatki z realizacji
+- 2026-12-19, tj: przyjęte 2026-12-19 po review PR #262
