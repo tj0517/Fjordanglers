@@ -47,8 +47,6 @@ import { parseLandingPhotos, type LandingPhoto } from './shared/landing/photo'
 import { tripCardsSummary, type TripCardsPrice } from './shared/landing/trip-cards-summary'
 import { CACHE_TAG_BLOG } from './queries'
 
-export { CACHE_TAG_LANDING } from './shared/landing/cache'
-
 /** Same rule as the slug CHECK (landing_pages_slug_format): anything else cannot be a page. */
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 

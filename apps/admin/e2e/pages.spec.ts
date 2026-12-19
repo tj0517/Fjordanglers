@@ -33,9 +33,9 @@ const siteHtml = async (path: string) => {
   const answer = await fetch(`${SITE}${path}`, { cache: 'no-store' })
   return { status: answer.status, html: await answer.text() }
 }
-async function visitor<T>(browser: Browser, use: (page: Page) => Promise<T>): Promise<T> {
+async function visitor<T>(browser: Browser, open: (page: Page) => Promise<T>): Promise<T> {
   const context = await browser.newContext()
-  try { return await use(await context.newPage()) } finally { await context.close() }
+  try { return await open(await context.newPage()) } finally { await context.close() }
 }
 
 test('a Patagonia offer page: set its location, see it move, edit its guides section, and the site has it at once', async ({ page }) => {
@@ -137,7 +137,7 @@ test('a country’s settings saved by staff are stored, audited and on the site 
     await page.getByRole('region', { name: 'Sweden' }).getByRole('link', { name: 'Country settings' }).click()
     await page.waitForURL('**/pages/countries/sweden')
     await page.getByLabel('Name in breadcrumbs and links').fill(name)
-    await page.getByTestId('peak-months').getByRole('button', { name: /July/ }).click()
+    await page.getByTestId('peak-months').getByRole('button', { name: 'Best months: Jul' }).click()
     await page.getByRole('button', { name: /Save/ }).click()
     await expect(page.getByText(/^Saved\./)).toBeVisible()
     expect((await siteHtml('/sweden')).html).toContain('Best months')
@@ -169,7 +169,7 @@ test('the tree’s counts per country are the database’s', async ({ page }) =>
   }).toPass({ timeout: 40_000 })
 })
 
-test('RED: an angler sees no Pages here, and staff still has no old panel', async ({ page, browser }) => {
+test('RED: an angler sees no Pages here, and staff still has no old panel', async ({ browser }) => {
   const offer = await offerPage('no access')
   await visitor(browser, async (angler) => {
     await signIn(angler, 'angler')
