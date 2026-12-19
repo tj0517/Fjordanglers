@@ -15,6 +15,7 @@ touches_db: false
 touches_prod: true
 estimate_h: 6
 owner: tj
+pr: 264
 ---
 
 # FA-A.03 — Nowy panel: szkielet i logowanie
