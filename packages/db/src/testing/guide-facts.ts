@@ -58,7 +58,8 @@ export async function auditOf(recordId: string) {
 /** Until the returned function runs, every save about this guide fails in the database. */
 export function breakSavesOf(guideId: string): () => void {
   const name = `fa_a11_fails_${guideId.replaceAll('-', '')}`
-  const drop = `drop trigger if exists ${name} on public.audit_log; drop function if exists public.${name}()`
+  // Not DROP TRIGGER: on Supabase it locks every auth table and deadlocks with a test creating an account.
+  const drop = `drop function if exists public.${name}() cascade`
   mustRun(`${drop};
     create function public.${name}() returns trigger language plpgsql as $$ begin raise exception 'audit_log is down (test)'; end $$;
     create trigger ${name} before insert on public.audit_log for each row

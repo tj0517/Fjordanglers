@@ -2,18 +2,23 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import type { GuideListItem, ShownValue } from '@fa/db/guides/overview'
 import { countryCode } from '@fa/db/shared/countries'
 import { GUIDE_CARD_KEYS, GUIDE_FIELDS } from '@fa/db/shared/guides/fields'
 import { optionText } from '@/lib/guide-text'
 import { CARD, INPUT } from './ui'
 
-export interface ListFilters { q: string; country: string; status: string }
+interface ListFilters { q: string; country: string; status: string }
 
-export function GuideList({ guides, initial }: { guides: GuideListItem[]; initial: ListFilters }) {
-  const [filters, setFilters] = useState(initial)
-
+export function GuideList({ guides }: { guides: GuideListItem[] }) {
   // The address keeps the filters, so coming back from a card shows the same list.
+  const address = useSearchParams()
+  const [filters, setFilters] = useState<ListFilters>(() => {
+    const read = (name: string) => address?.get(name) ?? ''
+    return { q: read('q'), country: read('country'), status: read('status') }
+  })
+
   function change(next: Partial<ListFilters>) {
     const all = { ...filters, ...next }
     setFilters(all)

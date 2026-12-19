@@ -8,8 +8,8 @@ import { momentText } from './guide-text'
 
 export interface SourceView { text: string; quote: string | null }
 
-export interface ConfirmedView { id: string; value: GuideFieldValue; decided: string }
-export interface ProposedView { id: string; value: GuideFieldValue; source: SourceView }
+interface ConfirmedView { id: string; value: GuideFieldValue; decided: string }
+interface ProposedView { id: string; value: GuideFieldValue; source: SourceView }
 
 export interface FieldView {
   key:       GuideFieldKey

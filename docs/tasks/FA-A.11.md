@@ -93,6 +93,15 @@ pnpm --filter admin test:e2e
 
 ## Decyzje techniczne
 - 2026-12-19 · Brak „potwierdź wszystko” · tj chce, żeby każda wartość była przeklikana; masowe potwierdzanie omija sens zadania.
+- 2026-12-19 · Zderzenie cen blokuje ograniczenie w bazie (`EXCLUDE`, rozszerzenie `btree_gist`) · działa też dla funkcji z FA-A.10 i przy dwóch osobach naraz · odrzucono: sprawdzenie tylko w nowej funkcji albo w oknie ekranu.
+- 2026-12-19 · Jedna funkcja `guide_price_entry_save` dodaje, potwierdza i poprawia pozycję razem z odpowiedzią na zderzenie · wszystko w jednej transakcji · odrzucono: osobne wywołania dla starej i nowej pozycji.
+- 2026-12-19 · Trzecia nowa operacja, `guide_field_add`, dla wartości wpisanej ręcznie · „zaproponuj” i „potwierdź” to dwie transakcje i mogłyby po cichu zastąpić wartość potwierdzoną chwilę wcześniej przez kogoś innego.
+- 2026-12-19 · Wycofana wartość ma stan `superseded` bez następcy · nie zmienia istniejących ograniczeń, a kto wycofał, jest w `audit_log` · odrzucono: nowy stan `withdrawn`.
+- 2026-12-19 · Liczniki listy z pełnego stronicowania po `id`, do pustej strony · działa bez tej migracji i bez względu na limit API · odrzucono: widok w bazie (kod wjeżdża na produkcję przed migracją).
+- 2026-12-19 · Schematy zod wejścia w `@fa/db/shared/guides/screen-input` · panel nie dostaje nowej zależności.
+- 2026-12-19 · Kwota z przecinkiem albo kropką i trzema cyframi („1,100”) jest odrzucana z podpowiedzią · dla jednych to 1100, dla innych 1,1.
+- 2026-12-19 · Nazwa na liście i karcie to potwierdzona `name`, a bez niej `guides.full_name` · poprawka Krzycha ma być widoczna.
+- 2026-12-19 · E2e zawsze startuje własny serwer panelu · obcy serwer mógłby być podpięty do innej bazy.
 
 ## Notatki z realizacji
 - 2026-12-19, tj: przy dwóch cenach za to samo Krzychu wybiera na miejscu (zastąp albo zostaw obie z datami, które się nie nakładają).

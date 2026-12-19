@@ -42,9 +42,9 @@ function mustRun(sql: string): string {
   return r.out
 }
 
-const DROP_FAILING_AUDIT = `
-  drop trigger if exists fa_a10_audit_fails on public.audit_log;
-  drop function if exists public.fa_a10_audit_fails();`
+// The trigger goes with its function: a DROP TRIGGER here locks every auth table too (Supabase's
+// supautils), which deadlocks with another test file creating an account.
+const DROP_FAILING_AUDIT = 'drop function if exists public.fa_a10_audit_fails() cascade;'
 
 async function cleanup() {
   mustRun(DROP_FAILING_AUDIT)

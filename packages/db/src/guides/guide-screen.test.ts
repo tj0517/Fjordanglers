@@ -165,7 +165,8 @@ describe('two prices for the same thing', () => {
       guideId: guide.id, entryId: proposal, entry: { ...NEW, validFrom: '2026-09-01' }, actorId: staff.id,
       answer: { redate: [{ id: old, validFrom: null, validTo: '2026-08-31' }] },
     })
-    expect(await confirmed()).toMatchObject([
+    const byStart = (await confirmed()).sort((a, b) => (a.validFrom ?? '').localeCompare(b.validFrom ?? ''))
+    expect(byStart).toMatchObject([
       { correctsId: old, validTo: '2026-08-31', prices: OLD.prices },
       { correctsId: proposal, validFrom: '2026-09-01', prices: NEW.prices },
     ])

@@ -40,7 +40,7 @@ export const MONTHS = [
 ] as const
 
 /** YYYY-MM-DD → "1 Sep 2026". */
-export function dayText(day: string): string {
+function dayText(day: string): string {
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 }
 
@@ -52,7 +52,7 @@ export function momentText(iso: string): string {
 export function validityText(from: string | null, to: string | null): string {
   if (from != null && to != null) return `${dayText(from)} – ${dayText(to)}`
   if (from != null) return `from ${dayText(from)}`
-  return to != null ? `until ${dayText(to)}` : 'no end date'
+  return to != null ? `until ${dayText(to)}` : 'no date limits'
 }
 
 export function valueText(key: GuideFieldKey, value: GuideFieldValue): string {
