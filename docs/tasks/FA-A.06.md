@@ -2,7 +2,7 @@
 id: FA-A.06
 title: `packages/core` cz. 2 — AI przy zapytaniu i link do zaliczki
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -84,3 +84,4 @@ pnpm knip
 
 ## Notatki z realizacji
 - 2026-12-17, tj: agent mailowy odpisuje sam jak dziś, do czasu dopracowania bota.
+- 2026-12-19, zaakceptowane przez tj po pierwszym review (PR #270, head 4c805661). Udowodnione: brak odwołań do starych ścieżek, testy 3450 → 3454 bez zmiany istniejących asercji, oba red proofy, żywa ścieżka identyczna przed i po (zaliczka 36000 EUR w bazie i w argumentach Stripe), 99 tras bez zmian, CI zielone. Niesprawdzone: prawdziwe wywołania Stripe, Resend i Anthropic; tj sprawdza link do zaliczki na produkcji po merge'u.
