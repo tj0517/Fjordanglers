@@ -2,6 +2,7 @@
  * Who may see and save the Pages section (FA-A.30), against the real local Auth and database. The fakes
  * are Next's request scope (a cookie jar, the cache) and the public site's refresh route.
  */
+import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -80,7 +81,7 @@ const told = () => h.site.mock.calls.map(([, init]) => JSON.parse((init as Reque
 const NOTHING = {} as never
 /** Nobody makes a page at this address; `hidden` is a blank page somebody could publish or delete. */
 const NEW_SLUG = 'a31-should-not-exist'
-const hidden = { id: 'a3100000-0000-4000-8000-000000000031', slug: 'a31-access-hidden' }
+const hidden = { id: randomUUID(), slug: `a31-hidden-${randomUUID().slice(0, 8)}` }
 const hubPages = async () => (await createServiceClient().from('landing_pages').select('id, slug, visible').in('slug', [NEW_SLUG, hidden.slug])).data
 /** A call of every action the module exports; a new action without a line here fails the type check. */
 const calls: Record<keyof typeof actions, () => Promise<unknown>> = {

@@ -132,15 +132,19 @@ pnpm --filter @fa/admin test:e2e
 
 ## Decyzje techniczne
 
-### Plan techniczny (2026-12-19, jeszcze nic z tego nie jest wdrożone)
-- Migracja `20261219180000` (`…170000` zajmuje gałąź FA-A.21): `source_experience_id` (FK RESTRICT, tylko `kind='page'`); unikalny indeks częściowy `WHERE visible`; `first_published_at`; tabela adresów usuniętych stron (hub, slug) wypełniana przy usunięciu strony kiedyś publicznej, czyszczona przy publikacji pod tym adresem; RLS z odczytem samych adresów, bez zapisu.
-- Polityka odczytu `landing_pages`: strona z ofertą publiczna tylko przy aktywnej ofercie. Uwaga: `proxy.ts` czyta sesją użytkownika, a admin widzi więcej, więc filtr także w zapytaniu.
-- Tworzenie jedną funkcją w bazie (strona + sekcje + wody w jednej transakcji), EXECUTE tylko dla `service_role`.
-- `saveLandingSection` / `saveLandingPage` odrzucają zdjęcia spoza folderu strony: kopia wskazuje cudze pliki, więc trzeba dopuścić zdjęcia już użyte na tej stronie.
-- `pageWithOffer` nadpisuje `guide_portraits` przewodnikami oferty: na `kind='page'` ma tego nie robić.
-- `visible` w `saveLandingPage`: brak pola = zostaje zapisana wartość; strona z ofertą zmienia widoczność tylko przez publikację. `liveOfferFormLoss` ma objąć też publiczną stronę z ofertą.
-- Formularze `plan_form` i `suggestion` wysyłają zapytanie bez oferty: API ma dopisać ofertę strony z bazy po `page_slug`.
-- Duplikat bez oferty: `offer_prices` → pusty `price_list`, wyczyszczone `offer_id`; w innym hubie `back_href` = `/<hub>`.
-- 301 z `Cache-Control: no-store`; podgląd admina `?preview=v2` przed przekierowaniem; po usunięciu strony trasa `cms-refresh` nie znajdzie adresu po id, więc potrzebny osobny rodzaj zmiany.
-- Linki do zamiany na wspólny helper: `trip-card.tsx`, `hub-jsonld.ts`, `offer-jsonld.ts`, `trips/page.tsx`, `exp-page-map-section.tsx`, `ExperienceV1.tsx`, `guides/[id]/page.tsx`.
-- Odczyt produkcji 2026-12-19: 38 stron (29 ofert, 5 hubów, 4 Islandia). Domyślny kalendarz ma tylko Islandia, więc kopia do innego huba nie pokaże kalendarza, dopóki ktoś go tam nie ustawi.
+Wszystkie z 2026-12-19.
+
+- Powiązanie strony z ofertą to istniejąca kolumna `experience_id`, dozwolona teraz też dla `kind='page'` · jedna kolumna znaczy to samo na każdym rodzaju strony · odrzucone: osobna `source_experience_id` (dwa miejsca na jedną informację).
+- Jedna publiczna strona na ofertę: unikalny indeks częściowy w bazie, a w akcji czytelny komunikat · dwie osoby mogą opublikować naraz · odrzucone: samo sprawdzenie w kodzie.
+- Tworzenie i usuwanie strony to funkcje w bazie (strona, sekcje, wody i wpis w `audit_log` w jednej transakcji), wywoływane tylko przez `service_role` · nie zostaje strona w połowie · odrzucone: kolejne zapisy z cofaniem w kodzie.
+- Adresy usuniętych stron, które były kiedyś publiczne, zapisuje wyzwalacz w osobnej tabeli; publikacja nowej strony pod tym adresem usuwa wpis · działa też dla usunięcia inną drogą · odrzucone: zapis w akcji.
+- Przekierowanie trwa do publikacji nowej strony pod adresem, nie do jej utworzenia · ukryta strona pod tym adresem dawałaby 404.
+- 301 z `Cache-Control: no-store`, cel czytany z bazy przy każdym wejściu na `/experiences/…`, limit 1,5 s, przy błędzie stara strona · przeglądarka nie zapamięta adresu, który po ukryciu nie istnieje · odrzucone: zapamiętany 301, 302.
+- Aktualny adres oferty doklejany do kart, linków, danych strukturalnych i sitemapy poza pamięcią podręczną zapytań, jednym pomocnikiem `offerPath` · zagnieżdżone `unstable_cache` nie przekazują tagów.
+- Zapis oferty odświeża jej tag od razu (`expire: 0`) · inaczej strona pod hubem pokazywałaby przez chwilę starą cenę.
+- Zapytanie ze strony z ofertą dostaje ofertę z bazy także z formularzy, które jej nie wysyłają; `page_slug` = `<hub>/<slug>` po sprawdzeniu na serwerze.
+- „Your guides” ze wspólnej sekcji staje się w kopii własną sekcją tylko wtedy, gdy kopia zaczyna z innymi przewodnikami · inaczej zmiana przewodników zmieniłaby inne strony.
+- Kopia czyści wskazania ofert, chyba że zostaje ta sama oferta; przycisk powrotu prowadzi do nowego kraju.
+- Lokalizacja kopii: z drugiej oferty jej region; w tym samym kraju zostaje; w innym kraju pusta.
+- Źródłem duplikatu może być też strona kraju · „existing page from any country” nie robi wyjątku.
+- Widoczność strony pod krajem zmienia w nowym panelu tylko przycisk; w starym panelu strona z ofertą odsyła do nowego.
