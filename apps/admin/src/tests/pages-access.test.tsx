@@ -214,11 +214,20 @@ describe('staff', () => {
   it('makes, publishes, hides and deletes a page under a country: audited as that person, the site told each time', async () => {
     const db = createServiceClient()
     // Norway: the web suite runs beside this one and names every page of Patagonia.
+    const slug = `a31-staff-${randomUUID().slice(0, 8)}`
     const norway = await createTestOfferPage({ title: 'FA-A.31 made by staff', country: 'Norway', hubSlug: 'norway' })
-    const made = await actions.createPageFromOffer({ hubSlug: 'norway', slug: 'a31-by-staff', offerId: norway.offerId, location: '' })
-    if (!made.success) throw new Error(made.error)
+    const made = await actions.createPageFromOffer({ hubSlug: 'norway', slug, offerId: norway.offerId, location: '' })
+    if (!made.success) {
+      await norway.remove()
+      throw new Error(made.error)
+    }
     try {
       expect(await actions.setPagePublic(made.pageId, true)).toMatchObject({ success: true, changed: true })
+      // RED: the offer's address redirects now, so its version switch is refused and nothing is written.
+      expect(await actions.setExperienceCmsLive(norway.offerId, true)).toEqual({
+        success: false, error: `This address now redirects to /norway/${slug}. Hide that page first, then switch the version.`,
+      })
+      expect([(await norway.row()).visible, await norway.audit()]).toEqual([false, []])
       expect(await actions.deletePage(made.pageId)).toEqual({ success: false, error: 'This page is public. Hide it first.' })
       expect(await actions.setPagePublic(made.pageId, false)).toMatchObject({ success: true, changed: true })
       expect(await actions.deletePage(made.pageId)).toMatchObject({ success: true })
@@ -228,7 +237,7 @@ describe('staff', () => {
     } finally {
       await db.from('landing_pages').delete().eq('id', made.pageId)
       await db.from('audit_log').delete().eq('record_id', made.pageId)
-      await db.from('landing_retired_addresses').delete().eq('slug', 'a31-by-staff')
+      await db.from('landing_retired_addresses').delete().eq('slug', slug)
       await norway.remove()
     }
   })

@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Counter, FieldLabel, Hint, RED, SelectInput, TextArea, TextInput } from '../editor-fields'
 import { LANDING_HERO_STYLES, type LandingHeroStyle } from '@fa/db/shared/landing/page'
+import { redirectText } from '@fa/db/shared/landing/page-tree'
 import { useLockedAction } from '../use-locked-action'
 import {
   CTA_LABEL_MAX,
@@ -34,8 +35,9 @@ const smallButtonStyle = { border: '1.5px solid rgba(10,46,77,0.2)', color: '#0A
  * the server keeps the stored value whatever the form sends (`saveLandingPage`, tj 2026-12-16).
  * `visibleIn` (FA-A.31): where a page is published — this form; the button on the new panel's page screen;
  * or, for the old panel's view of a page linked to an offer, the new panel. Only the first sends the value.
+ * `redirectPath`: where the address of an offer's page leads now; there is no switch meanwhile.
  */
-export function LandingPageForm({ pageId, initial, experienceId = null, visibleIn = 'form' }: { pageId: string; initial: Values; experienceId?: string | null; visibleIn?: 'form' | 'page' | 'new-panel' }) {
+export function LandingPageForm({ pageId, initial, experienceId = null, visibleIn = 'form', redirectPath }: { pageId: string; initial: Values; experienceId?: string | null; visibleIn?: 'form' | 'page' | 'new-panel'; redirectPath?: string }) {
   const { actions: { saveLandingPage }, links } = useCms()
   const router = useRouter()
   const [values, setValues] = useState<Values>(initial)
@@ -95,7 +97,9 @@ export function LandingPageForm({ pageId, initial, experienceId = null, visibleI
     <form onSubmit={submit} className="flex flex-col gap-8" data-testid="landing-page-form">
       <section className="flex flex-col gap-5">
         <h2 className="text-sm font-bold uppercase tracking-[0.14em] f-body" style={{ color: '#0A2E4D' }}>Visibility</h2>
-        {experienceId != null ? (
+        {redirectPath != null ? (
+          <p className="text-sm f-body" style={{ color: '#0A2E4D' }}>{redirectText(redirectPath)}</p>
+        ) : experienceId != null ? (
           <p className="text-sm f-body" style={{ color: '#0A2E4D' }} data-testid="page-visible-experience">
             This is an offer’s page: it is switched between the old and the new look{' '}
             {links.offerSwitch != null

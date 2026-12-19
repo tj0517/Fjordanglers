@@ -5,13 +5,15 @@
  *
  * Switching to "new" is refused, with the reasons, when the offer is not active, the page has no H1, or
  * it has no visible inquiry form (`cmsGoLiveProblems` — the panel shows the same list). Switching back
- * to "old" is always allowed: the old look needs nothing from the CMS page.
+ * to "old" needs nothing from the CMS page. Both ways are refused while the offer's address redirects to
+ * its public page under a hub (FA-A.31): visitors see neither version then.
  *
  * The caller has checked who is asking (./writer.ts). Every change records one `audit_log` row.
  */
 import { z } from 'zod'
 import { createServiceClient } from '../server'
 import { readExperienceCmsState } from '../landing-experience'
+import { redirectText } from '../shared/landing/page-tree'
 import type { CmsWriter } from './writer'
 
 export type ExperienceCmsResult =
@@ -40,6 +42,9 @@ export async function setExperienceCmsLive(by: CmsWriter, experienceId: string, 
   if (state == null) return fail('Unknown offer')
   if (state.page == null) return fail('This offer has no CMS page yet — create it first.')
 
+  if (state.redirectsTo != null) {
+    return fail(`${redirectText(state.redirectsTo.path)} Hide that page first, then switch the version.`)
+  }
   if (parsed.data.live && state.problems.length > 0) {
     return fail('The new page cannot go live yet.', state.problems)
   }

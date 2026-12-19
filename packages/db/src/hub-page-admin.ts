@@ -3,7 +3,7 @@
  * `requireStaff()` first, like landing-admin.ts; the writes are cms/hub-page-write.ts.
  */
 import { requireStaff } from './auth/guards'
-import { publicPageOfOffer, publishProblems } from './cms/hub-page-write'
+import { publishProblems } from './cms/hub-page-write'
 import { createServiceClient } from './server'
 import { getHubCountries, getHubForSlug } from './shared/destinations'
 import { landingPageAddressOf, landingPagePath, type LandingPage } from './shared/landing/page'
@@ -50,13 +50,8 @@ export async function getNewPageChoices(hubSlug: string): Promise<NewPageChoices
   }
 }
 
-/** Why a page under a country may not be published now (empty = it may), and where an offer's old address leads instead of its own page. */
-export async function getPagePublication(page: LandingPage): Promise<{ problems: string[]; redirectsTo: { id: string; path: string } | null }> {
+/** Why a page under a country may not be published now; empty = it may, or it is public already. */
+export async function getPublishProblems(page: LandingPage): Promise<string[]> {
   await requireStaff()
-  const db = createServiceClient()
-  const [problems, linked] = await Promise.all([
-    page.kind === 'page' && !page.visible ? publishProblems(db, page.id) : [],
-    page.kind === 'experience' && page.experienceId != null ? publicPageOfOffer(db, page.experienceId, page.id) : null,
-  ])
-  return { problems, redirectsTo: linked }
+  return page.kind === 'page' && !page.visible ? publishProblems(createServiceClient(), page.id) : []
 }

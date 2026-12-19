@@ -103,9 +103,22 @@ test('from a Patagonia offer: made, a guide added, published, redirected, hidden
   // Cards lead straight to the page.
   expect((await visit('/trips?country=Argentina')).html).toContain(`href="${path}"`)
 
-  // The offer's old page says where its address leads.
-  await page.goto(`/pages/${offer.pageId}`)
-  await expect(page.getByTestId('redirect-note')).toContainText(path)
+  // The offer's old page says where its address leads, and nothing about what visitors see there.
+  const redirects = `This address now redirects to ${path}.`
+  const version = page.getByRole('radiogroup', { name: 'On the site' })
+  const listed = page.locator(`[data-page="${offer.pageId}"]`)
+  await page.goto('/pages')
+  await expect(listed).toContainText(redirects)
+  await listed.click()
+  await expect(page.getByTestId('redirect-note')).toHaveText(redirects)
+  await expect(page.getByText(`${offer.path} — ${redirects}`)).toBeVisible()
+  await expect(version).toHaveCount(0)
+  await expect(page.getByText(/old (page|version)|new (page|version) is/i)).toHaveCount(0)
+  let warning = ''
+  page.once('dialog', dialog => { warning = dialog.message(); void dialog.dismiss() })
+  await page.getByRole('button', { name: 'Delete the new version' }).click()
+  expect(warning).toContain('lost for good')
+  expect(warning).not.toContain('old page')
 
   await page.goto(`/pages/${id}`)
   await onSite(page).getByRole('button', { name: 'Hide' }).click()
@@ -113,6 +126,10 @@ test('from a Patagonia offer: made, a guide added, published, redirected, hidden
   expect((await visit(path)).status).toBe(404)
   expect((await visit(`${offer.path}?utm_source=x`)).status).toBe(200)
   expect(await sitemap()).toContain(offer.path)
+  await page.goto(`/pages/${offer.pageId}`)
+  await expect(version).toBeVisible()
+  await expect(page.getByTestId('redirect-note')).toHaveCount(0)
+  await page.goto(`/pages/${id}`)
 
   // Once public, so after the deletion its address leads to the country.
   page.once('dialog', dialog => { void dialog.dismiss() })
@@ -216,7 +233,7 @@ test('RED: refusals: a taken address, an offer page with no form, a public page 
 test('an offer’s page version nobody sees is deleted; the old offer page stays', async ({ page }) => {
   const offer = await offerPage('version')
   await page.goto(`/pages/${offer.pageId}`)
-  page.once('dialog', dialog => { void dialog.accept() })
+  page.once('dialog', dialog => { expect(dialog.message()).toContain('Visitors still see the old page'); void dialog.accept() })
   await page.getByRole('button', { name: 'Delete the new version' }).click()
   await page.waitForURL('**/pages')
   expect((await db.from('landing_pages').select('id').eq('id', offer.pageId).maybeSingle()).data).toBeNull()

@@ -232,7 +232,7 @@ export async function duplicatePage(by: CmsWriter, input: NewPageCopy): Promise<
 const PAGE = '*, experience_pages(slug, status)'
 
 /** The page of the offer that is public now, as the refusal names it; null when there is none. */
-export async function publicPageOfOffer(db: Db, offerId: string, except: string): Promise<{ id: string; h1: string; path: string } | null> {
+async function publicPageOfOffer(db: Db, offerId: string, except: string): Promise<{ id: string; h1: string; path: string } | null> {
   const { data, error } = await db.from('landing_pages').select('id, h1, hub_slug, slug')
     .eq('kind', 'page').eq('experience_id', offerId).eq('visible', true).neq('id', except).maybeSingle()
   if (error != null) throw new Error(`public page of the offer: ${error.message}`)

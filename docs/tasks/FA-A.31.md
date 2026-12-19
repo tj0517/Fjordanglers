@@ -67,7 +67,8 @@ znika dla klientów, jak dziś.
 **Przekierowanie.** Dopóki strona jest publiczna, `/experiences/<slug oferty>` odpowiada 301 na `/<hub>/<slug>`
 i zachowuje UTM-y oraz resztę parametrów. Ukrycie strony przywraca stary adres. Przekierowanie nigdy nie prowadzi
 na ukrytą stronę. Karty i linki na stronie prowadzą od razu na nowy adres. W panelu stara strona oferty pokazuje,
-dokąd teraz przekierowuje.
+dokąd teraz przekierowuje, i tylko to: dopóki nowa strona jest publiczna, nie ma tam przełącznika Old page / New page
+(także na serwerze), a lista i nagłówek mówią o przekierowaniu. Po ukryciu nowej strony przełącznik wraca.
 
 **Usuwanie.** Każdą ukrytą stronę `/<hub>/<slug>` i każdą wersję strony oferty, której klienci nie widzą, można
 usunąć po potwierdzeniu mówiącym, że treść przepada na dobre. Publiczną trzeba najpierw ukryć. Stron hubów usunąć
@@ -75,8 +76,8 @@ się nie da. Po usunięciu wersji strony oferty klienci dalej widzą starą stro
 `/<hub>/<slug>`, która była kiedyś publiczna, wysyła odwiedzających na stronę kraju (`/<hub>`) z zachowanymi
 parametrami reklam. Nowa strona może potem zająć ten sam adres; wtedy to przekierowanie znika.
 
-**Stary panel.** Stare ekrany Pages i Hubs oraz ramka strony CMS w edytorze oferty znikają po potwierdzeniu tj.
-Sam edytor oferty (`/admin/experiences`: ceny, przewodnicy, status, nowe oferty) zostaje.
+**Stary panel.** W tym zadaniu zostaje bez zmian: stare ekrany Pages i Hubs, ramka strony CMS w edytorze oferty
+i sam edytor oferty (`/admin/experiences`). Usunięcie starych ekranów to osobne, późniejsze zadanie (tj 2026-12-19).
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu: strony po `kind`, hubie i widoczności, typy sekcji, constrainty `landing_pages`; w kodzie każde miejsce budujące link do `/experiences/` i każda tabela wisząca na stronie.
@@ -89,7 +90,6 @@ Sam edytor oferty (`/admin/experiences`: ceny, przewodnicy, status, nowe oferty)
 - [ ] 301 w `proxy.ts` z bazy, także dla wycofanych slugów oferty, bez trwałego cache w przeglądarce; nieudany odczyt = stara strona.
 - [ ] Sitemap z nowym adresem zamiast starego; karty, linki i dane strukturalne przez jeden wspólny helper adresu oferty; publikacja, ukrycie i usunięcie odświeżają wszystkie dotknięte strony od razu.
 - [ ] Ekrany w `apps/admin`: przycisk i trzy sposoby, publikacja i ukrycie z powodami odmowy, usuwanie z potwierdzeniem, informacja na starej stronie oferty.
-- [ ] Po potwierdzeniu tj: usunięte `/admin/pages`, `/admin/hubs`, ramka CMS w `/admin/experiences` i kod tylko dla nich. Bez potwierdzenia — osobny PR tego zadania.
 
 ## Gotowe, gdy
 - [ ] e2e: z oferty Patagonii powstaje strona, przewodnik dodany w `guide_portraits`, publikacja; `/patagonia/<slug>` pokazuje go i ceny oferty; `/experiences/<slug>?utm_source=x` odpowiada 301 z UTM; po ukryciu stary adres znów 200 (`curl -sI` obu stanów z nagłówkiem cache).
@@ -102,10 +102,12 @@ Sam edytor oferty (`/admin/experiences`: ceny, przewodnicy, status, nowe oferty)
 - [ ] Usuwanie: adres kiedyś publicznej strony prowadzi na `/<hub>` z UTM; nowa publiczna strona pod tym adresem wygrywa; po usunięciu wersji strony oferty `/experiences/<slug>` odpowiada 200.
 - [ ] Nieudany odczyt bazy w przekierowaniu = stara strona (test).
 - [ ] Sitemap przed publikacją i po (diff wklejony).
-- [ ] Edycja oferty w `/admin/experiences` działa, także po ewentualnym usunięciu ekranów.
+- [ ] Edycja oferty w `/admin/experiences` działa: zmiana ceny widoczna w edytorze i na podpiętej stronie.
+- [ ] Na starej stronie oferty przełącznika wersji nie ma, dopóki nowa strona jest publiczna, i wraca po jej ukryciu; na czerwono: akcja przełącznika wywołana wprost jest wtedy odrzucona i nic nie zapisuje.
 - [ ] CI na ostatnim commicie obu PR zielone (`check`, `knip`, `db`, `secrets`).
 
 ## Poza zakresem
+- Usunięcie `/admin/pages`, `/admin/hubs`, ramki CMS w `/admin/experiences` i kodu tylko dla nich (osobne zadanie później; wiersz w `docs/deferred-tasks.md`).
 - Tworzenie hubów z panelu; przenoszenie istniejących stron ofert (ręcznie, tj i Krzychu).
 - Zmiana adresu po utworzeniu; zmiany w typach sekcji i w samym edytorze sekcji.
 - Edytor oferty w nowym panelu; blog i opinie.
@@ -113,8 +115,7 @@ Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 
 ## Bramki STOP
 - Przed merge PR z migracją: tj merguje i sam uruchamia `deploy-db.yml`. PR z kodem nie wchodzi przed migracją na produkcji.
-- Podgląd na żywo, potem uwagi tj.
-- Usunięcie starych ekranów CMS dopiero po potwierdzeniu tj.
+- Podgląd na żywo, potem uwagi tj — zamknięta 2026-12-19, tj widział i przyjął.
 
 ## Weryfikacja
 ```
@@ -130,6 +131,9 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-19, tj: duplikat z inną ofertą startuje z przewodnikami tej oferty; z tą samą ofertą albo bez oferty przechodzą przewodnicy strony źródłowej.
 - 2026-12-19, tj: tytuł pustej strony powstaje z adresu („trout-week” → „Trout week”).
 - 2026-12-19, tj: przycisk Publish / Hide na każdej stronie pod krajem, także bez oferty; pole „widoczna” znika z formularza w nowym panelu.
+- 2026-12-19, tj: podgląd na żywo obejrzany i przyjęty.
+- 2026-12-19, tj: stara strona oferty, której adres już przekierowuje, pokazuje tylko przekierowanie; przełącznika Old page / New page nie ma tam, dopóki nowa strona jest publiczna.
+- 2026-12-19, tj: stare ekrany Pages i Hubs oraz ramka strony CMS w edytorze oferty nie są usuwane w tym zadaniu; na razie zostają i znikną później w osobnym zadaniu.
 
 ## Decyzje techniczne
 

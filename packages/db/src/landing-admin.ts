@@ -10,6 +10,7 @@
 import { createServiceClient } from './server'
 import { env } from './env'
 import { requireStaff } from './auth/guards'
+import { offerRedirectTarget, type OfferRedirect } from './landing-experience'
 import { landingPageAddressOf, landingPageFromRows, landingPagePath, type LandingPage, type LandingPageKind } from './shared/landing/page'
 import { guideFirstName } from './shared/guide-first-name'
 
@@ -25,6 +26,8 @@ export type LandingPageListItem = {
   /** Where the new panel lists the page within its country (FA-A.30). */
   location: string | null
   visible: boolean
+  /** An offer's page whose address now leads to the offer's public page under a hub (FA-A.31). */
+  redirectsTo: OfferRedirect | null
   sectionCount: number
   /** The later of the page's and its sections' `updated_at`: a section edit is a change to the page. */
   lastChange: string
@@ -37,7 +40,7 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
 
   const { data: pages, error } = await db
     .from('landing_pages')
-    .select('id, kind, hub_slug, slug, experience_id, h1, location, visible, updated_at, experience_pages(slug)')
+    .select('id, kind, hub_slug, slug, experience_id, h1, location, visible, updated_at, experience_pages(slug, status)')
     .order('hub_slug')
     .order('slug')
   if (error != null) throw new Error(`[listLandingPagesForAdmin] ${error.message}`)
@@ -45,6 +48,10 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
   // The resolved view: a shared section's edit is a change to every page that uses it (FA-7.11).
   const { data: sections, error: sectionsError } = await db.from('landing_sections_resolved').select('page_id, updated_at')
   if (sectionsError != null) throw new Error(`[listLandingPagesForAdmin] sections: ${sectionsError.message}`)
+
+  const moved = new Map((pages ?? [])
+    .filter(p => p.kind === 'page' && p.visible && p.experience_id != null && p.experience_pages?.status === 'active')
+    .map(p => [p.experience_id, { id: p.id, path: `/${p.hub_slug}/${p.slug}` }]))
 
   return (pages ?? []).map(p => {
     const own = (sections ?? []).filter(s => s.page_id === p.id)
@@ -59,6 +66,7 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
       h1: p.h1,
       location: p.location,
       visible: p.visible,
+      redirectsTo: address.kind === 'experience' ? moved.get(p.experience_id) ?? null : null,
       sectionCount: own.length,
       lastChange,
     }
@@ -77,8 +85,10 @@ export async function getPageLocationChoice(page: { id: string; hubSlug: string 
   }
 }
 
+export type AdminLandingPage = LandingPage & Pick<LandingPageListItem, 'redirectsTo'>
+
 /** One page with all its sections (hidden ones included), or null for an unknown id. */
-export async function getLandingPageForAdmin(id: string): Promise<LandingPage | null> {
+export async function getLandingPageForAdmin(id: string): Promise<AdminLandingPage | null> {
   await requireStaff()
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
   const db = createServiceClient()
@@ -96,7 +106,10 @@ export async function getLandingPageForAdmin(id: string): Promise<LandingPage | 
     .order('position')
   if (sectionsError != null) throw new Error(`[getLandingPageForAdmin] sections: ${sectionsError.message}`)
 
-  return landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL, page.experience_pages?.slug ?? null)
+  return {
+    ...landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL, page.experience_pages?.slug ?? null),
+    redirectsTo: page.kind === 'experience' && page.experience_id != null ? await offerRedirectTarget(db, page.experience_id) : null,
+  }
 }
 
 /** An entry of the panel's guide / offer dropdowns (FA-7.04 D8). */

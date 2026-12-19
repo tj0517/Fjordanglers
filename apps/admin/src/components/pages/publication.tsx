@@ -44,13 +44,13 @@ export function PublishControl({ pageId, visible, problems }: { pageId: string; 
 }
 
 /** Deletes a page visitors do not see; the content is gone for good, so it asks first. */
-export function DeletePage({ pageId, title, offerVersion }: { pageId: string; title: string; offerVersion: boolean }) {
+export function DeletePage({ pageId, title, offerVersion, redirects }: { pageId: string; title: string; offerVersion: boolean; redirects: boolean }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [deleting, run] = useLockedAction()
 
   function remove() {
-    const kept = offerVersion ? ' Visitors still see the old page of the experience.' : ''
+    const kept = offerVersion && !redirects ? ' Visitors still see the old page of the experience.' : ''
     if (!window.confirm(`Delete “${title}”? Its content is lost for good.${kept}`)) return
     setError(null)
     run(async () => {

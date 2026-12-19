@@ -178,6 +178,31 @@ describe('RED: switching to new is refused with a reason', () => {
   })
 })
 
+describe('RED (FA-A.31): the switch while the offer’s address redirects to its page under a hub', () => {
+  it('refused both ways with a readable message, nothing written; works again once that page is hidden', async () => {
+    const db = createServiceClient()
+    const pageId = (await getExperienceCmsAdmin(OFFERS.fixed.id))!.page!.id
+    const before = (await db.from('landing_pages').select('visible, updated_at').eq('id', pageId).single()).data!
+    const audits = async () => (await db.from('audit_log').select('id').eq('record_id', pageId)).data!.length
+    const written = await audits()
+    must(await db.from('landing_pages').update({ experience_id: OFFERS.fixed.id, visible: true }).eq('id', SIDE_PAGE.id))
+    try {
+      for (const live of [true, false]) {
+        expect(await setExperienceCmsLive(OFFERS.fixed.id, live)).toEqual({
+          success: false, error: `This address now redirects to /norway/${SIDE_PAGE.slug}. Hide that page first, then switch the version.`,
+        })
+      }
+      expect((await db.from('landing_pages').select('visible, updated_at').eq('id', pageId).single()).data).toEqual(before)
+      expect(await audits()).toBe(written)
+    } finally {
+      must(await db.from('landing_pages').update({ visible: false }).eq('id', SIDE_PAGE.id))
+    }
+    expect(await setExperienceCmsLive(OFFERS.fixed.id, true)).toMatchObject({ success: true, changed: true })
+    expect(await setExperienceCmsLive(OFFERS.fixed.id, false)).toMatchObject({ success: true, changed: true })
+    must(await db.from('landing_pages').update({ experience_id: null }).eq('id', SIDE_PAGE.id))
+  })
+})
+
 describe('RED (tj 2026-12-16): saveLandingPage keeps an experience page’s visible', () => {
   const payload = (visible: boolean, h1: string) => ({
     metaTitle: 'FA-7.13 SEO', metaDescription: 'FA-7.13 SEO description', h1, heroDescription: '', heroGallery: [],

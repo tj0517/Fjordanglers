@@ -36,8 +36,15 @@ export function pageTree<P extends Listed>(pages: readonly P[]): PageCountry<P>[
   })
 }
 
-/** What a page's row and header say. An offer's page is never "hidden": clients see its old version until the switch. */
-export function pageStateText(page: { kind?: LandingPageKind; visible: boolean }): string {
+/** What the panel says about an offer's page while the offer has a public page under a hub (FA-A.31). */
+export const redirectText = (path: string) => `This address now redirects to ${path}.`
+
+/**
+ * What a page's row and header say. An offer's page is never "hidden": clients see its old version until
+ * the switch, and neither version while the address redirects.
+ */
+export function pageStateText(page: { kind?: LandingPageKind; visible: boolean; redirectsTo?: { path: string } | null }): string {
+  if (page.redirectsTo != null) return redirectText(page.redirectsTo.path)
   if (page.kind === 'experience') return page.visible ? 'New version on the site' : 'Old version on the site'
   return page.visible ? 'Visible' : 'Hidden'
 }

@@ -3,10 +3,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ExternalLink } from 'lucide-react'
 import { env } from '@fa/db/env'
-import { getLandingPageForAdmin } from '@fa/db/landing-admin'
+import { getLandingPageForAdmin, type AdminLandingPage } from '@fa/db/landing-admin'
 import { getPageCalendarChoice, listSharedSectionOptions } from '@fa/db/landing-shared'
 import { sharingRefusal } from '@fa/db/shared/landing/shared-section-types'
-import { landingPagePath, type LandingPage, type LandingSection } from '@fa/db/shared/landing/page'
+import { landingPagePath, type LandingSection } from '@fa/db/shared/landing/page'
 import { pagePhotoLibrary } from '@fa/db/shared/landing/editor'
 import { sectionSchema, sectionTypeLabel, sectionTypeOptions } from '@fa/db/shared/landing/section-types'
 import { LandingEditorProvider } from '../editor-context'
@@ -33,9 +33,9 @@ export async function PageScreen({ links, id, state, controls }: {
   links: CmsLinks
   id: string
   /** What to say about the page instead of public / hidden — an offer's page is never simply hidden. */
-  state?: (page: LandingPage) => string
+  state?: (page: AdminLandingPage) => string
   /** The new panel's own controls, under the header. */
-  controls?: (page: LandingPage) => ReactNode
+  controls?: (page: AdminLandingPage) => ReactNode
 }) {
   const page = await getLandingPageForAdmin(id)
   if (page == null) notFound()
@@ -70,7 +70,7 @@ export async function PageScreen({ links, id, state, controls }: {
             <Link href={`${links.pages}/shared`} className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
               Shared sections
             </Link>
-            {page.visible && path != null && (
+            {page.visible && page.redirectsTo == null && path != null && (
               <Link href={`${links.site}${path}`} target="_blank" className="inline-flex items-center gap-1 text-sm f-body underline" style={{ color: '#0A2E4D' }}>
                 Live page <ExternalLink size={12} />
               </Link>
@@ -110,6 +110,7 @@ export async function PageScreen({ links, id, state, controls }: {
               pageId={page.id}
               experienceId={page.kind === 'experience' ? page.experienceId ?? null : null}
               visibleIn={page.kind !== 'page' ? 'form' : links.offerSwitch == null ? 'page' : page.experienceId != null ? 'new-panel' : 'form'}
+              redirectPath={links.offerSwitch == null ? page.redirectsTo?.path : undefined}
               initial={{
                 metaTitle: page.metaTitle,
                 metaDescription: page.metaDescription,

@@ -174,6 +174,20 @@ export type ExperienceCmsAdmin = {
   page: { id: string; visible: boolean } | null
   /** Why the switch to "new" would be refused now; empty = it would go through. */
   problems: string[]
+  /** FA-A.31: the public page under a hub that the offer's address leads to; the switch is refused meanwhile. */
+  redirectsTo: OfferRedirect | null
+}
+
+export type OfferRedirect = { id: string; path: string }
+
+/** Where /experiences/<slug> of this offer redirects now, by the proxy's own rule (`getOfferRedirect`): its public page under a hub, while the offer is active. */
+export async function offerRedirectTarget(db: SupabaseClient<Database>, experienceId: string): Promise<OfferRedirect | null> {
+  const { data, error } = await db
+    .from('landing_pages').select('id, hub_slug, slug, experience_pages!inner(status)')
+    .eq('kind', 'page').eq('experience_id', experienceId).eq('visible', true).eq('experience_pages.status', 'active')
+    .maybeSingle()
+  if (error != null) throw new Error(`[offerRedirectTarget] ${error.message}`)
+  return data == null ? null : { id: data.id, path: `/${data.hub_slug}/${data.slug}` }
 }
 
 /** The CMS state of every offer that has a page, by offer id (absent = none). requireAdmin() first. */
@@ -215,6 +229,7 @@ export async function readExperienceCmsState(db: SupabaseClient<Database>, exper
     offer: { id: offer.id, slug: offer.slug, name: offer.experience_name, status: offer.status },
     page: page == null ? null : { id: page.id, visible: page.visible },
     problems,
+    redirectsTo: await offerRedirectTarget(db, experienceId),
   }
 }
 
