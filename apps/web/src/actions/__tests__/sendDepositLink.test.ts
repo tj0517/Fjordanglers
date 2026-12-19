@@ -14,8 +14,8 @@ vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: { checkout: { sessions: { create: vi.fn() } } },
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: () => ({ checkout: { sessions: { create: vi.fn() } } }),
 }))
 
 vi.mock('@/lib/env', () => ({
@@ -53,7 +53,7 @@ vi.mock('@fa/core/inquiries/experience-lookup', async importOriginal => ({
 }))
 
 import { createServiceClient } from '@fa/db/server'
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { sendDepositLinkAnglerEmail } from '@/lib/email'
 import { getInquiryExperience, type InquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import { sendDepositLink } from '@/actions/inquiries'

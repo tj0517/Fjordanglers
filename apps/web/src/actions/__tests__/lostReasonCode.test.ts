@@ -16,11 +16,11 @@ vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: {
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: () => ({
     checkout: { sessions: { create: vi.fn() } },
     accounts: { retrieve: vi.fn() },
-  },
+  }),
 }))
 
 vi.mock('@/lib/env', () => ({

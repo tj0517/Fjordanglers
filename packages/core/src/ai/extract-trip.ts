@@ -12,8 +12,8 @@ import {
   BRIEF_BLOCK_HEADING,
   anglerTextFromMessage,
   briefSummaryLines,
-} from '@fa/core/inquiries/brief'
-import { briefSchema } from '@fa/core/inquiries/brief-schema'
+} from '../inquiries/brief'
+import { briefSchema } from '../inquiries/brief-schema'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

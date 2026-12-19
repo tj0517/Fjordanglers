@@ -2,7 +2,7 @@
  * Authorization tests for server actions.
  *
  * These are pure unit tests — no network, no external services.
- * We mock @fa/db/server, @/lib/stripe/client, @/lib/env,
+ * We mock @fa/db/server, @fa/core/stripe/client, @/lib/env,
  * @/lib/email and other side-effectful modules so no real I/O happens.
  *
  * Each test verifies that calling an action without the correct session
@@ -22,11 +22,11 @@ vi.mock('next/cache', () => ({
   revalidateTag: vi.fn(),
 }))
 
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: {
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: () => ({
     checkout: { sessions: { create: vi.fn() } },
     accounts: { retrieve: vi.fn() },
-  },
+  }),
 }))
 
 vi.mock('@/lib/env', () => ({
@@ -56,7 +56,7 @@ vi.mock('@fa/core/inquiries/create', () => ({
   createInquiry: vi.fn(),
 }))
 
-vi.mock('@/lib/ai/extract-trip', () => ({
+vi.mock('@fa/core/ai/extract-trip', () => ({
   extractTripDetails: vi.fn(),
   assembleConversation: vi.fn().mockReturnValue('conversation'),
 }))

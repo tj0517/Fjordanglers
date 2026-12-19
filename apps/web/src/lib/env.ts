@@ -5,7 +5,7 @@
  *   - Server Components
  *   - Server Actions  (src/actions/*)
  *   - Route Handlers  (src/app/api/*)
- *   - Lib helpers     (src/lib/stripe/*, packages/db/src/server.ts)
+ *   - Lib helpers     (src/lib/core-deps.ts, packages/db/src/server.ts)
  *
  * Throws at startup if any required variable is missing or malformed.
  * This surfaces configuration errors at boot time, not at runtime.
@@ -170,7 +170,7 @@ export const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   // Feature flag: auto-reply agent on new inquiries. Off by default.
   AI_AUTO_REPLY_ENABLED: z.enum(['true', 'false']).optional().default('false').transform(v => v === 'true'),
-  // Daily cap on auto-sends (rolling 24 h). Unset = default of 5, defined in src/lib/ai/auto-send-guards.ts.
+  // Daily cap on auto-sends (rolling 24 h). Unset = the default (20) in packages/core/src/ai/auto-send-guards.ts.
   AI_AUTO_SEND_DAILY_CAP: z.coerce.number().int().positive().optional(),
 
   // ── Optional ───────────────────────────────────────────────────────────────

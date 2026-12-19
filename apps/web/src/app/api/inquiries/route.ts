@@ -68,9 +68,10 @@ import {
 import { sendInquiryReceivedFaEmail, sendInquiryReceivedAnglerEmail } from '@/lib/email'
 import { normaliseFirstTouchAt, normaliseLandingPath, normaliseReferrerHost } from '@/lib/attribution'
 import { env } from '@/lib/env'
-import { classifyInquiry } from '@/lib/ai/inquiry-agent'
-import { autoSendReply } from '@/lib/ai/auto-send'
-import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
+import { aiConfig, autoSendDeps } from '@/lib/core-deps'
+import { classifyInquiry } from '@fa/core/ai/inquiry-agent'
+import { autoSendReply } from '@fa/core/ai/auto-send'
+import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@fa/core/ai/auto-send-guards'
 import { getLandingInquiryTarget } from '@fa/db/landing-queries'
 import { NO_OFFER_FORM_TYPES } from '@fa/db/shared/landing/form-rules'
 import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@fa/db/queries'
@@ -411,13 +412,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     try {
       after(async () => {
         try {
-          await classifyInquiry(agentInput)
+          await classifyInquiry({ ...agentInput, apiKey: aiConfig.anthropicApiKey })
         } catch (err) {
           console.error('[inquiries/POST] Agent error:', err)
         }
 
         try {
-          await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' })
+          await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
         } catch (err) {
           console.error('[inquiries/POST] Auto-send error:', err)
         }

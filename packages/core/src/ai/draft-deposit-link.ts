@@ -10,12 +10,11 @@
  *   Substitutes placeholders with amountString and linkUrl.
  *   Returns the final draft text. Throws DraftDepositLinkError on failure.
  *
- * SERVER-ONLY. Caller: src/actions/messages.ts createPaymentLink.
+ * SERVER-ONLY. Caller: stripe/deposit-link.ts createDepositLink.
  * Saving the draft row and all DB access belong in the caller (data layer).
  */
 
 import Anthropic from '@anthropic-ai/sdk'
-import { env } from '@/lib/env'
 import { assembleConversation } from './extract-trip'
 import type { ConversationMessage } from './extract-trip'
 import type { KnowledgeEntry } from './knowledge'
@@ -70,6 +69,8 @@ export interface DraftDepositLinkParams {
   linkUrl:         string
   // Thread messages
   threadMessages:  ConversationMessage[]
+  // Anthropic key
+  apiKey:          string | undefined
 }
 
 /**
@@ -90,10 +91,9 @@ export async function draftDepositLinkMessage(
   const {
     inquiryId, anglerName, anglerMessage, requestedDates, partySize, status,
     guideName, instructions, knowledgeEntries, tripTitle,
-    amountString, linkUrl, threadMessages,
+    amountString, linkUrl, threadMessages, apiKey,
   } = params
 
-  const apiKey = env.ANTHROPIC_API_KEY
   if (!apiKey) throw new DraftDepositLinkError('ANTHROPIC_API_KEY not set')
 
   const conversation = assembleConversation(

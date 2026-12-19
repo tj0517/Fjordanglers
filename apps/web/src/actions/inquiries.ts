@@ -33,7 +33,7 @@ import {
   GUIDE_NAME_FALLBACK,
   type InquiryExperience,
 } from '@fa/core/inquiries/experience-lookup'
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { env } from '@/lib/env'
 import { pastPaymentDeps } from '@/lib/core-deps'
 import { getAppUrl } from '@/lib/app-url'

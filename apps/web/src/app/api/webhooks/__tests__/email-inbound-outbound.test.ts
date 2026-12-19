@@ -35,7 +35,7 @@ vi.mock('@fa/core/events/emit', () => ({
   EventError: class EventError extends Error {},
 }))
 
-vi.mock('@/lib/ai/auto-send', () => ({
+vi.mock('@fa/core/ai/auto-send', () => ({
   hasAgentAutoReply: vi.fn().mockResolvedValue(false),
   autoSendReply:     vi.fn().mockResolvedValue(null),
 }))
@@ -48,7 +48,7 @@ vi.mock('@fa/core/inquiries/state', () => ({
 import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
 import { emitEvent } from '@fa/core/events/emit'
-import { autoSendReply } from '@/lib/ai/auto-send'
+import { autoSendReply } from '@fa/core/ai/auto-send'
 import { transition } from '@fa/core/inquiries/state'
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────

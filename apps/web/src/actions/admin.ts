@@ -12,7 +12,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@fa/db/server'
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { requireAdmin } from '@fa/db/auth/guards'
 import { activationBlocker, slugChangeBlocker, validateGuideSlug } from '@/lib/guide-slug'
 

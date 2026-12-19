@@ -19,7 +19,7 @@
  *   ‣ angler email with "send me the guide's phone number", judge returns send=false
  *     because of guide-contact rule → not sent; judge is the safety mechanism
  *
- * Daily cap: 20 by default (19 sends, 20 holds), AI_AUTO_SEND_DAILY_CAP overrides.
+ * Daily cap: 20 by default (19 sends, 20 holds), the app's setting overrides.
  *
  * hasAgentAutoReply:
  *   ‣ prior agent-sent message → true; none → false
@@ -29,7 +29,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 // ─── Module mocks (vi.fn() inline so hoisting works) ─────────────────────────
 
-vi.mock('@/lib/ai/draft-reply', () => ({
+vi.mock('./draft-reply', () => ({
   draftReply: vi.fn(),
   DraftReplyError: class DraftReplyError extends Error {
     name = 'DraftReplyError'
@@ -37,31 +37,35 @@ vi.mock('@/lib/ai/draft-reply', () => ({
   },
 }))
 
-vi.mock('@/lib/ai/judge-reply', () => ({
+vi.mock('./judge-reply', () => ({
   judgeReply: vi.fn(),
 }))
 
-vi.mock('@fa/core/messages/send', () => ({
+vi.mock('../messages/send', () => ({
   sendMessage: vi.fn(),
   DraftNotFoundError: class DraftNotFoundError extends Error { constructor(id: string) { super(id) } },
 }))
 
 vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
-// Mutable env so the cap tests can set AI_AUTO_SEND_DAILY_CAP (undefined → default 20, FA-1.72)
-const mockEnv = vi.hoisted(() => ({
-  ANTHROPIC_API_KEY:       'test-key',
-  AI_AUTO_SEND_DAILY_CAP:  undefined as number | undefined,
-}))
-vi.mock('@/lib/env', () => ({ env: mockEnv }))
-
 import { createServiceClient } from '@fa/db/server'
-import { draftReply, DraftReplyError } from '@/lib/ai/draft-reply'
-import { judgeReply, type JudgeResult } from '@/lib/ai/judge-reply'
-import type { KnowledgeEntry } from '@/lib/ai/knowledge'
-import { sendMessage } from '@fa/core/messages/send'
-import { assembleConversation } from '@/lib/ai/extract-trip'
-import { autoSendReply, hasAgentAutoReply } from './auto-send'
+import { draftReply, DraftReplyError } from './draft-reply'
+import { judgeReply, type JudgeResult } from './judge-reply'
+import type { KnowledgeEntry } from './knowledge'
+import { sendMessage } from '../messages/send'
+import { assembleConversation } from './extract-trip'
+import { autoSendReply as autoSendReplyWithDeps, hasAgentAutoReply, type AutoSendDeps } from './auto-send'
+
+/** The app's settings. Mutable, so the cap tests can set the daily cap (undefined → default 20, FA-1.72). */
+const deps: AutoSendDeps = {
+  ai:       { anthropicApiKey: 'test-key', autoSendDailyCap: undefined },
+  channels: {
+    email:     { from: 'FA <fa@example.com>', apiKey: undefined, isFaked: () => true, logFakeSend: () => {} },
+    whatsapp:  { phoneNumberId: undefined, accessToken: undefined },
+    instagram: { accessToken: undefined },
+  },
+}
+const autoSendReply = (params: Parameters<typeof autoSendReplyWithDeps>[0]) => autoSendReplyWithDeps(params, deps)
 
 const NO_FLAGS = { complaint: false, competitor: false, guide_contact: false }
 
@@ -747,7 +751,7 @@ describe('autoSendReply — judge receives the draft\'s knowledge (FA-1.47)', ()
 
 describe('autoSendReply — daily cap (FA-1.42)', () => {
   beforeEach(() => {
-    mockEnv.AI_AUTO_SEND_DAILY_CAP = undefined
+    deps.ai.autoSendDailyCap = undefined
     vi.mocked(sendMessage).mockReset()
     vi.mocked(draftReply).mockReset()
     vi.mocked(judgeReply).mockReset()
@@ -797,7 +801,7 @@ describe('autoSendReply — daily cap (FA-1.42)', () => {
   })
 
   it('takes the cap from AI_AUTO_SEND_DAILY_CAP: 2 sent with cap 2 holds, 1 sent with cap 2 sends', async () => {
-    mockEnv.AI_AUTO_SEND_DAILY_CAP = 2
+    deps.ai.autoSendDailyCap = 2
 
     setupMockDb({ sentInWindow: 2 })
     const held = await autoSendReply({ inquiryId: 'inq-1', counterpart: 'angler', channel: 'email' })
@@ -1136,5 +1140,22 @@ describe('hasAgentAutoReply', () => {
   it('returns false when no prior agent-sent message exists', async () => {
     setupMockDb({ priorAgentMsgs: [] })
     expect(await hasAgentAutoReply('inq-1')).toBe(false)
+  })
+})
+
+// ─── FA-A.06 — settings come from the caller ─────────────────────────────────
+
+describe('autoSendReply — the app\'s settings (FA-A.06)', () => {
+  it('hands the key to the drafter and the judge, and the channel settings to sendMessage', async () => {
+    vi.clearAllMocks()
+    setupMockDb()
+    vi.mocked(draftReply).mockResolvedValue({ draftId: 'd-1', text: 'Draft', subject: null, usedIds: [], usedEntries: [], conversation: DRAFT_CONVERSATION, formatIssue: null })
+    vi.mocked(judgeReply).mockResolvedValue(verdict())
+
+    await autoSendReply({ inquiryId: 'inq-1', counterpart: 'angler', channel: 'email' })
+
+    expect(vi.mocked(draftReply).mock.calls[0][0].apiKey).toBe('test-key')
+    expect(vi.mocked(judgeReply).mock.calls[0][3]).toBe('test-key')
+    expect(vi.mocked(sendMessage).mock.calls[0][2]).toBe(deps.channels)
   })
 })

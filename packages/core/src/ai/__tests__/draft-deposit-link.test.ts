@@ -17,27 +17,16 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }))
 
-vi.mock('@/lib/env', () => ({
-  env: {
-    ANTHROPIC_API_KEY:             'sk-test',
-    NEXT_PUBLIC_APP_URL:           'https://test.example.com',
-    SUPABASE_SERVICE_ROLE_KEY:     'test-key',
-    NEXT_PUBLIC_SUPABASE_URL:      'https://test.supabase.co',
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
-    STRIPE_SECRET_KEY:             'sk_test_1234',
-    STRIPE_WEBHOOK_SECRET:         'whsec_test',
-    RESEND_API_KEY:                'test-resend',
-    RESEND_INBOUND_SECRET:         'test-secret',
-  },
-}))
-
-vi.mock('@/lib/ai/extract-trip', () => ({
+vi.mock('../extract-trip', () => ({
   assembleConversation: vi.fn().mockReturnValue('Assembled conversation text.'),
 }))
 
 // ─── makeParams helper ────────────────────────────────────────────────────────
 
-import type { DraftDepositLinkParams } from '@/lib/ai/draft-deposit-link'
+import type { DraftDepositLinkParams } from '../draft-deposit-link'
+
+/** The app's Anthropic key; one test empties it. */
+let apiKey: string | undefined = 'sk-test'
 
 function makeParams(overrides?: Partial<DraftDepositLinkParams>): DraftDepositLinkParams {
   return {
@@ -54,6 +43,7 @@ function makeParams(overrides?: Partial<DraftDepositLinkParams>): DraftDepositLi
     amountString:     '200.00 EUR',
     linkUrl:          'https://buy.stripe.com/test123',
     threadMessages:   [],
+    apiKey,
     ...overrides,
   }
 }
@@ -66,7 +56,7 @@ beforeEach(() => {
 
 describe('buildStripeProductName', () => {
   it('includes trip title, dates and party size (plural)', async () => {
-    const { buildStripeProductName } = await import('@/lib/ai/draft-deposit-link')
+    const { buildStripeProductName } = await import('../draft-deposit-link')
     const name = buildStripeProductName('Trout fly fishing, Iceland', ['12–15 Jun 2026'], 2)
     expect(name).toContain('Trout fly fishing, Iceland')
     expect(name).toContain('12–15 Jun 2026')
@@ -74,14 +64,14 @@ describe('buildStripeProductName', () => {
   })
 
   it('uses singular "person" for party size 1', async () => {
-    const { buildStripeProductName } = await import('@/lib/ai/draft-deposit-link')
+    const { buildStripeProductName } = await import('../draft-deposit-link')
     const name = buildStripeProductName('Arctic char fishing', [], 1)
     expect(name).toContain('1 person')
     expect(name).not.toContain('people')
   })
 
   it('omits date separator when requested_dates is empty', async () => {
-    const { buildStripeProductName } = await import('@/lib/ai/draft-deposit-link')
+    const { buildStripeProductName } = await import('../draft-deposit-link')
     const name = buildStripeProductName('Salmon fishing', [], 3)
     expect(name).not.toContain('—')
     expect(name).toContain('3 people')
@@ -95,7 +85,7 @@ describe('draftDepositLinkMessage — happy path (EUR)', () => {
     const aiText = `Dear Jan,\n\nTo confirm your booking please pay {{DEPOSIT_AMOUNT}}.\n\nPay here: {{PAYMENT_LINK}}\n\nBest,\nFA`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiText }] })
 
-    const { draftDepositLinkMessage } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage } = await import('../draft-deposit-link')
     const result = await draftDepositLinkMessage(makeParams())
 
     expect(typeof result).toBe('string')
@@ -113,7 +103,7 @@ describe('draftDepositLinkMessage — happy path (ISK)', () => {
     const aiText = `Hi Jan,\n\nDeposit: {{DEPOSIT_AMOUNT}}\n\nPay here: {{PAYMENT_LINK}}\n\nFA`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiText }] })
 
-    const { draftDepositLinkMessage } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage } = await import('../draft-deposit-link')
     const result = await draftDepositLinkMessage(makeParams({ amountString: '500.00 ISK', linkUrl: 'https://buy.stripe.com/isk99' }))
 
     expect(result).toContain('500.00 ISK')
@@ -128,7 +118,7 @@ describe('draftDepositLinkMessage — Fix 4: instructions body in prompt', () =>
     const aiText = `Hi Jan,\n\nDeposit: {{DEPOSIT_AMOUNT}}\n\nPay here: {{PAYMENT_LINK}}\n\nFA`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiText }] })
 
-    const { draftDepositLinkMessage } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage } = await import('../draft-deposit-link')
     await draftDepositLinkMessage(makeParams({ instructions: { body: 'Write warmly and directly.' } }))
 
     const call = anthropicCreate.mock.calls[0][0]
@@ -144,7 +134,7 @@ describe('draftDepositLinkMessage — red proof: missing link placeholder', () =
     const aiTextNoLink = `Hi Jan, please pay {{DEPOSIT_AMOUNT}} and contact us for the link.`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiTextNoLink }] })
 
-    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('../draft-deposit-link')
     await expect(draftDepositLinkMessage(makeParams())).rejects.toBeInstanceOf(DraftDepositLinkError)
   })
 })
@@ -156,7 +146,7 @@ describe('draftDepositLinkMessage — red proof: missing amount placeholder', ()
     const aiTextNoAmount = `Hi Jan, please pay at: {{PAYMENT_LINK}}`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiTextNoAmount }] })
 
-    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('../draft-deposit-link')
     await expect(draftDepositLinkMessage(makeParams())).rejects.toBeInstanceOf(DraftDepositLinkError)
   })
 })
@@ -168,7 +158,7 @@ describe('draftDepositLinkMessage — red proof: freeform amount in prose', () =
     const aiText = `Hi Jan,\n\nThe deposit is 200 EUR (see {{DEPOSIT_AMOUNT}}).\n\nPay here: {{PAYMENT_LINK}}\n\nFA`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiText }] })
 
-    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('../draft-deposit-link')
     await expect(draftDepositLinkMessage(makeParams())).rejects.toBeInstanceOf(DraftDepositLinkError)
   })
 
@@ -176,7 +166,7 @@ describe('draftDepositLinkMessage — red proof: freeform amount in prose', () =
     const aiText = `Hi Jan,\n\nPlease pay €200 using {{DEPOSIT_AMOUNT}} at {{PAYMENT_LINK}}.`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiText }] })
 
-    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('../draft-deposit-link')
     await expect(draftDepositLinkMessage(makeParams())).rejects.toBeInstanceOf(DraftDepositLinkError)
   })
 })
@@ -188,7 +178,7 @@ describe('draftDepositLinkMessage — red proof: freeform URL in prose', () => {
     const aiText = `Hi Jan,\n\nDeposit: {{DEPOSIT_AMOUNT}}\n\nPay here https://buy.stripe.com/evil or {{PAYMENT_LINK}}\n\nFA`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiText }] })
 
-    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('../draft-deposit-link')
     await expect(draftDepositLinkMessage(makeParams())).rejects.toBeInstanceOf(DraftDepositLinkError)
   })
 })
@@ -200,7 +190,7 @@ describe('draftDepositLinkMessage — red proof: placeholder appears twice', () 
     const aiText = `Hi Jan,\n\nDeposit: {{DEPOSIT_AMOUNT}} (total {{DEPOSIT_AMOUNT}}).\n\nPay here: {{PAYMENT_LINK}}\n\nFA`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiText }] })
 
-    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('../draft-deposit-link')
     await expect(draftDepositLinkMessage(makeParams())).rejects.toBeInstanceOf(DraftDepositLinkError)
   })
 
@@ -208,7 +198,7 @@ describe('draftDepositLinkMessage — red proof: placeholder appears twice', () 
     const aiText = `Hi Jan,\n\nDeposit: {{DEPOSIT_AMOUNT}}\n\nPay here: {{PAYMENT_LINK}} or {{PAYMENT_LINK}}\n\nFA`
     anthropicCreate.mockResolvedValue({ content: [{ type: 'text', text: aiText }] })
 
-    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('@/lib/ai/draft-deposit-link')
+    const { draftDepositLinkMessage, DraftDepositLinkError } = await import('../draft-deposit-link')
     await expect(draftDepositLinkMessage(makeParams())).rejects.toBeInstanceOf(DraftDepositLinkError)
   })
 })
@@ -217,15 +207,14 @@ describe('draftDepositLinkMessage — red proof: placeholder appears twice', () 
 
 describe('draftDepositLinkMessage — red proof: no AI key', () => {
   it('throws DraftDepositLinkError when ANTHROPIC_API_KEY is empty', async () => {
-    const envModule = await import('@/lib/env')
-    const original = envModule.env.ANTHROPIC_API_KEY ?? ''
-    ;(envModule.env as { ANTHROPIC_API_KEY: string }).ANTHROPIC_API_KEY = ''
+    const original = apiKey
+    apiKey = ''
 
     try {
-      const { draftDepositLinkMessage, DraftDepositLinkError } = await import('@/lib/ai/draft-deposit-link')
+      const { draftDepositLinkMessage, DraftDepositLinkError } = await import('../draft-deposit-link')
       await expect(draftDepositLinkMessage(makeParams())).rejects.toBeInstanceOf(DraftDepositLinkError)
     } finally {
-      ;(envModule.env as { ANTHROPIC_API_KEY: string }).ANTHROPIC_API_KEY = original
+      apiKey = original
     }
   })
 })

@@ -45,8 +45,8 @@ vi.mock('@/lib/env', async (orig) => {
 })
 
 const ai = vi.hoisted(() => ({ classify: vi.fn(), autoSend: vi.fn() }))
-vi.mock('@/lib/ai/inquiry-agent', () => ({ classifyInquiry: ai.classify }))
-vi.mock('@/lib/ai/auto-send', () => ({ autoSendReply: ai.autoSend, hasAgentAutoReply: vi.fn().mockResolvedValue(false) }))
+vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: ai.classify }))
+vi.mock('@fa/core/ai/auto-send', () => ({ autoSendReply: (params: unknown) => ai.autoSend(params), hasAgentAutoReply: vi.fn().mockResolvedValue(false) }))
 
 const mail = vi.hoisted(() => ({ fa: vi.fn(), angler: vi.fn() }))
 vi.mock('@/lib/email', () => ({
@@ -65,7 +65,7 @@ vi.mock('@/lib/rate-limit/inquiries', async (orig) => {
 })
 
 import { applyBaseFilters, type BaseFilterParams, type InquiryRow } from '@/app/admin/inquiries/InquiriesClient'
-import { REPEAT_SKIP_REASON } from '@/lib/ai/auto-send-guards'
+import { REPEAT_SKIP_REASON } from '@fa/core/ai/auto-send-guards'
 import { planFormBody } from '@/components/landing/sections/plan-form'
 import { suggestionBody } from '@/components/landing/sections/suggestion-form'
 

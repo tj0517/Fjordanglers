@@ -18,12 +18,6 @@ const mockEnv = vi.hoisted(() => ({
 // ─── Module mocks ─────────────────────────────────────────────────────────────
 
 const anthropicCreateMock = vi.fn()
-vi.mock('@anthropic-ai/sdk', () => ({
-  default: class {
-    messages = { create: anthropicCreateMock }
-  },
-}))
-
 vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
@@ -32,14 +26,14 @@ vi.mock('@/lib/inquiry-matcher', () => ({
   matchInquiryByEmail: vi.fn().mockResolvedValue('inq-matched'),
 }))
 
-vi.mock('@/lib/ai/inquiry-agent', () => ({ classifyInquiry: vi.fn() }))
+vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: vi.fn() }))
 
 vi.mock('@fa/core/events/emit', () => ({
   emitEvent:  vi.fn().mockResolvedValue('evt-1'),
   EventError: class EventError extends Error {},
 }))
 
-vi.mock('@/lib/ai/auto-send', () => ({
+vi.mock('@fa/core/ai/auto-send', () => ({
   hasAgentAutoReply: vi.fn().mockResolvedValue(false),
   autoSendReply:     vi.fn().mockResolvedValue(null),
 }))
@@ -50,10 +44,10 @@ vi.mock('@fa/core/inquiries/state', () => ({
 }))
 
 import { createServiceClient } from '@fa/db/server'
-import { classifyInquiry } from '@/lib/ai/inquiry-agent'
+import { classifyInquiry } from '@fa/core/ai/inquiry-agent'
 import { emitEvent } from '@fa/core/events/emit'
 import { transition } from '@fa/core/inquiries/state'
-import { hasAgentAutoReply, autoSendReply } from '@/lib/ai/auto-send'
+import { hasAgentAutoReply, autoSendReply } from '@fa/core/ai/auto-send'
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 

@@ -8,7 +8,7 @@
  *
  * SERVER-ONLY: `./messages/*` and `./channels/*` have no browser export (package.json), so a client
  * component importing them does not build. Callers in apps/web: src/actions/messages.ts and
- * src/lib/ai/auto-send.ts; provider settings come in as `channels`, the package reads no env.
+ * packages/core/src/ai/auto-send.ts; provider settings come in as `channels`, the package reads no env.
  */
 
 import type { DbClient } from '@fa/db/db-client'

@@ -73,16 +73,15 @@ import { requireAdmin } from '@fa/db/auth/guards'
 import { emitEvent, type EmitEventParams } from '@fa/core/events/emit'
 import { EVENT_CHANNELS, type EventChannel } from '@fa/core/events/types'
 import { transition, TransitionError, type InquiryStatus } from '@fa/core/inquiries/state'
-import { stripe } from '@/lib/stripe/client'
 import { env } from '@/lib/env'
-import { channelConfig } from '@/lib/core-deps'
+import { aiConfig, channelConfig, depositLinkDeps, stripe } from '@/lib/core-deps'
 import { getGuidePhone } from '@/lib/guide-contacts'
 import { formatDepositAmount, isDepositCurrency } from '@fa/core/inquiries/deposit'
 import { getInquiryExperience, tripTitleOf, TRIP_TITLE_FALLBACK } from '@fa/core/inquiries/experience-lookup'
-import { draftDepositLinkMessage } from '@/lib/ai/draft-deposit-link'
-import { checkProductDetails, linkProductFromEvents, type ProductDetails } from '@/lib/stripe/product-details'
-import { loadKnowledge } from '@/lib/ai/knowledge'
-import type { ConversationMessage } from '@/lib/ai/extract-trip'
+import {
+  createDepositLink, deactivateDepositLink, updateDepositLinkDetails, type CreateDepositLinkResult,
+} from '@fa/core/stripe/deposit-link'
+import type { ProductDetails } from '@fa/core/stripe/product-details'
 
 // ─── matchUnmatchedMessage ────────────────────────────────────────────────────
 
@@ -976,7 +975,7 @@ export async function changeAcceptedOption(offerId: string): Promise<ActionResul
   const linkId = ctx.depositPaymentLinkId
   if (linkId != null) {
     try {
-      await stripe.paymentLinks.update(linkId, { active: false })
+      await deactivateDepositLink(stripe, linkId)
     } catch (err) {
       console.error('[changeAcceptedOption] Could not deactivate link:', err)
       return { success: false, error: `Could not deactivate the payment link — nothing was changed. (${err instanceof Error ? err.message : 'Stripe error'})` }
@@ -1235,289 +1234,33 @@ export async function markContactsExchanged(
 
 // ─── createPaymentLink ────────────────────────────────────────────────────────
 
-export type CreatePaymentLinkResult =
-  | { success: true;  url: string; draftId?: string; draftError?: string }
-  | { success: false; error: string }
+export type CreatePaymentLinkResult = CreateDepositLinkResult
 
 export async function createPaymentLink(
   inquiryId: string,
   product:   ProductDetails,
 ): Promise<CreatePaymentLinkResult> {
   const { userId } = await requireAdmin()
-  const checked = checkProductDetails(product)
-  if (!checked.ok) return { success: false, error: checked.error }
-  const { name, description } = checked.details
-  const svc = createServiceClient()
-
-  const { data: inq } = await svc
-    .from('inquiries')
-    .select('id, angler_name, angler_email, party_size, deposit_amount_cents, deposit_currency, deposit_payment_link_id, deposit_payment_link_url, trip_id, experience_page_id, requested_dates, message, trip_country, assigned_guide_id, status')
-    .eq('id', inquiryId)
-    .single()
-  if (inq == null) return { success: false, error: 'Inquiry not found' }
-
-  if (inq.deposit_amount_cents == null || inq.deposit_currency == null) {
-    return { success: false, error: 'Deposit amount not set — save an amount before creating a link' }
-  }
-
-  const amountCents = inq.deposit_amount_cents
-  const currency    = inq.deposit_currency  // uppercase per FA-1.28 (EUR, USD, ISK, NZD)
-
-  // ── One active link per inquiry ───────────────────────────────────────────
-  // If a link already exists, check the amount/currency it was created for.
-  // The payload of the latest payment.link_sent event for that link_id carries
-  // { amount_cents, currency, link_id } — no new column needed.
-  if (inq.deposit_payment_link_id != null) {
-    const { data: evtRow } = await svc
-      .from('inquiry_events')
-      .select('payload')
-      .eq('inquiry_id', inquiryId)
-      .eq('type', 'payment.link_sent')
-      .order('occurred_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-
-    const evt = evtRow?.payload as { link_id?: string; amount_cents?: number; currency?: string } | null
-    if (
-      evt?.link_id    === inq.deposit_payment_link_id &&
-      evt?.amount_cents === amountCents &&
-      evt?.currency    === currency
-    ) {
-      // Same amount and currency — re-use the existing Stripe link
-      revalidatePath('/admin/inquiries/' + inquiryId)
-      return { success: true, url: inq.deposit_payment_link_url! }
-    }
-
-    // Amount or currency changed — must deactivate the old link before creating a new one
-    try {
-      await stripe.paymentLinks.update(inq.deposit_payment_link_id, { active: false })
-    } catch (err) {
-      console.error('[createPaymentLink] Could not deactivate old link:', err)
-      return { success: false, error: `Could not deactivate old payment link — retry or contact support. (${err instanceof Error ? err.message : 'Stripe error'})` }
-    }
-  }
-
-  // ── Fetch experience / trip title for the draft ───────────────────────────
-  const experience   = await getInquiryExperience({
-    experience_page_id: inq.experience_page_id ?? null,
-    trip_id:            inq.trip_id ?? null,
-  }).catch(() => null)
-  const tripTitle      = tripTitleOf(experience) ?? TRIP_TITLE_FALLBACK
-  const requestedDates = (inq.requested_dates ?? []) as string[]
-  const partySize      = inq.party_size ?? 1
-
-  // ── Create new Stripe link ────────────────────────────────────────────────
-  // Product is created explicitly so we can set both name and description
-  // (prices.create product_data has no description field — decision tj 2026-09-25).
-  // One product per link, so renaming it later (updatePaymentLinkDetails) touches one link.
-  // All four deposit currencies (EUR, USD, ISK, NZD) use ×100 storage — which matches
-  // Stripe's unit_amount convention for these currencies (Stripe docs: ISK requires
-  // a two-decimal representation ending in 00, e.g. 500 for 5 ISK — same ×100 as EUR).
-  let paymentLink: { url: string; id: string; productId: string }
-  try {
-    const stripeProduct = await stripe.products.create({
-      name,
-      description,
-      metadata:    { inquiry_id: inquiryId },
-    })
-    const price = await stripe.prices.create({
-      currency:    currency.toLowerCase(),
-      unit_amount: amountCents,
-      product:     stripeProduct.id,
-    })
-    const link = await stripe.paymentLinks.create({
-      line_items: [{ price: price.id, quantity: 1 }],
-      metadata:   { inquiry_id: inquiryId, payment_type: 'inquiry_deposit' },
-      after_completion: {
-        type:     'redirect',
-        redirect: { url: `${env.NEXT_PUBLIC_APP_URL}/inquiry/${inquiryId}/confirmed` },
-      },
-    })
-    paymentLink = { url: link.url, id: link.id, productId: stripeProduct.id }
-  } catch (err) {
-    console.error('[createPaymentLink] Stripe error:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Stripe error' }
-  }
-
-  // Persist link id and URL on the inquiry row
-  await svc
-    .from('inquiries')
-    .update({ deposit_payment_link_id: paymentLink.id, deposit_payment_link_url: paymentLink.url })
-    .eq('id', inquiryId)
-
-  // AI draft — always inserts a new row (never overwrites an existing draft).
-  // If the draft fails, the link is still valid and visible on the card (O-23).
-  let draftId:    string | undefined
-  let draftError: string | undefined
-  try {
-    const amountString = formatDepositAmount(amountCents, currency)
-
-    // Fetch thread messages for context
-    const { data: threadData } = await svc
-      .from('messages')
-      .select('direction, channel, body, occurred_at, counterpart')
-      .eq('inquiry_id', inquiryId)
-      .neq('status', 'draft')
-      .order('occurred_at', { ascending: true })
-    const threadMessages = (threadData ?? []) as ConversationMessage[]
-
-    // Fetch guide name
-    let guideName: string | null = null
-    if (inq.assigned_guide_id != null) {
-      const { data: g } = await svc
-        .from('guides')
-        .select('full_name')
-        .eq('id', inq.assigned_guide_id)
-        .single()
-      guideName = g?.full_name ?? null
-    }
-
-    // Load knowledge
-    const { instructions, entries } = await loadKnowledge({
-      country: inq.trip_country,
-      guideId: inq.assigned_guide_id,
-    })
-    if (instructions == null) {
-      throw new Error('No active instructions in agent_knowledge — add one before drafting.')
-    }
-
-    const draftText = await draftDepositLinkMessage({
-      inquiryId,
-      anglerName:      inq.angler_name,
-      anglerMessage:   inq.message ?? null,
-      requestedDates,
-      partySize,
-      status:          inq.status,
-      guideName,
-      instructions,
-      knowledgeEntries: entries,
-      tripTitle,
-      amountString,
-      linkUrl:         paymentLink.url,
-      threadMessages,
-    })
-
-    // Always INSERT — never overwrite an existing draft
-    const { data: inserted, error: insertErr } = await svc
-      .from('messages')
-      .insert({
-        inquiry_id:  inquiryId,
-        channel:     'email',
-        direction:   'outbound',
-        counterpart: 'angler',
-        body:        draftText,
-        status:      'draft',
-        drafted_by:  'agent',
-        occurred_at: new Date().toISOString(),
-      })
-      .select('id')
-      .single()
-    if (insertErr != null) throw insertErr
-    draftId = inserted.id
-  } catch (err) {
-    console.error('[createPaymentLink] draft error:', err)
-    draftError = err instanceof Error ? err.message : 'Draft failed'
-  }
-
-  await emitEvent(svc, {
-    inquiryId,
-    type:    'payment.link_sent',
-    actor:   { kind: 'admin', id: userId },
-    source:  'app',
-    channel: 'app',
-    payload: { amount_cents: amountCents, currency, link_id: paymentLink.id, product_id: paymentLink.productId, name, description },
-  })
-
-  try {
-    await transition(svc, inquiryId, 'awaiting_payment', {
-      actor:  { kind: 'admin', id: userId },
-      reason: 'Payment link created',
-    })
-  } catch (err) {
-    if (!(err instanceof TransitionError && err.message.includes('already'))) {
-      console.warn('[createPaymentLink] transition warn:', err)
-    }
-  }
-
-  revalidatePath('/admin/inquiries/' + inquiryId)
-  return { success: true, url: paymentLink.url, draftId, draftError }
+  const result = await createDepositLink(
+    createServiceClient(), { inquiryId, product, actor: { kind: 'admin', id: userId } }, depositLinkDeps,
+  )
+  if (result.success) revalidatePath('/admin/inquiries/' + inquiryId)
+  return result
 }
 
 // ─── updatePaymentLinkDetails — FA-1.77 ──────────────────────────────────────
 
-/**
- * Admin changes the name / description the angler sees on the active link's payment
- * page. tj D3 (a): the product is updated in Stripe, the link and its URL stay — Stripe
- * renders the payment page from the product ("The product's name and image are used to
- * render the payment page", docs.stripe.com/products-prices/how-products-and-prices-work).
- * No inquiry column changes; the event is the record.
- */
+/** Admin changes the name / description shown on the active link's payment page. */
 export async function updatePaymentLinkDetails(
   inquiryId: string,
   product:   ProductDetails,
 ): Promise<ActionResult> {
   const { userId } = await requireAdmin()
-  const checked = checkProductDetails(product)
-  if (!checked.ok) return { success: false, error: checked.error }
-  const after = checked.details
-  const svc = createServiceClient()
-
-  const { data: inq } = await svc
-    .from('inquiries')
-    .select('deposit_payment_link_id, deposit_paid_at')
-    .eq('id', inquiryId)
-    .single()
-  if (inq == null) return { success: false, error: 'Inquiry not found' }
-  const linkId = inq.deposit_payment_link_id
-  if (linkId == null) return { success: false, error: 'No active payment link — create one first' }
-  if (inq.deposit_paid_at != null) return { success: false, error: 'The deposit is already paid' }
-
-  const { data: evtRows, error: evtErr } = await svc
-    .from('inquiry_events')
-    .select('type, payload')
-    .eq('inquiry_id', inquiryId)
-    .in('type', ['payment.link_sent', 'payment.link_details_updated'])
-    .order('occurred_at', { ascending: true })
-    .order('id', { ascending: true })
-  if (evtErr != null) return { success: false, error: evtErr.message }
-  const recorded = linkProductFromEvents(evtRows ?? [], linkId)
-
-  // Links created before FA-1.77 have no product id in the log: ask Stripe.
-  let productId = recorded.productId
-  let before    = recorded.details
-  try {
-    if (productId == null) {
-      const items = await stripe.paymentLinks.listLineItems(linkId, { limit: 1, expand: ['data.price.product'] })
-      const p = items.data[0]?.price?.product
-      if (p == null) return { success: false, error: 'Stripe returned no product for this link' }
-      if (typeof p === 'string') {
-        productId = p
-      } else {
-        productId = p.id
-        if (before == null && !('deleted' in p && p.deleted === true)) {
-          before = { name: p.name, description: p.description ?? '' }
-        }
-      }
-    }
-    if (before != null && before.name === after.name && before.description === after.description) {
-      return { success: true }
-    }
-    await stripe.products.update(productId, { name: after.name, description: after.description })
-  } catch (err) {
-    console.error('[updatePaymentLinkDetails] Stripe error:', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Stripe error' }
-  }
-
-  await emitEvent(svc, {
-    inquiryId,
-    type:    'payment.link_details_updated',
-    actor:   { kind: 'admin', id: userId },
-    source:  'app',
-    channel: 'app',
-    payload: { link_id: linkId, product_id: productId, before, after },
-  })
-
-  revalidatePath('/admin/inquiries/' + inquiryId)
+  const result = await updateDepositLinkDetails(
+    createServiceClient(), { inquiryId, product, actor: { kind: 'admin', id: userId } }, depositLinkDeps,
+  )
+  if (!result.success) return result
+  if (result.changed) revalidatePath('/admin/inquiries/' + inquiryId)
   return { success: true }
 }
 
@@ -1566,9 +1309,9 @@ export async function proposeDraft(
   channel:     'email' | 'whatsapp' | 'instagram',
 ): Promise<ProposeDraftResult> {
   await requireAdmin()
-  const { draftReply } = await import('@/lib/ai/draft-reply')
+  const { draftReply } = await import('@fa/core/ai/draft-reply')
   try {
-    const result = await draftReply({ inquiryId, counterpart, channel, allowFormOnly: true })
+    const result = await draftReply({ inquiryId, counterpart, channel, allowFormOnly: true, apiKey: aiConfig.anthropicApiKey })
     revalidatePath('/admin/inquiries/' + inquiryId)
     // Not a spread: usedEntries carries the knowledge bodies, which the client has no use for.
     return { success: true, draftId: result.draftId, text: result.text, subject: result.subject, usedIds: result.usedIds }

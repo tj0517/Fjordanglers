@@ -19,13 +19,13 @@ vi.mock('@fa/db/server', () => ({
   createClient:        vi.fn(),
   createServiceClient: vi.fn(),
 }))
-vi.mock('@/lib/stripe/client', () => ({ stripe: {} }))
-vi.mock('@/lib/ai/draft-deposit-link', () => ({
+vi.mock('@fa/core/stripe/client', () => ({ createStripeClient: () => ({}) }))
+vi.mock('@fa/core/ai/draft-deposit-link', () => ({
   draftDepositLinkMessage:       vi.fn(),
   buildStripeProductName:        vi.fn(),
   buildStripeProductDescription: vi.fn(),
 }))
-vi.mock('@/lib/ai/knowledge', () => ({ loadKnowledge: vi.fn() }))
+vi.mock('@fa/core/ai/knowledge', () => ({ loadKnowledge: vi.fn() }))
 vi.mock('@fa/core/inquiries/experience-lookup', () => ({
   getInquiryExperience: vi.fn(),
   tripTitleOf:          vi.fn(),

@@ -1,8 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { createServiceClient } from '@fa/db/server'
-import { assembleConversation } from '@/lib/ai/extract-trip'
-import { env } from '@/lib/env'
-import { computeQualified, setQualified } from '@fa/core/inquiries/qualified'
+import { assembleConversation } from './extract-trip'
+import { computeQualified, setQualified } from '../inquiries/qualified'
 
 // ─── Agent rules (edit here, no DB needed) ────────────────────────────────────
 
@@ -112,8 +111,7 @@ interface ClassificationResult {
   priority:     string | null
 }
 
-async function callClassifierAI(conversation: string): Promise<ClassificationResult> {
-  const apiKey = env.ANTHROPIC_API_KEY
+async function callClassifierAI(conversation: string, apiKey: string | undefined): Promise<ClassificationResult> {
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY not set')
 
   const client = new Anthropic({ apiKey })
@@ -187,10 +185,12 @@ export interface ClassifyInquiryParams {
   message:        string | null
   requestedDates: string[]
   partySize:      number
+  /** Anthropic key; without one the call throws. */
+  apiKey:         string | undefined
 }
 
 export async function classifyInquiry(params: ClassifyInquiryParams): Promise<void> {
-  const { inquiryId, anglerName, tripTitle, message, requestedDates, partySize } = params
+  const { inquiryId, anglerName, tripTitle, message, requestedDates, partySize, apiKey } = params
 
   const conversation = assembleConversation(
     anglerName,
@@ -201,7 +201,7 @@ export async function classifyInquiry(params: ClassifyInquiryParams): Promise<vo
     [],
   )
 
-  const result = await callClassifierAI(conversation)
+  const result = await callClassifierAI(conversation, apiKey)
 
   console.log(
     `[inquiry-agent] classification — country: ${result.trip_country}, type: ${result.trip_type}, priority: ${result.priority}`,
