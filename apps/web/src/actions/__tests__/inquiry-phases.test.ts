@@ -34,11 +34,16 @@ vi.mock('@fa/db/server', async importOriginal => ({
   ...(await importOriginal<typeof import('@fa/db/server')>()),
   createClient: async () => h.sessionClient,
 }))
-// The real signature check, no network: constructEvent is local arithmetic.
+// The real signature check, no network: constructEvent is local arithmetic, creating a link is faked.
 vi.mock('@fa/core/stripe/client', async () => {
   const { default: Stripe } = await import('stripe')
-  return { createStripeClient: () => new Stripe('sk_test_not_used') }
+  const client = new Stripe('sk_test_not_used')
+  Object.assign(client.products, { create: async () => ({ id: 'prod_faa20' }) })
+  Object.assign(client.prices, { create: async () => ({ id: 'price_faa20' }) })
+  Object.assign(client.paymentLinks, { create: async () => ({ id: 'plink_faa20', url: 'https://buy.stripe.test/faa20' }) })
+  return { createStripeClient: () => client }
 })
+vi.mock('@fa/core/ai/draft-deposit-link', () => ({ draftDepositLinkMessage: vi.fn().mockResolvedValue('Here is the link') }))
 vi.mock('@fa/core/ai/auto-send', () => ({ autoSendReply: vi.fn().mockResolvedValue(null) }))
 vi.mock('@/lib/email', () => ({
   sendDepositConfirmedAnglerEmail: vi.fn(),
@@ -51,8 +56,11 @@ import { transition } from '@fa/core/inquiries/state'
 import { recordPastLoss, recordPastPayment } from '@fa/core/inquiries/history'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { sendDepositConfirmedFaEmail } from '@/lib/email'
-import { updateInquiryStatus } from '@/actions/inquiries'
-import { bulkMatchUnmatchedMessages, markContactsExchanged, matchUnmatchedMessage } from '@/actions/messages'
+import { setDepositAmount, updateInquiryStatus } from '@/actions/inquiries'
+import {
+  bulkMatchUnmatchedMessages, createPaymentLink, markAsGuideOffer, markClientAccepted, markContactsExchanged,
+  markOfferPresented, matchUnmatchedMessage,
+} from '@/actions/messages'
 import { POST as emailInbound } from '@/app/api/webhooks/email-inbound/route'
 import { POST as whatsappInbound } from '@/app/api/webhooks/whatsapp/route'
 import { POST as stripeDeposit } from '@/app/api/webhooks/stripe-deposit/route'
@@ -324,6 +332,40 @@ describe('Paid, the handover tick, Completed', () => {
     expect(await markContactsExchanged(id, null)).toMatchObject({ success: false, error: expect.stringMatching(/not paid yet/) })
     expect(await row(id)).toMatchObject({ handed_over_at: null, handed_over_by: null })
     expect(await events(id)).toEqual([])
+  })
+})
+
+describe('the whole path: inquiry → offer → deposit → trip', () => {
+  it('reaches Paid through a signed Stripe webhook, then Completed', async () => {
+    const { id, email } = await make('new')
+    await sendEmail(email, `faa20-path-${id}`)
+    expect(await updateInquiryStatus(id, 'waiting_guide')).toEqual({ success: true })
+
+    const offer = await markAsGuideOffer(id, { options: [{ label: '3 days', priceCents: 300000, currency: 'EUR' }] })
+    expect(offer).toMatchObject({ success: true })
+    expect(await markOfferPresented(offer.offerId!)).toEqual({ success: true })
+    expect((await row(id)).status).toBe('offer_presented')
+    const { data: option } = await db().from('offer_options').select('id').eq('offer_id', offer.offerId!).single()
+    expect(await markClientAccepted(offer.offerId!, option!.id)).toEqual({ success: true })
+
+    expect(await setDepositAmount(id, 70000)).toMatchObject({ success: true })
+    expect(await createPaymentLink(id, { name: 'Deposit', description: 'Trip deposit' })).toMatchObject({ success: true, url: 'https://buy.stripe.test/faa20' })
+    expect((await row(id)).status).toBe('awaiting_payment')
+
+    expect((await payDeposit(id, `cs_path_${id}`)).status).toBe(200)
+    expect((await payDeposit(id, `cs_path_${id}`)).status).toBe(200)
+    expect((await row(id)).deposit_paid_at).not.toBeNull()
+    expect(sendDepositConfirmedFaEmail).toHaveBeenCalledTimes(1)
+    expect(await updateInquiryStatus(id, 'completed')).toEqual({ success: true })
+
+    expect((await changes(id)).map(e => [e.from_status, e.to_status, e.actor_kind])).toEqual([
+      ['new', 'qualifying', 'system'],
+      ['qualifying', 'waiting_guide', 'admin'],
+      ['waiting_guide', 'offer_presented', 'admin'],
+      ['offer_presented', 'awaiting_payment', 'admin'],
+      ['awaiting_payment', 'paid', expect.any(String)],
+      ['paid', 'completed', 'admin'],
+    ])
   })
 })
 
