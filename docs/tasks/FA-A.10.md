@@ -2,7 +2,7 @@
 id: FA-A.10
 title: Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
