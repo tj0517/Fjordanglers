@@ -113,7 +113,7 @@ const reply = (over: Record<string, unknown> = {}) => ({
   content: [{ type: 'text', text: JSON.stringify({
     phase: 'keep', evidence: null, reason: 'powód', lost_reason_code: null, return_date: null, offer: null,
     summary: { headline: 'Chce 2 dni', agreed: [], missing: [], next_step: null },
-    trip: { location: 'Iceland', party_size: 2, days: 2 }, ...over,
+    trip: { country: 'Iceland', region: null, party_size: 2, days: 2 }, ...over,
   }) }],
 })
 
@@ -321,7 +321,8 @@ describe('the trip data in the event of a phase change', () => {
     await payDeposit(id)
 
     const known = {
-      location: 'Norway', party_size: 4, trip_length: '4-7',
+      // The AI read the thread after the form was sent, so its reading is the newer one.
+      location: 'Iceland', party_size: 2, trip_days: 2, trip_length: '2-3',
       value_cents: 300000, value_currency: 'EUR', value_source: 'message', value_eur_rate: 1,
     }
     const list = await changes(id)
@@ -376,7 +377,10 @@ describe('inquiry → offer → deposit', () => {
 
     expect((await payDeposit(id)).status).toBe(200)
     expect((await payDeposit(id)).status).toBe(200)
-    expect((await changes(id)).map(e => e.to_status)).toEqual(['qualifying', 'waiting_guide', 'offer_presented', 'awaiting_payment', 'paid'])
+    // Each step names the one before it, so the order holds even when the computer's clock steps back (WSL).
+    expect((await changes(id)).map(e => `${e.from_status} → ${e.to_status}`).sort()).toEqual([
+      'awaiting_payment → paid', 'new → qualifying', 'offer_presented → awaiting_payment', 'qualifying → waiting_guide', 'waiting_guide → offer_presented',
+    ])
     expect(h.create).toHaveBeenCalledTimes(on ? 4 : 0)
     if (!on) expect(await summary(id)).toBeNull()
   })

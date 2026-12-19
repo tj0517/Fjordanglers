@@ -48,7 +48,7 @@ const reply = (over: Partial<InquiryAnswer> = {}) => ({
   content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({
     phase: 'keep', evidence: null, reason: 'powód', lost_reason_code: null, return_date: null, offer: null,
     summary: { headline: 'Chce 2 dni z łodzi', agreed: ['2 osoby'], missing: ['termin'], next_step: 'Zapytać o termin' },
-    trip: { location: 'Iceland', party_size: 2, days: 2 }, ...over,
+    trip: { country: 'Iceland', region: 'Laxá', party_size: 2, days: 2 }, ...over,
   }) }],
 })
 const model = (over?: Partial<InquiryAnswer>) => h.create.mockResolvedValueOnce(reply(over))
@@ -105,8 +105,8 @@ describe('what the model may not do', () => {
     expect(await changes(id)).toMatchObject([{
       from_status: 'waiting_guide', to_status: 'offer_presented', actor_kind: 'agent',
       payload: { reason: 'powód', evidence_message_id: message, facts: {
-        // The form said 3 people, the AI read 2: the form wins. The rest only the AI knows.
-        party_size: 3, location: 'Iceland', trip_days: 2, trip_length: '2-3',
+        // The form said 3 people; what the AI read in the thread is newer.
+        party_size: 2, location: 'Iceland', trip_days: 2, trip_length: '2-3',
         value_cents: 12915000, value_currency: 'ISK', value_source: 'message', value_eur_rate: 143.5,
       } },
     }])
@@ -119,6 +119,64 @@ describe('what the model may not do', () => {
     await pass(id)
     expect((await row(id)).status).toBe('new')
     expect(await changes(id)).toEqual([])
+  })
+})
+
+describe('people, days and country in the event', () => {
+  const four = { trip: { country: 'norway', region: 'Gaula', party_size: 4, days: 4 } }
+  const form = { trip_country: 'Denmark', party_size: 2, trip_length: '2-3', brief: { days: 2 } }
+  async function lostAfter(answer: Partial<InquiryAnswer>, opts: { corrected?: number; switchOff?: boolean } = {}) {
+    const id = await make('qualifying', form)
+    if (opts.corrected != null) {
+      const { error } = await db().from('inquiry_trip_details').insert({ inquiry_id: id, confirmed_party_size: opts.corrected })
+      if (error != null) throw new Error(error.message)
+    }
+    await say(id, 'client', 'We are 4 now, 4 days. Actually, we resign', -1)
+    model({ ...answer })
+    await pass(id)
+    await transition(db(), id, 'lost', { actor: admin, lostReasonCode: 'other', funnel: { ...deps.funnel, readAiFacts: opts.switchOff !== true } })
+    expect((await db().from('inquiries').select('trip_country, party_size, trip_length, brief').eq('id', id).single()).data).toEqual(form)
+    const [event] = await changes(id)
+    return (event.payload as { facts: Record<string, unknown> }).facts
+  }
+  it('the client\'s newest words win over the form', async () => {
+    expect(await lostAfter(four)).toMatchObject({ location: 'Norway', party_size: 4, trip_days: 4, trip_length: '4-7' })
+  })
+  it('a number corrected by hand wins over both; a saved copy of the form\'s number is no correction', async () => {
+    expect(await lostAfter(four, { corrected: 3 })).toMatchObject({ party_size: 3, trip_days: 4, trip_length: '4-7' })
+    expect(await lostAfter(four, { corrected: 2 })).toMatchObject({ party_size: 4 })
+  })
+  it('the AI read nothing, or the switch is off: the form', async () => {
+    const formFacts = { location: 'Denmark', party_size: 2, trip_days: 2, trip_length: '2-3' }
+    expect(await lostAfter({ trip: { country: null, region: 'Funen', party_size: null, days: null } })).toMatchObject(formFacts)
+    expect(await lostAfter(four, { switchOff: true })).toMatchObject(formFacts)
+  })
+})
+
+describe('labels of the entries', () => {
+  it('reach neither the summary nor the reason, and cost nothing else', async () => {
+    const id = await make('qualifying')
+    await say(id, 'client', 'I resign, the cabin has 40 m2', -2)
+    await say(id, 'us', 'Sorry to hear', -1)
+    model({
+      phase: 'lost', evidence: 'm1', reason: 'Klient rezygnuje (m1).',
+      summary: {
+        headline: 'Rezygnuje, patrz m1 i m2', agreed: ['W wiadomości m2 potwierdziliśmy', 'm1', 'Domek 40 m2'],
+        missing: ['Odpowiedź na pytania z m2, potem cena', 'Zgoda [m1, m2]'], next_step: 'Odpisać na m1.',
+      },
+    })
+    expect(await pass(id)).toBe('phase_changed')
+    expect(await summary(id)).toMatchObject({ headline: 'Rezygnuje', details: {
+      agreed: ['W wiadomości potwierdziliśmy', 'Domek 40 m2'], missing: ['Odpowiedź na pytania, potem cena', 'Zgoda'], next_step: 'Odpisać.',
+    } })
+    expect((await changes(id))[0].payload).toMatchObject({ reason: 'Klient rezygnuje.' })
+  })
+  it('a headline that was only a label still leaves a summary', async () => {
+    const id = await make('qualifying')
+    await say(id, 'client', 'Hello', -1)
+    model({ summary: { headline: 'm1', agreed: ['2 osoby'], missing: [], next_step: null } })
+    expect(await pass(id)).toBe('summary_only')
+    expect(await summary(id)).toMatchObject({ headline: 'Szczegóły w punktach', details: { agreed: ['2 osoby'] } })
   })
 })
 

@@ -72,7 +72,8 @@ const answerSchema = z.object({
     next_step: z.string().nullable(),
   }),
   trip: z.object({
-    location:   z.string().nullable(),
+    country:    z.string().nullable(),
+    region:     z.string().nullable(),
     party_size: z.number().int().nullable(),
     days:       z.number().int().nullable(),
   }),
@@ -89,7 +90,7 @@ The user message holds JSON: the facts we have, then the thread, one entry per l
 PHASE
 Answer "keep" unless the thread clearly calls for a different phase than the current one. Judge by where the conversation stands now, after the last entry. Name in "evidence" the one entry that justifies the change.
 
-- qualifying: we are collecting details. Return to it from waiting_guide, offer_presented or awaiting_payment when the client changes what they want and we have to ask them again before anyone can price it. From lost: when the client writes that they want to go after all.
+- qualifying: we are collecting details. Return to it from waiting_guide, offer_presented or awaiting_payment when the client changes what they want and we have to ask them again before anyone can price it. Evidence is the client's message with the change, or our question that followed it. From lost: when the client writes that they want to go after all.
 - waiting_guide: the next move belongs to a guide. Only when an entry shows it: we wrote to the client that we are checking with a guide, we wrote to a guide, or a request was sent to a guide. Complete details from the client are not enough. When the client asks for a change and we answer that we will check it with the guide, it is waiting_guide again.
 - offer_presented: we sent the client a concrete offer with a price, and it is delivered. A price from a guide that we have not passed on is not an offer. A general price range or a price on a web page is not a concrete offer. Evidence is our message with the price, and "offer" must quote it.
 - lost: the client resigns. Evidence is the client's message. Silence is not a resignation. Neither is a question ("what if we had to cancel?"), a doubt, a complaint about the price, or asking for something cheaper.
@@ -107,10 +108,11 @@ OFFER
 SUMMARY, in Polish, for a busy person
 - headline: one short sentence, at most 100 characters: what the client wants and what it is waiting for, like "Chce 2 dni z łodzi w lutym, czeka na cenę". No client name.
 - agreed: what is settled, a few short points. missing: what is still unknown and needed. next_step: who should do what now, or null when nothing is to be done.
+- The refs ("m2", "g1", "form") are for "evidence" and "offer" only. Never write them in the summary or in "reason"; name a message by who sent it and when.
 - Write only what the thread and the facts say. When they contradict each other, the client's latest statement counts; mention the contradiction if it is not resolved. When a message of ours was not delivered, say so.
 
 TRIP
-What the thread and facts say about the trip: location (country, with the region if known, in English), party_size (people fishing), days (days of fishing). null when it is not said or is contradictory.`
+What the thread and facts say about the trip: country (its usual English name, alone), region (river, area or town), party_size (people fishing), days (days of fishing). The facts come from the form; when the client later writes something different, take what the client wrote last. null when it is not said, or when the client's own latest words leave it open, like two countries to choose from.`
 
 /** One line of JSON per entry. `<` is escaped too, so a text cannot close the tag around the thread. */
 const line = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')

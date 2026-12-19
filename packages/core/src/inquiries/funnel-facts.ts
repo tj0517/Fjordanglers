@@ -3,13 +3,15 @@
  * the payload of every `status.changed`, whoever caused the change; FA-A.28 computes the funnel from it.
  *
  * A key is absent when the fact is unknown: nothing is guessed, and a failed read never stops the
- * change. What a person or the form filled in wins over what the AI read in the thread.
+ * change. People, days and country: what the AI read in the thread (the client's newest words), then the
+ * form; a number of people that a person corrected wins over both (tj, 2026-12-19).
  *
  * Client components import state.ts, which imports this file, so nothing here may pull in
  * `@fa/db/server` (hence no experience-lookup) or zod (hence no briefSchema).
  */
 
 import type { DbClient } from '@fa/db/db-client'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import { warsawToday } from './dates'
 import { tripLengthOf, type TripLength } from './trip-length'
 
@@ -100,6 +102,13 @@ async function experienceCountry(
   return data?.country ?? null
 }
 
+/** "Norway, Gaula" → "Norway", spelled as on the form. */
+function countryOf(tripLocation: string | null | undefined): string | null {
+  const country = tripLocation?.split(',')[0].trim()
+  if (!country) return null
+  return COUNTRIES.find(c => c.toLowerCase() === country.toLowerCase()) ?? country
+}
+
 /** `brief.days`; the brief was validated by briefSchema before it was stored. */
 function daysOfBrief(brief: unknown): number | null {
   const days = brief != null && typeof brief === 'object' && 'days' in brief ? brief.days : null
@@ -129,13 +138,15 @@ export async function readFunnelFacts(
     if (inquiry == null) return {}
     const ai = aiRead?.data ?? null
 
-    const location = inquiry.trip_country ?? await experienceCountry(client, inquiry) ?? ai?.trip_location ?? null
-    const partySize = detailsRead.data?.confirmed_party_size ?? inquiry.party_size ?? ai?.trip_party_size ?? null
+    const location = countryOf(ai?.trip_location) ?? inquiry.trip_country ?? await experienceCountry(client, inquiry)
+    // The Brief tab saves this field with every other one, filled in from the form. Only a number that
+    // differs from the form is a correction.
+    const confirmed = detailsRead.data?.confirmed_party_size ?? null
+    const corrected = confirmed !== inquiry.party_size ? confirmed : null
+    const partySize = corrected ?? ai?.trip_party_size ?? inquiry.party_size ?? null
 
-    const formLength = tripLengthOf(inquiry.trip_length)
-    // The AI's number of days counts only when the form said nothing about the length.
-    const days = daysOfBrief(inquiry.brief) ?? (formLength == null ? ai?.trip_days ?? null : null)
-    const length = formLength ?? (days != null ? tripLengthFromDays(days) : null)
+    const days = ai?.trip_days ?? daysOfBrief(inquiry.brief)
+    const length = days != null ? tripLengthFromDays(days) : tripLengthOf(inquiry.trip_length)
 
     const legacyTotal = Number(inquiry.offer_total_eur ?? 0)
     const offerValue = valueFromOffers((offersRead.data ?? []) as OfferRow[])

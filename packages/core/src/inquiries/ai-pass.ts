@@ -142,6 +142,41 @@ const clip = (text: string, max: number) => {
   return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`
 }
 const points = (list: string[]) => list.map(p => clip(p, 300)).filter(p => p !== '').slice(0, 10)
+
+/**
+ * Takes the labels of the entries ("m2", "g1") out of a text for people. The model is told not to use
+ * them; this is for when it does. A number before the label means square metres, not a message.
+ */
+function withoutLabels(text: string, thread: ThreadEntry[]): string {
+  const refs = thread.map(e => e.ref).filter(ref => /^[a-z]\d+$/.test(ref))
+  if (refs.length === 0) return text
+  const ref = `(?<![\\p{L}\\d])(?<!\\d\\s*)(?:${refs.join('|')})(?![\\p{L}\\d])`
+  const list = `${ref}(?:\\s*(?:,|i|oraz|[-–/])\\s*${ref})*`
+  const bracketed = new RegExp(`\\s*[(\\[]\\s*(?:wiadomo\\p{L}+\\s+)?${list}\\s*[)\\]]`, 'giu')
+  const bare = new RegExp(`(?:(?<!\\p{L})(?:patrz|zob\\.|por\\.|według|wg|z|ze|w|we|od|do|o|po|na)\\s+)*${list}`, 'giu')
+  const cleaned = text.replace(bracketed, '').replace(bare, '')
+  if (cleaned === text) return text
+  const tidy = cleaned
+    .replace(/\s+/g, ' ').replace(/\s+([,.;:!?)])/g, '$1').replace(/[,;:]+(?=[,.;:])/g, '')
+    .replace(/^[\s,.;:–-]+|[\s,;:–-]+$/g, '')
+  return /^\p{Lu}/u.test(text) ? tidy.charAt(0).toUpperCase() + tidy.slice(1) : tidy
+}
+
+/** The answer as people will read it. */
+function forPeople(answer: InquiryAnswer, thread: ThreadEntry[]): InquiryAnswer {
+  const clean = (text: string) => withoutLabels(text, thread)
+  const { headline, agreed, missing, next_step: nextStep } = answer.summary
+  return {
+    ...answer,
+    reason:  clean(answer.reason),
+    summary: {
+      headline:  clean(headline) || 'Szczegóły w punktach',
+      agreed:    agreed.map(clean),
+      missing:   missing.map(clean),
+      next_step: nextStep == null ? null : clean(nextStep),
+    },
+  }
+}
 /** A positive whole number in a sane range, or unknown. */
 const count = (n: number | null, max: number) => n != null && Number.isInteger(n) && n > 0 && n <= max ? n : null
 
@@ -171,7 +206,8 @@ async function saveSummary(
       },
       written_at:       new Date().toISOString(),
       up_to_message_id: pass.lastMessageId,
-      trip_location:    trip.location?.trim() ? clip(trip.location, 200) : null,
+      // The country first: the funnel takes the part before the comma.
+      trip_location:    trip.country?.trim() ? clip([trip.country.replaceAll(',', ' '), trip.region?.trim()].filter(Boolean).join(', '), 200) : null,
       trip_party_size:  count(trip.party_size, 100),
       trip_days:        count(trip.days, 365),
       value_cents:      price?.cents ?? null,
@@ -218,10 +254,11 @@ export async function runInquiryAiPass(
     const [{ run, read_at: readAt }] = begun
 
     const [state, thread] = await Promise.all([readState(client, inquiryId), readThread(client, inquiryId)])
-    const { answer, usage } = await readInquiry(
+    const { answer: raw, usage } = await readInquiry(
       { today: warsawToday(), phase: state.status, facts: thread.facts, thread: thread.entries },
       deps.anthropicApiKey,
     )
+    const answer = forPeople(raw, thread.entries)
     const tokens = `tokens=${usage.input}/${usage.output}`
 
     const proposal = decidePhase(answer, thread.entries, state)
