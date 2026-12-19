@@ -210,7 +210,7 @@ Fundament (wspólny, po kolei):
 | FA-A.03 | Nowy panel — szkielet `apps/admin` na subdomenie, logowanie, puste sekcje | M | sonnet | done | FA-A.02 |
 | FA-A.04 | Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela | L | opus | todo | FA-A.03 |
 | FA-A.05 | `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały | L | opus | done | FA-A.02 |
-| FA-A.06 | `packages/core` cz. 2 — AI przy zapytaniu i link do zaliczki | L | opus | todo | FA-A.05 |
+| FA-A.06 | `packages/core` cz. 2 — AI przy zapytaniu i link do zaliczki | L | opus | in_progress | FA-A.05 |
 
 Tor Krzycha (dane do uzupełniania):
 

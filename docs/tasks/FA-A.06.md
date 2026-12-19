@@ -2,7 +2,7 @@
 id: FA-A.06
 title: `packages/core` cz. 2 — AI przy zapytaniu i link do zaliczki
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
