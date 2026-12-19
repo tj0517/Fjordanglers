@@ -2,7 +2,7 @@
 id: FA-A.05
 title: `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -93,3 +93,4 @@ pnpm knip
 
 ## Notatki z realizacji
 - 2026-12-17, tj: silnik (fazy + historia, wiadomości + wysyłka, AI, link depozytu) wycinamy do wspólnego pakietu, nigdy nie kopiujemy.
+- 2026-12-19, tj: przyjęte po drugim review (PR #265, head 65f9975a). Udowodnione: grep starych ścieżek = 0, testy 3299 → 3304, trzy red proofy granicy core, żywa ścieżka identyczna przed i po (15 zdarzeń, 2 wiadomości), lista tras bez zmian, CI zielone. Test route-attribution wrócił pod src/lib (`.from(` w src/app 108 = main). #267 wciągnięty merge'em z main, na stronach admin/inquiries zmieniły się tylko importy.
