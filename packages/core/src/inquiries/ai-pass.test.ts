@@ -302,6 +302,7 @@ describe('the thread as the model gets it', () => {
 
 describe('the single pass over open inquiries', () => {
   it('every open inquiry gets a summary once, a person\'s change holds, repeats and robots wait for a message', async () => {
+    const before = created.length
     const open: string[] = []
     for (const status of ['new', 'qualifying', 'waiting_guide', 'offer_presented', 'awaiting_payment', 'qualifying', 'new']) {
       const id = await make(status, { message: 'I resign' })
@@ -324,7 +325,7 @@ describe('the single pass over open inquiries', () => {
     const real = db()
     const mine = new Proxy(real, { get: (target, key) => key !== 'rpc' ? Reflect.get(target, key) : async (fn: 'inquiry_ai_due', args: { p_limit: number }) => {
       const result = await real.rpc(fn, args)
-      return fn === 'inquiry_ai_due' ? { ...result, data: result.data!.filter(id => created.includes(id)) } : result
+      return fn === 'inquiry_ai_due' ? { ...result, data: result.data!.filter(id => created.indexOf(id) >= before) } : result
     } })
     const batch = () => runDueInquiryAiPasses(mine, deps)
 
