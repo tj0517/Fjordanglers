@@ -39,7 +39,7 @@ COMMENT ON COLUMN public.inquiries.postponed_until IS
 COMMENT ON COLUMN public.inquiries.postponed_from IS
   'The phase the inquiry was postponed from — the one it returns to. Set exactly while status = postponed.';
 COMMENT ON COLUMN public.inquiries.postponed_client_wrote_at IS
-  'The "client wrote" mark: the last message received from the angler while postponed. A human decides whether to restore.';
+  'The "client wrote" mark: when the first message from the angler arrived while postponed. Cleared on leaving postponed. A human decides whether to restore.';
 
 -- ─── 2. Constraints ──────────────────────────────────────────────────────────
 
