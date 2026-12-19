@@ -2,7 +2,7 @@
 id: FA-A.11
 title: Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -77,7 +77,7 @@ Andri         IS · Reykjavík   —          12/43 ✓    0 to confirm
 - [ ] Test e2e (Playwright, lokalnie): `staff` potwierdza propozycję → stan `confirmed`, zdarzenie z jego identyfikatorem, licznik na liście spada o 1.
 - [ ] Test e2e: dodanie pozycji cennika z cenami dla 2 i 3 osób → zapis i podgląd ceny klienta zgodny z funkcją z FA-A.10.
 - [ ] Red proof: sesja `guide` na `/guides` → „No access”.
-- [ ] Zrzuty listy i karty (komputer + telefon) w `docs/proofs/FA-A.11/`.
+- [ ] Zrzuty listy i karty (komputer + telefon) w `.fa-proofs/fa-a.11/` (lokalnie, nie commitowane).
 - [ ] `pnpm turbo run typecheck lint test build` zielone.
 
 ## Poza zakresem
@@ -112,3 +112,5 @@ pnpm --filter admin test:e2e
 - 2026-12-19, tj po podglądzie na żywo: ekran OK, bez zmian.
 - 2026-12-19, tj po podglądzie: po potwierdzeniu jednej z dwóch sprzecznych propozycji druga dalej czeka — tak ma być.
 - 2026-12-19, tj po podglądzie: opis źródła zostaje jak jest, razem z identyfikatorem wiadomości, dopóki FA-A.13 nie przyniesie linków.
+- 2026-12-19, tj: kolejność wdrożenia — klucz serwisowy w Vercelu (tylko Production), merge PR #272, migracja FA-A.11 przez `deploy-db.yml`, zasiew FA-A.10, potem konto Krzycha.
+- 2026-12-19, odbiór, PR #272: wszystkie kryteria udowodnione (CI zielone na `bb768722`, red proofs, zrzuty, odczyt produkcji). Testy e2e panelu tylko lokalnie, 9 z 9; build strony tylko w CI. Kroki na produkcji jeszcze niewykonane.
