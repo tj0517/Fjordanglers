@@ -2313,6 +2313,8 @@ export type Database = {
           guide_id: string | null
           guide_offer_eta: string | null
           guide_responded_at: string | null
+          handed_over_at: string | null
+          handed_over_by: string | null
           id: string
           internal_commission_eur: number | null
           internal_deal_total_eur: number | null
@@ -2348,6 +2350,9 @@ export type Database = {
           page_slug: string | null
           page_version: number | null
           party_size: number
+          postponed_client_wrote_at: string | null
+          postponed_from: string | null
+          postponed_until: string | null
           priority: string | null
           qualified: string
           qualified_set_at: string | null
@@ -2398,6 +2403,8 @@ export type Database = {
           guide_id?: string | null
           guide_offer_eta?: string | null
           guide_responded_at?: string | null
+          handed_over_at?: string | null
+          handed_over_by?: string | null
           id?: string
           internal_commission_eur?: number | null
           internal_deal_total_eur?: number | null
@@ -2433,6 +2440,9 @@ export type Database = {
           page_slug?: string | null
           page_version?: number | null
           party_size?: number
+          postponed_client_wrote_at?: string | null
+          postponed_from?: string | null
+          postponed_until?: string | null
           priority?: string | null
           qualified?: string
           qualified_set_at?: string | null
@@ -2483,6 +2493,8 @@ export type Database = {
           guide_id?: string | null
           guide_offer_eta?: string | null
           guide_responded_at?: string | null
+          handed_over_at?: string | null
+          handed_over_by?: string | null
           id?: string
           internal_commission_eur?: number | null
           internal_deal_total_eur?: number | null
@@ -2518,6 +2530,9 @@ export type Database = {
           page_slug?: string | null
           page_version?: number | null
           party_size?: number
+          postponed_client_wrote_at?: string | null
+          postponed_from?: string | null
+          postponed_until?: string | null
           priority?: string | null
           qualified?: string
           qualified_set_at?: string | null
