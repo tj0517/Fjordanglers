@@ -1,6 +1,7 @@
 import { createServiceClient } from '@fa/db/server'
 import { AdsClient } from './AdsClient'
 import type { AdCampaignRow, CampaignDefRow } from '@/actions/ads'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Ads Analytics — FjordAnglers Admin',
@@ -46,6 +47,8 @@ export default async function AdsPage({
 }: {
   searchParams: Promise<{ date_from?: string; date_to?: string; platforms?: string }>
 }) {
+  await requireAdminPage()
+
   const { date_from, date_to, platforms } = await searchParams
   const supabase = createServiceClient()
 

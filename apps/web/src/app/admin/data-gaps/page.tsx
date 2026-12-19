@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import { getDataGapsData, type GapCategory } from '@/actions/data-gaps'
 import { Card, CardContent } from '@/components/ui/card'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Data gaps — FjordAnglers Admin',
@@ -45,6 +46,8 @@ function dateStr(iso: string): string {
 }
 
 export default async function DataGapsPage() {
+  await requireAdminPage()
+
   const { counts, rows } = await getDataGapsData()
 
   return (

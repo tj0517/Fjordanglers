@@ -7,6 +7,7 @@ import { dealOurCut } from './pipeline-utils'
 import { commissionPln, parseFxRates } from '@/lib/metrics/commission'
 import { OPEN_DEAL_STATUSES } from '@/lib/metrics/facts'
 import { revenueByMonth, type RevenueRow } from './revenue'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Finances — FjordAnglers Admin',
@@ -85,6 +86,8 @@ function MetricCard({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function FinancesPage() {
+  await requireAdminPage()
+
   const supabase = createServiceClient()
 
   // Fetch all data in parallel

@@ -4,6 +4,7 @@ import { createServiceClient } from '@fa/db/server'
 import { QuickApproveButton } from '@/components/admin/quick-approve-button'
 import { CountryFlag } from '@/components/ui/country-flag'
 import { Plus } from 'lucide-react'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -32,6 +33,8 @@ export default async function AdminGuidesPage({
 }: {
   searchParams: Promise<{ filter?: string }>
 }) {
+  await requireAdminPage()
+
   const { filter = '' } = await searchParams
   const supabase = createServiceClient()
 

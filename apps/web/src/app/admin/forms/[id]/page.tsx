@@ -5,6 +5,7 @@ import { getFormById } from '@/actions/guide-forms'
 import { FormEditorClient } from './FormEditorClient'
 import { CopyLinkButton } from './CopyLinkButton'
 import type { FormQuestion, GuideIntakeResponse } from '@/actions/guide-forms'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Intake Form — Admin',
@@ -17,6 +18,8 @@ export default async function FormDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const data = await getFormById(id)
 

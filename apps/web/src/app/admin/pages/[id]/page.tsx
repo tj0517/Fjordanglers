@@ -12,6 +12,7 @@ import { LandingEditorProvider } from '@/components/admin/landing/editor-context
 import { LandingPageForm } from '@/components/admin/landing/page-form'
 import { LandingSectionList } from '@/components/admin/landing/section-list'
 import { PageCalendarChoice } from '@/components/admin/landing/page-calendar-choice'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /**
  * Would the page draw this section? Its type's schema over its content — on a `page` page the panel's
@@ -27,6 +28,8 @@ function renders(s: LandingSection, kind: string | undefined): boolean {
 
 /** /admin/pages/<id> (FA-7.02): the page's fields, then its sections. */
 export default async function EditLandingPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage()
+
   const { id } = await params
   const page = await getLandingPageForAdmin(id)
   if (page == null) notFound()

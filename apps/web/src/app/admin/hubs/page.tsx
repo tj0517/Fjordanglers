@@ -2,8 +2,11 @@ import Link from 'next/link'
 import { Globe, ExternalLink } from 'lucide-react'
 import { listHubsForAdmin } from '@fa/db/hubs-admin'
 import { formatPostDate } from '@fa/db/shared/blog/post'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function AdminHubsPage() {
+  await requireAdminPage()
+
   const hubs = await listHubsForAdmin()
 
   return (

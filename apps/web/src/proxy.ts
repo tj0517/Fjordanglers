@@ -9,6 +9,8 @@
  *  1. updateSession() validates the JWT with Supabase Auth servers
  *     and writes a refreshed token cookie if needed.
  *  2. Unauthenticated requests to /dashboard/* or /admin/* are redirected to /login?next=<path>
+ *  2b. Signed-in requests to /admin/* without the admin role are redirected to / before any
+ *      page renders (each admin page also checks on its own — lib/auth/admin-page.ts).
  *  3. Already-authenticated users visiting /login or /register are sent to /dashboard.
  *  1b. An old address that moved to a page built from sections (/iceland, the Iceland v2 offers and
  *     /trips?country=Iceland → /iceland/trips, packages/db/src/shared/redirects/page-moves.ts) answers 301 with its
@@ -18,14 +20,27 @@
  *     hidden /experiences/<slug>/preview route (FA-1.52) — convenience only,
  *     that route re-checks the session itself.
  *
- * Note: Admin role verification (profiles.role = 'admin') is done inside the
- *       /admin layout server component, not here — middleware only checks auth.
+ * Note: /admin fails closed — without the Supabase env vars it answers 404 instead of
+ *       passing the request through.
  */
 
 import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@fa/db/middleware'
 import { isAdminUser, isLandingPageVisible } from '@fa/db/queries'
 import { movedSearch, pageMoveFor, pageMoveTargetPath } from '@fa/db/shared/redirects/page-moves'
+
+/** /admin and everything under it. */
+function isAdminPath(pathname: string): boolean {
+  return pathname.startsWith('/admin')
+}
+
+async function isAdminSafe(...args: Parameters<typeof isAdminUser>): Promise<boolean> {
+  try {
+    return await isAdminUser(...args)
+  } catch {
+    return false
+  }
+}
 
 /** /experiences/<slug> — the public experience route, nothing deeper. */
 const EXPERIENCE_PATH = /^\/experiences\/([^/]+)\/?$/
@@ -35,10 +50,12 @@ export async function proxy(request: NextRequest) {
 
   // ── 0. Guard — if Supabase env vars are missing, pass through silently ─────
   // Prevents middleware from crashing (404) on Vercel when env vars aren't set.
+  // /admin is the exception: it fails closed.
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   ) {
+    if (isAdminPath(pathname)) return new NextResponse(null, { status: 404 })
     return NextResponse.next()
   }
 
@@ -66,12 +83,22 @@ export async function proxy(request: NextRequest) {
   }
 
   // ── 3. Protect /admin/* — unauthenticated → /login?next=<path> ────────────
-  // Role check (must be admin) is done inside the layout server component.
-  if (pathname.startsWith('/admin') && user == null) {
+  if (isAdminPath(pathname) && user == null) {
     const loginUrl = request.nextUrl.clone()
     loginUrl.pathname = '/login'
     loginUrl.searchParams.set('next', pathname)
     return NextResponse.redirect(loginUrl)
+  }
+
+  // ── 3b. /admin/* needs the admin role — anyone else → / ───────────────────
+  // Fails closed: a failed role read counts as "not admin".
+  if (isAdminPath(pathname) && user != null && !(await isAdminSafe(supabase, user.id))) {
+    const homeUrl = request.nextUrl.clone()
+    homeUrl.pathname = '/'
+    homeUrl.search = ''
+    const redirect = NextResponse.redirect(homeUrl)
+    for (const cookie of supabaseResponse.cookies.getAll()) redirect.cookies.set(cookie.name, cookie.value, cookie)
+    return redirect
   }
 
   // ── 4. Skip login/register if already authenticated ───────────────────────

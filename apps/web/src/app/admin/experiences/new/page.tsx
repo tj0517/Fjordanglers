@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { createServiceClient } from '@fa/db/server'
 import ExperiencePageForm from '@/components/admin/ExperiencePageForm'
 import type { ExperiencePageFormProps } from '@/components/admin/ExperiencePageForm'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /**
  * /admin/experiences/new — FA creates a new experience_page.
@@ -19,6 +20,8 @@ export default async function AdminNewExperiencePagePage({
 }: {
   searchParams: Promise<{ submission_id?: string }>
 }) {
+  await requireAdminPage()
+
   const { submission_id } = await searchParams
 
   let prefill: ExperiencePageFormProps['prefill'] = undefined
