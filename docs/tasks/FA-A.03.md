@@ -2,7 +2,7 @@
 id: FA-A.03
 title: Nowy panel — szkielet `apps/admin` na `admin.fjordanglers.com`, logowanie, puste sekcje
 stage: A
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
@@ -23,7 +23,7 @@ owner: tj
 - `CLAUDE.md` — reguły nienegocjowalne
 - `docs/03-conventions.md` — konwencje kodu
 - `docs/adr/0002-monorepo-shared-data-layer.md` — dwa projekty Vercel, wspólny Supabase, adres `admin.fjordanglers.com`
-- `apps/web/src/proxy.ts`, `apps/web/src/lib/auth/guards.ts` (`requireAdmin`), `packages/db` (klienci, `isAdminUser`) — jak dziś działa sesja i sprawdzenie roli
+- `apps/web/src/proxy.ts`, `packages/db/src/auth/guards.ts` (`requireAdmin`, `isAdminRequest`), `packages/db` (klienci, `isAdminUser`) — jak dziś działa sesja i sprawdzenie roli
 - `apps/web/src/app/login`, `apps/web/src/app/admin/layout.tsx` — obecne logowanie i powłoka starego panelu (wzorzec kolorów i fontów)
 
 Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
@@ -102,6 +102,9 @@ pnpm knip
 ## Decyzje techniczne
 - 2026-12-17 · Własny ekran logowania w `apps/admin`, bez współdzielenia sesji ze stroną główną · osobna domena to osobne ciasteczka; wspólna sesja wymagałaby zmiany domeny ciasteczek na produkcji dla wszystkich użytkowników, w tym przewodników · odrzucono: ciasteczko na `.fjordanglers.com`.
 - 2026-12-17 · Adres `admin.fjordanglers.com` z ADR-0002.
+- 2026-12-19 · Praca w głównym checkoucie na domyślnym stacku (API 54421), nie w torze · zadania nie ma w `envs.lanes` · odrzucono: osobny worktree z torem.
+- 2026-12-19 · Kryteria poszerzone: red proofs dla parametru powrotu, sesji anglera i braku zmiennych env (fail-closed); grep `@supabase` dostaje red proof lintem · sam zielony wynik nie dowodzi, że strażnik działa.
+- 2026-12-19 · `curl` na prawdziwej domenie sprawdzany lokalnie na `next start`; sprawdzenie na produkcji robi tj po merge'u · domena powstaje dopiero po wdrożeniu.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: sekcje panelu — Inquiries, Guides (+ Lokalizacje), Pages, Liczby, Ustawienia bota.
