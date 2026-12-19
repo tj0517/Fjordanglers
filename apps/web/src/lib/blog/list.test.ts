@@ -1,7 +1,7 @@
 /** FA-1.97 — the Journal list's filters: case-insensitive, from the data, unknown values mean no filter. */
 import { describe, it, expect } from 'vitest'
 import { filterPosts, hasCategory, initialFilter, listFacets, LIST_PAGE_SIZE } from './list'
-import type { BlogPostSummary } from './post'
+import type { BlogPostSummary } from '@fa/db/shared/blog/post'
 
 const post = (slug: string, category: string, country: string | null): BlogPostSummary => ({
   slug, title: `Title ${slug}`, description: 'D.', imageUrl: '/fish_catalog/salmon.png', imageAlt: 'Salmon',

@@ -32,16 +32,17 @@ const h = vi.hoisted(() => {
 })
 
 vi.mock('@/lib/env', () => ({ env: h.mockEnv }))
+vi.mock('@fa/db/env', () => ({ env: h.mockEnv }))
 // Partial: the router's `rendersAsV2` is the real one, reading the mocked env above.
-vi.mock('@/lib/supabase/queries', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/supabase/queries')>()),
+vi.mock('@fa/db/queries', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/queries')>()),
   getExperienceRouting:       h.getExperienceRouting,
   getExperienceV2:            h.getExperienceV2,
   getRelatedExperiencePages:  async () => [],
 }))
 vi.mock('@/lib/fx', () => ({ fetchIndicativeRates: async () => ({}) }))
 // The fixture page has no reviews, so the template asks for a testimonial (FA-1.69); not this test's subject.
-vi.mock('@/lib/supabase/testimonials', () => ({ getTestimonial: async () => null }))
+vi.mock('@fa/db/testimonials', () => ({ getTestimonial: async () => null }))
 vi.mock('next/navigation', () => ({ permanentRedirect: h.permanentRedirect, notFound: h.notFound }))
 vi.mock('../_v1/ExperienceV1', () => ({ default: () => null, generateMetadata: vi.fn() }))
 // The site frame reads the session and the destination list; neither is what this test is about.

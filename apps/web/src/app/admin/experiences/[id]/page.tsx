@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { ExternalLink, Pencil } from 'lucide-react'
-import { formatPrice } from '@/lib/format-price'
-import { getExperienceCmsAdmin } from '@/lib/supabase/landing-experience'
+import { formatPrice } from '@fa/db/shared/format-price'
+import { getExperienceCmsAdmin } from '@fa/db/landing-experience'
 import { CmsPagePanel } from '@/components/admin/experience-v2-editor/CmsPagePanel'
 
 export const metadata = { title: 'Experience Page — Admin' }

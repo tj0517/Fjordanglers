@@ -13,14 +13,14 @@
 
 import crypto from 'crypto'
 import { z } from 'zod'
-import type { Json } from '@/lib/supabase/database.types'
+import type { Json } from '@fa/db/database.types'
 import { env } from '@/lib/env'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
 import { emitEvent } from '@/lib/events/emit'
 import { transition } from '@/lib/inquiries/state'
 import { hasAgentAutoReply, autoSendReply } from '@/lib/ai/auto-send'
-import { getInquiryStatusForD2 } from '@/lib/supabase/queries'
+import { getInquiryStatusForD2 } from '@fa/db/queries'
 
 // ─── FA outbound address set ──────────────────────────────────────────────────
 

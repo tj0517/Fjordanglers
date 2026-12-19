@@ -2,8 +2,8 @@
 // computes (CLAUDE.md rule 3 — no `.from(` outside src/actions/* and the data layer).
 'use server'
 
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
 import { parseFxRates } from '@/lib/metrics/commission'
 import {
   hasBookingWithoutAmount,

@@ -11,7 +11,7 @@ const CANONICAL_HOST = 'www.fjordanglers.com'
 
 // The sitemap reads active offers and guides; give it one of each so the
 // DB-derived URLs are checked too, not only the static ones.
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   const rows: Record<string, unknown[]> = {
     experience_pages: [{ slug: 'test-offer', updated_at: '2026-10-01T00:00:00Z', guide_id: 'guide-uuid-1' }],
     guides: [{ id: 'guide-uuid-1', slug: 'test-guide', updated_at: null }],

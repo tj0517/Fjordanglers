@@ -8,7 +8,7 @@
  * "A plan like this" goes to the "Plan your trip" form with the plan picked: the plan's offer when
  * it points at an active one, otherwise an inquiry without an offer naming the plan.
  */
-import type { SamplePlansData } from '@/lib/landing/section-types'
+import type { SamplePlansData } from '@fa/db/shared/landing/section-types'
 import { shownFilters, type SliderPlan } from '@/lib/landing/sample-plans'
 import { PlanSlider, type PlanSliderLabels } from './plan-slider'
 import { PLAN_FORM_ANCHOR } from './plan-form-section'

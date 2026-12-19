@@ -16,12 +16,12 @@
  */
 
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
-import { LANDING_BUCKET, LANDING_UPLOAD_MAX_BYTES } from '@/lib/landing/photo'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { LANDING_BUCKET, LANDING_UPLOAD_MAX_BYTES } from '@fa/db/shared/landing/photo'
 import { hubCalendarPhotoFolder } from '@/lib/landing/editor'
-import { landingPageAddressOf, landingPhotoFolder } from '@/lib/landing/page'
-import { getHubForSlug } from '@/lib/destinations'
+import { landingPageAddressOf, landingPhotoFolder } from '@fa/db/shared/landing/page'
+import { getHubForSlug } from '@fa/db/shared/destinations'
 import {
   PICKER_BUCKETS,
   PICKER_IMAGE_NAME,

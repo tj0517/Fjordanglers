@@ -20,10 +20,10 @@
 import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { render, cleanup, fireEvent, act } from '@testing-library/react'
 import { prerender } from 'react-dom/static'
-import type { LandingPage, LandingSection } from '@/lib/landing/page'
+import type { LandingPage, LandingSection } from '@fa/db/shared/landing/page'
 
 const live = vi.hoisted(() => ({ data: null as unknown }))
-vi.mock('@/lib/supabase/landing-hub', () => ({
+vi.mock('@fa/db/landing-hub', () => ({
   hubSlugOfPage: async () => 'new-zealand',
   hubLiveData: async () => live.data,
   hubGuidesByIds: async () => [],

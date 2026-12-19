@@ -21,7 +21,7 @@ const mockEnv = vi.hoisted(() => ({
   AI_AUTO_SEND_DAILY_CAP: undefined as number | undefined,
 }))
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
 vi.mock('@/lib/inquiry-matcher', () => ({
   matchInquiryByEmail:     vi.fn().mockResolvedValue('inq-1'),
@@ -42,7 +42,7 @@ vi.mock('@/lib/inquiries/state', () => ({
   TransitionError: class TransitionError extends Error {},
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { draftReply } from '@/lib/ai/draft-reply'
 import { judgeReply } from '@/lib/ai/judge-reply'
 import { sendMessage } from '@/lib/messages/send'

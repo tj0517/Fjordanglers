@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, fireEvent } from '@testing-library/react'
 import HubTrips from './hub-trips'
-import { hubSpecies } from '@/lib/hub-species'
+import { hubSpecies } from '@fa/db/shared/hub-species'
 import { completeHub, offer } from './hub.fixture'
 
 afterEach(cleanup)

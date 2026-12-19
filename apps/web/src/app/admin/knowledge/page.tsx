@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { createServiceClient } from '@/lib/supabase/server'
-import { COUNTRIES } from '@/lib/countries'
+import { createServiceClient } from '@fa/db/server'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import { ToggleActiveButton } from './ToggleActiveButton'
 import { Plus, BookOpen } from 'lucide-react'
 

@@ -8,12 +8,12 @@
  */
 import { describe, it, expect, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const sendGuideRequestByWhatsApp = vi.fn()
 vi.mock('@/lib/guide-requests/send', () => ({ sendGuideRequestByWhatsApp: (...a: unknown[]) => sendGuideRequestByWhatsApp(...a) }))
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({}) }))
-vi.mock('@/lib/auth/guards', () => ({ requireAdmin: async () => ({ userId: 'admin-1' }) }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: () => ({}) }))
+vi.mock('@fa/db/auth/guards', () => ({ requireAdmin: async () => ({ userId: 'admin-1' }) }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'https://fa.test' }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 

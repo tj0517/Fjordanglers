@@ -19,7 +19,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 type Db = SupabaseClient<Database>
 
@@ -33,9 +33,9 @@ function svc(): Db {
 
 const requireAdmin = vi.fn()
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => svc() }))
-vi.mock('@/lib/auth/guards', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/auth/guards')>()),
+vi.mock('@fa/db/server', () => ({ createServiceClient: () => svc() }))
+vi.mock('@fa/db/auth/guards', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/auth/guards')>()),
   requireAdmin: () => requireAdmin(),
 }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'https://fa.test' }))
@@ -47,7 +47,7 @@ import {
   sendGuideRequest, withdrawGuideRequestAction, saveGuideWhatsAppNumber,
   acceptGuideRequestOnBehalfAction, detachGuideWithoutRequestAction,
 } from '../guide-requests'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 import { listGuideRequestsForInquiry } from '@/lib/guide-requests/requests'
 
 const INQ        = 'f5a00000-0000-4000-8000-000000000001'

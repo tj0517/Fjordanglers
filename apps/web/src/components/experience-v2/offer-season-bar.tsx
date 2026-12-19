@@ -22,7 +22,7 @@
  */
 
 import { useId, useState, type FocusEvent, type PointerEvent } from 'react'
-import type { SeasonPeriod } from '@/lib/experience-v2-content'
+import type { SeasonPeriod } from '@fa/db/shared/experience-v2-content'
 import { mutedStyle } from './offer-box'
 import { NAVY } from '@/components/site/ui'
 

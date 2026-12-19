@@ -16,7 +16,7 @@
  * vertical showcase) from the photo's proportions, which is why it is a client component.
  */
 
-import type { ExperienceV2Review } from '@/lib/supabase/queries'
+import type { ExperienceV2Review } from '@fa/db/queries'
 import OfferReviewCard from './offer-review-card'
 import { Eyebrow, ON_DARK } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'

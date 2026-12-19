@@ -11,7 +11,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { getGuidePhone } from '@/lib/guide-contacts'
 import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'
 import { createGuideRequest, withdrawOtherOpenRequests } from './requests'

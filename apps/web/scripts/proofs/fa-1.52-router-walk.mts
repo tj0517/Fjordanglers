@@ -30,8 +30,8 @@
  * Local stack only — the fuse below refuses anything that is not 127.0.0.1.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
-import { getExperienceRouting } from '@/lib/supabase/queries'
+import { createServiceClient } from '@fa/db/server'
+import { getExperienceRouting } from '@fa/db/queries'
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
 if (!/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) {

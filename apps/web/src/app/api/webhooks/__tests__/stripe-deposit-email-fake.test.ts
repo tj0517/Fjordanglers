@@ -11,7 +11,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import type Stripe from 'stripe'
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
 vi.mock('@/lib/env', () => ({
   env: {
@@ -37,7 +37,7 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'stripe-signature': 'test-sig' }),
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { stripe } from '@/lib/stripe/client'
 import { POST } from '@/app/api/webhooks/stripe-deposit/route'
 

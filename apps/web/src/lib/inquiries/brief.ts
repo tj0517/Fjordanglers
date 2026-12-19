@@ -22,8 +22,8 @@
  */
 
 import type { Brief } from './brief-schema'
-import { formatCents } from '@/lib/format-price'
-import { WADING_SUMMARY, type WadingLevel } from '@/lib/forms/form-texts'
+import { formatCents } from '@fa/db/shared/format-price'
+import { WADING_SUMMARY, type WadingLevel } from '@fa/db/shared/forms/form-texts'
 
 export const DATES_MODES = ['exact', 'flexible'] as const
 export const PRIORITIES  = ['trophy', 'numbers', 'learning', 'scenery'] as const

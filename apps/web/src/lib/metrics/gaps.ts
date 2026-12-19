@@ -6,7 +6,7 @@
 // booleans out. Booking is decided only via isBooked/rowCommissionEur from ./facts and
 // ./commission (CLAUDE.md rule 7) — this file does not redefine either fact.
 
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { isBooked, type BookingRow } from './facts'
 import { rowCommissionEur, type CommissionRow } from './commission'
 

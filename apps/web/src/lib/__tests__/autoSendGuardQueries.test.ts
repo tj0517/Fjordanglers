@@ -11,8 +11,8 @@
 
 import { describe, it, expect } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
-import { hasRecentInquiryFromEmail, countAutoSendsSince } from '@/lib/supabase/queries'
+import type { Database } from '@fa/db/database.types'
+import { hasRecentInquiryFromEmail, countAutoSendsSince } from '@fa/db/queries'
 
 type Call = { method: string; args: unknown[] }
 

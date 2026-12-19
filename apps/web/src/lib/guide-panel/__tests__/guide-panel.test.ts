@@ -6,7 +6,7 @@
  *   * the calendar preview: busy days by source, connection status, last sync — for the own guide only;
  *   * the account's Apple link and disconnect act only on the signed-in guide's own calendar.
  *
- * Env comes from .env.test through src/tests/setup.ts (127.0.0.1 only). Mocks: @/lib/supabase/server
+ * Env comes from .env.test through src/tests/setup.ts (127.0.0.1 only). Mocks: @fa/db/server
  * (createClient → a real signed-in session, createServiceClient → a real service client), next/cache,
  * next/navigation (redirect / notFound throw a marker the test reads). Users under `fam13-`, fixed ids,
  * swept in beforeAll / afterAll.
@@ -15,7 +15,7 @@
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { TEST_CALENDAR_LINK_KEY } from '@/lib/calendar/__tests__/test-key'
 
 const h = vi.hoisted(() => ({ sessionClient: null as unknown }))
@@ -31,7 +31,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: () => {}, push: () => {} }),
   usePathname: () => '/dashboard',
 }))
-vi.mock('@/lib/supabase/server', async () => {
+vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   return {
     createClient: vi.fn(async () => h.sessionClient),
@@ -47,7 +47,7 @@ import { disconnectCalendar, startAppleCalendarConnect } from '@/actions/calenda
 import { respondToAssignment } from '@/actions/inquiries'
 import GuideRequestsPage from '@/app/dashboard/trips/page'
 import CalendarPage from '@/app/dashboard/calendar/page'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 import { answerGuideRequest, createGuideRequest, withdrawGuideRequest } from '@/lib/guide-requests/requests'
 import { guideCalendarPreview, guideRequestList, sessionGuide } from '../queries'
 

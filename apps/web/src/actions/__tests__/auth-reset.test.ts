@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
   sendPasswordResetEmail: vi.fn(),
 }))
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(() => ({ auth: { admin: { generateLink: h.generateLink } } })),
   createClient: vi.fn(async () => ({
     auth: {

@@ -39,7 +39,7 @@ import {
 } from 'maplibre-gl'
 import { Protocol } from 'pmtiles'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { WaterFeatureCollection } from '@/lib/map/water'
+import type { WaterFeatureCollection } from '@fa/db/shared/map/water'
 import { reportWaterMapFailure } from './report'
 import { basemapBase, fetchBasemapStyle, fetchWaterFeatures } from './prefetch'
 import { onWaterSelect, selectWater } from './water-select'

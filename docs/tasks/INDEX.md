@@ -205,8 +205,8 @@ Fundament (wspólny, po kolei):
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | review | FA-7.17, FA-S.03 |
-| FA-A.02 | `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji | L | opus | todo | FA-A.01 |
+| FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | done | FA-7.17, FA-S.03 |
+| FA-A.02 | `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji | L | opus | done | FA-A.01 |
 | FA-A.03 | Nowy panel — szkielet `apps/admin` na subdomenie, logowanie, puste sekcje | M | sonnet | todo | FA-A.02 |
 | FA-A.04 | Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela | L | opus | todo | FA-A.03 |
 | FA-A.05 | `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały | L | opus | todo | FA-A.02 |
@@ -243,7 +243,7 @@ Tor tj (zapytania i liczby):
 | FA-A.29 | Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe | M | sonnet | todo | FA-A.23 |
 | FA-A.30 | Przeniesienie Pages do nowego panelu | M | sonnet | todo | FA-A.04 |
 
-Pełne pliki zadań: FA-A.01–A.06 i FA-A.20–A.30 (tor tj, 19 XII 2026; A.20 czeka na O-66, filtry A.22 na O-65, obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). FA-A.10–A.19 — osobny PR (wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026).
+Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; A.20 czeka na O-66, filtry A.22 na O-65, obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 
 ## Stages 2–8
 

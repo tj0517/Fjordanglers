@@ -6,7 +6,7 @@
  * same call that writes, and write the event in the same transaction. The token is never logged.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import {
   answerFromRequestPage,
   openFromRequestPage,

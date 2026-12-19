@@ -49,7 +49,7 @@ Target layout after stage 2: `apps/web`, `apps/admin`, `packages/{db,core,ui,con
 2. **Production state is established by reading it now**, never from memory, notes, or
    the types file. The types file was stale for three months once; assume it can be again.
 3. **No `.from(...)` outside the data layer.** Today that is `apps/web/src/actions/*` and
-   `apps/web/src/lib/supabase/queries.ts`; after stage 2 it is `packages/core` only. Pages and
+   `packages/db` (`@fa/db`); after stage 2 it is `packages/core` only. Pages and
    components never query Supabase directly.
 4. **Every mutation checks who is calling.** `requireAdmin()` / `requireGuide()` /
    `requireToken()` before any service-role write. A layout check is not authorisation.
@@ -79,6 +79,7 @@ Target layout after stage 2: `apps/web`, `apps/admin`, `packages/{db,core,ui,con
 | Question | File |
 |---|---|
 | The app (fjordanglers.com): code, `public/`, `data/`, its tools (`cms-content`, `map`, `proofs`) | `apps/web/` (`src/`, `public/`, `data/`, `scripts/`) |
+| Supabase clients, generated types, query modules shared by both apps (`@fa/db`) — the only place that imports `@supabase/*` | `packages/db/src/` (pure helpers the queries need: `src/shared/`) |
 | Migrations, seed, local stack config | `supabase/` (repo root) |
 | Repo tools: agent guard, lanes, DB backup, Ignored Build Step | `scripts/` (repo root) |
 | Workspace and tasks (`build`, `lint`, `typecheck`, `test`) | `pnpm-workspace.yaml`, `turbo.json` |

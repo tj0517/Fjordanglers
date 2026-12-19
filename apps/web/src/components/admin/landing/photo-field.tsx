@@ -12,8 +12,8 @@
  */
 import { useId, useRef, useState } from 'react'
 import Image from 'next/image'
-import { uploadLandingPhoto } from '@/lib/supabase/landing-upload'
-import { LANDING_UPLOAD_MAX_BYTES, LANDING_UPLOAD_TYPES, landingPhotoUrl } from '@/lib/landing/photo'
+import { uploadLandingPhoto } from '@fa/db/landing-upload'
+import { LANDING_UPLOAD_MAX_BYTES, LANDING_UPLOAD_TYPES, landingPhotoUrl } from '@fa/db/shared/landing/photo'
 import { FieldLabel, Hint, RED, TextInput } from '@/components/admin/editor-fields'
 import { useLandingEditor } from './editor-context'
 import { StoragePicker } from './storage-picker'

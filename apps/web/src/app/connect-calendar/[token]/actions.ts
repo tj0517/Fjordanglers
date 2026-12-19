@@ -9,7 +9,7 @@
 import { connectWithLink, type ConnectOutcome } from '@/lib/calendar/connections'
 import { startGoogleConnect } from '@/lib/calendar/google-connect'
 import { setGoogleStateCookie } from '@/lib/calendar/google-state-cookie'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 export type ConnectPageOutcome = ConnectOutcome | { kind: 'error' }
 

@@ -1,7 +1,7 @@
 /**
  * Section type registry (FA-7.01): `landing_sections.type` → the zod schema of its content + what
  * draws it. The database does not close the list of types; this file and
- * src/lib/landing/section-types.ts do — the schemas live there (client-safe, FA-7.02), so the admin
+ * packages/db/src/shared/landing/section-types.ts do — the schemas live there (client-safe, FA-7.02), so the admin
  * panel validates saves and generates its forms from the very schema this file renders with.
  *
  * A section the registry cannot render — a type it does not know, or content that fails the type's
@@ -18,7 +18,7 @@
  */
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
-import type { LandingBackground, LandingRefs, LandingSection } from '@/lib/landing/page'
+import type { LandingBackground, LandingRefs, LandingSection } from '@fa/db/shared/landing/page'
 import {
   blogCardsSchema,
   checklistSchema,
@@ -44,7 +44,7 @@ import {
   timelineSchema,
   tripCardsSchema,
   whereWhenSchema,
-} from '@/lib/landing/section-types'
+} from '@fa/db/shared/landing/section-types'
 import { RichTextSection } from './sections/rich-text-section'
 import { renderOfferSummary } from './sections/offer-summary-section'
 import { renderTripCards } from './sections/trip-cards-section'
@@ -61,7 +61,7 @@ import { SUGGESTION_ANCHOR } from './sections/suggestion-form'
 import { renderCtaBand } from './sections/cta-band-section'
 import { renderBlogCards } from './sections/blog-cards-section'
 import { renderOfferPrices } from './sections/offer-prices-section'
-import { offerPricesRenderSchema } from '@/lib/landing/types/experience'
+import { offerPricesRenderSchema } from '@fa/db/shared/landing/types/experience'
 import {
   renderChecklist,
   renderFactGrid,
@@ -75,8 +75,8 @@ import {
 } from './sections/simple-sections'
 import { INQUIRY_ANCHOR, REVIEWS_ANCHOR, moneyText, type SectionContext } from './sections/shared'
 import type { PageInquiryForm } from './sections/offer-choice'
-import { formTexts } from '@/lib/forms/form-texts'
-import { hubArticlesSchema, hubDestinationsSchema, hubGuidesSchema, hubOffersSchema, hubPlanSchema, hubReviewsSchema, hubSeasonSchema } from '@/lib/landing/types/hub'
+import { formTexts } from '@fa/db/shared/forms/form-texts'
+import { hubArticlesSchema, hubDestinationsSchema, hubGuidesSchema, hubOffersSchema, hubPlanSchema, hubReviewsSchema, hubSeasonSchema } from '@fa/db/shared/landing/types/hub'
 import { renderHubArticles, renderHubDestinations, renderHubGuides, renderHubOffers, renderHubPlan, renderHubReviews, renderHubSeason } from '@/components/destination-hub/hub-sections'
 
 /**

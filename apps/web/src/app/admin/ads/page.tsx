@@ -1,4 +1,4 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { AdsClient } from './AdsClient'
 import type { AdCampaignRow, CampaignDefRow } from '@/actions/ads'
 

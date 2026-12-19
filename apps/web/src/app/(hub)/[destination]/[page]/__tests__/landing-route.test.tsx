@@ -13,7 +13,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
 import type { ReactElement } from 'react'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => {
   class NotFoundError extends Error {}
@@ -58,8 +58,8 @@ async function sessionClient(who: 'admin' | 'angler' | 'anon'): Promise<Supabase
   return client
 }
 
-vi.mock('@/lib/supabase/server', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/supabase/server')>()
+vi.mock('@fa/db/server', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/server')>()
   return { ...original, createClient: () => sessionClient(h.as) }
 })
 

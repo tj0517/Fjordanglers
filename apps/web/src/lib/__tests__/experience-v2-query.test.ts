@@ -42,7 +42,7 @@ vi.mock('@supabase/supabase-js', () => ({
   }),
 }))
 
-import { getExperienceV2 } from '../supabase/queries'
+import { getExperienceV2 } from '@fa/db/queries'
 
 const guideRow = (
   id: string,

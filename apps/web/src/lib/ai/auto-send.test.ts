@@ -46,7 +46,7 @@ vi.mock('@/lib/messages/send', () => ({
   DraftNotFoundError: class DraftNotFoundError extends Error { constructor(id: string) { super(id) } },
 }))
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
 // Mutable env so the cap tests can set AI_AUTO_SEND_DAILY_CAP (undefined → default 20, FA-1.72)
 const mockEnv = vi.hoisted(() => ({
@@ -55,7 +55,7 @@ const mockEnv = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { draftReply, DraftReplyError } from '@/lib/ai/draft-reply'
 import { judgeReply, type JudgeResult } from '@/lib/ai/judge-reply'
 import type { KnowledgeEntry } from '@/lib/ai/knowledge'

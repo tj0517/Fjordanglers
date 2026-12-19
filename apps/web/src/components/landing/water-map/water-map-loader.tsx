@@ -14,7 +14,7 @@
  */
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { MapWaterKind } from '@/lib/map/water'
+import type { MapWaterKind } from '@fa/db/shared/map/water'
 import { reportWaterMapFailure } from './report'
 import { prefetchWaterMap } from './prefetch'
 

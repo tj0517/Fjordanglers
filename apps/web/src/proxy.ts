@@ -11,7 +11,7 @@
  *  2. Unauthenticated requests to /dashboard/* or /admin/* are redirected to /login?next=<path>
  *  3. Already-authenticated users visiting /login or /register are sent to /dashboard.
  *  1b. An old address that moved to a page built from sections (/iceland, the Iceland v2 offers and
- *     /trips?country=Iceland → /iceland/trips, src/lib/redirects/page-moves.ts) answers 301 with its
+ *     /trips?country=Iceland → /iceland/trips, packages/db/src/shared/redirects/page-moves.ts) answers 301 with its
  *     query string (ad UTMs; a query move drops its own parameter) — only while the target page is
  *     visible; otherwise the old address is served as before.
  *  4. Admins asking for /experiences/<slug>?preview=v2 are rewritten to the
@@ -23,9 +23,9 @@
  */
 
 import { type NextRequest, NextResponse } from 'next/server'
-import { updateSession } from '@/lib/supabase/middleware'
-import { isAdminUser, isLandingPageVisible } from '@/lib/supabase/queries'
-import { movedSearch, pageMoveFor, pageMoveTargetPath } from '@/lib/redirects/page-moves'
+import { updateSession } from '@fa/db/middleware'
+import { isAdminUser, isLandingPageVisible } from '@fa/db/queries'
+import { movedSearch, pageMoveFor, pageMoveTargetPath } from '@fa/db/shared/redirects/page-moves'
 
 /** /experiences/<slug> — the public experience route, nothing deeper. */
 const EXPERIENCE_PATH = /^\/experiences\/([^/]+)\/?$/

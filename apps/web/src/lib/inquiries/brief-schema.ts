@@ -8,7 +8,7 @@
 
 import { z } from 'zod'
 import { DATES_MODES, FITNESS, MAX_BRIEF_DAYS, MAX_PEOPLE, PRIORITIES, daysBetween } from './brief'
-import { MAX_SPECIES, WADING_LEVELS } from '@/lib/forms/form-texts'
+import { MAX_SPECIES, WADING_LEVELS } from '@fa/db/shared/forms/form-texts'
 
 const isoDate  = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
 const isoMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Month must be YYYY-MM')

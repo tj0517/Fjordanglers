@@ -8,8 +8,8 @@
  * country) gets trips from anywhere. No trips, no block.
  */
 
-import { formatPrice } from '@/lib/format-price'
-import type { ArticleRelated as ArticleRelatedData, RelatedExperiencePages } from '@/lib/supabase/queries'
+import { formatPrice } from '@fa/db/shared/format-price'
+import type { ArticleRelated as ArticleRelatedData, RelatedExperiencePages } from '@fa/db/queries'
 import { HeadingLink, SectionHeading } from '@/components/site/ui'
 import { TripCard } from '@/components/site/trip-card'
 

@@ -11,7 +11,7 @@
 
 import { useState, type CSSProperties } from 'react'
 import { filterPosts, listFacets, LIST_PAGE_SIZE, NO_FILTER, type ListFilter } from '@/lib/blog/list'
-import type { BlogPostSummary } from '@/lib/blog/post'
+import type { BlogPostSummary } from '@fa/db/shared/blog/post'
 import { CREAM, LINE, MUTED, NAVY, SALMON, SectionHeading, buttonClass } from '@/components/site/ui'
 import { ArticleCard } from './article-card'
 

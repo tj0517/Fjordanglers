@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { offerPageInquiryForm, type OfferPageWizard } from './offer-page-form'
 import { pageInquiryForm } from '../section-registry'
-import { EMPTY_LANDING_REFS, type LandingRefs, type LandingSection } from '@/lib/landing/page'
+import { EMPTY_LANDING_REFS, type LandingRefs, type LandingSection } from '@fa/db/shared/landing/page'
 
 const OFFER = 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101'
 const OTHER = 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202'

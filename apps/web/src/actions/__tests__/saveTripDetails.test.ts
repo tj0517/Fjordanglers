@@ -16,7 +16,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 type Db = SupabaseClient<Database>
 
@@ -30,15 +30,15 @@ function svc(): Db {
 
 const requireAdmin = vi.fn()
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => svc() }))
-vi.mock('@/lib/auth/guards', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/auth/guards')>()),
+vi.mock('@fa/db/server', () => ({ createServiceClient: () => svc() }))
+vi.mock('@fa/db/auth/guards', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/auth/guards')>()),
   requireAdmin: () => requireAdmin(),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { saveTripDetails } from '../inquiries'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 import { createGuideRequest } from '@/lib/guide-requests/requests'
 import { getGuideRequestPage } from '@/lib/guide-requests/page'
 import type { TripBriefInput } from '@/lib/inquiries/trip-brief'

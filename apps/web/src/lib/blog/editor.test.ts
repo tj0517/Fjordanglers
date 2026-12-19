@@ -16,7 +16,7 @@ import {
   slugLockedFor,
   suggestBlogSlug,
 } from '@/lib/blog/editor'
-import { isValidBlogSlug } from '@/lib/blog/post'
+import { isValidBlogSlug } from '@fa/db/shared/blog/post'
 
 const valid = {
   title: 'Fishing in Norway', slug: 'fishing-in-norway', seo_title: 'Fishing in Norway', description: 'A guide.',

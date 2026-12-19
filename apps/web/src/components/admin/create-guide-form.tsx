@@ -11,7 +11,7 @@ import { Check, ExternalLink, Info, Loader2, Plus } from 'lucide-react'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import { FISH_ALL } from '@/lib/fish'
 import { GUIDE_LANGUAGES } from '@/lib/languages'
 import { LANDSCAPE_LIBRARY } from '@/lib/landscapes'

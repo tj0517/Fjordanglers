@@ -8,12 +8,12 @@ import { suggestGuideSlug, validateGuideSlug } from '@/lib/guide-slug'
 import ImageUpload from '@/components/admin/image-upload'
 import MultiImageUpload from '@/components/admin/multi-image-upload'
 import { ImageCropModal } from '@/components/ui/image-crop'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@fa/db/client'
 import { Check, ExternalLink, Info, Loader2 } from 'lucide-react'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import { FISH_ALL } from '@/lib/fish'
 import { GUIDE_LANGUAGES } from '@/lib/languages'
 import { LANDSCAPE_LIBRARY } from '@/lib/landscapes'

@@ -19,7 +19,7 @@ import {
 } from '@/actions/map-waters'
 import { FieldLabel, Hint, RED, TextInput } from '@/components/admin/editor-fields'
 import { useLockedAction } from '@/components/admin/use-locked-action'
-import type { MapWaterKind } from '@/lib/map/water'
+import type { MapWaterKind } from '@fa/db/shared/map/water'
 
 export type PageWaterRow = {
   id: string

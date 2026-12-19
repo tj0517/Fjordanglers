@@ -19,8 +19,8 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
-import { tripTimezone } from '@/lib/countries'
+import type { Database } from '@fa/db/database.types'
+import { tripTimezone } from '@fa/db/shared/countries'
 import { guideBriefSummaryLines } from '@/lib/inquiries/brief'
 import { briefSchema } from '@/lib/inquiries/brief-schema'
 import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'

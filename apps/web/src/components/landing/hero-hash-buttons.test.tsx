@@ -10,7 +10,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import type { AnchorHTMLAttributes } from 'react'
-import type { LandingPage, LandingSection } from '@/lib/landing/page'
+import type { LandingPage, LandingSection } from '@fa/db/shared/landing/page'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (

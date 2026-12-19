@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import ImageUpload from '@/components/admin/image-upload'
 import { createTestimonial, updateTestimonial, type TestimonialPayload } from '@/actions/testimonials'
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 
 // ─── Design-system micro-components (as in knowledge-form) ───────────────────

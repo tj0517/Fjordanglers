@@ -18,8 +18,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
-import { requireAdmin } from '@/lib/auth/guards'
-import { createServiceClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { createServiceClient } from '@fa/db/server'
 import { getAppUrl } from '@/lib/app-url'
 import { parseGuidePhone, setGuidePhone, getGuidePhone } from '@/lib/guide-contacts'
 import { sendGuideRequestByWhatsApp, loadGuideRequestFacts, buildGuideReminderMessage, waMeUrl } from '@/lib/guide-requests/send'

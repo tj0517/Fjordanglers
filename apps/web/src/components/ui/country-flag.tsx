@@ -5,7 +5,7 @@
  * Works on all platforms including Windows Chrome where emoji flags are blank.
  */
 
-import { getFlagUrl } from '@/lib/countries'
+import { getFlagUrl } from '@fa/db/shared/countries'
 
 type Props = {
   country: string | null | undefined

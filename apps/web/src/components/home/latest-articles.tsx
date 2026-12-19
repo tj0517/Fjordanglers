@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import { BlogImage } from '@/components/blog/article-blocks'
-import { formatPostDate, type BlogPostSummary } from '@/lib/blog/post'
+import { formatPostDate, type BlogPostSummary } from '@fa/db/shared/blog/post'
 import { CREAM, MUTED, NAVY, SecondaryButton, Tag } from '@/components/site/ui'
 import s from './home.module.css'
 

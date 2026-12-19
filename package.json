@@ -12,8 +12,8 @@
     "test": "turbo run test --",
     "test:e2e": "pnpm --filter @fa/web test:e2e",
     "knip": "knip",
-    "supabase:types": "supabase gen types typescript --project-id ${SUPABASE_PROJECT_ID:?SUPABASE_PROJECT_ID is not set} > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" apps/web/src/lib/supabase/database.types.ts",
-    "supabase:types:local": "supabase gen types typescript --local > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" apps/web/src/lib/supabase/database.types.ts",
+    "supabase:types": "supabase gen types typescript --project-id ${SUPABASE_PROJECT_ID:?SUPABASE_PROJECT_ID is not set} > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" packages/db/src/database.types.ts",
+    "supabase:types:local": "supabase gen types typescript --local > \"${TMPDIR:-/tmp}/fa-types.ts\" && mv \"${TMPDIR:-/tmp}/fa-types.ts\" packages/db/src/database.types.ts",
     "supabase:push": "supabase db push",
     "lint:repo": "eslint --report-unused-disable-directives"
   },

@@ -11,8 +11,8 @@
 import OfferSection from './offer-section'
 import { SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
-import { languageNames, type HeroFacts } from '@/lib/experience-v2-content'
-import { anglersPerGuideLabel } from '@/lib/pricing/experience-price'
+import { languageNames, type HeroFacts } from '@fa/db/shared/experience-v2-content'
+import { anglersPerGuideLabel } from '@fa/db/shared/pricing/experience-price'
 
 export type OfferAtAGlanceProps = {
   technique:          string[]

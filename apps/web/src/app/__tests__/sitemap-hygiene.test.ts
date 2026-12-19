@@ -2,7 +2,7 @@
  * FA-1.88 — the sitemap lists only pages meant for the index, with real dates.
  *
  *  - blog posts come from `getBlogPosts()` — published rows only (the draft filter itself is
- *    proved against the database in `src/lib/supabase/blog-queries.test.ts`);
+ *    proved against the database in `packages/db/src/blog-queries.test.ts`);
  *  - `lastModified` is a real date or absent — never "now";
  *  - two fetches at different times carry identical `lastModified` values.
  */
@@ -15,14 +15,14 @@ const PUBLISHED = [
 
 const blogMock = vi.hoisted(() => ({ fail: false }))
 
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   getBlogPosts: async () => {
     if (blogMock.fail) throw new Error('db down')
     return PUBLISHED
   },
 }))
 
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   const rows: Record<string, unknown[]> = {
     experience_pages: [
       // A guide is listed only with an active offer (FA-1.86) — each fixture guide has one.

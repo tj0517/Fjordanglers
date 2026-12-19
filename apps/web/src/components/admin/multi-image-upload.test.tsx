@@ -15,7 +15,7 @@ import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 import MultiImageUpload, { type GalleryImage } from './multi-image-upload'
 
 // The picker never uploads; the Storage client is only reached by the upload path.
-vi.mock('@/lib/supabase/client', () => ({ createClient: () => { throw new Error('no upload expected') } }))
+vi.mock('@fa/db/client', () => ({ createClient: () => { throw new Error('no upload expected') } }))
 
 afterEach(cleanup)
 

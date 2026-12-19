@@ -1,4 +1,4 @@
-import { type RegionGroup, getRegionGroup } from '@/lib/countries'
+import { type RegionGroup, getRegionGroup } from '@fa/db/shared/countries'
 
 export type TripLength = '1' | '2-3' | '4-7' | '7+'
 

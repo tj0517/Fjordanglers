@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/env', () => ({ env: h.mockEnv }))
+vi.mock('@fa/db/env', () => ({ env: h.mockEnv }))
 // A hub's label in the breadcrumb is its `h1` from the `destination_hubs` table (FA-1.85), read by
 // `getHubCrumbForCountry`; this file mocks the data layer, so it supplies the labels itself. The real
 // read is covered against the local database in hub-rows.test.ts.
@@ -27,10 +28,10 @@ const HUB_LABELS: Record<string, string> = {
   norway: 'Guided Fishing Trips in Norway',
   'new-zealand': 'New Zealand Fly Fishing Trips',
 }
-vi.mock('@/lib/supabase/queries', async importOriginal => {
-  const { getHubSlugForCountry } = await import('@/lib/destinations')
+vi.mock('@fa/db/queries', async importOriginal => {
+  const { getHubSlugForCountry } = await import('@fa/db/shared/destinations')
   return {
-    ...(await importOriginal<typeof import('@/lib/supabase/queries')>()),
+    ...(await importOriginal<typeof import('@fa/db/queries')>()),
     getExperienceV2:           h.getExperienceV2,
     getRelatedExperiencePages: async () => [],
     getHubCrumbForCountry:     async (country: string) => {
@@ -40,7 +41,7 @@ vi.mock('@/lib/supabase/queries', async importOriginal => {
   }
 })
 vi.mock('@/lib/fx', () => ({ fetchIndicativeRates: async () => ({}) }))
-vi.mock('@/lib/supabase/testimonials', () => ({ getTestimonial: async () => null }))
+vi.mock('@fa/db/testimonials', () => ({ getTestimonial: async () => null }))
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') } }))
 vi.mock('../_v1/ExperienceV1', () => ({ default: () => null, generateMetadata: vi.fn() }))
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null, PLAN_YOUR_TRIP_HREF: '/trips' }))
@@ -48,7 +49,7 @@ vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 
 import ExperienceV2, { generateMetadata } from '../_v2/ExperienceV2'
 import { fixedPage, customPage } from '@/components/experience-v2/v2-page.fixture'
-import type { ExperienceV2 as ExperienceV2Page } from '@/lib/supabase/queries'
+import type { ExperienceV2 as ExperienceV2Page } from '@fa/db/queries'
 
 type Block = Record<string, unknown> & { '@type': string }
 

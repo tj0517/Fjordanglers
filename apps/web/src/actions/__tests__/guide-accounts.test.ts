@@ -4,7 +4,7 @@
  * reset, and the database guards on `guide_invites`.
  *
  * Env comes from .env.test through src/tests/setup.ts (127.0.0.1 only). The only mocks:
- *   - @/lib/supabase/server: createClient() returns a real supabase-js client holding a real
+ *   - @fa/db/server: createClient() returns a real supabase-js client holding a real
  *     session (h.sessionClient); createServiceClient() a real service client. Guards and actions
  *     run unchanged against local Auth + Postgres.
  *   - next/cache (no request store) and @/lib/app-url (no request headers).
@@ -16,7 +16,7 @@
 import { vi, describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
 import { createHash } from 'node:crypto'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({ sessionClient: null as unknown }))
 
@@ -26,7 +26,7 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T,>(fn: T) => fn,
 }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'http://localhost:3000' }))
-vi.mock('@/lib/supabase/server', async () => {
+vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   return {
     createClient: vi.fn(async () => h.sessionClient),
@@ -49,7 +49,7 @@ import {
 import { resetPassword, updatePassword, confirmPasswordReset } from '@/actions/auth'
 import { respondToAssignment } from '@/actions/inquiries'
 import { acceptGuideTerms, setPhotoMarketingConsent } from '@/actions/dashboard'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 
 type Db = SupabaseClient<Database>
 

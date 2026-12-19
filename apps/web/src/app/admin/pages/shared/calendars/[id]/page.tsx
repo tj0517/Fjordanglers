@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { env } from '@/lib/env'
-import { getSeasonCalendarForAdmin } from '@/lib/supabase/landing-shared'
+import { getSeasonCalendarForAdmin } from '@fa/db/landing-shared'
 import { photosIn, toFormValue } from '@/lib/landing/editor'
-import { hubSeasonCalendarFormSchema } from '@/lib/landing/section-types'
+import { hubSeasonCalendarFormSchema } from '@fa/db/shared/landing/section-types'
 import { SeasonCalendarEditor } from '@/components/admin/landing/season-calendar-editor'
 
 /** /admin/pages/shared/calendars/<id> (FA-7.12): one named season calendar of a hub. */

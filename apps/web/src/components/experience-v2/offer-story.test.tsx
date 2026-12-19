@@ -7,7 +7,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
-import type { SpeciesDetail, StoryBlock } from '@/lib/experience-v2-content'
+import type { SpeciesDetail, StoryBlock } from '@fa/db/shared/experience-v2-content'
 import OfferStory, { type OfferStoryProps } from './offer-story'
 import { INQUIRY_ANCHOR } from './inquiry-anchor'
 

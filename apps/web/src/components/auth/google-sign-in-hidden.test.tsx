@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }))
 vi.mock('@/actions/auth', () => ({ signIn: vi.fn(), signUp: vi.fn() }))
-vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ auth: { signInWithOAuth: vi.fn() } }) }))
+vi.mock('@fa/db/client', () => ({ createClient: () => ({ auth: { signInWithOAuth: vi.fn() } }) }))
 vi.mock('@/actions/calendar', () => ({
   disconnectCalendar: vi.fn(), startAppleCalendarConnect: vi.fn(), startGoogleCalendarConnect: vi.fn(),
 }))

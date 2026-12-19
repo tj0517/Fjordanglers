@@ -10,7 +10,7 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 vi.mock('@/lib/env', () => ({
   env: {
     RESEND_INBOUND_SECRET:  undefined,
@@ -35,7 +35,7 @@ vi.mock('@/lib/inquiries/state', () => ({
   TransitionError: class TransitionError extends Error {},
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 beforeEach(() => {
   vi.clearAllMocks()

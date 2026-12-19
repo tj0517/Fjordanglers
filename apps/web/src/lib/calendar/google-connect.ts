@@ -15,7 +15,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { revokeStoredGoogleToken, type GoogleDeps } from './connections'
 import { generateCalendarConnectToken, hashCalendarConnectToken, isCalendarConnectToken } from './connect-token'
 import { exchangeGoogleCode, googleAuthUrl, googleBusyDays, googleClientFromEnv, type GoogleError } from './google'

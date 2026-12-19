@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { finishSlug, slugify, slugifyDraft } from '../experiences/offer-slug'
-import { slugSchema } from '../experiences/v2-editor'
+import { slugSchema } from '@fa/db/shared/experiences/v2-editor'
 
 describe('offer slugify (FA-1.89)', () => {
   it('transliterates macrons, Nordic letters and & — the SEO audit example', () => {

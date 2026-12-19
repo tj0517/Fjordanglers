@@ -20,12 +20,12 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getAppUrl } from '@/lib/app-url'
-import { requireAdmin, requireGuide, UnauthorizedError } from '@/lib/auth/guards'
+import { requireAdmin, requireGuide, UnauthorizedError } from '@fa/db/auth/guards'
 import { issueConnectLink } from '@/lib/calendar/connections'
 import { disconnectGuideCalendar, startGoogleConnect } from '@/lib/calendar/google-connect'
 import { setGoogleStateCookie } from '@/lib/calendar/google-state-cookie'
 import { CALENDAR_DISABLED_MESSAGE, calendarLinkKey } from '@/lib/calendar/link-crypto'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 export type IssueCalendarLinkResult =
   | { success: true; link: string; expiresAt: string }

@@ -7,7 +7,7 @@
 
 import Stripe from 'stripe'
 import { env } from '@/lib/env'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 export const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
   // Pinned to the version shipped with stripe@20.4.0

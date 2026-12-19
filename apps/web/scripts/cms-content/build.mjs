@@ -58,7 +58,7 @@ export const HUB_BY_COUNTRY = {
 export const SHARED_BOOKING = 'how-booking-works'
 const INQUIRY_HREF = '#zapytanie'
 
-/** Field limits of the section schemas (src/lib/landing/section-types.ts); the test runs every section through the schemas themselves. */
+/** Field limits of the section schemas (packages/db/src/shared/landing/section-types.ts); the test runs every section through the schemas themselves. */
 const LIMIT = {
   metaTitle: 60, metaDescription: 160, h1: 120, heroDescription: 1500, heroGallery: 12,
   fact: 60, promise: 140, sectionPhotos: 8, speciesText: 300, speciesName: 60, speciesSeason: 40,

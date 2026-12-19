@@ -9,7 +9,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import type Stripe from 'stripe'
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createClient:        vi.fn(),
   createServiceClient: vi.fn(),
 }))
@@ -31,8 +31,8 @@ vi.mock('@/lib/app-url', () => ({ getAppUrl: vi.fn().mockResolvedValue('https://
 vi.mock('@/lib/inquiries/create', () => ({ createInquiry: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
-vi.mock('@/lib/auth/guards', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/auth/guards')>()),
+vi.mock('@fa/db/auth/guards', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/auth/guards')>()),
   requireAdmin: vi.fn().mockResolvedValue({ userId: 'admin-1' }),
 }))
 
@@ -52,7 +52,7 @@ vi.mock('@/lib/inquiries/experience-lookup', async importOriginal => ({
   getInquiryExperience: vi.fn(),
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { stripe } from '@/lib/stripe/client'
 import { sendDepositLinkAnglerEmail } from '@/lib/email'
 import { getInquiryExperience, type InquiryExperience } from '@/lib/inquiries/experience-lookup'

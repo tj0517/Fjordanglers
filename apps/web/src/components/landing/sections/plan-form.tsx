@@ -46,12 +46,12 @@ import { estimateLeadValue } from '@/lib/leadValue'
 import { getStoredUtm } from '@/lib/utm'
 import { TRIP_LENGTH_OPTIONS as DAY_OPTIONS, tripLengthOf } from '@/lib/inquiries/trip-length'
 import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
-import { LANDING_MIN_DAYS } from '@/lib/landing/form-rules'
+import { LANDING_MIN_DAYS } from '@fa/db/shared/landing/form-rules'
 import { DatesPicker, datesText, type DatesValue } from '@/components/inquiry-wizard/wizard-fields'
 import { usePlanPick } from './plan-pick'
 import { SpeciesQuestion, WadingQuestion } from '@/components/forms/wading-species-fields'
 import { wadingSpeciesLines } from '@/lib/inquiries/brief'
-import type { FormTexts, WadingLevel } from '@/lib/forms/form-texts'
+import type { FormTexts, WadingLevel } from '@fa/db/shared/forms/form-texts'
 
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
 const STAY_OPTIONS = ['Lodge, arranged by the guide', 'Own base (hotel, campervan)', 'Not sure yet'] as const

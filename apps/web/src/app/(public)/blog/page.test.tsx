@@ -4,11 +4,11 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { BlogPostSummary } from '@/lib/blog/post'
+import type { BlogPostSummary } from '@fa/db/shared/blog/post'
 
 const mocks = vi.hoisted(() => ({ posts: [] as BlogPostSummary[] }))
 
-vi.mock('@/lib/supabase/queries', () => ({ getBlogPosts: async () => mocks.posts }))
+vi.mock('@fa/db/queries', () => ({ getBlogPosts: async () => mocks.posts }))
 vi.mock('@/components/layout/nav', () => ({ PLAN_YOUR_TRIP_HREF: '/trips' }))
 
 import BlogPage, { dynamic, metadata } from './page'

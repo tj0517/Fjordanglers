@@ -7,7 +7,7 @@
  * filled here as props — nothing here reads or writes the database.
  */
 
-import type { ExperienceV2 } from '@/lib/supabase/queries'
+import type { ExperienceV2 } from '@fa/db/queries'
 
 export const guide = (over: Partial<ExperienceV2['guides'][number]> = {}): ExperienceV2['guides'][number] => ({
   id: 'g1', slug: 'g1', fullName: 'Alex Rivers', avatarUrl: null, yearsExperience: 11,

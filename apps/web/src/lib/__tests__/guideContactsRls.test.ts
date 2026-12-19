@@ -17,7 +17,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createClient } from '@supabase/supabase-js'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 const GUIDE_ID = '0f1a2b3c-4d5e-4f60-8a7b-9c8d7e6f5a4b'
 const PHONE    = '+3547770123'

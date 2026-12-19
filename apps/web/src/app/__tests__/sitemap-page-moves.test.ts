@@ -1,5 +1,5 @@
 /**
- * Design pass 4, pkt 8 — the sitemap and the page moves (src/lib/redirects/page-moves.ts): /iceland
+ * Design pass 4, pkt 8 — the sitemap and the page moves (packages/db/src/shared/redirects/page-moves.ts): /iceland
  * leaves the sitemap when it redirects (its target /iceland/trips is visible), and stays while the
  * target is hidden (red), because then /iceland is still the live page.
  */
@@ -12,12 +12,12 @@ const visible = vi.hoisted(() => ({
   rows: {} as Record<string, unknown[]>,
 }))
 
-vi.mock('@/lib/supabase/queries', () => ({ getBlogPosts: async () => [] }))
-vi.mock('@/lib/supabase/landing-queries', () => ({
+vi.mock('@fa/db/queries', () => ({ getBlogPosts: async () => [] }))
+vi.mock('@fa/db/landing-queries', () => ({
   getVisibleLandingPages: async () => visible.pages,
   getGuideLandingPages: async () => visible.guidePages,
 }))
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   const chain = (table: string) => {
     const c = { select: () => c, eq: () => c, then: (r: (v: { data: unknown[]; error: null }) => unknown) => r({ data: visible.rows[table] ?? [], error: null }) }
     return c

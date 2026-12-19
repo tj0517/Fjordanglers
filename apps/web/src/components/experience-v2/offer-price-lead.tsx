@@ -11,8 +11,8 @@
  * Desktop never renders it; there the same numbers live in the sticky card.
  */
 
-import { fromPrice, customRange, anglersPerGuideLabel, type PriceRow } from '@/lib/pricing/experience-price'
-import { formatCents } from '@/lib/format-price'
+import { fromPrice, customRange, anglersPerGuideLabel, type PriceRow } from '@fa/db/shared/pricing/experience-price'
+import { formatCents } from '@fa/db/shared/format-price'
 import { useCurrency } from './currency-context'
 
 export default function OfferPriceLead({

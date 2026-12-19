@@ -23,9 +23,9 @@
  * below refuses anything that is not 127.0.0.1.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
-import { getExperienceV2 } from '@/lib/supabase/queries'
-import { quote, fromPrice } from '@/lib/pricing/experience-price'
+import { createServiceClient } from '@fa/db/server'
+import { getExperienceV2 } from '@fa/db/queries'
+import { quote, fromPrice } from '@fa/db/shared/pricing/experience-price'
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
 if (!/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) {

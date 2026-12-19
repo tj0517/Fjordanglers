@@ -11,7 +11,7 @@
 
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createClient: vi.fn(),
   createServiceClient: vi.fn(),
 }))
@@ -47,7 +47,7 @@ vi.mock('next/cache', () => ({
   revalidateTag: vi.fn(),
 }))
 
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@fa/db/server'
 
 /** Captures whatever object the action passes to .update() on `inquiries`. */
 let capturedUpdate: Record<string, unknown> | null = null

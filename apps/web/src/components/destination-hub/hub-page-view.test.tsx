@@ -2,7 +2,7 @@
 /**
  * FA-7.14 — the country hub drawn from its page built from sections. The page fixture is what the
  * migration 20261216030000 writes for a hub (same types, order, words); the live data is the hub
- * fixture (./hub.fixture.ts) served through a mocked src/lib/supabase/landing-hub.ts.
+ * fixture (./hub.fixture.ts) served through a mocked packages/db/src/landing-hub.ts.
  *
  * The sections are async Server Components, so the page is rendered the way Next renders it on the
  * server (react-dom/static `prerender`) and the HTML is read back into the DOM.
@@ -14,16 +14,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { prerender } from 'react-dom/static'
 import type { ReactNode } from 'react'
-import type { DestinationHubData } from '@/lib/supabase/queries'
-import type { BlogPostSummary } from '@/lib/blog/post'
-import type { LandingPage, LandingSection } from '@/lib/landing/page'
+import type { DestinationHubData } from '@fa/db/queries'
+import type { BlogPostSummary } from '@fa/db/shared/blog/post'
+import type { LandingPage, LandingSection } from '@fa/db/shared/landing/page'
 
 const live = vi.hoisted(() => ({
   data: null as DestinationHubData | null,
   picked: [] as { id: string; slug: string | null; name: string; avatarUrl: string | null; tagline: string | null }[],
 }))
 
-vi.mock('@/lib/supabase/landing-hub', () => ({
+vi.mock('@fa/db/landing-hub', () => ({
   hubSlugOfPage: async (pageSlug: string) => {
     const first = pageSlug.split('/')[0] ?? ''
     return ['norway', 'new-zealand', 'patagonia', 'iceland', 'sweden', 'finland'].includes(first) ? first : null

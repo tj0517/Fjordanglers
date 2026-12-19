@@ -12,7 +12,7 @@ import { saveMapWater } from '@/actions/map-waters'
 import { Counter, FieldLabel, Hint, RED, TextArea, TextInput } from '@/components/admin/editor-fields'
 import { useLockedAction } from '@/components/admin/use-locked-action'
 import type { FieldErrors } from '@/lib/landing/editor'
-import { WATER_DESCRIPTION_MAX, WATER_GUIDES_MAX, WATER_NAME_MAX, WATER_PHOTOS_MAX } from '@/lib/map/water'
+import { WATER_DESCRIPTION_MAX, WATER_GUIDES_MAX, WATER_NAME_MAX, WATER_PHOTOS_MAX } from '@fa/db/shared/map/water'
 import { useLandingEditor } from './editor-context'
 import { PhotoField, type PhotoValue } from './photo-field'
 

@@ -33,9 +33,9 @@ vi.mock('@/lib/env', () => ({
   env: { ANTHROPIC_API_KEY: 'test-key', NEXT_PUBLIC_APP_URL: 'https://test.example.com' },
 }))
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { classifyInquiry } from '@/lib/ai/inquiry-agent'
 
 type ExistingRow = {

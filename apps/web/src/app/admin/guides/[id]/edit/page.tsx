@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import EditGuideForm from '@/components/admin/edit-guide-form'
 import { getGuidePhone } from '@/lib/guide-contacts'
 import { GuideWhatsAppField } from './GuideWhatsAppField'

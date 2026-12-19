@@ -15,7 +15,7 @@
 import { IconTile } from '@/components/site/cards'
 import { SeasonPicker, type SeasonSpecies } from '@/components/site/season-picker'
 import { MUTED, NAVY, PAGE_BG } from '@/components/site/ui'
-import type { WhereWhenData } from '@/lib/landing/section-types'
+import type { WhereWhenData } from '@fa/db/shared/landing/section-types'
 import { SectionHead, has, photoUrl, type SectionContext } from './shared'
 
 /** The icon's disc: the accent at 12% on cream. */

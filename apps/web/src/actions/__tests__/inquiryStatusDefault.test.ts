@@ -12,7 +12,7 @@
 import { describe, it, expect, afterAll } from 'vitest'
 
 afterAll(async () => {
-  const { createServiceClient } = await import('@/lib/supabase/server')
+  const { createServiceClient } = await import('@fa/db/server')
   const svc = createServiceClient()
   // Delete by email so cleanup runs even if the insert never completed.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -21,7 +21,7 @@ afterAll(async () => {
 
 describe('FA-0.20 — inquiries.status column default', () => {
   it('INSERT without status uses the default and returns new', async () => {
-    const { createServiceClient } = await import('@/lib/supabase/server')
+    const { createServiceClient } = await import('@fa/db/server')
     const svc = createServiceClient()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (svc as any)

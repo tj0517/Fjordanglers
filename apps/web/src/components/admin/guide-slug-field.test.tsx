@@ -15,7 +15,7 @@ vi.mock('@/actions/admin', () => ({
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('next/image', () => ({ default: () => null }))
-vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }))
+vi.mock('@fa/db/client', () => ({ createClient: () => ({}) }))
 vi.mock('@/components/admin/image-upload', () => ({ default: () => null }))
 vi.mock('@/components/admin/multi-image-upload', () => ({ default: () => null }))
 vi.mock('@/components/ui/image-crop', () => ({ ImageCropModal: () => null }))

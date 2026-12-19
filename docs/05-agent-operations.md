@@ -197,7 +197,7 @@ Lista ma jedno miejsce prawdy.
 
 **Zadanie dotykające zdjęć albo Storage startuje stack bez `storage-api` na liście `-x`.**
 Dziś żaden test z `pnpm test run` nie wychodzi do Storage (`authorization.test.ts` importuje
-`guide-photos` / `offer-photos` / `review-media`, ale mockuje `@/lib/supabase/server`
+`guide-photos` / `offer-photos` / `review-media`, ale mockuje `@fa/db/server`
 i sprawdza wyłącznie odmowę autoryzacji), więc domyślnie `storage-api` jest wyłączony —
 to najcięższy kontener w stacku (235 MiB). `postgres-meta` CLI podnosi sam na chwilę,
 kiedy potrzebuje go `gen types --local`.
@@ -484,16 +484,14 @@ Pozostałe zmienne — decyzje tj z FA-1.18 (data + co zrobić przy każdej).
 Od FA-1.18 `chore/*` jest usunięte z `git.deploymentEnabled` w `vercel.json`.
 Gałęzie `chore/*` dostają Preview tak samo jak `fix/*` i `feat/*`.
 Gałęzie, które wciąż nie dostają Preview: `docs/*`, `staging`, `preview`.
-Commity docs-only (tylko `docs/**`, `.claude/**`, `*.md`) nie budują Preview — Ignored
-Build Step ustawiony inline (2026-09-24, FA-1.18):
+Commit, który nie dotyka niczego, co czyta build strony, nie buduje się — Ignored Build Step
+(Settings → Git → Ignored Build Step, ustawia tj). Vercel uruchamia tę komendę w `apps/web`
+(Root Directory, FA-A.01), stąd ścieżki `../../` (FA-A.02):
 ```
-git diff --quiet HEAD^ HEAD -- . ':(exclude)docs/**' ':(exclude).claude/**' ':(exclude)*.md'
+git diff --quiet HEAD^ HEAD -- . ../../packages ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../turbo.json ':(top,exclude)*.md'
 ```
-`scripts/vercel-ignore-build.sh` zawiera tę samą logikę, ale IBS jest ustawiony bezpośrednio
-w Vercelu (Settings → Git → Ignored Build Step), nie przez skrypt.
-
-**Od FA-A.01 (Root Directory = `apps/web`) Vercel uruchamia tę komendę w `apps/web`**, więc `.`
-to tylko `apps/web/**` (bez `*.md`). Build ruszy przy zmianie w aplikacji; **nie ruszy**, gdy
-commit zmienia wyłącznie rzeczy z korzenia: `pnpm-lock.yaml`, `package.json`,
-`pnpm-workspace.yaml`, `turbo.json`, `supabase/`, `scripts/`, `.github/`, `docs/`, przyszłe
-`packages/*`. Poszerzenie IBS o lockfile i `packages/*` — FA-A.02 (deferred).
+Build rusza przy zmianie w `apps/web`, w `packages/*` (strona importuje `@fa/db`) i w plikach,
+które decydują o instalacji i o przebiegu buildu. **Nie rusza**, gdy commit zmienia wyłącznie
+`*.md`, `docs/`, `supabase/`, `scripts/`, `.github/`, `.claude/` albo inną aplikację.
+`scripts/vercel-ignore-build.sh` zawiera tę samą logikę (do sprawdzenia na dowolnym commicie:
+`scripts/vercel-ignore-build.sh <ref>`), ale Vercel używa komendy wpisanej w ustawieniach.

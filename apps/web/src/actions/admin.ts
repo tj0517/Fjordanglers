@@ -11,9 +11,9 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { stripe } from '@/lib/stripe/client'
-import { requireAdmin } from '@/lib/auth/guards'
+import { requireAdmin } from '@fa/db/auth/guards'
 import { activationBlocker, slugChangeBlocker, validateGuideSlug } from '@/lib/guide-slug'
 
 // ─── Types ────────────────────────────────────────────────────────────────────

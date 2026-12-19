@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BlogPostForm } from '@/components/admin/blog-post-form'
-import { getBlogPostForAdmin, listGuideOptionsForBlog } from '@/lib/supabase/blog-admin'
+import { getBlogPostForAdmin, listGuideOptionsForBlog } from '@fa/db/blog-admin'
 import type { BlogStatus } from '@/lib/blog/editor'
 
 export default async function EditBlogPostPage({

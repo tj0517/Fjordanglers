@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { saveLandingPage } from '@/actions/landing'
 import { Counter, FieldLabel, Hint, RED, SelectInput, TextArea, TextInput } from '@/components/admin/editor-fields'
-import { LANDING_HERO_STYLES, type LandingHeroStyle } from '@/lib/landing/page'
+import { LANDING_HERO_STYLES, type LandingHeroStyle } from '@fa/db/shared/landing/page'
 import { useLockedAction } from '@/components/admin/use-locked-action'
 import {
   CTA_LABEL_MAX,

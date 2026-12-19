@@ -17,7 +17,7 @@ import Image from 'next/image'
 import { MapPin, Check, X as XIcon } from 'lucide-react'
 import type { SpecialAttraction, ContentBlock, SpeciesDetailItem, Boat } from '@/actions/experience-pages'
 import { SeasonCalendarGrid } from '@/components/trips/SeasonCalendarGrid'
-import { formatPrice } from '@/lib/format-price'
+import { formatPrice } from '@fa/db/shared/format-price'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

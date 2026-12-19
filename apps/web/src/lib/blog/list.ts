@@ -7,7 +7,7 @@
  * get a chip — and the label of a group is the casing of its newest post.
  */
 
-import type { BlogPostSummary } from './post'
+import type { BlogPostSummary } from '@fa/db/shared/blog/post'
 
 /** "Load more articles" shows only when more than this many posts match. */
 export const LIST_PAGE_SIZE = 12

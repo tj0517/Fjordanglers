@@ -22,7 +22,7 @@
 
 import { useRef, useState, useCallback } from 'react'
 import Image from 'next/image'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@fa/db/client'
 import { ImageCropModal } from '@/components/ui/image-crop'
 import { ImageIcon, Pencil, Info, Check, Crop } from 'lucide-react'
 

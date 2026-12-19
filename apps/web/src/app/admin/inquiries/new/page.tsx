@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { NewInquiryForm } from './NewInquiryForm'
 
 export const metadata = { title: 'New Inquiry — Admin' }

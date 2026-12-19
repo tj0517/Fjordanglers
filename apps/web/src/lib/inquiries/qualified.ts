@@ -16,7 +16,7 @@
  *   Every setQualified call emits exactly one inquiry.qualified_set event.
  */
 
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import { emitEvent, type EventActor, type EventClient } from '@/lib/events/emit'
 
 export type QualifiedValue = 'yes' | 'no' | 'unknown'
