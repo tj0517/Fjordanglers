@@ -2,13 +2,14 @@
 id: FA-A.10
 title: Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości
 stage: A
-status: todo
+status: done
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.10-guide-facts
+pr: 266
 depends_on: [FA-A.02]
 blocked_by_questions: []
 touches_db: true
@@ -96,6 +97,22 @@ supabase db reset && supabase db diff --local
 ## Decyzje techniczne
 - 2026-12-19 · Wartości pól jako wiersze (pole × przewodnik), nie kolumny w `guides` · każda wartość potrzebuje własnego stanu, źródła i cytatu, a lista pól będzie rosła · odrzucono: kolumny + osobna tabela stanów (dwa miejsca do synchronizacji).
 - 2026-12-19 · Katalog pól w kodzie, nie w bazie · lista pól zmienia się przez PR razem z ekranem i promptem AI.
+- 2026-12-19 · Czwarty stan `superseded` · historia odróżnia wartość zastąpioną od odrzuconej i pamięta, kto ją potwierdził · odrzucono: osobną tabelę historii.
+- 2026-12-19 · Wiersz się nie zmienia poza stanem; poprawka to nowy potwierdzony wiersz ze wskazaniem na poprzedni (`corrects_id`), a poprawiona propozycja staje się odrzucona · widać, co AI zaproponowało i co wpisał człowiek, a zasiew nie wraca ze starą wartością · odrzucono: nadpisywanie wartości.
+- 2026-12-19 · Zapis przez funkcje bazy (`SECURITY INVOKER`, EXECUTE tylko `service_role`), audyt w tej samej transakcji · wzorzec repo (`guide_request_*`), nie potrzeba `SECURITY DEFINER` · odrzucono: `audit_trigger_fn` (bierze osobę z sesji, a klient serwisowy jej nie ma) i zapis audytu osobnym zapytaniem (wzorzec `landing.ts` gubi wpis przy awarii).
+- 2026-12-19 · Jeden wiersz audytu na każdy zmieniony wiersz, więc potwierdzenie zastępujące starszą wartość daje dwa · pełna historia po `record_id`.
+- 2026-12-19 · Poza brakiem polityk także `REVOKE ALL` dla `anon` i `authenticated` · surowsza opcja; sesja dostaje „permission denied” zamiast pustej listy · odrzucono: samo RLS (deferred FA-M.09 opisuje to ryzyko).
+- 2026-12-19 · Po potwierdzeniu jednej propozycji pozostałe dla tego pola dalej czekają · o każdej wartości decyduje człowiek.
+- 2026-12-19 · Ta sama wartość nie jest proponowana ponownie, gdy czeka albo jest potwierdzona; odrzucona wraca tylko z innej wiadomości, a ze starej kolumny nigdy · zgodne z FA-A.15 („ta sama wartość i źródło”).
+- 2026-12-19 · `choice` tylko tam, gdzie tj podał wartości (status, umowa), tak/nie i lista krajów; reszta to tekst albo lista · bez wymyślania zamkniętych odpowiedzi.
+- 2026-12-19 · Początek i koniec sezonu jako dzień i miesiąc bez roku · sezon wraca co rok.
+- 2026-12-19 · `area_id` bez klucza obcego · FA-A.12 jeszcze nie istnieje i go doda.
+- 2026-12-19 · Usunięcie przewodnika usuwa jego dane (`ON DELETE CASCADE`) · tak działa reszta tabel przewodnika; wpisy audytu zostają.
+- 2026-12-19 · Pół centa zaokrąglane w górę w obu procentach, zaliczka jako różnica · suma zgadza się z konstrukcji.
+- 2026-12-19 · „Tylko serwer” przez import `../server` (`next/headers`), bez paczki `server-only` · build odrzuca taki import w kodzie przeglądarki, a nie dochodzi zależność.
+- 2026-12-19 · Zasiew czyta tylko kolumny o tym samym znaczeniu co pole; kolumny niejednoznaczne czekają na odpowiedź tj (niżej).
 
 ## Notatki z realizacji
 - 2026-12-17, tj: AI wypełnia, Krzychu przeklikuje każdą wartość; cennik z cenami per liczba osób, opcjonalnie per obszar; jedna reguła ceny (−10% / +20%).
+- 2026-12-19, agent: pytania do tj, otwarte. Zasiew pomija te kolumny do czasu odpowiedzi: (1) `status` / `is_hidden` a status współpracy; (2) `terms_accepted_at` a umowa; (3) `cancellation_policy`, `accepted_payment_methods`, `default_balance_payment_method` — prawie wszędzie wartość domyślna kolumny; (4) `invite_email` a kontakt. Osobno (5): dwie potwierdzone pozycje cennika o tej samej nazwie i obszarze, ważne w tym samym czasie. Treść pytań w PR.
+- 2026-12-19, tj: review OK (PR #266) — all acceptance criteria proven, CI green on 8832d11. Prod migration and seed not run yet; questions 1–5 open with tj.
