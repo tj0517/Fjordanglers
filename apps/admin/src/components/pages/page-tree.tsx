@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { LandingPageListItem } from '@fa/db/landing-admin'
 import { pageStateText, pageTree, type PageCountry } from '@fa/db/shared/landing/page-tree'
-import { CARD, SMALL_LABEL } from '@/components/guides/ui'
+import { CARD } from '@/components/guides/ui'
 
 const LINK = 'text-sm f-body text-foreground/55 underline hover:text-foreground'
 
@@ -27,7 +27,8 @@ function Country({ country }: { country: PageCountry<LandingPageListItem> }) {
       {country.hubPages.length > 0 && <Rows pages={country.hubPages} />}
       {country.locations.map(({ name, pages }) => (
         <div key={name ?? ''} role="group" aria-label={name ?? 'No location'} className="mt-4">
-          <h3 className={SMALL_LABEL}>{name ?? 'No location'}</h3>
+          {/* As typed, never in capitals: names that differ only in case must look different here. */}
+          <h3 className="mb-1.5 text-sm font-semibold f-body text-foreground/55">{name ?? 'No location'}</h3>
           <Rows pages={pages} />
         </div>
       ))}
