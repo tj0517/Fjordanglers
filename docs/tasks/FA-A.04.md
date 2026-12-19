@@ -15,6 +15,7 @@ touches_db: true
 touches_prod: true
 estimate_h: 6
 owner: tj
+pr: 269
 ---
 
 # FA-A.04 — Role i konto Krzycha
