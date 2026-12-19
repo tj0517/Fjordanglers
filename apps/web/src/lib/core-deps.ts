@@ -9,6 +9,8 @@ import type Stripe from 'stripe'
 import type { AiConfig } from '@fa/core/ai/config'
 import type { AutoSendDeps } from '@fa/core/ai/auto-send'
 import type { ChannelConfig } from '@fa/core/channels/config'
+import type { AiPassDeps } from '@fa/core/inquiries/ai-pass'
+import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
 import { createStripeClient } from '@fa/core/stripe/client'
 import { deactivateDepositLink, type DepositLinkDeps } from '@fa/core/stripe/deposit-link'
@@ -53,11 +55,24 @@ export const aiConfig: AiConfig = {
 /** For `autoSendReply()`. */
 export const autoSendDeps: AutoSendDeps = { ai: aiConfig, channels: channelConfig }
 
+/** For every phase change (`transition()` and what calls it): the funnel facts of its event (FA-A.21). */
+export const funnelDeps: FunnelDeps = {
+  get readAiFacts() { return env.AI_PHASE_ENABLED },
+  fetchEurRateOn:   (date, toCurrency) => fetchEurRateOn(date, toCurrency),
+}
+
+/** For the AI pass over an inquiry. Started only through lib/inquiry-ai.ts and its cron, which check the switch. */
+export const aiPassDeps: AiPassDeps = {
+  get anthropicApiKey() { return env.ANTHROPIC_API_KEY },
+  funnel: funnelDeps,
+}
+
 /** For `createDepositLink()` and `updateDepositLinkDetails()`. */
 export const depositLinkDeps: DepositLinkDeps = {
   stripe,
   get siteUrl() { return env.NEXT_PUBLIC_APP_URL },
   ai: aiConfig,
+  funnel: funnelDeps,
 }
 
 /** For `recordPastPayment()`. */

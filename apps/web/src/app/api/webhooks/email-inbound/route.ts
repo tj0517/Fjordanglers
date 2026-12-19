@@ -20,7 +20,8 @@ import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matc
 import { emitEvent } from '@fa/core/events/emit'
 import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { autoSendReply } from '@fa/core/ai/auto-send'
-import { autoSendDeps } from '@/lib/core-deps'
+import { autoSendDeps, funnelDeps } from '@/lib/core-deps'
+import { scheduleInquiryAi } from '@/lib/inquiry-ai'
 
 // ─── FA outbound address set ──────────────────────────────────────────────────
 
@@ -220,7 +221,7 @@ export async function POST(req: Request) {
       // The phase follows the client's message whether or not the agent is switched on, and
       // before the agent runs, so it reads the new phase.
       try {
-        await applyAnglerMessage(supabase, { inquiryId, channel: 'email', source: 'webhook', receivedAt })
+        await applyAnglerMessage(supabase, { inquiryId, channel: 'email', source: 'webhook', receivedAt, funnel: funnelDeps })
       } catch (err) {
         console.error('[email-inbound] angler message phase error:', err)
       }
@@ -233,6 +234,8 @@ export async function POST(req: Request) {
         }
       }
 
+      // After the reply: the agent decided on the phase as it was, and the pass reads its reply too.
+      scheduleInquiryAi(inquiryId)
     }
   } else {
     const { error } = await supabase.from('unmatched_messages').insert({
@@ -346,6 +349,8 @@ async function handleOutbound(
     messageId: newMsg?.id ?? null,
     payload:   { drafted_by: 'admin' },
   })
+
+  scheduleInquiryAi(inquiryId)
 
   console.log(`[email-inbound] outbound from Zoho → inquiry ${inquiryId}`)
   return new Response('OK', { status: 200 })

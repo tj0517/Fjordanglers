@@ -229,7 +229,7 @@ describe('Inbound routing — angler phone match', () => {
     expect(msgInsert?.row.media).toEqual([])  // NOT NULL in the database (FA-A.20)
     expect(vi.mocked(applyAnglerMessage)).toHaveBeenCalledWith(
       expect.anything(),
-      { inquiryId: 'inq-2', channel: 'whatsapp', source: 'webhook', receivedAt: MOCK_INBOUND.occurredAt.toISOString() },
+      { inquiryId: 'inq-2', channel: 'whatsapp', source: 'webhook', receivedAt: MOCK_INBOUND.occurredAt.toISOString(), funnel: expect.anything() },
     )
   })
 })

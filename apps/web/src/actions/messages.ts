@@ -76,7 +76,8 @@ import { canonicalStatus, transition, TransitionError, type InquiryStatus } from
 import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { HandoverError, markHandedOver } from '@fa/core/inquiries/handover'
 import { env } from '@/lib/env'
-import { aiConfig, channelConfig, depositLinkDeps, stripe } from '@/lib/core-deps'
+import { aiConfig, channelConfig, depositLinkDeps, funnelDeps, stripe } from '@/lib/core-deps'
+import { scheduleInquiryAi } from '@/lib/inquiry-ai'
 import { getGuidePhone } from '@/lib/guide-contacts'
 import { formatDepositAmount, isDepositCurrency } from '@fa/core/inquiries/deposit'
 import { getInquiryExperience, tripTitleOf, TRIP_TITLE_FALLBACK } from '@fa/core/inquiries/experience-lookup'
@@ -97,7 +98,7 @@ async function applyMatchedAnglerMessage(
 ): Promise<void> {
   try {
     await applyAnglerMessage(svc, {
-      inquiryId, channel: channel as EventChannel, source: 'app', receivedAt,
+      inquiryId, channel: channel as EventChannel, source: 'app', receivedAt, funnel: funnelDeps,
     })
   } catch (err) {
     console.error('[matchUnmatched] angler message phase error:', err)
@@ -162,6 +163,7 @@ export async function matchUnmatchedMessage(
 
   revalidatePath('/admin/inquiries/' + inquiryId)
   revalidatePath('/admin/inquiries/unmatched')
+  scheduleInquiryAi(inquiryId)
   console.log(`[matchUnmatchedMessage] Linked unmatched ${unmatchedId} → inquiry ${inquiryId}`)
   return { success: true }
 }
@@ -231,6 +233,7 @@ export async function bulkMatchUnmatchedMessages(
 
   revalidatePath('/admin/inquiries/' + inquiryId)
   revalidatePath('/admin/inquiries/unmatched')
+  scheduleInquiryAi(inquiryId)
   console.log(`[bulkMatchUnmatchedMessages] Linked ${msgs.length} messages → inquiry ${inquiryId}`)
   return { success: true }
 }
@@ -362,6 +365,7 @@ export async function sendMessageFromThread(
     return { success: false, error: err instanceof Error ? err.message : 'Send failed' }
   }
 
+  scheduleInquiryAi(inquiryId)
   revalidatePath('/admin/inquiries/' + inquiryId)
   return { success: true }
 }
@@ -758,7 +762,7 @@ async function proposeTransition(
   caller:    string,
 ): Promise<void> {
   try {
-    await transition(svc, inquiryId, to, { actor: { kind: 'admin', id: userId }, reason })
+    await transition(svc, inquiryId, to, { actor: { kind: 'admin', id: userId }, reason, funnel: funnelDeps })
   } catch (err) {
     if (!(err instanceof TransitionError && err.message.includes('already'))) {
       console.warn(`[${caller}] transition warn:`, err)
@@ -1043,6 +1047,7 @@ export async function changeAcceptedOption(offerId: string): Promise<ActionResul
       await transition(svc, ctx.inquiryId, 'offer_presented', {
         actor:  { kind: 'admin', id: userId },
         reason: 'Accepted option withdrawn — deposit link deactivated',
+        funnel: funnelDeps,
       })
     } catch (err) {
       console.error('[changeAcceptedOption] transition error:', err)
@@ -1158,6 +1163,7 @@ export async function markClientDeclined(
       actor:          { kind: 'admin', id: userId },
       lostReasonCode: 'offer_declined',
       lostReason:     'Client declined the offer',
+      funnel:         funnelDeps,
     })
   } catch (err) {
     if (!(err instanceof TransitionError && err.message.includes('already'))) {

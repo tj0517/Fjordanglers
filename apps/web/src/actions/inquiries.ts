@@ -33,7 +33,7 @@ import {
   GUIDE_NAME_FALLBACK,
   type InquiryExperience,
 } from '@fa/core/inquiries/experience-lookup'
-import { stripe } from '@/lib/core-deps'
+import { funnelDeps, stripe } from '@/lib/core-deps'
 import { env } from '@/lib/env'
 import { pastPaymentDeps } from '@/lib/core-deps'
 import { getAppUrl } from '@/lib/app-url'
@@ -211,6 +211,7 @@ export async function createManualInquiry(params: {
       await transition(createServiceClient(), inquiry.id, 'qualifying', {
         actor:  { kind: 'admin', id: userId },
         reason: 'Created manually — conversation already started',
+        funnel: funnelDeps,
       })
     } catch (error) {
       console.error('[createManualInquiry] transition error:', error)
@@ -355,6 +356,7 @@ export async function sendDepositLink(
       await transition(svc, inquiryId, 'awaiting_payment', {
         actor:  { kind: 'admin', id: userId },
         reason: 'Deposit link sent',
+        funnel: funnelDeps,
       })
     } catch (error) {
       console.error('[sendDepositLink] transition error:', error)
@@ -561,6 +563,7 @@ export async function submitOfferAnswers(
       await transition(svc, inquiry.id, 'awaiting_payment', {
         actor:  { kind: 'angler' },
         reason: 'Angler submitted the offer answers and went to checkout',
+        funnel: funnelDeps,
       })
     } catch (error) {
       console.error('[submitOfferAnswers] transition error:', error)
@@ -605,6 +608,7 @@ export async function updateInquiryStatus(
       actor:          { kind: 'admin', id: userId },
       lostReasonCode,
       lostReason,
+      funnel:         funnelDeps,
     })
   } catch (error) {
     if (error instanceof TransitionError) return { success: false, error: error.message }
@@ -1252,6 +1256,7 @@ export async function acceptOffer(
         reason:  selectedOptionId != null
           ? `Angler accepted the offer (option ${selectedOptionId})`
           : 'Angler accepted the offer',
+        funnel:  funnelDeps,
       })
     } catch (error) {
       console.error('[acceptOffer] transition error:', error)
@@ -1300,6 +1305,7 @@ export async function declineOffer(
       reason:         'Angler declined the offer',
       lostReasonCode: 'went_elsewhere',
       lostReason:     note?.trim() || 'Declined by angler',
+      funnel:         funnelDeps,
     })
   } catch (error) {
     console.error('[declineOffer] transition error:', error)

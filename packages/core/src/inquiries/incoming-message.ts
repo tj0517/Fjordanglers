@@ -14,6 +14,7 @@
 
 import { emitEvent, type EventClient } from '../events/emit'
 import type { EventChannel, EventSource } from '../events/types'
+import type { FunnelDeps } from './funnel-facts'
 import { transition } from './state'
 
 export type AnglerMessageEffect = 'collecting_info' | 'marked' | 'none'
@@ -24,13 +25,14 @@ export interface AnglerMessageParams {
   source:     EventSource
   /** When the message arrived; the mark carries this time. */
   receivedAt: string
+  funnel?:    FunnelDeps
 }
 
 export async function applyAnglerMessage(
   client: EventClient,
   params: AnglerMessageParams,
 ): Promise<AnglerMessageEffect> {
-  const { inquiryId, channel, source, receivedAt } = params
+  const { inquiryId, channel, source, receivedAt, funnel } = params
   const actor = { kind: 'system' as const }
 
   // The second round is for a phase that changed between the read and the write — two
@@ -47,7 +49,7 @@ export async function applyAnglerMessage(
     if (current.status === 'new') {
       try {
         await transition(client, inquiryId, 'qualifying', {
-          actor, source, channel, reason: 'The client wrote',
+          actor, source, channel, reason: 'The client wrote', funnel,
         })
         return 'collecting_info'
       } catch (err) {

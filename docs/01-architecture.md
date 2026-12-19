@@ -47,11 +47,11 @@ The inquiry engine, used by the website, the webhooks and both panels:
 
 | Import | What it does |
 |---|---|
-| `@fa/core/inquiries/*` | `create` (the one insert path), `state` (`transition()`), `history` (backdated facts), `qualified`, `brief*`, `trip-*`, `header-trip`, `experience-lookup`, `deposit`, `deposit-fallback` |
+| `@fa/core/inquiries/*` | `create` (the one insert path), `state` (`transition()`), `history` (backdated facts), `ai-pass` (the AI pass after every message, §4) with its rules in `ai-phase-rules`, `guide-asked`, `funnel-facts`, `qualified`, `brief*`, `trip-*`, `header-trip`, `experience-lookup`, `deposit`, `deposit-fallback` |
 | `@fa/core/events/*` | `emit` (`emitEvent()`), `types` (the event types) |
 | `@fa/core/messages/send` | `sendMessage()`, the one path for an outbound message |
 | `@fa/core/channels/*` | `email`, `whatsapp`, `instagram` adapters, their contract (`types`) and settings (`config`) |
-| `@fa/core/ai/*` | `inquiry-agent` (classifies a new inquiry), `draft-reply`, `judge-reply`, `auto-send` (the agent's reply: draft → judge → daily cap → send or hold) with its rules in `auto-send-guards`, `extract-trip`, `knowledge`, `draft-deposit-link`, settings (`config`) |
+| `@fa/core/ai/*` | `inquiry-agent` (classifies a new inquiry), `read-inquiry` (reads the thread: phase, summary, trip), `draft-reply`, `judge-reply`, `auto-send` (the agent's reply: draft → judge → daily cap → send or hold) with its rules in `auto-send-guards`, `extract-trip`, `knowledge`, `draft-deposit-link`, settings (`config`) |
 | `@fa/core/stripe/deposit-link` | `createDepositLink()`, `updateDepositLinkDetails()`, `deactivateDepositLink()` — the only place that creates a payment link |
 | `@fa/core/stripe/client` · `product-details` | `createStripeClient(secretKey)` · limits and checks of the product name and description |
 
@@ -70,7 +70,10 @@ holds no provider client:
 - `classifyInquiry`, `draftReply`, `judgeReply`, `draftDepositLinkMessage`, `extractTripDetails` — the
   Anthropic key as an argument. Models, prompts and thresholds are code, not settings;
 - `createDepositLink(client, params, deps)` — `DepositLinkDeps`: the Stripe client, the site address
-  for the redirect after payment, `AiConfig`. `params` carries the actor; the caller has checked them.
+  for the redirect after payment, `AiConfig`. `params` carries the actor; the caller has checked them;
+- `runInquiryAiPass(client, id, deps)`, `runDueInquiryAiPasses(client, deps)` — `AiPassDeps`: the
+  Anthropic key and `FunnelDeps`. The app checks the switch `AI_PHASE_ENABLED`, not the package;
+- `transition(…, { funnel })` — `FunnelDeps`: today's EUR rate, and whether what the AI read may be used.
 
 None has a default, so a caller that forgets them does not compile. `apps/web` builds them all in
 `src/lib/core-deps.ts`; another app that calls these functions builds its own.
@@ -103,6 +106,10 @@ produced from one a backfill guessed. The event type catalogue is `REBUILD_PLAN.
 Appendix C. Adding a type means adding it there and in `packages/core/src/events/types.ts` in the
 same PR. `occurred_at` is separate from `created_at` so backfills can carry the real time.
 
+Every `status.changed` written by `transition()` carries `facts` for the funnel (FA-A.21): location,
+party size, trip length and value (cents, currency, the EUR rate of that moment), each only when known.
+What a person or the form filled in wins over what the AI read; an unreadable fact never blocks the change.
+
 This table exists from stage 1 and is written to **before anything reads it**.
 
 ## 3a. Messages — one thread per inquiry, every channel
@@ -127,6 +134,11 @@ window (outside it, `send` requires a template). The Instagram adapter implement
 interface but stays disabled until Meta app review — absence of keys is a config state,
 not an error. Inbound that cannot be matched to an inquiry lands in `unmatched_messages`
 and is matched from the app, which then moves it to `messages` and emits `message.received`.
+
+**Every path that stores a message starts one AI pass** (FA-A.21), after the response and after the
+auto-reply, through `apps/web/src/lib/inquiry-ai.ts`: the form, `email-inbound` (in and the outbound
+copy), `whatsapp`, sending from the app and matching (once per batch). A new path has to call
+`scheduleInquiryAi()` too; what is missed, `/api/cron/inquiry-ai` catches up for open inquiries.
 
 `lead_messages` and `inquiry_messages` are migrated into `messages` and dropped in stage 1.
 
@@ -166,13 +178,13 @@ lost ─▶ qualifying | waiting_guide | offer_presented   (restore — the angl
 |---|---|---|---|
 | `new` | New | the client has not replied yet, even if FA wrote | `inquiry.created` |
 | `qualifying` | Collecting info | the client replied, we collect the details | first message from the client (automatic) |
-| `waiting_guide` | Waiting guide | we asked a guide for availability/price | by hand |
-| `offer_presented` | Offer presented | angler has a concrete offer | `offer.presented` |
+| `waiting_guide` | Waiting guide | we asked a guide for availability/price | a request sent from the panel; the AI, when we wrote to a guide or told the client we are asking one |
+| `offer_presented` | Offer presented | angler has a concrete offer | `offer.presented`; the AI, when our delivered message holds the price |
 | `awaiting_payment` | Awaiting payment | payment link sent | `payment.link_sent` |
 | `paid` | Paid | deposit received | `payment.received` |
 | `completed` | Completed | trip happened | by hand |
-| `postponed` | Postponed | the client comes back on a given date | by hand, always with a date |
-| `lost` | Lost | we did not win it; can be restored into the loop (FA-1.76) | `inquiry.lost` |
+| `postponed` | Postponed | the client comes back on a given date | the AI, when the client says when; always with a date |
+| `lost` | Lost | we did not win it; can be restored into the loop (FA-1.76) | the AI, when the client resigns; `inquiry.lost` |
 | `cancelled` | Cancelled | terminal | manual |
 
 Loops between `qualifying`, `waiting_guide` and `offer_presented` are allowed in both
@@ -202,9 +214,23 @@ status value `handed_over` means `paid`: read a status through `canonicalStatus(
 `transition(client, inquiryId, to, { actor, reason, channel? })` in
 `packages/core/src/inquiries/state.ts` validates the edge, updates `status`, recomputes
 `stage_reached`, emits `status.changed`. Webhooks, the agent, the admin `StatusChanger`
-and any cron call the same function. Sending a message from the thread may propose a
-transition (outbound to guide → `waiting_guide`) but the admin confirms it in the same
-click — no silent status changes from a message FA sends.
+and any cron call the same function.
+
+**The AI sets the phase and writes the summary** (FA-A.21, switch `AI_PHASE_ENABLED`, off by default).
+After every message `runInquiryAiPass()` sends the thread to Claude once and gets a proposed phase, the
+message that justifies it, a summary in Polish and the trip data. `decidePhase()` decides, not the model:
+- it may set only Collecting info, Waiting guide, Offer presented, Lost and Postponed, and changes
+  nothing in Paid, Completed, Cancelled and Postponed; from Lost it goes only to Collecting info;
+- the evidence must be of the right kind (our delivered message with the quoted price; the client's own
+  message for Lost, Postponed and reopening) and newer than the last change a person made;
+- the edge must be in the table above; the AI never goes round through another phase.
+A refused proposal leaves the phase and is logged with a code; the summary is saved anyway. The summary
+lives in `inquiry_ai_summaries` (`02-data-model.md`), numbered so that an older pass cannot overwrite a
+newer one. After the switch is turned on, the cron gives every open inquiry one pass, 5 per 10 minutes.
+
+With the auto-reply on, the reply is decided first, on the phase before the pass. The reply agent answers
+only in `new` and `qualifying`, so it goes quiet once the AI moves the inquiry on — also after its own
+"we will check with our guides" — and may answer again when the AI returns it to `qualifying`.
 
 ### 4.1 Mapping from the ten legacy statuses (migration, one-off)
 
