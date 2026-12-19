@@ -2,7 +2,7 @@
 id: FA-A.30
 title: Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -59,15 +59,15 @@ od razu, choć panel i strona to osobne wdrożenia.
 - Dostęp: konto, które nie jest `admin` ani `staff`, nic z tego nie widzi i niczego nie wywoła.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu (prod tylko SELECT, lokalnie); lista ekranów i akcji starego CMS, które się przenoszą.
-- [ ] PR 1 (`feat/fa-a.30-oferty-tree-db`): `landing_pages.location` (text, null dozwolony, nigdy pusty) i
+- [x] Odczyt bieżącego stanu (prod tylko SELECT, lokalnie); lista ekranów i akcji starego CMS, które się przenoszą.
+- [x] PR 1 (`feat/fa-a.30-oferty-tree-db`): `landing_pages.location` (text, null dozwolony, nigdy pusty) i
       wypełnienie z `region` podpiętej oferty bez ruszania `updated_at`.
-- [ ] Jedna wspólna kopia edytora, jego reguł i zapisów dla obu aplikacji; stare ekrany `/admin` działają jak dziś.
-- [ ] Ekrany Pages w `apps/admin` przez `staffPage()`, akcje przez `requireStaff()`: drzewo, edytor, wspólne
+- [x] Jedna wspólna kopia edytora, jego reguł i zapisów dla obu aplikacji; stare ekrany `/admin` działają jak dziś.
+- [x] Ekrany Pages w `apps/admin` przez `staffPage()`, akcje przez `requireStaff()`: drzewo, edytor, wspólne
       sekcje, kalendarze, wody, ustawienia kraju (formularz huba), przełącznik stara / nowa, lokalizacja.
-- [ ] Każdy zapis zostawia wiersz `audit_log` z osobą, która go zrobiła; zmiana lokalizacji też.
-- [ ] Natychmiastowe odświeżenie strony po zapisie w panelu (wywołanie serwer–serwer); nieudane nie cofa zapisu.
-- [ ] Podgląd jednym kliknięciem: krótko ważny, podpisany link do jednej strony.
+- [x] Każdy zapis zostawia wiersz `audit_log` z osobą, która go zrobiła; zmiana lokalizacji też.
+- [x] Natychmiastowe odświeżenie strony po zapisie w panelu (wywołanie serwer–serwer); nieudane nie cofa zapisu.
+- [x] Podgląd jednym kliknięciem: krótko ważny, podpisany link do jednej strony.
 
 ### Co się przenosi (stan z 2026-12-19)
 Ekrany: `/admin/pages`, `/admin/pages/[id]`, `…/sections/new`, `…/sections/[sectionId]`, `…/waters`,
@@ -77,16 +77,16 @@ Akcje: `landing.ts` (16), `hub-season-calendar.ts` (4), `map-waters.ts` (5), `st
 `hubs.ts` (`saveHubFields`), `experience-cms.ts` (`setExperienceCmsLive`; `createExperienceCmsPage` zostaje w starym panelu).
 
 ## Gotowe, gdy
-- [ ] Playwright jako `staff@seed.test`: Pages → strona oferty w Patagonii → lokalizacja (strona zmienia grupę)
+- [x] Playwright jako `staff@seed.test`: Pages → strona oferty w Patagonii → lokalizacja (strona zmienia grupę)
       → `guide_portraits` → zmiana w HTML strony publicznej (build produkcyjny) przy następnym żądaniu.
-- [ ] Liczby stron per kraj równe zapytaniu na tej samej bazie.
-- [ ] Wypełnienie lokalizacji udowodnione na wierszach sprzed migracji; `updated_at` bez zmian.
-- [ ] Staff publikuje gotową stronę oferty i cofa; niegotowa odmówiona z powodami.
-- [ ] Podgląd ukrytej strony bez sesji na stronie publicznej; na czerwono: brak podpisu, zmieniony, po terminie, link innej strony.
-- [ ] Trasa odświeżania na czerwono: brak sekretu, zły sekret, nieznane dane.
-- [ ] Konto bez roli i niezalogowany: zero treści Pages, każda przeniesiona akcja odmawia. `staff` dalej bez starego `/admin`.
-- [ ] Ustawienia kraju zapisane przez staff: zapisane, w audycie z jego id, widoczne na stronie przy następnym żądaniu.
-- [ ] Istniejące testy CMS zielone, bez osłabionych asercji. Typecheck/lint/test/build i CI obu PR zielone.
+- [x] Liczby stron per kraj równe zapytaniu na tej samej bazie.
+- [x] Wypełnienie lokalizacji udowodnione na wierszach sprzed migracji; `updated_at` bez zmian.
+- [x] Staff publikuje gotową stronę oferty i cofa; niegotowa odmówiona z powodami.
+- [x] Podgląd ukrytej strony bez sesji na stronie publicznej; na czerwono: brak podpisu, zmieniony, po terminie, link innej strony.
+- [x] Trasa odświeżania na czerwono: brak sekretu, zły sekret, nieznane dane.
+- [x] Konto bez roli i niezalogowany: zero treści Pages, każda przeniesiona akcja odmawia. `staff` dalej bez starego `/admin`.
+- [x] Ustawienia kraju zapisane przez staff: zapisane, w audycie z jego id, widoczne na stronie przy następnym żądaniu.
+- [x] Istniejące testy CMS zielone, bez osłabionych asercji. Typecheck/lint/test/build i CI obu PR zielone.
 
 ## Poza zakresem
 - Tworzenie krajów z panelu (tj 19.12: na razie niepotrzebne) i strony CMS dla oferty, która jej nie ma.
@@ -109,6 +109,7 @@ pnpm turbo run typecheck lint test build
 - 2026-12-16, tj: Pages CMS przenosimy do nowego panelu tak, jak jest; opinie dodawane ręcznie ze zdjęciem.
 - 2026-12-19, tj + Krzychu: dla Krzycha najważniejsze jest budowanie ofert w jednej sekcji: hub per kraj, pod nim strony ułożone po lokalizacji. Zadanie zawężone z „całe Pages” do tej sekcji.
 - 2026-12-19, tj: obraz z sekcji „Jak to ma wyglądać” uzgodniony w całości; ustawienia kraju (formularz huba) dołączone do zakresu; trudność L, model opus, effort high; dwa PR-y (migracja, potem ekran).
+- 2026-12-19, tj: odebrane po obejrzeniu podglądu na żywo (PR #275 i #277). Udowodnione 10 z 10 kryteriów; współpraca panelu ze stroną na Vercelu do sprawdzenia po wdrożeniu (jeden zapis i jeden podgląd).
 
 ## Decyzje techniczne
 - 2026-12-19 · `location` bez indeksu i bez limitu długości w bazie · 38 stron, drzewo czyta wszystkie; nazwy regionów wchodzą słowo w słowo · odrzucone: indeks `(hub_slug, location)`.
