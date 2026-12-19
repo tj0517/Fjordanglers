@@ -156,7 +156,7 @@ export default async function ExperienceV2({ slug }: { slug: string }) {
   // a retired alias, so it is the canonical one; the preview renders the same component, so
   // ?preview=v2 reports page_version 2 as well.
   // Structured data: the same trip / breadcrumb / FAQ blocks v1 emits, built by the shared builder (FA-1.81).
-  const jsonLd = v2OfferJsonLd(page, slug, await getHubCrumbForCountry(page.country))
+  const jsonLd = v2OfferJsonLd(page, `/experiences/${slug}`, await getHubCrumbForCountry(page.country))
 
   return (
    <ExperienceFunnelProvider version={2} slug={slug} sections={FUNNEL_SECTIONS_V2}>

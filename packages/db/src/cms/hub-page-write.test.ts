@@ -1,6 +1,6 @@
 /**
  * FA-A.31 — pages at /<hub>/<slug>: create, publish, hide, delete, against the local stack. Who may call
- * is tested where the actions are (apps/admin/src/actions/pages-access.test.ts).
+ * is tested where the actions are (apps/admin/src/tests/pages-access.test.tsx).
  */
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

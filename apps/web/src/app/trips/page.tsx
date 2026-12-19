@@ -108,7 +108,7 @@ export default async function TripsPage({
       item: {
         '@type': 'TouristTrip',
         name: exp.experience_name,
-        url: `${SITE_URL}/experiences/${exp.slug ?? exp.id}`,
+        url: `${SITE_URL}${exp.path}`,
         ...(exp.hero_image_url != null ? { image: exp.hero_image_url } : {}),
         ...(exp.price_from != null ? {
           offers: {

@@ -13,6 +13,9 @@ vi.mock('@fa/db/middleware', () => ({
 }))
 vi.mock('@fa/db/queries', () => ({
   isAdminUser: async () => false,
+  // FA-A.31's own redirects: offer-moves.test.ts.
+  getOfferRedirect: async () => null,
+  isRetiredPageAddress: async () => false,
   // A hub's own page (slug null, FA-7.16) is keyed by the hub alone.
   isLandingPageVisible: async (_db: unknown, hub: string, slug: string | null) => {
     const key = slug == null ? hub : `${hub}/${slug}`

@@ -10,6 +10,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getLandingPagePreview } from '@fa/db/landing-queries'
+import { getLinkedPageOffer } from '@fa/db/landing-experience'
+import OfferLandingPage from '@/components/landing/offer-landing-page'
 import LandingPageView from '@/components/landing/landing-page-view'
 import { previewAccess, type PreviewQuery } from '@/lib/cms/preview-access'
 
@@ -35,5 +37,8 @@ export default async function LandingPagePreviewRoute({
   const page = await getLandingPagePreview(destination, slug, access.link?.grant)
   if (page == null) notFound()
 
+  // With its offer while that is active; the page of an offer that is not active yet shows its own content.
+  const read = await getLinkedPageOffer(page)
+  if (read != null) return <OfferLandingPage read={read} preview previewLink={access.link?.token} />
   return <LandingPageView page={page} preview previewLink={access.link?.token} />
 }

@@ -39,7 +39,7 @@ const guide = (over: Record<string, unknown> = {}) => ({
 })
 
 const TRIP = {
-  id: 'e-1', slug: 'seed-backcountry-day-nz', experience_name: 'Backcountry day', country: 'New Zealand',
+  id: 'e-1', slug: 'seed-backcountry-day-nz', path: '/experiences/seed-backcountry-day-nz', experience_name: 'Backcountry day', country: 'New Zealand',
   hero_image_url: '/hero.jpg', gallery_image_urls: [], price_from: 650, price_type: 'per_person', currency: 'NZD',
   target_species: ['Brown trout'], difficulty: 'expert',
 }
@@ -135,7 +135,7 @@ describe('languages (tj 2026-11-18)', () => {
 
 describe('contact card buttons (tj 2026-11-18)', () => {
   const buttons = (html: string) => /data-testid="guide-card-buttons"(.*?)<\/div>/.exec(html)![1]!
-  const NEWER = { ...TRIP, id: 'e-2', slug: 'newer-trip' }
+  const NEWER = { ...TRIP, id: 'e-2', slug: 'newer-trip', path: '/patagonia/newer-trip' }
 
   it('no trip → "View trips" only, no "Show the trip", no "Send Message"', async () => {
     getGuide.mockResolvedValue(guide())
@@ -158,7 +158,7 @@ describe('contact card buttons (tj 2026-11-18)', () => {
     getGuideExperiencePages.mockResolvedValue([NEWER, TRIP])
     const b = buttons(await render())
     expect(b).toContain('>View trips<')
-    expect(b).toMatch(/href="\/experiences\/newer-trip"[^>]*>Show the trip</)
+    expect(b).toMatch(/href="\/patagonia\/newer-trip"[^>]*>Show the trip</)
     expect(b).not.toContain('seed-backcountry-day-nz')
   })
 })

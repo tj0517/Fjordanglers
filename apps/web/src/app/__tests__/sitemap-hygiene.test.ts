@@ -16,6 +16,7 @@ const PUBLISHED = [
 const blogMock = vi.hoisted(() => ({ fail: false }))
 
 vi.mock('@fa/db/queries', () => ({
+  getOfferAddresses: async () => ({}),
   getBlogPosts: async () => {
     if (blogMock.fail) throw new Error('db down')
     return PUBLISHED

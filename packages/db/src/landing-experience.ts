@@ -152,6 +152,18 @@ export async function getExperienceCmsPagePreview(slug: string, experienceId: st
   return { page: pageWithOffer(page, read.offer), offer: read.offer, v2: read.v2 }
 }
 
+/**
+ * A page under a hub with the offer it is linked to (FA-A.31): the offer's price rows filled in, its form
+ * rules and structured data. Null when the page has no offer or the offer is not active. The caller has
+ * read the page already, as the public or through a checked preview.
+ */
+export async function getLinkedPageOffer(page: LandingPage): Promise<ExperienceCmsPage | null> {
+  if (page.experienceId == null || page.experienceSlug == null) return null
+  const read = await getCmsOffer(page.experienceSlug)
+  if (read == null || read.offer.id !== page.experienceId) return null
+  return { page: pageWithOffer(page, read.offer), offer: read.offer, v2: read.v2 }
+}
+
 // ─── The panel ───────────────────────────────────────────────────────────────
 
 /** none = no CMS page; hidden = there is one, the old page is on the site; live = the CMS page is. */

@@ -45,6 +45,7 @@ export default function ArticleRelated({ related, country }: { related: ArticleR
             <TripCard
               trip={{
                 slug:      page.slug,
+                href:      page.path,
                 name:      page.experience_name,
                 region:    page.region,
                 cover:     page.hero_image_url,

@@ -72,7 +72,7 @@ import { aiConfig, autoSendDeps } from '@/lib/core-deps'
 import { classifyInquiry } from '@fa/core/ai/inquiry-agent'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@fa/core/ai/auto-send-guards'
-import { getLandingInquiryTarget } from '@fa/db/landing-queries'
+import { getActiveOfferOfPage, getLandingInquiryTarget, isPublicPageOfOffer } from '@fa/db/landing-queries'
 import { NO_OFFER_FORM_TYPES } from '@fa/db/shared/landing/form-rules'
 import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@fa/db/queries'
 import { addBusinessDays, formatBusinessDay } from '@/lib/business-days'
@@ -192,6 +192,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   let pageVersion: number | null = null
   // FA-7.13: on an inquiry from the CMS look (page_version 3) the page is the offer's own address.
   let pageSlug: string | null = parsed.data.page_slug ?? null
+  // The offer the inquiry is about: the one the request names, or the one its page is linked to (FA-A.31).
+  let experiencePageId: string | null = parsed.data.experience_page_id ?? null
 
   if (parsed.data.trip_id != null) {
     // trip_id is the expedition UUID stored in experience_pages.trip_id.
@@ -228,6 +230,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
     tripTitle   = target.title
     tripCountry = target.country
+    if (target.experienceId != null) {
+      // FA-A.31: the page is linked to an offer, so the inquiry is that offer's, read here.
+      let expPage: Awaited<ReturnType<typeof getActiveOfferOfPage>>
+      try {
+        expPage = await getActiveOfferOfPage(svc, target.experienceId)
+      } catch (err) {
+        console.error('[inquiries/POST] Offer lookup failed:', err)
+        return NextResponse.json({ error: 'Failed to save inquiry' }, { status: 500 })
+      }
+      if (expPage == null) {
+        return NextResponse.json({ error: 'Experience not found' }, { status: 404 })
+      }
+      tripTitle        = expPage.experience_name
+      guideId          = expPage.guide_id
+      tripCountry      = expPage.country
+      pageId           = expPage.id
+      pageVersion      = expPage.page_version
+      experiencePageId = expPage.id
+    }
   } else {
     // Fetch experience page title
     const { data: expPage } = await svc
@@ -259,7 +280,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           { status: 400 },
         )
       }
+      // FA-A.31: from the offer's public page under a hub, that page's address — checked, not believed.
+      // A failed check costs the label, never the inquiry.
+      const sent = pageSlug
       pageSlug = expPage.slug
+      try {
+        if (sent != null && await isPublicPageOfOffer(svc, sent, expPage.id)) pageSlug = sent
+      } catch (err) {
+        console.error('[inquiries/POST] Page check failed, keeping the offer slug:', err)
+      }
     }
   }
 
@@ -292,7 +321,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     inquiry = await createInquiry({
       tripId:            parsed.data.trip_id ?? null,
-      experiencePageId:  parsed.data.experience_page_id ?? null,
+      experiencePageId,
       guideId,
       tripCountry,
       anglerName:        parsed.data.angler_name,

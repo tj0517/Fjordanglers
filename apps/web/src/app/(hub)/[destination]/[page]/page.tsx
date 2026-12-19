@@ -14,6 +14,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getLandingPage, getPrerenderableLandingParams } from '@fa/db/landing-queries'
+import { getLinkedPageOffer } from '@fa/db/landing-experience'
+import OfferLandingPage, { offerLandingMetadata } from '@/components/landing/offer-landing-page'
 import LandingPageView from '@/components/landing/landing-page-view'
 import { landingPagePath } from '@fa/db/shared/landing/page'
 import { SITE_URL } from '@fa/db/shared/site'
@@ -34,6 +36,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { destination, page: slug } = await params
   const page = await getLandingPage(destination, slug)
   if (page == null) return {}
+  if (page.experienceId != null) {
+    const read = await getLinkedPageOffer(page)
+    return read == null ? {} : offerLandingMetadata(read)
+  }
 
   const path = landingPagePath(page)
   if (path == null) return {}
@@ -62,6 +68,12 @@ export default async function LandingPageRoute({ params }: { params: Promise<Par
   const { destination, page: slug } = await params
   const page = await getLandingPage(destination, slug)
   if (page == null) notFound()
+  // A page linked to an offer (FA-A.31) is drawn with that offer, and is gone with it.
+  if (page.experienceId != null) {
+    const read = await getLinkedPageOffer(page)
+    if (read == null) notFound()
+    return <OfferLandingPage read={read} />
+  }
 
   const jsonLd = buildLandingJsonLd(page, SITE_URL)
   return (

@@ -89,7 +89,7 @@ describe('addresses of deleted pages', () => {
 
   it('the public reads the address', () => {
     const r = run(`insert into public.landing_retired_addresses (hub_slug, slug) values ('patagonia', 'a');
-      set local role anon; select hub_slug || '/' || slug from public.landing_retired_addresses;`)
+      set local role anon; select hub_slug || '/' || slug from public.landing_retired_addresses where slug = 'a';`)
     expect(last(r.out)).toBe('patagonia/a')
   })
 

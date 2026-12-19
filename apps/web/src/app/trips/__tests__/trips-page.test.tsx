@@ -31,7 +31,10 @@ vi.mock('@fa/db/server', () => ({
     },
   }),
 }))
-vi.mock('@fa/db/queries', () => ({ getActiveDestinationCountries: async () => ['Iceland'] }))
+vi.mock('@fa/db/queries', () => ({
+  getActiveDestinationCountries: async () => ['Iceland'],
+  withOfferPaths: async (pages: { slug: string }[]) => pages.map(p => ({ ...p, path: `/experiences/${p.slug}` })),
+}))
 vi.mock('@fa/db/landing-queries', () => ({
   getLandingPageCard: async (hubSlug: string, slug: string) => (hubSlug === 'iceland' && slug === 'trips' ? icelandCard : null),
 }))

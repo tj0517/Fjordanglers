@@ -50,6 +50,7 @@ export default function OfferMoreTrips({ related, country, region }: OfferMoreTr
             <TripCard
               trip={{
                 slug:      page.slug,
+                href:      page.path,
                 name:      page.experience_name,
                 region:    page.region,
                 cover:     page.hero_image_url,

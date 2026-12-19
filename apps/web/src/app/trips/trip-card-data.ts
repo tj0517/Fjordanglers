@@ -14,6 +14,7 @@ export function tripCard(page: ExpPage): TripCardData {
   const gallery = (page.gallery_image_urls as string[] | null) ?? []
   return {
     slug:      page.slug,
+    href:      page.path,
     name:      page.experience_name,
     region:    page.region,
     cover:     gallery[0] ?? page.hero_image_url,

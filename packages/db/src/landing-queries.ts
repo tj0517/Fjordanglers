@@ -45,7 +45,7 @@ import { CACHE_TAG_LANDING } from './shared/landing/cache'
 import { loadPageWaters } from './map-waters'
 import { parseLandingPhotos, type LandingPhoto } from './shared/landing/photo'
 import { tripCardsSummary, type TripCardsPrice } from './shared/landing/trip-cards-summary'
-import { CACHE_TAG_BLOG } from './queries'
+import { CACHE_TAG_BLOG, CACHE_TAG_EXPERIENCES } from './queries'
 
 /** Same rule as the slug CHECK (landing_pages_slug_format): anything else cannot be a page. */
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -73,7 +73,7 @@ export async function getLandingPage(hubSlug: string, slug: string): Promise<Lan
       const db = createPublicClient()
       const { data: page, error } = await db
         .from('landing_pages')
-        .select('*')
+        .select('*, experience_pages(slug)')
         .eq('kind', 'page')
         .eq('hub_slug', hubSlug)
         .eq('slug', slug)
@@ -81,11 +81,12 @@ export async function getLandingPage(hubSlug: string, slug: string): Promise<Lan
         .maybeSingle()
       if (error != null) throw new Error(`[getLandingPage] ${error.message}`)
       if (page == null) return null
-      return pageWithSections(db, page, null, { hiddenSections: false, label: 'getLandingPage' })
+      return pageWithSections(db, page, page.experience_pages?.slug ?? null, { hiddenSections: false, label: 'getLandingPage' })
     },
     ['landing-page', hubSlug, slug],
+    // FA-A.31: and the offers' tag — a linked page is readable only while its offer is active.
     // FA-7.07: the blog tag too — a journal card must go when its article is unpublished.
-    { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_BLOG] },
+    { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_BLOG, CACHE_TAG_EXPERIENCES] },
   )()
 }
 
@@ -112,7 +113,7 @@ export async function getVisibleLandingPages(): Promise<VisibleLandingPage[]> {
       )
     },
     ['landing-visible-pages'],
-    { revalidate: 300, tags: [CACHE_TAG_LANDING] },
+    { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_EXPERIENCES] },
   )()
 }
 
@@ -143,14 +144,14 @@ export async function getLandingPagePreview(hubSlug: string, slug: string, grant
   const db = createServiceClient()
   const { data: page, error } = await db
     .from('landing_pages')
-    .select('*')
+    .select('*, experience_pages(slug)')
     .eq('kind', 'page')
     .eq('hub_slug', hubSlug)
     .eq('slug', slug)
     .maybeSingle()
   if (error != null) throw new Error(`[getLandingPagePreview] ${error.message}`)
   if (page == null || !allows(page.id)) return null
-  return pageWithSections(db, page, null, { hiddenSections: true, label: 'getLandingPagePreview' })
+  return pageWithSections(db, page, page.experience_pages?.slug ?? null, { hiddenSections: true, label: 'getLandingPagePreview' })
 }
 
 type PageRow = Database['public']['Tables']['landing_pages']['Row']
@@ -239,6 +240,8 @@ export type LandingInquiryTarget = {
   title: string
   /** `trip_country` in the column's format (a country name, e.g. "Iceland"): the hub's one country; null for a hub of several. */
   country: string | null
+  /** FA-A.31: the offer the page is linked to (`experience_pages.id`), whatever the request says; null for a page with none. */
+  experienceId: string | null
 }
 
 /**
@@ -265,7 +268,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
 
   const { data: page, error } = await db
     .from('landing_pages')
-    .select('id, h1')
+    .select('id, h1, experience_id')
     .eq('kind', 'page')
     .eq('hub_slug', hubSlug)
     .eq('slug', slug)
@@ -286,7 +289,31 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
 
   const hub = getHubForSlug(hubSlug)
   const countries = hub == null ? [] : getHubCountries(hub)
-  return { title: page.h1, country: countries.length === 1 ? countries[0]! : null }
+  return { title: page.h1, country: countries.length === 1 ? countries[0]! : null, experienceId: page.experience_id }
+}
+
+/** FA-A.31: the offer a page is linked to, for an inquiry sent from that page; null when it is not active. */
+export async function getActiveOfferOfPage(db: SupabaseClient<Database>, experienceId: string) {
+  const { data, error } = await db
+    .from('experience_pages').select('id, guide_id, experience_name, country, page_version')
+    .eq('id', experienceId).eq('status', 'active').maybeSingle()
+  if (error != null) throw new Error(`[getActiveOfferOfPage] ${error.message}`)
+  return data
+}
+
+/**
+ * FA-A.31: is `pageSlug` (`patagonia/trout-week`) the public page linked to this offer? Then an inquiry
+ * for the offer keeps it as the page it came from; any other value is the request's word only.
+ */
+export async function isPublicPageOfOffer(db: SupabaseClient<Database>, pageSlug: string, experienceId: string): Promise<boolean> {
+  const [hubSlug, slug, ...rest] = pageSlug.split('/')
+  if (hubSlug == null || slug == null || rest.length > 0 || !isPageAddress(hubSlug, slug)) return false
+  const { data, error } = await db
+    .from('landing_pages').select('id')
+    .eq('kind', 'page').eq('hub_slug', hubSlug).eq('slug', slug).eq('experience_id', experienceId).eq('visible', true)
+    .maybeSingle()
+  if (error != null) throw new Error(`[isPublicPageOfOffer] ${error.message}`)
+  return data != null
 }
 
 /**

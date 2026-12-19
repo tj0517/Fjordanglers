@@ -22,6 +22,7 @@ import { hubSpecies } from './shared/hub-species'
 import { getTestimonial, type Testimonial } from './testimonials'
 import { isValidBlogSlug, toBlogPost, toBlogPostSummary, type BlogPost, type BlogPostSummary } from './shared/blog/post'
 import { publicGuideSlug } from './shared/guide-url'
+import { offerPath, type OfferAddresses } from './shared/offer-path'
 import {
   speciesNames,
   parseLicenseInfo,
@@ -315,6 +316,8 @@ export async function getGuide(slugOrId: string): Promise<GuideWithImages | null
 export type GuideExperiencePage = {
   id: string
   slug: string
+  /** Where the offer lives now (`offerPath`, FA-A.31). */
+  path: string
   experience_name: string
   country: string
   hero_image_url: string | null
@@ -331,7 +334,7 @@ export type GuideExperiencePage = {
  * Used on the public guide profile page — returns /experiences/[slug] cards.
  */
 export async function getGuideExperiencePages(guideId: string): Promise<GuideExperiencePage[]> {
-  return unstable_cache(
+  const pages = await unstable_cache(
     async () => {
       const db = createPublicClient()
 
@@ -344,11 +347,12 @@ export async function getGuideExperiencePages(guideId: string): Promise<GuideExp
 
       if (error) return []
 
-      return (data ?? []) as GuideExperiencePage[]
+      return (data ?? []) as Omit<GuideExperiencePage, 'path'>[]
     },
     ['guide-experience-pages', guideId],
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES] },
   )()
+  return withOfferPaths(pages)
 }
 
 // ─── Featured experience pages ────────────────────────────────────────────────
@@ -356,6 +360,8 @@ export async function getGuideExperiencePages(guideId: string): Promise<GuideExp
 export type FeaturedExperiencePage = {
   id: string
   slug: string
+  /** Where the offer lives now (`offerPath`, FA-A.31). */
+  path: string
   experience_name: string
   country: string
   region: string
@@ -381,6 +387,14 @@ export type RelatedExperiencePages = {
 const RELATED_SELECT =
   'id, slug, experience_name, country, region, price_from, price_type, currency, hero_image_url, guide:guides!guide_id ( id, full_name, slug, status, is_hidden )'
 
+type StoredPage = Omit<FeaturedExperiencePage, 'path'>
+type StoredRelated = { tier: RelatedExperiencePages['tier']; pages: StoredPage[] }
+
+/** The picks with each offer's current address, read outside the caches that hold the picks. */
+async function withRelatedPaths({ tier, pages }: StoredRelated): Promise<RelatedExperiencePages> {
+  return { tier, pages: await withOfferPaths(pages) }
+}
+
 type RelatedRow = {
   id: string; slug: string; experience_name: string; country: string; region: string
   price_from: number; price_type: string; currency: string; hero_image_url: string | null
@@ -388,7 +402,7 @@ type RelatedRow = {
 }
 
 /** A row of `RELATED_SELECT` as a card's data: the guide's status columns become `publicSlug` and go no further. */
-function toFeaturedPage({ guide, ...page }: RelatedRow): FeaturedExperiencePage {
+function toFeaturedPage({ guide, ...page }: RelatedRow): StoredPage {
   return { ...page, guide: guide == null ? null : { id: guide.id, full_name: guide.full_name, publicSlug: publicGuideSlug(guide) } }
 }
 
@@ -403,7 +417,7 @@ function toFeaturedPage({ guide, ...page }: RelatedRow): FeaturedExperiencePage 
 async function relatedPagesByTier(
   caller: string,
   { excludeId, country, region, limit }: { excludeId: string | null; country: string | null; region: string; limit: number },
-): Promise<RelatedExperiencePages> {
+): Promise<StoredRelated> {
   const db = createPublicClient()
 
   const groupCountries = (() => {
@@ -451,11 +465,11 @@ export async function getRelatedExperiencePages({
 }: {
   pageId: string; country: string; region: string; limit?: number
 }): Promise<RelatedExperiencePages> {
-  return unstable_cache(
+  return withRelatedPaths(await unstable_cache(
     () => relatedPagesByTier('getRelatedExperiencePages', { excludeId: pageId, country, region, limit }),
     ['related-experience-pages', pageId, String(limit)],
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES] },
-  )()
+  )())
 }
 
 // ─── Active destination countries (footer) ────────────────────────────────────
@@ -487,6 +501,92 @@ export async function getActiveDestinationCountries(): Promise<string[]> {
     ['active-destination-countries'],
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES] },
   )()
+}
+
+// ─── The current address of an offer (FA-A.31) ────────────────────────────────
+
+/**
+ * The public page under a hub of every offer that has one, by the offer's slug — for `offerPath`.
+ * Read it outside other cached reads: a nested `unstable_cache` does not pass its tags up, so a
+ * published page would not reach them. RLS returns a linked page only while its offer is active; the
+ * filters say so again. A failed read answers "none": links then lead to the offer's old address,
+ * which redirects.
+ */
+export async function getOfferAddresses(): Promise<OfferAddresses> {
+  try {
+    return await unstable_cache(
+      async (): Promise<OfferAddresses> => {
+        const { data, error } = await createPublicClient()
+          .from('landing_pages')
+          .select('hub_slug, slug, experience_pages!inner(slug)')
+          .eq('kind', 'page')
+          .eq('visible', true)
+          .eq('experience_pages.status', 'active')
+        if (error != null) throw new Error(error.message)
+        return Object.fromEntries((data ?? []).map(p => [p.experience_pages.slug, `/${p.hub_slug}/${p.slug}`]))
+      },
+      ['offer-addresses'],
+      { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_EXPERIENCES] },
+    )()
+  } catch (err) {
+    console.error('[getOfferAddresses]', err instanceof Error ? err.message : err)
+    return {}
+  }
+}
+
+/** The same rows with each offer's current address. */
+export async function withOfferPaths<T extends { slug: string }>(pages: readonly T[]): Promise<(T & { path: string })[]> {
+  const addresses = await getOfferAddresses()
+  return pages.map(page => ({ ...page, path: offerPath(page.slug, addresses) }))
+}
+
+/** How long the proxy waits for a redirect's target before it serves the page as it is. */
+const REDIRECT_READ_MS = 1500
+
+/**
+ * The public page under a hub that the offer at /experiences/<slug> moved to, or null — for the
+ * proxy's 301. `slug` is the offer's slug now or a retired one (experience_slug_aliases); a slug in use
+ * wins over a retired one. `visible` and the offer's status are filtered here, so a signed-in admin,
+ * who may read more, gets the public answer. Never cached: hiding the page stops the redirect at once.
+ * Throws on a failed or slow read: the caller then serves the old page.
+ */
+export async function getOfferRedirect(client: SupabaseClient<Database>, slug: string): Promise<string | null> {
+  const signal = AbortSignal.timeout(REDIRECT_READ_MS)
+  const linked = () => client
+    .from('landing_pages')
+    .select('hub_slug, slug, experience_pages!inner(slug)')
+    .eq('kind', 'page')
+    .eq('visible', true)
+    .eq('experience_pages.status', 'active')
+  const [current, alias] = await Promise.all([
+    linked().eq('experience_pages.slug', slug).abortSignal(signal).maybeSingle(),
+    client.from('experience_slug_aliases').select('experience_id').eq('slug', slug).abortSignal(signal).maybeSingle(),
+  ])
+  const failed = current.error ?? alias.error
+  if (failed != null) throw new Error(`[getOfferRedirect] ${failed.message}`)
+  if (current.data != null) return `/${current.data.hub_slug}/${current.data.slug}`
+  if (alias.data == null) return null
+
+  const retired = await linked().eq('experience_id', alias.data.experience_id).abortSignal(signal).maybeSingle()
+  if (retired.error != null) throw new Error(`[getOfferRedirect] ${retired.error.message}`)
+  return retired.data == null ? null : `/${retired.data.hub_slug}/${retired.data.slug}`
+}
+
+/**
+ * Was a page at /<hubSlug>/<slug> deleted after it had been public (`landing_retired_addresses`)? The
+ * proxy then sends visitors to /<hubSlug>. The row goes when a page is published at the address again.
+ * Throws on a failed or slow read.
+ */
+export async function isRetiredPageAddress(client: SupabaseClient<Database>, hubSlug: string, slug: string): Promise<boolean> {
+  const { data, error } = await client
+    .from('landing_retired_addresses')
+    .select('slug')
+    .eq('hub_slug', hubSlug)
+    .eq('slug', slug)
+    .abortSignal(AbortSignal.timeout(REDIRECT_READ_MS))
+    .maybeSingle()
+  if (error != null) throw new Error(`[isRetiredPageAddress] ${error.message}`)
+  return data != null
 }
 
 // ─── Experience page routing (FA-1.52) ───────────────────────────────────────
@@ -1102,6 +1202,8 @@ export type HubOffer = {
   id: string
   page: {
     slug:                string
+    /** Where the offer lives now (`offerPath`, FA-A.31). */
+    path:                string
     experience_name:     string
     country:             string
     region:              string
@@ -1121,6 +1223,9 @@ export type HubOffer = {
   /** Guides the offer page shows (active + `show_on_page`), in its order. */
   guides:        { name: string; avatarUrl: string | null }[]
 }
+
+/** A card as the hub's cache holds it: without the address, which is read outside that cache. */
+type StoredHubOffer = Omit<HubOffer, 'page'> & { page: Omit<HubOffer['page'], 'path'> }
 
 /** A guide whose public profile the hub links to (FA-1.82). */
 type HubGuide = {
@@ -1287,7 +1392,7 @@ export async function getDestinationHub(slug: string): Promise<DestinationHubDat
   const contents = await getHubContents()
   const hub = joinHub(skeleton, contents)
   const fromDb = await unstable_cache(
-    async (): Promise<Omit<DestinationHubData, 'hub' | 'species' | 'otherHubs' | 'testimonial' | 'articles'>> => {
+    async (): Promise<Omit<DestinationHubData, 'hub' | 'offers' | 'species' | 'otherHubs' | 'testimonial' | 'articles'> & { offers: StoredHubOffer[] }> => {
       const db = createPublicClient()
 
       const { data: pages, error } = await db
@@ -1341,7 +1446,7 @@ export async function getDestinationHub(slug: string): Promise<DestinationHubDat
       const today  = availabilityWindow(0).from
       const priced: { currency: string; cents: number | null; text: string }[] = []
 
-      const offers: HubOffer[] = rows.map(p => {
+      const offers: StoredHubOffer[] = rows.map(p => {
         const pageGuides = shown.filter(row => row.experience_id === p.id)
 
         let cents: number | null
@@ -1427,8 +1532,10 @@ export async function getDestinationHub(slug: string): Promise<DestinationHubDat
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES] },
   )()
 
+  const addresses = await getOfferAddresses()
   return {
     ...fromDb,
+    offers: fromDb.offers.map(o => ({ ...o, page: { ...o.page, path: offerPath(o.page.slug, addresses) } })),
     hub,
     articles:  await hubArticles(hub),
     species:   hubSpecies(hub.species, fromDb.offers.map(o => o.targetSpecies)),
@@ -1723,11 +1830,11 @@ export type ArticleRelated = {
  */
 export async function getArticleRelated({ country }: { country: string | null }): Promise<ArticleRelated> {
   // The key changed with the shape (FA-1.97): an entry cached by the previous deploy is `{ offers, guides }`.
-  const offers = await unstable_cache(
+  const offers = await withRelatedPaths(await unstable_cache(
     () => relatedPagesByTier('getArticleRelated', { excludeId: null, country, region: '', limit: 3 }),
     ['article-related-offers', country ?? '(none)'],
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES, CACHE_TAG_BLOG] },
-  )()
+  )())
 
   return { offers, hub: country == null ? null : await getHubCrumbForCountry(country) }
 }
