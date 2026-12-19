@@ -186,7 +186,7 @@ function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSec
 }
 
 /** Newer columns may be absent from a row built by hand (tests); absent = a `page` with no offer, no calendar choice and no location. */
-type PageRowInput = Omit<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location'> &
+type PageRowInput = Omit<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location' | 'first_published_at'> &
   Partial<Pick<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location'>>
 
 /**
