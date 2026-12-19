@@ -3,7 +3,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import { supabaseBoundary } from "../../eslint.boundaries.mjs";
 
-// Files that still import @supabase/* directly (FA-A.02, 2026-12-19). The list may only shrink: new
+// Files that still import @supabase/* directly (FA-A.02, 2026-12-19). No new entries, ever: new
 // code uses @fa/db. Clean-up is tracked in docs/deferred-tasks.md.
 const DIRECT_SUPABASE_IMPORTS = [
   "scripts/cms-content/copy-photos.mjs",
