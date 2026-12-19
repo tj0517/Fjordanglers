@@ -1,0 +1,68 @@
+---
+id: FA-A.15
+title: AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia
+stage: A
+status: todo
+difficulty: L
+model: opus
+model_approved:
+effort: high
+agent: fa-core
+branch: feat/fa-a.15-guide-facts-extraction
+depends_on: [FA-A.10, FA-A.14]
+blocked_by_questions: []
+touches_db: false
+touches_prod: true
+estimate_h: 8
+owner: tj
+---
+
+# FA-A.15 — AI wyciąga dane przewodnika z rozmów
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne (każda mutacja ma strażnika; każda zmiana stanu emituje zdarzenie)
+- `docs/03-conventions.md`, `docs/02-data-model.md` — konwencje kodu, migracji i model danych
+- `docs/05-agent-operations.md` §3 — bramki STOP przy migracjach
+- FA-A.10 — katalog pól, akcja „zaproponuj”; FA-A.14 — wyszukiwanie fragmentów
+- `apps/web/src/lib/ai/*` (po FA-A.06: `@fa/core`) — jak dziś wywołujemy Claude (model, klucz, testy z atrapą)
+- skill `claude-api` — aktualne modele i ustrukturyzowane wyjście
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Krzychu nie wpisuje danych, tylko przeklikuje propozycje. AI czyta rozmowy przewodnika i dla każdego pola z katalogu proponuje wartość z cytatem i odnośnikiem do wiadomości. Bez cytatu nie ma propozycji — agent nigdy nie zgaduje.
+
+## Jak to ma wyglądać
+Na karcie przewodnika (FA-A.11) przycisk „Wyciągnij z rozmów” i data ostatniego przebiegu. Propozycje pojawiają się przy polach jak każda inna propozycja, ze źródłem: „WhatsApp 07.09: «we start early Nov»”. Na liście Guides rośnie licznik „do potw.”.
+
+## Zakres
+- [ ] Przebieg dla jednego przewodnika: dla każdej grupy pól wyszukanie fragmentów (FA-A.14) → wywołanie Claude z ustrukturyzowanym wyjściem (pole, wartość, cytat, id wiadomości, data) → zapis przez akcję „zaproponuj” z FA-A.10.
+- [ ] Walidacja: cytat musi występować dosłownie w treści wskazanej wiadomości; inaczej propozycja odrzucona przed zapisem.
+- [ ] Cennik: propozycje pozycji cennika (nazwa, liczba osób, cena, waluta, data źródła).
+- [ ] Nigdy nie nadpisuje wartości potwierdzonej; propozycja różna od potwierdzonej trafia jako konflikt (widoczny w A.11).
+- [ ] Nie odtwarza propozycji wcześniej odrzuconej (ta sama wartość i źródło).
+- [ ] Przebieg dla wszystkich przewodników (kolejka, po kolei), uruchamiany ręcznie; koszt przebiegu w logu.
+
+## Gotowe, gdy
+- [ ] Test z atrapą modelu: odpowiedź z cytatem, którego nie ma w wiadomości → 0 propozycji (red proof „nie zgaduje”).
+- [ ] Test: istniejąca wartość potwierdzona + inna propozycja → konflikt, potwierdzona bez zmian.
+- [ ] Test: odrzucona propozycja nie wraca przy drugim przebiegu.
+- [ ] Przebieg na lokalnych próbkach z FA-A.13 daje propozycje z odnośnikami (zrzut karty w `docs/proofs/FA-A.15/`).
+- [ ] `pnpm turbo run typecheck lint test build` zielone.
+
+## Poza zakresem
+- Lokalizacje → FA-A.17. Bot korzystający z danych → FA-A.19. Automatyczne potwierdzanie czegokolwiek.
+
+## Bramki STOP
+- Pierwszy przebieg dla wszystkich przewodników na prod uruchamia tj (koszt modelu).
+
+## Weryfikacja
+```
+pnpm turbo run typecheck lint test build
+```
+
+## Decyzje techniczne
+- 2026-12-19 · Dosłowny cytat jako warunek propozycji · przekłada regułę tj „agent nigdy nie zgaduje” na sprawdzalny warunek w kodzie.
+
+## Notatki z realizacji
+- 2026-12-16, tj: AI wypełnia wartości, admin (Krzychu) przeklikuje każdą.
