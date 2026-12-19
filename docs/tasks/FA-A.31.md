@@ -2,13 +2,14 @@
 id: FA-A.31
 title: Nowa strona pod hubem — z experience, pusta albo duplikat; przekierowanie 301 ze starego adresu oferty
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-admin
-branch: feat/fa-a.31-hub-page-from-experience
+branch: feat/fa-a.31-hub-page-from-experience, feat/fa-a.31-hub-page-from-experience-db
+pr: 280, 281
 depends_on: [FA-A.30]
 blocked_by_questions: []
 touches_db: true
