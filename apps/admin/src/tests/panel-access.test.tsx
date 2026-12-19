@@ -1,0 +1,200 @@
+/**
+ * Who gets into the panel (FA-A.03), against the real local Auth and `profiles`. The only fakes are
+ * Next's request scope: `cookies()` is a jar the test owns, `usePathname()` a constant. Sign-in, the
+ * proxy, the layout and the pages run unchanged and share that jar, as they would in a browser.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { NextRequest } from 'next/server'
+import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
+
+const jar = vi.hoisted(() => new Map<string, string>())
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+    set: (name: string, value: string, options?: { maxAge?: number }) => {
+      if (value === '' || options?.maxAge === 0) jar.delete(name)
+      else jar.set(name, value)
+    },
+  }),
+}))
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/inquiries',
+}))
+
+import { signIn, signOut } from '@/actions/auth'
+import { SECTIONS } from '@/lib/sections'
+import { proxy } from '@/proxy'
+import PanelLayout from '@/app/(panel)/layout'
+import BotSettingsPage from '@/app/(panel)/bot-settings/page'
+import GuidesPage from '@/app/(panel)/guides/page'
+import InquiriesPage from '@/app/(panel)/inquiries/page'
+import NumbersPage from '@/app/(panel)/numbers/page'
+import PagesPage from '@/app/(panel)/pages/page'
+
+const PAGES: Record<(typeof SECTIONS)[number]['href'], (props: object) => Promise<ReactNode>> = {
+  '/inquiries': InquiriesPage,
+  '/guides': GuidesPage,
+  '/pages': PagesPage,
+  '/numbers': NumbersPage,
+  '/bot-settings': BotSettingsPage,
+}
+
+const ORIGIN = 'https://admin.example'
+const ADMIN = { email: 'admin@seed.test', password: 'seed-admin-password-2026' }
+const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
+
+let guide: RoleTestUser
+
+beforeAll(async () => { guide = await createRoleTestUser('guide') })
+afterAll(async () => { await guide.remove() })
+beforeEach(() => { jar.clear() })
+
+/** Runs an action that ends in redirect() and returns where it goes. */
+async function redirectOf(run: () => Promise<unknown>): Promise<string> {
+  try {
+    await run()
+  } catch (error) {
+    const digest = error instanceof Error && 'digest' in error ? String(error.digest) : ''
+    if (digest.startsWith('NEXT_REDIRECT;')) return digest.split(';')[2]
+    throw error
+  }
+  throw new Error('expected a redirect')
+}
+
+function form(fields: Record<string, string>): FormData {
+  const data = new FormData()
+  for (const [name, value] of Object.entries(fields)) data.set(name, value)
+  return data
+}
+
+const submit = (fields: Record<string, string>) => signIn({ email: '', errors: {} }, form(fields))
+
+function request(path: string) {
+  const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
+  return proxy(new NextRequest(`${ORIGIN}${path}`, { headers: { cookie } }))
+}
+
+/** The layout and the page as Next runs them: both, whatever the layout decides to show. */
+async function open(href: keyof typeof PAGES) {
+  const page = await PAGES[href]({})
+  return { page: renderToStaticMarkup(page), screen: renderToStaticMarkup(await PanelLayout({ children: page })) }
+}
+
+describe('no session', () => {
+  it.each(['/', ...SECTIONS.map(s => s.href), '/inquiries/abc', '/no-such-page', '/inquiries/photo.png', '/icon.png/x'])(
+    '%s → sign-in, with the address to return to',
+    async (path) => {
+      const response = await request(path)
+
+      expect(response.status).toBe(307)
+      const target = new URL(response.headers.get('location') ?? '')
+      expect(target.origin + target.pathname).toBe(`${ORIGIN}/login`)
+      expect(target.searchParams.get('next')).toBe(path)
+      expect(response.headers.get('x-robots-tag')).toBe('noindex')
+    },
+  )
+
+  it('a forged session cookie is not a session', async () => {
+    jar.set('sb-127-auth-token', 'base64-eyJhY2Nlc3NfdG9rZW4iOiJ4In0')
+    expect((await request('/numbers')).headers.get('location')).toBe(`${ORIGIN}/login?next=%2Fnumbers`)
+  })
+
+  it('past the proxy, the layout still sends to sign-in and the page renders nothing', async () => {
+    expect(await InquiriesPage({})).toBeNull()
+    expect(await redirectOf(() => PanelLayout({ children: null }))).toBe('/login')
+  })
+
+  it('the sign-in page itself is served, noindex', async () => {
+    const response = await request('/login?next=/guides')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('location')).toBeNull()
+    expect(response.headers.get('x-robots-tag')).toBe('noindex')
+  })
+})
+
+describe('signing in', () => {
+  it('goes back to the section asked for; without one, to Inquiries', async () => {
+    expect(await redirectOf(() => submit({ email: guide.email, password: guide.password, next: '/numbers' }))).toBe('/numbers')
+    expect(await redirectOf(() => submit({ email: guide.email, password: guide.password }))).toBe('/inquiries')
+  })
+
+  it.each(['https://evil.example', '//evil.example', '/\\evil.example', '/inquiries?x=//evil.example', '/inquiries//evil.example'])(
+    'next=%s lands on Inquiries — after the form and for someone already signed in',
+    async (next) => {
+      expect(await redirectOf(() => submit({ email: guide.email, password: guide.password, next }))).toBe('/inquiries')
+      const response = await request(`/login?next=${encodeURIComponent(next)}`)
+      expect(response.headers.get('location')).toBe(`${ORIGIN}/inquiries`)
+    },
+  )
+
+  it('a wrong password and an unknown address get the same answer and no session', async () => {
+    const known = await submit({ email: guide.email, password: 'wrong' })
+    const unknown = await submit({ email: 'nobody@seed.test', password: 'wrong' })
+
+    expect(known.errors).toEqual({ form: 'Incorrect email or password. Please try again.' })
+    expect(unknown.errors).toEqual(known.errors)
+    expect(jar.size).toBe(0)
+  })
+
+  it('log out ends the session and returns to sign-in', async () => {
+    await redirectOf(() => submit({ email: guide.email, password: guide.password }))
+    expect((await request('/inquiries')).status).toBe(200)
+
+    expect(await redirectOf(signOut)).toBe('/login')
+    expect((await request('/inquiries')).headers.get('location')).toBe(`${ORIGIN}/login?next=%2Finquiries`)
+  })
+})
+
+describe('signed in', () => {
+  const cases: [string, () => { email: string; password: string }][] = [
+    ['an account with the role guide', () => guide],
+    ['angler@seed.test', () => ANGLER],
+  ]
+  it.each(cases)('%s → "No access" with log out, no menu, no section', async (_who, account) => {
+    const { email, password } = account()
+    await redirectOf(() => submit({ email, password }))
+
+    const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
+    for (const { label, page, screen } of opened) {
+      expect(page).toBe('')
+      expect(screen).toContain('No access')
+      expect(screen).toContain('Log out')
+      expect(screen).not.toContain(label)
+      expect(screen).not.toContain('Nothing here yet.')
+      expect(screen).not.toContain('<nav')
+    }
+  })
+
+  it('admin@seed.test → the menu and every section', async () => {
+    await redirectOf(() => submit(ADMIN))
+
+    const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
+    for (const { label, page, screen } of opened) {
+      expect(page).toContain(`>${label}</h1>`)
+      expect(page).toContain('Nothing here yet.')
+      expect(screen).toContain('<nav')
+      expect(screen).not.toContain('No access')
+    }
+  })
+})
+
+describe('missing configuration', () => {
+  it.each(['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'])('without %s every address answers 503, never content', async (name) => {
+    vi.stubEnv(name, '')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      for (const path of ['/', ...SECTIONS.map(s => s.href), '/login']) {
+        const response = await request(path)
+        expect(response.status).toBe(503)
+        expect(response.headers.get('x-middleware-next')).toBeNull()
+      }
+    } finally {
+      vi.unstubAllEnvs()
+      vi.restoreAllMocks()
+    }
+  })
+})

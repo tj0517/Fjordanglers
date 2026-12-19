@@ -207,7 +207,7 @@ Fundament (wspólny, po kolei):
 |---|---|---|---|---|---|
 | FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | done | FA-7.17, FA-S.03 |
 | FA-A.02 | `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji | L | opus | done | FA-A.01 |
-| FA-A.03 | Nowy panel — szkielet `apps/admin` na subdomenie, logowanie, puste sekcje | M | sonnet | todo | FA-A.02 |
+| FA-A.03 | Nowy panel — szkielet `apps/admin` na subdomenie, logowanie, puste sekcje | M | sonnet | done | FA-A.02 |
 | FA-A.04 | Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela | L | opus | todo | FA-A.03 |
 | FA-A.05 | `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały | L | opus | todo | FA-A.02 |
 | FA-A.06 | `packages/core` cz. 2 — AI przy zapytaniu i link do zaliczki | L | opus | todo | FA-A.05 |
@@ -216,7 +216,7 @@ Tor Krzycha (dane do uzupełniania):
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-A.10 | Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości | L | opus | todo | FA-A.02 |
+| FA-A.10 | Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości | L | opus | done | FA-A.02 |
 | FA-A.11 | Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik | L | opus | todo | FA-A.10, FA-A.04 |
 | FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | todo | FA-A.11 |
 | FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | todo | FA-A.04 |
