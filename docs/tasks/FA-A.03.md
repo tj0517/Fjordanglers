@@ -2,7 +2,7 @@
 id: FA-A.03
 title: Nowy panel — szkielet `apps/admin` na `admin.fjordanglers.com`, logowanie, puste sekcje
 stage: A
-status: todo
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -15,6 +15,7 @@ touches_db: false
 touches_prod: true
 estimate_h: 6
 owner: tj
+pr: 264
 ---
 
 # FA-A.03 — Nowy panel: szkielet i logowanie
@@ -23,7 +24,7 @@ owner: tj
 - `CLAUDE.md` — reguły nienegocjowalne
 - `docs/03-conventions.md` — konwencje kodu
 - `docs/adr/0002-monorepo-shared-data-layer.md` — dwa projekty Vercel, wspólny Supabase, adres `admin.fjordanglers.com`
-- `apps/web/src/proxy.ts`, `apps/web/src/lib/auth/guards.ts` (`requireAdmin`), `packages/db` (klienci, `isAdminUser`) — jak dziś działa sesja i sprawdzenie roli
+- `apps/web/src/proxy.ts`, `packages/db/src/auth/guards.ts` (`requireAdmin`, `isAdminRequest`), `packages/db` (klienci, `isAdminUser`) — jak dziś działa sesja i sprawdzenie roli
 - `apps/web/src/app/login`, `apps/web/src/app/admin/layout.tsx` — obecne logowanie i powłoka starego panelu (wzorzec kolorów i fontów)
 
 Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
@@ -102,7 +103,23 @@ pnpm knip
 ## Decyzje techniczne
 - 2026-12-17 · Własny ekran logowania w `apps/admin`, bez współdzielenia sesji ze stroną główną · osobna domena to osobne ciasteczka; wspólna sesja wymagałaby zmiany domeny ciasteczek na produkcji dla wszystkich użytkowników, w tym przewodników · odrzucono: ciasteczko na `.fjordanglers.com`.
 - 2026-12-17 · Adres `admin.fjordanglers.com` z ADR-0002.
+- 2026-12-19 · Praca w głównym checkoucie na domyślnym stacku (API 54421), nie w torze · zadania nie ma w `envs.lanes` · odrzucono: osobny worktree z torem.
+- 2026-12-19 · Kryteria poszerzone: red proofs dla parametru powrotu, sesji anglera i braku zmiennych env (fail-closed); grep `@supabase` dostaje red proof lintem · sam zielony wynik nie dowodzi, że strażnik działa.
+- 2026-12-19 · `curl` na prawdziwej domenie sprawdzany lokalnie na `next start`; sprawdzenie na produkcji robi tj po merge'u · domena powstaje dopiero po wdrożeniu.
+- 2026-12-19 · Rolę sprawdza layout i każda strona (`adminPage()`), raz na żądanie · Next nie uruchamia strony wewnątrz layoutu · odrzucono: samo sprawdzenie w layoucie.
+- 2026-12-19 · „Log out” kończy tylko sesję panelu (`scope: 'local'`) · zadanie zabrania zmian w logowaniu strony, a wylogowanie globalne zamykałoby też sesję na stronie i innych urządzeniach · odrzucono: domyślne `global`.
+- 2026-12-19 · Brak zmiennych Supabase → 503 na każdym adresie, także na logowaniu · odrzucono: przepuszczanie jak w `apps/web`.
+- 2026-12-19 · Każda odmowa logowania ma jeden komunikat; osobny tylko, gdy Supabase Auth nie odpowiada albo ogranicza liczbę prób.
+- 2026-12-19 · Panel potrzebuje dwóch zmiennych (adres i klucz anon); build w CI dostaje tylko te dwie · odrzucono: kopię całego `.env.test`.
+- 2026-12-19 · Konto `guide` do testu robi `packages/db/src/testing/role-user.ts` · w `apps/admin` nie ma `.from(` ani `@supabase/*`, także w testach.
+- 2026-12-19 · Fonty, ikona i logo skopiowane do `apps/admin` · import z katalogu drugiej aplikacji omijałby Ignored Build Step · wspólny pakiet UI to osobna decyzja.
+- 2026-12-19 · Testy panelu używają tego samego setupu co strona i `packages/db` (jeden `.env.test`, jeden bezpiecznik localhost).
 
 ## Notatki z realizacji
 - 2026-12-16, tj: sekcje panelu — Inquiries, Guides (+ Lokalizacje), Pages, Liczby, Ustawienia bota.
 - 2026-12-17, tj: nowy panel jako osobny projekt na Vercelu z tego samego repo, stary działa równolegle.
+- 2026-12-19, tj: GitHub MCP miał złe dane logowania — push, PR i CI przez `gh`; model sesji: Opus (zadanie wskazuje sonnet).
+- 2026-12-19, tj po podglądzie: w górnym pasku zamiast tekstu „FjordAnglers Admin” nasze logo, na ciemnym pasku biała wersja, plik skopiowany do `apps/admin`; ekran logowania bez zmian; reszta wyglądu bez zmian.
+- 2026-12-19, tj po drugim podglądzie (pasek z logo): „akceptuje”. Nagłówek otwartego menu na telefonie (nadal tekst „FjordAnglers Admin”) — pytanie otwarte.
+- 2026-12-19, tj: nagłówek otwartego menu na telefonie zostaje tekstem „FjordAnglers Admin”; kwestie designu na razie drugorzędne, najpierw działające MVP.
+- 2026-12-19, odbiór, PR #264: kryteria udowodnione na `666e78ce` (CI, testy panelu 26/26, red proofs, zrzuty, lista tras). Otwarte do wdrożenia: `curl -I https://admin.fjordanglers.com/` — wkleja tj.

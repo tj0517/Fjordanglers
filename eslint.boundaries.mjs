@@ -1,7 +1,8 @@
 // The data-layer boundary (ADR-0002): `@supabase/*` is imported only inside `packages/db`; everything
 // else goes through `@fa/db`. One definition, used by:
-//   eslint.config.mjs           packages/* (except packages/db) and every app other than apps/web —
-//                               apps/admin is covered from its first file
+//   eslint.config.mjs           packages/* (except packages/db) and every app without a config of its
+//                               own — a new one is covered from its first file
+//   apps/admin/eslint.config.mjs  apps/admin, no exceptions
 //   apps/web/eslint.config.mjs  apps/web, with its list of files that still import it directly
 
 const MESSAGE =

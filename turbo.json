@@ -107,6 +107,7 @@
         "$TURBO_ROOT$/packages/**",
         "$TURBO_ROOT$/apps/**",
         "!$TURBO_ROOT$/apps/web/**",
+        "!$TURBO_ROOT$/apps/admin/**",
         "!$TURBO_ROOT$/**/node_modules/**",
         "!$TURBO_ROOT$/**/.next/**",
         "$TURBO_ROOT$/eslint.boundaries.mjs",
