@@ -2,7 +2,7 @@
 id: FA-A.20
 title: Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed)
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -111,3 +111,4 @@ supabase db reset && supabase db diff --local
 - 2026-12-19, tj: Postponed nie liczy się w finansach (otwarte deale, możliwy przychód) ani w liczniku aktywnych w Pipeline; wraca po przywróceniu.
 - 2026-12-19, tj: zgoda na migrację na produkcji po pokazaniu liczb (5 Handed over → Paid z ptaszkiem, 5 Qualifying → New, 0 New → Collecting info, 3 bez zmian).
 - 2026-12-19, tj zaakceptował ekrany na podglądzie na żywo.
+- 2026-12-19, odbiór: PR #274 i #276, 6 z 6 kryteriów udowodnione, liczby na produkcji potwierdzone odczytem, ekrany przyjęte przez tj na podglądzie.
