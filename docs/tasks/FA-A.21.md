@@ -2,7 +2,7 @@
 id: FA-A.21
 title: AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -138,3 +138,4 @@ grep -rnE "\.update\(\{ ?status" apps/web/src packages/core/src packages/db/src
 - 2026-12-19, tj: lejek, kraj — najnowszy od klienta; wcześniejsze kroki zostają przy starym kraju, kraj w zapytaniu się nie zmienia.
 - 2026-12-19: drugi przebieg prawdziwym modelem, 21 rozmów po trzy razy: 63 z 63 zgodne z fazą zapisaną przed przebiegiem, bez awarii technicznych i bez oznaczeń wiadomości w tekstach; tj obejrzał wyniki, bez uwag. Plik wyników pierwszego przebiegu został nadpisany.
 - 2026-12-19: koszt z tego przebiegu: 252 378 tokenów wejścia i 30 185 wyjścia, ok. 2,6 centa za przebieg; przy ruchu z ostatnich 30 dni ok. 11 USD miesięcznie (wcześniejszy szacunek: 30 USD).
+- 2026-12-20, odebrane przez tj. PR #278 i #279; wszystkie kryteria udowodnione, 63 z 63 rozmów w oczekiwanej fazie, tabela na produkcji sprawdzona zapytaniem tylko do odczytu, przełącznik nadal wyłączony.
