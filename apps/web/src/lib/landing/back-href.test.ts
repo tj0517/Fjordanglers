@@ -3,7 +3,7 @@
  * or an https address, empty = no button. The same rule as CHECK landing_pages_back_href_shape.
  */
 import { describe, it, expect } from 'vitest'
-import { landingPageColumns, landingPagePayloadSchema } from './editor'
+import { landingPageColumns, landingPagePayloadSchema } from '@fa/db/shared/landing/editor'
 
 const base = {
   metaTitle: 'T', metaDescription: 'D', h1: 'H', heroDescription: '', heroGallery: [],

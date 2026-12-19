@@ -9,7 +9,7 @@
  */
 import grain from '@/components/site/grain.module.css'
 import { MUTED, NAVY } from '@/components/site/ui'
-import { MONTH_NAMES } from '@/lib/hubs/editor'
+import { MONTH_NAMES } from '@fa/db/shared/hubs/editor'
 import type { SalmonWeeksData } from '@fa/db/shared/landing/section-types'
 import { SectionHead, type SectionContext } from './shared'
 

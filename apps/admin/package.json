@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fa/db": "workspace:*",
+    "@fa/ui": "workspace:*",
     "lucide-react": "^1.7.0",
     "next": "16.1.6",
     "react": "19.2.3",

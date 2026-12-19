@@ -1,7 +1,7 @@
 /**
  * Integration test for the water map actions (FA-7.05) against the local Supabase stack — the
  * landing-actions.test.ts harness: the real `requireAdmin` with a client signed in as a seed user,
- * the real service client, the real catalog file (data/map/iceland-catalog.json).
+ * the real service client, the real catalog file (packages/db/data/map/iceland-catalog.json).
  *
  * The test works on its own hidden page `iceland/fa705-test` and removes it, the waters it created
  * and their audit rows. Þingvallavatn is on day-trips already (migration 20261207010000): adding it

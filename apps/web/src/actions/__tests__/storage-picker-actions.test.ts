@@ -13,7 +13,7 @@
 import { vi, describe, it, expect, beforeEach, afterAll } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
-import { isSafeStoragePath, landingCopyRefusal, sniffImageType } from '@/lib/landing/storage-picker'
+import { isSafeStoragePath, landingCopyRefusal, sniffImageType } from '@fa/db/shared/landing/storage-picker'
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const storageUp = await fetch(`${URL_}/storage/v1/status`).then(r => r.ok, () => false)

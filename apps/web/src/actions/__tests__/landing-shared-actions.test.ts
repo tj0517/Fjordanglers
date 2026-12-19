@@ -98,7 +98,7 @@ import {
 import { UnauthorizedError } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import { getLandingPage } from '@fa/db/landing-queries'
-import { NON_SHAREABLE_SECTION_TYPES } from '@/lib/landing/shared-section-types'
+import { NON_SHAREABLE_SECTION_TYPES } from '@fa/db/shared/landing/shared-section-types'
 
 const HUB = 'iceland'
 const SLUGS = ['fa712-a', 'fa712-b', 'fa712-c'] as const
