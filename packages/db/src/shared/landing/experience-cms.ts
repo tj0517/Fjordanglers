@@ -8,7 +8,8 @@
  * here is ever written back to `landing_sections`:
  *   - `offer_summary`: the sidebar's "from" price = the hub card's (`offerFromPrice`); a stored price
  *     is overwritten, an offer with no price shows none;
- *   - `guide_portraits`: the offer's shown guides (`experience_guides`), in their order;
+ *   - `guide_portraits`: the offer's shown guides (`experience_guides`), in their order — on the offer's
+ *     own page only; a page at /<hub>/<slug> keeps the guides chosen on it (FA-A.31);
  *   - `offer_prices`: the offer's current rows as totals (guide price + FA fee), fixed offers only.
  */
 import { money, offerFromPrice, type OfferFrom, type PriceRow } from '../pricing/experience-price'
@@ -103,7 +104,7 @@ export function pageWithOffer(page: LandingPage, offer: CmsOffer): LandingPage {
   return {
     ...page,
     experienceSlug: offer.slug,
-    sections: page.sections.map(s => withOfferData(s, offer, from, rows)),
+    sections: page.sections.map(s => (page.kind !== 'experience' && s.type === 'guide_portraits' ? s : withOfferData(s, offer, from, rows))),
     refs: { ...page.refs, guides, offers: { ...page.refs.offers, [offer.id]: offerRef } },
   }
 }

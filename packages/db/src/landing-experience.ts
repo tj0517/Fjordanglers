@@ -50,22 +50,17 @@ type RawGuideRow = {
   guide: { id: string; full_name: string; city: string | null; avatar_url: string | null; status: string; is_hidden: boolean } | null
 }
 
-/** v1's price columns and the shown guides with their city — what `getExperienceV2` does not read. */
-async function offerExtras(db: SupabaseClient<Database>, offerId: string): Promise<OfferExtras | null> {
-  const [pageResult, guidesResult] = await Promise.all([
-    db.from('experience_pages').select('page_version, price_from, price_type').eq('id', offerId).eq('status', 'active').maybeSingle(),
-    db.from('experience_guides')
-      .select('role, status, show_on_page, sort_order, guide:guides!guide_id ( id, full_name, city, avatar_url, status, is_hidden )')
-      .eq('experience_id', offerId),
-  ])
-  if (pageResult.error != null) throw new Error(`[landing-experience] offer: ${pageResult.error.message}`)
+/** The guides an offer's page shows, in their order. */
+export async function offerShownGuides(db: SupabaseClient<Database>, offerId: string): Promise<CmsOffer['guides']> {
+  const guidesResult = await db.from('experience_guides')
+    .select('role, status, show_on_page, sort_order, guide:guides!guide_id ( id, full_name, city, avatar_url, status, is_hidden )')
+    .eq('experience_id', offerId)
   if (guidesResult.error != null) throw new Error(`[landing-experience] guides: ${guidesResult.error.message}`)
-  if (pageResult.data == null) return null
 
   // The v2 page's rule for "shown" (active row, show_on_page) and the landing pages' rule for a
   // guide that may appear at all (active, not hidden) — both apply.
   const rows = (guidesResult.data ?? []) as unknown as RawGuideRow[]
-  const guides = rows
+  return rows
     .filter(r => r.status === 'active' && r.show_on_page && r.guide != null && r.guide.status === 'active' && !r.guide.is_hidden)
     .sort((a, b) => a.sort_order - b.sort_order)
     .flatMap(r => {
@@ -74,6 +69,16 @@ async function offerExtras(db: SupabaseClient<Database>, offerId: string): Promi
       const city = g.city?.trim() ?? ''
       return [{ id: g.id, firstName: guideFirstName(g.full_name), base: city === '' ? null : city, photo: g.avatar_url, isPrimary: r.role === 'primary' }]
     })
+}
+
+/** v1's price columns and the shown guides with their city — what `getExperienceV2` does not read. */
+async function offerExtras(db: SupabaseClient<Database>, offerId: string): Promise<OfferExtras | null> {
+  const [pageResult, guides] = await Promise.all([
+    db.from('experience_pages').select('page_version, price_from, price_type').eq('id', offerId).eq('status', 'active').maybeSingle(),
+    offerShownGuides(db, offerId),
+  ])
+  if (pageResult.error != null) throw new Error(`[landing-experience] offer: ${pageResult.error.message}`)
+  if (pageResult.data == null) return null
   return {
     pageVersion: pageResult.data.page_version,
     v1PriceFrom: Number(pageResult.data.price_from),
@@ -211,12 +216,13 @@ export async function getExperienceCmsAdmin(experienceId: string): Promise<Exper
 
 /** The refusal shown when a change would take the inquiry form off a live offer page. */
 export const LIVE_OFFER_FORM_REFUSAL =
-  'This is the inquiry form of an offer page that is live. Switch the offer back to the old page first, then hide or delete the form.'
+  'This is the inquiry form of an offer’s page that visitors see now. Hide the page (or switch the offer back to the old page) first, then hide or delete the form.'
 
 /**
- * Would hiding or deleting this section leave a LIVE experience page without a visible, valid
- * inquiry form? True only when the section is such a form and no other one remains. Hidden
- * experience pages and kinds `page` / `hub` are never refused (false). The caller has already
+ * Would hiding or deleting this section leave a LIVE offer page without a visible, valid
+ * inquiry form? True only when the section is such a form and no other one remains. An offer page is
+ * kind `experience`, or kind `page` linked to an offer (FA-A.31); hidden ones and all others are never
+ * refused (false). The caller has already
  * checked who is asking; the read uses the service client. 'error' = the state could not be read.
  */
 export async function liveOfferFormLoss(pageId: string, sectionId: string): Promise<boolean | 'error'> {
@@ -226,7 +232,7 @@ export async function liveOfferFormLoss(pageId: string, sectionId: string): Prom
     console.error('[liveOfferFormLoss page]', error.message)
     return 'error'
   }
-  if (page == null || page.kind !== 'experience' || !page.visible) return false
+  if (page == null || page.experience_id == null || !page.visible) return false
   const { data: rows, error: sectionsError } = await db
     .from('landing_sections_resolved').select('*').eq('page_id', pageId).order('position')
   if (sectionsError != null) {
