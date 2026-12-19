@@ -2,7 +2,7 @@
 id: FA-A.02
 title: `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -74,5 +74,8 @@ pnpm knip
 ## Decyzje techniczne
 - 2026-12-17 · Zakres to przeniesienie istniejącej warstwy danych, nie jej dokończenie · pliki z `.from()` poza warstwą to dług starego panelu, który i tak zostanie zastąpiony; twarda granica obowiązuje nowy kod · odrzucono: przepisanie wszystkich wyjątków w tym zadaniu (kilkadziesiąt plików na gorącej ścieżce bez korzyści dla nowego panelu).
 - 2026-12-17 · Nazwa pakietu `@fa/db`, zgodnie z planem przebudowy (`@fa/core`).
+- 2026-12-19 · Kryterium grepa poszerzone do każdego odwołania `@/lib/supabase` (także `vi.mock`, `await import`, `import('…').Type`, skrypty `proofs`) · sam `from '@/lib/supabase` widzi 319 z blisko 490 odwołań.
+- 2026-12-19 · Lista wyjątków ESLint = pliki importujące `@supabase/*` bezpośrednio, nie lista plików z `.from(` · reguła sprawdza importy, a `.from(` idzie przez klientów z `@fa/db`; lista `.from(` trafia tylko do `docs/deferred-tasks.md`.
+- 2026-12-19 · Poszerzenie Ignored Build Step z wiersza deferred FA-A.01 należy do tego zadania.
 
 ## Notatki z realizacji

@@ -2,7 +2,7 @@
 id: FA-A.01
 title: Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -98,3 +98,4 @@ supabase db reset && supabase db diff --local
 - 2026-12-18, tj (bramka zamrożenia): #242, #243 (Closer) — merge przed przenosinami; FA-S.03 w torze B wnosi je do main, `git mv` dopiero po jego merge. `db/fa-m.05-migration`, `fix/copy-beyond-nordics` — martwe (zadania skończone, zmiany są w main), bez rebase. `feat/home-redesign-2026-11` — odłożona, nie wchodzi przed przenosinami; jeśli kiedyś, to rebase na `apps/web/src`.
 - 2026-12-18, tj: zmiana planu — Closer (SMS) budowany od zera. #242 i #243 odłożone na stałe: bez merge i bez rebase; FA-S.03 porzucone. FA-A.01 nie czeka na nic i rusza z przenosinami od razu.
 - 2026-12-18, tj: narzędzia aplikacji do `apps/web/scripts/` (cms-content, map, uploader zdjęć, proofs i wszystko, co ładuje kod aplikacji, czyta `data/cms` albo pisze do `apps/web/public`); w korzeniu `scripts/` tylko narzędzia repo; komendy w docs w nowej formie (`cd apps/web && node scripts/…`); 53 testy treści widoczne w logu CI.
+- 2026-12-19, tj: przyjęte po wdrożeniu na produkcję (#261); status domknięty w pierwszym commicie FA-A.02.
