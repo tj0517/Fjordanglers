@@ -14,7 +14,7 @@ const HOSTILE = 'Bring a rod.</script><script>alert(1)</script> Tom & Jerry <b>b
 
 const input = (over: Partial<OfferJsonLdInput> = {}): OfferJsonLdInput => ({
   siteUrl: 'https://www.fjordanglers.com',
-  slug: 'escape-fixture',
+  path: '/experiences/escape-fixture',
   name: 'Escape fixture',
   description: 'Fixture.',
   imageUrl: null,

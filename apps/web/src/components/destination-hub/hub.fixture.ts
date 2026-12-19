@@ -8,7 +8,7 @@ import type { DestinationHubData, HubOffer } from '@fa/db/queries'
 
 export const offer = (over: Partial<HubOffer> & { id: string }): HubOffer => ({
   page: {
-    slug: `slug-${over.id}`, experience_name: `Trip ${over.id}`, country: 'New Zealand', region: 'Otago',
+    slug: `slug-${over.id}`, path: `/experiences/slug-${over.id}`, experience_name: `Trip ${over.id}`, country: 'New Zealand', region: 'Otago',
     price_from: 600, price_type: 'per_person', currency: 'NZD',
     hero_image_url: null, gallery_image_urls: [], difficulty: null, non_angler_friendly: null,
   },

@@ -11,7 +11,7 @@ import type { DestinationHub, DestinationHubSkeleton } from '@fa/db/shared/desti
 import { buildFaqPageJsonLd, type FaqPageEntry } from './faq-jsonld'
 
 export type HubJsonLdOffer = {
-  page: { slug: string; experience_name: string; hero_image_url: string | null }
+  page: { path: string; experience_name: string; hero_image_url: string | null }
 }
 
 export interface HubJsonLd {
@@ -47,7 +47,7 @@ export function buildHubJsonLd(
       item: {
         '@type': 'TouristTrip',
         name: offer.page.experience_name,
-        url: `${siteUrl}/experiences/${offer.page.slug}`,
+        url: `${siteUrl}${offer.page.path}`,
         ...(offer.page.hero_image_url != null ? { image: offer.page.hero_image_url } : {}),
       },
     })),

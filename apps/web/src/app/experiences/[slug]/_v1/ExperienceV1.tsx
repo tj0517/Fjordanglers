@@ -20,6 +20,8 @@ import { COUNTRIES, getRegionGroup } from '@fa/db/shared/countries'
 import { WebEventTracker } from '@/components/analytics/WebEventTracker'
 import { availabilityWindow } from '@fa/db/shared/availability-window'
 import { SITE_URL } from '@fa/db/shared/site'
+import { offerPath } from '@fa/db/shared/offer-path'
+import { getOfferAddresses } from '@fa/db/queries'
 import { guideProfilePath } from '@fa/db/shared/guide-url'
 import { buildOfferJsonLd, serializeJsonLd } from '@/lib/seo/offer-jsonld'
 
@@ -220,6 +222,8 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
     similarTrips = regionRaw ?? []
   }
 
+  const addresses = await getOfferAddresses()
+
   // Quick Fit: when options exist, aggregate all target_species across options (union)
   const pageSpecies     = (page.target_species as string[] | null) ?? []
   const species = hasOptions
@@ -249,6 +253,7 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
   const currentExpPage: ExpPage = {
     id:                  rawPage.id,
     slug:                rawPage.slug,
+    path:                `/experiences/${rawPage.slug}`,
     experience_name:     rawPage.experience_name,
     country:             rawPage.country,
     region:              rawPage.region,
@@ -285,7 +290,7 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
   // pinned byte-for-byte by __tests__/__golden__/v1-offer-jsonld.json — do not change what it emits here.
   const jsonLd = buildOfferJsonLd({
     siteUrl:     SITE_URL,
-    slug,
+    path:        `/experiences/${slug}`,
     name:        page.experience_name,
     description: page.meta_description ?? `Guided fishing trip in ${page.region}, ${page.country}. Book with verified local guides via FjordAnglers.`,
     imageUrl:    page.hero_image_url,
@@ -1512,7 +1517,7 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
                 return (
                   <Link
                     key={trip.id}
-                    href={`/experiences/${trip.slug}`}
+                    href={offerPath(trip.slug, addresses)}
                     className="group block rounded-3xl overflow-hidden transition-all hover:-translate-y-1"
                     style={{
                       background: '#FDFAF7',

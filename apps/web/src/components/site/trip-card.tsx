@@ -20,6 +20,8 @@ import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass, guideFir
 
 export type TripCardData = {
   slug:      string
+  /** Where the photo links: an offer's current address (`offerPath`, FA-A.31); null = nowhere. */
+  href:      string | null
   name:      string
   region:    string
   cover:     string | null
@@ -36,12 +38,10 @@ export type TripCardData = {
   /**
    * FA-7.04 — a card of a page built from sections, whose every word comes from the panel. All
    * optional; a card without them is the card above, unchanged.
-   *   href         where the photo links: replaces `/experiences/<slug>`; null = the photo links nowhere
    *   tags         the tags on the photo, in place of the region
    *   description  a paragraph under the name
    *   meta         a line under the species ("1 day · hotel pickup")
    */
-  href?:        string | null
   tags?:        readonly string[]
   description?: string | null
   meta?:        string | null
@@ -73,7 +73,7 @@ export function TripCard({
    */
   opens?: boolean
 }) {
-  const href = trip.href !== undefined ? trip.href : `/experiences/${trip.slug}`
+  const { href } = trip
   const tags = trip.tags ?? (trip.region.trim() !== '' ? [trip.region] : [])
 
   const photo = (
@@ -221,6 +221,7 @@ function DenseDetails({ trip }: { trip: TripCardData }) {
 export function tripCardFromOffer(offer: HubOffer): TripCardData {
   return {
     slug:      offer.page.slug,
+    href:      offer.page.path,
     name:      offer.page.experience_name,
     region:    offer.page.region,
     cover:     offer.page.gallery_image_urls[0] ?? offer.page.hero_image_url,

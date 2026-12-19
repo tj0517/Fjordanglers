@@ -22,6 +22,7 @@ import type { ExperienceCmsResult } from '@fa/db/cms/offer-version-write'
 import type { ActionArgs } from '@fa/db/cms/writer'
 import type { Json } from '@fa/db/database.types'
 import { getHubSlugForCountry } from '@fa/db/shared/destinations'
+import { clip, offerStartingSections } from '@fa/db/shared/landing/new-page'
 import { sectionSchema } from '@fa/db/shared/landing/section-types'
 import { INQUIRY_ANCHOR } from '@/components/experience-v2/inquiry-anchor'
 import { siteWriter } from '@/lib/cms/site-writer'
@@ -43,43 +44,6 @@ async function writeAudit(row: { operation: 'INSERT'; record_id: string; old_dat
 function refreshExperiences(experienceId: string): void {
   revalidatePath('/admin/experiences')
   revalidatePath(`/admin/experiences/${experienceId}`)
-}
-
-/** `text` cut to `max` characters at a word, with an ellipsis — the columns' length checks. */
-function clip(text: string, max: number): string {
-  const t = text.trim()
-  if (t.length <= max) return t
-  const cut = t.slice(0, max - 1)
-  const space = cut.lastIndexOf(' ')
-  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`
-}
-
-const SECTION_CURRENCIES = new Set(['USD', 'EUR', 'ISK', 'GBP', 'NOK', 'SEK', 'NZD'])
-
-/**
- * The starting layout (the order of scripts/cms-content/MAPPING.md, the sections that need no content
- * of their own): the summary with the three v2 promises, the guides, the price table and the form.
- * Price, guides and rows are the offer's at render; FA-7.15/7.16 fill in the rest.
- */
-function startingSections(offer: { currency: string; responseSlaHours: number }) {
-  return [
-    {
-      type: 'offer_summary',
-      items: [{
-        facts: [],
-        promises: ['Inquiry is free and non-binding', 'Deposit only after you accept the offer', `We answer within ${offer.responseSlaHours} h`],
-        price_label: null,
-        price_from_cents: null,
-        currency: SECTION_CURRENCIES.has(offer.currency) ? offer.currency : 'USD',
-        price_unit: null,
-        cta_note: null,
-        footnote: null,
-      }],
-    },
-    { type: 'guide_portraits', items: [] },
-    { type: 'offer_prices', eyebrow: 'Money', heading: 'Price', items: [] },
-    { type: 'inquiry_form', items: [] },
-  ] as const
 }
 
 export async function createExperienceCmsPage(experienceId: string): Promise<ExperienceCmsResult> {
@@ -111,11 +75,9 @@ export async function createExperienceCmsPage(experienceId: string): Promise<Exp
 
   const sla = offer.response_sla_hours
   // The starting content is checked by the very schema the panel saves with, before anything is written.
-  const starting = startingSections({ currency: offer.currency, responseSlaHours: sla }).map((s, i) => {
-    const content = { eyebrow: null, heading: null, subtitle: null, body: null, photos: [], form_texts: {}, ...s }
-    return { ok: sectionSchema(s.type, 'experience')?.safeParse(content).success === true, type: s.type, position: i + 1, eyebrow: content.eyebrow, heading: content.heading, items: s.items as unknown as Json }
-  })
-  const broken = starting.find(s => !s.ok)
+  // The same starting set as a page under a hub made from an offer (FA-A.31).
+  const starting = offerStartingSections({ currency: offer.currency, responseSlaHours: sla })
+  const broken = starting.find(s => sectionSchema(s.type, 'experience')?.safeParse(s).success !== true)
   if (broken != null) {
     console.error(`[createExperienceCmsPage] starting section ${broken.type} fails its schema`)
     return fail(`The page could not be created. ${AGAIN}`)
@@ -147,7 +109,7 @@ export async function createExperienceCmsPage(experienceId: string): Promise<Exp
     return fail(`The page could not be created. ${AGAIN}`)
   }
 
-  const rows = starting.map(s => ({ page_id: page.id, type: s.type, position: s.position, visible: true, eyebrow: s.eyebrow, heading: s.heading, items: s.items }))
+  const rows = starting.map(s => ({ page_id: page.id, type: s.type, position: s.position + 1, visible: true, eyebrow: s.eyebrow, heading: s.heading, items: s.items }))
   const { error: sectionsError } = await db.from('landing_sections').insert(rows)
   if (sectionsError != null) {
     console.error('[createExperienceCmsPage sections]', sectionsError.message)

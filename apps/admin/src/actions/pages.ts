@@ -11,9 +11,37 @@ import * as calendars from '@fa/db/cms/season-calendar-write'
 import * as waters from '@fa/db/cms/map-waters-write'
 import * as storage from '@fa/db/cms/storage-picker'
 import * as hub from '@fa/db/cms/hub-write'
+import * as hubPage from '@fa/db/cms/hub-page-write'
 import * as version from '@fa/db/cms/offer-version-write'
 import type { ActionArgs } from '@fa/db/cms/writer'
 import { panelWriter } from '@/lib/cms/panel-writer'
+
+// ── Whole pages under a country: create, publish, hide, delete (FA-A.31)
+
+export async function createPageFromOffer(...args: ActionArgs<typeof hubPage.createPageFromOffer>) {
+  const { userId } = await requireStaff()
+  return hubPage.createPageFromOffer(panelWriter(userId), ...args)
+}
+
+export async function createBlankPage(...args: ActionArgs<typeof hubPage.createBlankPage>) {
+  const { userId } = await requireStaff()
+  return hubPage.createBlankPage(panelWriter(userId), ...args)
+}
+
+export async function duplicatePage(...args: ActionArgs<typeof hubPage.duplicatePage>) {
+  const { userId } = await requireStaff()
+  return hubPage.duplicatePage(panelWriter(userId), ...args)
+}
+
+export async function setPagePublic(...args: ActionArgs<typeof hubPage.setPagePublic>) {
+  const { userId } = await requireStaff()
+  return hubPage.setPagePublic(panelWriter(userId), ...args)
+}
+
+export async function deletePage(...args: ActionArgs<typeof hubPage.deletePage>) {
+  const { userId } = await requireStaff()
+  return hubPage.deletePage(panelWriter(userId), ...args)
+}
 
 // ── Pages and shared sections
 

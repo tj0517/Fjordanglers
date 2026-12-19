@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import type { LandingPageListItem } from '@fa/db/landing-admin'
+import { getHubForSlug } from '@fa/db/shared/destinations'
 import { pageStateText, pageTree, type PageCountry } from '@fa/db/shared/landing/page-tree'
-import { CARD } from '@/components/guides/ui'
+import { buttonClass, CARD } from '@/components/guides/ui'
 
 const LINK = 'text-sm f-body text-foreground/55 underline hover:text-foreground'
 
@@ -22,6 +23,8 @@ function Country({ country }: { country: PageCountry<LandingPageListItem> }) {
           {country.name} <span className="text-sm font-normal f-body text-foreground/45">({country.count})</span>
         </h2>
         <Link href={`/pages/countries/${country.slug}`} className={LINK}>Country settings</Link>
+        {/* A hub the code does not know has no settings to make a page with. */}
+        {getHubForSlug(country.slug) != null && <Link href={`/pages/countries/${country.slug}/new`} className={buttonClass()}>New page</Link>}
       </div>
       {country.count === 0 && <p className="text-sm f-body text-foreground/45">No pages yet.</p>}
       {country.hubPages.length > 0 && <Rows pages={country.hubPages} />}

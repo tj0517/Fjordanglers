@@ -136,12 +136,29 @@ async function refresh(by: CmsWriter, page: PageRef): Promise<void> {
   await by.changed({ type: 'pages', pages: [changedPage(page)] })
 }
 
-/** Photos outside the page's own folder → a message at each one's field. */
-function foreignPhotos(photos: { path: string; at: string }[], page: PageRef, prefix: string): FieldErrors | null {
+/**
+ * Photos neither in the page's own folder nor on the page already → a message at each one's field. A copy
+ * of another page (FA-A.31) points at that page's files; no file is ever deleted, so they stay good.
+ */
+async function foreignPhotos(photos: { path: string; at: string }[], page: PageRef, prefix: string): Promise<FieldErrors | null | 'error'> {
   const folder = landingPhotoFolder(landingPageAddressOf(page))
+  const foreign = photos.filter(p => folder == null || !p.path.startsWith(folder))
+  if (foreign.length === 0) return null
+
+  const db = createServiceClient()
+  const [own, sections] = await Promise.all([
+    db.from('landing_pages').select('hero_gallery').eq('id', page.id).single(),
+    db.from('landing_sections').select('photos, items').eq('page_id', page.id),
+  ])
+  if (own.error != null || sections.error != null) {
+    console.error('[landing photos of the page]', own.error?.message ?? sections.error?.message)
+    return 'error'
+  }
+  const onPage = new Set(photosIn([own.data.hero_gallery, sections.data]).map(p => p.path))
+
   const errors: FieldErrors = {}
-  for (const p of photos) {
-    if (folder == null || !p.path.startsWith(folder)) errors[[prefix, p.at].filter(Boolean).join('.')] = 'This photo is not in this page’s library — use “Replace” to upload it here.'
+  for (const p of foreign) {
+    if (!onPage.has(p.path)) errors[[prefix, p.at].filter(Boolean).join('.')] = 'This photo is not in this page’s library — use “Replace” to upload it here.'
   }
   return Object.keys(errors).length === 0 ? null : errors
 }
@@ -161,18 +178,20 @@ export async function saveLandingPage(by: CmsWriter, pageId: string, payload: La
   }
   if (current == null) return fail('The page was not found. Reload and try again.')
 
-  const foreign = foreignPhotos(
+  const foreign = await foreignPhotos(
     parsed.data.heroGallery.map((p, i) => ({ path: p.path, at: String(i) })),
     current,
     'heroGallery',
   )
+  if (foreign === 'error') return fail(`The page could not be saved. ${AGAIN}`)
   if (foreign != null) return fail('Some fields need fixing.', foreign)
 
-  const columns = landingPageColumns(parsed.data)
+  const columns = { ...landingPageColumns(parsed.data), visible: parsed.data.visible ?? current.visible }
   // FA-7.13 (tj 2026-12-16): an offer's page is switched old / new only by its own switch
   // (setExperienceCmsLive) — the form's `visible` is ignored and the stored value kept, so SEO and the
-  // hero still save on a hidden and on a live page alike.
-  if (current.kind === 'experience') columns.visible = current.visible
+  // hero still save on a hidden and on a live page alike. FA-A.31: the same for a page linked to an
+  // offer — it is published by its own button (setPagePublic), which checks the offer.
+  if (current.experience_id != null) columns.visible = current.visible
   const before = {
     meta_title: current.meta_title,
     meta_description: current.meta_description,
@@ -252,7 +271,8 @@ export async function saveLandingSection(
   const content = schema.safeParse(sectionContentForSave(parsed.data.content))
   if (!content.success) return fail('Some fields need fixing.', fieldErrorsOf(content.error, 'content'))
 
-  const foreign = foreignPhotos(photosIn(content.data), page, 'content')
+  const foreign = await foreignPhotos(photosIn(content.data), page, 'content')
+  if (foreign === 'error') return fail(`The section could not be saved. ${AGAIN}`)
   if (foreign != null) return fail('Some fields need fixing.', foreign)
 
   // FA-7.04 D8: a guide / offer pointer comes from the browser — it must exist and be active now.
@@ -912,7 +932,7 @@ export async function setLandingPageSeasonCalendar(by: CmsWriter, pageId: string
 }
 
 /** Longer than any offer's region today; the column itself has no limit. */
-const LocationSchema = z.string().trim().max(200, 'A location is at most 200 characters')
+export const LocationSchema = z.string().trim().max(200, 'A location is at most 200 characters')
 
 /**
  * The page's location in its country (FA-A.30): how the new panel groups pages, word for word as typed.

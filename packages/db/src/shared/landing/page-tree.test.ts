@@ -34,4 +34,7 @@ describe('pageTree', () => {
 it('an offer’s page is never called hidden', () => {
   const texts = (['page', 'hub', 'experience'] as const).map(kind => [true, false].map(visible => pageStateText({ kind, visible })))
   expect(texts).toEqual([['Visible', 'Hidden'], ['Visible', 'Hidden'], ['New version on the site', 'Old version on the site']])
+  for (const visible of [true, false]) {
+    expect(pageStateText({ kind: 'experience', visible, redirectsTo: { path: '/norway/a' } })).toBe('This address now redirects to /norway/a.')
+  }
 })

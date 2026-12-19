@@ -25,7 +25,8 @@ export type OfferPrice =
 
 export interface OfferJsonLdInput {
   siteUrl: string
-  slug:    string
+  /** The address the page is drawn at: /experiences/<slug>, or /<hub>/<slug> (FA-A.31). */
+  path:    string
   name:        string
   description: string
   imageUrl:    string | null
@@ -77,7 +78,7 @@ function offersOf(price: OfferPrice, siteUrl: string, url: string): Record<strin
 
 export function buildOfferJsonLd(input: OfferJsonLdInput): OfferJsonLd {
   const { siteUrl, name } = input
-  const url = `${siteUrl}/experiences/${input.slug}`
+  const url = `${siteUrl}${input.path}`
   const faOrg = { '@type': 'Organization', name: 'FjordAnglers', url: siteUrl }
 
   const trip = {

@@ -408,12 +408,12 @@ describe('FA-7.16 migration generator', () => {
     expect(readFileSync(MIGRATION, 'utf8')).toBe(header + sql(payload(loadPages()), { coyhaique: true }))
   })
 
-  it('clip() is the panel\'s rule: the copy\'s body is the body of clip() in src/actions/experience-cms.ts', () => {
+  it('clip() is the panel\'s rule: the copy\'s body is the body of clip() in packages/db/src/shared/landing/new-page.ts', () => {
     const body = (src: string) => {
       const m = /function clip\(text: ?string, max: ?number\): ?string \{([\s\S]*?)\n\}|export function clip\(text, max\) \{([\s\S]*?)\n\}/.exec(src)
       return (m?.[1] ?? m?.[2] ?? '').replace(/\s+/g, ' ').trim()
     }
-    const app = body(readFileSync(join(ROOT, 'src/actions/experience-cms.ts'), 'utf8'))
+    const app = body(readFileSync(join(ROOT, '../../packages/db/src/shared/landing/new-page.ts'), 'utf8'))
     expect(app).not.toBe('')
     expect(body(readFileSync(join(ROOT, 'scripts/cms-content/migration-sql.mjs'), 'utf8'))).toBe(app)
     expect(clip('Fly Fishing Across Punta Arenas, Tierra del Fuego & Torres del Paine', 60)).toBe('Fly Fishing Across Punta Arenas, Tierra del Fuego & Torres…')

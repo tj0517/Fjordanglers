@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Counter, FieldLabel, Hint, RED, SelectInput, TextArea, TextInput } from '../editor-fields'
 import { LANDING_HERO_STYLES, type LandingHeroStyle } from '@fa/db/shared/landing/page'
+import { redirectText } from '@fa/db/shared/landing/page-tree'
 import { useLockedAction } from '../use-locked-action'
 import {
   CTA_LABEL_MAX,
@@ -32,8 +33,11 @@ const smallButtonStyle = { border: '1.5px solid rgba(10,46,77,0.2)', color: '#0A
  * `experienceId` (FA-7.13): set for an offer's CMS page. Its visibility is the switch "On the site: old /
  * new" in the experience panel, never this form — the checkbox gives way to a note with a link there, and
  * the server keeps the stored value whatever the form sends (`saveLandingPage`, tj 2026-12-16).
+ * `visibleIn` (FA-A.31): where a page is published — this form; the button on the new panel's page screen;
+ * or, for the old panel's view of a page linked to an offer, the new panel. Only the first sends the value.
+ * `redirectPath`: where the address of an offer's page leads now; there is no switch meanwhile.
  */
-export function LandingPageForm({ pageId, initial, experienceId = null }: { pageId: string; initial: Values; experienceId?: string | null }) {
+export function LandingPageForm({ pageId, initial, experienceId = null, visibleIn = 'form', redirectPath }: { pageId: string; initial: Values; experienceId?: string | null; visibleIn?: 'form' | 'page' | 'new-panel'; redirectPath?: string }) {
   const { actions: { saveLandingPage }, links } = useCms()
   const router = useRouter()
   const [values, setValues] = useState<Values>(initial)
@@ -63,7 +67,11 @@ export function LandingPageForm({ pageId, initial, experienceId = null }: { page
       return
     }
     run(async () => {
-      const result = await saveLandingPage(pageId, { ...values, heroGallery: gallery.filter((p): p is PhotoValue => p != null) })
+      const result = await saveLandingPage(pageId, {
+        ...values,
+        visible: visibleIn === 'form' ? values.visible : undefined,
+        heroGallery: gallery.filter((p): p is PhotoValue => p != null),
+      })
       if (!result.success) {
         setErrors(result.fieldErrors ?? {})
         setFormError(result.error)
@@ -89,12 +97,18 @@ export function LandingPageForm({ pageId, initial, experienceId = null }: { page
     <form onSubmit={submit} className="flex flex-col gap-8" data-testid="landing-page-form">
       <section className="flex flex-col gap-5">
         <h2 className="text-sm font-bold uppercase tracking-[0.14em] f-body" style={{ color: '#0A2E4D' }}>Visibility</h2>
-        {experienceId != null ? (
+        {redirectPath != null ? (
+          <p className="text-sm f-body" style={{ color: '#0A2E4D' }}>{redirectText(redirectPath)}</p>
+        ) : experienceId != null ? (
           <p className="text-sm f-body" style={{ color: '#0A2E4D' }} data-testid="page-visible-experience">
             This is an offer’s page: it is switched between the old and the new look{' '}
             {links.offerSwitch != null
               ? <>in the <a href={links.offerSwitch.replace('{offer}', experienceId)} className="underline font-semibold">experience panel</a>.</>
               : 'with “On the site”, at the top of this page.'}
+          </p>
+        ) : visibleIn !== 'form' ? (
+          <p className="text-sm f-body" style={{ color: '#0A2E4D' }}>
+            {visibleIn === 'page' ? 'This page is published and hidden with the button at the top.' : 'This page is linked to an offer: it is published and hidden in the new panel.'}
           </p>
         ) : (
           <label className="inline-flex items-center gap-3 text-sm f-body" style={{ color: '#0A2E4D' }}>

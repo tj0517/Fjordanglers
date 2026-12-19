@@ -37,7 +37,8 @@ import { ExperienceFunnelProvider } from '@/components/analytics/experience-funn
 import { offerPageInquiryForm, type OfferPageWizard } from './sections/offer-page-form'
 
 /**
- * FA-7.13: the page is an offer's CMS page at /experiences/<slug>. Its form files against the offer
+ * FA-7.13: the page is an offer's CMS page at /experiences/<slug>, or (FA-A.31) a page under a hub
+ * linked to an offer, whose `slug` is `<hub>/<page>`. Its form files against the offer
  * with the offer's rules (`offerPageInquiryForm`), the experience funnel measures it as
  * `page_version` 3 under the plain offer slug (nothing at all in the preview), and the preview banner
  * says the old page is what the public sees while this one is hidden. Absent: everything as before.
@@ -169,7 +170,7 @@ export default function LandingPageView({ page, preview = false, previewLink, of
   // Design pass 2, batch 7: an overview page (/iceland/trips) can take the country hub's hero.
   const fullBleed = page.heroStyle === 'full_bleed'
 
-  const hiddenNote = offerPage != null ? ' — this page is not live: the public sees the old page' : ' — this page is hidden: the public gets a 404'
+  const hiddenNote = page.kind === 'experience' ? ' — this page is not live: the public sees the old page' : ' — this page is hidden: the public gets a 404'
 
   const view = (
     <LandingMeasureProvider measure={!preview}>

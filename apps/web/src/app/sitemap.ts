@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next'
 import { createServiceClient } from '@fa/db/server'
-import { getBlogPosts } from '@fa/db/queries'
+import { getBlogPosts, getOfferAddresses } from '@fa/db/queries'
 import { getGuideLandingPages, getVisibleLandingPages } from '@fa/db/landing-queries'
 import { landingPagePath } from '@fa/db/shared/landing/page'
 import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 import { SITE_URL } from '@fa/db/shared/site'
+import { offerPath } from '@fa/db/shared/offer-path'
 import { guideProfilePath } from '@fa/db/shared/guide-url'
 import { pageMoveTargetPath, pathMoves } from '@fa/db/shared/redirects/page-moves'
 
@@ -83,7 +84,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const db = createServiceClient()
 
-    const [expRes, guideRes] = await Promise.all([
+    const [addresses, expRes, guideRes] = await Promise.all([
+      getOfferAddresses(),
       db.from('experience_pages')
         .select('slug, updated_at, guide_id')
         .eq('status', 'active'),
@@ -93,7 +95,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .eq('is_hidden', false),
     ])
 
-    experiencePages = (expRes.data ?? []).map(exp => ({
+    // An offer whose page under a hub is public redirects there (FA-A.31); that page is listed above.
+    experiencePages = (expRes.data ?? []).filter(exp => offerPath(exp.slug, addresses) === `/experiences/${exp.slug}`).map(exp => ({
       url:             `${SITE_URL}/experiences/${exp.slug}`,
       ...lastModifiedFrom(exp.updated_at),
       changeFrequency: 'weekly' as const,

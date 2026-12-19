@@ -79,7 +79,8 @@ export const landingPagePayloadSchema = z.object({
   backHref: z.string().trim().max(CTA_HREF_MAX, `Back link: at most ${CTA_HREF_MAX} characters`).default(''),
   // Design pass 2, batch 7: the hero's look (CHECK landing_pages_hero_style_check). Absent = gallery.
   heroStyle: z.enum(LANDING_HERO_STYLES).default('gallery'),
-  visible: z.boolean(),
+  // Absent = as stored: in the new panel a page under a country has its own Publish button (FA-A.31).
+  visible: z.boolean().optional(),
 }).superRefine((v, ctx) => {
   for (const [label, href] of [['ctaLabel', 'ctaHref'], ['cta2Label', 'cta2Href']] as const) {
     if (v[label] === '' && v[href] !== '') ctx.addIssue({ code: 'custom', path: [label], message: 'A button with a link needs its text' })
@@ -109,7 +110,6 @@ export function landingPageColumns(v: z.output<typeof landingPagePayloadSchema>)
     cta2_href: v.cta2Href === '' ? null : v.cta2Href,
     back_href: v.backHref === '' ? null : v.backHref,
     hero_style: v.heroStyle,
-    visible: v.visible,
   }
 }
 

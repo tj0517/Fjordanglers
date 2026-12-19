@@ -2,7 +2,8 @@
  * Who may see and save the Pages section (FA-A.30), against the real local Auth and database. The fakes
  * are Next's request scope (a cookie jar, the cache) and the public site's refresh route.
  */
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { randomUUID } from 'node:crypto'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createTestOfferPage, type TestOfferPage } from '@fa/db/testing/offer-page'
@@ -39,6 +40,7 @@ import SharedPage from '@/app/(panel)/pages/shared/page'
 import SharedSectionPage from '@/app/(panel)/pages/shared/[id]/page'
 import CalendarPage from '@/app/(panel)/pages/shared/calendars/[id]/page'
 import CountryPage from '@/app/(panel)/pages/countries/[slug]/page'
+import NewPage from '@/app/(panel)/pages/countries/[slug]/new/page'
 
 const STAFF = { email: 'staff@seed.test', password: 'seed-staff-password-2026', id: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03' }
 const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
@@ -57,6 +59,11 @@ beforeEach(async () => {
   offer = await createTestOfferPage({ title: 'FA-A.30 access page', location: 'Chubut' })
 })
 afterEach(async () => { await offer.remove() })
+beforeAll(async () => {
+  const { error } = await createServiceClient().from('landing_pages').insert({ ...hidden, kind: 'page', hub_slug: 'finland', h1: 'Hidden', meta_title: 'Hidden', meta_description: 'Hidden' })
+  if (error != null) throw new Error(error.message)
+})
+afterAll(async () => { await createServiceClient().from('landing_pages').delete().eq('id', hidden.id) })
 const realFetch = globalThis.fetch
 afterAll(() => { vi.unstubAllGlobals() })
 
@@ -72,8 +79,17 @@ const preview = (id: string) => openPreview(new Request(`http://localhost:3420/p
 const told = () => h.site.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string) as unknown)
 
 const NOTHING = {} as never
+/** Nobody makes a page at this address; `hidden` is a blank page somebody could publish or delete. */
+const NEW_SLUG = 'a31-should-not-exist'
+const hidden = { id: randomUUID(), slug: `a31-hidden-${randomUUID().slice(0, 8)}` }
+const hubPages = async () => (await createServiceClient().from('landing_pages').select('id, slug, visible').in('slug', [NEW_SLUG, hidden.slug])).data
 /** A call of every action the module exports; a new action without a line here fails the type check. */
 const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
+  createPageFromOffer:          () => actions.createPageFromOffer({ hubSlug: 'patagonia', slug: NEW_SLUG, offerId: offer.offerId, location: '' }),
+  createBlankPage:              () => actions.createBlankPage({ hubSlug: 'patagonia', slug: NEW_SLUG }),
+  duplicatePage:                () => actions.duplicatePage({ hubSlug: 'patagonia', slug: NEW_SLUG, sourceId: offer.pageId, link: { type: 'none' } }),
+  setPagePublic:                () => actions.setPagePublic(hidden.id, true),
+  deletePage:                   () => actions.deletePage(hidden.id),
   saveLandingPage:              () => actions.saveLandingPage(offer.pageId, NOTHING),
   saveLandingSection:           () => actions.saveLandingSection(offer.pageId, null, { type: 'guide_portraits', background: 'cream', visible: true, content: {} }),
   setLandingSectionVisible:     async () => actions.setLandingSectionVisible((await offer.sectionIds())[0]!, false),
@@ -119,6 +135,7 @@ const screens: Record<string, () => ReactNode | Promise<ReactNode>> = {
   'shared section': () => SharedSectionPage(params({ id: ID })),
   calendar: () => CalendarPage(params({ id: ID })),
   country: () => CountryPage(params({ slug: 'patagonia' })),
+  'new page': () => NewPage(params({ slug: 'patagonia' })),
 }
 
 describe('RED: an account that is neither admin nor staff', () => {
@@ -136,11 +153,13 @@ describe('RED: an account that is neither admin nor staff', () => {
   })
 
   it.each(Object.keys(calls) as (keyof typeof calls)[])('%s is refused, with no session and as an angler; nothing is written or sent', async (name) => {
-    const before = [await offer.row(), await offer.sectionIds(), await offer.audit()]
+    const state = async () => [await offer.row(), await offer.sectionIds(), await offer.audit(), await hubPages()]
+    const before = await state()
+    expect(before[3]).toEqual([{ ...hidden, visible: false }])
     await expect(calls[name]()).rejects.toThrow('Not authenticated')
     await signInAs(ANGLER)
     await expect(calls[name]()).rejects.toThrow('staff role required')
-    expect([await offer.row(), await offer.sectionIds(), await offer.audit()]).toEqual(before)
+    expect(await state()).toEqual(before)
     expect(h.site).not.toHaveBeenCalled()
   })
 
@@ -189,6 +208,37 @@ describe('staff', () => {
       expect(told()).toEqual([])
     } finally {
       await unready.remove()
+    }
+  })
+
+  it('makes, publishes, hides and deletes a page under a country: audited as that person, the site told each time', async () => {
+    const db = createServiceClient()
+    // Norway: the web suite runs beside this one and names every page of Patagonia.
+    const slug = `a31-staff-${randomUUID().slice(0, 8)}`
+    const norway = await createTestOfferPage({ title: 'FA-A.31 made by staff', country: 'Norway', hubSlug: 'norway' })
+    const made = await actions.createPageFromOffer({ hubSlug: 'norway', slug, offerId: norway.offerId, location: '' })
+    if (!made.success) {
+      await norway.remove()
+      throw new Error(made.error)
+    }
+    try {
+      expect(await actions.setPagePublic(made.pageId, true)).toMatchObject({ success: true, changed: true })
+      // RED: the offer's address redirects now, so its version switch is refused and nothing is written.
+      expect(await actions.setExperienceCmsLive(norway.offerId, true)).toEqual({
+        success: false, error: `This address now redirects to /norway/${slug}. Hide that page first, then switch the version.`,
+      })
+      expect([(await norway.row()).visible, await norway.audit()]).toEqual([false, []])
+      expect(await actions.deletePage(made.pageId)).toEqual({ success: false, error: 'This page is public. Hide it first.' })
+      expect(await actions.setPagePublic(made.pageId, false)).toMatchObject({ success: true, changed: true })
+      expect(await actions.deletePage(made.pageId)).toMatchObject({ success: true })
+      const { data: audit } = await db.from('audit_log').select('operation, changed_by').eq('record_id', made.pageId).order('changed_at')
+      expect(audit).toEqual(['INSERT', 'UPDATE', 'UPDATE', 'DELETE'].map(operation => ({ operation, changed_by: STAFF.id })))
+      expect(told()).toEqual(Array(4).fill({ type: 'pages', pageIds: [made.pageId] }))
+    } finally {
+      await db.from('landing_pages').delete().eq('id', made.pageId)
+      await db.from('audit_log').delete().eq('record_id', made.pageId)
+      await db.from('landing_retired_addresses').delete().eq('slug', slug)
+      await norway.remove()
     }
   })
 

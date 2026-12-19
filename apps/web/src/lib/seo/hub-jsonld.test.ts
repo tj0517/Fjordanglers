@@ -10,9 +10,9 @@ const HUB: DestinationHubSkeleton = { slug: 'norway', group: 'Nordic', countries
 /** FA-7.14: the list's name is the hub page's H1, the FAQ its visible FAQ section's entries. */
 const input = (faq: FaqPageEntry[], list = offers) => ({ hub: HUB, name: 'Guided Fishing Trips in Norway', faq, offers: list })
 
-const offers: { page: { slug: string; experience_name: string; hero_image_url: string | null } }[] = [
-  { page: { slug: 'a', experience_name: 'Offer A', hero_image_url: 'https://img.test/a.jpg' } },
-  { page: { slug: 'b', experience_name: 'Offer B', hero_image_url: null } },
+const offers: { page: { path: string; experience_name: string; hero_image_url: string | null } }[] = [
+  { page: { path: '/experiences/a', experience_name: 'Offer A', hero_image_url: 'https://img.test/a.jpg' } },
+  { page: { path: '/patagonia/b', experience_name: 'Offer B', hero_image_url: null } },
 ]
 
 describe('buildHubJsonLd (FA-1.82)', () => {
@@ -20,6 +20,8 @@ describe('buildHubJsonLd (FA-1.82)', () => {
     const ld = buildHubJsonLd(input([]), SITE)
     expect(ld.itemList['@type']).toBe('ItemList')
     expect(ld.itemList.numberOfItems).toBe(2)
+    // Each offer at its current address (FA-A.31): its own, or its page under a hub.
+    expect(JSON.parse(JSON.stringify(ld.itemList.itemListElement)).map((e: { item: { url: string } }) => e.item.url)).toEqual([`${SITE}/experiences/a`, `${SITE}/patagonia/b`])
     expect(ld.itemList.name).toBe('Guided Fishing Trips in Norway')
     expect(ld.breadcrumb['@type']).toBe('BreadcrumbList')
     expect(ld.breadcrumb.itemListElement).toEqual([
