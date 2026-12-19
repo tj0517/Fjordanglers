@@ -2,7 +2,7 @@
 id: FA-A.11
 title: Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -11,7 +11,7 @@ agent: fa-core
 branch: feat/fa-a.11-guides-screen
 depends_on: [FA-A.10, FA-A.04]
 blocked_by_questions: []
-touches_db: false
+touches_db: true
 touches_prod: true
 estimate_h: 8
 owner: tj
@@ -32,30 +32,38 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 Krzychu widzi każdego przewodnika z jego danymi i przeklikuje wartości: potwierdza, poprawia albo odrzuca, widząc skąd każda pochodzi. Tu też prowadzi cennik.
 
 ## Jak to ma wyglądać
-**Propozycja do zatwierdzenia przez tj przed startem.**
+**Zatwierdzone przez tj 2026-12-19.** Cały ekran po angielsku, jak reszta panelu. Cytaty z rozmów zostają w oryginale.
 
-**Lista** (`/guides`):
+**Lista, `/guides`.** Tytuł „Guides”, szukanie po nazwie, filtr kraju, filtr statusu. Jeden wiersz na przewodnika: nazwa; kraj i baza; status współpracy; liczba potwierdzonych; liczba czekających.
 ```
-Guides                         [Szukaj]  [Kraj ▾] [Status ▾]
-Lokalizacje (zakładka, FA-A.17)
-------------------------------------------------------------
-Josh Hart      NZ · Taupō      aktywny     24/31 ✓   3 do potw.
-Seba F.        CL · Natales    aktywny     18/31 ✓   9 do potw.
-Andri          IS · Reykjavík  aktywny     12/31 ✓   0 do potw.
+Josh Hart     NZ · Taupō       active     24/43 ✓    3 to confirm
+Andri         IS · Reykjavík   —          12/43 ✓    0 to confirm
 ```
-Kolumna „do potw.” to propozycje czekające na Krzycha; sortowanie domyślne: najwięcej do potwierdzenia na górze.
+- Domyślna kolejność: najwięcej czekających na górze.
+- Niepotwierdzony kraj i baza pokazują proponowaną wartość na szaro, oznaczoną jako niepotwierdzona. Filtr kraju też je obejmuje.
+- Status to status współpracy z nowych danych. Na początku pusty u wszystkich; nie wyliczamy go ze starego `guides.status`.
+- Potwierdzone liczone z 43: wszystkie pola katalogu oprócz `agreement_proof` (plik, przychodzi z FA-A.16). Tego pola nie ma jeszcze na karcie.
+- Czekające to wszystko, co czeka na Krzycha: proponowane wartości pól i proponowane pozycje cennika.
 
-**Karta** (`/guides/[id]`): grupy pól z FA-A.10 jedna pod drugą. Każde pole:
-```
-Stawka/umowa · Umowa:  zaakceptowana          ✓ potwierdzone (Krzychu, 18.12)
-Sezon · otwarty od:    [ 1 listopada ]   propozycja · WhatsApp 07.09 „we start early Nov”
-                                          [Potwierdź] [Popraw] [Odrzuć]
-```
-Pod grupami Cennik (jak w FA-A.10) z dodawaniem pozycji i liczby osób.
+**Karta, `/guides/[id]`.** Grupy pól z katalogu jedna pod drugą, potem cennik.
+- Wartość potwierdzona: wartość, „confirmed”, kto i kiedy. Można ją poprawić albo wycofać.
+- Wartość proponowana: wartość, źródło i cytat oraz Confirm, Correct, Reject.
+- Puste pole: można wpisać ręcznie. Wartość wpisana przez człowieka jest od razu potwierdzona.
+- Źródło to na razie opis tekstowy (stara kolumna, rozmowa z cytatem albo wpisane przez człowieka). Linki do wiadomości przychodzą z FA-A.13.
 
-**Stany:** pusta karta nowego przewodnika („Brak danych — czekają na import rozmów”); konflikt dwóch propozycji dla jednego pola → obie widoczne, Krzychu wybiera; zapis nieudany → komunikat przy polu, nic nie znika.
+**Cennik na karcie.** Pozycje z nazwą, walutą, datami ważności, źródłem, stanem i ceną dla każdej liczby wędkarzy (za całą grupę). Pozycję można dodać ręcznie (od razu potwierdzona), poprawić i rozszerzyć o kolejną liczbę wędkarzy; proponowaną potwierdzić, poprawić albo odrzucić; potwierdzoną wycofać. Każda cena ma podgląd z reguły FA-A.10: cena klienta, kwota dla przewodnika, zaliczka FA.
 
-**Czego nie będzie:** obszarów na mapie (FA-A.12), plików i opcji aplikacji przewodników (FA-A.16), masowego „potwierdź wszystko”.
+**Dwie ceny za to samo.** Josh ma potwierdzone „Full day” za 1 100 NZD, a Krzychu potwierdza nowe „Full day” za 1 200. Ekran pokazuje obie i pyta: zastąpić starą czy zostawić obie z różnymi datami. Zastąp: stara idzie do historii. Zostaw obie: ustawia daty tak, żeby się nie nakładały. To samo pytanie pada, gdy pozycja wpisana albo poprawiona ręcznie zderza się z potwierdzoną.
+
+**Wycofanie.** Dla potwierdzonej wartości albo pozycji cennika, która już nie jest prawdą i nie ma znanego zastępstwa: znika z bieżących danych, zostaje w historii.
+
+**Stany.**
+- Karta bez danych: „No data yet. Waiting for the conversation import.” Pola nadal można wpisać.
+- Dwie albo więcej różnych propozycji dla jednego pola: wszystkie widoczne obok siebie, Krzychu wybiera.
+- Nieudany zapis: komunikat przy polu, nic z tego, co wpisał, nie znika.
+- Ktoś inny zdecydował pierwszy: informacja przy polu i bieżący stan.
+
+**Czego nie będzie:** obszarów na mapie, plików, opcji aplikacji przewodników, „potwierdź wszystko”, zakładki „Locations” (FA-A.17), dodawania nowego przewodnika. Stary panel i strona się nie zmieniają.
 
 ## Zakres
 - [ ] Lista z wyszukiwarką, filtrami kraj/status, licznikiem potwierdzonych i czekających.
@@ -87,3 +95,7 @@ pnpm --filter admin test:e2e
 - 2026-12-19 · Brak „potwierdź wszystko” · tj chce, żeby każda wartość była przeklikana; masowe potwierdzanie omija sens zadania.
 
 ## Notatki z realizacji
+- 2026-12-19, tj: przy dwóch cenach za to samo Krzychu wybiera na miejscu (zastąp albo zostaw obie z datami, które się nie nakładają).
+- 2026-12-19, tj: niepotwierdzony kraj i baza na liście są na szaro.
+- 2026-12-19, tj: potwierdzoną wartość można wycofać.
+- 2026-12-19, tj: ekran jest po angielsku.
