@@ -1,4 +1,4 @@
-import type { InquiryStatus } from '@/lib/inquiries/state'
+import type { InquiryStatus } from '@fa/core/inquiries/state'
 
 export type TabId = 'overview' | 'conversation' | 'brief' | 'guide' | 'offer'
 

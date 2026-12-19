@@ -11,7 +11,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@/lib/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', () => ({
   transition:      vi.fn().mockResolvedValue(undefined),
   TransitionError: class TransitionError extends Error {},
 }))
@@ -26,7 +26,7 @@ vi.mock('@/lib/ai/draft-deposit-link', () => ({
   buildStripeProductDescription: vi.fn(),
 }))
 vi.mock('@/lib/ai/knowledge', () => ({ loadKnowledge: vi.fn() }))
-vi.mock('@/lib/inquiries/experience-lookup', () => ({
+vi.mock('@fa/core/inquiries/experience-lookup', () => ({
   getInquiryExperience: vi.fn(),
   tripTitleOf:          vi.fn(),
   TRIP_TITLE_FALLBACK:  'Your trip',

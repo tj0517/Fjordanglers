@@ -15,10 +15,10 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import crypto from 'crypto'
-import { emitEvent } from '@/lib/events/emit'
+import { emitEvent } from '@fa/core/events/emit'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
-import { whatsappAdapter } from '@/lib/channels/whatsapp'
-import type { InboundMessage } from '@/lib/channels/types'
+import { whatsappAdapter } from '@fa/core/channels/whatsapp'
+import type { InboundMessage } from '@fa/core/channels/types'
 import { SITE_URL } from '@fa/db/shared/site'
 
 // ─── Mutable env stub ─────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ vi.mock('@/lib/inquiry-matcher', () => ({
   matchInboundPhone: vi.fn().mockResolvedValue([]),
 }))
 
-vi.mock('@/lib/channels/whatsapp', () => ({
+vi.mock('@fa/core/channels/whatsapp', () => ({
   whatsappAdapter: {
     parseInbound: vi.fn().mockReturnValue(null),
     canSendFreeform: vi.fn().mockReturnValue(false),
@@ -65,7 +65,7 @@ vi.mock('@/lib/channels/whatsapp', () => ({
   },
 }))
 
-vi.mock('@/lib/events/emit', () => ({
+vi.mock('@fa/core/events/emit', () => ({
   emitEvent: vi.fn().mockResolvedValue(undefined),
 }))
 

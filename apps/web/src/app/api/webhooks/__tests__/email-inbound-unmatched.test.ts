@@ -24,7 +24,7 @@ vi.mock('@/lib/inquiry-matcher', () => ({
   matchInquiryByEmail: vi.fn().mockResolvedValue(null), // no match
 }))
 
-vi.mock('@/lib/events/emit', () => ({
+vi.mock('@fa/core/events/emit', () => ({
   emitEvent: vi.fn().mockResolvedValue('evt-1'),
   EventError: class EventError extends Error {},
 }))

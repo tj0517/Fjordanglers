@@ -9,6 +9,12 @@
         "src/**/*.{ts,tsx,css}"
       ]
     },
+    "packages/core": {
+      "project": [
+        "src/**/*.ts"
+      ],
+      "includeEntryExports": true
+    },
     "packages/db": {
       "project": [
         "src/**/*.ts"

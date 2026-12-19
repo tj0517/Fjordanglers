@@ -40,7 +40,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { CalendarDays, ChevronDown } from 'lucide-react'
 import { quote, fromPrice, customRange, anglersPerGuideLabel, type PriceRow } from '@fa/db/shared/pricing/experience-price'
 import { formatCents } from '@fa/db/shared/format-price'
-import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
+import { MAX_BRIEF_DAYS } from '@fa/core/inquiries/brief'
 import { useCurrency } from './currency-context'
 import { useInquiryWizardOptional } from '@/components/inquiry-wizard/inquiry-wizard'
 import { DateRangeCalendar, SegmentedControl, rangeLabel } from '@/components/inquiry-wizard/wizard-fields'

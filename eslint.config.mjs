@@ -4,7 +4,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import { supabaseBoundary } from "./eslint.boundaries.mjs";
+import { coreBoundary, supabaseBoundary } from "./eslint.boundaries.mjs";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     settings: { react: { version: "19.2" }, next: { rootDir: "apps/web" } },
   },
   supabaseBoundary({ dirs: ["packages/", "apps/"], allowDirs: ["packages/db/**"] }),
+  coreBoundary(),
   globalIgnores([
     // Not "apps/**": a new app is inside the Supabase boundary before it has a config of its own.
     "apps/web/**",

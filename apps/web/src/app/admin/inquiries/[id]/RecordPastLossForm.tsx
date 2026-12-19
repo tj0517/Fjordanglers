@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Check, Loader2 } from 'lucide-react'
 import { useLockedAction } from '@/components/admin/use-locked-action'
 import { recordPastLossAction } from '@/actions/inquiries'
-import { LOST_REASON_CODE_KEYS, LOST_REASON_LABELS, type LostReasonCode } from '@/lib/inquiries/state'
+import { LOST_REASON_CODE_KEYS, LOST_REASON_LABELS, type LostReasonCode } from '@fa/core/inquiries/state'
 
 interface Props {
   inquiryId:      string

@@ -1,0 +1,30 @@
+{
+  "name": "@fa/core",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./channels/*": {
+      "browser": null,
+      "default": "./src/channels/*.ts"
+    },
+    "./messages/*": {
+      "browser": null,
+      "default": "./src/messages/*.ts"
+    },
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "@fa/db": "workspace:*",
+    "libphonenumber-js": "^1.13.13",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "typescript": "^5",
+    "vitest": "^4.0.18"
+  }
+}

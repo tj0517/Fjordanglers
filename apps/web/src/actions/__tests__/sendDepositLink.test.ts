@@ -28,7 +28,7 @@ vi.mock('@/lib/email', () => ({
 }))
 
 vi.mock('@/lib/app-url', () => ({ getAppUrl: vi.fn().mockResolvedValue('https://test.example.com') }))
-vi.mock('@/lib/inquiries/create', () => ({ createInquiry: vi.fn() }))
+vi.mock('@fa/core/inquiries/create', () => ({ createInquiry: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 vi.mock('@fa/db/auth/guards', async importOriginal => ({
@@ -36,7 +36,7 @@ vi.mock('@fa/db/auth/guards', async importOriginal => ({
   requireAdmin: vi.fn().mockResolvedValue({ userId: 'admin-1' }),
 }))
 
-vi.mock('@/lib/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', () => ({
   transition:       vi.fn(),
   TransitionError:  class TransitionError extends Error {},
   isInquiryStatus:  vi.fn(),
@@ -47,15 +47,15 @@ vi.mock('@/lib/inquiries/state', () => ({
   ],
 }))
 
-vi.mock('@/lib/inquiries/experience-lookup', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/inquiries/experience-lookup')>()),
+vi.mock('@fa/core/inquiries/experience-lookup', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/core/inquiries/experience-lookup')>()),
   getInquiryExperience: vi.fn(),
 }))
 
 import { createServiceClient } from '@fa/db/server'
 import { stripe } from '@/lib/stripe/client'
 import { sendDepositLinkAnglerEmail } from '@/lib/email'
-import { getInquiryExperience, type InquiryExperience } from '@/lib/inquiries/experience-lookup'
+import { getInquiryExperience, type InquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import { sendDepositLink } from '@/actions/inquiries'
 
 function inquiryRow(over: Record<string, unknown> = {}) {

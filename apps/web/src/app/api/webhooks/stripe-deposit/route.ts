@@ -28,9 +28,9 @@ import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe/client'
 import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
-import { emitEvent } from '@/lib/events/emit'
-import { transition } from '@/lib/inquiries/state'
-import { getInquiryExperience, tripTitleOf } from '@/lib/inquiries/experience-lookup'
+import { emitEvent } from '@fa/core/events/emit'
+import { transition } from '@fa/core/inquiries/state'
+import { getInquiryExperience, tripTitleOf } from '@fa/core/inquiries/experience-lookup'
 import {
   sendDepositConfirmedAnglerEmail,
   sendDepositConfirmedFaEmail,

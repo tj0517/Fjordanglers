@@ -19,7 +19,8 @@ fjordanglers/                           (monorepo from stage 2)
 ```
 
 Until stage 2 the same responsibilities live in one Next.js app: `packages/db` is
-`db` (since FA-A.02), `src/actions/*` + `src/lib/*` are `core`, `src/app/admin/*` is `admin`, the rest is
+`db` (since FA-A.02), `packages/core` holds the inquiry engine (since FA-A.05, §2a) and
+`src/actions/*` + the rest of `src/lib/*` are the remaining `core`, `src/app/admin/*` is `admin`, the rest is
 `web`. The rules below apply to those directories today with the same force.
 
 ## 2. Data-layer rules
@@ -40,6 +41,36 @@ Until stage 2 the same responsibilities live in one Next.js app: `packages/db` i
 - **Types are generated in CI** from migrations. `as any` is a lint error in
   `packages/core`.
 
+## 2a. What is in `@fa/core` (FA-A.05)
+
+The inquiry engine, used by the website, the webhooks and both panels:
+
+| Import | What it does |
+|---|---|
+| `@fa/core/inquiries/*` | `create` (the one insert path), `state` (`transition()`), `history` (backdated facts), `qualified`, `brief*`, `trip-*`, `header-trip`, `experience-lookup`, `deposit`, `deposit-fallback` |
+| `@fa/core/events/*` | `emit` (`emitEvent()`), `types` (the event types) |
+| `@fa/core/messages/send` | `sendMessage()`, the one path for an outbound message |
+| `@fa/core/channels/*` | `email`, `whatsapp`, `instagram` adapters, their contract (`types`) and settings (`config`) |
+
+Not there yet: `lib/ai/*`, `lib/stripe/*` and creating the payment link (FA-A.06).
+
+**Dependencies.** `@fa/db`, never an app, `next/*` or `@supabase/*` (ESLint, `eslint.boundaries.mjs`).
+
+**How configuration reaches it.** As arguments. The package reads no environment variable and
+imports no provider client:
+- `sendMessage(client, params, channels)` — `ChannelConfig` (`channels/config.ts`): the sender and
+  key for Resend, the WhatsApp and Instagram settings, and the app's "do not really send" switch;
+- `recordPastPayment(client, id, input, deps)` — `RecordPastPaymentDeps`: switch off a Stripe
+  payment link, look up a past EUR rate.
+
+Neither has a default, so a caller that forgets them does not compile. `apps/web` builds both in
+`src/lib/core-deps.ts`; another app that calls these functions builds its own.
+
+**Server-only.** `./messages/*` and `./channels/*` have no `browser` export in `package.json`: a
+client component that imports them fails the build. `inquiries/create` and `experience-lookup` go
+through `@fa/db/server`, which needs `next/headers`. The rest of `inquiries/` and `events/` is plain
+logic (labels, limits, types) that client components do use.
+
 ## 3. Events
 
 Every domain mutation emits an `inquiry_events` row **in the same transaction**. The
@@ -59,7 +90,7 @@ inquiry_events(id, inquiry_id, type, from_status, to_status,
 
 `source` matters for the next months: metrics must be able to tell an event the app
 produced from one a backfill guessed. The event type catalogue is `REBUILD_PLAN.md`
-Appendix C. Adding a type means adding it there and in `src/lib/events/types.ts` in the
+Appendix C. Adding a type means adding it there and in `packages/core/src/events/types.ts` in the
 same PR. `occurred_at` is separate from `created_at` so backfills can carry the real time.
 
 This table exists from stage 1 and is written to **before anything reads it**.
@@ -80,7 +111,7 @@ messages(id, inquiry_id, channel ∈ {email,whatsapp,instagram},
 ```
 
 The inquiry page shows this thread and is the only place messages are written or sent.
-Channel adapters live in `src/lib/channels/<channel>.ts` and expose the same interface
+Channel adapters live in `packages/core/src/channels/<channel>.ts` and expose the same interface
 (`send`, `parseInbound`, `canSendFreeform`); the WhatsApp adapter enforces Meta's 24-hour
 window (outside it, `send` requires a template). The Instagram adapter implements the
 interface but stays disabled until Meta app review — absence of keys is a config state,
@@ -144,7 +175,7 @@ FA-1.76, tj D5 a) — never straight to `awaiting_payment` or `paid` — and the
 clears `lost_reason_code` / `lost_reason`. `completed` and `cancelled` have no way out.
 
 `transition(client, inquiryId, to, { actor, reason, channel? })` in
-`src/lib/inquiries/state.ts` validates the edge, updates `status`, recomputes
+`packages/core/src/inquiries/state.ts` validates the edge, updates `status`, recomputes
 `stage_reached`, emits `status.changed`. Webhooks, the agent, the admin `StatusChanger`
 and any cron call the same function. Sending a message from the thread may propose a
 transition (outbound to guide → `waiting_guide`) but the admin confirms it in the same

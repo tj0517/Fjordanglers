@@ -26,7 +26,8 @@
 import { createServiceClient } from '@fa/db/server'
 import { draftReply, DraftReplyError } from '@/lib/ai/draft-reply'
 import { judgeReply } from '@/lib/ai/judge-reply'
-import { sendMessage } from '@/lib/messages/send'
+import { sendMessage } from '@fa/core/messages/send'
+import { channelConfig } from '@/lib/core-deps'
 import {
   getInquiryForAutoSend,
   hasAgentSentReplyToAngler,
@@ -196,7 +197,7 @@ export async function autoSendReply(params: {
       draftedBy:   'agent',
       draftId:     draft.draftId,
       actor:       { kind: 'agent' },
-    })
+    }, channelConfig)
   }
 
   await emitDecision(supabase, inquiryId, draft.draftId, shouldSend, judged.score, decision.reasons)

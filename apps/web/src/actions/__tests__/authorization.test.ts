@@ -52,7 +52,7 @@ vi.mock('@/lib/app-url', () => ({
   getAppUrl: vi.fn().mockResolvedValue('https://test.example.com'),
 }))
 
-vi.mock('@/lib/inquiries/create', () => ({
+vi.mock('@fa/core/inquiries/create', () => ({
   createInquiry: vi.fn(),
 }))
 

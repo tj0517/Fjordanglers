@@ -59,8 +59,8 @@ const { assembleConversation } = await import('../../src/lib/ai/extract-trip')
 const { buildDraftPrompt, extractEmail } = await import('../../src/lib/ai/draft-reply-prompt')
 const { judgeReply } = await import('../../src/lib/ai/judge-reply')
 const { decideFromVerdict } = await import('../../src/lib/ai/auto-send-guards')
-const { composeBriefMessage, requestedDatesFromBrief, wadingSpeciesLines } = await import('../../src/lib/inquiries/brief')
-const { briefSchema } = await import('../../src/lib/inquiries/brief-schema')
+const { composeBriefMessage, requestedDatesFromBrief, wadingSpeciesLines } = await import('@fa/core/inquiries/brief')
+const { briefSchema } = await import('@fa/core/inquiries/brief-schema')
 type KnowledgeEntry = import('../../src/lib/ai/knowledge').KnowledgeEntry
 
 // ── The model call exactly as draftReply makes it (read from its source). ──

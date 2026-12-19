@@ -2,15 +2,14 @@
  * FA-1.95 — `inquiry_events` is server-only: no session (anon, angler, guide, admin) reads it;
  * the service key — which is how the admin inquiry timeline reads it — still does.
  *
- * Runs against the local stack (.env.test, 127.0.0.1 only — src/tests/setup.ts). One inquiry with
+ * Runs against the local stack (.env.test, 127.0.0.1 only — apps/web/src/tests/setup.ts). One inquiry with
  * one event and one guide account under the `fa195-` prefix; swept in beforeAll / afterAll.
  * The event row cannot be deleted by any API role (append-only), so the inquiry delete cascades it.
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@fa/db/database.types'
-import { emitEvent } from '@/lib/events/emit'
+import type { Database } from './database.types'
 
 type Db = SupabaseClient<Database>
 
@@ -69,16 +68,13 @@ beforeAll(async () => {
   })
   if (ins.error != null) throw new Error(`fixture inquiry: ${ins.error.message}`)
 
-  await emitEvent(s, {
-    inquiryId: INQUIRY,
-    type:      'status.changed',
-    actor:     { kind: 'admin' },
-    source:    'app',
-    channel:   'app',
-    fromStatus: 'new',
-    toStatus:   'qualifying',
-    payload:   { note: 'internal note the angler and guides must not read' },
+  // The row emitEvent() writes; that function is in @fa/core, which depends on this package.
+  const event = await s.from('inquiry_events').insert({
+    inquiry_id: INQUIRY, type: 'status.changed', actor_kind: 'admin', source: 'app', channel: 'app',
+    from_status: 'new', to_status: 'qualifying',
+    payload: { note: 'internal note the angler and guides must not read' },
   })
+  if (event.error != null) throw new Error(`fixture event: ${event.error.message}`)
 
   const { data: created, error } = await s.auth.admin.createUser({
     email: GUIDE_EMAIL, password: PASSWORD, email_confirm: true,
@@ -124,12 +120,13 @@ describe('inquiry_events — the service key still reads and writes (FA-1.95)', 
     expect(data?.map(e => e.type)).toEqual(['status.changed'])
   })
 
-  it('emitEvent (service client) still writes', async () => {
-    const id = await emitEvent(svc(), {
-      inquiryId: INQUIRY, type: 'inquiry.qualified_set', actor: { kind: 'admin' }, source: 'app',
+  it('an insert with the service client (what emitEvent does) still writes', async () => {
+    const { data, error } = await svc().from('inquiry_events').insert({
+      inquiry_id: INQUIRY, type: 'inquiry.qualified_set', actor_kind: 'admin', source: 'app',
       channel: 'app', payload: { value: 'yes', rule: 'fa-1.94 test' },
-    })
-    expect(id).toMatch(/^[0-9a-f-]{36}$/)
+    }).select('id').single()
+    expect(error).toBeNull()
+    expect(data?.id).toMatch(/^[0-9a-f-]{36}$/)
   })
 
   it('append-only guard is untouched: service role cannot UPDATE an event', async () => {

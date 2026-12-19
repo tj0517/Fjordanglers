@@ -5,7 +5,7 @@
 
 import { Suspense } from 'react'
 import { createServiceClient } from '@fa/db/server'
-import { getInquiryExperiences } from '@/lib/inquiries/experience-lookup'
+import { getInquiryExperiences } from '@fa/core/inquiries/experience-lookup'
 import { listReminderStates } from '@/lib/guide-requests/reminder'
 import { InquiriesClient } from './InquiriesClient'
 import type { InquiryRow } from './InquiriesClient'

@@ -6,8 +6,7 @@
  */
 
 import { randomUUID } from 'crypto'
-import { env } from '@/lib/env'
-import { isEmailFaked, logFakeSend } from '@/lib/email-fake'
+import type { EmailConfig } from './config'
 import type { ChannelAdapter, InboundMessage, SendParams, SendResult } from './types'
 
 function newMessageId(): string {
@@ -55,14 +54,16 @@ async function sendRaw({
   subject,
   body,
   headers,
+  config,
 }: {
   to: string
   subject: string
   body: string
   headers?: Record<string, string>
+  config: EmailConfig
 }): Promise<string> {
   const payload: Record<string, unknown> = {
-    from:    env.FA_FROM_EMAIL,
+    from:    config.from,
     to,
     subject,
     text:    body,
@@ -73,7 +74,7 @@ async function sendRaw({
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      Authorization:  `Bearer ${env.RESEND_API_KEY}`,
+      Authorization:  `Bearer ${config.apiKey}`,
       'Content-Type': 'application/json',
     },
     body:  JSON.stringify(payload),
@@ -89,14 +90,14 @@ async function sendRaw({
   return result.id ?? ''
 }
 
-export const emailAdapter: ChannelAdapter = {
+export const emailAdapter: ChannelAdapter<EmailConfig> = {
   canSendFreeform(_lastInboundAt: Date | null): boolean {
     return true
   },
 
-  async send(params: SendParams): Promise<SendResult> {
-    if (isEmailFaked() || !process.env.RESEND_API_KEY) {
-      if (isEmailFaked()) logFakeSend('channel message', params.to)
+  async send(params: SendParams, config: EmailConfig): Promise<SendResult> {
+    if (config.isFaked() || !config.apiKey) {
+      if (config.isFaked()) config.logFakeSend('channel message', params.to)
       const t = Date.now()
       return { externalId: `fake-${t}`, threadKey: `<fake-${t}@dev.fjordanglers.com>` }
     }
@@ -116,6 +117,7 @@ export const emailAdapter: ChannelAdapter = {
       subject: params.subject ?? '(no subject)',
       body:    params.body,
       headers,
+      config,
     })
 
     return { externalId: resendId || null, threadKey: outboundMsgId }
