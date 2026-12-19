@@ -1,0 +1,46 @@
+/** What the Guides screen may send to the server (FA-A.11) — the shape only; the values are checked after it. */
+import { z } from 'zod'
+import { GUIDE_CARD_KEYS } from './fields'
+
+const id = z.uuid()
+const day = z.iso.date().nullable()
+const text = z.string().max(10_000)
+
+const answer = z.object({
+  replace: z.array(id).max(50).optional(),
+  redate:  z.array(z.object({ id, validFrom: day, validTo: day })).max(50).optional(),
+}).optional()
+
+const form = z.object({
+  name:      text,
+  currency:  text,
+  validFrom: z.union([z.literal(''), z.iso.date()]),
+  validTo:   z.union([z.literal(''), z.iso.date()]),
+  prices:    z.array(z.object({ anglers: text, price: text })).max(99),
+})
+
+export const GuideIdSchema = id
+
+export const AddFieldInput = z.object({ guideId: id, key: z.enum(GUIDE_CARD_KEYS), text })
+
+export const DecideFieldInput = z.object({
+  guideId: id, key: z.enum(GUIDE_CARD_KEYS), valueId: id,
+  decision: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('confirm') }),
+    z.object({ kind: z.literal('correct'), text }),
+    z.object({ kind: z.literal('reject') }),
+    z.object({ kind: z.literal('withdraw') }),
+  ]),
+})
+
+export const AddPriceInput = z.object({ guideId: id, form, answer })
+
+export const DecidePriceInput = z.object({
+  guideId: id, entryId: id,
+  decision: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('confirm'), answer }),
+    z.object({ kind: z.literal('correct'), form, answer }),
+    z.object({ kind: z.literal('reject') }),
+    z.object({ kind: z.literal('withdraw') }),
+  ]),
+})

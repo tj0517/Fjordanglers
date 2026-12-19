@@ -16,7 +16,8 @@ export default defineConfig({
     setupFiles: ['../web/src/tests/setup.ts'],
     // Real password sign-ins: seconds, not milliseconds, when the website's suite runs beside this one.
     testTimeout: 30_000,
-    exclude: ['**/node_modules/**', '**/.next/**'],
+    // e2e/ is Playwright's.
+    exclude: ['**/node_modules/**', '**/.next/**', 'e2e/**'],
   },
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
 })

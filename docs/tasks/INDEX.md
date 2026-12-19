@@ -217,7 +217,7 @@ Tor Krzycha (dane do uzupełniania):
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
 | FA-A.10 | Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości | L | opus | done | FA-A.02 |
-| FA-A.11 | Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik | L | opus | todo | FA-A.10, FA-A.04 |
+| FA-A.11 | Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik | L | opus | done | FA-A.10, FA-A.04 |
 | FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | todo | FA-A.11 |
 | FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | todo | FA-A.04 |
 | FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | todo | FA-A.13 |
@@ -241,7 +241,13 @@ Tor tj (zapytania i liczby):
 | FA-A.27 | Prośba do przewodnika o day trip z karty zapytania | M | sonnet | todo | FA-A.23 |
 | FA-A.28 | Numbers — lejek z wyborem okresu | L | opus | todo | FA-A.21, FA-A.26 |
 | FA-A.29 | Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe | M | sonnet | todo | FA-A.23 |
-| FA-A.30 | Przeniesienie Pages do nowego panelu | M | sonnet | todo | FA-A.04 |
+
+Oferty (pierwsze dla Krzycha, przed A.13–A.19; tj 19 XII 2026):
+
+| id | title | diff | model | status | depends |
+|---|---|---|---|---|---|
+| FA-A.30 | Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian | M | sonnet | todo | FA-A.04 |
+| FA-A.31 | Nowa strona pod hubem — z experience, pusta albo duplikat; 301 ze starego adresu oferty | L | opus | todo | FA-A.30 |
 
 Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; filtry A.22 na O-65, obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 
