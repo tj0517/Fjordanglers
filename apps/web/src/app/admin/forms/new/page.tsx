@@ -1,12 +1,15 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { NewFormClient } from './NewFormClient'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'New Intake Form — Admin',
 }
 
-export default function NewFormPage() {
+export default async function NewFormPage() {
+  await requireAdminPage()
+
   return (
     <div className="px-6 lg:px-10 py-8 lg:py-10 max-w-[760px]">
 

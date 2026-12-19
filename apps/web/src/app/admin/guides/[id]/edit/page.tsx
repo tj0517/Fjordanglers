@@ -4,12 +4,13 @@ import { createServiceClient } from '@fa/db/server'
 import EditGuideForm from '@/components/admin/edit-guide-form'
 import { getGuidePhone } from '@/lib/guide-contacts'
 import { GuideWhatsAppField } from './GuideWhatsAppField'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /**
  * /admin/guides/[id]/edit — Edit any guide profile.
  *
  * Fetches full guide data → pre-fills EditGuideForm.
- * Admin-only; layout.tsx handles role guard.
+ * Admin-only: requireAdminPage() below.
  */
 
 export async function generateMetadata({
@@ -17,6 +18,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const supabase = createServiceClient()
   const { data } = await supabase
@@ -34,6 +37,8 @@ export default async function AdminEditGuidePage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const supabase = createServiceClient()
 

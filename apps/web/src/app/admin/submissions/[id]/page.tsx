@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { createServiceClient } from '@fa/db/server'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import StartBuildingButton from './StartBuildingButton'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /**
  * /admin/submissions/[id] — FA detail view of a single guide submission.
@@ -84,6 +85,8 @@ export default async function SubmissionDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const svc = createServiceClient()
 

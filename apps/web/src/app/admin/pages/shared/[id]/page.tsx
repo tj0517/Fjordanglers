@@ -8,9 +8,12 @@ import { sectionFormSchema, sectionTypeLabel } from '@fa/db/shared/landing/secti
 import { sharingRefusal } from '@/lib/landing/shared-section-types'
 import { LandingEditorProvider } from '@/components/admin/landing/editor-context'
 import { SharedSectionForm } from '@/components/admin/landing/shared-section-form'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /** /admin/pages/shared/<id> (FA-7.12): one shared section's name and content, and the pages a save changes. */
 export default async function EditSharedSectionPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage()
+
   const { id } = await params
   const shared = await getSharedSectionForAdmin(id)
   if (shared == null) notFound()

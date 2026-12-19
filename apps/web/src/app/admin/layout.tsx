@@ -1,24 +1,9 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@fa/db/server'
 import { AdminSidenav } from '@/components/admin/sidenav'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (user == null) {
-    redirect('/login?next=/admin')
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
-  if (profile?.role !== 'admin') {
-    redirect('/')
-  }
+  // Each page checks again on its own (requireAdminPage is cached per request).
+  await requireAdminPage()
 
   return (
     <div className="min-h-screen lg:flex bg-background">

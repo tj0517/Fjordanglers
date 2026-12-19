@@ -2,8 +2,11 @@ import Link from 'next/link'
 import { Plus, Newspaper, ExternalLink } from 'lucide-react'
 import { listBlogPostsForAdmin } from '@fa/db/blog-admin'
 import { formatPostDate } from '@fa/db/shared/blog/post'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function AdminBlogPage() {
+  await requireAdminPage()
+
   const posts = await listBlogPostsForAdmin()
 
   return (

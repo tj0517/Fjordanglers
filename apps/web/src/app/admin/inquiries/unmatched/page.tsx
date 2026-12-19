@@ -7,12 +7,15 @@
 
 import { createServiceClient } from '@fa/db/server'
 import { UnmatchedPageClient } from './UnmatchedPageClient'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Unmatched Messages — Admin',
 }
 
 export default async function UnmatchedMessagesPage() {
+  await requireAdminPage()
+
   const svc = createServiceClient()
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

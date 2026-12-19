@@ -5,9 +5,12 @@ import { getSeasonCalendarForAdmin } from '@fa/db/landing-shared'
 import { photosIn, toFormValue } from '@/lib/landing/editor'
 import { hubSeasonCalendarFormSchema } from '@fa/db/shared/landing/section-types'
 import { SeasonCalendarEditor } from '@/components/admin/landing/season-calendar-editor'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /** /admin/pages/shared/calendars/<id> (FA-7.12): one named season calendar of a hub. */
 export default async function EditSeasonCalendarPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage()
+
   const { id } = await params
   const calendar = await getSeasonCalendarForAdmin(id)
   if (calendar == null) notFound()

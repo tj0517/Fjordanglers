@@ -3,12 +3,15 @@ import { createServiceClient } from '@fa/db/server'
 import { KnowledgeForm } from '@/components/admin/knowledge-form'
 import type { KnowledgePayload } from '@/actions/knowledge'
 import { COUNTRIES } from '@fa/db/shared/countries'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function NewKnowledgePage({
   searchParams,
 }: {
   searchParams: Promise<{ kind?: string; country?: string; guide_id?: string }>
 }) {
+  await requireAdminPage()
+
   const { kind, country, guide_id } = await searchParams
   const supabase = createServiceClient()
 
