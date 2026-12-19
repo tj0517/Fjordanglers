@@ -13,7 +13,7 @@ const GUIDE  = entry('m3', 'guide', 'fjordanglers', '2026-12-02T09:00:00Z', 'I c
 const answer = (over: Partial<InquiryAnswer>): InquiryAnswer => ({
   phase: 'keep', evidence: null, reason: 'powód', lost_reason_code: null, return_date: null, offer: null,
   summary: { headline: 'Chce 2 dni', agreed: [], missing: [], next_step: null },
-  trip: { location: null, party_size: null, days: null },
+  trip: { country: null, region: null, party_size: null, days: null },
   ...over,
 })
 const offer = (over: Partial<NonNullable<InquiryAnswer['offer']>> = {}): InquiryAnswer['offer'] =>
@@ -65,7 +65,29 @@ describe('evidence', () => {
     }
     expect(decidePhase(answer({ phase: 'waiting_guide', evidence: 'm1' }), [CLIENT], state('qualifying'))).toMatchObject({ refusal: 'evidence_wrong_kind' })
   })
-  it.each(['lost', 'postponed', 'qualifying'] as const)('%s needs the client\'s own message', to => {
+  describe('back to Collecting info on our own question to the client', () => {
+    const since = { phaseSince: '2026-12-01T09:00:00Z' }
+    const ask = answer({ phase: 'qualifying', evidence: 'm2' })
+    it.each(['waiting_guide', 'offer_presented', 'awaiting_payment'])('from %s: yes, when the client has written since', from => {
+      expect(decidePhase(ask, [CLIENT, PRICE], state(from, since))).toMatchObject({ kind: 'move', to: 'qualifying' })
+    })
+    it.each(['waiting_guide', 'offer_presented', 'awaiting_payment'])('from %s: no, with nothing new from the client', from => {
+      for (const [thread, s] of [
+        [[PRICE], since], [[CLIENT, PRICE], { phaseSince: '2026-12-01T11:00:00Z' }], [[CLIENT, PRICE], { phaseSince: null }],
+        [[GUIDE, PRICE], since],
+      ] as const) {
+        expect(decidePhase(ask, [...thread], state(from, s))).toMatchObject({ kind: 'refuse' })
+      }
+    })
+    it('not from Lost, not on an undelivered message, one to a guide, or one older than a person\'s change', () => {
+      expect(decidePhase(ask, [CLIENT, PRICE], state('lost', since))).toMatchObject({ refusal: 'evidence_wrong_kind' })
+      expect(decidePhase(ask, [CLIENT, { ...PRICE, delivered: false }], state('waiting_guide', since))).toMatchObject({ kind: 'refuse' })
+      expect(decidePhase(ask, [CLIENT, { ...PRICE, to: 'guide' }], state('waiting_guide', since))).toMatchObject({ refusal: 'evidence_wrong_kind' })
+      expect(decidePhase(ask, [CLIENT, PRICE], state('waiting_guide', { ...since, lastManualAt: '2026-12-03T10:00:00Z' })))
+        .toMatchObject({ refusal: 'evidence_older_than_manual_change' })
+    })
+  })
+  it.each(['lost', 'postponed'] as const)('%s needs the client\'s own message', to => {
     const said = { phase: to, return_date: { year: 2099, month: 3, day: null } }
     expect(decidePhase(answer({ ...said, evidence: 'm1' }), [CLIENT, PRICE], state('offer_presented'))).toMatchObject({ kind: 'move', to })
     expect(decidePhase(answer({ ...said, evidence: 'm2' }), [CLIENT, PRICE], state('offer_presented'))).toMatchObject({ refusal: 'evidence_wrong_kind' })

@@ -66,8 +66,12 @@ const refuse = (refusal: Refusal): PhaseDecision => ({ kind: 'refuse', refusal }
 const isFromClient = (e: ThreadEntry) => e.from === 'client' && (e.kind === 'message' || e.kind === 'form')
 const isOurMessage = (e: ThreadEntry, to: 'client' | 'guide') => e.kind === 'message' && e.from === 'fjordanglers' && e.to === to
 
+/** From these our own question to the client may justify going back to Collecting info (tj, 2026-12-19). */
+const ASKS_AGAIN_FROM: readonly InquiryStatus[] = ['waiting_guide', 'offer_presented', 'awaiting_payment']
+
 /** Who must have written the entry that justifies each phase. */
-function isRightKind(to: InquiryStatus, e: ThreadEntry): boolean {
+function isRightKind(from: InquiryStatus, to: InquiryStatus, e: ThreadEntry): boolean {
+  if (to === 'qualifying' && ASKS_AGAIN_FROM.includes(from) && isOurMessage(e, 'client')) return true
   if (to === 'offer_presented') return isOurMessage(e, 'client')
   if (to === 'waiting_guide') return e.kind === 'guide_request' || isOurMessage(e, 'client') || isOurMessage(e, 'guide')
   return isFromClient(e)
@@ -81,7 +85,7 @@ export function decidePhase(answer: InquiryAnswer, thread: ThreadEntry[], state:
 
   const evidence = thread.find(e => e.ref === answer.evidence)
   if (evidence == null) return refuse('evidence_unknown')
-  if (!isRightKind(to, evidence)) return refuse('evidence_wrong_kind')
+  if (!isRightKind(from, to, evidence)) return refuse('evidence_wrong_kind')
   if (!evidence.delivered) return refuse('evidence_not_delivered')
 
   if (state.lastManualAt != null) {
@@ -107,6 +111,12 @@ export function decidePhase(answer: InquiryAnswer, thread: ThreadEntry[], state:
       ? isFromClient(evidence)
       : time(evidence.at) > since && thread.some(e => isFromClient(e) && time(e.at) > since)
     if (!isNews) return refuse('evidence_older_than_phase')
+  }
+
+  if (to === 'qualifying' && !isFromClient(evidence)) {
+    // Our question alone is no reason: the client must have written since the phase began, and we asked after that.
+    const since = state.phaseSince == null ? Infinity : time(state.phaseSince)
+    if (time(evidence.at) <= since || !thread.some(e => isFromClient(e) && time(e.at) > since)) return refuse('evidence_older_than_phase')
   }
 
   if (to === 'offer_presented' && !quotesPrice(answer, evidence)) return refuse('no_price_in_evidence')
