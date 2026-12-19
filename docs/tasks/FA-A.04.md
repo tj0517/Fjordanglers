@@ -2,7 +2,7 @@
 id: FA-A.04
 title: Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela
 stage: A
-status: in_progress
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -104,3 +104,6 @@ supabase db reset && supabase db diff --local
 
 ## Notatki z realizacji
 - 2026-12-16, tj: Krzychu widzi Inquiries, Guides + Lokalizacje, Pages, Ustawienia bota; Liczby tylko tj; Krzychu dostaje własne konto.
+- 2026-12-19, tj po podglądzie: „No access” na Numbers zostaje w treści panelu, z menu obok; w nagłówku panelu e-mail Krzycha.
+- 2026-12-19, tj: kolejność wdrożenia — merge PR #269, `deploy-db.yml` z trzema migracjami, potem konto Krzycha.
+- 2026-12-19, odbiór, PR #269: 9 z 10 kryteriów udowodnione na `37b9a7c9` (CI, testy, red proofs, zrzuty, odczyt produkcji). Otwarte do wdrożenia: `select role, count(*) from profiles group by 1` z dokładnie jednym `staff` — wkleja tj.
