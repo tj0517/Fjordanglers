@@ -105,7 +105,16 @@ pnpm knip
 - 2026-12-19 · Praca w głównym checkoucie na domyślnym stacku (API 54421), nie w torze · zadania nie ma w `envs.lanes` · odrzucono: osobny worktree z torem.
 - 2026-12-19 · Kryteria poszerzone: red proofs dla parametru powrotu, sesji anglera i braku zmiennych env (fail-closed); grep `@supabase` dostaje red proof lintem · sam zielony wynik nie dowodzi, że strażnik działa.
 - 2026-12-19 · `curl` na prawdziwej domenie sprawdzany lokalnie na `next start`; sprawdzenie na produkcji robi tj po merge'u · domena powstaje dopiero po wdrożeniu.
+- 2026-12-19 · Rolę sprawdza layout i każda strona (`adminPage()`), raz na żądanie · Next nie uruchamia strony wewnątrz layoutu · odrzucono: samo sprawdzenie w layoucie.
+- 2026-12-19 · „Log out” kończy tylko sesję panelu (`scope: 'local'`) · zadanie zabrania zmian w logowaniu strony, a wylogowanie globalne zamykałoby też sesję na stronie i innych urządzeniach · odrzucono: domyślne `global`.
+- 2026-12-19 · Brak zmiennych Supabase → 503 na każdym adresie, także na logowaniu · odrzucono: przepuszczanie jak w `apps/web`.
+- 2026-12-19 · Każda odmowa logowania ma jeden komunikat; osobny tylko, gdy Supabase Auth nie odpowiada albo ogranicza liczbę prób.
+- 2026-12-19 · Panel potrzebuje dwóch zmiennych (adres i klucz anon); build w CI dostaje tylko te dwie · odrzucono: kopię całego `.env.test`.
+- 2026-12-19 · Konto `guide` do testu robi `packages/db/src/testing/role-user.ts` · w `apps/admin` nie ma `.from(` ani `@supabase/*`, także w testach.
+- 2026-12-19 · Fonty, ikona i logo skopiowane do `apps/admin` · import z katalogu drugiej aplikacji omijałby Ignored Build Step · wspólny pakiet UI to osobna decyzja.
+- 2026-12-19 · Testy panelu używają tego samego setupu co strona i `packages/db` (jeden `.env.test`, jeden bezpiecznik localhost).
 
 ## Notatki z realizacji
 - 2026-12-16, tj: sekcje panelu — Inquiries, Guides (+ Lokalizacje), Pages, Liczby, Ustawienia bota.
 - 2026-12-17, tj: nowy panel jako osobny projekt na Vercelu z tego samego repo, stary działa równolegle.
+- 2026-12-19, tj: GitHub MCP miał złe dane logowania — push, PR i CI przez `gh`; model sesji: Opus (zadanie wskazuje sonnet).
