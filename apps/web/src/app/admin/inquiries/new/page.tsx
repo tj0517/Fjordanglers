@@ -1,10 +1,13 @@
 import Link from 'next/link'
 import { createServiceClient } from '@fa/db/server'
 import { NewInquiryForm } from './NewInquiryForm'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = { title: 'New Inquiry — Admin' }
 
 export default async function NewInquiryPage() {
+  await requireAdminPage()
+
   const svc = createServiceClient()
 
   // Fetch active experience pages + guide names for the trip dropdown

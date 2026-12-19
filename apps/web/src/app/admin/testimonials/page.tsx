@@ -4,10 +4,13 @@ import { Plus, Quote, ImageIcon, ExternalLink } from 'lucide-react'
 import { listTestimonialsForAdmin } from '@fa/db/testimonials'
 import { anglerCountryName } from '@/lib/angler-countries'
 import { TestimonialRowActions } from './TestimonialRowActions'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function TestimonialsPage() {
+  await requireAdminPage()
+
   const rows = await listTestimonialsForAdmin()
 
   return (

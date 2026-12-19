@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ExternalLink, LayoutTemplate } from 'lucide-react'
 import { listLandingPagesForAdmin, type LandingPageListItem } from '@fa/db/landing-admin'
 import { LANDING_PAGE_KINDS, type LandingPageKind } from '@fa/db/shared/landing/page'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /** Date and time, in UTC: several saves a day are normal here, and the date alone would hide which was last. */
 function formatChange(iso: string): string {
@@ -10,6 +11,8 @@ function formatChange(iso: string): string {
 
 /** /admin/pages (FA-7.02): every page built from sections, grouped by kind (FA-7.11), with its hub, address, visibility and last change. */
 export default async function AdminLandingPagesPage() {
+  await requireAdminPage()
+
   const pages = await listLandingPagesForAdmin()
 
   return (

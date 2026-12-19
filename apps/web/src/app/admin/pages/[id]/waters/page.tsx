@@ -4,9 +4,12 @@ import { getLandingPageForAdmin } from '@fa/db/landing-admin'
 import { listPageWatersForAdmin } from '@fa/db/map-waters'
 import { landingPagePath } from '@fa/db/shared/landing/page'
 import { PageWaters } from '@/components/admin/landing/page-waters'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /** /admin/pages/<id>/waters (FA-7.05): the waters on the page's water map — add from the OSM catalog, order, remove. */
 export default async function PageWatersRoute({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage()
+
   const { id } = await params
   const page = await getLandingPageForAdmin(id)
   if (page == null) notFound()

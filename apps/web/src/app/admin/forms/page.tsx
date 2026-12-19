@@ -1,12 +1,15 @@
 import Link from 'next/link'
 import { getForms } from '@/actions/guide-forms'
 import { Plus, ExternalLink, FileText, CheckCircle2, XCircle } from 'lucide-react'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Intake Forms — Admin',
 }
 
 export default async function FormsPage() {
+  await requireAdminPage()
+
   const forms = await getForms()
 
   return (

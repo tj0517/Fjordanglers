@@ -5,6 +5,7 @@ import { Plus, ExternalLink } from 'lucide-react'
 import { PublishAllDraftsButton } from './PublishAllDraftsButton'
 import { formatPrice } from '@fa/db/shared/format-price'
 import { getExperienceGuideCounts } from '@/actions/experience-pages'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Experience Pages — Admin',
@@ -17,6 +18,8 @@ const STATUS_STYLE: Record<string, { label: string; color: string; bg: string }>
 }
 
 export default async function AdminExperiencesPage() {
+  await requireAdminPage()
+
   const svc = createServiceClient()
 
   const { data: pages } = await svc

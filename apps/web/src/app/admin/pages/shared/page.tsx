@@ -4,6 +4,7 @@ import { sectionTypeLabel, sectionTypeOptions } from '@fa/db/shared/landing/sect
 import { sharingRefusal } from '@/lib/landing/shared-section-types'
 import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 import { CreateSeasonCalendarForm, CreateSharedSectionForm, DeleteSharedSectionButton } from '@/components/admin/landing/shared-list'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 const muted = { color: 'rgba(10,46,77,0.5)' }
 
@@ -26,6 +27,8 @@ function UsedOn({ pages, empty }: { pages: PageUse[]; empty: string }) {
  * sections and the hubs' season calendars, each with the pages that draw it.
  */
 export default async function SharedContentPage() {
+  await requireAdminPage()
+
   const [sections, calendars] = await Promise.all([listSharedSectionsForAdmin(), listSeasonCalendarsForAdmin()])
   const shareable = sectionTypeOptions().filter(t => sharingRefusal(t.type) == null)
   const hubs = [...new Set(calendars.map(c => c.hubSlug))]

@@ -27,6 +27,7 @@ vi.mock('@fa/db/server', () => ({
     return { from: query }
   },
 }))
+vi.mock('@/lib/auth/admin-page', () => ({ requireAdminPage: async () => ({ userId: 'admin' }) }))
 vi.mock('@/actions/experience-pages', () => ({ getExperienceV2Editor: async () => ({}) }))
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('notFound') } }))
 vi.mock('@/components/admin/ExperiencePageForm', () => ({ default: () => null }))

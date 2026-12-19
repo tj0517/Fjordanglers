@@ -1,0 +1,101 @@
+---
+id: FA-A.10
+title: Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości
+stage: A
+status: todo
+difficulty: L
+model: opus
+model_approved:
+effort: high
+agent: fa-core
+branch: feat/fa-a.10-guide-facts
+depends_on: [FA-A.02]
+blocked_by_questions: []
+touches_db: true
+touches_prod: true
+estimate_h: 8
+owner: tj
+---
+
+# FA-A.10 — Dane przewodnika: stałe pola, cennik, potwierdzanie
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne (każda mutacja ma strażnika; każda zmiana stanu emituje zdarzenie)
+- `docs/03-conventions.md`, `docs/02-data-model.md` — konwencje kodu, migracji i model danych
+- `docs/05-agent-operations.md` §3 — bramki STOP przy migracjach
+- `packages/db` — warstwa danych po FA-A.02 (tu trafiają nowe zapytania)
+- tabela `guides` (dziś m.in. `commission_rate`, `pricing_model`, `gear_text`, `cancellation_policy`, `boat_*`, `languages`, `accepted_payment_methods`, `response_time_hours`, `terms_accepted_at`), `guide_private`, `experience_prices` — przeczytać definicje z migracji
+- `apps/web/src/lib/ai/knowledge.ts` — jak agent dziś bierze wiedzę o przewodniku (`agent_knowledge`, kind `guide`)
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Jedno miejsce w bazie na dane o przewodniku, w którym każda wartość ma stan: propozycja (z rozmowy albo ze starego pola), potwierdzona przez człowieka albo odrzucona — razem ze źródłem. Z tych danych liczy się oferta i z nich bot podaje fakty. Ceny przewodnika żyją jako cennik: pozycje z cenami dla kolejnych liczb osób, opcjonalnie przypięte do obszaru.
+
+## Jak to ma wyglądać
+Bez ekranu — ekran to FA-A.11. Model danych wynika z ustaleń tj 17.12:
+
+**Pola twarde** (każda wartość potwierdzana osobno):
+| Grupa | Pola |
+|---|---|
+| Kto | nazwa, firma, kraj, region, baza, języki |
+| Status współpracy | aktywny / zapasowy / kandydat / poza sezonem / nieaktywny; lokalizacje, dla których jest pierwszym wyborem |
+| Kontakt | kanały, preferowany kanał, szybkość odpowiedzi |
+| Umowa | nie wysłana / wysłana / zaakceptowana, data, kanał, dowód (plik — FA-A.16), dane strony: nazwa, adres, numer |
+| Rozliczenie | zaliczka wymagana przez przewodnika, formy płatności, zasady anulacji |
+| Zakres | co w cenie, co poza ceną, maks. liczba osób |
+| Licencja | kto kupuje, czy przewodnik pomaga, orientacyjna cena |
+| Odbiór | skąd, zasięg, godzina |
+| Sezon | otwarty od, zamknięty od, najlepszy okres |
+
+**Pola opisowe** (tekst, jedno potwierdzenie na pole): wody, gatunki, techniki wg sezonu, brodzenie czy łódź, trudność, dla początkujących, plan dnia, sprzęt klienta, plan B na pogodę, nocleg, ograniczenia i pułapki.
+
+**Cennik** (nazwa „Cennik”, nie „offers” — to słowo zajęte przez oferty dla klientów):
+```
+CENNIK · Josh Hart
+Full day · obszar: Taupō / Tūrangi · NZD
+  2 os. 1 100    3 os. 1 200    [+ liczba osób]
+  ważne od 09.2026 · źródło: WhatsApp 07.09   [potwierdź]
+```
+Pozycja: nazwa, obszar (opcjonalnie, FA-A.12), waluta, ceny dla kolejnych liczb osób, ważność od–do, źródło, stan.
+
+**Jedna reguła ceny:** każda cena w cenniku to kwota, od której FA odlicza 10% i do której dolicza 20%. Pola „model rozliczenia” i „stawka netto” nie wchodzą do nowych danych.
+
+## Zakres
+- [ ] Odczyt stanu: kolumny `guides`/`guide_private` i ich wypełnienie na prod (SELECT count per kolumna, wkleja tj albo planer) — do raportu.
+- [ ] Katalog pól w kodzie (`packages/core`, np. `guides/fields.ts`): klucz, grupa, typ (tekst, liczba, wybór, data, lista, plik), twarde/opisowe. Jedno źródło prawdy dla ekranu (A.11), AI (A.15) i bota (A.19).
+- [ ] Migracja: tabela wartości pól (przewodnik, klucz pola, wartość, stan `proposed|confirmed|rejected`, rodzaj źródła, odnośnik do źródła, cytat, kto i kiedy potwierdził); jedna potwierdzona wartość na pole; historia zmian zostaje.
+- [ ] Migracja: cennik — pozycje i ceny per liczba osób (kwoty w groszach/centach, waluta ISO), `area_id` nullable bez klucza obcego do czasu FA-A.12 albo z kluczem, jeśli A.12 idzie pierwsze — decyzja agenta w raporcie.
+- [ ] RLS: odczyt i zapis tylko `admin` i `staff` (strażniki z FA-A.04); żadnego dostępu z klucza publicznego.
+- [ ] Warstwa danych w `@fa/db` i akcje w `@fa/core`: zaproponuj, potwierdź, popraw (= potwierdzenie z nową wartością), odrzuć; każda akcja emituje zdarzenie z osobą.
+- [ ] Funkcja ceny w `@fa/core`: z ceny cennika → kwota dla przewodnika (−10%), cena klienta (+20%), zaliczka FA — z testami na przykładach z tabeli tj (Seba 670 USD, Josh 1 100 NZD).
+- [ ] Zasiew propozycji ze starych kolumn `guides` (jednorazowo, stan `proposed`, źródło „stare pole”) — skrypt, uruchamia tj.
+
+## Gotowe, gdy
+- [ ] Red proof: próba zapisania drugiej potwierdzonej wartości tego samego pola → błąd ograniczenia (wynik wklejony).
+- [ ] Red proof RLS: klient z kluczem publicznym i sesja `guide` → 0 wierszy z obu tabel.
+- [ ] Testy akcji: potwierdzenie emituje zdarzenie z identyfikatorem osoby; odrzucona propozycja nie wraca przy ponownym zasiewie tej samej wartości.
+- [ ] Testy funkcji ceny na przykładach z opisu.
+- [ ] `supabase db reset` przechodzi, `db diff --local` pusty, typy bez dryfu; `pnpm turbo run typecheck lint test build` zielone.
+
+## Poza zakresem
+- Ekran → FA-A.11. Obszary na mapie → FA-A.12. AI wyciągające wartości → FA-A.15. Pliki i umowa z dowodem → FA-A.16.
+- Usunięcie albo zmiana starych kolumn `guides` (`commission_rate`, `pricing_model`…) — stary panel i strona dalej z nich czytają → deferred.
+- Ustalenie, ile dostaje konkretny przewodnik — tj 17.12: „ustalimy w panelu”.
+
+## Bramki STOP
+- `db push` na prod wyłącznie przez `deploy-db.yml` (zatwierdza tj).
+- Zasiew na prod uruchamia tj.
+
+## Weryfikacja
+```
+pnpm turbo run typecheck lint test build
+supabase db reset && supabase db diff --local
+```
+
+## Decyzje techniczne
+- 2026-12-19 · Wartości pól jako wiersze (pole × przewodnik), nie kolumny w `guides` · każda wartość potrzebuje własnego stanu, źródła i cytatu, a lista pól będzie rosła · odrzucono: kolumny + osobna tabela stanów (dwa miejsca do synchronizacji).
+- 2026-12-19 · Katalog pól w kodzie, nie w bazie · lista pól zmienia się przez PR razem z ekranem i promptem AI.
+
+## Notatki z realizacji
+- 2026-12-17, tj: AI wypełnia, Krzychu przeklikuje każdą wartość; cennik z cenami per liczba osób, opcjonalnie per obszar; jedna reguła ceny (−10% / +20%).

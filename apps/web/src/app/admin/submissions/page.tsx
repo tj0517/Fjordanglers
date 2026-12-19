@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createServiceClient } from '@fa/db/server'
 import { ClipboardList, ArrowRight } from 'lucide-react'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /**
  * /admin/submissions — FA admin view of all guide trip submissions.
@@ -34,6 +35,8 @@ function fmtMonths(months: number[] | null): string {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function SubmissionsPage() {
+  await requireAdminPage()
+
   const svc = createServiceClient()
 
   const { data: rows } = await svc

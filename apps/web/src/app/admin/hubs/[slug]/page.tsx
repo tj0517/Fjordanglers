@@ -2,8 +2,11 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { HubFieldsForm } from './hub-fields-form'
 import { getHubForAdmin } from '@fa/db/hubs-admin'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function EditHubPage({ params }: { params: Promise<{ slug: string }> }) {
+  await requireAdminPage()
+
   const { slug } = await params
   const hub = await getHubForAdmin(slug)
   if (hub == null) notFound()
