@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-a.30-oferty-tree
-pr: [275, 277]
+pr: 275, 277
 depends_on: [FA-A.04]
 blocked_by_questions: []
 touches_db: true
