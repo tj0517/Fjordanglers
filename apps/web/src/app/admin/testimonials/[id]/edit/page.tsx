@@ -2,12 +2,15 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTestimonialForAdmin } from '@fa/db/testimonials'
 import { TestimonialForm } from '@/components/admin/testimonial-form'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function EditTestimonialPage({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const row = await getTestimonialForAdmin(id)
 

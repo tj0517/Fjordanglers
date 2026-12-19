@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createServiceClient } from '@fa/db/server'
 import { Plus, AlertCircle, ArrowRight } from 'lucide-react'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Admin — FjordAnglers',
@@ -9,6 +10,8 @@ export const metadata = {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function AdminPage() {
+  await requireAdminPage()
+
   const supabase = createServiceClient()
 
   const { data: allGuidesData } = await supabase

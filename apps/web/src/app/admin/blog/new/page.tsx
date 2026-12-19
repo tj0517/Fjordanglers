@@ -1,8 +1,11 @@
 import Link from 'next/link'
 import { BlogPostForm } from '@/components/admin/blog-post-form'
 import { listGuideOptionsForBlog } from '@fa/db/blog-admin'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function NewBlogPostPage() {
+  await requireAdminPage()
+
   const guides = await listGuideOptionsForBlog()
 
   return (

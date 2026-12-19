@@ -1,9 +1,12 @@
 import { createServiceClient } from '@fa/db/server'
 import { PipelineClient } from './PipelineClient'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = { title: 'Pipeline — FjordAnglers Admin' }
 
 export default async function PipelinePage() {
+  await requireAdminPage()
+
   const supabase = createServiceClient()
 
   const [{ data: rawInquiries }, { data: rawAdDays }, { data: rawSettings }] = await Promise.all([

@@ -1,7 +1,10 @@
 import Link from 'next/link'
 import { TestimonialForm } from '@/components/admin/testimonial-form'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
-export default function NewTestimonialPage() {
+export default async function NewTestimonialPage() {
+  await requireAdminPage()
+
   return (
     <div className="px-4 sm:px-6 lg:px-10 py-6 lg:py-10 max-w-[960px]">
 

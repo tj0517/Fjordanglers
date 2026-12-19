@@ -47,6 +47,7 @@ import { EventTimeline } from '@/components/admin/inquiry/EventTimeline'
 import { STATUS_LABELS, isInquiryStatus, type InquiryStatus } from '@fa/core/inquiries/state'
 import { ThreadView } from './ThreadView'
 import { SITE_URL } from '@fa/db/shared/site'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = { title: 'Inquiry Detail — Admin' }
 
@@ -86,6 +87,8 @@ export default async function AdminInquiryDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const svc     = createServiceClient()
 

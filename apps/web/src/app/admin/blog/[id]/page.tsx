@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { BlogPostForm } from '@/components/admin/blog-post-form'
 import { getBlogPostForAdmin, listGuideOptionsForBlog } from '@fa/db/blog-admin'
 import type { BlogStatus } from '@/lib/blog/editor'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function EditBlogPostPage({
   params,
@@ -11,6 +12,8 @@ export default async function EditBlogPostPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ saved?: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const { saved } = await searchParams
   const [post, guides] = await Promise.all([getBlogPostForAdmin(id), listGuideOptionsForBlog()])

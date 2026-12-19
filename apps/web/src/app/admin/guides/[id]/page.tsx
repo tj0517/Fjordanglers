@@ -9,6 +9,7 @@ import { getGuidePhone } from '@/lib/guide-contacts'
 import { AdminGuideActions } from './AdminGuideActions'
 import { MigratePhotosButton } from './MigratePhotosButton'
 import { ExternalLink, Pencil, Mail, Images, BookOpen } from 'lucide-react'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 const STATUS_STYLES = {
   active:    { bg: 'rgba(74,222,128,0.1)',  color: '#16A34A', label: 'Active'    },
@@ -82,6 +83,8 @@ export default async function AdminGuideDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const supabase = createServiceClient()
 
