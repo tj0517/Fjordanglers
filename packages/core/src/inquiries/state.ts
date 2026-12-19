@@ -22,6 +22,7 @@
 import { emitEvent, type EventActor, type EventClient } from '../events/emit'
 import type { EventChannel, EventSource } from '../events/types'
 import { parseIsoDateStrict, warsawToday } from './dates'
+import { readFunnelFacts, type FunnelDeps } from './funnel-facts'
 
 // ─── Statuses ─────────────────────────────────────────────────────────────────
 
@@ -234,6 +235,12 @@ export interface TransitionOptions {
   lostReason?:      string | null
   /** Required when `to` is `postponed`: the date the client comes back, 'YYYY-MM-DD'. */
   postponedUntil?:  string | null
+  /** Move only from this status; from any other the call throws (FA-A.21: a decision made on it). */
+  expectedFrom?:    string
+  /** The message that justifies the change, when there is one (FA-A.21). Lands in the payload. */
+  evidenceMessageId?: string | null
+  /** What else the app lets the funnel facts of the event use. Without it: only the inquiry and its offers. */
+  funnel?:          FunnelDeps
 }
 
 export interface TransitionResult {
@@ -295,6 +302,9 @@ export async function transition(
   }
 
   const from = current.status
+  if (opts.expectedFrom != null && opts.expectedFrom !== from) {
+    throw new TransitionError(`Inquiry ${inquiryId} changed underneath us — it is no longer ${opts.expectedFrom}`)
+  }
   if (canonicalStatus(from) === to) {
     throw new TransitionError(`Inquiry is already ${STATUS_LABELS[to]}`)
   }
@@ -320,6 +330,9 @@ export async function transition(
     ...(postponedUntil != null ? { postponed_until: postponedUntil, postponed_from: from } : {}),
     ...(stage != null ? { stage_reached: stage } : {}),
   }
+
+  // Read before the change, so the status and its event stay close together. Never throws.
+  const facts = await readFunnelFacts(client, inquiryId, opts.funnel)
 
   // Compare-and-set on the status we just read.
   const { data: updated, error: updateError } = await client
@@ -353,6 +366,8 @@ export async function transition(
       payload:    {
         ...(opts.reason != null && opts.reason !== '' ? { reason: opts.reason } : {}),
         ...(postponedUntil != null ? { postponed_until: postponedUntil } : {}),
+        ...(opts.evidenceMessageId != null ? { evidence_message_id: opts.evidenceMessageId } : {}),
+        ...(Object.keys(facts).length > 0 ? { facts } : {}),
       },
     })
   } catch (eventError) {
@@ -396,7 +411,7 @@ export async function transition(
 export async function transitionToPaid(
   client: EventClient,
   inquiryId: string,
-  opts: Pick<TransitionOptions, 'actor' | 'channel' | 'source' | 'reason'>,
+  opts: Pick<TransitionOptions, 'actor' | 'channel' | 'source' | 'reason' | 'funnel'>,
 ): Promise<TransitionResult> {
   const { data: current, error } = await client
     .from('inquiries')

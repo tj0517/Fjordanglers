@@ -59,6 +59,11 @@ export function suspicionReason(trap: unknown, elapsedMs: unknown): string | nul
   return null
 }
 
+/** Was this skip reason, read back from an event, written by `suspicionReason()`? */
+export function isSuspicionReason(reason: unknown): boolean {
+  return reason === TRAP_SKIP_REASON || reason === FAST_SKIP_REASON
+}
+
 /** `configured` is the app's setting (AI_AUTO_SEND_DAILY_CAP in apps/web), undefined when it is not set. */
 export function dailyAutoSendCap(configured: number | undefined): number {
   return configured ?? DEFAULT_AUTO_SEND_DAILY_CAP

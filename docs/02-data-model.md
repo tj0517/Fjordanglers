@@ -283,6 +283,19 @@ no session reads or writes, an admin's neither. Access only through `packages/db
   (`postponed_from` is a phase before payment), all three are NULL otherwise. Any write that
   moves the status off `postponed` must clear them.
 
+### Added in FA-A.21 — `inquiry_ai_summaries` (the AI summary of an inquiry)
+
+One row per inquiry (`inquiry_id` is the key, `ON DELETE CASCADE`), written only by the AI pass
+(`01-architecture.md` §4). RLS on; `anon` and `authenticated` have no grant at all, an admin session
+included: the panels read it through the service client after their own guard.
+- `headline` (the sentence for the list), `details` `{agreed[], missing[], next_step}`, `written_at`,
+  `up_to_message_id` — NULL until the first pass succeeds.
+- `trip_location`, `trip_party_size`, `trip_days`, `value_cents` + `value_currency` — what the AI read;
+  never copied over the columns of `inquiries`.
+- `started_run`, `started_at`, `saved_run`, `read_at` — order of the passes.
+Functions, `service_role` only: `inquiry_ai_begin` (takes the next number), `inquiry_ai_due` and
+`inquiry_ai_is_due` (open inquiries with something the summary does not cover).
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),
