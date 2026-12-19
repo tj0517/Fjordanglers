@@ -46,7 +46,7 @@ const EMITTED_EVENT_TYPES = [
   'payment.received',         // checkout.session.completed webhook; UnmatchedLinker as fallback
   'guide.notified_paid',      // message to the guide marked "told about the deposit" (FA-1.12)
   'contacts.exchanged',       // contacts sent to both sides (FA-1.12); sets the handover tick, phase unchanged (FA-A.20)
-  'status.changed',           // transition(); payload: reason (+ postponed_until when to_status = postponed, FA-A.20)
+  'status.changed',           // transition(); payload: reason, facts (FunnelFacts), evidence_message_id when the AI did it (FA-A.21), postponed_until when to_status = postponed (FA-A.20)
   'inquiry.client_wrote_while_postponed', // the "client wrote" mark was set (FA-A.20, applyAnglerMessage); actor system, phase unchanged
   'inquiry.lost',             // transition('lost') with a lost_reason_code
   'trip.completed',           // trip finished

@@ -14,6 +14,7 @@
  * the mechanism that does not have the dropped-promise problem a bare un-awaited promise
  * has. That work shares this route's `maxDuration`. It runs only when it would have run
  * before: flag on, not a repeat, not suspicious — otherwise `after()` is not called at all.
+ * FA-A.21 adds a last step with a flag of its own (AI_PHASE_ENABLED): the phase and the summary.
  *
  * Repeat (FA-1.42): when the same e-mail already has an inquiry from the last 24 h, the
  * new one is still saved and FA is still notified, but the angler gets no e-mail and the
@@ -69,6 +70,7 @@ import { sendInquiryReceivedFaEmail, sendInquiryReceivedAnglerEmail } from '@/li
 import { normaliseFirstTouchAt, normaliseLandingPath, normaliseReferrerHost } from '@/lib/attribution'
 import { env } from '@/lib/env'
 import { aiConfig, autoSendDeps } from '@/lib/core-deps'
+import { runInquiryAi } from '@/lib/inquiry-ai'
 import { classifyInquiry } from '@fa/core/ai/inquiry-agent'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@fa/core/ai/auto-send-guards'
@@ -423,7 +425,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   console.log(`[inquiries/POST] Created inquiry ${inquiry.id} (${parsed.data.trip_id ? `trip ${parsed.data.trip_id}` : parsed.data.experience_page_id ? `page ${parsed.data.experience_page_id}` : `landing ${parsed.data.page_slug}, no offer`})`)
 
-  if (env.AI_AUTO_REPLY_ENABLED && !isRepeat && !isSuspicious) {
+  if ((env.AI_AUTO_REPLY_ENABLED || env.AI_PHASE_ENABLED) && !isRepeat && !isSuspicious) {
     const inquiryId = inquiry.id
     const agentInput = {
       inquiryId,
@@ -436,21 +438,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     // FA-1.61 — after the response. One callback, sequential: classify first, then auto-send,
     // each in its own try/catch so a throw in classify never prevents auto-send (as before).
+    // Last, the phase and the summary (FA-A.21, its own switch): it reads the reply just sent.
     // `after()` itself throws synchronously outside a request scope or when `waitUntil` is
     // unavailable; the inquiry is already saved, so that is logged, never a 500.
     try {
       after(async () => {
-        try {
-          await classifyInquiry({ ...agentInput, apiKey: aiConfig.anthropicApiKey })
-        } catch (err) {
-          console.error('[inquiries/POST] Agent error:', err)
-        }
+        if (env.AI_AUTO_REPLY_ENABLED) {
+          try {
+            await classifyInquiry({ ...agentInput, apiKey: aiConfig.anthropicApiKey })
+          } catch (err) {
+            console.error('[inquiries/POST] Agent error:', err)
+          }
 
-        try {
-          await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
-        } catch (err) {
-          console.error('[inquiries/POST] Auto-send error:', err)
+          try {
+            await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
+          } catch (err) {
+            console.error('[inquiries/POST] Auto-send error:', err)
+          }
         }
+        await runInquiryAi(inquiryId)
       })
     } catch (err) {
       console.error(`[inquiries/POST] Could not schedule the AI work for ${inquiryId}:`, err)

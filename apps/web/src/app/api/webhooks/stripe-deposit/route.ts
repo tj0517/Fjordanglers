@@ -25,7 +25,7 @@
 
 import { headers } from 'next/headers'
 import type Stripe from 'stripe'
-import { stripe } from '@/lib/core-deps'
+import { funnelDeps, stripe } from '@/lib/core-deps'
 import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
 import { emitEvent } from '@fa/core/events/emit'
@@ -169,6 +169,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
       source:  'webhook',
       channel: 'stripe',
       reason:  `Stripe checkout session ${session.id} completed`,
+      funnel:  funnelDeps,
     })
   } catch (err) {
     // The deposit is real and recorded in deposit_paid_at; the status is not. Loud,
