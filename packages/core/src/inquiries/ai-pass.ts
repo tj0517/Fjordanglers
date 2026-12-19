@@ -268,7 +268,7 @@ export async function runInquiryAiPass(
 // ─── Catching up ──────────────────────────────────────────────────────────────
 
 /** Inquiries read at once in one batch; each is one model call. */
-export const CATCH_UP_BATCH = 5
+const CATCH_UP_BATCH = 5
 const CATCH_UP_LOOKAHEAD = 200
 
 /**

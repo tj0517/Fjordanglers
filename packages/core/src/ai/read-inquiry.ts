@@ -115,7 +115,7 @@ What the thread and facts say about the trip: location (country, with the region
 /** One line of JSON per entry. `<` is escaped too, so a text cannot close the tag around the thread. */
 const line = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')
 
-export function buildInquiryPrompt(reading: InquiryReading): string {
+function buildInquiryPrompt(reading: InquiryReading): string {
   const { today, phase, facts, thread } = reading
   return [
     `Today is ${today}. Current phase: ${phase}.`,
@@ -133,7 +133,7 @@ export function buildInquiryPrompt(reading: InquiryReading): string {
 // ─── The call ─────────────────────────────────────────────────────────────────
 
 /** The model gave no usable answer. The message holds no text of the thread or of the answer. */
-export class InquiryReadingError extends Error {
+class InquiryReadingError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'InquiryReadingError'

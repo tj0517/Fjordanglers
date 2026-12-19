@@ -39,7 +39,7 @@ export interface PhaseState {
   lastEvidenceId:  string | null
 }
 
-export type Refusal =
+type Refusal =
   | 'phase_not_allowed'
   | 'evidence_unknown'
   | 'evidence_wrong_kind'
