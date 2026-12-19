@@ -12,6 +12,7 @@ branch: feat/fa-a.20-inquiry-phases
 depends_on: [FA-A.05]
 blocked_by_questions: []
 pipe: A
+pr: 274, 276
 conflicts_with: [FA-A.06]
 touches_db: true
 touches_prod: true
