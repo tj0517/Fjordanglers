@@ -2708,6 +2708,7 @@ export type Database = {
           hub_slug: string
           id: string
           kind: string
+          location: string | null
           meta_description: string
           meta_title: string
           season_calendar_id: string | null
@@ -2730,6 +2731,7 @@ export type Database = {
           hub_slug: string
           id?: string
           kind?: string
+          location?: string | null
           meta_description: string
           meta_title: string
           season_calendar_id?: string | null
@@ -2752,6 +2754,7 @@ export type Database = {
           hub_slug?: string
           id?: string
           kind?: string
+          location?: string | null
           meta_description?: string
           meta_title?: string
           season_calendar_id?: string | null
