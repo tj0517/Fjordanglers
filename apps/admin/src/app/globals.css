@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../packages/ui/src";
 
 /* The old panel's colours and fonts (apps/web/src/app/globals.css) — only the tokens this app uses. */
 @theme {

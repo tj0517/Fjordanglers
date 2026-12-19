@@ -1,0 +1,26 @@
+import { notFound } from 'next/navigation'
+import { getLandingPageForAdmin, listLandingRefOptions } from '@fa/db/landing-admin'
+import { sectionSchema } from '@fa/db/shared/landing/section-types'
+import { SectionEditorPage } from '../section-editor-page'
+import type { CmsLinks } from '../links'
+
+/** <pages>/<id>/sections/new?type=<type> (FA-7.02): a new section of a type from the registry. */
+export async function NewSectionScreen({ links, id, type }: { links: CmsLinks; id: string; type?: string }) {
+  const page = await getLandingPageForAdmin(id)
+  if (page == null || type == null || sectionSchema(type) == null) notFound()
+
+  return (
+    <SectionEditorPage
+      links={links}
+      refOptions={await listLandingRefOptions()}
+      page={page}
+      sectionId={null}
+      type={type}
+      initial={{
+        background: 'cream',
+        visible: false,
+        content: { eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [] },
+      }}
+    />
+  )
+}

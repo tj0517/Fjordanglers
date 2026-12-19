@@ -1,0 +1,33 @@
+{
+  "name": "@fa/ui",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./use-locked-action": "./src/use-locked-action.ts",
+    "./cms/links": "./src/cms/links.ts",
+    "./*": "./src/*.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "@fa/db": "workspace:*",
+    "lucide-react": "^1.7.0"
+  },
+  "peerDependencies": {
+    "next": "16.1.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "jsdom": "^29.1.1",
+    "typescript": "^5",
+    "vitest": "^4.0.18",
+    "zod": "^4.3.6"
+  }
+}

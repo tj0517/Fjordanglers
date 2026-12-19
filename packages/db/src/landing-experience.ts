@@ -20,7 +20,8 @@ import { createServiceClient } from './server'
 import { CACHE_TAG_EXPERIENCES, getExperienceV2, rendersAsV2, type ExperienceV2 } from './queries'
 import { getExperienceLandingPage, getExperienceLandingPagePreview } from './landing-queries'
 import { env } from './env'
-import { requireAdmin } from './auth/guards'
+import { requireAdmin, requireStaff } from './auth/guards'
+import type { PreviewGrant } from './cms/preview-link'
 import { guideFirstName } from './shared/guide-first-name'
 import { landingPageFromRows, type LandingPage } from './shared/landing/page'
 import { cmsGoLiveProblems, hasUsableInquiryForm, pageWithOffer, type CmsOffer } from './shared/landing/experience-cms'
@@ -137,10 +138,9 @@ export async function getExperienceCmsPage(slug: string, experienceId: string): 
   return { page: pageWithOffer(page, read.offer), offer: read.offer, v2: read.v2 }
 }
 
-/** Admin preview: the offer's CMS page, hidden or live, every section. requireAdmin() first. */
-export async function getExperienceCmsPagePreview(slug: string, experienceId: string): Promise<ExperienceCmsPage | null> {
-  await requireAdmin()
-  const page = await getExperienceLandingPagePreview(experienceId)
+/** Preview: the offer's CMS page, hidden or live, every section. The page read checks the caller: an admin or a preview link for it. */
+export async function getExperienceCmsPagePreview(slug: string, experienceId: string, grant?: PreviewGrant): Promise<ExperienceCmsPage | null> {
+  const page = await getExperienceLandingPagePreview(experienceId, grant)
   if (page == null) return null
   const read = await getCmsOffer(slug)
   if (read == null || read.offer.id !== page.experienceId) return null
@@ -173,8 +173,8 @@ export async function getExperienceCmsStates(): Promise<Record<string, Exclude<E
 /**
  * What the switch decides on, read now with the service role: the offer, its page and that page's
  * sections. Shared by the panel and the switch action, so the panel shows exactly the reasons the
- * action would give. Null when the offer does not exist. No auth here — both callers call
- * requireAdmin() first.
+ * action would give. Null when the offer does not exist. No auth here — every caller checks
+ * first.
  */
 export async function readExperienceCmsState(db: SupabaseClient<Database>, experienceId: string): Promise<ExperienceCmsAdmin | null> {
   const { data: offer, error } = await db
@@ -201,9 +201,9 @@ export async function readExperienceCmsState(db: SupabaseClient<Database>, exper
   }
 }
 
-/** The panel's view of an offer's CMS page. requireAdmin() first. */
+/** The panels' view of an offer's CMS page: staff switch the version too (FA-A.30). requireStaff() first. */
 export async function getExperienceCmsAdmin(experienceId: string): Promise<ExperienceCmsAdmin | null> {
-  await requireAdmin()
+  await requireStaff()
   return readExperienceCmsState(createServiceClient(), experienceId)
 }
 
@@ -211,13 +211,13 @@ export async function getExperienceCmsAdmin(experienceId: string): Promise<Exper
 
 /** The refusal shown when a change would take the inquiry form off a live offer page. */
 export const LIVE_OFFER_FORM_REFUSAL =
-  'This is the inquiry form of an offer page that is live. Switch the offer back to the old page first (in the experience panel), then hide or delete the form.'
+  'This is the inquiry form of an offer page that is live. Switch the offer back to the old page first, then hide or delete the form.'
 
 /**
  * Would hiding or deleting this section leave a LIVE experience page without a visible, valid
  * inquiry form? True only when the section is such a form and no other one remains. Hidden
- * experience pages and kinds `page` / `hub` are never refused (false). The caller has already run
- * requireAdmin(); the read uses the service client. 'error' = the state could not be read.
+ * experience pages and kinds `page` / `hub` are never refused (false). The caller has already
+ * checked who is asking; the read uses the service client. 'error' = the state could not be read.
  */
 export async function liveOfferFormLoss(pageId: string, sectionId: string): Promise<boolean | 'error'> {
   const db = createServiceClient()

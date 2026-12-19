@@ -20,6 +20,7 @@ import { env } from '@/lib/env'
 import { SITE_URL } from '@fa/db/shared/site'
 import { getHubCrumbForCountry } from '@fa/db/queries'
 import { getExperienceCmsPage, getExperienceCmsPagePreview, type ExperienceCmsPage } from '@fa/db/landing-experience'
+import type { PreviewGrant } from '@fa/db/cms/preview-link'
 import LandingPageView from '@/components/landing/landing-page-view'
 import { WebEventTracker } from '@/components/analytics/WebEventTracker'
 import { buildLandingJsonLd } from '@/lib/seo/landing-jsonld'
@@ -70,8 +71,9 @@ function offerWizard({ offer, v2 }: ExperienceCmsPage): OfferPageWizard {
   }
 }
 
-export default async function ExperienceCms({ slug, experienceId, preview = false }: { slug: string; experienceId: string; preview?: boolean }) {
-  const read = preview ? await getExperienceCmsPagePreview(slug, experienceId) : await getExperienceCmsPage(slug, experienceId)
+/** `grant`: the preview was opened with a signed link (FA-A.30), not an admin session. */
+export default async function ExperienceCms({ slug, experienceId, preview = false, grant }: { slug: string; experienceId: string; preview?: boolean; grant?: PreviewGrant }) {
+  const read = preview ? await getExperienceCmsPagePreview(slug, experienceId, grant) : await getExperienceCmsPage(slug, experienceId)
   if (read == null) notFound()
 
   const offerPage = { slug, wizard: offerWizard(read) }

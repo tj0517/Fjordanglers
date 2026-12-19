@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useMemo } from 'react'
 import { Plus, X, Trash2, Check, ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
-import { useLockedAction } from '@/components/admin/use-locked-action'
+import { useLockedAction } from '@fa/ui/use-locked-action'
 import {
   addManualCostEntry,
   deleteManualCostEntry,

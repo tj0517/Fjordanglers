@@ -34,6 +34,8 @@ export const THIRD_PARTY_FREE_ROUTES: readonly string[] = [
 export function thirdPartyScriptsAllowed(pathname: string | null): boolean {
   if (pathname == null) return true
   const path = pathname.split(/[?#]/, 1)[0] ?? pathname
+  // A CMS preview (/<page address>/preview) may carry the new panel's signed link (FA-A.30).
+  if (path.endsWith('/preview')) return false
   return !THIRD_PARTY_FREE_ROUTES.some(entry =>
     entry.endsWith('/') ? path.startsWith(entry) : path === entry,
   )

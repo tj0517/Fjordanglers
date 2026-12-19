@@ -26,6 +26,7 @@
  *  UPSTASH_REDIS_REST_URL             https://<name>.upstash.io (optional — rate limit on POST /api/inquiries)
  *  UPSTASH_REDIS_REST_TOKEN           server-only secret (optional — rate limit)
  *  RATE_LIMIT_SALT                    random secret salting the rate-limit counter keys (optional — rate limit)
+ *  PANEL_SITE_SECRET                  32+ random characters, the same as in the new panel (optional — its preview links and refresh, FA-A.30)
  *  CALENDAR_LINK_KEY                  32 random bytes, base64 (optional — calendar connect + sync, FA-M.09)
  *  GOOGLE_CALENDAR_CLIENT_ID          Google OAuth client id (optional — "Connect with Google", FA-M.10)
  *  GOOGLE_CALENDAR_CLIENT_SECRET      server-only secret of that client (optional — FA-M.10)

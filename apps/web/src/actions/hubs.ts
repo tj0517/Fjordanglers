@@ -1,105 +1,16 @@
 'use server'
 
 /**
- * Hub editor action (FA-1.85). Only an admin writes (`requireAdmin()` first, then the service
- * role); the browser keys have no write path to `destination_hubs` (migration 20261111000000).
- *
- *   saveHubFields    edit what one of the six hubs keeps in `destination_hubs` (FA-7.14, tj D1
- *                    2026-12-16): its name on breadcrumbs and links, season months, species. The rest
- *                    of a hub is its page in /admin/pages.
- *
- * There is no "new hub" and no delete: the hubs that exist are the ones in `destinations.ts`, each
- * with its row from the data migration. A slug outside that list, or a hub without a row, is refused.
- *
- * Every successful change records one `audit_log` row (tj decision 1, 2026-11-11 — the blog's
- * pattern): `table_name` 'destination_hubs', the row's id, the admin's id, the changed fields before
- * and after. The row is written after the update; if it fails the failure is logged and the save
- * stands — a lost audit row must not undo an edit. A save that changes nothing writes nothing.
- *
- * After a change the `hubs` cache tag and every hub page are revalidated: a hub's `h1` is also the
- * label in the other hubs' "More destinations" and in the offer breadcrumbs.
+ * The old panel's action for a hub's settings (the rules and the writes are shared with the new panel:
+ * packages/db/src/cms/hub-write.ts). Each action: `requireAdmin()` first, then the shared write with that
+ * person's id; `siteWriter` expires this app's caches.
  */
-
-import { revalidatePath, revalidateTag } from 'next/cache'
-import { createServiceClient } from '@fa/db/server'
 import { requireAdmin } from '@fa/db/auth/guards'
-import { DESTINATION_HUBS, getHubForSlug } from '@fa/db/shared/destinations'
-import { CACHE_TAG_HUBS } from '@fa/db/queries'
-import { hubAuditDiff } from '@/lib/hubs/audit'
-import { HubFieldsPayloadSchema, hubConstraintMessage, type HubFieldsPayload, type HubFieldsValues } from '@/lib/hubs/editor'
+import * as write from '@fa/db/cms/hub-write'
+import type { ActionArgs } from '@fa/db/cms/writer'
+import { siteWriter } from '@/lib/cms/site-writer'
 
-export type HubActionResult =
-  | { success: true; slug: string; changed: boolean }
-  | { success: false; error: string }
-
-const fail = (error: string): HubActionResult => ({ success: false, error })
-
-/** The payload → the table's columns. */
-function toColumns(v: HubFieldsValues) {
-  return {
-    h1: v.h1,
-    season_months: v.seasonMonths,
-    peak_months: v.peakMonths,
-    species: v.species,
-  }
-}
-
-/** Everything a public page may have cached from a hub's content: the tag, and all six hub pages. */
-function refreshPublicPages(): void {
-  revalidateTag(CACHE_TAG_HUBS, {})
-  for (const hub of DESTINATION_HUBS) revalidatePath(`/${hub.slug}`)
-  revalidatePath('/admin/hubs')
-}
-
-export async function saveHubFields(slug: string, payload: HubFieldsPayload): Promise<HubActionResult> {
+export async function saveHubFields(...args: ActionArgs<typeof write.saveHubFields>) {
   const { userId } = await requireAdmin()
-
-  // The slug must be one of the hubs in code — before anything touches the database.
-  if (typeof slug !== 'string' || getHubForSlug(slug) == null) return fail('Unknown hub')
-
-  const parsed = HubFieldsPayloadSchema.safeParse(payload)
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Validation error')
-  const columns = toColumns(parsed.data)
-
-  const supabase = createServiceClient()
-
-  const { data: current, error: readError } = await supabase
-    .from('destination_hubs').select('id, h1, season_months, peak_months, species').eq('slug', slug).maybeSingle()
-  if (readError != null) {
-    console.error('[saveHubFields read]', readError.message)
-    return fail('The hub could not be saved. Try again, and tell a developer if it keeps happening.')
-  }
-  if (current == null) return fail('This hub has no content row — it cannot be created here.')
-
-  // The diff is taken against what the table will hold, so it is the same shape on both sides.
-  const diff = hubAuditDiff(current, { ...current, ...columns })
-  if (diff == null) return { success: true, slug, changed: false }
-
-  const { data, error } = await supabase
-    .from('destination_hubs').update(columns).eq('id', current.id).select('id')
-  if (error != null) {
-    const human = hubConstraintMessage(error.message)
-    if (human != null) return fail(human)
-    console.error('[saveHubFields update]', error.message)
-    return fail('The hub could not be saved. Try again, and tell a developer if it keeps happening.')
-  }
-  if ((data ?? []).length === 0) return fail('The hub was not found. Reload the page and try again.')
-
-  try {
-    const { error: auditError } = await createServiceClient().from('audit_log').insert({
-      table_name: 'destination_hubs',
-      operation: 'UPDATE',
-      record_id: current.id,
-      old_data: diff.old_data,
-      new_data: diff.new_data,
-      changed_by: userId,
-    })
-    if (auditError != null) console.error('[hub audit] insert failed:', auditError.message)
-  } catch (err) {
-    console.error('[hub audit] failed:', err instanceof Error ? err.message : err)
-  }
-
-  refreshPublicPages()
-
-  return { success: true, slug, changed: true }
+  return write.saveHubFields(siteWriter(userId), ...args)
 }

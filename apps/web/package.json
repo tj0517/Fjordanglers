@@ -16,6 +16,7 @@
     "@base-ui/react": "^1.8.0",
     "@fa/core": "workspace:*",
     "@fa/db": "workspace:*",
+    "@fa/ui": "workspace:*",
     "@react-email/components": "^1.0.10",
     "@sentry/nextjs": "^10.47.0",
     "@supabase/supabase-js": "^2.98.0",
