@@ -9,6 +9,17 @@
         "src/**/*.{ts,tsx,css}"
       ]
     },
+    "packages/core": {
+      "project": [
+        "src/**/*.ts"
+      ],
+      "includeEntryExports": true
+    },
+    "apps/admin": {
+      "project": [
+        "src/**/*.{ts,tsx,css}"
+      ]
+    },
     "packages/db": {
       "project": [
         "src/**/*.ts"

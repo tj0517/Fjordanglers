@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { createServiceClient } from '@fa/db/server'
 import { getAppUrl } from '@/lib/app-url'
 import { requireAdmin, requireToken } from '@fa/db/auth/guards'
-import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'
-import { emitEvent } from '@/lib/events/emit'
+import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
+import { emitEvent } from '@fa/core/events/emit'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

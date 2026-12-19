@@ -212,11 +212,12 @@ ON CONFLICT (id) DO NOTHING;
 --
 --   admin@seed.test  / seed-admin-password-2026    (profiles.role = 'admin')
 --   angler@seed.test / seed-angler-password-2026   (profiles.role = 'angler')
+--   staff@seed.test  / seed-staff-password-2026    (profiles.role = 'staff', FA-A.04)
 --
 -- The profiles rows are NOT inserted here: auth.users has an AFTER INSERT trigger
 -- (public.handle_new_user) that creates them. Since FA-1.93 that trigger always creates an
 -- 'angler' and ignores any role in raw_user_meta_data (users can edit their own metadata), so
--- the admin's role is set by the explicit UPDATE right below the auth.users insert — the seed
+-- the admin's and the staff's roles are set by the explicit UPDATEs right below the auth.users insert — the seed
 -- runs as postgres, which the column grants on profiles do not restrict.
 -- pgcrypto lives in the `extensions` schema (baseline line 33), hence the qualified calls.
 -- All UUIDs are v4 (version digit = 4, variant = 8), like the rest of this file.
@@ -243,11 +244,21 @@ INSERT INTO auth.users (
    now(),
    '{"provider":"email","providers":["email"]}',
    '{"full_name":"Anna Seed (angler)"}',
+   now(), now(), '', '', '', ''),
+
+  ('00000000-0000-0000-0000-000000000000',
+   '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03',
+   'authenticated', 'authenticated', 'staff@seed.test',
+   extensions.crypt('seed-staff-password-2026', extensions.gen_salt('bf')),
+   now(),
+   '{"provider":"email","providers":["email"]}',
+   '{"full_name":"Stefan Seed (staff)"}',
    now(), now(), '', '', '', '')
 ON CONFLICT (id) DO NOTHING;
 
 -- FA-1.93: the only place an admin is made in the seed. The trigger above created this row as 'angler'.
 UPDATE public.profiles SET role = 'admin' WHERE id = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01';
+UPDATE public.profiles SET role = 'staff' WHERE id = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03';
 
 -- Identities: without them gotrue refuses a password sign-in, and the RLS proof would be
 -- limited to faking claims with `SET LOCAL request.jwt.claims`.
@@ -264,6 +275,12 @@ INSERT INTO auth.identities (
    '9b9b9b9b-9b9b-4b9b-8b9b-9b9b9b9b9b02',
    '9b9b9b9b-9b9b-4b9b-8b9b-9b9b9b9b9b02',
    '{"sub":"9b9b9b9b-9b9b-4b9b-8b9b-9b9b9b9b9b02","email":"angler@seed.test","email_verified":true,"phone_verified":false}',
+   'email', now(), now(), now()),
+
+  ('9d9d9d9d-9d9d-4d9d-8d9d-9d9d9d9d9d03',
+   '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03',
+   '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03',
+   '{"sub":"9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03","email":"staff@seed.test","email_verified":true,"phone_verified":false}',
    'email', now(), now(), now())
 ON CONFLICT (id) DO NOTHING;
 

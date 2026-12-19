@@ -13,7 +13,7 @@ import { rowCommissionEur, type CommissionRow } from './commission'
 type InquiryRow = Database['public']['Tables']['inquiries']['Row']
 
 // Statuses/stages that mean "money moved" or "deal is over, but got this far" — the same
-// vocabulary transition() and stageReachedFor() use (src/lib/inquiries/state.ts).
+// vocabulary transition() and stageReachedFor() use (packages/core/src/inquiries/state.ts).
 const BOOKED_STATUSES = new Set(['paid', 'handed_over', 'completed'])
 const BOOKED_STAGES = new Set(['deposit_paid', 'completed'])
 const OFFERED_STAGES = new Set(['offer_sent', 'deposit_paid', 'completed'])

@@ -17,7 +17,7 @@ table that exists in `public`.
 
 ### Live spine
 `guides` → `experience_pages` (+ `experience_page_options`) → `inquiries` →
-`lead_messages`, `unmatched_messages`. Plus `profiles` (role only), `guide_photos`,
+`lead_messages`, `unmatched_messages`. Plus `profiles` (role only: `guide`, `angler`, `admin`, `staff` — FA-A.04), `guide_photos`,
 `reviews`, `guide_intake_forms`, `guide_intake_responses`, back-office
 `ad_campaigns`, `ad_campaign_defs`, `fixed_costs`, `manual_cost_entries`, `finance_settings`.
 
@@ -30,7 +30,7 @@ remaining casts (9 files) cover `Json` columns and nullable columns, not missing
 `inquiries.source` / `utm` are **not** in the baseline — FA-0.05 adds them by migration
 `20260904210532_inquiries_source_utm.sql` (`source text` with `CHECK (source IS NULL OR
 source IN ('web_form','manual','email','whatsapp'))`, `utm jsonb`), written by the single
-insert path `src/lib/inquiries/create.ts`. Historical rows keep `source = NULL`.
+insert path `packages/core/src/inquiries/create.ts`. Historical rows keep `source = NULL`.
 `guides.lead_id` is **not** in the baseline either (the audit listed it; production does not
 have it).
 
@@ -240,6 +240,34 @@ authenticated, `status = 'published'`). No write policy, and `INSERT/UPDATE/DELE
 revoked from both roles; writes go through the service role after `requireAdmin()` (tj C1,
 2026-11-10). Reads use the anon client in `packages/db/src/queries.ts` (`getBlogPosts`,
 `getBlogPost`), cached 5 minutes under the `blog` tag.
+
+### Added in FA-A.10 — guide facts and the price list
+Migration `20261219010000_fa_a10_guide_facts.sql`. Nothing deployed reads these tables yet (screen: FA-A.11).
+
+```
+guide_field_values       (id, guide_id, field_key, value jsonb, state, source_kind, source_ref, source_quote,
+                          corrects_id, created_by, created_at, decided_by, decided_at, superseded_at)
+guide_price_entries      (id, guide_id, name, area_id, currency, valid_from, valid_to, + state … superseded_at as above)
+guide_price_entry_prices (entry_id, anglers, price_cents)      -- price for the whole group
+```
+
+`state ∈ proposed | confirmed | superseded | rejected`; `source_kind ∈ old_column | conversation | person`.
+The field list, types and allowed values are in code: `packages/db/src/shared/guides/fields.ts`.
+A row is never edited, only its state changes: a correction is a new confirmed row (`corrects_id`),
+the value it replaces becomes `superseded`. `area_id` has no foreign key until FA-A.12.
+
+| Rule | Enforced by |
+|---|---|
+| At most one confirmed value per guide and field | partial unique index `guide_field_values_one_confirmed` |
+| Every change writes its `audit_log` row (`changed_by` = the person) in the same transaction | functions `guide_field_*`, `guide_price_entry_*` |
+| A value already waiting, confirmed, or decided about from the same source is not proposed again | `guide_field_propose`, `guide_price_entry_propose` |
+| Amounts are integer minor units (×100 for every currency) | `price_cents BIGINT`, `> 0` |
+
+Price rule (`packages/db/src/shared/guides/price.ts`): guide = P − 10%, client = P + 20%, deposit = client − guide.
+
+**RLS:** enabled, **no policy on purpose**, all privileges revoked from `anon` and `authenticated`:
+no session reads or writes, an admin's neither. Access only through `packages/db/src/guides/*`
+(service client) after the caller's guard; EXECUTE on the functions is the service role's alone.
 
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),

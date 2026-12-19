@@ -23,8 +23,8 @@ import type { Json } from '@fa/db/database.types'
 import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
-import { whatsappAdapter } from '@/lib/channels/whatsapp'
-import { emitEvent } from '@/lib/events/emit'
+import { whatsappAdapter } from '@fa/core/channels/whatsapp'
+import { emitEvent } from '@fa/core/events/emit'
 
 // ─── GET — hub verification ───────────────────────────────────────────────────
 

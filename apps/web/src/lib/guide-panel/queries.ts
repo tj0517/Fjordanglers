@@ -14,7 +14,7 @@
 import { availabilityWindow } from '@fa/db/shared/availability-window'
 import { busyDaysByGuide, calendarStatusByGuide, type BusyDay, type CalendarStatus } from '@/lib/calendar/connections'
 import { listGuideRequestsForGuide, type GuideRequestListItem } from '@/lib/guide-requests/requests'
-import { getInquiryExperiences } from '@/lib/inquiries/experience-lookup'
+import { getInquiryExperiences } from '@fa/core/inquiries/experience-lookup'
 import { createClient, createServiceClient } from '@fa/db/server'
 
 export type SessionGuide =

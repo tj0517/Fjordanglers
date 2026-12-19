@@ -172,7 +172,42 @@ export async function getPlatformStats(): Promise<PlatformStats> {
 
 // ─── Guides ───────────────────────────────────────────────────────────────────
 
-export type GuideRow = Database['public']['Tables']['guides']['Row']
+/**
+ * Columns of `guides` that the API roles (`anon`, `authenticated`) may not read: only the service
+ * role reads them (migration 20261219120000_restrict_guide_column_access.sql).
+ */
+export const PRIVATE_GUIDE_COLUMNS = [
+  'iban',
+  'iban_holder_name',
+  'iban_bic',
+  'iban_bank_name',
+  'invite_email',
+  'stripe_account_id',
+  'commission_rate',
+] as const
+
+type PrivateGuideColumn = (typeof PRIVATE_GUIDE_COLUMNS)[number]
+
+/** A guide row as the public client can read it. */
+export type GuideRow = Omit<Database['public']['Tables']['guides']['Row'], PrivateGuideColumn>
+
+/**
+ * Every readable column of `guides`, named one by one: `*` would ask for the private columns too,
+ * which the API roles may not read, and PostgREST refuses the whole request.
+ */
+export const PUBLIC_GUIDE_COLUMNS = [
+  'id', 'user_id', 'full_name', 'bio', 'avatar_url', 'cover_url', 'country', 'city', 'languages',
+  'years_experience', 'fish_expertise', 'certifications', 'instagram_url', 'youtube_url', 'status',
+  'pricing_model', 'stripe_charges_enabled', 'stripe_payouts_enabled', 'verified_at', 'average_rating',
+  'total_reviews', 'created_at', 'updated_at', 'is_beta_listing', 'slug', 'tagline', 'specialties',
+  'google_rating', 'google_review_count', 'google_profile_url', 'external_reviews', 'cancellation_policy',
+  'boat_name', 'boat_type', 'boat_length_m', 'boat_engine', 'boat_capacity', 'landscape_url',
+  'website_url', 'facebook_url', 'calendar_mode', 'calendar_disabled', 'default_balance_payment_method',
+  'accepted_payment_methods', 'founding_guide_until', 'photo_marketing_consent', 'is_hidden',
+  'terms_accepted_at', 'payment_ready', 'association', 'response_time_hours', 'gear_text',
+] as const satisfies readonly (keyof GuideRow)[]
+
+const PUBLIC_GUIDE_SELECT = PUBLIC_GUIDE_COLUMNS.join(', ')
 
 export type FeaturedGuide = Pick<
   GuideRow,
@@ -209,7 +244,7 @@ export async function getGuides(
 
       let query = db
         .from('guides')
-        .select('*', { count: 'exact' })
+        .select(PUBLIC_GUIDE_SELECT, { count: 'exact' })
         .or('status.eq.active,verified_at.not.is.null')
         .eq('is_hidden', false)
         .order('average_rating', { ascending: false, nullsFirst: false })
@@ -225,7 +260,7 @@ export async function getGuides(
         return { guides: [], total: 0 }
       }
 
-      return { guides: data ?? [], total: count ?? 0 }
+      return { guides: (data ?? []) as unknown as GuideRow[], total: count ?? 0 }
     },
     ['guides', JSON.stringify(params)],
     { revalidate: 300, tags: [CACHE_TAG_GUIDES] },
@@ -244,7 +279,7 @@ export async function getGuide(slugOrId: string): Promise<GuideWithImages | null
   return unstable_cache(
     async () => {
       const db = createPublicClient()
-      const SELECT = '*, images:guide_images ( id, guide_id, url, is_cover, sort_order, created_at )'
+      const SELECT = `${PUBLIC_GUIDE_SELECT}, images:guide_images ( id, guide_id, url, is_cover, sort_order, created_at )`
 
       // Primary lookup
       const primary = isUuid

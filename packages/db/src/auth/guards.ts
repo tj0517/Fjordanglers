@@ -6,7 +6,8 @@
  * Zod input validation is allowed before the guard call.
  *
  * Contract (docs/01-architecture.md §2):
- *   requireAdmin / requireGuide / requireToken  ← guard, throws on failure
+ *   requireAdmin / requireStaff / requireOwner / requireGuide / requireToken
+ *                                              ← guard, throws on failure
  *   createServiceClient()                       ← only after the guard passes
  *
  * Each guard throws UnauthorizedError on failure — never returns null.
@@ -23,13 +24,8 @@ export class UnauthorizedError extends Error {
   }
 }
 
-// ─── requireAdmin ─────────────────────────────────────────────────────────────
-
-/**
- * Verify the current session user has profiles.role = 'admin'.
- * Throws UnauthorizedError if not authenticated or not admin.
- */
-export async function requireAdmin(): Promise<{ userId: string }> {
+/** The session user and their profiles.role; a failed or empty role read is `undefined`, which no guard accepts. */
+async function readCaller(): Promise<{ userId: string; role: string | undefined }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -41,9 +37,35 @@ export async function requireAdmin(): Promise<{ userId: string }> {
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== 'admin') throw new UnauthorizedError('Not authorized — admin role required')
+  return { userId: user.id, role: profile?.role }
+}
 
-  return { userId: user.id }
+// ─── requireAdmin ─────────────────────────────────────────────────────────────
+
+/**
+ * Verify the current session user has profiles.role = 'admin'.
+ * Throws UnauthorizedError if not authenticated or not admin.
+ */
+export async function requireAdmin(): Promise<{ userId: string }> {
+  const { userId, role } = await readCaller()
+  if (role !== 'admin') throw new UnauthorizedError('Not authorized — admin role required')
+  return { userId }
+}
+
+// ─── requireStaff / requireOwner (the new panel, FA-A.04) ─────────────────────
+
+export type StaffRole = 'admin' | 'staff'
+
+/** Anyone who works in the new panel: role `admin` or `staff`. Throws UnauthorizedError otherwise. */
+export async function requireStaff(): Promise<{ userId: string; role: StaffRole }> {
+  const { userId, role } = await readCaller()
+  if (role !== 'admin' && role !== 'staff') throw new UnauthorizedError('Not authorized — staff role required')
+  return { userId, role }
+}
+
+/** What only the owner sees in the new panel (Numbers). Today the owner is the one `admin` account. */
+export async function requireOwner(): Promise<{ userId: string }> {
+  return requireAdmin()
 }
 
 // ─── isAdminRequest ───────────────────────────────────────────────────────────

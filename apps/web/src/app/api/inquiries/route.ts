@@ -57,14 +57,14 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { z } from 'zod'
 import { createServiceClient } from '@fa/db/server'
-import { createInquiry } from '@/lib/inquiries/create'
-import { briefSchema } from '@/lib/inquiries/brief-schema'
+import { createInquiry } from '@fa/core/inquiries/create'
+import { briefSchema } from '@fa/core/inquiries/brief-schema'
 import {
   composeBriefMessage,
   partySizeFromBrief,
   requestedDatesFromBrief,
   tripLengthFromBrief,
-} from '@/lib/inquiries/brief'
+} from '@fa/core/inquiries/brief'
 import { sendInquiryReceivedFaEmail, sendInquiryReceivedAnglerEmail } from '@/lib/email'
 import { normaliseFirstTouchAt, normaliseLandingPath, normaliseReferrerHost } from '@/lib/attribution'
 import { env } from '@/lib/env'

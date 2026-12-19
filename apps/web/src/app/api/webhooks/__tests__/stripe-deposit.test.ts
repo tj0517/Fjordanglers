@@ -47,18 +47,18 @@ vi.mock('@/lib/email', () => ({
   sendBookingConfirmedGuideEmail:  vi.fn(),
 }))
 
-vi.mock('@/lib/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', () => ({
   transition:      vi.fn(),
   TransitionError: class TransitionError extends Error {},
 }))
 
-vi.mock('@/lib/events/emit', () => ({
+vi.mock('@fa/core/events/emit', () => ({
   emitEvent:  vi.fn(),
   EventError: class EventError extends Error {},
 }))
 
-vi.mock('@/lib/inquiries/experience-lookup', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/inquiries/experience-lookup')>()),
+vi.mock('@fa/core/inquiries/experience-lookup', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/core/inquiries/experience-lookup')>()),
   getInquiryExperience: vi.fn(),
 }))
 
@@ -69,10 +69,10 @@ vi.mock('next/headers', () => ({
 
 import { createServiceClient } from '@fa/db/server'
 import { stripe } from '@/lib/stripe/client'
-import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'
+import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import { sendDepositConfirmedAnglerEmail, sendDepositConfirmedFaEmail } from '@/lib/email'
-import { emitEvent } from '@/lib/events/emit'
-import { transition } from '@/lib/inquiries/state'
+import { emitEvent } from '@fa/core/events/emit'
+import { transition } from '@fa/core/inquiries/state'
 
 type PaymentLinkResponse = Awaited<ReturnType<typeof stripe.paymentLinks.retrieve>>
 

@@ -11,7 +11,7 @@ output excerpt (not the whole log). Do not fix anything in this command; report 
 4. `pnpm test` (Vitest) — list failing test names if any.
 5. `pnpm build` — tail 30 lines on failure.
 6. Data-layer boundaries:
-   - `grep -rn "\.from(" apps/web/src --include=*.ts --include=*.tsx | grep -v "src/actions\|src/lib/inquiries\|src/lib/events\|packages/core\|Array.from\|Buffer.from\|database.types"` — expect empty.
+   - `grep -rn "\.from(" apps/web/src --include=*.ts --include=*.tsx | grep -v "src/actions\|packages/core\|Array.from\|Buffer.from\|database.types"` — expect empty.
    - `grep -rn "as any" apps/web/src --include=*.ts --include=*.tsx | grep -v database.types` — expect no NEW occurrences vs `main` (`git diff main -- apps/web/src | grep "^+.*as any"`).
    - `grep -rn "update({ *status" apps/web/src --include=*.ts --include=*.tsx | grep -v "state.ts"` — expect empty once FA-1.03 is done.
 7. Schema drift (only if `supabase` CLI is available and a local/branch DB is linked):

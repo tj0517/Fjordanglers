@@ -3,12 +3,15 @@ import { notFound } from 'next/navigation'
 import { createServiceClient } from '@fa/db/server'
 import { KnowledgeForm } from '@/components/admin/knowledge-form'
 import type { KnowledgePayload } from '@/actions/knowledge'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function EditKnowledgePage({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const supabase = createServiceClient()
 

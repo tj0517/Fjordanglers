@@ -50,6 +50,7 @@ import { resetPassword, updatePassword, confirmPasswordReset } from '@/actions/a
 import { respondToAssignment } from '@/actions/inquiries'
 import { acceptGuideTerms, setPhotoMarketingConsent } from '@/actions/dashboard'
 import { UnauthorizedError } from '@fa/db/auth/guards'
+import { createRoleTestUser } from '@fa/db/testing/role-user'
 
 type Db = SupabaseClient<Database>
 
@@ -345,6 +346,23 @@ describe('binding an existing account (tj D5)', () => {
     expect(await claimGuideInvite(code)).toEqual({ error: "Admin accounts can't be linked to a guide profile." })
     expect((await guideRow(GUIDE_B))?.user_id).toBeNull()
     expect(await roleOf((await userIdByEmail(ADMIN.email))!)).toBe('admin')
+  })
+
+  it('RED: a staff account is refused the same way and keeps its role (FA-A.04)', async () => {
+    const staff = await createRoleTestUser('staff')
+    try {
+      const code = await issue(GUIDE_B, staff.email)
+      const { data, error } = await svc().rpc('redeem_guide_invite', {
+        p_token_hash: createHash('sha256').update(code).digest('hex'), p_user_id: staff.id, p_user_email: staff.email,
+      })
+
+      expect(error).toBeNull()
+      expect(data).toEqual([{ outcome: 'account_is_admin', bound_guide_id: null }])
+      expect(await roleOf(staff.id)).toBe('staff')
+      expect((await guideRow(GUIDE_B))?.user_id).toBeNull()
+    } finally {
+      await staff.remove()
+    }
   })
 
   it('RED: an account already bound to one listing cannot take a second one', async () => {

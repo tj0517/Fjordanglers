@@ -3,6 +3,7 @@ import { createServiceClient } from '@fa/db/server'
 import { COUNTRIES } from '@fa/db/shared/countries'
 import { ToggleActiveButton } from './ToggleActiveButton'
 import { Plus, BookOpen } from 'lucide-react'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -34,6 +35,8 @@ export default async function KnowledgePage({
 }: {
   searchParams: Promise<{ country?: string }>
 }) {
+  await requireAdminPage()
+
   const { country: filterCountry } = await searchParams
   const supabase = createServiceClient()
 

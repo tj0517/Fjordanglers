@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* The old panel's colours and fonts (apps/web/src/app/globals.css) — only the tokens this app uses. */
+@theme {
+  --color-background: #F8FAFB;  /* glacier white */
+  --color-foreground: #0A2E4D;  /* fjord navy */
+  --color-primary: #0A2E4D;
+  --color-accent: #E67E50;      /* salmon */
+}
+
+.f-display { font-family: var(--font-fraunces), Georgia, serif; }
+.f-body { font-family: var(--font-dm-sans), system-ui, sans-serif; }

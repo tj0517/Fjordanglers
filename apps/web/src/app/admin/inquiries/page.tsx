@@ -5,16 +5,19 @@
 
 import { Suspense } from 'react'
 import { createServiceClient } from '@fa/db/server'
-import { getInquiryExperiences } from '@/lib/inquiries/experience-lookup'
+import { getInquiryExperiences } from '@fa/core/inquiries/experience-lookup'
 import { listReminderStates } from '@/lib/guide-requests/reminder'
 import { InquiriesClient } from './InquiriesClient'
 import type { InquiryRow } from './InquiriesClient'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Inquiries — Admin',
 }
 
 export default async function AdminInquiriesPage() {
+  await requireAdminPage()
+
   const svc = createServiceClient()
 
   // ── Fetch all inquiries ─────────────────────────────────────────────────────

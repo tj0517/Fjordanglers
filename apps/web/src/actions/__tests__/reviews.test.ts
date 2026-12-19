@@ -49,11 +49,11 @@ vi.mock('@/lib/app-url', () => ({
   getAppUrl: async () => 'https://fa.test',
 }))
 
-vi.mock('@/lib/events/emit', () => ({
+vi.mock('@fa/core/events/emit', () => ({
   emitEvent: vi.fn().mockResolvedValue('evt-1'),
 }))
 
-import { emitEvent } from '@/lib/events/emit'
+import { emitEvent } from '@fa/core/events/emit'
 import { generateReviewLink, submitReview, type ReviewSubmitInput } from '../reviews'
 
 const mockEmitEvent = vi.mocked(emitEvent)

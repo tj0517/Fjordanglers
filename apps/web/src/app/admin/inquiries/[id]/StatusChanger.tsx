@@ -14,7 +14,7 @@ import {
   LOST_REASON_CODE_KEYS,
   LOST_REASON_LABELS,
   type InquiryStatus,
-} from '@/lib/inquiries/state'
+} from '@fa/core/inquiries/state'
 
 // List is driven by the state machine — only STATUS_LABELS / STATUS_MEANINGS are local.
 const STATUSES = MACHINE_STATUSES.map(key => ({

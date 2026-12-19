@@ -48,8 +48,8 @@ Target layout after stage 2: `apps/web`, `apps/admin`, `packages/{db,core,ui,con
    `db push` to production without an explicit STOP approval in the task.
 2. **Production state is established by reading it now**, never from memory, notes, or
    the types file. The types file was stale for three months once; assume it can be again.
-3. **No `.from(...)` outside the data layer.** Today that is `apps/web/src/actions/*` and
-   `packages/db` (`@fa/db`); after stage 2 it is `packages/core` only. Pages and
+3. **No `.from(...)` outside the data layer.** Today that is `apps/web/src/actions/*`,
+   `packages/core` (`@fa/core`) and `packages/db` (`@fa/db`); after stage 2 it is `packages/core` only. Pages and
    components never query Supabase directly.
 4. **Every mutation checks who is calling.** `requireAdmin()` / `requireGuide()` /
    `requireToken()` before any service-role write. A layout check is not authorisation.
@@ -79,7 +79,9 @@ Target layout after stage 2: `apps/web`, `apps/admin`, `packages/{db,core,ui,con
 | Question | File |
 |---|---|
 | The app (fjordanglers.com): code, `public/`, `data/`, its tools (`cms-content`, `map`, `proofs`) | `apps/web/` (`src/`, `public/`, `data/`, `scripts/`) |
+| The new admin panel (admin.fjordanglers.com) — beside the old `/admin`, which stays in `apps/web` | `apps/admin/src/` (every page goes through `staffPage()` or `ownerPage()`, `src/lib/panel-page.tsx`; every action calls `requireStaff()` / `requireOwner()`) |
 | Supabase clients, generated types, query modules shared by both apps (`@fa/db`) — the only place that imports `@supabase/*` | `packages/db/src/` (pure helpers the queries need: `src/shared/`) |
+| Inquiry engine shared by both apps (`@fa/core`): statuses, event log, sending messages — takes its settings as arguments | `packages/core/src/` (`docs/01-architecture.md` §2a) |
 | Migrations, seed, local stack config | `supabase/` (repo root) |
 | Repo tools: agent guard, lanes, DB backup, Ignored Build Step | `scripts/` (repo root) |
 | Workspace and tasks (`build`, `lint`, `typecheck`, `test`) | `pnpm-workspace.yaml`, `turbo.json` |

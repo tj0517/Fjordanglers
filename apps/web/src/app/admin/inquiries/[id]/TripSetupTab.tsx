@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { saveTripDetails } from '@/actions/inquiries'
 import { extractTripDetailsAI } from '@/actions/ai'
 import type { TripDetails } from '@/actions/inquiries'
-import { LICENCE_BUYERS, LICENCE_BUYER_LABELS, TRIP_BRIEF_LIMITS, licenceLine } from '@/lib/inquiries/trip-brief'
+import { LICENCE_BUYERS, LICENCE_BUYER_LABELS, TRIP_BRIEF_LIMITS, licenceLine } from '@fa/core/inquiries/trip-brief'
 
 
 // ─── Date flexibility options ─────────────────────────────────────────────────

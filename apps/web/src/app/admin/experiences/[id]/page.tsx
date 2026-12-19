@@ -5,6 +5,7 @@ import { ExternalLink, Pencil } from 'lucide-react'
 import { formatPrice } from '@fa/db/shared/format-price'
 import { getExperienceCmsAdmin } from '@fa/db/landing-experience'
 import { CmsPagePanel } from '@/components/admin/experience-v2-editor/CmsPagePanel'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = { title: 'Experience Page — Admin' }
 
@@ -28,6 +29,8 @@ export default async function AdminExperienceDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const svc = createServiceClient()
 

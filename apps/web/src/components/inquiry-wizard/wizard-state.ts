@@ -15,7 +15,7 @@ import {
   SKILL_CHOICES,
   type Brief,
   type DatesMode,
-} from '@/lib/inquiries/brief'
+} from '@fa/core/inquiries/brief'
 import { MAX_SPECIES, WADING_LEVELS, type WadingLevel } from '@fa/db/shared/forms/form-texts'
 
 export type WizardStep = 1 | 2 | 3

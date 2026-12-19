@@ -1,0 +1,18 @@
+import type { StaffRole } from '@fa/db/auth/guards'
+
+/** The panel's sections, in menu order (tj, 2026-12-16). The menu and the return-path allowlist read this list. */
+export const SECTIONS = [
+  { label: 'Inquiries', href: '/inquiries', ownerOnly: false },
+  { label: 'Guides', href: '/guides', ownerOnly: false },
+  { label: 'Pages', href: '/pages', ownerOnly: false },
+  { label: 'Numbers', href: '/numbers', ownerOnly: true },
+  { label: 'Bot settings', href: '/bot-settings', ownerOnly: false },
+] as const
+
+/** What the menu shows. It hides, it does not protect: the page itself is behind ownerPage(). */
+export function sectionsFor(role: StaffRole) {
+  return SECTIONS.filter(({ ownerOnly }) => role === 'admin' || !ownerOnly)
+}
+
+/** Where the panel opens after sign-in. */
+export const HOME_PATH = '/inquiries'

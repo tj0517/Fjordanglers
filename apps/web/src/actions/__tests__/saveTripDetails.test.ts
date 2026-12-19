@@ -41,7 +41,7 @@ import { saveTripDetails } from '../inquiries'
 import { UnauthorizedError } from '@fa/db/auth/guards'
 import { createGuideRequest } from '@/lib/guide-requests/requests'
 import { getGuideRequestPage } from '@/lib/guide-requests/page'
-import type { TripBriefInput } from '@/lib/inquiries/trip-brief'
+import type { TripBriefInput } from '@fa/core/inquiries/trip-brief'
 
 const INQ   = 'f7a00000-0000-4000-8000-000000000001'
 const GUIDE = 'f7a00000-0000-4000-8000-00000000000a'

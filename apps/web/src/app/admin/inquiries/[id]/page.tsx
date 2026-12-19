@@ -8,8 +8,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServiceClient } from '@fa/db/server'
-import { getInquiryExperience, tripTitleOf } from '@/lib/inquiries/experience-lookup'
-import { headerTripFacts } from '@/lib/inquiries/header-trip'
+import { getInquiryExperience, tripTitleOf } from '@fa/core/inquiries/experience-lookup'
+import { headerTripFacts } from '@fa/core/inquiries/header-trip'
 import { buildStripeProductName, buildStripeProductDescription } from '@/lib/ai/draft-deposit-link'
 import { linkProductFromEvents } from '@/lib/stripe/product-details'
 import { env } from '@/lib/env'
@@ -33,7 +33,7 @@ import { GuideAttachmentTab, type GuideWithCalendar } from './GuideAttachmentTab
 import { TripSetupTab } from './TripSetupTab'
 import { ReviewLinkGenerator } from './ReviewLinkGenerator'
 import { QualifiedChanger } from './QualifiedChanger'
-import type { QualifiedValue } from '@/lib/inquiries/qualified'
+import type { QualifiedValue } from '@fa/core/inquiries/qualified'
 import { RequestedDatesEditor } from './RequestedDatesEditor'
 import { DeleteInquiryButton } from './DeleteInquiryButton'
 import type { TripDetails } from '@/actions/inquiries'
@@ -41,12 +41,13 @@ import { availabilityWindow } from '@fa/db/shared/availability-window'
 import { busyDaysByGuide, calendarStatusByGuide } from '@/lib/calendar/connections'
 import { listGuideRequestsForInquiry } from '@/lib/guide-requests/requests'
 import { listReminderStates } from '@/lib/guide-requests/reminder'
-import { depositSetFromOldPrice } from '@/lib/inquiries/deposit'
+import { depositSetFromOldPrice } from '@fa/core/inquiries/deposit'
 import { ExternalOfferToggle } from '../ExternalOfferToggle'
 import { EventTimeline } from '@/components/admin/inquiry/EventTimeline'
-import { STATUS_LABELS, isInquiryStatus, type InquiryStatus } from '@/lib/inquiries/state'
+import { STATUS_LABELS, isInquiryStatus, type InquiryStatus } from '@fa/core/inquiries/state'
 import { ThreadView } from './ThreadView'
 import { SITE_URL } from '@fa/db/shared/site'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = { title: 'Inquiry Detail — Admin' }
 
@@ -86,6 +87,8 @@ export default async function AdminInquiryDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const svc     = createServiceClient()
 

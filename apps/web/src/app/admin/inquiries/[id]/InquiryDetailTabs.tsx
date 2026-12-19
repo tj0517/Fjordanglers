@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { defaultTabForStatus, type TabId } from '@/lib/ui/defaultTabForStatus'
-import type { InquiryStatus } from '@/lib/inquiries/state'
+import type { InquiryStatus } from '@fa/core/inquiries/state'
 
 interface Props {
   status:              InquiryStatus
