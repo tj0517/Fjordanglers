@@ -12,7 +12,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 Preview uses Stripe test keys (`sk_test_…`) and `RESEND_DEV_FAKE=1`. Transactional emails (`src/lib/email.ts`) use a non-working placeholder `RESEND_API_KEY` on Preview — password reset and deposit-link emails fail silently on Preview (by design).
 
-Seed accounts on dev: `admin@seed.test` (admin) and `angler@seed.test` (angler) — passwords in the comment at the top of `supabase/seed.sql`.
+Seed accounts on dev: `admin@seed.test` (admin), `staff@seed.test` (staff) and `angler@seed.test` (angler) — passwords in the comment at the top of `supabase/seed.sql`.
 
 See `docs/05-agent-operations.md` §11 for how to recreate dev and what to do when Free plan sleeps the project.
 

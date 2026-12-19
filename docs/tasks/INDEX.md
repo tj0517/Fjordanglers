@@ -208,7 +208,7 @@ Fundament (wspólny, po kolei):
 | FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | done | FA-7.17, FA-S.03 |
 | FA-A.02 | `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji | L | opus | done | FA-A.01 |
 | FA-A.03 | Nowy panel — szkielet `apps/admin` na subdomenie, logowanie, puste sekcje | M | sonnet | done | FA-A.02 |
-| FA-A.04 | Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela | L | opus | todo | FA-A.03 |
+| FA-A.04 | Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela | L | opus | done | FA-A.03 |
 | FA-A.05 | `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały | L | opus | done | FA-A.02 |
 | FA-A.06 | `packages/core` cz. 2 — AI przy zapytaniu i link do zaliczki | L | opus | done | FA-A.05 |
 

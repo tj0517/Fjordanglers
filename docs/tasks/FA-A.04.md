@@ -2,7 +2,7 @@
 id: FA-A.04
 title: Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela
 stage: A
-status: todo
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -15,6 +15,7 @@ touches_db: true
 touches_prod: true
 estimate_h: 6
 owner: tj
+pr: 269
 ---
 
 # FA-A.04 — Role i konto Krzycha
@@ -95,6 +96,14 @@ supabase db reset && supabase db diff --local
 ## Decyzje techniczne
 - 2026-12-17 · Nowa rola `staff` dla Krzycha; tj zostaje `admin` · dzięki temu żaden istniejący strażnik ani polityka nie zmienia znaczenia, a stary panel z widokami finansowymi pozostaje tylko dla tj · odrzucono: Krzychu jako `admin` plus nowa rola `owner` dla tj (wymaga zmiany wszystkich istniejących sprawdzeń i otwiera Krzychowi stary panel).
 - 2026-12-17 · Zadanie stoi w fundamencie, przed sekcjami, bo tor Krzycha (FA-A.10–A.19) zaczyna się od jego konta.
+- 2026-12-19 · `staff` przy zaproszeniu przewodnika dostaje istniejący wynik `account_is_admin` · prompt zadania; ekran nie potrzebuje nowego komunikatu · odrzucono: nowy kod odmowy.
+- 2026-12-19 · `requireOwner()` woła `requireAdmin()` · dziś właściciel to jedyne konto `admin`, a osobna nazwa mówi, po co jest sprawdzenie · odrzucono: kopia tego samego warunku.
+- 2026-12-19 · `adminPage()` zastąpione przez `staffPage()` i `ownerPage()`; funkcja strony dostaje `userId` zalogowanej osoby · sprawdzenie i tożsamość są w jednym miejscu, strona nie może wziąć jednego bez drugiego · odrzucono: osobny odczyt użytkownika w każdej stronie.
+- 2026-12-19 · „No access” na Numbers dla `staff` pokazuje się w treści panelu, z menu obok · layout nie zna adresu strony, a Krzychu ma dokąd wrócić · odrzucono: pełny ekran jak dla konta przewodnika (tam nie ma menu, bo nie ma sekcji).
+- 2026-12-19 · Nowe testy roli `staff` na prawdziwej lokalnej bazie stoją w `packages/db` · tylko tam wolno importować klienta Supabase · odrzucono: testy w `apps/admin`.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: Krzychu widzi Inquiries, Guides + Lokalizacje, Pages, Ustawienia bota; Liczby tylko tj; Krzychu dostaje własne konto.
+- 2026-12-19, tj po podglądzie: „No access” na Numbers zostaje w treści panelu, z menu obok; w nagłówku panelu e-mail Krzycha.
+- 2026-12-19, tj: kolejność wdrożenia — merge PR #269, `deploy-db.yml` z trzema migracjami, potem konto Krzycha.
+- 2026-12-19, odbiór, PR #269: 9 z 10 kryteriów udowodnione na `37b9a7c9` (CI, testy, red proofs, zrzuty, odczyt produkcji). Otwarte do wdrożenia: `select role, count(*) from profiles group by 1` z dokładnie jednym `staff` — wkleja tj.

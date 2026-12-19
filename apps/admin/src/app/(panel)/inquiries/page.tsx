@@ -1,4 +1,4 @@
 import { EmptySection } from '@/components/empty-section'
-import { adminPage } from '@/lib/admin-page'
+import { staffPage } from '@/lib/panel-page'
 
-export default adminPage(() => <EmptySection title="Inquiries" />)
+export default staffPage(() => <EmptySection title="Inquiries" />)

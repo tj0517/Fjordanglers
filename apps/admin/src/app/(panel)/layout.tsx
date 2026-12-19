@@ -11,10 +11,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-background">
-      <PanelHeader name={access.name} />
+      <PanelHeader name={access.name} role={access.role} />
       <div className="lg:flex">
         <aside className="hidden lg:flex flex-col w-56 flex-shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] bg-primary">
-          <SectionLinks />
+          <SectionLinks role={access.role} />
         </aside>
         <main className="flex-1 min-w-0">{children}</main>
       </div>
