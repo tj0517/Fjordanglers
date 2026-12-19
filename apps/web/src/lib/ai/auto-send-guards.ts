@@ -17,7 +17,7 @@
  */
 
 import { env } from '@/lib/env'
-import { emitEvent, type EventClient } from '@/lib/events/emit'
+import { emitEvent, type EventClient } from '@fa/core/events/emit'
 import type { JudgeResult } from '@/lib/ai/judge-reply'
 
 const HOUR_MS = 60 * 60 * 1000

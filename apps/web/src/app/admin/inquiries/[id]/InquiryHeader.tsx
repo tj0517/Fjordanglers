@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { StatusStepper } from '@/components/admin/inquiry/StatusStepper'
-import { STATUS_LABELS, type InquiryStatus } from '@/lib/inquiries/state'
+import { STATUS_LABELS, type InquiryStatus } from '@fa/core/inquiries/state'
 
 export interface HeaderFacts {
   trip:       string | null

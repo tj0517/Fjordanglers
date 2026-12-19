@@ -78,6 +78,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.8.0
         version: 1.8.0(@types/react@19.2.14)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@fa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@fa/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -123,9 +126,6 @@ importers:
       leaflet-draw:
         specifier: ^1.0.4
         version: 1.0.4
-      libphonenumber-js:
-        specifier: ^1.13.13
-        version: 1.13.13
       lucide-react:
         specifier: ^1.7.0
         version: 1.7.0(react@19.2.3)
@@ -238,6 +238,28 @@ importers:
       tailwindcss:
         specifier: ^4
         version: 4.2.1
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.18
+        version: 4.0.18(@opentelemetry/api@1.9.1)(@types/node@20.19.35)(jiti@2.7.0)(jsdom@29.1.1)(lightningcss@1.31.1)(terser@5.46.1)(yaml@2.9.1)
+
+  packages/core:
+    dependencies:
+      '@fa/db':
+        specifier: workspace:*
+        version: link:../db
+      libphonenumber-js:
+        specifier: ^1.13.13
+        version: 1.13.13
+      zod:
+        specifier: ^4.3.6
+        version: 4.3.6
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.35
       typescript:
         specifier: ^5
         version: 5.9.3

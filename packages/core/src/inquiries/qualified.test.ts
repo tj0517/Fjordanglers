@@ -1,6 +1,6 @@
 import { vi, describe, it, expect } from 'vitest'
 import { computeQualified, setQualified, QualifiedError } from './qualified'
-import type { EventClient } from '@/lib/events/emit'
+import type { EventClient } from '../events/emit'
 
 // ─── computeQualified — pure function, six cases from D1 ─────────────────────
 

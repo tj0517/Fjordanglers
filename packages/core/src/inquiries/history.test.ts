@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { EventClient } from '@/lib/events/emit'
+import type { EventClient } from '../events/emit'
 import {
   HistoryError,
   recordPastPayment,
@@ -9,12 +9,7 @@ import {
   type RecordPastPaymentDeps,
 } from './history'
 
-vi.mock('@/lib/fx', () => ({
-  fetchEurRateOn: vi.fn(),
-}))
-
-import { fetchEurRateOn } from '@/lib/fx'
-const mockFetchEurRateOn = vi.mocked(fetchEurRateOn)
+const mockFetchEurRateOn = vi.fn<RecordPastPaymentDeps['fetchEurRateOn']>()
 
 // ─── Fake client ──────────────────────────────────────────────────────────────
 //
@@ -161,6 +156,7 @@ const admin = { kind: 'admin' as const, id: 'admin-uid' }
 function stubDeps(overrides: Partial<RecordPastPaymentDeps> = {}): RecordPastPaymentDeps {
   return {
     deactivatePaymentLink: vi.fn().mockResolvedValue(undefined),
+    fetchEurRateOn:        mockFetchEurRateOn,
     ...overrides,
   }
 }
@@ -175,7 +171,7 @@ describe('recordPastPayment', () => {
 
     const result = await recordPastPayment(client, 'inq-1', {
       paidOn: '2026-06-15', amountCents: 85000, currency: 'EUR', finalStatus: 'paid', actor: admin,
-    })
+    }, stubDeps())
 
     expect(result).toEqual({ from: 'awaiting_payment', to: 'paid' })
     expect(state.status).toBe('paid')
@@ -202,7 +198,7 @@ describe('recordPastPayment', () => {
 
     await recordPastPayment(client, 'inq-1', {
       paidOn: '2026-01-10', amountCents: 500_000, currency: 'isk', finalStatus: 'completed', actor: admin,
-    })
+    }, stubDeps())
 
     expect(mockFetchEurRateOn).toHaveBeenCalledWith('2026-01-10', 'ISK')
     expect(state.deposit_eur_rate).toBe(138.4)
@@ -217,7 +213,7 @@ describe('recordPastPayment', () => {
 
     await expect(recordPastPayment(client, 'inq-1', {
       paidOn: future, amountCents: 1000, currency: 'EUR', finalStatus: 'paid', actor: admin,
-    })).rejects.toThrow(HistoryError)
+    }, stubDeps())).rejects.toThrow(HistoryError)
 
     expect(state.patches).toHaveLength(0)
     expect(state.events).toHaveLength(0)
@@ -228,7 +224,7 @@ describe('recordPastPayment', () => {
 
     await expect(recordPastPayment(client, 'inq-1', {
       paidOn: '2026-02-30', amountCents: 1000, currency: 'EUR', finalStatus: 'paid', actor: admin,
-    })).rejects.toThrow(/invalid date/i)
+    }, stubDeps())).rejects.toThrow(/invalid date/i)
 
     expect(state.patches).toHaveLength(0)
   })
@@ -240,7 +236,7 @@ describe('recordPastPayment', () => {
 
     await expect(recordPastPayment(client, 'inq-1', {
       paidOn: '2026-06-15', amountCents: 85000, currency: 'EUR', finalStatus: 'paid', actor: admin,
-    })).rejects.toThrow(/already has a deposit/)
+    }, stubDeps())).rejects.toThrow(/already has a deposit/)
 
     expect(state.deposit_amount_cents).toBe(5000)
     expect(state.patches).toHaveLength(0)
@@ -260,7 +256,7 @@ describe('recordPastPayment', () => {
 
     await expect(recordPastPayment(client, 'inq-1', {
       paidOn: '2026-06-15', amountCents: 85000, currency: 'EUR', finalStatus: 'paid', actor: admin,
-    })).rejects.toThrow(/rolled back/i)
+    }, stubDeps())).rejects.toThrow(/rolled back/i)
 
     expect(state.events).toHaveLength(0)
     expect(state.status).toBe('awaiting_payment')
@@ -278,17 +274,17 @@ describe('recordPastPayment', () => {
     const { client } = fakeClient()
     await expect(recordPastPayment(client, 'inq-1', {
       paidOn: '2026-06-15', amountCents: 0, currency: 'EUR', finalStatus: 'paid', actor: admin,
-    })).rejects.toThrow(/positive integer/)
+    }, stubDeps())).rejects.toThrow(/positive integer/)
     await expect(recordPastPayment(client, 'inq-1', {
       paidOn: '2026-06-15', amountCents: 99.5, currency: 'EUR', finalStatus: 'paid', actor: admin,
-    })).rejects.toThrow(/positive integer/)
+    }, stubDeps())).rejects.toThrow(/positive integer/)
   })
 
   it('rejects an unsupported currency', async () => {
     const { client } = fakeClient()
     await expect(recordPastPayment(client, 'inq-1', {
       paidOn: '2026-06-15', amountCents: 1000, currency: 'NOK', finalStatus: 'paid', actor: admin,
-    })).rejects.toThrow(/not supported/)
+    }, stubDeps())).rejects.toThrow(/not supported/)
   })
 
   it('returns an error, not null, when the historical rate cannot be fetched', async () => {
@@ -296,7 +292,7 @@ describe('recordPastPayment', () => {
     const { client, state } = fakeClient()
     await expect(recordPastPayment(client, 'inq-1', {
       paidOn: '2026-06-15', amountCents: 1000, currency: 'USD', finalStatus: 'paid', actor: admin,
-    })).rejects.toThrow(/could not fetch/i)
+    }, stubDeps())).rejects.toThrow(/could not fetch/i)
     expect(state.patches).toHaveLength(0)
   })
 

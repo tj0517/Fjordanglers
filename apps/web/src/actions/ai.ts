@@ -3,7 +3,7 @@
 import { createServiceClient } from '@fa/db/server'
 import { env } from '@/lib/env'
 import { requireAdmin } from '@fa/db/auth/guards'
-import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'
+import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import {
   extractTripDetails,
   assembleConversation,

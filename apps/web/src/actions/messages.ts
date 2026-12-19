@@ -70,14 +70,15 @@ import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@fa/db/server'
 import type { ActionResult } from '@/actions/inquiries'
 import { requireAdmin } from '@fa/db/auth/guards'
-import { emitEvent, type EmitEventParams } from '@/lib/events/emit'
-import { EVENT_CHANNELS, type EventChannel } from '@/lib/events/types'
-import { transition, TransitionError, type InquiryStatus } from '@/lib/inquiries/state'
+import { emitEvent, type EmitEventParams } from '@fa/core/events/emit'
+import { EVENT_CHANNELS, type EventChannel } from '@fa/core/events/types'
+import { transition, TransitionError, type InquiryStatus } from '@fa/core/inquiries/state'
 import { stripe } from '@/lib/stripe/client'
 import { env } from '@/lib/env'
+import { channelConfig } from '@/lib/core-deps'
 import { getGuidePhone } from '@/lib/guide-contacts'
-import { formatDepositAmount, isDepositCurrency } from '@/lib/inquiries/deposit'
-import { getInquiryExperience, tripTitleOf, TRIP_TITLE_FALLBACK } from '@/lib/inquiries/experience-lookup'
+import { formatDepositAmount, isDepositCurrency } from '@fa/core/inquiries/deposit'
+import { getInquiryExperience, tripTitleOf, TRIP_TITLE_FALLBACK } from '@fa/core/inquiries/experience-lookup'
 import { draftDepositLinkMessage } from '@/lib/ai/draft-deposit-link'
 import { checkProductDetails, linkProductFromEvents, type ProductDetails } from '@/lib/stripe/product-details'
 import { loadKnowledge } from '@/lib/ai/knowledge'
@@ -311,7 +312,7 @@ export async function sendMessageFromThread(
     if (draftRow?.drafted_by === 'agent') draftedBy = 'agent'
   }
 
-  const { sendMessage } = await import('@/lib/messages/send')
+  const { sendMessage } = await import('@fa/core/messages/send')
   try {
     await sendMessage(svc, {
       inquiryId,
@@ -326,7 +327,7 @@ export async function sendMessageFromThread(
       counterpartId,
       threadKey:    lastMsg?.thread_key ?? null,
       templateName,
-    })
+    }, channelConfig)
   } catch (err) {
     console.error('[sendMessageFromThread] error:', err)
     return { success: false, error: err instanceof Error ? err.message : 'Send failed' }

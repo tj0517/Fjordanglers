@@ -7,7 +7,7 @@
 // bookedAt here, and reuses rowCommissionEur from ./commission for the money side —
 // no screen computes either fact on its own.
 
-import { STATUSES, type InquiryStatus } from '@/lib/inquiries/state'
+import { STATUSES, type InquiryStatus } from '@fa/core/inquiries/state'
 
 export type BookingRow = { deposit_paid_at: string | null }
 

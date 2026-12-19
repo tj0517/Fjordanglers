@@ -8,28 +8,29 @@
 
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
-vi.mock('@/lib/channels/email', () => ({
+vi.mock('../channels/email', () => ({
   emailAdapter: {
     send: vi.fn().mockResolvedValue({ externalId: 'ext-1', threadKey: 'thread-1' }),
   },
 }))
 
-vi.mock('@/lib/channels/whatsapp', () => ({
+vi.mock('../channels/whatsapp', () => ({
   whatsappAdapter: {
     send: vi.fn().mockResolvedValue({ externalId: 'ext-1', threadKey: null }),
     canSendFreeform: vi.fn(() => true),
   },
 }))
 
-vi.mock('@/lib/channels/instagram', () => ({
+vi.mock('../channels/instagram', () => ({
   instagramAdapter: {
     send: vi.fn().mockResolvedValue({ externalId: 'ext-1', threadKey: null }),
   },
 }))
 
+import type { ChannelConfig } from '../channels/config'
 import { sendMessage, DraftNotFoundError } from './send'
-import { emailAdapter }    from '@/lib/channels/email'
-import { whatsappAdapter } from '@/lib/channels/whatsapp'
+import { emailAdapter }    from '../channels/email'
+import { whatsappAdapter } from '../channels/whatsapp'
 
 // ─── Mock Supabase client ─────────────────────────────────────────────────────
 
@@ -90,6 +91,13 @@ function makeMockClient(opts: { draftUpdateReturns?: 'found' | 'not_found' } = {
   return { client, insertedMessages, updatedMessages, capturedUpdateFilters }
 }
 
+// The adapters are mocked; what matters is that each gets its own part of this (last test).
+const channels: ChannelConfig = {
+  email:     { from: 'FA <fa@example.invalid>', apiKey: 'test-dummy-key', isFaked: () => false, logFakeSend: () => {} },
+  whatsapp:  { phoneNumberId: 'phone-123', accessToken: 'token-abc' },
+  instagram: { accessToken: undefined },
+}
+
 describe('sendMessage — payload.drafted_by in message.sent event', () => {
   beforeEach(() => { emittedEvents = [] })
 
@@ -108,6 +116,7 @@ describe('sendMessage — payload.drafted_by in message.sent event', () => {
         draftedBy:   'agent',
         actor:       { kind: 'agent' },
       },
+      channels,
     )
 
     const sent = emittedEvents.find(e => e.type === 'message.sent')
@@ -130,6 +139,7 @@ describe('sendMessage — payload.drafted_by in message.sent event', () => {
         draftedBy:   'admin',
         actor:       { kind: 'admin', id: 'admin-uid' },
       },
+      channels,
     )
 
     const sent = emittedEvents.find(e => e.type === 'message.sent')
@@ -157,6 +167,7 @@ describe('sendMessage — draftId lifecycle (FA-1.14 round 2)', () => {
         draftId:     'draft-row-id',
         actor:       { kind: 'admin', id: 'admin-uid' },
       },
+      channels,
     )
 
     // No new row inserted
@@ -196,6 +207,7 @@ describe('sendMessage — promotion guard (FA-1.14 round 3)', () => {
           draftId:     'already-sent-draft-id',
           actor:       { kind: 'admin', id: 'admin-uid' },
         },
+        channels,
       ),
     ).rejects.toThrow(DraftNotFoundError)
 
@@ -234,6 +246,7 @@ describe('sendMessage — promotion guard (FA-1.14 round 3)', () => {
           draftId:     'email-angler-draft-id',
           actor:       { kind: 'admin', id: 'admin-uid' },
         },
+        channels,
       ),
     ).rejects.toThrow(DraftNotFoundError)
 
@@ -248,5 +261,20 @@ describe('sendMessage — promotion guard (FA-1.14 round 3)', () => {
     expect(vi.mocked(whatsappAdapter.send)).not.toHaveBeenCalled()
 
     expect(emittedEvents.find(e => e.type === 'message.sent')).toBeUndefined()
+  })
+})
+
+describe('sendMessage — channel settings (FA-A.05)', () => {
+  it('hands the adapter the settings of its own channel', async () => {
+    const { client } = makeMockClient()
+    vi.mocked(emailAdapter.send).mockClear()
+
+    await sendMessage(
+      client as unknown as Parameters<typeof sendMessage>[0],
+      { inquiryId: 'inq-1', channel: 'email', counterpart: 'angler', to: 'angler@example.invalid', body: 'Hi', draftedBy: 'admin', actor: { kind: 'admin' } },
+      channels,
+    )
+
+    expect(vi.mocked(emailAdapter.send).mock.calls[0][1]).toBe(channels.email)
   })
 })

@@ -14,7 +14,7 @@
  * The wizard owns the POST, so there is one place where an inquiry is sent.
  */
 
-import { MAX_BRIEF_DAYS, SKILL_CHOICES } from '@/lib/inquiries/brief'
+import { MAX_BRIEF_DAYS, SKILL_CHOICES } from '@fa/core/inquiries/brief'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
 import { FORM_STEPS } from '@/lib/forms/form-steps'

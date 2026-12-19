@@ -22,7 +22,7 @@ vi.mock('@/lib/inquiry-matcher', () => ({
   matchInquiryByEmail:     vi.fn().mockResolvedValue(null),
   matchInquiryByRecipient: vi.fn().mockResolvedValue(null),
 }))
-vi.mock('@/lib/events/emit', () => ({
+vi.mock('@fa/core/events/emit', () => ({
   emitEvent:  vi.fn().mockResolvedValue('evt-1'),
   EventError: class EventError extends Error {},
 }))
@@ -30,7 +30,7 @@ vi.mock('@/lib/ai/auto-send', () => ({
   hasAgentAutoReply: vi.fn().mockResolvedValue(false),
   autoSendReply:     vi.fn().mockResolvedValue(null),
 }))
-vi.mock('@/lib/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', () => ({
   transition:      vi.fn().mockResolvedValue({}),
   TransitionError: class TransitionError extends Error {},
 }))

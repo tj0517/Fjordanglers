@@ -8,7 +8,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@/lib/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', () => ({
   transition:  vi.fn().mockResolvedValue(undefined),
   TransitionError: class TransitionError extends Error {},
 }))
@@ -43,7 +43,7 @@ vi.mock('@/lib/ai/knowledge', () => ({
   }),
 }))
 
-vi.mock('@/lib/inquiries/experience-lookup', () => ({
+vi.mock('@fa/core/inquiries/experience-lookup', () => ({
   getInquiryExperience: vi.fn().mockResolvedValue(null),
   tripTitleOf:          vi.fn().mockReturnValue('Test trip'),
   TRIP_TITLE_FALLBACK:  'Your trip',
@@ -72,7 +72,7 @@ vi.mock('@/lib/email', () => ({
   sendBookingConfirmedGuideEmail: vi.fn(),
 }))
 
-vi.mock('@/lib/channels/email', () => ({
+vi.mock('@fa/core/channels/email', () => ({
   emailAdapter: {
     canSendFreeform: (_lastInboundAt: Date | null) => true,
     send: vi.fn().mockResolvedValue({ externalId: 'ext-test-123', threadKey: '<test@mail.fjordanglers.com>' }),
@@ -80,7 +80,7 @@ vi.mock('@/lib/channels/email', () => ({
   },
 }))
 
-vi.mock('@/lib/channels/whatsapp', () => ({
+vi.mock('@fa/core/channels/whatsapp', () => ({
   whatsappAdapter: {
     canSendFreeform: vi.fn().mockReturnValue(true),
     send: vi.fn().mockResolvedValue({ externalId: 'wa-ext-test', threadKey: '+48123456789' }),
@@ -88,7 +88,7 @@ vi.mock('@/lib/channels/whatsapp', () => ({
   },
 }))
 
-vi.mock('@/lib/channels/instagram', () => ({
+vi.mock('@fa/core/channels/instagram', () => ({
   instagramAdapter: {
     enabled: false,
     canSendFreeform: vi.fn().mockReturnValue(false),
@@ -97,6 +97,7 @@ vi.mock('@/lib/channels/instagram', () => ({
   },
 }))
 
+import { channelConfig } from '@/lib/core-deps'
 import { createClient, createServiceClient } from '@fa/db/server'
 import { UnauthorizedError } from '@fa/db/auth/guards'
 
@@ -212,7 +213,7 @@ describe('sendMessage', () => {
       },
     }
 
-    const { sendMessage } = await import('@/lib/messages/send')
+    const { sendMessage } = await import('@fa/core/messages/send')
     const result = await sendMessage(fakeClient as unknown as Parameters<typeof sendMessage>[0], {
       inquiryId:   'inq-1',
       channel:     'email',
@@ -221,7 +222,7 @@ describe('sendMessage', () => {
       body:        'Hello angler',
       draftedBy:   'admin',
       actor:       { kind: 'admin', id: 'user-1' },
-    })
+    }, channelConfig)
 
     // 1 messages insert
     const messageInserts = inserts.filter(i => i.table === 'messages')
@@ -277,7 +278,7 @@ describe('sendMessage', () => {
       },
     }
 
-    const { sendMessage } = await import('@/lib/messages/send')
+    const { sendMessage } = await import('@fa/core/messages/send')
     await sendMessage(fakeClient as unknown as Parameters<typeof sendMessage>[0], {
       inquiryId:    'inq-1',
       channel:      'email',
@@ -287,7 +288,7 @@ describe('sendMessage', () => {
       draftedBy:    'admin',
       actor:        { kind: 'admin', id: 'user-1' },
       counterpartId: 'guide-1',
-    })
+    }, channelConfig)
 
     const eventTypes = inserts.filter(i => i.table === 'inquiry_events').map(i => i.row.type)
     expect(eventTypes).toContain('message.sent')
@@ -321,7 +322,7 @@ describe('markClientAccepted — FA-1.29 D1: no awaiting_payment transition', ()
       from: (table: string) => chain({ data: rows[table], error: null }),
     } as unknown as ReturnType<typeof createServiceClient>)
 
-    const { transition } = await import('@/lib/inquiries/state')
+    const { transition } = await import('@fa/core/inquiries/state')
     const { markClientAccepted } = await import('@/actions/messages')
     const result = await markClientAccepted('off-1', 'opt-1')
 

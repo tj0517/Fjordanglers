@@ -13,10 +13,9 @@
  * payment is out of scope (separate task, docs/deferred-tasks.md).
  */
 
-import { emitEvent, type EventActor, type EventClient } from '@/lib/events/emit'
-import { fetchEurRateOn } from '@/lib/fx'
-import { isDepositCurrency } from '@/lib/inquiries/deposit'
-import { stageReachedFor, isLostReasonCode, LOST_REASON_CODE_KEYS } from '@/lib/inquiries/state'
+import { emitEvent, type EventActor, type EventClient } from '../events/emit'
+import { isDepositCurrency } from './deposit'
+import { stageReachedFor, isLostReasonCode, LOST_REASON_CODE_KEYS } from './state'
 
 type PastPaymentFinalStatus = 'paid' | 'completed'
 
@@ -42,23 +41,18 @@ export class HistoryError extends Error {
   }
 }
 
-// ─── Stripe dependency (injected, never imported at module scope) ─────────────
+// ─── Outside calls (injected, never imported) ─────────────────────────────────
 //
 // A live payment link (FA-1.29) surviving a backfilled payment would let the angler
 // also pay through Stripe with nobody noticing (the webhook silently no-ops on an
-// already-set deposit_paid_at). The Stripe call is a constructor parameter, not a
-// top-level import, so a test can never reach the real network by omission — only by
-// deliberately wiring the real implementation in.
+// already-set deposit_paid_at). The Stripe call and the rate lookup are parameters, not
+// imports, so a test can never reach the real network by omission — only by deliberately
+// wiring the real implementation in. The app's own: apps/web/src/lib/core-deps.ts.
 
 export interface RecordPastPaymentDeps {
   deactivatePaymentLink: (linkId: string) => Promise<void>
-}
-
-const liveDeps: RecordPastPaymentDeps = {
-  async deactivatePaymentLink(linkId) {
-    const { stripe } = await import('@/lib/stripe/client')
-    await stripe.paymentLinks.update(linkId, { active: false })
-  },
+  /** EUR → currency rate on a past day ('YYYY-MM-DD'); null when it could not be fetched. */
+  fetchEurRateOn:        (date: string, toCurrency: string) => Promise<number | null>
 }
 
 // ─── Date helpers ───────────────────────────────────────────────────────────────
@@ -105,7 +99,7 @@ export async function recordPastPayment(
   client: EventClient,
   inquiryId: string,
   input: RecordPastPaymentInput,
-  deps: RecordPastPaymentDeps = liveDeps,
+  deps: RecordPastPaymentDeps,
 ): Promise<RecordPastPaymentResult> {
   const { paidOn, amountCents, finalStatus, actor } = input
   const note = input.note?.trim() ?? ''
@@ -156,7 +150,7 @@ export async function recordPastPayment(
   if (currency === 'EUR') {
     eurRate = 1
   } else {
-    const rate = await fetchEurRateOn(paidOn, currency)
+    const rate = await deps.fetchEurRateOn(paidOn, currency)
     if (rate == null) {
       throw new HistoryError(`Could not fetch the EUR/${currency} rate for ${paidOn} — try again in a moment`)
     }

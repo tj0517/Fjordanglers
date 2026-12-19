@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { createServiceClient } from '@fa/db/server'
 import { assembleConversation } from '@/lib/ai/extract-trip'
 import { env } from '@/lib/env'
-import { computeQualified, setQualified } from '@/lib/inquiries/qualified'
+import { computeQualified, setQualified } from '@fa/core/inquiries/qualified'
 
 // ─── Agent rules (edit here, no DB needed) ────────────────────────────────────
 

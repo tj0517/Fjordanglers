@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { EVENT_TYPES } from '@/lib/events/types'
+import { EVENT_TYPES } from '@fa/core/events/types'
 
 const MIGRATIONS = join(process.cwd(), '..', '..', 'supabase', 'migrations')
 

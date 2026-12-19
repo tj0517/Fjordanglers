@@ -36,7 +36,7 @@ vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 // FA-7.18: a set title means "the inquiry has an offer of that name"; null means no offer. tripTitleOf
 // is the real one (exp?.name ?? 'Your trip'), so the same mock serves the code before and after FA-7.18.
 const mockTrip = vi.hoisted(() => ({ title: null as string | null }))
-vi.mock('@/lib/inquiries/experience-lookup', () => ({
+vi.mock('@fa/core/inquiries/experience-lookup', () => ({
   getInquiryExperience: async () => (mockTrip.title == null ? null : { name: mockTrip.title }),
   tripTitleOf: (exp: { name: string } | null) => exp?.name ?? 'Your trip',
 }))
@@ -47,7 +47,7 @@ vi.mock('@fa/db/landing-queries', () => ({ getLandingPageTitle: landing.getLandi
 
 import { createServiceClient } from '@fa/db/server'
 import { draftReply, DraftReplyError } from './draft-reply'
-import { composeBriefMessage } from '@/lib/inquiries/brief'
+import { composeBriefMessage } from '@fa/core/inquiries/brief'
 import { assembleConversation } from './extract-trip'
 
 // ─── Mock DB helpers ─────────────────────────────────────────────────────────
