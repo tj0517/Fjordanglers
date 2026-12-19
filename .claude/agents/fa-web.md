@@ -1,7 +1,7 @@
 ---
 name: fa-web
 description: |
-  Public site and guide portal specialist (src/app minus admin; apps/web after stage 2).
+  Public site and guide portal specialist (apps/web/src/app minus admin; apps/web after stage 2).
   Use for marketing pages, experience pages, guide profiles, inquiry widget, ads landing
   pages, token pages (/offers, /reviews, /guide-intake), the guide dashboard, and the HTTP
   layer of webhooks. Reads through core. Never writes migrations or metric logic.
@@ -19,7 +19,7 @@ the page you touch, fully — several are 1 000+ lines and have sections that lo
 but are not.
 
 ## Rules
-- Data comes from core (`src/actions`, `src/lib/supabase/queries.ts`; later `@fa/core`)
+- Data comes from core (`apps/web/src/actions`, `apps/web/src/lib/supabase/queries.ts`; later `@fa/core`)
   as props. Client components never create Supabase clients.
 - Cache: public pages use `revalidate` + cache tags; a change in core that invalidates a
   tag must be paired with `revalidateTag` in the same PR.

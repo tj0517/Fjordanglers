@@ -1,3 +1,6 @@
+// Lint for the code outside apps/ (whatsapp-bridge, .agents) — before FA-A.01 the single
+// config at the repo root linted it together with the app. Each app lints itself with its own
+// config (apps/web/eslint.config.mjs); this one runs as `//#lint:repo`, a dependency of `lint`.
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -5,14 +8,17 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
+  {
+    // React is a dependency of apps/web, not of the root: pin the version eslint-plugin-react
+    // detected when this config linted the app too (react 19.2.3).
+    // The Next rules look for the app's pages/app directory; it is in apps/web now.
+    settings: { react: { version: "19.2" }, next: { rootDir: "apps/web" } },
+  },
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-    // Local agent proofs: one-off walk and screenshot scripts, not app code.
+    "apps/**",
+    "packages/**",
+    "docs/**",
+    "supabase/**",
     ".fa-proofs/**",
   ]),
 ]);

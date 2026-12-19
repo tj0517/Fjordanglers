@@ -12,7 +12,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { EVENT_TYPES } from '@/lib/events/types'
 
-const MIGRATIONS = join(process.cwd(), 'supabase', 'migrations')
+const MIGRATIONS = join(process.cwd(), '..', '..', 'supabase', 'migrations')
 
 /** Event type literals ('a.b') inside INSERT INTO public.inquiry_events … ; statements of a file. */
 function sqlEventTypes(sql: string): string[] {

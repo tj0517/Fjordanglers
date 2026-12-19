@@ -1,7 +1,7 @@
 ---
 name: fa-admin
 description: |
-  Admin panel specialist (src/app/admin today, apps/admin after stage 3). Use for the
+  Admin panel specialist (apps/web/src/app/admin today, apps/admin after stage 3). Use for the
   seven metric screens, the weekly review, charts, tables, the inquiry card and its event
   timeline. Reads data only through the core layer / materialised views. Never writes
   migrations or domain logic.
@@ -19,7 +19,7 @@ the existing screen if one exists.
 
 ## Rules of the panel
 - Every number on screen has a metric key from `packages/core/metrics` (today
-  `src/lib/metrics`). If the key does not exist, the task is not ready — say so; do not
+  `apps/web/src/lib/metrics`). If the key does not exist, the task is not ready — say so; do not
   compute in the component.
 - Every number is a link to the rows it came from.
 - Screens read materialised views or core use-cases. No `.from()` in `app/admin`.

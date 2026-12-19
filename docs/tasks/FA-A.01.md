@@ -2,13 +2,14 @@
 id: FA-A.01
 title: Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych
 stage: A
-status: todo
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: chore/fa-a.01-monorepo-apps-web
+pr: 261
 depends_on: [FA-7.17, FA-S.03]
 blocked_by_questions: []
 touches_db: false
@@ -82,5 +83,18 @@ supabase db reset && supabase db diff --local
 - 2026-12-17 · Przenosiny jednym PR-em przez `git mv`, bez zmian w treści plików · review ma widzieć same rename'y; każda zmiana treści w tym PR ukryłaby się w 900+ przeniesionych plikach.
 - 2026-12-17 · Turborepo zgodnie z ADR-0002, minimalny `turbo.json`.
 
+- 2026-12-18 · Lista tras liczona z buildu w czystym eksporcie `origin/main` (`git archive`) z commitowanym `.env.test` jako `.env.local`, tak jak w CI · `.env.local` w checkoucie wskazuje na produkcję i nie może zasilać buildu · odrzucono: build w checkoucie z nadpisanymi zmiennymi (Next i tak doczytałby resztę z `.env.local`).
+- 2026-12-18 · Lista tras = typ + wzorzec trasy z najwyższego poziomu tabeli `next build` plus linia Proxy; bez kolumn Revalidate/Expire i bez rozwiniętych ścieżek z `generateStaticParams` · te ścieżki zależą od danych w lokalnej bazie, nie od układu repo · odrzucono: porównanie całej tabeli z rozwinięciami.
+- 2026-12-18 · Narzędzia aplikacji (`cms-content`, `map`, `proofs`, `upload-landing-photos.mjs`) i `data/cms` przeniesione `git mv` do `apps/web/scripts/` i `apps/web/data/cms` (decyzja tj, ten dzień); w korzeniu `scripts/` zostają tylko narzędzia repo: `agent-guard.sh`, `lane.sh`, `db-backup.sh`, `db-baseline.sql`, `vercel-ignore-build.sh` · narzędzia ładują kod aplikacji, czytają `data/cms`, piszą do `public/` i używają jej bibliotek; 53 testy treści biegną z testami aplikacji · odrzucono: osobny zestaw zależności, testów i lintu w korzeniu.
+- 2026-12-18 · `data/map` w `apps/web/data/map` · aplikacja czyta katalog wód z dysku (`process.cwd()/data/map`), a na Vercelu katalogiem roboczym będzie `apps/web` · odrzucono: zostawienie w korzeniu i ścieżka `../../data`.
+- 2026-12-18 · Lockfile przebudowany ze starego (importer `.` przemianowany na `apps/web`), nie od zera · świeże rozwiązanie podniosło `zod` 4.3.6 → 4.6.5; teraz jedyne nowe pakiety to `turbo@2.11.14` i jego binaria · odrzucono: lockfile wygenerowany od nowa.
+- 2026-12-18 · `turbo` 2.11.14 przypięty dokładnie · najnowsze 2.11.15–17 mają 1–3 dni, 2.11.14 — 12 dni · odrzucono: `^2` i najnowszą wersję.
+- 2026-12-18 · Pakiet aplikacji nazywa się `@fa/web` (konwencja `@fa/core` z planu); `knip`, `supabase` CLI i skrypty `supabase:*` w korzeniu, bo `supabase/` jest w korzeniu · odrzucono: skrypty typów wołane z `apps/web`.
+- 2026-12-18 · Lint kodu poza `apps/` (`whatsapp-bridge`, `.agents`) zostaje: `eslint.config.mjs` w korzeniu jako zadanie `//#lint:repo`, zależność `lint` w turbo; te same 88 ostrzeżeń i 0 błędów co na `main` · odrzucono: utratę lintu tych 8 plików.
+- 2026-12-18 · `.gitignore`: `node_modules` i `.next/` bez kotwicy, `out`/`build`/`coverage` także w `apps/*`, plus `.turbo` · bez tego `apps/web/.next` i `apps/web/node_modules` wpadłyby do `git status` · odrzucono: osobny `.gitignore` w `apps/web`.
+
 ## Notatki z realizacji
 - 2026-12-17, tj: jedno repo, dwa projekty na Vercelu, nowy panel na subdomenie; stary `/admin` działa równolegle.
+- 2026-12-18, tj (bramka zamrożenia): #242, #243 (Closer) — merge przed przenosinami; FA-S.03 w torze B wnosi je do main, `git mv` dopiero po jego merge. `db/fa-m.05-migration`, `fix/copy-beyond-nordics` — martwe (zadania skończone, zmiany są w main), bez rebase. `feat/home-redesign-2026-11` — odłożona, nie wchodzi przed przenosinami; jeśli kiedyś, to rebase na `apps/web/src`.
+- 2026-12-18, tj: zmiana planu — Closer (SMS) budowany od zera. #242 i #243 odłożone na stałe: bez merge i bez rebase; FA-S.03 porzucone. FA-A.01 nie czeka na nic i rusza z przenosinami od razu.
+- 2026-12-18, tj: narzędzia aplikacji do `apps/web/scripts/` (cms-content, map, uploader zdjęć, proofs i wszystko, co ładuje kod aplikacji, czyta `data/cms` albo pisze do `apps/web/public`); w korzeniu `scripts/` tylko narzędzia repo; komendy w docs w nowej formie (`cd apps/web && node scripts/…`); 53 testy treści widoczne w logu CI.

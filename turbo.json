@@ -1,0 +1,104 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalPassThroughEnv": [
+    "NODE_OPTIONS"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "env": [
+        "NEXT_PUBLIC_*",
+        "AI_AUTO_REPLY_ENABLED",
+        "AI_AUTO_SEND_DAILY_CAP",
+        "ANTHROPIC_API_KEY",
+        "CALENDAR_LINK_KEY",
+        "CI",
+        "CRON_SECRET",
+        "EXPERIENCE_V2_ENABLED",
+        "FA_EMAIL",
+        "FA_FROM_EMAIL",
+        "FA_INBOUND_EMAIL",
+        "FA_OUTBOUND_ADDRESSES",
+        "GITHUB_TOKEN",
+        "GOOGLE_ADS_CLIENT_ID",
+        "GOOGLE_ADS_CLIENT_SECRET",
+        "GOOGLE_ADS_CUSTOMER_ID",
+        "GOOGLE_ADS_DEVELOPER_TOKEN",
+        "GOOGLE_ADS_REFRESH_TOKEN",
+        "GOOGLE_CALENDAR_CLIENT_ID",
+        "GOOGLE_CALENDAR_CLIENT_SECRET",
+        "IBAN_ENCRYPTION_KEY",
+        "INSTAGRAM_ACCESS_TOKEN",
+        "OWNER_EMAIL",
+        "PLATFORM_COMMISSION_RATE",
+        "RATE_LIMIT_SALT",
+        "RESEND_API_KEY",
+        "RESEND_DEV_FAKE",
+        "RESEND_INBOUND_SECRET",
+        "SENTRY_AUTH_TOKEN",
+        "SENTRY_DSN",
+        "SENTRY_ORG",
+        "SENTRY_PROJECT",
+        "SENTRY_URL",
+        "STRIPE_CONNECT_WEBHOOK_SECRET",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_WEBHOOK_SECRET_DEPOSIT",
+        "SUPABASE_ACCESS_TOKEN",
+        "SUPABASE_DB_URL",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "UPSTASH_REDIS_REST_TOKEN",
+        "UPSTASH_REDIS_REST_URL",
+        "VAPID_PRIVATE_KEY",
+        "VAPID_PUBLIC_KEY",
+        "VAPID_SUBJECT",
+        "VERCEL_ENV",
+        "VERCEL_URL",
+        "WHATSAPP_ACCESS_TOKEN",
+        "WHATSAPP_APP_SECRET",
+        "WHATSAPP_BUSINESS_NUMBER",
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "WHATSAPP_TEMPLATE_ANGLER",
+        "WHATSAPP_TEMPLATE_GUIDE",
+        "WHATSAPP_VERIFY_TOKEN"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ]
+    },
+    "lint": {
+      "dependsOn": [
+        "//#lint:repo"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": [
+        "^typecheck"
+      ]
+    },
+    "test": {
+      "env": [
+        "FA_LANE"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*"
+      ],
+      "cache": false
+    },
+    "//#lint:repo": {
+      "inputs": [
+        "$TURBO_ROOT$/whatsapp-bridge/**",
+        "$TURBO_ROOT$/.agents/**",
+        "$TURBO_ROOT$/eslint.config.mjs"
+      ]
+    }
+  }
+}

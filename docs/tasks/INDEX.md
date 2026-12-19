@@ -197,7 +197,7 @@ Cel: 36% → 55% zapytań z ofertą (cena + termin). Dane i uzasadnienie: projek
 |---|---|---|---|---|---|
 | FA-S.01 | Closer — rdzeń + lokalny test na prawdziwych zapytaniach z bazy (`closer:replay`); dziś | L | opus | todo | — |
 | FA-S.02 | Closer — wysyłka od dziś: kanał SMS, podpięcie pod nowe zapytania, wyłącznik, handoff do tj (O-SMS-1, O-SMS-2) | M | opus | todo | FA-S.01 |
-| FA-S.03 | Closer w main, wyłączony — gałąź FA-S.02 doprowadzona do main, domyślnie nic nie robi | M | sonnet | todo | — |
+| FA-S.03 | Closer w main, wyłączony — gałąź FA-S.02 doprowadzona do main, domyślnie nic nie robi | M | sonnet | dropped | — |
 
 ## Stage A — nowy panel admina (`admin.fjordanglers.com`), obok starego `/admin`
 
@@ -205,7 +205,7 @@ Fundament (wspólny, po kolei):
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | todo | FA-7.17, FA-S.03 |
+| FA-A.01 | Repo na dwie aplikacje — obecna aplikacja w całości do `apps/web`, zero zmian funkcjonalnych | L | opus | review | FA-7.17, FA-S.03 |
 | FA-A.02 | `packages/db` — klienci Supabase, typy i warstwa danych wspólne dla obu aplikacji | L | opus | todo | FA-A.01 |
 | FA-A.03 | Nowy panel — szkielet `apps/admin` na subdomenie, logowanie, puste sekcje | M | sonnet | todo | FA-A.02 |
 | FA-A.04 | Role w nowym panelu — konto Krzycha (`staff`), Numbers tylko dla właściciela | L | opus | todo | FA-A.03 |

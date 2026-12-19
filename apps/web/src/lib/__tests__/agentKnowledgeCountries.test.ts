@@ -28,7 +28,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 
 const MIGRATION = resolve(
   process.cwd(),
-  'supabase/migrations/20261005000000_add_agent_knowledge.sql',
+  '../../supabase/migrations/20261005000000_add_agent_knowledge.sql',
 )
 
 /** Marks every row this file creates, so cleanup never touches the seed. */
@@ -94,7 +94,7 @@ describe('FA-1.22 — agent_knowledge_country_check matches COUNTRIES', () => {
 describe('FA-1.68 — testimonials_trip_country_check matches COUNTRIES', () => {
   it('the list written into the migration equals COUNTRIES', () => {
     const sql = readFileSync(
-      resolve(process.cwd(), 'supabase/migrations/20261012000000_add_testimonials.sql'),
+      resolve(process.cwd(), '../../supabase/migrations/20261012000000_add_testimonials.sql'),
       'utf8',
     )
 
@@ -114,7 +114,7 @@ describe('FA-1.68 — testimonials_trip_country_check matches COUNTRIES', () => 
 describe('FA-1.83 — blog_posts_country_check matches COUNTRIES', () => {
   it('the list written into the migration equals COUNTRIES', () => {
     const sql = readFileSync(
-      resolve(process.cwd(), 'supabase/migrations/20261110000000_add_blog_posts.sql'),
+      resolve(process.cwd(), '../../supabase/migrations/20261110000000_add_blog_posts.sql'),
       'utf8',
     )
 

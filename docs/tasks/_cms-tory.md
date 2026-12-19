@@ -48,7 +48,7 @@ i pytanie do tj, nie poprawka „przy okazji”.
 | `src/app/admin/pages/**`, `src/actions/landing.ts`, `src/actions/hub-season-calendar.ts`, `src/components/admin/landing/**`, `src/components/admin/hub-season-calendar-form*` | tor A (FA-7.12) |
 | `src/app/experiences/**`, `src/app/admin/experiences/**`, `src/components/admin/experience-v2-editor/**`, `src/app/api/inquiries/**`, `src/lib/inquiries/create.ts`, `src/lib/pricing/**`, `src/lib/landing/types/experience.ts` | tor B (FA-7.13) |
 | `src/app/(hub)/[destination]/page.tsx`, `src/components/destination-hub/**`, `src/app/admin/hubs/**`, `src/lib/hubs/**`, `src/actions/hubs.ts`, `src/components/home/**`, `src/lib/landing/types/hub.ts` | tor C (FA-7.14) |
-| `scripts/cms-content/**`, `data/cms/**`, `docs/ops/cms-przeglad-experience.md` | tor D (FA-7.15, 7.16) |
+| `apps/web/scripts/cms-content/**`, `apps/web/data/cms/**`, `docs/ops/cms-przeglad-experience.md` | tor D (FA-7.15, 7.16) |
 | `scripts/lane.sh`, `src/tests/setup.ts`, `next.config.ts`, `playwright.config.ts`, `docs/05-agent-operations.md` §9 | FA-1.67 |
 
 `src/lib/supabase/queries.ts` jest wspólny: tor B zmienia tylko `getExperienceRouting`, tor C tylko

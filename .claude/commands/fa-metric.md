@@ -12,7 +12,7 @@ one that is not ready and say what is missing.
    screen, target, FigJam section). If it is not there, it is not a metric yet — propose
    the row and stop. Check `docs/04-open-questions.md` for anything that blocks its
    definition (e.g. O-03, O-10); if blocked, stop.
-2. **Catalogue entry** in `packages/core/metrics/` (today `src/lib/metrics/`): key, name
+2. **Catalogue entry** in `packages/core/metrics/` (today `apps/web/src/lib/metrics/`): key, name
    (PL/EN), unit, formula as a function over the view or a SQL string, target, source,
    section, `since` date (first date the underlying data exists — e.g. events start).
    Delegate to `fa-core`.

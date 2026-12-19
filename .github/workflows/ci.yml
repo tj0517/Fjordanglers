@@ -77,14 +77,14 @@ jobs:
 
       # `next build` czyta `.env.local`. W CI nie ma sekretów, więc podstawiamy
       # commitowany `.env.test` — build ma dostać komplet zmiennych wymaganych
-      # przez `src/lib/env.ts`, a nie prawdziwe klucze. Artefakt buildu nigdzie
+      # przez `apps/web/src/lib/env.ts`, a nie prawdziwe klucze. Artefakt buildu nigdzie
       # nie jedzie: deploy robi Vercel z własnym env.
       - name: env for build (from committed .env.test — no secrets)
         run: |
-          cp .env.test .env.local
+          cp apps/web/.env.test apps/web/.env.local
           # Nazwy, nigdy wartości — i do logu, i do summary, żeby lista dała się
           # sprawdzić z przebiegu, a nie tylko z ekranu.
-          names=$(grep -oE '^[A-Z0-9_]+' .env.test | sort)
+          names=$(grep -oE '^[A-Z0-9_]+' apps/web/.env.test | sort)
           echo "zmienne z .env.test użyte w CI:"
           echo "$names"
           {
@@ -101,7 +101,7 @@ jobs:
         run: pnpm typecheck
 
       # Lint JEST bramką od FA-1.08: paczka domknęła 35 błędów, które wisiały od
-      # FA-1.03 (`src/emails/*.tsx`, `whatsapp-bridge/poll-emails.mjs`, react-hooks),
+      # FA-1.03 (`apps/web/src/emails/*.tsx`, `whatsapp-bridge/poll-emails.mjs`, react-hooks),
       # więc `pnpm lint` kończy zerem i nowy błąd nie ma jak wjechać na `stage-1`.
       # Ostrzeżenia nie blokują — `eslint` kończy zerem, dopóki nie ma błędów.
       - name: lint (bramka od FA-1.08)
@@ -256,15 +256,15 @@ jobs:
         run: |
           set -euo pipefail
           supabase gen types typescript --local > "$RUNNER_TEMP/types.ts"
-          if ! diff -u "$RUNNER_TEMP/types.ts" src/lib/supabase/database.types.ts > types.diff; then
-            echo "::error::src/lib/supabase/database.types.ts odstaje od schematu — uruchom pnpm supabase:types:local"
+          if ! diff -u "$RUNNER_TEMP/types.ts" apps/web/src/lib/supabase/database.types.ts > types.diff; then
+            echo "::error::apps/web/src/lib/supabase/database.types.ts odstaje od schematu — uruchom pnpm supabase:types:local"
             cat types.diff
             exit 1
           fi
           echo "typy zgodne ze schematem"
 
       # ── testy przeciwko świeżemu stackowi ─────────────────────────────────
-      # Env bierze się z commitowanego `.env.test` — ładuje go `src/tests/setup.ts`,
+      # Env bierze się z commitowanego `.env.test` — ładuje go `apps/web/src/tests/setup.ts`,
       # razem z bezpiecznikiem „tylko 127.0.0.1" z FA-0.21. Workflow nic tu nie wstrzykuje.
       - name: pnpm test
         run: pnpm test run
