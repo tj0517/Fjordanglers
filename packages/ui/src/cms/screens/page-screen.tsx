@@ -35,7 +35,7 @@ export async function PageScreen({ links, id, state, controls }: {
   /** What to say about the page instead of public / hidden — an offer's page is never simply hidden. */
   state?: (page: LandingPage) => string
   /** The new panel's own controls, under the header. */
-  controls?: ReactNode
+  controls?: (page: LandingPage) => ReactNode
 }) {
   const page = await getLandingPageForAdmin(id)
   if (page == null) notFound()
@@ -78,7 +78,7 @@ export async function PageScreen({ links, id, state, controls }: {
           </div>
         </div>
 
-        {controls}
+        {controls?.(page)}
 
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <section aria-labelledby="sections-heading" className="lg:order-2">

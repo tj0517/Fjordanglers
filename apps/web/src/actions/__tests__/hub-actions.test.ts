@@ -187,7 +187,7 @@ describe('saveHubFields — what it refuses (red proofs)', () => {
     expect(data).toEqual([])
   })
 
-  // The messages are the form schema's own (src/lib/hubs/editor.ts), not the table's sentences for the
+  // The messages are the form schema's own (@fa/db/shared/hubs/editor), not the table's sentences for the
   // same rules: the table is the second line, and a regex that fits both would not show the first is there.
   const refusals: [string, Partial<HubFieldsPayload> & Record<string, unknown>, RegExp][] = [
     ['a month 13 in the season', { seasonMonths: [1, 13], peakMonths: [] }, /^A month is 1–12$/],

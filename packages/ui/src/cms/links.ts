@@ -13,7 +13,7 @@ export type CmsLinks = {
   offerSwitch: string | null
   /** The list the hub settings belong to; null = they are reached from Pages. */
   hubs: { label: string; href: string } | null
-  /** Where a hub's season calendars are edited; `{hub}` is the hub's slug. */
+  /** Where a hub's season calendars are edited; `{hub}`, if there, is the hub's slug. */
   hubCalendar: string
   /** The public site's origin; '' when the editor runs on the site itself. */
   site: string

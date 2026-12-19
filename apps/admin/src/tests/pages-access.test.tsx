@@ -1,0 +1,245 @@
+/**
+ * Who may see and save the Pages section (FA-A.30), against the real local Auth and database. The fakes
+ * are Next's request scope (a cookie jar, the cache) and the public site's refresh route.
+ */
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createTestOfferPage, type TestOfferPage } from '@fa/db/testing/offer-page'
+
+const h = vi.hoisted(() => ({ jar: new Map<string, string>(), site: vi.fn() }))
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    getAll: () => [...h.jar].map(([name, value]) => ({ name, value })),
+    set: (name: string, value: string) => { h.jar.set(name, value) },
+  }),
+}))
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), unstable_cache: <T,>(fn: T) => fn }))
+vi.mock('@fa/db/landing-admin', async (original) => {
+  const real = await original<typeof import('@fa/db/landing-admin')>()
+  return { ...real, listLandingPagesForAdmin: vi.fn(real.listLandingPagesForAdmin), getLandingPageForAdmin: vi.fn(real.getLandingPageForAdmin) }
+})
+
+import { env } from '@fa/db/env'
+import { getLandingPageForAdmin, listLandingPagesForAdmin } from '@fa/db/landing-admin'
+import { createServiceClient } from '@fa/db/server'
+import { verifyPreviewToken } from '@fa/db/cms/preview-link'
+import { cmsRefreshSchema } from '@fa/db/shared/cms/change'
+import { signIn } from '@/actions/auth'
+import * as actions from '@/actions/pages'
+import PanelLayout from '@/app/(panel)/layout'
+import PagesPage from '@/app/(panel)/pages/page'
+import EditPage from '@/app/(panel)/pages/[id]/page'
+import { GET as openPreview } from '@/app/(panel)/pages/[id]/preview/route'
+import SectionPage from '@/app/(panel)/pages/[id]/sections/[sectionId]/page'
+import NewSectionPage from '@/app/(panel)/pages/[id]/sections/new/page'
+import WatersPage from '@/app/(panel)/pages/[id]/waters/page'
+import WaterPage from '@/app/(panel)/pages/[id]/waters/[waterId]/page'
+import SharedPage from '@/app/(panel)/pages/shared/page'
+import SharedSectionPage from '@/app/(panel)/pages/shared/[id]/page'
+import CalendarPage from '@/app/(panel)/pages/shared/calendars/[id]/page'
+import CountryPage from '@/app/(panel)/pages/countries/[slug]/page'
+
+const STAFF = { email: 'staff@seed.test', password: 'seed-staff-password-2026', id: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03' }
+const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
+const SECRET = 'test-secret-shared-with-the-site-00001'
+const ID = 'a1300000-0000-4000-8000-000000000001'
+
+let offer: TestOfferPage
+beforeEach(async () => {
+  h.jar.clear()
+  vi.clearAllMocks()
+  h.site.mockImplementation(async () => Response.json({ ok: true }))
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input).startsWith('http://localhost:3999') ? h.site(String(input), init) : realFetch(input, init))
+  env.PANEL_SITE_SECRET = SECRET
+  env.PUBLIC_SITE_URL = 'http://localhost:3999'
+  offer = await createTestOfferPage({ title: 'FA-A.30 access page', location: 'Chubut' })
+})
+afterEach(async () => { await offer.remove() })
+const realFetch = globalThis.fetch
+afterAll(() => { vi.unstubAllGlobals() })
+
+async function signInAs({ email, password }: { email: string; password: string }) {
+  const data = new FormData()
+  data.set('email', email)
+  data.set('password', password)
+  await expect(signIn({ email: '', errors: {} }, data)).rejects.toThrow('NEXT_REDIRECT')
+}
+
+const params = <T,>(value: T) => ({ params: Promise.resolve(value) })
+const preview = (id: string) => openPreview(new Request(`http://localhost:3420/pages/${id}/preview`), params({ id }))
+const told = () => h.site.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string) as unknown)
+
+const NOTHING = {} as never
+/** A call of every action the module exports; a new action without a line here fails the type check. */
+const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
+  saveLandingPage:              () => actions.saveLandingPage(offer.pageId, NOTHING),
+  saveLandingSection:           () => actions.saveLandingSection(offer.pageId, null, { type: 'guide_portraits', background: 'cream', visible: true, content: {} }),
+  setLandingSectionVisible:     async () => actions.setLandingSectionVisible((await offer.sectionIds())[0]!, false),
+  reorderLandingSections:       async () => actions.reorderLandingSections(offer.pageId, (await offer.sectionIds()).reverse()),
+  deleteLandingSection:         async () => actions.deleteLandingSection((await offer.sectionIds())[0]!),
+  createSharedSection:          () => actions.createSharedSection({ type: 'rich_text', name: 'Should not exist' }),
+  saveSharedSection:            () => actions.saveSharedSection(ID, NOTHING),
+  deleteSharedSection:          () => actions.deleteSharedSection(ID),
+  addSharedSectionToPage:       () => actions.addSharedSectionToPage(offer.pageId, ID),
+  saveSectionAsShared:          async () => actions.saveSectionAsShared((await offer.sectionIds())[0]!, 'Should not exist'),
+  detachSharedSection:          async () => actions.detachSharedSection((await offer.sectionIds())[0]!),
+  saveSharedSectionPlacement:   async () => actions.saveSharedSectionPlacement((await offer.sectionIds())[0]!, { background: 'grain', visible: false }),
+  setLandingPageSeasonCalendar: () => actions.setLandingPageSeasonCalendar(offer.pageId, null),
+  setLandingPageLocation:       () => actions.setLandingPageLocation(offer.pageId, 'Elsewhere'),
+  requestLandingUploadUrl:      () => actions.requestLandingUploadUrl(offer.pageId, { contentType: 'image/jpeg', size: 1000 }),
+  requestHubCalendarUploadUrl:  () => actions.requestHubCalendarUploadUrl('patagonia', { contentType: 'image/jpeg', size: 1000 }),
+  requestSharedSectionUploadUrl: () => actions.requestSharedSectionUploadUrl(ID, { contentType: 'image/jpeg', size: 1000 }),
+  createSeasonCalendar:         () => actions.createSeasonCalendar('sweden', 'Should not exist'),
+  saveSeasonCalendar:           () => actions.saveSeasonCalendar(ID, NOTHING),
+  setDefaultSeasonCalendar:     () => actions.setDefaultSeasonCalendar(ID, true),
+  deleteSeasonCalendar:         () => actions.deleteSeasonCalendar(ID),
+  searchWaterCatalog:           () => actions.searchWaterCatalog(offer.pageId, 'Ranga'),
+  addWaterToPage:               () => actions.addWaterToPage(offer.pageId, 'way/1'),
+  removeWaterFromPage:          () => actions.removeWaterFromPage(offer.pageId, ID),
+  moveWaterOnPage:              () => actions.moveWaterOnPage(offer.pageId, ID, 'up'),
+  saveMapWater:                 () => actions.saveMapWater(offer.pageId, ID, NOTHING),
+  listPickerBuckets:            () => actions.listPickerBuckets(),
+  listStorageFolder:            () => actions.listStorageFolder('landing', '', 0),
+  copyStoragePhoto:             () => actions.copyStoragePhoto(offer.pageId, 'landing', 'x.jpg'),
+  copyStoragePhotoToHub:        () => actions.copyStoragePhotoToHub('patagonia', 'landing', 'x.jpg'),
+  saveHubFields:                () => actions.saveHubFields('patagonia', NOTHING),
+  setExperienceCmsLive:         () => actions.setExperienceCmsLive(offer.offerId, true),
+}
+
+const screens: Record<string, () => ReactNode | Promise<ReactNode>> = {
+  list: () => PagesPage({}),
+  page: () => EditPage(params({ id: offer.pageId })),
+  section: async () => SectionPage({ ...params({ id: offer.pageId, sectionId: (await offer.sectionIds())[0]! }), searchParams: Promise.resolve({}) }),
+  'new section': () => NewSectionPage({ ...params({ id: offer.pageId }), searchParams: Promise.resolve({ type: 'rich_text' }) }),
+  waters: () => WatersPage(params({ id: offer.pageId })),
+  water: () => WaterPage(params({ id: offer.pageId, waterId: ID })),
+  shared: () => SharedPage({}),
+  'shared section': () => SharedSectionPage(params({ id: ID })),
+  calendar: () => CalendarPage(params({ id: ID })),
+  country: () => CountryPage(params({ slug: 'patagonia' })),
+}
+
+describe('RED: an account that is neither admin nor staff', () => {
+  it('every Pages screen is empty under "No access", and no page is read', async () => {
+    await signInAs(ANGLER)
+    for (const [name, open] of Object.entries(screens)) {
+      const content = await open()
+      expect(content, name).toBeNull()
+      const screen = renderToStaticMarkup(await PanelLayout({ children: content }))
+      expect(screen).toContain('No access')
+      expect(screen).not.toContain('Pages')
+    }
+    expect(listLandingPagesForAdmin).not.toHaveBeenCalled()
+    expect(getLandingPageForAdmin).not.toHaveBeenCalled()
+  })
+
+  it.each(Object.keys(calls) as (keyof typeof calls)[])('%s is refused, with no session and as an angler; nothing is written or sent', async (name) => {
+    const before = [await offer.row(), await offer.sectionIds(), await offer.audit()]
+    await expect(calls[name]()).rejects.toThrow('Not authenticated')
+    await signInAs(ANGLER)
+    await expect(calls[name]()).rejects.toThrow('staff role required')
+    expect([await offer.row(), await offer.sectionIds(), await offer.audit()]).toEqual(before)
+    expect(h.site).not.toHaveBeenCalled()
+  })
+
+  it('gets no preview link: back to the list, which says why', async () => {
+    for (const open of [() => preview(offer.pageId), async () => { await signInAs(ANGLER); return preview(offer.pageId) }]) {
+      expect((await open()).headers.get('location')).toBe('http://localhost:3420/pages')
+    }
+    expect(getLandingPageForAdmin).not.toHaveBeenCalled()
+  })
+})
+
+describe('staff', () => {
+  beforeEach(() => signInAs(STAFF))
+
+  it('moves a page to a location: word for word, audited as that person, the site told by page id', async () => {
+    expect(await actions.setLandingPageLocation(offer.pageId, '  Río Negro, Patagonia Norte ')).toEqual({ success: true, changed: true })
+    expect(await offer.row()).toMatchObject({ location: 'Río Negro, Patagonia Norte' })
+    expect((await offer.audit()).at(-1)).toEqual({ changed_by: STAFF.id, old_data: { location: 'Chubut' }, new_data: { location: 'Río Negro, Patagonia Norte' } })
+    const [address, init] = h.site.mock.calls[0]!
+    expect(address).toBe('http://localhost:3999/api/cms-refresh')
+    expect(init).toMatchObject({ method: 'POST', redirect: 'manual', headers: { authorization: `Bearer ${SECRET}` } })
+    expect(told()).toEqual([{ type: 'pages', pageIds: [offer.pageId] }])
+
+    expect(await actions.setLandingPageLocation(offer.pageId, '   ')).toEqual({ success: true, changed: true })
+    expect((await offer.row()).location).toBeNull()
+    expect(await actions.setLandingPageLocation(offer.pageId, 'x'.repeat(201))).toMatchObject({ success: false })
+  })
+
+  it('publishes a ready offer page and switches it back', async () => {
+    for (const live of [true, false]) {
+      expect(await actions.setExperienceCmsLive(offer.offerId, live)).toMatchObject({ success: true, changed: true })
+      expect((await offer.row()).visible).toBe(live)
+      expect((await offer.audit()).at(-1)).toEqual({ changed_by: STAFF.id, old_data: { visible: !live }, new_data: { visible: live } })
+    }
+    expect(told()).toHaveLength(2)
+  })
+
+  it('RED: an unready offer page is refused with the reasons, and the old version stays', async () => {
+    const unready = await createTestOfferPage({ title: 'FA-A.30 unready page', ready: false })
+    try {
+      expect(await actions.setExperienceCmsLive(unready.offerId, true)).toEqual({
+        success: false, error: 'The new page cannot go live yet.',
+        problems: ['The page has no visible inquiry form section, so visitors could not send an inquiry.'],
+      })
+      expect((await unready.row()).visible).toBe(false)
+      expect(told()).toEqual([])
+    } finally {
+      await unready.remove()
+    }
+  })
+
+  it('saves a country’s settings: audited as that person, the site told', async () => {
+    const db = createServiceClient()
+    const read = async () => (await db.from('destination_hubs').select('h1, season_months, peak_months, species').eq('slug', 'finland').single()).data!
+    const before = await read()
+    const payload = (h1: string) => ({ h1, seasonMonths: before.season_months, peakMonths: before.peak_months, species: before.species })
+    const since = new Date().toISOString()
+    try {
+      expect(await actions.saveHubFields('finland', payload('Finland by staff'))).toMatchObject({ success: true })
+      expect((await read()).h1).toBe('Finland by staff')
+      const { data: audit } = await db.from('audit_log').select('changed_by, new_data').eq('table_name', 'destination_hubs').eq('changed_by', STAFF.id).gte('changed_at', since)
+      expect(audit).toHaveLength(1)
+      expect(JSON.stringify(audit![0]!.new_data)).toContain('Finland by staff')
+      expect(told()).toEqual([{ type: 'hubs' }])
+    } finally {
+      await actions.saveHubFields('finland', payload(before.h1))
+      await db.from('audit_log').delete().eq('table_name', 'destination_hubs').eq('changed_by', STAFF.id).gte('changed_at', since)
+    }
+  })
+
+  it.each<[string, () => void]>([
+    ['the site answers 500', () => h.site.mockImplementation(async () => new Response(null, { status: 500 }))],
+    ['the site is down', () => h.site.mockRejectedValue(new Error('ECONNREFUSED'))],
+    ['the site redirects', () => h.site.mockImplementation(async () => new Response(null, { status: 308, headers: { location: 'https://elsewhere.test' } }))],
+    ['there is no secret', () => { env.PANEL_SITE_SECRET = undefined }],
+  ])('when %s, the save stands and the failure is logged, without the secret', async (_name, breakSite) => {
+    breakSite()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await actions.setLandingPageLocation(offer.pageId, 'Saved anyway')).toEqual({ success: true, changed: true })
+    expect((await offer.row()).location).toBe('Saved anyway')
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls.flat().join(' ')).toContain('the public site was not refreshed')
+    expect(log.mock.calls.flat().join(' ')).not.toContain(SECRET)
+    log.mockRestore()
+  })
+
+  it('every message the panel sends is one the site accepts', async () => {
+    await actions.setLandingPageLocation(offer.pageId, 'Anywhere')
+    for (const message of told()) expect(cmsRefreshSchema.safeParse(message).success).toBe(true)
+  })
+
+  it('one click on a preview: a link for that page on the site, never stored', async () => {
+    const answer = await preview(offer.pageId)
+    const url = new URL(answer.headers.get('location')!)
+    expect([answer.status, url.origin, url.pathname]).toEqual([307, 'http://localhost:3999', `${offer.path}/preview`])
+    expect(verifyPreviewToken(SECRET, url.searchParams.get('link'))?.pageId).toBe(offer.pageId)
+    expect(answer.headers.get('cache-control')).toContain('no-store')
+    expect((await preview(ID)).status).toBe(404)
+    env.PANEL_SITE_SECRET = undefined
+    expect((await preview(offer.pageId)).status).toBe(503)
+  })
+})

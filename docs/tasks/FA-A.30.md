@@ -113,3 +113,10 @@ pnpm turbo run typecheck lint test build
 - 2026-12-19 · `location` bez indeksu i bez limitu długości w bazie · 38 stron, drzewo czyta wszystkie; nazwy regionów wchodzą słowo w słowo · odrzucone: indeks `(hub_slug, location)`.
 - 2026-12-19 · wyzwalacz `updated_at` wyłączony na czas wypełnienia, w jednym bloku z UPDATE · mapa strony publikuje daty zmian · odrzucone: przywracanie dat po fakcie.
 - 2026-12-19 · wspólna kopia: reguły i zapisy w `@fa/db` (`src/cms/`), ekrany Reacta w nowym pakiecie `@fa/ui`; strażnik i odświeżanie zostają w akcji każdej aplikacji · docelowy układ z CLAUDE.md · odrzucone: kopia plików w `apps/admin`.
+- 2026-12-19 · jeden sekret `PANEL_SITE_SECRET` w obu projektach: otwiera trasę odświeżania i podpisuje linki podglądu (HMAC ze stałą etykietą, więc link nie działa jako sekret); brak lub mniej niż 32 znaki = odmowa · mniej rzeczy do ustawienia i zgubienia · odrzucone: dwa sekrety.
+- 2026-12-19 · link podglądu ważny 15 minut, podpisywany dopiero po kliknięciu · starcza na obejrzenie strony z mapą · odrzucone: link gotowy w HTML panelu (żyłby w otwartej karcie i w prefetchu).
+- 2026-12-19 · panel wysyła do strony identyfikatory stron i rodzaj zmiany, adresy wyszukuje strona · nikt nie wygasi dowolnego adresu · odrzucone: lista adresów w wiadomości.
+- 2026-12-19 · adres strony w panelu: `PUBLIC_SITE_URL`; bez niej żywa strona tylko na produkcyjnym wdrożeniu, inaczej localhost · lokalny panel nie odezwie się do produkcji · odrzucone: produkcja jako wartość domyślna wszędzie.
+- 2026-12-19 · odczyty sekcji Pages otwarte przez zamianę `requireAdmin()` na `requireStaff()` tylko w nich; sam `requireAdmin()` bez zmian · stary panel dalej ma własną kontrolę admina na każdej stronie i akcji · odrzucone: poszerzenie `requireAdmin()`.
+- 2026-12-19 · bez skryptów Google i banera cookies na adresach `…/preview` · adres niesie podpisany link, a te skrypty wysyłają pełny adres · odrzucone: usuwanie linku z adresu po wejściu.
+- 2026-12-19 · katalog wód OSM przeniesiony do `packages/db/data/map/` · czytają go oba panele · odrzucone: kopia w `apps/admin`.

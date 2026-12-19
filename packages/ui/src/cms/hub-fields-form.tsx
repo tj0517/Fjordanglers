@@ -54,7 +54,7 @@ function MonthPicker({ legend, selected, enabled, onToggle, testId }: {
 }
 
 export function HubFieldsForm({ slug, initialValues: v }: { slug: string; initialValues: HubFieldsFormValues }) {
-  const { actions: { saveHubFields } } = useCms()
+  const { actions: { saveHubFields }, links } = useCms()
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [h1, setH1] = useState(v.h1)
@@ -113,7 +113,7 @@ export function HubFieldsForm({ slug, initialValues: v }: { slug: string; initia
       {message != null && (
         <div role="status" className="px-4 py-3 rounded-2xl text-sm f-body" style={{ background: 'rgba(10,46,77,0.06)', color: '#0A2E4D' }}>
           {message}{' '}
-          <Link href={`/${slug}`} target="_blank" className="underline font-semibold">View the hub →</Link>
+          <Link href={`${links.site}/${slug}`} target="_blank" className="underline font-semibold">View the hub →</Link>
         </div>
       )}
 
