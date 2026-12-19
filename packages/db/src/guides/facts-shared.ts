@@ -1,6 +1,6 @@
 /** What guide fields and the price list have in common (FA-A.10): states, sources, errors. */
 
-export type FactState = 'proposed' | 'confirmed' | 'superseded' | 'rejected'
+type FactState = 'proposed' | 'confirmed' | 'superseded' | 'rejected'
 
 /**
  * Where a value came from. `old_column`: ref = the column (`guides.city`); `conversation`: ref =

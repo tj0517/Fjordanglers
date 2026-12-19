@@ -70,7 +70,7 @@ export async function rejectGuideField(valueId: string, actorId: string): Promis
   return data
 }
 
-export interface StoredFieldValue extends FactRecord {
+interface StoredFieldValue extends FactRecord {
   value: GuideFieldValue
 }
 
