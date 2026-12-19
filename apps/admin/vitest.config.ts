@@ -2,6 +2,12 @@ import { defineConfig } from 'vitest/config'
 import path from 'path'
 
 export default defineConfig({
+  // `import logo from './x.png'` is an object with the size in Next, a plain path in Vite.
+  plugins: [{
+    name: 'next-static-image',
+    enforce: 'pre',
+    load: id => (id.endsWith('.png') ? 'export default { src: "/test.png", width: 1, height: 1 }' : undefined),
+  }],
   test: {
     environment: 'node',
     globals: true,

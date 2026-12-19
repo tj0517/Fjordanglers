@@ -119,3 +119,4 @@ pnpm knip
 - 2026-12-16, tj: sekcje panelu — Inquiries, Guides (+ Lokalizacje), Pages, Liczby, Ustawienia bota.
 - 2026-12-17, tj: nowy panel jako osobny projekt na Vercelu z tego samego repo, stary działa równolegle.
 - 2026-12-19, tj: GitHub MCP miał złe dane logowania — push, PR i CI przez `gh`; model sesji: Opus (zadanie wskazuje sonnet).
+- 2026-12-19, tj po podglądzie: w górnym pasku zamiast tekstu „FjordAnglers Admin” nasze logo, na ciemnym pasku biała wersja, plik skopiowany do `apps/admin`; ekran logowania bez zmian; reszta wyglądu bez zmian.

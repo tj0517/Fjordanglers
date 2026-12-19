@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BarChart2, Bot, LayoutTemplate, Menu, MessageSquare, Users, X } from 'lucide-react'
 import { SECTIONS } from '@/lib/sections'
 import { LogoutButton } from './logout-button'
+import logo from './white-logo.png'
 
 const ICONS: Record<(typeof SECTIONS)[number]['href'], typeof Users> = {
   '/inquiries': MessageSquare,
@@ -23,7 +25,7 @@ export function PanelHeader({ name }: { name: string }) {
   return (
     <>
       <header className="sticky top-0 z-30 flex items-center justify-between h-14 px-4 lg:px-5 bg-primary border-b border-white/8">
-        <Brand />
+        <Image src={logo} alt="FjordAnglers" className="h-7 w-auto" priority />
         <div className="hidden lg:flex items-center gap-2">
           <span className="text-sm f-body text-white/55">{name}</span>
           <LogoutButton className={LOGOUT_ON_NAVY} />
