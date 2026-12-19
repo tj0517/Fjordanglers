@@ -2,13 +2,14 @@
 id: FA-A.05
 title: `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: chore/fa-a.05-core-inquiry-engine
+pr: 265
 depends_on: [FA-A.02]
 blocked_by_questions: []
 touches_db: false
