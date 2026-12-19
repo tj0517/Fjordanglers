@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest'
+import { warsawToday } from './dates'
 import type { EventClient } from '../events/emit'
 import {
   ALLOWED_TRANSITIONS,
   STATUSES,
   TransitionError,
   canTransition,
+  canonicalStatus,
   isInquiryStatus,
   isLostReasonCode,
   LOST_REASON_CODE_KEYS,
@@ -20,6 +22,12 @@ import {
 // Enough of the Supabase query builder for transition(): one inquiries row, an
 // append-only list of events, and the compare-and-set on status.
 
+interface Postponed {
+  postponed_until:           string | null
+  postponed_from:            string | null
+  postponed_client_wrote_at: string | null
+}
+
 interface FakeState {
   status:  string
   patches: Record<string, unknown>[]
@@ -27,7 +35,9 @@ interface FakeState {
   failEventTypes: string[]
 }
 
-function fakeClient(initialStatus: string, failEventTypes: string[] = []) {
+const NOT_POSTPONED: Postponed = { postponed_until: null, postponed_from: null, postponed_client_wrote_at: null }
+
+function fakeClient(initialStatus: string, failEventTypes: string[] = [], postponed: Postponed = NOT_POSTPONED) {
   const state: FakeState = { status: initialStatus, patches: [], events: [], failEventTypes }
 
   const client = {
@@ -56,7 +66,7 @@ function fakeClient(initialStatus: string, failEventTypes: string[] = []) {
       return {
         select: () => ({
           eq: (_col: string, _val: string) => ({
-            maybeSingle: async () => ({ data: { id: 'inq-1', status: state.status }, error: null }),
+            maybeSingle: async () => ({ data: { id: 'inq-1', status: state.status, ...postponed }, error: null }),
           }),
         }),
         update: (patch: Record<string, unknown>) => ({
@@ -107,10 +117,28 @@ describe('ALLOWED_TRANSITIONS', () => {
     expect(sourcesOf('awaiting_payment')).toEqual(['offer_presented'])
   })
 
-  it('a paid trip reaches completed only through handed_over', () => {
-    expect(canTransition('paid', 'completed')).toBe(false)
-    expect(canTransition('paid', 'handed_over')).toBe(true)
-    expect(canTransition('handed_over', 'completed')).toBe(true)
+  it('completed is reachable only from paid; handed over is not a phase (FA-A.20)', () => {
+    expect(STATUSES.filter(from => ALLOWED_TRANSITIONS[from].includes('completed'))).toEqual(['paid'])
+    expect(isInquiryStatus('handed_over')).toBe(false)
+    expect(canTransition('paid', 'handed_over')).toBe(false)
+  })
+
+  it('a row that still holds handed_over behaves as paid (FA-A.20)', () => {
+    expect(canonicalStatus('handed_over')).toBe('paid')
+    expect(nextStatuses('handed_over')).toEqual(nextStatuses('paid'))
+  })
+
+  it('postponed: from every phase before payment, and from nowhere else (FA-A.20)', () => {
+    expect(STATUSES.filter(from => canTransition(from, 'postponed'))).toEqual(
+      ['new', 'qualifying', 'waiting_guide', 'offer_presented', 'awaiting_payment'],
+    )
+  })
+
+  it('postponed returns to the phase it came from, or is lost / cancelled — nothing else (FA-A.20)', () => {
+    for (const from of ['new', 'qualifying', 'waiting_guide', 'offer_presented', 'awaiting_payment']) {
+      expect(nextStatuses('postponed', from)).toEqual([from, 'lost', 'cancelled'])
+    }
+    expect(nextStatuses('postponed')).toEqual(['lost', 'cancelled'])
   })
 
   it('a new inquiry with a complete brief can go straight to the guide', () => {
@@ -141,7 +169,9 @@ describe('ALLOWED_TRANSITIONS', () => {
   it.each([
     ['lost',            'awaiting_payment'],
     ['lost',            'paid'],
-    ['lost',            'handed_over'],
+    ['lost',            'postponed'],
+    ['paid',            'postponed'],
+    ['postponed',       'paid'],
     ['lost',            'completed'],
     ['lost',            'new'],
     ['lost',            'cancelled'],
@@ -172,7 +202,7 @@ describe('stageReachedFor', () => {
     expect(stageReachedFor('offer_presented')).toBe('offer_sent')
     expect(stageReachedFor('awaiting_payment')).toBe('offer_sent')
     expect(stageReachedFor('paid')).toBe('deposit_paid')
-    expect(stageReachedFor('handed_over')).toBe('deposit_paid')
+    expect(stageReachedFor('postponed')).toBeNull()
     expect(stageReachedFor('completed')).toBe('completed')
     expect(stageReachedFor('lost')).toBeNull()
     expect(stageReachedFor('cancelled')).toBeNull()
@@ -292,10 +322,11 @@ describe('transition()', () => {
     ['lost',            'paid'],
     ['cancelled',       'qualifying'],
     ['offer_presented', 'paid'],
+    ['paid',            'postponed'],
   ] as const)('red proof: transition() refuses %s → %s and writes nothing', async (from, to) => {
     const { client, state } = fakeClient(from)
 
-    await expect(transition(client, 'inq-1', to, { actor: admin }))
+    await expect(transition(client, 'inq-1', to, { actor: admin, postponedUntil: '2099-01-01' }))
       .rejects.toThrow(`${from} → ${to} is not an allowed transition`)
 
     expect(state.status).toBe(from)
@@ -310,6 +341,51 @@ describe('transition()', () => {
       .rejects.toThrow(/already/i)
 
     expect(state.events).toHaveLength(0)
+  })
+})
+
+// ─── Postponed — FA-A.20 ──────────────────────────────────────────────────────
+
+describe('transition() — postponed', () => {
+  it.each([
+    ['no date',             undefined,    /return date is required/i],
+    ['an empty date',       '',           /return date is required/i],
+    ['a date that is not',  '2027-02-30', /invalid return date/i],
+    ['another format',      '01.02.2027', /invalid return date/i],
+    ['a past date',         '2020-01-01', /in the past/i],
+  ])('red proof: refuses %s and writes nothing', async (_name, postponedUntil, message) => {
+    const { client, state } = fakeClient('waiting_guide')
+
+    await expect(transition(client, 'inq-1', 'postponed', { actor: admin, postponedUntil })).rejects.toThrow(message)
+
+    expect(state.status).toBe('waiting_guide')
+    expect(state.patches).toHaveLength(0)
+    expect(state.events).toHaveLength(0)
+  })
+
+  it('stores the date and the phase it came from; the event carries the date; today is allowed', async () => {
+    const today = warsawToday()
+    const { client, state } = fakeClient('offer_presented')
+
+    await transition(client, 'inq-1', 'postponed', { actor: admin, postponedUntil: today, reason: 'after holidays' })
+
+    expect(state.patches[0]).toMatchObject({ status: 'postponed', postponed_until: today, postponed_from: 'offer_presented' })
+    expect(state.patches[0]).not.toHaveProperty('stage_reached')
+    expect(state.events).toHaveLength(1)
+    expect(state.events[0]).toMatchObject({
+      type: 'status.changed', from_status: 'offer_presented', to_status: 'postponed',
+      payload: { reason: 'after holidays', postponed_until: today },
+    })
+  })
+
+  it('puts the date, the phase and the mark back when the return cannot be recorded', async () => {
+    const postponed = { postponed_until: '2099-01-01', postponed_from: 'waiting_guide', postponed_client_wrote_at: '2098-12-01T10:00:00Z' }
+    const { client, state } = fakeClient('postponed', ['status.changed'], postponed)
+
+    await expect(transition(client, 'inq-1', 'waiting_guide', { actor: admin })).rejects.toThrow(/rolled back/i)
+
+    expect(state.patches[0]).toMatchObject({ status: 'waiting_guide', ...NOT_POSTPONED })
+    expect(state.patches.at(-1)).toEqual({ status: 'postponed', ...postponed })
   })
 })
 

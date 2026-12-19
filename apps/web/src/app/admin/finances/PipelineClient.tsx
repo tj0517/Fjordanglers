@@ -138,7 +138,7 @@ export function PipelineClient({
 
               const statusStyle: Record<string, { label: string; color: string; bg: string }> = {
                 new:              { label: 'New',              color: '#92400E', bg: 'rgba(251,191,36,0.15)' },
-                qualifying:       { label: 'Qualifying',       color: '#5B21B6', bg: 'rgba(139,92,246,0.15)' },
+                qualifying:       { label: 'Collecting info',  color: '#5B21B6', bg: 'rgba(139,92,246,0.15)' },
                 waiting_guide:    { label: 'Waiting Guide',    color: '#C2410C', bg: 'rgba(234,88,12,0.12)'  },
                 offer_presented:  { label: 'Offer Presented',  color: '#0E7490', bg: 'rgba(6,182,212,0.12)'  },
                 awaiting_payment: { label: 'Awaiting Payment', color: '#3730A3', bg: 'rgba(99,102,241,0.12)' },

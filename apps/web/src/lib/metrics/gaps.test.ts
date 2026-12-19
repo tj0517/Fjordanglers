@@ -56,12 +56,16 @@ describe('hasBookingWithoutDate (category A)', () => {
   // an older value — exactly the class of row `hasBookingWithoutDate` must also catch.
   it('red proof — a status-only rule misses the stage_reached case this function catches', () => {
     const narrowedToStatusOnly = (row: BookingWithoutDateRow): boolean =>
-      ['paid', 'handed_over', 'completed'].includes(row.status) && row.deposit_paid_at === null
+      ['paid', 'completed'].includes(row.status) && row.deposit_paid_at === null
 
     const row = bookingDateRow({ status: 'awaiting_payment', stage_reached: 'deposit_paid', deposit_paid_at: null })
 
     expect(hasBookingWithoutDate(row)).toBe(true)
     expect(narrowedToStatusOnly(row)).toBe(false)
+  })
+
+  it('a row that still holds handed_over counts as paid (FA-A.20)', () => {
+    expect(hasBookingWithoutDate(bookingDateRow({ status: 'handed_over', stage_reached: 'inquiry', deposit_paid_at: null }))).toBe(true)
   })
 })
 

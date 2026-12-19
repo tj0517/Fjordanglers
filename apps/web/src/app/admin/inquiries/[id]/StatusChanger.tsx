@@ -17,7 +17,8 @@ import {
 } from '@fa/core/inquiries/state'
 
 // List is driven by the state machine — only STATUS_LABELS / STATUS_MEANINGS are local.
-const STATUSES = MACHINE_STATUSES.map(key => ({
+// Postponing needs a date, which this panel does not ask for — it is not offered here (FA-A.20).
+const STATUSES = MACHINE_STATUSES.filter(key => key !== 'postponed').map(key => ({
   key,
   label:   STATUS_LABELS[key],
   meaning: STATUS_MEANINGS[key],
@@ -28,9 +29,12 @@ type StatusKey = InquiryStatus
 export function StatusChanger({
   inquiryId,
   currentStatus,
+  postponedFrom,
 }: {
   inquiryId: string
   currentStatus: string
+  /** The phase a postponed inquiry returns to. */
+  postponedFrom: string | null
 }) {
   const router           = useRouter()
   const [pending, start]  = useTransition()
@@ -99,7 +103,7 @@ export function StatusChanger({
           {STATUSES.map(s => {
             const isActive  = currentStatus === s.key
             const isLoading = changingTo === s.key
-            const isAllowed = canTransition(currentStatus, s.key)
+            const isAllowed = canTransition(currentStatus, s.key, postponedFrom)
             const disabled  = pending || (!isActive && !isAllowed)
 
             return (
@@ -109,7 +113,7 @@ export function StatusChanger({
                 disabled={disabled}
                 title={isActive || isAllowed
                   ? s.meaning
-                  : `${s.meaning} — not reachable from ${currentStatus}`}
+                  : `${s.meaning} — not reachable from ${isInquiryStatus(currentStatus) ? STATUS_LABELS[currentStatus] : currentStatus}`}
                 onClick={() => handleClick(s.key)}
                 // Active → use .status-badge data-attribute colours (light-bg palette).
                 // Inactive → white/translucent on the dark navy panel.

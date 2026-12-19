@@ -35,9 +35,10 @@ export function bookedMonthWarsaw(row: BookingRow): string | null {
   return new Date(row.deposit_paid_at).toLocaleDateString('en-CA', { timeZone: WARSAW }).slice(0, 7)
 }
 
-// Statuses reached only once money has moved, or the deal is over — never "open".
-const CLOSED_OR_TERMINAL: readonly InquiryStatus[] = ['paid', 'handed_over', 'completed', 'lost', 'cancelled']
+// Money has moved, the deal is over, or the client put it off to a later date (tj, 2026-12-19:
+// a postponed inquiry is not counted until it is restored) — never "open".
+const NOT_OPEN: readonly InquiryStatus[] = ['paid', 'completed', 'lost', 'cancelled', 'postponed']
 
-/** Every status that is neither paid nor terminal — an inquiry still being worked. */
+/** Every status that is neither paid, over nor postponed — an inquiry being worked now. */
 export const OPEN_DEAL_STATUSES: readonly InquiryStatus[] =
-  STATUSES.filter(s => !CLOSED_OR_TERMINAL.includes(s))
+  STATUSES.filter(s => !NOT_OPEN.includes(s))

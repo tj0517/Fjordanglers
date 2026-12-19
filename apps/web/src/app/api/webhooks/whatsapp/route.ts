@@ -25,6 +25,7 @@ import { createServiceClient } from '@fa/db/server'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
 import { whatsappAdapter } from '@fa/core/channels/whatsapp'
 import { emitEvent } from '@fa/core/events/emit'
+import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 
 // ─── GET — hub verification ───────────────────────────────────────────────────
 
@@ -129,9 +130,7 @@ export async function POST(req: Request) {
               external_id:    inbound.externalId,
               status:         'received',
               drafted_by:     null,
-              media:          inbound.media
-                ? (inbound.media as unknown as Json)
-                : null,
+              media:          (inbound.media ?? []) as unknown as Json, // NOT NULL in the database
               occurred_at:    inbound.occurredAt.toISOString(),
             })
             .select('id')
@@ -153,6 +152,16 @@ export async function POST(req: Request) {
               channel:   'whatsapp',
               messageId: newMsg?.id ?? null,
             })
+
+            if (counterpart === 'angler') {
+              try {
+                await applyAnglerMessage(supabase, {
+                  inquiryId, channel: 'whatsapp', source: 'webhook', receivedAt: inbound.occurredAt.toISOString(),
+                })
+              } catch (err) {
+                console.error('[whatsapp-webhook] angler message phase error:', err)
+              }
+            }
 
             console.log(
               `[whatsapp-webhook] ${counterpart} ${from} → inquiry ${inquiryId}`,

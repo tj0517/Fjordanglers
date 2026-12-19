@@ -51,7 +51,7 @@
  *
  * markContactsExchanged(inquiryId, messageId?)
  *   Admin marks the step where contacts were exchanged; message optional (D2.4).
- *   Emits contacts.exchanged + proposes handed_over.
+ *   Sets the handover tick (person + time) and emits contacts.exchanged; the phase stays paid.
  *
  * createPaymentLink(inquiryId, { name, description })
  *   Reads deposit amount + currency from the inquiry row (FA-1.28), creates (or re-uses)
@@ -72,7 +72,9 @@ import type { ActionResult } from '@/actions/inquiries'
 import { requireAdmin } from '@fa/db/auth/guards'
 import { emitEvent, type EmitEventParams } from '@fa/core/events/emit'
 import { EVENT_CHANNELS, type EventChannel } from '@fa/core/events/types'
-import { transition, TransitionError, type InquiryStatus } from '@fa/core/inquiries/state'
+import { canonicalStatus, transition, TransitionError, type InquiryStatus } from '@fa/core/inquiries/state'
+import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
+import { HandoverError, markHandedOver } from '@fa/core/inquiries/handover'
 import { env } from '@/lib/env'
 import { aiConfig, channelConfig, depositLinkDeps, stripe } from '@/lib/core-deps'
 import { getGuidePhone } from '@/lib/guide-contacts'
@@ -82,6 +84,25 @@ import {
   createDepositLink, deactivateDepositLink, updateDepositLinkDetails, type CreateDepositLinkResult,
 } from '@fa/core/stripe/deposit-link'
 import type { ProductDetails } from '@fa/core/stripe/product-details'
+
+/**
+ * The phase follows the client's message (FA-A.20). The message is already linked when this
+ * runs, so a failure here is logged and does not undo the link.
+ */
+async function applyMatchedAnglerMessage(
+  svc:        ServiceClient,
+  inquiryId:  string,
+  channel:    string,
+  receivedAt: string,
+): Promise<void> {
+  try {
+    await applyAnglerMessage(svc, {
+      inquiryId, channel: channel as EventChannel, source: 'app', receivedAt,
+    })
+  } catch (err) {
+    console.error('[matchUnmatched] angler message phase error:', err)
+  }
+}
 
 // ─── matchUnmatchedMessage ────────────────────────────────────────────────────
 
@@ -126,6 +147,8 @@ export async function matchUnmatchedMessage(
     console.error('[matchUnmatchedMessage] insert messages error:', insertErr)
     return { success: false, error: insertErr.message }
   }
+
+  await applyMatchedAnglerMessage(svc, inquiryId, msg.source, msg.created_at ?? now)
 
   await svc
     .from('unmatched_messages')
@@ -187,6 +210,13 @@ export async function bulkMatchUnmatchedMessages(
   if (insertErr != null) {
     console.error('[bulkMatchUnmatchedMessages] insert messages error:', insertErr)
     return { success: false, error: insertErr.message }
+  }
+
+  const fromAngler = rows
+    .filter(row => row.direction === 'inbound')
+    .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))
+  if (fromAngler.length > 0) {
+    await applyMatchedAnglerMessage(svc, inquiryId, fromAngler[0].channel, fromAngler[0].occurred_at)
   }
 
   await svc
@@ -501,8 +531,8 @@ export interface OfferOptionEdit {
 }
 
 const EDITABLE_OFFER_STATUSES = ['draft', 'presented', 'accepted']
-/** Paid or later, and the closed ones (tj D-D). */
-const OFFER_LOCKED_INQUIRY_STATUSES = ['paid', 'handed_over', 'completed', 'lost', 'cancelled']
+/** Paid or later, the closed ones (tj D-D), and a postponed one until it is restored (FA-A.20). */
+const OFFER_LOCKED_INQUIRY_STATUSES = ['paid', 'completed', 'lost', 'cancelled', 'postponed']
 
 type OfferOptionSnapshot = { id: string; label: string; price_cents: number; currency: string }
 
@@ -553,7 +583,7 @@ export async function updateOfferOptions(
     .eq('id', inquiryId)
     .maybeSingle()
   if (inquiry == null) return { success: false, error: 'Inquiry not found' }
-  if (OFFER_LOCKED_INQUIRY_STATUSES.includes(inquiry.status)) {
+  if (OFFER_LOCKED_INQUIRY_STATUSES.includes(canonicalStatus(inquiry.status))) {
     return { success: false, error: `The offer cannot be edited — the inquiry is ${inquiry.status}` }
   }
 
@@ -690,7 +720,7 @@ async function readOfferContext(svc: ServiceClient, offerId: string): Promise<Of
     .eq('id', offer.inquiry_id)
     .maybeSingle()
   if (inquiry == null) return { ok: false, error: 'Inquiry not found' }
-  if (OFFER_LOCKED_INQUIRY_STATUSES.includes(inquiry.status)) {
+  if (OFFER_LOCKED_INQUIRY_STATUSES.includes(canonicalStatus(inquiry.status))) {
     return { ok: false, error: `The offer cannot be changed — the inquiry is ${inquiry.status}` }
   }
 
@@ -1141,7 +1171,7 @@ export async function markClientDeclined(
 
 // ─── Guide steps after payment ────────────────────────────────────────────────
 
-const PAID_STATUSES = ['paid', 'handed_over', 'completed']
+const PAID_STATUSES = ['paid', 'completed']
 
 /**
  * Reads the paid inquiry and, when given, checks the message belongs to it. The message
@@ -1151,14 +1181,14 @@ async function readPaidInquiry(
   svc:       ServiceClient,
   inquiryId: string,
   messageId: string | null,
-): Promise<{ ok: true; status: string; channel: EventChannel | null } | { ok: false; error: string }> {
+): Promise<{ ok: true; channel: EventChannel | null } | { ok: false; error: string }> {
   const { data: inquiry } = await svc
     .from('inquiries')
     .select('id, status')
     .eq('id', inquiryId)
     .maybeSingle()
   if (inquiry == null) return { ok: false, error: 'Inquiry not found' }
-  if (!PAID_STATUSES.includes(inquiry.status)) {
+  if (!PAID_STATUSES.includes(canonicalStatus(inquiry.status))) {
     return { ok: false, error: `The deposit is not paid yet — the inquiry is ${inquiry.status}` }
   }
 
@@ -1167,7 +1197,7 @@ async function readPaidInquiry(
     channel = await messageChannel(svc, messageId, inquiryId)
     if (channel == null) return { ok: false, error: 'Message not found in this inquiry' }
   }
-  return { ok: true, status: inquiry.status, channel }
+  return { ok: true, channel }
 }
 
 // ─── markGuideNotifiedPaid ────────────────────────────────────────────────────
@@ -1215,18 +1245,20 @@ export async function markContactsExchanged(
 
   const read = await readPaidInquiry(svc, inquiryId, messageId ?? null)
   if (!read.ok) return { success: false, error: read.error }
-  if (read.status !== 'paid') return { success: false, error: 'Contacts are already exchanged' }
 
-  await emitEvent(svc, {
-    inquiryId,
-    type:      'contacts.exchanged',
-    actor:     { kind: 'admin', id: userId },
-    source:    'app',
-    channel:   read.channel,
-    messageId: messageId ?? null,
-  })
-
-  await proposeTransition(svc, inquiryId, 'handed_over', userId, 'Contacts exchanged', 'markContactsExchanged')
+  try {
+    await markHandedOver(svc, inquiryId, {
+      actor:     { kind: 'admin', id: userId },
+      channel:   read.channel,
+      messageId: messageId ?? null,
+    })
+  } catch (err) {
+    console.error('[markContactsExchanged] error:', err)
+    return {
+      success: false,
+      error:   err instanceof HandoverError ? err.message : 'Could not save the handover — reload and try again',
+    }
+  }
 
   revalidatePath('/admin/inquiries/' + inquiryId)
   return { success: true }

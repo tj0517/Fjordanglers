@@ -36,7 +36,8 @@ vi.mock('@fa/db/auth/guards', async importOriginal => ({
   requireAdmin: vi.fn().mockResolvedValue({ userId: 'admin-1' }),
 }))
 
-vi.mock('@fa/core/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/core/inquiries/state')>()),
   transition:       vi.fn(),
   TransitionError:  class TransitionError extends Error {},
   isInquiryStatus:  vi.fn(),

@@ -44,7 +44,6 @@ vi.mock('@fa/core/inquiries/create', () => ({ createInquiry: mocks.createInquiry
 vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: mocks.classifyInquiry }))
 vi.mock('@fa/core/ai/auto-send', () => ({
   autoSendReply:     mocks.autoSendReply,
-  hasAgentAutoReply: vi.fn().mockResolvedValue(false),
 }))
 // FA-1.42: the route asks the data layer whether this e-mail is a repeat. Not under test here —
 // without this mock the fake client above has no .ilike and the lookup logs a failure per request.

@@ -16,6 +16,7 @@ import { OfferLocationMap } from '@/components/offer/OfferLocationMap'
 import { currencyForCountry, fetchEurRate, fmtConverted } from '@/lib/fx'
 import { CheckCircle2, Calendar, Users, Shield, ChevronRight } from 'lucide-react'
 import { SITE_URL } from '@fa/db/shared/site'
+import { canonicalStatus } from '@fa/core/inquiries/state'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -47,7 +48,7 @@ export default async function OfferPage({
 
   if (offer == null) notFound()
 
-  if (offer.status === 'paid' || offer.status === 'handed_over' || offer.status === 'completed') {
+  if (canonicalStatus(offer.status) === 'paid' || offer.status === 'completed') {
     return (
       <main className="min-h-screen flex items-center justify-center px-4"
         style={{ background: '#F8FAFB' }}>

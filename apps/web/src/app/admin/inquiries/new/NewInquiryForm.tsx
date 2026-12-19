@@ -18,10 +18,10 @@ const SOURCES = [
 ]
 
 // Where a manually entered inquiry starts. `qualifying` is the default: a lead typed
-// in by hand is one we are already talking to. `new` is for one nobody has answered.
+// in by hand is one we are already talking to. `new` is for a client who has not replied.
 const INITIAL_STATUSES: { value: 'qualifying' | 'new'; label: string }[] = [
-  { value: 'qualifying', label: 'Qualifying — we are already talking' },
-  { value: 'new',        label: 'New — nobody replied yet'            },
+  { value: 'qualifying', label: 'Collecting info — we are already talking' },
+  { value: 'new',        label: 'New — the client has not replied yet'     },
 ]
 
 // ─── Field wrapper ────────────────────────────────────────────────────────────

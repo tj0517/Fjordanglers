@@ -49,14 +49,14 @@ describe('bookedMonthWarsaw', () => {
 })
 
 describe('OPEN_DEAL_STATUSES', () => {
-  it('is exactly the non-paid, non-terminal statuses', () => {
+  it('is exactly the non-paid, non-terminal, non-postponed statuses', () => {
     expect([...OPEN_DEAL_STATUSES].sort()).toEqual(
       ['new', 'qualifying', 'waiting_guide', 'offer_presented', 'awaiting_payment'].sort(),
     )
   })
 
-  it('excludes paid, handed_over, completed, lost and cancelled', () => {
-    for (const closed of ['paid', 'handed_over', 'completed', 'lost', 'cancelled'] as const) {
+  it('excludes paid, completed, lost, cancelled and postponed (FA-A.20)', () => {
+    for (const closed of ['paid', 'completed', 'lost', 'cancelled', 'postponed'] as const) {
       expect(OPEN_DEAL_STATUSES).not.toContain(closed)
     }
   })

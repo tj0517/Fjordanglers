@@ -115,7 +115,7 @@ function row(id: string): InquiryRow {
     experience_page_id: null, internal_commission_eur: null, deal_currency: null, lost_reason: null,
     last_contact_at: null, next_action: null, assigned_guide_id: 'g-1', guide_acceptance: null,
     guide_decline_reason: null, external_offer_sent: false, offer_sent_at: null, source: null,
-    qualified: 'yes', trip_country: 'New Zealand',
+    qualified: 'yes', trip_country: 'New Zealand', handed_over_at: null,
   }
 }
 

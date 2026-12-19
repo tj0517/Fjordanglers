@@ -15,7 +15,8 @@
 
 import { emitEvent, type EventActor, type EventClient } from '../events/emit'
 import { isDepositCurrency } from './deposit'
-import { stageReachedFor, isLostReasonCode, LOST_REASON_CODE_KEYS } from './state'
+import { parseIsoDateStrict, warsawToday } from './dates'
+import { stageReachedFor, isLostReasonCode, LOST_REASON_CODE_KEYS, NOT_POSTPONED } from './state'
 
 type PastPaymentFinalStatus = 'paid' | 'completed'
 
@@ -60,22 +61,6 @@ export interface RecordPastPaymentDeps {
 // Exported so every caller that stamps a historical date — recordPastPayment/Offer/Loss,
 // correctReceivedDate, and createInquiry's optional receivedOn (FA-1.38) — shares one
 // notion of "today" and one instant-of-a-calendar-day, instead of five reimplementations.
-
-/** Today's calendar date in Europe/Warsaw, 'YYYY-MM-DD'. */
-export function warsawToday(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw' })
-}
-
-/** Strict 'YYYY-MM-DD' parse — rejects both malformed strings and non-existent dates (e.g. Feb 30). */
-function parseIsoDateStrict(value: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (m == null) return false
-  const year = Number(m[1])
-  const month = Number(m[2])
-  const day = Number(m[3])
-  const dt = new Date(Date.UTC(year, month - 1, day))
-  return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day
-}
 
 /** UTC noon on the given calendar date — always lands on the same Warsaw calendar day (offset ≤ +2). */
 export function instantOf(paidOn: string): string {
@@ -124,7 +109,7 @@ export async function recordPastPayment(
 
   const { data: current, error: readError } = await client
     .from('inquiries')
-    .select('id, status, deposit_paid_at, deposit_payment_link_id, deposit_amount_cents, deposit_currency, deposit_eur_rate, deposit_eur_rate_at')
+    .select('id, status, deposit_paid_at, deposit_payment_link_id, deposit_amount_cents, deposit_currency, deposit_eur_rate, deposit_eur_rate_at, postponed_until, postponed_from, postponed_client_wrote_at')
     .eq('id', inquiryId)
     .maybeSingle()
 
@@ -182,6 +167,7 @@ export async function recordPastPayment(
     .from('inquiries')
     .update({
       status:                    finalStatus,
+      ...NOT_POSTPONED,
       deposit_paid_at:           paidOnInstant,
       deposit_amount_cents:      amountCents,
       deposit_currency:          currency,
@@ -237,6 +223,9 @@ export async function recordPastPayment(
       .from('inquiries')
       .update({
         status:               fromStatus,
+        postponed_until:           current.postponed_until,
+        postponed_from:            current.postponed_from,
+        postponed_client_wrote_at: current.postponed_client_wrote_at,
         deposit_paid_at:      null,
         deposit_amount_cents: originalAmountCents,
         deposit_currency:     originalCurrency,
@@ -404,7 +393,7 @@ export async function recordPastLoss(
 
   const { data: current, error: readError } = await client
     .from('inquiries')
-    .select('id, status, deposit_paid_at, lost_reason_code, lost_reason')
+    .select('id, status, deposit_paid_at, lost_reason_code, lost_reason, postponed_until, postponed_from, postponed_client_wrote_at')
     .eq('id', inquiryId)
     .maybeSingle()
 
@@ -432,6 +421,7 @@ export async function recordPastLoss(
     .from('inquiries')
     .update({
       status:           'lost',
+      ...NOT_POSTPONED,
       lost_reason_code: lostReasonCode,
       lost_reason:      note !== '' ? note : null,
     })
@@ -478,6 +468,9 @@ export async function recordPastLoss(
       .from('inquiries')
       .update({
         status:           fromStatus,
+        postponed_until:           current.postponed_until,
+        postponed_from:            current.postponed_from,
+        postponed_client_wrote_at: current.postponed_client_wrote_at,
         lost_reason_code: originalReasonCode,
         lost_reason:      originalReason,
       })

@@ -36,7 +36,6 @@ vi.mock('@fa/core/events/emit', () => ({
 }))
 
 vi.mock('@fa/core/ai/auto-send', () => ({
-  hasAgentAutoReply: vi.fn().mockResolvedValue(false),
   autoSendReply:     vi.fn().mockResolvedValue(null),
 }))
 

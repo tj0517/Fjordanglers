@@ -11,7 +11,8 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@fa/core/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/core/inquiries/state')>()),
   transition:      vi.fn().mockResolvedValue(undefined),
   TransitionError: class TransitionError extends Error {},
 }))
@@ -286,7 +287,7 @@ describe('updateOfferOptions — refusals leave the database unchanged (red proo
     expect(db).toEqual(before)
   })
 
-  it.each(['handed_over', 'completed', 'lost', 'cancelled'])('refuses on a %s inquiry (tj D-D)', async status => {
+  it.each(['handed_over', 'completed', 'lost', 'cancelled', 'postponed'])('refuses on a %s inquiry (tj D-D; postponed FA-A.20)', async status => {
     const db = seed({ inquiryStatus: status })
     const before = structuredClone(db)
     useDb(db)

@@ -1,5 +1,5 @@
 /**
- * FA-1.27 / FA-1.72 — autoSendReply / hasAgentAutoReply tests.
+ * FA-1.27 / FA-1.72 — autoSendReply tests.
  *
  * Pre-draft gate tests (red→green):
  *   ‣ counterpart=guide, channel=whatsapp, status=waiting_guide →
@@ -20,9 +20,6 @@
  *     because of guide-contact rule → not sent; judge is the safety mechanism
  *
  * Daily cap: 20 by default (19 sends, 20 holds), the app's setting overrides.
- *
- * hasAgentAutoReply:
- *   ‣ prior agent-sent message → true; none → false
  */
 
 import { vi, describe, it, expect, beforeEach } from 'vitest'
@@ -54,7 +51,7 @@ import { judgeReply, type JudgeResult } from './judge-reply'
 import type { KnowledgeEntry } from './knowledge'
 import { sendMessage } from '../messages/send'
 import { assembleConversation } from './extract-trip'
-import { autoSendReply as autoSendReplyWithDeps, hasAgentAutoReply, type AutoSendDeps } from './auto-send'
+import { autoSendReply as autoSendReplyWithDeps, type AutoSendDeps } from './auto-send'
 
 /** The app's settings. Mutable, so the cap tests can set the daily cap (undefined → default 20, FA-1.72). */
 const deps: AutoSendDeps = {
@@ -1128,18 +1125,6 @@ describe('autoSendReply — the agent leads only until a human takes over (FA-1.
     expect(vi.mocked(draftReply)).not.toHaveBeenCalled()
     expect(vi.mocked(sendMessage)).not.toHaveBeenCalled()
     assertPreDraftGateEvent('could not check')
-  })
-})
-
-describe('hasAgentAutoReply', () => {
-  it('returns true when a prior agent-sent message exists', async () => {
-    setupMockDb({ priorAgentMsgs: [{ id: 'msg-agent-1', drafted_by: 'agent', status: 'sent' }] })
-    expect(await hasAgentAutoReply('inq-1')).toBe(true)
-  })
-
-  it('returns false when no prior agent-sent message exists', async () => {
-    setupMockDb({ priorAgentMsgs: [] })
-    expect(await hasAgentAutoReply('inq-1')).toBe(false)
   })
 })
 

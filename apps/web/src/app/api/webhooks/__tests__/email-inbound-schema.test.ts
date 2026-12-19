@@ -27,7 +27,6 @@ vi.mock('@fa/core/events/emit', () => ({
   EventError: class EventError extends Error {},
 }))
 vi.mock('@fa/core/ai/auto-send', () => ({
-  hasAgentAutoReply: vi.fn().mockResolvedValue(false),
   autoSendReply:     vi.fn().mockResolvedValue(null),
 }))
 vi.mock('@fa/core/inquiries/state', () => ({
