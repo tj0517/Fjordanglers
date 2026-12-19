@@ -2,7 +2,7 @@
 id: FA-A.05
 title: `packages/core` cz. 1 — silnik zapytań: fazy, historia zdarzeń, wiadomości i kanały
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -24,7 +24,7 @@ owner: tj
 - `docs/03-conventions.md`, `docs/01-architecture.md` — konwencje i architektura
 - `docs/adr/0002-monorepo-shared-data-layer.md`, `docs/adr/0003-events-before-screens.md`
 - `apps/web/src/lib/inquiries/*` (`state.ts` z `transition()`, `create.ts`, `history.ts`, `brief*.ts`, `qualified.ts`, `trip-*.ts`, `header-trip.ts`, `experience-lookup.ts`) i ich testy
-- `apps/web/src/lib/events/*` (`emit.ts`, `types.ts`), `apps/web/src/lib/messages/send.ts`, `apps/web/src/lib/channels/*` (`email.ts`, `whatsapp.ts`, `instagram.ts`, `types.ts`), kod Closera z FA-S.03
+- `apps/web/src/lib/events/*` (`emit.ts`, `types.ts`), `apps/web/src/lib/messages/send.ts`, `apps/web/src/lib/channels/*` (`email.ts`, `whatsapp.ts`, `instagram.ts`, `types.ts`)
 - wołający: `apps/web/src/actions/inquiries.ts`, `actions/messages.ts`, `app/api/inquiries/route.ts`, `app/api/webhooks/*`, `app/admin/**`
 
 Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
@@ -76,6 +76,11 @@ pnpm knip
 ## Decyzje techniczne
 - 2026-12-17 · Silnik w dwóch PR-ach: tu fazy, zdarzenia, wiadomości i kanały; AI i link depozytu w FA-A.06 · jeden PR na całość byłby nie do przejrzenia na ścieżce, której nie wolno złamać; ten podział idzie wzdłuż zależności (AI i depozyt wołają silnik, nie odwrotnie).
 - 2026-12-17 · Przeniesienie bez zmiany zachowania; 10 obecnych statusów zostaje do FA-A.20.
+- 2026-12-19 · Kryterium grepa poszerzone do każdego odwołania `@/lib/(inquiries|events|messages|channels)` (także `vi.mock`, `await import`, `import('…').Type`, skrypty `proofs`) · sam `from '…'` widzi 115 ze 179 odwołań.
+- 2026-12-19 · Żywa ścieżka porównuje kolejne zdarzenia i wiadomości wiersz po wierszu, nie `count(*)` po typie; najpierw dwa przebiegi na `main`, żeby wykazać powtarzalność · samo zliczenie nie widzi zmiany kolejności.
+- 2026-12-19 · Tworzenie linku w Stripe podstawione, wpłata wysłana jako podpisany webhook na prawdziwą trasę · tor nie ma testowego klucza Stripe, a dodanie go to zmiana sekretu.
+- 2026-12-19 · `deposit.ts` i `deposit-fallback.ts` przechodzą już tutaj · `history.ts` potrzebuje `isDepositCurrency`, a to czyste funkcje bez wywołań Stripe.
+- 2026-12-19 · `packages/db/src/shared/` zostaje na miejscu, wiersz w `docs/deferred-tasks.md` · ten PR dotyczy tylko silnika.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: silnik (fazy + historia, wiadomości + wysyłka, AI, link depozytu) wycinamy do wspólnego pakietu, nigdy nie kopiujemy.
