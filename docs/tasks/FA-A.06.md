@@ -2,7 +2,7 @@
 id: FA-A.06
 title: `packages/core` cz. 2 — AI przy zapytaniu i link do zaliczki
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
@@ -74,6 +74,12 @@ pnpm knip
 ## Decyzje techniczne
 - 2026-12-17 · Webhook Stripe zostaje w `apps/web` · adres webhooka jest ustawiony u dostawcy; przeniesienie trasy do drugiej aplikacji wymagałoby zmiany adresu na produkcji bez żadnej korzyści · odrzucono: webhooki w `apps/admin`.
 - 2026-12-17 · Bez zmian w promptach i regułach — to zadanie przenosi kod; dopracowanie bota to osobny temat tj.
+- 2026-12-19 · Klucz Anthropic, dzienny limit, kanały, adres strony i klient Stripe wchodzą jako argumenty bez wartości domyślnej, a `core-deps.ts` czyta je w chwili użycia · wzór z FA-A.05; brak ustawienia wychodzi przy kompilacji · odrzucono: odczyt `process.env` w pakiecie.
+- 2026-12-19 · Klient Stripe w `core-deps.ts` powstaje przy pierwszym użyciu · plik importują też formularz zapytania i poczta przychodząca, a one nie mogą zależeć od Stripe · odrzucono: tworzenie przy ładowaniu modułu (bez klucza wywracało trasy, które Stripe nie używają).
+- 2026-12-19 · `createDepositLink` dostaje aktora i klienta bazy w argumentach; `requireAdmin()` i `revalidatePath` zostają w akcji · strażnik należy do aplikacji · odrzucono: sprawdzanie uprawnień w pakiecie.
+- 2026-12-19 · `updateDepositLinkDetails` zwraca `changed` · akcja pomija odświeżenie strony przy tych samych wartościach, tak jak dotąd · odrzucono: odświeżanie zawsze.
+- 2026-12-19 · `./ai/*` i `./stripe/*` bez eksportu `browser`, wyjątek `stripe/product-details` · import w komponencie klienckim wywraca build · odrzucono: pakiet `server-only` (nowa zależność).
+- 2026-12-19 · `@anthropic-ai/sdk` znika z `apps/web`, `stripe` zostaje (typ w trasie webhooka) · knip zgłasza nieużywaną zależność · odrzucono: trzymanie SDK dla jednego skryptu z `scripts/proofs/`, który bierze go teraz z pakietu.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: agent mailowy odpisuje sam jak dziś, do czasu dopracowania bota.
