@@ -108,7 +108,8 @@ same PR. `occurred_at` is separate from `created_at` so backfills can carry the 
 
 Every `status.changed` written by `transition()` carries `facts` for the funnel (FA-A.21): location,
 party size, trip length and value (cents, currency, the EUR rate of that moment), each only when known.
-What a person or the form filled in wins over what the AI read; an unreadable fact never blocks the change.
+People, days and country: what the AI read in the thread wins over the form, and a number of people that a
+person corrected (it differs from the form) wins over both. An unreadable fact never blocks the change.
 
 This table exists from stage 1 and is written to **before anything reads it**.
 
@@ -222,7 +223,8 @@ message that justifies it, a summary in Polish and the trip data. `decidePhase()
 - it may set only Collecting info, Waiting guide, Offer presented, Lost and Postponed, and changes
   nothing in Paid, Completed, Cancelled and Postponed; from Lost it goes only to Collecting info;
 - the evidence must be of the right kind (our delivered message with the quoted price; the client's own
-  message for Lost, Postponed and reopening) and newer than the last change a person made;
+  message for Lost, Postponed and reopening; our question is enough to go back to Collecting info from Waiting
+  guide, Offer presented or Awaiting payment, when the client has written since that phase began) and newer than the last change a person made;
 - the edge must be in the table above; the AI never goes round through another phase.
 A refused proposal leaves the phase and is logged with a code; the summary is saved anyway. The summary
 lives in `inquiry_ai_summaries` (`02-data-model.md`), numbered so that an older pass cannot overwrite a

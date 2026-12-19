@@ -117,6 +117,11 @@ grep -rnE "\.update\(\{ ?status" apps/web/src packages/core/src packages/db/src
 - 2026-12-19 · Odmowa modelu liczy się jako nieudany przebieg · stary stan zostaje, a cron spróbuje ponownie · odrzucono: zapasowy model.
 - 2026-12-19 · `AI_PHASE_ENABLED` jest czytane przez aplikację, a kod przebiegu ładuje się dopiero przy włączonym · wyłączone = zero wywołań i zero odczytów nowej tabeli · odrzucono: przełącznik w `@fa/core`.
 - 2026-12-19 · Numer migracji 20261219170000 · 20261219160000 zajęła FA-A.30 · odrzucono: —.
+- 2026-12-19 · Powrót do Collecting info z Waiting guide, Offer presented i Awaiting payment uzasadnia też nasza dostarczona wiadomość do klienta, o ile klient napisał po wejściu w fazę, a nasza wiadomość też jest z tej fazy; bez znanej daty wejścia odmowa · w rozmowie 2 model miał rację, a reguła odmówiła (`evidence_wrong_kind`) · odrzucono: zmiana samej instrukcji modelu.
+- 2026-12-19 · Liczba osób z zakładki Brief liczy się jako poprawka człowieka tylko, gdy różni się od formularza · pole jest wypełnione z formularza i zapisuje się z każdym innym polem (na produkcji 36 z 41 zapisanych = formularz) · odrzucono: każda zapisana liczba.
+- 2026-12-19 · Liczba dni nie ma pola poprawki (`confirmed_date` to dowolny tekst), więc kolejność to AI → formularz; `trip_length` liczymy z `trip_days` · oba pola zawsze się zgadzają · odrzucono: nowa kolumna.
+- 2026-12-19 · Model podaje kraj i region osobno, do zdarzenia idzie sam kraj w pisowni formularza · „Norway” i „Norway, Gaula” to nie dwa kraje w lejku · odrzucono: tekst modelu wprost.
+- 2026-12-19 · Oznaczenia wiadomości („m2”) usuwa z tekstów kod, poza instrukcją dla modelu; liczba przed nimi („40 m2”) to metry i zostaje · podsumowanie zapisuje się zawsze · odrzucono: odrzucenie odpowiedzi z oznaczeniem.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: AI robi całą pracę w tle (statusy, szkice); dane do lejka zapisuje AI.
@@ -126,3 +131,7 @@ grep -rnE "\.update\(\{ ?status" apps/web/src packages/core/src packages/db/src
 - 2026-12-19, tj: drugi formularz tej samej osoby i zapytanie podejrzane o robota nie dostają podsumowania, dopóki nie dojdzie do nich wiadomość.
 - 2026-12-19, tj: kod powstaje z atrapą modelu, klucz później; 20 rozmów czeka na klucz.
 - 2026-12-19, tj: zgoda na migrację na produkcji (PR #278).
+- 2026-12-19, tj, po 20 rozmowach (19 zgodnych): lejek, osoby i dni — najnowsze liczby od klienta wygrywają z formularzem; liczba poprawiona ręcznie wygrywa z obiema.
+- 2026-12-19, tj: lejek, wartość — gdy klient zmienia wyjazd, a nowej ceny jeszcze nie ma, zostaje ostatnia cena, którą wysłaliśmy.
+- 2026-12-19, tj: styl i długość podsumowań zostają.
+- 2026-12-19, tj: lejek, kraj — najnowszy od klienta; wcześniejsze kroki zostają przy starym kraju, kraj w zapytaniu się nie zmienia.
