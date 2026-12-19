@@ -9,8 +9,9 @@
 
 import crypto from 'crypto'
 import { vi, describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest'
-import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
+import { createServiceClient as db } from '@fa/db/server'
+import { createAnonTestClient } from '@fa/db/testing/anon-client'
 
 const h = vi.hoisted(() => ({
   sessionClient: null as unknown,
@@ -29,17 +30,10 @@ const h = vi.hoisted(() => ({
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'stripe-signature': h.signature }) }))
 vi.mock('@/lib/env', () => ({ env: h.env }))
-vi.mock('@fa/db/server', async () => {
-  const { createClient } = await import('@supabase/supabase-js')
-  return {
-    createClient: vi.fn(async () => h.sessionClient),
-    createServiceClient: vi.fn(() =>
-      createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      }),
-    ),
-  }
-})
+vi.mock('@fa/db/server', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/server')>()),
+  createClient: async () => h.sessionClient,
+}))
 // The real signature check, no network: constructEvent is local arithmetic.
 vi.mock('@fa/core/stripe/client', async () => {
   const { default: Stripe } = await import('stripe')
@@ -64,17 +58,11 @@ import { POST as whatsappInbound } from '@/app/api/webhooks/whatsapp/route'
 import { POST as stripeDeposit } from '@/app/api/webhooks/stripe-deposit/route'
 import { NextRequest } from 'next/server'
 
-type Db = SupabaseClient<Database>
 type InquiryInsert = Database['public']['Tables']['inquiries']['Insert']
 
 const PREFIX = 'a2000000-0000-4000-8000-'
 const DATE = '2099-06-01'
 const BEFORE_PAYMENT = ['new', 'qualifying', 'waiting_guide', 'offer_presented', 'awaiting_payment'] as const
-
-const db = (): Db => createSupabaseClient<Database>(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { autoRefreshToken: false, persistSession: false } },
-)
 
 const created: string[] = []
 const queued: string[] = []
@@ -150,10 +138,7 @@ async function queueUnmatched(createdAt: string): Promise<string> {
 }
 
 beforeAll(async () => {
-  const client = createSupabaseClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } },
-  )
+  const client = createAnonTestClient()
   const { data, error } = await client.auth.signInWithPassword({ email: 'admin@seed.test', password: 'seed-admin-password-2026' })
   if (error != null || data.user == null) throw new Error(`sign-in failed: ${error?.message}`)
   h.sessionClient = client

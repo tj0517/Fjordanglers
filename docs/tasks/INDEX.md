@@ -231,7 +231,7 @@ Tor tj (zapytania i liczby):
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-A.20 | Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed) | L | opus | todo | FA-A.05 |
+| FA-A.20 | Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed) | L | opus | in_progress | FA-A.05 |
 | FA-A.21 | AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek | L | opus | todo | FA-A.20, FA-A.06 |
 | FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | todo | FA-A.21, FA-A.03 |
 | FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | sonnet | todo | FA-A.22 |

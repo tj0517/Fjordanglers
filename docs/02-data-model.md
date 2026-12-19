@@ -272,6 +272,17 @@ Price rule (`packages/db/src/shared/guides/price.ts`): guide = P − 10%, client
 no session reads or writes, an admin's neither. Access only through `packages/db/src/guides/*`
 (service client) after the caller's guard; EXECUTE on the functions is the service role's alone.
 
+### Added in FA-A.20 — phases of an inquiry
+
+`inquiries.status` allows `postponed`; `handed_over` stays allowed but means `paid` (see
+`docs/deferred-tasks.md`). New nullable columns on `inquiries`:
+- `handed_over_at timestamptz`, `handed_over_by uuid → auth.users ON DELETE SET NULL` — the
+  handover tick (`inquiries_handed_over_check`: no person without a time).
+- `postponed_until date`, `postponed_from text`, `postponed_client_wrote_at timestamptz` —
+  `inquiries_postponed_check`: the first two are set exactly while `status = 'postponed'`
+  (`postponed_from` is a phase before payment), all three are NULL otherwise. Any write that
+  moves the status off `postponed` must clear them.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),

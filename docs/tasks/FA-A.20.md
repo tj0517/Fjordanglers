@@ -2,7 +2,7 @@
 id: FA-A.20
 title: Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed)
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -93,7 +93,19 @@ supabase db reset && supabase db diff --local
 - 2026-12-19 · `handed_over` zostaje na razie dozwolone w ograniczeniu bazy, choć kod go już nie ustawia · stara wersja strony działa między migracją a wdrożeniem · odrzucono: usunięcie wartości w tej samej migracji.
 - 2026-12-19 · Start po merge'u FA-A.06 · oba zadania zmieniają `auto-send.ts` i webhook `email-inbound`.
 - 2026-12-19 · Kryterium „na lokalnej kopii” zmienione na dane syntetyczne · danych osobowych z produkcji nie kopiujemy.
+- 2026-12-19 · Numer migracji 20261219150000 · FA-A.11 (20261219140000) weszła na produkcję pierwsza, a `db push` odrzuca starszy numer · odrzucono: `--include-all` w workflow.
+- 2026-12-19 · Przesunięcie wierszy nie zmienia `updated_at` · ekran finansów datuje nim deal bez daty oferty · odrzucono: zwykły UPDATE z wyzwalaczem.
+- 2026-12-19 · Data, faza sprzed odłożenia i oznaczenie istnieją tylko w `postponed` i pilnuje tego baza · nikt nie zostawi starej daty na przywróconym zapytaniu · odrzucono: kontrolę tylko w kodzie.
+- 2026-12-19 · `handed_over` czytane przez `canonicalStatus()` jako `paid` · wiersz zapisany starym kodem nie psuje ekranu · odrzucono: osobną fazę z etykietą.
+- 2026-12-19 · Oznaczenie „klient napisał” ma własne zdarzenie `inquiry.client_wrote_while_postponed` · każda zmiana stanu zostawia zdarzenie w tym samym kroku · odrzucono: poleganie na `message.received`, którego dopinanie wiadomości nie zapisuje.
+- 2026-12-19 · Data powrotu: prawdziwa data, dziś lub później · data z przeszłości to literówka · odrzucono: dowolny tekst daty.
+- 2026-12-19 · W Postponed oferty i linku do zapłaty nie zmienia się, dopóki zapytanie nie wróci · link wysłany z fazy przed Awaiting payment nie prowadziłby do Paid · odrzucono: pozostawienie przycisków bez skutku.
+- 2026-12-19 · Webhook WhatsApp zapisuje pustą listę załączników zamiast `null` · baza odrzucała każdą dopasowaną wiadomość tekstową, więc faza nie mogła się zmienić · odrzucono: osobne zadanie.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: lista faz jak w tabeli; handed over to powiadomienie + ptaszek; Odłożone schowane, przypomnienie w dniu podanym przez klienta.
 - 2026-12-19, tj: zatwierdzone przejścia (O-66), nazwy „Collecting info” i „Postponed”; wiadomość klienta w Postponed tylko oznacza zapytanie; Completed bez ptaszka dozwolone; stare wpisy New i Collecting info wyrównujemy w obie strony do wiadomości w systemie; odkładanie dopiero w nowym panelu.
+- 2026-12-19, tj: ptaszek przekazania dostają także zapytania już Completed albo Paid, które mają zapisane przekazanie w historii; fazy bez zmian.
+- 2026-12-19, tj: klient płaci, gdy zapytanie odłożono z Awaiting payment → samo wraca do Awaiting payment i przechodzi na Paid, oba kroki w historii, data powrotu znika.
+- 2026-12-19, tj: Postponed nie liczy się w finansach (otwarte deale, możliwy przychód) ani w liczniku aktywnych w Pipeline; wraca po przywróceniu.
+- 2026-12-19, tj: zgoda na migrację na produkcji po pokazaniu liczb (5 Handed over → Paid z ptaszkiem, 5 Qualifying → New, 0 New → Collecting info, 3 bez zmian).

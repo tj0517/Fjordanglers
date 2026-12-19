@@ -200,6 +200,7 @@ describe('Inbound routing — guide phone match', () => {
         inquiryId: 'inq-1',
       }),
     )
+    expect(vi.mocked(applyAnglerMessage)).not.toHaveBeenCalled()
   })
 })
 
@@ -224,6 +225,11 @@ describe('Inbound routing — angler phone match', () => {
     expect(vi.mocked(emitEvent)).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ type: 'message.received', inquiryId: 'inq-2' }),
+    )
+    expect(msgInsert?.row.media).toEqual([])  // NOT NULL in the database (FA-A.20)
+    expect(vi.mocked(applyAnglerMessage)).toHaveBeenCalledWith(
+      expect.anything(),
+      { inquiryId: 'inq-2', channel: 'whatsapp', source: 'webhook', receivedAt: MOCK_INBOUND.occurredAt.toISOString() },
     )
   })
 })
