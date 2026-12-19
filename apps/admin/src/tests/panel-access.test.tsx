@@ -99,7 +99,9 @@ function renderOf(href: keyof typeof PAGES) {
   return spy
 }
 
-const menuOf = (screen: string) => [...screen.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href)
+/** Links of the menu only: the Guides list has links of its own. */
+const menuOf = (screen: string) =>
+  [...(/<nav[\s\S]*?<\/nav>/.exec(screen)?.[0] ?? '').matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href)
 
 /** The layout and the page as Next runs them: both, whatever the layout decides to show. */
 async function open(href: keyof typeof PAGES) {
@@ -200,7 +202,8 @@ describe('signed in', () => {
     expect(menuOf(screen)).toEqual(['/inquiries', '/guides', '/pages', '/bot-settings'])
     expect(screen).not.toContain('Numbers')
     expect(page).toContain('>Inquiries</h1>')
-    for (const href of ['/guides', '/pages', '/bot-settings'] as const) expect((await open(href)).page).toContain('Nothing here yet.')
+    for (const href of ['/pages', '/bot-settings'] as const) expect((await open(href)).page).toContain('Nothing here yet.')
+    expect((await open('/guides')).page).toContain('Search by name')
   })
 
   it('RED: staff@seed.test on /numbers → "No access", and the page\'s render function never runs', async () => {
@@ -229,7 +232,7 @@ describe('signed in', () => {
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
       expect(page).toContain(`>${label}</h1>`)
-      expect(page).toContain('Nothing here yet.')
+      expect(page).toContain(label === 'Guides' ? 'Search by name' : 'Nothing here yet.')
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }
