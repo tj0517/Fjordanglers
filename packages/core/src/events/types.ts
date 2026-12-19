@@ -45,8 +45,9 @@ const EMITTED_EVENT_TYPES = [
   'payment.link_details_updated', // admin renames the active link's Stripe product, URL unchanged (FA-1.77); payload: link_id, product_id, before, after
   'payment.received',         // checkout.session.completed webhook; UnmatchedLinker as fallback
   'guide.notified_paid',      // message to the guide marked "told about the deposit" (FA-1.12)
-  'contacts.exchanged',       // contacts sent to both sides (FA-1.12)
-  'status.changed',           // transition()
+  'contacts.exchanged',       // contacts sent to both sides (FA-1.12); sets the handover tick, phase unchanged (FA-A.20)
+  'status.changed',           // transition(); payload: reason (+ postponed_until when to_status = postponed, FA-A.20)
+  'inquiry.client_wrote_while_postponed', // the "client wrote" mark was set (FA-A.20, applyAnglerMessage); actor system, phase unchanged
   'inquiry.lost',             // transition('lost') with a lost_reason_code
   'trip.completed',           // trip finished
   'agent.auto_send_decided',  // hybrid auto-send decision: score, send, reasons (FA-1.27)

@@ -29,7 +29,7 @@ import { stripe } from '@/lib/core-deps'
 import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
 import { emitEvent } from '@fa/core/events/emit'
-import { transition } from '@fa/core/inquiries/state'
+import { transitionToPaid } from '@fa/core/inquiries/state'
 import { getInquiryExperience, tripTitleOf } from '@fa/core/inquiries/experience-lookup'
 import {
   sendDepositConfirmedAnglerEmail,
@@ -164,7 +164,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
   }
 
   try {
-    await transition(svc, inquiryId, 'paid', {
+    await transitionToPaid(svc, inquiryId, {
       actor:   { kind: 'system' },
       source:  'webhook',
       channel: 'stripe',

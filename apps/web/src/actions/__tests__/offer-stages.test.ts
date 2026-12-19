@@ -360,7 +360,7 @@ describe('change accepted option with an active deposit link (D2.5)', () => {
 // ─── D2.4 — guide steps without a message ─────────────────────────────────────
 
 describe('Notify guide / Contacts exchanged without a guide message (D2.4)', () => {
-  it('notify works with no message, once; contacts works with no message and hands over', async () => {
+  it('notify works with no message, once; contacts works with no message, sets the tick once and leaves the phase paid', async () => {
     await makeInquiry(INQ.guide, 'paid', { deposit_paid_at: new Date().toISOString() })
 
     expect(await markGuideNotifiedPaid(INQ.guide, null)).toEqual({ success: true })
@@ -368,12 +368,15 @@ describe('Notify guide / Contacts exchanged without a guide message (D2.4)', () 
       .toEqual({ success: false, error: 'The guide is already marked as notified' })
     expect(await markContactsExchanged(INQ.guide, null)).toEqual({ success: true })
 
-    expect((await inquiry(INQ.guide)).status).toBe('handed_over')
+    const { data: row } = await db().from('inquiries').select('status, handed_over_at, handed_over_by').eq('id', INQ.guide).single()
+    expect(row).toMatchObject({ status: 'paid', handed_over_by: adminId })
+    expect(row!.handed_over_at).not.toBeNull()
+    expect(await markContactsExchanged(INQ.guide, null))
+      .toEqual({ success: false, error: 'Contacts are already exchanged' })
     const ev = await events(INQ.guide)
-    expect(ev.map(e => e.type)).toEqual(['guide.notified_paid', 'contacts.exchanged', 'status.changed'])
+    expect(ev.map(e => e.type)).toEqual(['guide.notified_paid', 'contacts.exchanged'])
     expect(ev[0]).toMatchObject({ message_id: null })
     expect(ev[1]).toMatchObject({ message_id: null })
-    expect(ev[2]).toMatchObject({ from_status: 'paid', to_status: 'handed_over' })
   })
 
   it('refuses before the deposit is paid', async () => {

@@ -84,8 +84,13 @@ describe('NextStepCard — no action for the stage → no frame', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('handed_over renders nothing', () => {
-    const { container } = render(<NextStepCard {...base} inquiryStatus="handed_over" />)
+  it('paid with the handover tick renders nothing (FA-A.20)', () => {
+    const { container } = render(<NextStepCard {...base} inquiryStatus="paid" guideNotifiedPaid handedOver />)
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('postponed renders nothing until it is restored (FA-A.20)', () => {
+    const { container } = render(<NextStepCard {...base} inquiryStatus="postponed" />)
     expect(container.innerHTML).toBe('')
   })
 

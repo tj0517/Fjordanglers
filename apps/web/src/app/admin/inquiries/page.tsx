@@ -5,6 +5,7 @@
 
 import { Suspense } from 'react'
 import { createServiceClient } from '@fa/db/server'
+import { canonicalStatus } from '@fa/core/inquiries/state'
 import { getInquiryExperiences } from '@fa/core/inquiries/experience-lookup'
 import { listReminderStates } from '@/lib/guide-requests/reminder'
 import { InquiriesClient } from './InquiriesClient'
@@ -23,10 +24,10 @@ export default async function AdminInquiriesPage() {
   // ── Fetch all inquiries ─────────────────────────────────────────────────────
   const { data: rawAll } = await svc
     .from('inquiries')
-    .select('id, status, angler_name, angler_email, angler_phone, requested_dates, party_size, created_at, trip_id, experience_page_id, internal_commission_eur, deal_currency, lost_reason, last_contact_at, next_action, assigned_guide_id, guide_acceptance, guide_decline_reason, external_offer_sent, offer_sent_at, source, qualified, trip_country')
+    .select('id, status, angler_name, angler_email, angler_phone, requested_dates, party_size, created_at, trip_id, experience_page_id, internal_commission_eur, deal_currency, lost_reason, last_contact_at, next_action, assigned_guide_id, guide_acceptance, guide_decline_reason, external_offer_sent, offer_sent_at, source, qualified, trip_country, handed_over_at')
     .order('created_at', { ascending: false })
 
-  const allRows = (rawAll ?? []) as InquiryRow[]
+  const allRows: InquiryRow[] = (rawAll ?? []).map(row => ({ ...row, status: canonicalStatus(row.status) }))
 
   // ── Trip titles + slugs + countries ──────────────────────────────────────────
   // One lookup for the whole list. The maps are keyed by INQUIRY id, because an

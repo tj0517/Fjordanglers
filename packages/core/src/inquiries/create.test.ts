@@ -20,7 +20,7 @@ vi.mock('../events/emit', () => ({
 import { createServiceClient } from '@fa/db/server'
 import { emitEvent } from '../events/emit'
 import { createInquiry } from './create'
-import { warsawToday } from './history'
+import { warsawToday } from './dates'
 
 const mockEmitEvent = vi.mocked(emitEvent)
 

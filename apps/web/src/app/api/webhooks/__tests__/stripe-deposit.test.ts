@@ -48,7 +48,7 @@ vi.mock('@/lib/email', () => ({
 }))
 
 vi.mock('@fa/core/inquiries/state', () => ({
-  transition:      vi.fn(),
+  transitionToPaid: vi.fn(),
   TransitionError: class TransitionError extends Error {},
 }))
 
@@ -72,7 +72,7 @@ import { stripe } from '@/lib/core-deps'
 import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import { sendDepositConfirmedAnglerEmail, sendDepositConfirmedFaEmail } from '@/lib/email'
 import { emitEvent } from '@fa/core/events/emit'
-import { transition } from '@fa/core/inquiries/state'
+import { transitionToPaid } from '@fa/core/inquiries/state'
 
 type PaymentLinkResponse = Awaited<ReturnType<typeof stripe.paymentLinks.retrieve>>
 
@@ -216,7 +216,7 @@ describe('stripe-deposit webhook — Payment Link session (D1)', () => {
       ([, params]) => params.type === 'payment.received'
     )
     expect(paymentReceivedCalls).toHaveLength(1)
-    expect(vi.mocked(transition)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(transitionToPaid)).toHaveBeenCalledTimes(1)
   })
 
   it('returns 200 and writes nothing when payment link metadata has wrong payment_type', async () => {
@@ -348,7 +348,7 @@ describe('stripe-deposit webhook — payment link retrieve failure (D4)', () => 
       ([, params]) => params.type === 'payment.received'
     )
     expect(paymentReceivedCalls).toHaveLength(1)
-    expect(vi.mocked(transition)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(transitionToPaid)).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -380,7 +380,7 @@ describe('stripe-deposit webhook — parallel double delivery (D2)', () => {
       ([, params]) => params.type === 'payment.received'
     )
     expect(paymentReceivedCalls).toHaveLength(1)
-    expect(vi.mocked(transition)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(transitionToPaid)).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -444,7 +444,7 @@ describe('stripe-deposit webhook — idempotency (atomic UPDATE returns empty)',
 
     expect(response.status).toBe(200)
     expect(vi.mocked(emitEvent)).not.toHaveBeenCalled()
-    expect(vi.mocked(transition)).not.toHaveBeenCalled()
+    expect(vi.mocked(transitionToPaid)).not.toHaveBeenCalled()
   })
 })
 
@@ -500,7 +500,7 @@ describe('stripe-deposit webhook — sequential double call', () => {
       ([, params]) => params.type === 'payment.received'
     )
     expect(paymentReceivedCalls).toHaveLength(1)
-    expect(vi.mocked(transition)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(transitionToPaid)).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -777,7 +777,7 @@ describe('stripe-deposit webhook — FA email is awaited (FA-M.15)', () => {
 
     expect(response.status).toBe(200)
     expect(emitEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ type: 'payment.received' }))
-    expect(transition).toHaveBeenCalledWith(expect.anything(), 'inq-test', 'paid', expect.anything())
+    expect(transitionToPaid).toHaveBeenCalledWith(expect.anything(), 'inq-test', expect.anything())
     expect(errSpy).toHaveBeenCalledWith('[stripe-deposit/webhook] FA email error:', expect.any(TypeError))
     errSpy.mockRestore()
   })

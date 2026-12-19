@@ -16,6 +16,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import crypto from 'crypto'
 import { emitEvent } from '@fa/core/events/emit'
+import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
 import { whatsappAdapter } from '@fa/core/channels/whatsapp'
 import type { InboundMessage } from '@fa/core/channels/types'
@@ -68,6 +69,8 @@ vi.mock('@fa/core/channels/whatsapp', () => ({
 vi.mock('@fa/core/events/emit', () => ({
   emitEvent: vi.fn().mockResolvedValue(undefined),
 }))
+
+vi.mock('@fa/core/inquiries/incoming-message', () => ({ applyAnglerMessage: vi.fn() }))
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

@@ -2,7 +2,8 @@
  * Email-inbound webhook — matched path. FA-1.25 / FA-1.27
  *
  * FA-1.25: classifyInquiry (old agent rounds) must NOT be called on inbound emails.
- * FA-1.27: D2 transition (new → qualifying) and flag-off behaviour.
+ * FA-A.20: the client's message moves new → qualifying whatever the agent did and whether or
+ * not it is switched on. FA-1.27: flag-off means no agent call.
  */
 
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
@@ -34,7 +35,6 @@ vi.mock('@fa/core/events/emit', () => ({
 }))
 
 vi.mock('@fa/core/ai/auto-send', () => ({
-  hasAgentAutoReply: vi.fn().mockResolvedValue(false),
   autoSendReply:     vi.fn().mockResolvedValue(null),
 }))
 
@@ -47,7 +47,7 @@ import { createServiceClient } from '@fa/db/server'
 import { classifyInquiry } from '@fa/core/ai/inquiry-agent'
 import { emitEvent } from '@fa/core/events/emit'
 import { transition } from '@fa/core/inquiries/state'
-import { hasAgentAutoReply, autoSendReply } from '@fa/core/ai/auto-send'
+import { autoSendReply } from '@fa/core/ai/auto-send'
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 
@@ -128,12 +128,11 @@ describe('email-inbound webhook — matched path, FA-1.25', () => {
   })
 })
 
-// ─── FA-1.27: D2 transition ───────────────────────────────────────────────────
+// ─── FA-A.20: the phase follows the client's message ─────────────────────────
 
-describe('email-inbound webhook — D2 transition, FA-1.27', () => {
-  it('transitions new → qualifying when inquiry is new AND has a prior agent auto-reply', async () => {
+describe('email-inbound webhook — client message and the phase, FA-A.20', () => {
+  it('moves new → qualifying as the system, before the agent runs', async () => {
     setupDb('new')
-    vi.mocked(hasAgentAutoReply).mockResolvedValueOnce(true)
 
     const { POST } = await import('@/app/api/webhooks/email-inbound/route')
     await POST(makeRequest())
@@ -141,16 +140,17 @@ describe('email-inbound webhook — D2 transition, FA-1.27', () => {
     expect(vi.mocked(transition)).toHaveBeenCalledTimes(1)
     const [, , toStatus, opts] = vi.mocked(transition).mock.calls[0] as unknown as [unknown, unknown, string, Record<string, unknown>]
     expect(toStatus).toBe('qualifying')
-    expect((opts.actor as Record<string, unknown>).kind).toBe('agent')
+    expect(opts).toMatchObject({ actor: { kind: 'system' }, source: 'webhook', channel: 'email' })
     expect(vi.mocked(emitEvent)).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ type: 'message.received' }),
     )
+    expect(vi.mocked(transition).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(autoSendReply).mock.invocationCallOrder[0])
   })
 
-  it('does NOT transition when inquiry is new but has NO prior agent auto-reply', async () => {
-    setupDb('new')
-    vi.mocked(hasAgentAutoReply).mockResolvedValueOnce(false)
+  it('leaves an inquiry that is past new where it is', async () => {
+    setupDb('waiting_guide')
 
     const { POST } = await import('@/app/api/webhooks/email-inbound/route')
     await POST(makeRequest())
@@ -158,14 +158,14 @@ describe('email-inbound webhook — D2 transition, FA-1.27', () => {
     expect(vi.mocked(transition)).not.toHaveBeenCalled()
   })
 
-  it('does NOT call autoSendReply or transition when AI_AUTO_REPLY_ENABLED is false', async () => {
+  it('moves the phase and does NOT call autoSendReply when AI_AUTO_REPLY_ENABLED is false', async () => {
     mockEnv.AI_AUTO_REPLY_ENABLED = false
     setupDb('new')
 
     const { POST } = await import('@/app/api/webhooks/email-inbound/route')
     await POST(makeRequest())
 
-    expect(vi.mocked(transition)).not.toHaveBeenCalled()
+    expect(vi.mocked(transition)).toHaveBeenCalledTimes(1)
     expect(vi.mocked(autoSendReply)).not.toHaveBeenCalled()
     expect(anthropicCreateMock).toHaveBeenCalledTimes(0)
   })

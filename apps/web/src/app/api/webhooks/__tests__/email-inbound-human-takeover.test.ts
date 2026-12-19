@@ -7,8 +7,8 @@
  *
  * A client message in a thread a human has taken over: the message and `message.received`
  * are stored, autoSendReply runs and answers "human has taken over the thread" (event
- * `agent.auto_send_decided`, sent=false) without a draft, a judge call or a send. The D2
- * transition (new → qualifying) keeps its own rule.
+ * `agent.auto_send_decided`, sent=false) without a draft, a judge call or a send. The phase
+ * follows the client on its own (new → qualifying, FA-A.20).
  */
 
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
@@ -159,7 +159,7 @@ afterEach(() => {
 })
 
 describe('email-inbound webhook — client message after a human reply (FA-1.48)', () => {
-  it('stores the message and message.received, then autoSendReply answers "human has taken over" — no draft, no judge, no send, no D2', async () => {
+  it('stores the message and message.received, then autoSendReply answers "human has taken over" — no draft, no judge, no send; the phase still follows the client (FA-A.20)', async () => {
     setupDb({ status: 'new', messages: [FIRST_CLIENT_MSG, MANUAL_REPLY] })
 
     const { POST } = await import('@/app/api/webhooks/email-inbound/route')
@@ -179,10 +179,11 @@ describe('email-inbound webhook — client message after a human reply (FA-1.48)
     expect(vi.mocked(draftReply)).not.toHaveBeenCalled()
     expect(vi.mocked(judgeReply)).not.toHaveBeenCalled()
     expect(vi.mocked(sendMessage)).not.toHaveBeenCalled()
-    expect(vi.mocked(transition)).not.toHaveBeenCalled()
+    expect(vi.mocked(transition)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(transition).mock.calls[0][2]).toBe('qualifying')
   })
 
-  it('leaves D2 untouched: an earlier agent auto-reply still moves new → qualifying, while the human takeover keeps the agent silent', async () => {
+  it('an earlier agent auto-reply changes nothing: new → qualifying, and the human takeover keeps the agent silent', async () => {
     setupDb({ status: 'new', messages: [FIRST_CLIENT_MSG, AUTO_REPLY, MANUAL_REPLY] })
 
     const { POST } = await import('@/app/api/webhooks/email-inbound/route')
