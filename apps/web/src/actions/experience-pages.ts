@@ -11,11 +11,11 @@
  */
 
 import { revalidatePath, revalidateTag } from 'next/cache'
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
-import { CACHE_TAG_EXPERIENCES } from '@/lib/supabase/queries'
-import { availabilityWindow } from '@/lib/availability-window'
-import type { Database } from '@/lib/supabase/database.types'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { CACHE_TAG_EXPERIENCES } from '@fa/db/queries'
+import { availabilityWindow } from '@fa/db/shared/availability-window'
+import type { Database } from '@fa/db/database.types'
 import {
   basePriceCents,
   contentBlocksSchema,
@@ -51,7 +51,7 @@ import {
   type OptionV2Input,
   type SeasonPeriodItem,
   type StoredHeroFacts,
-} from '@/lib/experiences/v2-editor'
+} from '@fa/db/shared/experiences/v2-editor'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -231,10 +231,10 @@ export async function createExperiencePage(
       best_months:                      payload.best_months   ?? null,
       season_months:                    payload.season_months ?? [],
       peak_months:                      payload.peak_months   ?? [],
-      species_details:                  (payload.species_details ?? []) as unknown as import('@/lib/supabase/database.types').Json,
-      boats:                            (payload.boats ?? []) as unknown as import('@/lib/supabase/database.types').Json,
-      special_attractions:              (payload.special_attractions ?? []) as unknown as import('@/lib/supabase/database.types').Json,
-      accommodations:                   (payload.accommodations ?? []) as unknown as import('@/lib/supabase/database.types').Json,
+      species_details:                  (payload.species_details ?? []) as unknown as import('@fa/db/database.types').Json,
+      boats:                            (payload.boats ?? []) as unknown as import('@fa/db/database.types').Json,
+      special_attractions:              (payload.special_attractions ?? []) as unknown as import('@fa/db/database.types').Json,
+      accommodations:                   (payload.accommodations ?? []) as unknown as import('@fa/db/database.types').Json,
       what_to_bring:                    payload.what_to_bring ?? [],
       includes:                         payload.includes ?? [],
       excludes:                         payload.excludes ?? [],
@@ -243,8 +243,8 @@ export async function createExperiencePage(
       og_image_url:                     payload.og_image_url     ?? null,
       location_lat:                     payload.location_lat     ?? null,
       location_lng:                     payload.location_lng     ?? null,
-      location_area:                    (payload.location_area   ?? null) as unknown as import('@/lib/supabase/database.types').Json,
-      location_spots:                   (payload.location_spots  ?? null) as unknown as import('@/lib/supabase/database.types').Json,
+      location_area:                    (payload.location_area   ?? null) as unknown as import('@fa/db/database.types').Json,
+      location_spots:                   (payload.location_spots  ?? null) as unknown as import('@fa/db/database.types').Json,
     })
     .select('id, slug')
     .single()
@@ -335,21 +335,21 @@ export async function updateExperiencePage(
   if (payload.season_months     != null)       update.season_months          = payload.season_months
   if (payload.peak_months       != null)       update.peak_months            = payload.peak_months
   if (payload.species_details   != null)       update.species_details        = payload.species_details
-  if (payload.boats             != null)       update.boats                  = payload.boats as unknown as import('@/lib/supabase/database.types').Json
+  if (payload.boats             != null)       update.boats                  = payload.boats as unknown as import('@fa/db/database.types').Json
   if (payload.special_attractions != null) update.special_attractions           = payload.special_attractions
-  if (payload.accommodations      != null) update.accommodations                = payload.accommodations as unknown as import('@/lib/supabase/database.types').Json
+  if (payload.accommodations      != null) update.accommodations                = payload.accommodations as unknown as import('@fa/db/database.types').Json
   if (payload.what_to_bring      != null) update.what_to_bring                 = payload.what_to_bring
   if (payload.includes          != null) update.includes                       = payload.includes
   if (payload.excludes          != null) update.excludes                     = payload.excludes
   if (contentBlocks != null)            update.content_blocks               = contentBlocks.data
-  if (payload.faq               != null) update.faq                          = payload.faq as unknown as import('@/lib/supabase/database.types').Json
+  if (payload.faq               != null) update.faq                          = payload.faq as unknown as import('@fa/db/database.types').Json
   if (payload.meta_title        !== undefined) update.meta_title             = payload.meta_title
   if (payload.meta_description  !== undefined) update.meta_description       = payload.meta_description
   if (payload.og_image_url      !== undefined) update.og_image_url           = payload.og_image_url
   if (payload.location_lat      !== undefined) update.location_lat           = payload.location_lat
   if (payload.location_lng      !== undefined) update.location_lng           = payload.location_lng
-  if (payload.location_area     !== undefined) update.location_area          = (payload.location_area ?? null) as unknown as import('@/lib/supabase/database.types').Json
-  if (payload.location_spots    !== undefined) update.location_spots         = (payload.location_spots ?? null) as unknown as import('@/lib/supabase/database.types').Json
+  if (payload.location_area     !== undefined) update.location_area          = (payload.location_area ?? null) as unknown as import('@fa/db/database.types').Json
+  if (payload.location_spots    !== undefined) update.location_spots         = (payload.location_spots ?? null) as unknown as import('@fa/db/database.types').Json
   update.updated_at = new Date().toISOString()
 
   const { data, error } = await svc
@@ -433,10 +433,10 @@ export async function createExperiencePageOption(
       price_type:                payload.price_type ?? 'per_person',
       catches_text:              payload.catches_text  ?? null,
       target_species:            payload.target_species ?? [],
-      boats:                     (payload.boats ?? []) as unknown as import('@/lib/supabase/database.types').Json,
+      boats:                     (payload.boats ?? []) as unknown as import('@fa/db/database.types').Json,
       season_months:             payload.season_months ?? [],
       peak_months:               payload.peak_months   ?? [],
-      special_attractions:       (payload.special_attractions ?? []) as unknown as import('@/lib/supabase/database.types').Json,
+      special_attractions:       (payload.special_attractions ?? []) as unknown as import('@fa/db/database.types').Json,
       meeting_point_name:        payload.meeting_point_name        ?? null,
       meeting_point_description: payload.meeting_point_description ?? null,
       location_lat:              payload.location_lat ?? null,
@@ -445,7 +445,7 @@ export async function createExperiencePageOption(
       includes:                  payload.includes ?? [],
       excludes:                  payload.excludes ?? [],
       description:               payload.description ?? null,
-      content_blocks:            (payload.content_blocks ?? []) as unknown as import('@/lib/supabase/database.types').Json,
+      content_blocks:            (payload.content_blocks ?? []) as unknown as import('@fa/db/database.types').Json,
     })
     .select('id')
     .single()
@@ -476,10 +476,10 @@ export async function updateExperiencePageOption(
   if (payload.price_type          != null)      update.price_type                = payload.price_type
   if (payload.catches_text        !== undefined) update.catches_text              = payload.catches_text
   if (payload.target_species      != null)      update.target_species            = payload.target_species
-  if (payload.boats               != null)      update.boats                     = payload.boats as unknown as import('@/lib/supabase/database.types').Json
+  if (payload.boats               != null)      update.boats                     = payload.boats as unknown as import('@fa/db/database.types').Json
   if (payload.season_months       != null)      update.season_months             = payload.season_months
   if (payload.peak_months         != null)      update.peak_months               = payload.peak_months
-  if (payload.special_attractions != null)      update.special_attractions       = payload.special_attractions as unknown as import('@/lib/supabase/database.types').Json
+  if (payload.special_attractions != null)      update.special_attractions       = payload.special_attractions as unknown as import('@fa/db/database.types').Json
   if (payload.meeting_point_name  !== undefined) update.meeting_point_name        = payload.meeting_point_name
   if (payload.meeting_point_description !== undefined) update.meeting_point_description = payload.meeting_point_description
   if (payload.location_lat        !== undefined) update.location_lat              = payload.location_lat
@@ -489,7 +489,7 @@ export async function updateExperiencePageOption(
   if (payload.excludes            != null)      update.excludes                  = payload.excludes
   if (payload.sort_order          != null)      update.sort_order                = payload.sort_order
   if (payload.description         !== undefined) update.description              = payload.description
-  if (payload.content_blocks      != null)      update.content_blocks            = payload.content_blocks as unknown as import('@/lib/supabase/database.types').Json
+  if (payload.content_blocks      != null)      update.content_blocks            = payload.content_blocks as unknown as import('@fa/db/database.types').Json
   update.updated_at = new Date().toISOString()
 
   const { error } = await svc

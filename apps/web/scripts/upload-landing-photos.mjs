@@ -29,7 +29,7 @@ import { createClient } from '@supabase/supabase-js'
 
 const BUCKET = 'landing'
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }
-// The landing photo path rule (src/lib/landing/photo.ts): relative, no "..", no "//".
+// The landing photo path rule (packages/db/src/shared/landing/photo.ts): relative, no "..", no "//".
 const PATH_RE = /"path":\s*"([A-Za-z0-9][A-Za-z0-9._\-/]*)"/g
 
 function fail(message) {

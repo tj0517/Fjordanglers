@@ -31,8 +31,8 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
-import type { Testimonial } from '@/lib/supabase/testimonials'
+import type { LandingPage, LandingRefs, LandingSection } from '@fa/db/shared/landing/page'
+import type { Testimonial } from '@fa/db/testimonials'
 import { orderForMonth } from '@/components/site/season-picker'
 import { TripCard } from '@/components/site/trip-card'
 

@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
 
 const G_ASSIGNED = '0a1b2c3d-0001-4a00-8000-000000000001'

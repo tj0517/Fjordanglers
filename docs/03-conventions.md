@@ -18,7 +18,7 @@ justification, it goes in an ADR and this file links to it.
 - `strict` on. No `any`, no `as any`, no `!` non-null assertions in new code. If types
   are missing, regenerate (`pnpm supabase:types`); if a table is missing from the types,
   that is a migration-drift bug — report it, do not cast around it.
-- Server components fetch through `@fa/core` (today `src/actions` / `src/lib/supabase/queries.ts`).
+- Server components fetch through `@fa/core` (today `src/actions` / `packages/db/src/queries.ts`).
   Client components receive data as props; they do not create Supabase clients.
 - `'use client'` only when the component needs state, effects or browser APIs.
 - Zod at every boundary: API routes, server actions, webhook payloads, env.
@@ -125,7 +125,7 @@ Three ways `db` goes red, and the fix for each:
 
 1. **`db reset` fails** — a migration does not apply to an empty database. Read the
    Postgres error in the step; fix the migration file, never the database.
-2. **`gen types` diff is non-empty** — `src/lib/supabase/database.types.ts` is stale.
+2. **`gen types` diff is non-empty** — `packages/db/src/database.types.ts` is stale.
    Run `pnpm supabase:types:local` against a local stack that has just been reset, and
    commit the result. `--local` is the canonical generator: `--project-id` produces a
    different file skeleton for an identical schema, so the two cannot be mixed.

@@ -21,7 +21,7 @@ import { FORM_STEPS } from '@/lib/forms/form-steps'
 import { Field, SelectField } from '@/components/forms/fields'
 import { ChoiceRows, Counter, DatesPicker, Question, TextField, mutedText } from './wizard-fields'
 import { SpeciesQuestion, WadingQuestion } from '@/components/forms/wading-species-fields'
-import { formTexts, type FormTexts } from '@/lib/forms/form-texts'
+import { formTexts, type FormTexts } from '@fa/db/shared/forms/form-texts'
 
 const DEFAULT_TEXTS = formTexts(null)
 import type { ReactNode } from 'react'

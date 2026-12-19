@@ -7,7 +7,7 @@
  * UPDATE answers 204 with nothing changed (FA-1.22), so the HTTP status proves nothing.
  *
  * Env comes from .env.test through src/tests/setup.ts (safety fuse included). The only mock is
- * @/lib/supabase/server: createClient() reads cookies, so here it returns the real supabase-js
+ * @fa/db/server: createClient() reads cookies, so here it returns the real supabase-js
  * client holding a real session, and requireAdmin() runs unchanged against local Auth + profiles.
  *
  * Self-contained: throw-away users are created under the `fa193-` prefix and deleted in afterAll
@@ -16,11 +16,11 @@
 
 import { vi, describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({ sessionClient: null as unknown }))
 
-vi.mock('@/lib/supabase/server', async () => {
+vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   return {
     createClient: vi.fn(async () => h.sessionClient),
@@ -32,7 +32,7 @@ vi.mock('@/lib/supabase/server', async () => {
   }
 })
 
-import { requireAdmin, UnauthorizedError } from '@/lib/auth/guards'
+import { requireAdmin, UnauthorizedError } from '@fa/db/auth/guards'
 
 type Db = SupabaseClient<Database>
 

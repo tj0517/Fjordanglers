@@ -3,7 +3,7 @@
  * from visible FAQ sections that pass the FAQ schema — none at all without one.
  */
 import { describe, it, expect } from 'vitest'
-import type { LandingSection } from '@/lib/landing/page'
+import type { LandingSection } from '@fa/db/shared/landing/page'
 import { buildLandingJsonLd, landingFaqEntries } from './landing-jsonld'
 
 const section = (type: string, visible: boolean, items: unknown): LandingSection => ({

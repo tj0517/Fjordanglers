@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import ExperiencePageForm from '@/components/admin/ExperiencePageForm'
 import type { ExperiencePageFormProps } from '@/components/admin/ExperiencePageForm'
 

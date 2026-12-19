@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation'
 import { detachSharedSection, saveSharedSectionPlacement } from '@/actions/landing'
 import { FieldLabel, RED, SelectInput } from '@/components/admin/editor-fields'
 import { useLockedAction } from '@/components/admin/use-locked-action'
-import { LANDING_BACKGROUNDS, type LandingBackground } from '@/lib/landing/page'
+import { LANDING_BACKGROUNDS, type LandingBackground } from '@fa/db/shared/landing/page'
 
 const BACKGROUND_LABEL: Record<LandingBackground, string> = { cream: 'Cream', grain: 'Grain (photo texture)', salmon_band: 'Salmon band' }
 

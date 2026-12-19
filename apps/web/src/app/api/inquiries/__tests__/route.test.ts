@@ -27,7 +27,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }))
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
@@ -63,7 +63,7 @@ vi.mock('@/lib/email', () => ({
 // FA-1.42 — data-layer lookup for "same e-mail within 24 h"
 const hasRecentInquiryMock = vi.fn()
 const primaryGuideMock = vi.fn()
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   hasRecentInquiryFromEmail: hasRecentInquiryMock,
   getPrimaryGuideId:         primaryGuideMock,
 }))
@@ -78,7 +78,7 @@ vi.mock('@/lib/business-days', () => ({
   formatBusinessDay: () => '2026-10-01',
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 /** Rows the route itself writes to inquiry_events (createInquiry is mocked, so only FA-1.42 skips land here). */
 let emittedEvents: Record<string, unknown>[] = []

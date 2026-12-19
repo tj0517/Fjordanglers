@@ -12,9 +12,9 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@/lib/auth/guards', () => ({ requireAdmin: vi.fn() }))
+vi.mock('@fa/db/auth/guards', () => ({ requireAdmin: vi.fn() }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'http://localhost:3000' }))
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: h.user } }) } }),
   createServiceClient: () => ({
     rpc: async () => ({ data: h.rpcError == null ? [{ outcome: h.outcome, bound_guide_id: null }] : null, error: h.rpcError }),

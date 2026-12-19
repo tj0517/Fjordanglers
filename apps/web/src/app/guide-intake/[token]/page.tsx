@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getFormByToken } from '@/actions/guide-forms'
 import { IntakeFormClient } from './IntakeFormClient'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 

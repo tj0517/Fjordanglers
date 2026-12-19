@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { saveExperienceV2HeroFacts, type ExperienceV2EditorData } from '@/actions/experience-pages'
-import { formatIssues, heroFactsOrNullSchema } from '@/lib/experiences/v2-editor'
+import { formatIssues, heroFactsOrNullSchema } from '@fa/db/shared/experiences/v2-editor'
 import { Field, NativeSelect, SaveBar, Section, useSave } from './fields'
 
 /** The gear select: '' = automatic (nothing stored), the other two are stored as a boolean. */

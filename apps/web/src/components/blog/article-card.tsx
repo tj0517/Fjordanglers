@@ -7,7 +7,7 @@
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { formatPostDate, type BlogPostSummary } from '@/lib/blog/post'
+import { formatPostDate, type BlogPostSummary } from '@fa/db/shared/blog/post'
 import { CREAM, LINE, MUTED, NAVY } from '@/components/site/ui'
 import { BlogImage } from './article-blocks'
 

@@ -13,7 +13,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 // vi.mock is hoisted above plain consts — the error object must be hoisted with it.
 const { DB_ERROR } = vi.hoisted(() => ({ DB_ERROR: { message: 'connection refused', code: '08006' } }))
 
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   // Every builder method returns the same chain; awaiting / maybeSingle() yields the error.
   const result = { data: null, error: DB_ERROR }
   const chain: Record<string, unknown> = {}

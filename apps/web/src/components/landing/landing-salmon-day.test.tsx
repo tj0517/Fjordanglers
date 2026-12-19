@@ -11,8 +11,8 @@
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, cleanup, within } from '@testing-library/react'
-import type { LandingPage, LandingSection } from '@/lib/landing/page'
-import { hubSeasonCalendarFormSchema, sectionFormSchema, sectionTypeOptions, sectionWidth } from '@/lib/landing/section-types'
+import type { LandingPage, LandingSection } from '@fa/db/shared/landing/page'
+import { hubSeasonCalendarFormSchema, sectionFormSchema, sectionTypeOptions, sectionWidth } from '@fa/db/shared/landing/section-types'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))

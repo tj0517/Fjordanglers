@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, cleanup, screen, fireEvent, within, act } from '@testing-library/react'
-import type { ExperienceV2 } from '@/lib/supabase/queries'
+import type { ExperienceV2 } from '@fa/db/queries'
 import { ExperienceFunnelProvider } from '@/components/analytics/experience-funnel'
 import { InquiryWizardProvider, type InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
 import OfferWidget, { type OfferWidgetProps } from './offer-widget'

@@ -13,7 +13,7 @@ let icelandCard: Row | null = null
 let rows: Row[] = []
 let count = 0
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: () => ({
     from: () => {
       const call: (typeof listCalls)[number] = {}
@@ -31,8 +31,8 @@ vi.mock('@/lib/supabase/server', () => ({
     },
   }),
 }))
-vi.mock('@/lib/supabase/queries', () => ({ getActiveDestinationCountries: async () => ['Iceland'] }))
-vi.mock('@/lib/supabase/landing-queries', () => ({
+vi.mock('@fa/db/queries', () => ({ getActiveDestinationCountries: async () => ['Iceland'] }))
+vi.mock('@fa/db/landing-queries', () => ({
   getLandingPageCard: async (hubSlug: string, slug: string) => (hubSlug === 'iceland' && slug === 'trips' ? icelandCard : null),
 }))
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))

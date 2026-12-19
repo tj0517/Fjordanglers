@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import ForGuidesView from '@/components/for-guides/for-guides-view'
-import { getRecentInquiryCount } from '@/lib/supabase/queries'
-import { SITE_URL } from '@/lib/site'
+import { getRecentInquiryCount } from '@fa/db/queries'
+import { SITE_URL } from '@fa/db/shared/site'
 import { FOR_GUIDES_HREF } from '@/lib/partner-links'
 
 /**

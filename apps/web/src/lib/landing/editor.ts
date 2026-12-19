@@ -8,9 +8,9 @@
  * schema the page renders with.
  */
 import { z } from 'zod'
-import type { Json } from '@/lib/supabase/database.types'
-import { LANDING_BACKGROUNDS, LANDING_HERO_STYLES } from './page'
-import { landingPhotoInputSchema } from './photo'
+import type { Json } from '@fa/db/database.types'
+import { LANDING_BACKGROUNDS, LANDING_HERO_STYLES } from '@fa/db/shared/landing/page'
+import { landingPhotoInputSchema } from '@fa/db/shared/landing/photo'
 
 export const META_TITLE_MAX = 60
 export const META_DESCRIPTION_MAX = 160

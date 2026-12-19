@@ -12,8 +12,8 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireGuide } from '@/lib/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { requireGuide } from '@fa/db/auth/guards'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

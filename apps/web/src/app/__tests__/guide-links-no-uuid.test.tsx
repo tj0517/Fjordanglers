@@ -15,14 +15,14 @@ const guideRow = (g: { id: string; slug: string | null; full_name: string }) => 
   average_rating: null, years_experience: null, fish_expertise: ['Salmon'], languages: ['English'], tagline: null,
 })
 
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   getGuides: async () => ({ guides: [guideRow(SLUGGED), guideRow(NO_SLUG)], total: 2 }),
   getPlatformStats: async () => ({ guideCount: 2, countryCount: 1, languageCount: 1 }),
   getFeaturedGuides: async () => [guideRow(SLUGGED), guideRow(NO_SLUG)],
   getLatestBlogPosts: async () => [],
   getDestinationHub: async () => null,
 }))
-vi.mock('@/lib/supabase/testimonials', () => ({ getTestimonial: async () => null }))
+vi.mock('@fa/db/testimonials', () => ({ getTestimonial: async () => null }))
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null, PLAN_YOUR_TRIP_HREF: '/trips' }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 vi.mock('@/components/ui/contact-expert-button', () => ({ ContactExpertButton: () => null }))

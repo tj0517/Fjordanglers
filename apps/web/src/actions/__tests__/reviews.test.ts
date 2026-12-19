@@ -13,7 +13,7 @@ const db = vi.hoisted(() => ({
   updates: [] as { table: string; values: Record<string, unknown>; id: unknown }[],
 }))
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: () => ({
     from: (table: string) => {
       const filters: [string, unknown][] = []
@@ -39,8 +39,8 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }))
 
-vi.mock('@/lib/auth/guards', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/auth/guards')>()),
+vi.mock('@fa/db/auth/guards', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/auth/guards')>()),
   requireAdmin: vi.fn().mockResolvedValue({ userId: 'admin-1' }),
   requireToken: vi.fn().mockResolvedValue({ id: 'rev-1' }),
 }))

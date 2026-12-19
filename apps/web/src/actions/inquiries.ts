@@ -16,8 +16,8 @@
  */
 
 import { z } from 'zod'
-import type { Json } from '@/lib/supabase/database.types'
-import { createServiceClient } from '@/lib/supabase/server'
+import type { Json } from '@fa/db/database.types'
+import { createServiceClient } from '@fa/db/server'
 import { createInquiry } from '@/lib/inquiries/create'
 import {
   recordPastPayment,
@@ -40,7 +40,7 @@ import {
   sendDepositLinkAnglerEmail,
 } from '@/lib/email'
 import { revalidatePath } from 'next/cache'
-import { requireAdmin, requireGuide, requireToken, UnauthorizedError } from '@/lib/auth/guards'
+import { requireAdmin, requireGuide, requireToken, UnauthorizedError } from '@fa/db/auth/guards'
 import {
   transition,
   TransitionError,

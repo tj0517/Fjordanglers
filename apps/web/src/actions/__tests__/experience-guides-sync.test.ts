@@ -15,12 +15,12 @@
  * trigger is DISABLE'd for the red proof.
  *
  * Mocked, because they only exist inside a Next request: next/cache and the session client
- * of @/lib/supabase/server (test (e) calls the old admin's createExperiencePage as admin).
+ * of @fa/db/server (test (e) calls the old admin's createExperiencePage as admin).
  */
 
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({ sessionClient: null as unknown }))
 
@@ -30,7 +30,7 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T,>(fn: T) => fn,
 }))
 
-vi.mock('@/lib/supabase/server', async () => {
+vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   return {
     createClient: vi.fn(async () => h.sessionClient),
@@ -43,7 +43,7 @@ vi.mock('@/lib/supabase/server', async () => {
 })
 
 import { createExperiencePage, saveExperienceV2Guides } from '@/actions/experience-pages'
-import type { GuideRowInput } from '@/lib/experiences/v2-editor'
+import type { GuideRowInput } from '@fa/db/shared/experiences/v2-editor'
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 

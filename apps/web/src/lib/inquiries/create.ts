@@ -13,7 +13,7 @@
  */
 
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { emitEvent, type EventActor } from '@/lib/events/emit'
 import { assertNotFutureDate, instantOf, warsawToday } from '@/lib/inquiries/history'
 import type { Brief } from '@/lib/inquiries/brief'

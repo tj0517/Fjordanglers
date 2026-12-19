@@ -18,7 +18,7 @@
  */
 import { GuidePortraitGrid, type GuidePortraitData } from '@/components/site/cards'
 import { INK } from '@/components/site/ui'
-import type { GuidePortraitsData } from '@/lib/landing/section-types'
+import type { GuidePortraitsData } from '@fa/db/shared/landing/section-types'
 import { WaterSection } from '@/components/landing/water-map/water-section'
 import { SectionHead, has, type SectionContext } from './shared'
 

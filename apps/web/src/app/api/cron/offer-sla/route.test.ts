@@ -6,7 +6,7 @@ const OWNER = 'ops.owner@example.com'
 
 // vi.mock is hoisted above the imports, so the constant is imported inside the factory.
 vi.mock('@/lib/env', async () => {
-  const { SITE_URL } = await import('@/lib/site')
+  const { SITE_URL } = await import('@fa/db/shared/site')
   return {
     env: {
       CRON_SECRET: 'cron-secret',
@@ -28,7 +28,7 @@ const overdueRows = [
     created_at: new Date(Date.now() - 72 * 3_600_000).toISOString(),
   },
 ]
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   const chain: Record<string, unknown> = {}
   for (const m of ['select', 'is', 'eq', 'not', 'lt']) chain[m] = () => chain
   chain.order = async () => ({ data: overdueRows, error: null })

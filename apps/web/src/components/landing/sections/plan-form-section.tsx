@@ -6,9 +6,9 @@
  * The anchor is the mockup's `#ask`: the hero buttons, "A plan like this" and "Or build your own
  * trip" point at it.
  */
-import type { PlanFormData } from '@/lib/landing/section-types'
+import type { PlanFormData } from '@fa/db/shared/landing/section-types'
 import { PlanForm } from './plan-form'
-import { formTexts } from '@/lib/forms/form-texts'
+import { formTexts } from '@fa/db/shared/forms/form-texts'
 import { SectionHead, has, hubCountry, type SectionContext } from './shared'
 
 export const PLAN_FORM_ANCHOR = 'ask'

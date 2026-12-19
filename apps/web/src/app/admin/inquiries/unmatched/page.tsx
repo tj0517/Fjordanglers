@@ -5,7 +5,7 @@
  * auto-matched to an existing inquiry. Admin can manually link them here.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { UnmatchedPageClient } from './UnmatchedPageClient'
 
 export const metadata = {

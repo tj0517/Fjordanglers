@@ -19,7 +19,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import OfferSection from './offer-section'
-import { languageNames } from '@/lib/experience-v2-content'
+import { languageNames } from '@fa/db/shared/experience-v2-content'
 import { NAVY, ON_DARK, guideFirstName, initials, SALMON } from '@/components/site/ui'
 
 type OfferGuide = {

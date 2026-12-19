@@ -22,7 +22,7 @@
  */
 
 import type { ReactNode } from 'react'
-import type { ExperienceV2 } from '@/lib/supabase/queries'
+import type { ExperienceV2 } from '@fa/db/queries'
 import OfferAtAGlance from './offer-at-a-glance'
 import OfferIncluded from './offer-included'
 import OfferBring from './offer-bring'

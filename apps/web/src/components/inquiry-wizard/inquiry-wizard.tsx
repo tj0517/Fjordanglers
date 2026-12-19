@@ -38,7 +38,7 @@ import { partySizeFromBrief, tripLengthFromBrief } from '@/lib/inquiries/brief'
 import { getStoredGclid } from '@/lib/gclid'
 import { getStoredUtm } from '@/lib/utm'
 import { firstTouchInquiryFields } from '@/lib/first-touch'
-import { safeHttpUrl } from '@/lib/safe-http-url'
+import { safeHttpUrl } from '@fa/db/shared/safe-http-url'
 import {
   briefFromAnswers,
   clearAnswers,

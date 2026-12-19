@@ -16,11 +16,11 @@
  */
 
 import { notFound } from 'next/navigation'
-import { isAdminRequest } from '@/lib/auth/guards'
-import { getExperienceRouting } from '@/lib/supabase/queries'
+import { isAdminRequest } from '@fa/db/auth/guards'
+import { getExperienceRouting } from '@fa/db/queries'
 import ExperienceV2 from '../_v2/ExperienceV2'
 import ExperienceCms from '../_cms/ExperienceCms'
-import { getExperienceCmsAdmin } from '@/lib/supabase/landing-experience'
+import { getExperienceCmsAdmin } from '@fa/db/landing-experience'
 
 export const dynamic = 'force-dynamic'
 

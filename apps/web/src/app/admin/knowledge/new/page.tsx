@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { KnowledgeForm } from '@/components/admin/knowledge-form'
 import type { KnowledgePayload } from '@/actions/knowledge'
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 
 export default async function NewKnowledgePage({
   searchParams,

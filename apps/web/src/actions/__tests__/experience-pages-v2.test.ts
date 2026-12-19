@@ -6,7 +6,7 @@
  *
  *   next/cache            — revalidatePath/revalidateTag need a request store;
  *                           unstable_cache is passed through so reads are never stale
- *   @/lib/supabase/server — createClient() reads cookies; here it returns a real
+ *   @fa/db/server — createClient() reads cookies; here it returns a real
  *                           supabase-js client holding a real session (admin@seed.test,
  *                           angler@seed.test, or none), so requireAdmin() runs unchanged
  *                           against local Auth and the profiles table
@@ -17,7 +17,7 @@
 
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({ sessionClient: null as unknown }))
 
@@ -27,7 +27,7 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T,>(fn: T) => fn,
 }))
 
-vi.mock('@/lib/supabase/server', async () => {
+vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   return {
     createClient: vi.fn(async () => h.sessionClient),
@@ -39,9 +39,9 @@ vi.mock('@/lib/supabase/server', async () => {
   }
 })
 
-import { createServiceClient } from '@/lib/supabase/server'
-import { UnauthorizedError } from '@/lib/auth/guards'
-import { getExperienceRouting } from '@/lib/supabase/queries'
+import { createServiceClient } from '@fa/db/server'
+import { UnauthorizedError } from '@fa/db/auth/guards'
+import { getExperienceRouting } from '@fa/db/queries'
 import {
   addExperienceSlugAlias,
   getExperienceGuideCounts,
@@ -55,7 +55,7 @@ import {
   updateExperienceOptionV2,
   updateExperiencePage,
 } from '@/actions/experience-pages'
-import type { ContentInput, GuideRowInput, OfferInput } from '@/lib/experiences/v2-editor'
+import type { ContentInput, GuideRowInput, OfferInput } from '@fa/db/shared/experiences/v2-editor'
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 

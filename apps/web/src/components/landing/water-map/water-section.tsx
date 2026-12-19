@@ -5,8 +5,8 @@
  * run. Geometry is not in this HTML: the map fetches it from the page's `waters` route (the admin
  * preview from `preview/waters`), started early by prefetch.ts.
  */
-import type { LandingGuideRef } from '@/lib/landing/page'
-import type { PageWater } from '@/lib/map/water'
+import type { LandingGuideRef } from '@fa/db/shared/landing/page'
+import type { PageWater } from '@fa/db/shared/map/water'
 import { WaterSlider } from './water-slider'
 import { WaterMapLoader } from './water-map-loader'
 

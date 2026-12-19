@@ -9,8 +9,8 @@
 
 import { useState } from 'react'
 import { useHubFunnel } from '@/components/analytics/hub-funnel'
-import { offerHasSpecies, speciesKey } from '@/lib/hub-species'
-import type { HubOffer } from '@/lib/supabase/queries'
+import { offerHasSpecies, speciesKey } from '@fa/db/shared/hub-species'
+import type { HubOffer } from '@fa/db/queries'
 import { TripCard, tripCardFromOffer } from '@/components/site/trip-card'
 import { CREAM, LINE, MUTED, NAVY } from '@/components/site/ui'
 import { HubHeading } from './hub-heading'

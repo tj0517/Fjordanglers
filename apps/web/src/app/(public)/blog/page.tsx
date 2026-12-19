@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { getBlogPosts } from '@/lib/supabase/queries'
+import { getBlogPosts } from '@fa/db/queries'
 import { initialFilter } from '@/lib/blog/list'
 import { BlogList } from '@/components/blog/blog-list'
 import { DestinationTiles, FeaturedPost, PlanYourTripBlock, TopicHubs } from '@/components/blog/blog-index'
 import { Eyebrow, MUTED, NAVY } from '@/components/site/ui'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 // Published posts come from the table (FA-1.83); the data layer caches them for 5 minutes under the `blog` tag.
 // Rendered per request, not at build: a build (CI, a preview without env) has no database to read, and

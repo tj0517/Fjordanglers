@@ -1,9 +1,9 @@
 'use server'
 
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { getAppUrl } from '@/lib/app-url'
-import { requireAdmin, requireToken } from '@/lib/auth/guards'
+import { requireAdmin, requireToken } from '@fa/db/auth/guards'
 import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'
 import { emitEvent } from '@/lib/events/emit'
 

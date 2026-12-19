@@ -16,7 +16,7 @@ import {
   type Brief,
   type DatesMode,
 } from '@/lib/inquiries/brief'
-import { MAX_SPECIES, WADING_LEVELS, type WadingLevel } from '@/lib/forms/form-texts'
+import { MAX_SPECIES, WADING_LEVELS, type WadingLevel } from '@fa/db/shared/forms/form-texts'
 
 export type WizardStep = 1 | 2 | 3
 /** A question of the inquiry form (the step map's `inquiry_form` keys). */

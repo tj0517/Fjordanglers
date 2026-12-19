@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react'
 import { CardGrid, IconCard } from '@/components/site/cards'
-import type { IconCardsData } from '@/lib/landing/section-types'
+import type { IconCardsData } from '@fa/db/shared/landing/section-types'
 import { SectionHead, has, type SectionContext } from './shared'
 
 const svg = (children: ReactNode) => (

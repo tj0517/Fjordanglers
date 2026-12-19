@@ -20,8 +20,8 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { requireAdmin } from '@/lib/auth/guards'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { createClient, createServiceClient } from '@fa/db/server'
 import { getAppUrl } from '@/lib/app-url'
 import { generateInviteCode, hashInviteCode, isInviteCode } from '@/lib/auth/invite-token'
 

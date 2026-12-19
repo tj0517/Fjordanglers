@@ -15,7 +15,7 @@ import { OfferLocationMap } from '@/components/offer/OfferLocationMap'
 import SeasonBar from './offer-season-bar'
 import { CREAM, ON_DARK, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
-import type { LodgingSuggestion, SeasonPeriod } from '@/lib/experience-v2-content'
+import type { LodgingSuggestion, SeasonPeriod } from '@fa/db/shared/experience-v2-content'
 
 export type OfferLogisticsProps = {
   locationLat:      number | null

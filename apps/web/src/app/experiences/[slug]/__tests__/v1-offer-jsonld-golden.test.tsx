@@ -25,7 +25,7 @@ vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null, PLAN_YOUR_TRIP_
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 vi.mock('@/app/trips/exp-page-map-wrapper', () => ({ default: () => null }))
 
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   /** A chainable, awaitable query: `.single()` returns the fixture row, a bare `await` returns []. */
   function from(table: string) {
     const chain: Record<string, unknown> = {}

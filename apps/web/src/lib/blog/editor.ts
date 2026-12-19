@@ -15,8 +15,8 @@ import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
 import remarkDirective from 'remark-directive'
 import type { Root, RootContent } from 'mdast'
-import { COUNTRIES } from '@/lib/countries'
-import { isValidBlogSlug } from '@/lib/blog/post'
+import { COUNTRIES } from '@fa/db/shared/countries'
+import { isValidBlogSlug } from '@fa/db/shared/blog/post'
 
 export const SEO_TITLE_MAX = 60
 export const DESCRIPTION_MAX = 155

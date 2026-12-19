@@ -12,7 +12,7 @@
 
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { getGuideRequestPage } from '@/lib/guide-requests/page'
 import { OpenedBeacon } from './OpenedBeacon'
 import { FaLogo } from '@/components/brand/fa-logo'

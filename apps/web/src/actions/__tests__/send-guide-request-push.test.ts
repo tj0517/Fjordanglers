@@ -17,7 +17,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } 
 import { createECDH, randomBytes } from 'node:crypto'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
 import { generateVAPIDKeys } from 'web-push'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import type { PushOutcome, PushTarget } from '@/lib/push/sender'
 import { parseVapidConfig, type VapidConfig } from '@/lib/push/config'
 
@@ -38,9 +38,9 @@ let vapid: VapidConfig = { ok: false }
 let send: (target: PushTarget, payload: string) => Promise<PushOutcome> = async () => 'sent'
 const pushes: Array<{ target: PushTarget; payload: string }> = []
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => svc() }))
-vi.mock('@/lib/auth/guards', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/auth/guards')>()),
+vi.mock('@fa/db/server', () => ({ createServiceClient: () => svc() }))
+vi.mock('@fa/db/auth/guards', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/auth/guards')>()),
   requireAdmin: () => requireAdmin(),
 }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'https://fa.test' }))

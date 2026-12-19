@@ -1,8 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireGuide } from '@/lib/auth/guards'
-import { createServiceClient } from '@/lib/supabase/server'
+import { requireGuide } from '@fa/db/auth/guards'
+import { createServiceClient } from '@fa/db/server'
 
 type ActionResult = { success: true } | { success: false; error: string }
 

@@ -30,7 +30,7 @@ vi.mock('@/lib/env', () => ({
   },
 }))
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
 // FA-1.72: the trip title is switchable so a test can see the trip-page line in the conversation.
 // FA-7.18: a set title means "the inquiry has an offer of that name"; null means no offer. tripTitleOf
@@ -43,9 +43,9 @@ vi.mock('@/lib/inquiries/experience-lookup', () => ({
 
 // FA-7.18: the landing page's title, read by page_slug for an inquiry with no offer.
 const landing = vi.hoisted(() => ({ getLandingPageTitle: vi.fn() }))
-vi.mock('@/lib/supabase/landing-queries', () => ({ getLandingPageTitle: landing.getLandingPageTitle }))
+vi.mock('@fa/db/landing-queries', () => ({ getLandingPageTitle: landing.getLandingPageTitle }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { draftReply, DraftReplyError } from './draft-reply'
 import { composeBriefMessage } from '@/lib/inquiries/brief'
 import { assembleConversation } from './extract-trip'

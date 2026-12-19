@@ -19,7 +19,7 @@ the page you touch, fully — several are 1 000+ lines and have sections that lo
 but are not.
 
 ## Rules
-- Data comes from core (`apps/web/src/actions`, `apps/web/src/lib/supabase/queries.ts`; later `@fa/core`)
+- Data comes from core (`apps/web/src/actions`, `packages/db/src/queries.ts`; later `@fa/core`)
   as props. Client components never create Supabase clients.
 - Cache: public pages use `revalidate` + cache tags; a change in core that invalidates a
   tag must be paired with `revalidateTag` in the same PR.

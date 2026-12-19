@@ -7,7 +7,7 @@ import ImageUpload from '@/components/admin/image-upload'
 import { Counter, FieldLabel, Hint, RED, SelectInput, TextArea, TextInput } from '@/components/admin/editor-fields'
 import { ArticleBody } from '@/components/blog/article-body'
 import { saveBlogPost, setBlogPostStatus } from '@/actions/blog'
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import {
   BlogPostPayloadSchema,
   CATEGORY_MAX,

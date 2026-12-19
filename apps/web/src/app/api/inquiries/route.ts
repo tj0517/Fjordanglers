@@ -56,7 +56,7 @@
 
 import { NextRequest, NextResponse, after } from 'next/server'
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { createInquiry } from '@/lib/inquiries/create'
 import { briefSchema } from '@/lib/inquiries/brief-schema'
 import {
@@ -71,9 +71,9 @@ import { env } from '@/lib/env'
 import { classifyInquiry } from '@/lib/ai/inquiry-agent'
 import { autoSendReply } from '@/lib/ai/auto-send'
 import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@/lib/ai/auto-send-guards'
-import { getLandingInquiryTarget } from '@/lib/supabase/landing-queries'
-import { NO_OFFER_FORM_TYPES } from '@/lib/landing/form-rules'
-import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@/lib/supabase/queries'
+import { getLandingInquiryTarget } from '@fa/db/landing-queries'
+import { NO_OFFER_FORM_TYPES } from '@fa/db/shared/landing/form-rules'
+import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@fa/db/queries'
 import { addBusinessDays, formatBusinessDay } from '@/lib/business-days'
 import { checkEmailLimit, checkIpLimit, clientIpFromHeaders } from '@/lib/rate-limit/inquiries'
 

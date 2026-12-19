@@ -16,7 +16,7 @@
 
 import { useRef, useState, useCallback, useMemo } from 'react'
 import Image from 'next/image'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@fa/db/client'
 import { ImageCropModal } from '@/components/ui/image-crop'
 import { Check, Crop, X, Loader2, ImageIcon, Images } from 'lucide-react'
 

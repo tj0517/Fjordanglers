@@ -12,12 +12,12 @@
  * leaves it out. Serialise with `serializeJsonLd` (FAQ text is editorial copy from the database).
  */
 
-import { getHubForSlug } from '@/lib/destinations'
-import { faqSchema } from '@/lib/landing/section-types'
-import { landingPagePath, type LandingPage } from '@/lib/landing/page'
+import { getHubForSlug } from '@fa/db/shared/destinations'
+import { faqSchema } from '@fa/db/shared/landing/section-types'
+import { landingPagePath, type LandingPage } from '@fa/db/shared/landing/page'
 import { buildFaqPageJsonLd, type FaqPageEntry } from './faq-jsonld'
 import { hubCrumbName } from './hub-jsonld'
-import { pageMoveFor, pageMoveTargetPath } from '@/lib/redirects/page-moves'
+import { pageMoveFor, pageMoveTargetPath } from '@fa/db/shared/redirects/page-moves'
 
 export interface LandingJsonLd {
   breadcrumb: Record<string, unknown>

@@ -9,7 +9,7 @@
  * 2026-10-23): the widget shows the price only. How the deposit and the balance are paid is
  * told once, in "How booking works" (S8), and in the offer itself.
  *
- * The total comes from `quote()` in src/lib/pricing/experience-price.ts, the same function
+ * The total comes from `quote()` in packages/db/src/shared/pricing/experience-price.ts, the same function
  * the tests and the data-layer proof use, so the screen cannot drift from the rule. The
  * price rows arrive already carrying the guide's override — that happens server-side in
  * `getExperienceV2()`, so no override value exists in this bundle.
@@ -38,8 +38,8 @@
 import Image from 'next/image'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChevronDown } from 'lucide-react'
-import { quote, fromPrice, customRange, anglersPerGuideLabel, type PriceRow } from '@/lib/pricing/experience-price'
-import { formatCents } from '@/lib/format-price'
+import { quote, fromPrice, customRange, anglersPerGuideLabel, type PriceRow } from '@fa/db/shared/pricing/experience-price'
+import { formatCents } from '@fa/db/shared/format-price'
 import { MAX_BRIEF_DAYS } from '@/lib/inquiries/brief'
 import { useCurrency } from './currency-context'
 import { useInquiryWizardOptional } from '@/components/inquiry-wizard/inquiry-wizard'

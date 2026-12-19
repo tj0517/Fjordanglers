@@ -9,7 +9,7 @@ import {
   parseMoneyToCents,
   parsePercentToBp,
   parseWholeNumber,
-} from '@/lib/experiences/v2-editor'
+} from '@fa/db/shared/experiences/v2-editor'
 import { Field, MoneyInput, NativeSelect, Notice, SaveBar, Section, useSave } from './fields'
 
 export function OfferSection({ page }: { page: ExperienceV2EditorData['page'] }) {

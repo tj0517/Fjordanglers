@@ -49,18 +49,18 @@
 
 import { revalidatePath, updateTag } from 'next/cache'
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
-import { CACHE_TAG_LANDING } from '@/lib/supabase/landing-queries'
-import { invalidLandingReferences } from '@/lib/supabase/landing-admin'
-import { LIVE_OFFER_FORM_REFUSAL, liveOfferFormLoss } from '@/lib/supabase/landing-experience'
-import type { Json } from '@/lib/supabase/database.types'
-import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { CACHE_TAG_LANDING } from '@fa/db/landing-queries'
+import { invalidLandingReferences } from '@fa/db/landing-admin'
+import { LIVE_OFFER_FORM_REFUSAL, liveOfferFormLoss } from '@fa/db/landing-experience'
+import type { Json } from '@fa/db/database.types'
+import { requireAdmin } from '@fa/db/auth/guards'
 import { env } from '@/lib/env'
-import { landingPageAddressOf, landingPagePath, landingPhotoFolder, sharedSectionPhotoFolder } from '@/lib/landing/page'
+import { landingPageAddressOf, landingPagePath, landingPhotoFolder, sharedSectionPhotoFolder } from '@fa/db/shared/landing/page'
 import { sharingRefusal } from '@/lib/landing/shared-section-types'
 import { calendarDrawsPicker, EMPTY_CALENDAR_RULE } from '@/lib/landing/season-calendar-draws'
-import { getHubForSlug } from '@/lib/destinations'
-import { sectionSchema } from '@/lib/landing/section-types'
+import { getHubForSlug } from '@fa/db/shared/destinations'
+import { sectionSchema } from '@fa/db/shared/landing/section-types'
 import {
   LANDING_BUCKET,
   LANDING_UPLOAD_MAX_BYTES,
@@ -68,7 +68,7 @@ import {
   LANDING_PDF_TYPE,
   landingPhotoUrl,
   type LandingUploadType,
-} from '@/lib/landing/photo'
+} from '@fa/db/shared/landing/photo'
 import {
   SECTIONS_MAX,
   auditDiff,

@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 import OfferAtAGlance, { type OfferAtAGlanceProps } from './offer-at-a-glance'
-import type { HeroFacts } from '@/lib/experience-v2-content'
+import type { HeroFacts } from '@fa/db/shared/experience-v2-content'
 
 afterEach(cleanup)
 

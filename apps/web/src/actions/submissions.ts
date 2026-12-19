@@ -6,8 +6,8 @@
  * markSubmissionInProgress — FA marks a submission as in_progress when starting to build.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
 
 // ─── markSubmissionInProgress ─────────────────────────────────────────────────
 

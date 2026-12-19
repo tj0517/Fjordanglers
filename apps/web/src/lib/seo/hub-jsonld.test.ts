@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildHubJsonLd, hubCrumbName } from './hub-jsonld'
 import { serializeJsonLd } from './offer-jsonld'
-import type { DestinationHubSkeleton } from '@/lib/destinations'
+import type { DestinationHubSkeleton } from '@fa/db/shared/destinations'
 import type { FaqPageEntry } from './faq-jsonld'
 
 const SITE = 'https://example.test'

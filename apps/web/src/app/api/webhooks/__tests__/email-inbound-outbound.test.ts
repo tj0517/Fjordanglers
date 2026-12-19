@@ -22,7 +22,7 @@ const mockEnv = vi.hoisted(() => ({
 
 // ─── Module mocks ─────────────────────────────────────────────────────────────
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
 
 vi.mock('@/lib/inquiry-matcher', () => ({
@@ -45,7 +45,7 @@ vi.mock('@/lib/inquiries/state', () => ({
   TransitionError: class TransitionError extends Error {},
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
 import { emitEvent } from '@/lib/events/emit'
 import { autoSendReply } from '@/lib/ai/auto-send'

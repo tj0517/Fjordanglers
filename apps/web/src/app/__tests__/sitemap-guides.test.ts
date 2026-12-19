@@ -6,7 +6,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 const UUID_ONLY_GUIDE = '99999999-9999-4999-8999-999999999999'
 
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   const rows: Record<string, unknown[]> = {
     experience_pages: [
       { slug: 'offer-a', updated_at: '2026-10-01T08:30:00Z', guide_id: 'g-with-offer' },

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import OfferMoreTrips from './offer-more-trips'
-import type { FeaturedExperiencePage } from '@/lib/supabase/queries'
+import type { FeaturedExperiencePage } from '@fa/db/queries'
 
 /**
  * FA-1.97 (tj review): only the trip cards under a blog article link their guide. The offer page's

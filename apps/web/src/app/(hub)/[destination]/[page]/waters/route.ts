@@ -4,7 +4,7 @@
  * Public and cached like the page (anon key, landing cache tag; every panel save expires it).
  * A hidden or unknown page is a 404, as the page itself.
  */
-import { getLandingPageWaterFeatures } from '@/lib/supabase/map-waters'
+import { getLandingPageWaterFeatures } from '@fa/db/map-waters'
 
 export const revalidate = 60
 

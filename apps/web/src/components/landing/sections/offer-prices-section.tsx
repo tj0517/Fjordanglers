@@ -2,14 +2,14 @@
  * `offer_prices` (FA-7.13) — "Price" on an experience page: the offer's price table, days down the
  * side and anglers across, each cell the group's total (guide price + FA fee, `money()` in
  * lib/pricing/experience-price). The rows are the offer's current ones, put into the section by the
- * data layer at render (src/lib/supabase/landing-experience.ts) — the section stores only its texts.
+ * data layer at render (packages/db/src/landing-experience.ts) — the section stores only its texts.
  *
  * Nothing to draw (a `custom` offer, a `fixed` one nobody priced yet, or this type on a page that is not
  * an experience page): the public gets nothing — an empty table is not drawn — and the admin preview
  * a one-line note saying why.
  */
 import { MUTED, NAVY } from '@/components/site/ui'
-import type { OfferPricesRenderData } from '@/lib/landing/types/experience'
+import type { OfferPricesRenderData } from '@fa/db/shared/landing/types/experience'
 import { SectionHead, has, moneyText, type SectionContext } from './shared'
 
 export function renderOfferPrices(data: OfferPricesRenderData, ctx: SectionContext) {

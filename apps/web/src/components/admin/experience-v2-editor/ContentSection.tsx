@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { saveExperienceV2Content, type ExperienceV2EditorData } from '@/actions/experience-pages'
-import { LICENSE_MAX_LINKS, parseKm, parseWholeNumber, type DayScheduleItem, type LodgingItem } from '@/lib/experiences/v2-editor'
+import { LICENSE_MAX_LINKS, parseKm, parseWholeNumber, type DayScheduleItem, type LodgingItem } from '@fa/db/shared/experiences/v2-editor'
 import { Field, NativeSelect, SaveBar, Section, toLines, useSave } from './fields'
 import { SeasonPeriodsField, type SeasonPeriodDraft } from './SeasonPeriodsField'
 

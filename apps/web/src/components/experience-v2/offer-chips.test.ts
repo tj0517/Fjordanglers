@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import OfferChips, { gearIncluded } from './offer-chips'
-import type { HeroFacts } from '@/lib/experience-v2-content'
+import type { HeroFacts } from '@fa/db/shared/experience-v2-content'
 
 /**
  * The "gear included" chip is a copy rule over free text an admin typed into

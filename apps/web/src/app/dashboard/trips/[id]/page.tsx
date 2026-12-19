@@ -1,6 +1,6 @@
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@fa/db/server'
 import { TripAcceptancePanel } from './TripAcceptancePanel'
 import { PageInfo } from '@/components/dashboard/page-info'
 import { PAGE_INFO } from '@/components/dashboard/page-info-texts'

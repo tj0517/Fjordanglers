@@ -11,7 +11,7 @@
  * message would go to `unmatched`, with no trace of why.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 /** E.164: `+`, a country code that does not start with 0, 8–15 digits in all (FA-M.05). */
 const E164 = /^\+[1-9]\d{7,14}$/

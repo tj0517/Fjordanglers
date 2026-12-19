@@ -6,7 +6,7 @@
  */
 import { ON_DARK, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
-import type { DayStep } from '@/lib/experience-v2-content'
+import type { DayStep } from '@fa/db/shared/experience-v2-content'
 
 export function DayTimeline({ steps }: { steps: readonly DayStep[] }) {
   return (

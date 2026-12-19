@@ -76,6 +76,10 @@
     "lint": {
       "dependsOn": [
         "//#lint:repo"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/eslint.boundaries.mjs"
       ]
     },
     "typecheck": {
@@ -84,6 +88,9 @@
       ]
     },
     "test": {
+      "dependsOn": [
+        "^test"
+      ],
       "env": [
         "FA_LANE"
       ],
@@ -97,6 +104,12 @@
       "inputs": [
         "$TURBO_ROOT$/whatsapp-bridge/**",
         "$TURBO_ROOT$/.agents/**",
+        "$TURBO_ROOT$/packages/**",
+        "$TURBO_ROOT$/apps/**",
+        "!$TURBO_ROOT$/apps/web/**",
+        "!$TURBO_ROOT$/**/node_modules/**",
+        "!$TURBO_ROOT$/**/.next/**",
+        "$TURBO_ROOT$/eslint.boundaries.mjs",
         "$TURBO_ROOT$/eslint.config.mjs"
       ]
     }

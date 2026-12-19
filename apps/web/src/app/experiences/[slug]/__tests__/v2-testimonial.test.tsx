@@ -8,20 +8,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { Testimonial } from '@/lib/supabase/testimonials'
+import type { Testimonial } from '@fa/db/testimonials'
 
 const h = vi.hoisted(() => ({
   getExperienceV2: vi.fn(),
   getTestimonial:  vi.fn(),
 }))
 
-vi.mock('@/lib/env', () => ({ env: { EXPERIENCE_V2_ENABLED: true, NEXT_PUBLIC_WHATSAPP_NUMBER: '48600100200' } }))
-vi.mock('@/lib/supabase/queries', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/supabase/queries')>()),
+vi.mock('@/lib/env', () => ({ env: { NEXT_PUBLIC_WHATSAPP_NUMBER: '48600100200' } }))
+vi.mock('@fa/db/env', () => ({ env: { EXPERIENCE_V2_ENABLED: true } }))
+vi.mock('@fa/db/queries', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/queries')>()),
   getExperienceV2:           h.getExperienceV2,
   getRelatedExperiencePages: async () => ({ pages: [], tier: 'anywhere' }),
 }))
-vi.mock('@/lib/supabase/testimonials', () => ({ getTestimonial: h.getTestimonial }))
+vi.mock('@fa/db/testimonials', () => ({ getTestimonial: h.getTestimonial }))
 vi.mock('@/lib/fx', () => ({ fetchIndicativeRates: async () => ({}) }))
 vi.mock('next/navigation', () => ({
   notFound:        () => { throw new Error('NEXT_NOT_FOUND') },

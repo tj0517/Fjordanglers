@@ -1,4 +1,4 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { FinancesPageTabs } from './FinancesPageTabs'
 import type { FixedCostRow, ManualCostEntryRow } from '@/actions/finances'
 import type { MonthRaw } from './MonthlyPLClient'

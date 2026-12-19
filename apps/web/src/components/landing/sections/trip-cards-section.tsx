@@ -15,7 +15,7 @@
  */
 import { TripCard } from '@/components/site/trip-card'
 import { SALMON_CTA, buttonClass } from '@/components/site/ui'
-import type { TripCardsData } from '@/lib/landing/section-types'
+import type { TripCardsData } from '@fa/db/shared/landing/section-types'
 import { ChooseOfferButton } from './offer-choice'
 import { INQUIRY_ANCHOR, SectionHead, galleryPhotos, has, moneyText, photoUrl, type SectionContext } from './shared'
 import { TripDayPopup } from './trip-day-popup'

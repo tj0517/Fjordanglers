@@ -7,8 +7,8 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import { EMPTY_LANDING_REFS, type LandingPage, type LandingSection } from '@/lib/landing/page'
-import { guidePortraitsSchema, sectionFormSchema, sectionSchema } from '@/lib/landing/section-types'
+import { EMPTY_LANDING_REFS, type LandingPage, type LandingSection } from '@fa/db/shared/landing/page'
+import { guidePortraitsSchema, sectionFormSchema, sectionSchema } from '@fa/db/shared/landing/section-types'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))

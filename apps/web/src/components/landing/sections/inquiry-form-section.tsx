@@ -13,9 +13,9 @@
  * separate days picked on the calendar; a flexible month takes any number of days from 1
  * (LANDING_MIN_DAYS). The form names itself (`form_type`) so the API applies the same rule.
  */
-import type { InquiryFormData } from '@/lib/landing/section-types'
-import { LANDING_MIN_DAYS, LANDING_RESPONSE_SLA_HOURS } from '@/lib/landing/form-rules'
-import type { LandingRefs } from '@/lib/landing/page'
+import type { InquiryFormData } from '@fa/db/shared/landing/section-types'
+import { LANDING_MIN_DAYS, LANDING_RESPONSE_SLA_HOURS } from '@fa/db/shared/landing/form-rules'
+import type { LandingRefs } from '@fa/db/shared/landing/page'
 import type { InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
 import { OfferChoiceForm, OfferChoiceSummary, type OfferChoice } from './offer-choice'
 import { SectionHead, hubCountry, type SectionContext } from './shared'

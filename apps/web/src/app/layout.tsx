@@ -4,7 +4,7 @@ import { CookieBanner } from '@/components/ui/cookie-banner'
 import { GclidCapture } from '@/components/analytics/GclidCapture'
 import { GoogleTags } from '@/components/analytics/GoogleTags'
 import './globals.css'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID
 

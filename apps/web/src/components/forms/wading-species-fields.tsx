@@ -17,7 +17,7 @@
 
 import { useId, useState } from 'react'
 import { Field, PillMultiPick, PillPick, TextArea, fieldCss as css } from './fields'
-import { wadingOptions, type FormTexts, type WadingLevel } from '@/lib/forms/form-texts'
+import { wadingOptions, type FormTexts, type WadingLevel } from '@fa/db/shared/forms/form-texts'
 
 export type SpeciesValue = { species: readonly string[]; any: boolean }
 

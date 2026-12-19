@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { findGuideIdsByPhone } from '@/lib/guide-contacts'
 
 const emailSchema = z.string().email()

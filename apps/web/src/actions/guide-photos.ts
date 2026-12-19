@@ -19,8 +19,8 @@
  * files to the {guide_id}/ prefix and updates all DB references.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
 
 // ─── Migration ────────────────────────────────────────────────────────────────
 

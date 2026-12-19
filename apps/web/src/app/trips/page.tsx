@@ -1,11 +1,11 @@
 import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
-import { getTripsCountryCards, getTripsListing, slugsCoveredBy } from '@/lib/supabase/trips-queries'
+import { getTripsCountryCards, getTripsListing, slugsCoveredBy } from '@fa/db/trips-queries'
 import ExpPageMapSection from './exp-page-map-section'
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import { WebEventTracker } from '@/components/analytics/WebEventTracker'
-import { SITE_URL } from '@/lib/site'
-import { getActiveDestinationCountries } from '@/lib/supabase/queries'
+import { SITE_URL } from '@fa/db/shared/site'
+import { getActiveDestinationCountries } from '@fa/db/queries'
 import { listingCanonicalUrl } from '@/lib/listing-canonical'
 import { defaultTripsDescription } from '@/lib/trips-description'
 import { Pagination, pageHref } from '@/components/site/listing'
@@ -74,7 +74,7 @@ export default async function TripsPage({
 
   // FA-7.09: a country with its own visible page (Iceland → /iceland/trips) is one card and one map
   // area; its moved offers leave the list and the map. /trips?country=<that country> never gets here
-  // while the page is visible — the proxy redirects it (src/lib/redirects/page-moves.ts).
+  // while the page is visible — the proxy redirects it (packages/db/src/shared/redirects/page-moves.ts).
   const countryCards = await getTripsCountryCards()
   const { pages, total } = await getTripsListing({
     country: params.country,

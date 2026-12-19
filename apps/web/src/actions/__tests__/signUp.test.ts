@@ -5,14 +5,14 @@
  * admin's manual linkGuideAccount was removed in FA-M.08 (tj decision D6).
  *
  * Mocked: next/cache (no request store), @/lib/email and @/lib/stripe/client (their modules
- * need keys we do not have locally and are irrelevant here), and @/lib/supabase/server —
+ * need keys we do not have locally and are irrelevant here), and @fa/db/server —
  * createClient() returns a real supabase-js client, createServiceClient() a real service client.
  * Throw-away users live under the `fa193-signup-` prefix and are deleted (with any guides row) in afterAll.
  */
 
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({ sessionClient: null as unknown }))
 
@@ -24,7 +24,7 @@ vi.mock('next/cache', () => ({
 vi.mock('@/lib/email', () => ({ sendPasswordResetEmail: vi.fn() }))
 vi.mock('@/lib/stripe/client', () => ({ stripe: {} }))
 
-vi.mock('@/lib/supabase/server', async () => {
+vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   return {
     createClient: vi.fn(async () => h.sessionClient),
