@@ -1,8 +1,8 @@
 'use server'
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { revalidatePath } from 'next/cache'
-import { requireAdmin } from '@/lib/auth/guards'
+import { requireAdmin } from '@fa/db/auth/guards'
 import {
   upsertAdCampaignRows as libUpsertAdCampaignRows,
   type AdCampaignInsert,

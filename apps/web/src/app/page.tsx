@@ -1,8 +1,8 @@
-import { getDestinationHub, getFeaturedGuides, getLatestBlogPosts, type DestinationHubData } from '@/lib/supabase/queries'
-import { getTestimonial } from '@/lib/supabase/testimonials'
-import { COUNTRIES } from '@/lib/countries'
-import { DESTINATION_HUBS } from '@/lib/destinations'
-import { SITE_URL } from '@/lib/site'
+import { getDestinationHub, getFeaturedGuides, getLatestBlogPosts, type DestinationHubData } from '@fa/db/queries'
+import { getTestimonial } from '@fa/db/testimonials'
+import { COUNTRIES } from '@fa/db/shared/countries'
+import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
+import { SITE_URL } from '@fa/db/shared/site'
 import HomeView from '@/components/home/home-view'
 
 export const revalidate = 300

@@ -5,7 +5,7 @@
 // computed from columns, never from inquiry_events (D4).
 // Ratios return null on a zero denominator, never NaN/Infinity.
 
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { commissionPln, type CommissionRow, type FxRates } from './commission'
 import {
   isoWeekKey,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import type { Testimonial } from '@/lib/supabase/testimonials'
+import type { Testimonial } from '@fa/db/testimonials'
 import TestimonialBanner from './testimonial-banner'
 
 afterEach(cleanup)

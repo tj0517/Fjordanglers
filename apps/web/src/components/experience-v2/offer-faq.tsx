@@ -13,7 +13,7 @@
  * question its own frosted `.fq` block — the shared `FaqList`, not a copy.
  */
 
-import type { FaqEntry } from '@/lib/experience-v2-content'
+import type { FaqEntry } from '@fa/db/shared/experience-v2-content'
 import { FaqList } from '@/components/site/faq'
 import { Eyebrow, ON_DARK } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'

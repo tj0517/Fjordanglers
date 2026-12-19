@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@fa/db/server'
 import { AdminSidenav } from '@/components/admin/sidenav'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

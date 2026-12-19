@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getLandingPageForAdmin, listLandingRefOptions } from '@/lib/supabase/landing-admin'
-import { getSharedSectionForAdmin } from '@/lib/supabase/landing-shared'
+import { getLandingPageForAdmin, listLandingRefOptions } from '@fa/db/landing-admin'
+import { getSharedSectionForAdmin } from '@fa/db/landing-shared'
 import { toFormValue } from '@/lib/landing/editor'
 import { SectionEditorPage } from '@/components/admin/landing/section-editor-page'
 

@@ -2,9 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
-import { COUNTRIES } from '@/lib/countries'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { COUNTRIES } from '@fa/db/shared/countries'
 
 // ─── Constraint name → human message ─────────────────────────────────────────
 

@@ -1,7 +1,7 @@
 'use server'
 
-import type { ExpPage } from '@/components/trips/exp-page'
-import { getTripsCountryCards, getTripsGeoPages, slugsCoveredBy } from '@/lib/supabase/trips-queries'
+import type { ExpPage } from '@fa/db/shared/trips/exp-page'
+import { getTripsCountryCards, getTripsGeoPages, slugsCoveredBy } from '@fa/db/trips-queries'
 
 /**
  * Fetches ALL active experience_pages that have coordinates set — except the offers a country card

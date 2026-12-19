@@ -14,7 +14,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { InquiryInline, InquiryWizardProvider, type InquiryWizardPage } from './inquiry-wizard'
-import { formTexts } from '@/lib/forms/form-texts'
+import { formTexts } from '@fa/db/shared/forms/form-texts'
 
 const PAGE: InquiryWizardPage = {
   experiencePageId:   '770e8400-e29b-41d4-a716-446655440222',

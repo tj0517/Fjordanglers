@@ -11,7 +11,7 @@
  */
 
 import type { ExperienceV2EditorData } from '@/actions/experience-pages'
-import { basePriceCents } from '@/lib/experiences/v2-editor'
+import { basePriceCents } from '@fa/db/shared/experiences/v2-editor'
 import { ContentSection } from './ContentSection'
 import { Notice } from './fields'
 import { GuidesSection } from './GuidesSection'

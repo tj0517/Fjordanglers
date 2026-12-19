@@ -7,12 +7,12 @@
  */
 import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
-import { sectionFormSchema } from '@/lib/landing/section-types'
+import { sectionFormSchema } from '@fa/db/shared/landing/section-types'
 
 const h = vi.hoisted(() => ({ save: vi.fn() }))
 
 vi.mock('@/actions/landing', () => ({ saveLandingSection: h.save, requestLandingUploadUrl: vi.fn() }))
-vi.mock('@/lib/supabase/landing-upload', () => ({ uploadLandingPhoto: vi.fn() }))
+vi.mock('@fa/db/landing-upload', () => ({ uploadLandingPhoto: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }))
 vi.mock('next/image', () => ({ default: ({ alt }: { alt: string }) => <span data-testid="img" aria-label={alt} /> }))
 

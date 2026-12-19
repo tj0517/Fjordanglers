@@ -1,4 +1,4 @@
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { PipelineClient } from './PipelineClient'
 
 export const metadata = { title: 'Pipeline — FjordAnglers Admin' }

@@ -18,8 +18,8 @@ fjordanglers/                           (monorepo from stage 2)
 └── services/whatsapp-bridge/   legacy PM2 service, to be retired when Meta Cloud API covers all traffic
 ```
 
-Until stage 2 the same responsibilities live in one Next.js app: `src/lib/supabase/*` is
-`db`, `src/actions/*` + `src/lib/*` are `core`, `src/app/admin/*` is `admin`, the rest is
+Until stage 2 the same responsibilities live in one Next.js app: `packages/db` is
+`db` (since FA-A.02), `src/actions/*` + `src/lib/*` are `core`, `src/app/admin/*` is `admin`, the rest is
 `web`. The rules below apply to those directories today with the same force.
 
 ## 2. Data-layer rules

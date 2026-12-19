@@ -17,7 +17,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { randomBytes } from 'node:crypto'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { createGuideRequest, withdrawGuideRequest } from '../requests'
 import { getGuideRequestPage, dateInZone } from '../page'
 import { markRequestOpened, submitRequestAnswer } from '@/app/r/[token]/actions'

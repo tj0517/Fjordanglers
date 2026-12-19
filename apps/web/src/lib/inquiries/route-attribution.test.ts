@@ -38,7 +38,7 @@ vi.mock('@/lib/rate-limit/inquiries', () => ({
   checkEmailLimit:     vi.fn().mockResolvedValue({ blocked: false }),
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { POST } from '@/app/api/inquiries/route'
 
 const EMAIL = 'fa187-route@test.invalid'

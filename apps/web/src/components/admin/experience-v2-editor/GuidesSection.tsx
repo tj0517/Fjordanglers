@@ -15,7 +15,7 @@ import {
   parseMoneyToCents,
   parseWholeNumber,
   type GuideRowInput,
-} from '@/lib/experiences/v2-editor'
+} from '@fa/db/shared/experiences/v2-editor'
 import { MoneyInput, NativeSelect, Notice, SaveBar, Section, useSave } from './fields'
 
 interface DraftGuide {

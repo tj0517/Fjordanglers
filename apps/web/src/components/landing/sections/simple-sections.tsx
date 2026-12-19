@@ -32,8 +32,8 @@ import type {
   StepCardsData,
   TestimonialSectionData,
   TimelineData,
-} from '@/lib/landing/section-types'
-import type { FACT_ICONS, PRICE_ICONS } from '@/lib/landing/section-types'
+} from '@fa/db/shared/landing/section-types'
+import type { FACT_ICONS, PRICE_ICONS } from '@fa/db/shared/landing/section-types'
 import { SectionHead, galleryPhotos, has, moneyRangeText, moneyText, type SectionContext } from './shared'
 import { GalleryCover } from '../gallery'
 

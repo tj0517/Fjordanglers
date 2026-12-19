@@ -12,7 +12,7 @@
  */
 import { vi, describe, it, expect, afterAll } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const storageUp = await fetch(`${URL_}/storage/v1/status`).then(r => r.ok, () => false)
@@ -29,13 +29,13 @@ async function adminSession(): Promise<SupabaseClient<Database>> {
   return client
 }
 
-vi.mock('@/lib/supabase/server', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/supabase/server')>()
+vi.mock('@fa/db/server', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/server')>()
   return { ...original, createClient: adminSession }
 })
 
 import { addSharedSectionToPage, deleteLandingSection, deleteSharedSection, detachSharedSection, saveSectionAsShared } from '@/actions/landing'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
 const HUB = 'iceland'

@@ -9,14 +9,19 @@
  *    where tests connect, never what they assert. Without that file nothing changes (54421).
  * 3. Enforces the safety fuse: if NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_DB_URL, when set) does
  *    not point to 127.0.0.1 or localhost the entire run is aborted immediately — zero queries.
+ *
+ * `packages/db` runs its tests through this same file (its vitest.config.ts), so the env files are
+ * found from this file's own place, not from the directory the run started in.
  */
 
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 
+const APP_DIR = resolve(__dirname, '../..')
+
 function readEnvFile(name: string): Map<string, string> {
   const vars = new Map<string, string>()
-  const text = readFileSync(resolve(process.cwd(), name), 'utf-8')
+  const text = readFileSync(resolve(APP_DIR, name), 'utf-8')
   for (const line of text.split('\n')) {
     const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
     if (m != null) vars.set(m[1], m[2])
@@ -38,7 +43,7 @@ const LANE_CONNECTION = [
   'SUPABASE_DB_URL',
 ] as const
 const LANE_ENV = '.env.development.local'
-if (existsSync(resolve(process.cwd(), LANE_ENV))) {
+if (existsSync(resolve(APP_DIR, LANE_ENV))) {
   const lane = readEnvFile(LANE_ENV)
   if (lane.has('FA_LANE')) {
     for (const k of LANE_CONNECTION) {

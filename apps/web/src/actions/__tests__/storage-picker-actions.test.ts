@@ -12,7 +12,7 @@
  */
 import { vi, describe, it, expect, beforeEach, afterAll } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { isSafeStoragePath, landingCopyRefusal, sniffImageType } from '@/lib/landing/storage-picker'
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -36,14 +36,14 @@ async function sessionClient(who: 'admin' | 'angler' | 'anon'): Promise<Supabase
   signedIn[who] = client
   return client
 }
-vi.mock('@/lib/supabase/server', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/supabase/server')>()
+vi.mock('@fa/db/server', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/server')>()
   return { ...original, createClient: async () => sessionClient(h.as) }
 })
 
 import { copyStoragePhoto, listPickerBuckets, listStorageFolder } from '@/actions/storage-picker'
-import { UnauthorizedError } from '@/lib/auth/guards'
-import { createServiceClient } from '@/lib/supabase/server'
+import { UnauthorizedError } from '@fa/db/auth/guards'
+import { createServiceClient } from '@fa/db/server'
 
 const DAY_TRIPS = 'f7040000-7040-4704-8704-000000000000'
 const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(60, 7), Buffer.from([0xff, 0xd9])])

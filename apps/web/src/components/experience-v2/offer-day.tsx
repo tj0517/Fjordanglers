@@ -20,7 +20,7 @@ import { Box, mutedStyle } from './offer-box'
 import { CREAM, LINE, NAVY } from '@/components/site/ui'
 import { DayTimeline } from './day-timeline'
 import { optionPriceText, durationText } from './option-price'
-import type { DayStep, ItineraryDay } from '@/lib/experience-v2-content'
+import type { DayStep, ItineraryDay } from '@fa/db/shared/experience-v2-content'
 
 export type OfferArchetype = {
   id:              string

@@ -10,7 +10,7 @@ import {
   setExperiencePageVersion,
   type ExperienceV2EditorData,
 } from '@/actions/experience-pages'
-import { isActivePrimary, missingForV2 } from '@/lib/experiences/v2-editor'
+import { isActivePrimary, missingForV2 } from '@fa/db/shared/experiences/v2-editor'
 import { Field, NativeSelect, Notice, SaveBar, Section, useSave } from './fields'
 
 export function PublicationSection({ data }: { data: ExperienceV2EditorData }) {

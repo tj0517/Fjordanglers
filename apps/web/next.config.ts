@@ -26,6 +26,8 @@ const localSupabaseImages = isDev
   : [];
 
 const nextConfig: NextConfig = {
+  // The shared data layer is a workspace package of plain TypeScript, compiled with the app (FA-A.02).
+  transpilePackages: ['@fa/db'],
   allowedDevOrigins: ['192.168.1.62'],
   // FA-7.05: the OSM waters catalog is read from disk by the admin's water actions (src/lib/map/catalog.ts).
   outputFileTracingIncludes: {

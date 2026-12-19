@@ -29,7 +29,7 @@
  */
 
 import { permanentRedirect } from 'next/navigation'
-import { getExperienceRouting, rendersAsV2 } from '@/lib/supabase/queries'
+import { getExperienceRouting, rendersAsV2 } from '@fa/db/queries'
 import ExperienceV1, { generateMetadata as v1Metadata } from './_v1/ExperienceV1'
 import ExperienceV2, { generateMetadata as v2Metadata } from './_v2/ExperienceV2'
 import ExperienceCms, { cmsMetadata } from './_cms/ExperienceCms'

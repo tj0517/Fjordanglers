@@ -39,7 +39,7 @@ const mockEnv = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: mocks.createServiceClient }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: mocks.createServiceClient }))
 vi.mock('@/lib/inquiries/create', () => ({ createInquiry: mocks.createInquiry }))
 vi.mock('@/lib/ai/inquiry-agent', () => ({ classifyInquiry: mocks.classifyInquiry }))
 vi.mock('@/lib/ai/auto-send', () => ({
@@ -48,7 +48,7 @@ vi.mock('@/lib/ai/auto-send', () => ({
 }))
 // FA-1.42: the route asks the data layer whether this e-mail is a repeat. Not under test here —
 // without this mock the fake client above has no .ilike and the lookup logs a failure per request.
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   hasRecentInquiryFromEmail: vi.fn().mockResolvedValue(false),
 }))
 vi.mock('@/lib/email', () => ({

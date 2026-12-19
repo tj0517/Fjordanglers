@@ -7,7 +7,7 @@
  * `JSON.stringify` between script tags).
  */
 
-import type { DestinationHub, DestinationHubSkeleton } from '@/lib/destinations'
+import type { DestinationHub, DestinationHubSkeleton } from '@fa/db/shared/destinations'
 import { buildFaqPageJsonLd, type FaqPageEntry } from './faq-jsonld'
 
 export type HubJsonLdOffer = {

@@ -25,7 +25,7 @@ import OfferSpeciesCard from './offer-species-card'
 import { mutedStyle } from './offer-box'
 import { INK, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
-import type { SpeciesDetail, StoryBlock } from '@/lib/experience-v2-content'
+import type { SpeciesDetail, StoryBlock } from '@fa/db/shared/experience-v2-content'
 
 export type OfferStoryProps = {
   storyText:      string | null

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ExternalLink, LayoutTemplate } from 'lucide-react'
-import { listLandingPagesForAdmin, type LandingPageListItem } from '@/lib/supabase/landing-admin'
-import { LANDING_PAGE_KINDS, type LandingPageKind } from '@/lib/landing/page'
+import { listLandingPagesForAdmin, type LandingPageListItem } from '@fa/db/landing-admin'
+import { LANDING_PAGE_KINDS, type LandingPageKind } from '@fa/db/shared/landing/page'
 
 /** Date and time, in UTC: several saves a day are normal here, and the date alone would hide which was last. */
 function formatChange(iso: string): string {

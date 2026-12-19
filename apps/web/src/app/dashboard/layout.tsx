@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@fa/db/server'
 import { TermsGate } from '@/components/dashboard/terms-gate'
 import { DashboardSidenav } from '@/components/dashboard/sidenav'
 import { NoListingNotice } from '@/components/dashboard/no-listing-notice'

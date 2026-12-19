@@ -15,7 +15,7 @@
  */
 
 import { type NextRequest, NextResponse } from 'next/server'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@fa/db/server'
 import { safeNextPath } from '@/lib/auth/safe-next'
 
 export async function GET(request: NextRequest) {

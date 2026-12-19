@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest'
 import { createECDH, randomBytes } from 'node:crypto'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { generateVAPIDKeys } from 'web-push'
 import { notifyGuideOfNewRequest, type GuideRequestPushJob } from '../guide-request-push'
 import type { PushOutcome, PushSender, PushTarget } from '../sender'

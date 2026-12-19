@@ -2,12 +2,12 @@
  * The /trips cards as the site's one trip card (`TripCard`) draws them — in the list and in the map's
  * pop-up alike (tj 2026-12-14: the map's cards in our style).
  */
-import type { ExpPage } from '@/components/trips/exp-page'
+import type { ExpPage } from '@fa/db/shared/trips/exp-page'
 import type { TripCardData } from '@/components/site/trip-card'
-import type { TripsCountryCard } from '@/lib/supabase/trips-queries'
-import { landingPagePath } from '@/lib/landing/page'
-import { COUNTRIES } from '@/lib/countries'
-import { formatCents, formatPrice } from '@/lib/format-price'
+import type { TripsCountryCard } from '@fa/db/trips-queries'
+import { landingPagePath } from '@fa/db/shared/landing/page'
+import { COUNTRIES } from '@fa/db/shared/countries'
+import { formatCents, formatPrice } from '@fa/db/shared/format-price'
 
 /** A page as the site's one trip card draws it: the first gallery photo, else the hero (as on the hub). */
 export function tripCard(page: ExpPage): TripCardData {

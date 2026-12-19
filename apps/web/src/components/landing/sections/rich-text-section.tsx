@@ -10,7 +10,7 @@
  * 10 gives the section a photo list, drawn as the gallery row under the text.
  */
 import ReactMarkdown, { type Components } from 'react-markdown'
-import type { RichTextData } from '@/lib/landing/section-types'
+import type { RichTextData } from '@fa/db/shared/landing/section-types'
 import { GalleryStrip } from '../gallery'
 import { SectionHead, galleryPhotos, type SectionContext } from './shared'
 

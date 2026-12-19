@@ -12,8 +12,8 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, act, within } from '@testing-library/react'
-import type { LandingPage, LandingRefs, LandingSection } from '@/lib/landing/page'
-import type { BlogPostSummary } from '@/lib/blog/post'
+import type { LandingPage, LandingRefs, LandingSection } from '@fa/db/shared/landing/page'
+import type { BlogPostSummary } from '@fa/db/shared/blog/post'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))

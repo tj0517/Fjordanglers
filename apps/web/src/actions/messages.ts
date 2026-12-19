@@ -67,9 +67,9 @@
  */
 
 import { revalidatePath } from 'next/cache'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import type { ActionResult } from '@/actions/inquiries'
-import { requireAdmin } from '@/lib/auth/guards'
+import { requireAdmin } from '@fa/db/auth/guards'
 import { emitEvent, type EmitEventParams } from '@/lib/events/emit'
 import { EVENT_CHANNELS, type EventChannel } from '@/lib/events/types'
 import { transition, TransitionError, type InquiryStatus } from '@/lib/inquiries/state'

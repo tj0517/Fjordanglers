@@ -18,7 +18,7 @@
  */
 
 import ICAL from 'ical.js'
-import { COUNTRIES, COUNTRY_TIMEZONE } from '@/lib/countries'
+import { COUNTRIES, COUNTRY_TIMEZONE } from '@fa/db/shared/countries'
 
 /** Upper bounds so a hostile or broken calendar cannot keep the sync busy. */
 const MAX_EVENTS = 20_000

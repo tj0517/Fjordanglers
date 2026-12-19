@@ -14,13 +14,13 @@ vi.mock('next/navigation', () => ({
 
 const getGuide = vi.fn()
 const getGuideExperiencePages = vi.fn()
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   getGuide: (...a: unknown[]) => getGuide(...a),
   getGuideExperiencePages: (...a: unknown[]) => getGuideExperiencePages(...a),
 }))
 // FA-7.09: guide id → the visible pages built from sections that show them.
 const getGuideLandingPages = vi.fn()
-vi.mock('@/lib/supabase/landing-queries', () => ({
+vi.mock('@fa/db/landing-queries', () => ({
   getGuideLandingPages: (...a: unknown[]) => getGuideLandingPages(...a),
 }))
 

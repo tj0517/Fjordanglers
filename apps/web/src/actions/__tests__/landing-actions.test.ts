@@ -21,7 +21,7 @@
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({
   as: 'admin' as 'admin' | 'angler' | 'anon',
@@ -39,10 +39,10 @@ vi.mock('next/cache', () => ({
 }))
 
 // The test-only section type: items with a title, an optional price and a photo each.
-vi.mock('@/lib/landing/section-types', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/landing/section-types')>()
+vi.mock('@fa/db/shared/landing/section-types', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/shared/landing/section-types')>()
   const { z } = await import('zod')
-  const { landingPhotoInputSchema } = await import('@/lib/landing/photo')
+  const { landingPhotoInputSchema } = await import('@fa/db/shared/landing/photo')
   const cards = z.object({
     eyebrow: z.string().nullable(),
     heading: z.string().nullable(),
@@ -83,8 +83,8 @@ async function sessionClient(who: 'admin' | 'angler' | 'anon'): Promise<Supabase
   return client
 }
 
-vi.mock('@/lib/supabase/server', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/supabase/server')>()
+vi.mock('@fa/db/server', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/server')>()
   return {
     ...original,
     createClient: async () => sessionClient(h.as),
@@ -123,8 +123,8 @@ import {
   saveLandingSection,
   setLandingSectionVisible,
 } from '@/actions/landing'
-import { UnauthorizedError } from '@/lib/auth/guards'
-import { createServiceClient } from '@/lib/supabase/server'
+import { UnauthorizedError } from '@fa/db/auth/guards'
+import { createServiceClient } from '@fa/db/server'
 import type { LandingPagePayload, LandingSectionPayload } from '@/lib/landing/editor'
 
 const ADMIN_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01'

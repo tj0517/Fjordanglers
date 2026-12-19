@@ -7,10 +7,16 @@
     "apps/web": {
       "project": [
         "src/**/*.{ts,tsx,css}"
+      ]
+    },
+    "packages/db": {
+      "project": [
+        "src/**/*.ts"
       ],
       "ignore": [
-        "src/lib/supabase/database.types.ts"
-      ]
+        "src/database.types.ts"
+      ],
+      "includeEntryExports": true
     }
   },
   "ignoreBinaries": [

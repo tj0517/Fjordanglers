@@ -1,12 +1,12 @@
 import type { MetadataRoute } from 'next'
-import { createServiceClient } from '@/lib/supabase/server'
-import { getBlogPosts } from '@/lib/supabase/queries'
-import { getGuideLandingPages, getVisibleLandingPages } from '@/lib/supabase/landing-queries'
-import { landingPagePath } from '@/lib/landing/page'
-import { DESTINATION_HUBS } from '@/lib/destinations'
-import { SITE_URL } from '@/lib/site'
-import { guideProfilePath } from '@/lib/guide-url'
-import { pageMoveTargetPath, pathMoves } from '@/lib/redirects/page-moves'
+import { createServiceClient } from '@fa/db/server'
+import { getBlogPosts } from '@fa/db/queries'
+import { getGuideLandingPages, getVisibleLandingPages } from '@fa/db/landing-queries'
+import { landingPagePath } from '@fa/db/shared/landing/page'
+import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
+import { SITE_URL } from '@fa/db/shared/site'
+import { guideProfilePath } from '@fa/db/shared/guide-url'
+import { pageMoveTargetPath, pathMoves } from '@fa/db/shared/redirects/page-moves'
 
 export const revalidate = 3600
 

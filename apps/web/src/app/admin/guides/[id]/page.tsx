@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import DeleteGuideButton from '@/components/admin/delete-guide-button'
 import GuideAccountCard from '@/components/admin/guide-account-card'
 import { getGuideAccountSummary } from '@/actions/guide-invites'

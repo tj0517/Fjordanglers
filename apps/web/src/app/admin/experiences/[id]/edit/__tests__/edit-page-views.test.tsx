@@ -11,7 +11,7 @@ import type { ReactElement } from 'react'
 
 const h = vi.hoisted(() => ({ page: {} as Record<string, unknown> }))
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: () => {
     const query = (table: string) => {
       const result = table === 'experience_pages' ? { data: h.page } : { data: [] }

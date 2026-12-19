@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { assembleConversation } from '@/lib/ai/extract-trip'
 import { env } from '@/lib/env'
 import { computeQualified, setQualified } from '@/lib/inquiries/qualified'

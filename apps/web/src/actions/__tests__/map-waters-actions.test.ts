@@ -14,7 +14,7 @@
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({
   as: 'admin' as 'admin' | 'angler' | 'anon',
@@ -53,14 +53,14 @@ async function sessionClient(who: 'admin' | 'angler' | 'anon'): Promise<Supabase
   return client
 }
 
-vi.mock('@/lib/supabase/server', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/supabase/server')>()
+vi.mock('@fa/db/server', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/server')>()
   return { ...original, createClient: async () => sessionClient(h.as) }
 })
 
 import { addWaterToPage, moveWaterOnPage, removeWaterFromPage, saveMapWater, searchWaterCatalog } from '@/actions/map-waters'
-import { UnauthorizedError } from '@/lib/auth/guards'
-import { createServiceClient } from '@/lib/supabase/server'
+import { UnauthorizedError } from '@fa/db/auth/guards'
+import { createServiceClient } from '@fa/db/server'
 
 const HUB = 'iceland'
 const SLUG = 'fa705-test'

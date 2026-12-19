@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import StartBuildingButton from './StartBuildingButton'
 

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, fireEvent } from '@testing-library/react'
-import type { ExperienceV2 } from '@/lib/supabase/queries'
-import { parseLicenseInfo } from '@/lib/experience-v2-content'
+import type { ExperienceV2 } from '@fa/db/queries'
+import { parseLicenseInfo } from '@fa/db/shared/experience-v2-content'
 import OfferBody from './offer-body'
 import OfferWidget, { type OfferWidgetProps } from './offer-widget'
 import { CurrencyProvider } from './currency-context'

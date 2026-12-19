@@ -20,13 +20,13 @@
 
 import { revalidatePath, updateTag } from 'next/cache'
 import { z } from 'zod'
-import { requireAdmin } from '@/lib/auth/guards'
-import { createServiceClient } from '@/lib/supabase/server'
-import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
-import type { Json } from '@/lib/supabase/database.types'
-import { getHubSlugForCountry } from '@/lib/destinations'
-import { sectionSchema } from '@/lib/landing/section-types'
-import { readExperienceCmsState } from '@/lib/supabase/landing-experience'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { CACHE_TAG_LANDING } from '@fa/db/shared/landing/cache'
+import type { Json } from '@fa/db/database.types'
+import { getHubSlugForCountry } from '@fa/db/shared/destinations'
+import { sectionSchema } from '@fa/db/shared/landing/section-types'
+import { readExperienceCmsState } from '@fa/db/landing-experience'
 import { INQUIRY_ANCHOR } from '@/components/experience-v2/inquiry-anchor'
 
 export type ExperienceCmsResult =

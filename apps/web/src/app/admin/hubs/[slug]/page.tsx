@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { HubFieldsForm } from './hub-fields-form'
-import { getHubForAdmin } from '@/lib/supabase/hubs-admin'
+import { getHubForAdmin } from '@fa/db/hubs-admin'
 
 export default async function EditHubPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BlogPostForm } from '@/components/admin/blog-post-form'
-import { listGuideOptionsForBlog } from '@/lib/supabase/blog-admin'
+import { listGuideOptionsForBlog } from '@fa/db/blog-admin'
 
 export default async function NewBlogPostPage() {
   const guides = await listGuideOptionsForBlog()

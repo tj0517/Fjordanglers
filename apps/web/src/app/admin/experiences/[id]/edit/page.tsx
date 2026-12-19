@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import ExperiencePageForm, { type ExperiencePageFormInitialData } from '@/components/admin/ExperiencePageForm'
 import { ExperienceEditTabs } from '@/components/admin/ExperienceEditTabs'
 import { ExperienceV2Editor } from '@/components/admin/experience-v2-editor/ExperienceV2Editor'

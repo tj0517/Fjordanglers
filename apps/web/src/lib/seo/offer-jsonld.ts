@@ -15,8 +15,8 @@
  * does not do arithmetic on a price.
  */
 
-import type { Json } from '@/lib/supabase/database.types'
-import { guideProfilePath } from '@/lib/guide-url'
+import type { Json } from '@fa/db/database.types'
+import { guideProfilePath } from '@fa/db/shared/guide-url'
 
 /** A price already decided for publication, as the decimal amount schema.org wants. */
 export type OfferPrice =

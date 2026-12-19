@@ -9,7 +9,7 @@
  */
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
@@ -17,7 +17,7 @@ vi.mock('@/lib/events/emit', () => ({
   emitEvent: vi.fn().mockResolvedValue('event-1'),
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { emitEvent } from '@/lib/events/emit'
 import { createInquiry } from './create'
 import { warsawToday } from './history'

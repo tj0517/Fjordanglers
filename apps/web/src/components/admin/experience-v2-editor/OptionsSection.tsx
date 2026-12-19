@@ -5,7 +5,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { updateExperienceOptionV2, type ExperienceV2EditorOption } from '@/actions/experience-pages'
-import { centsToMoneyText, parseMoneyToCents, parseWholeNumber, type ItineraryItem } from '@/lib/experiences/v2-editor'
+import { centsToMoneyText, parseMoneyToCents, parseWholeNumber, type ItineraryItem } from '@fa/db/shared/experiences/v2-editor'
 import { Field, MoneyInput, NativeSelect, SaveBar, Section, useSave } from './fields'
 
 type ItineraryDraft = Omit<ItineraryItem, 'day'> & { key: string; day: string }

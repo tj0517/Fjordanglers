@@ -9,7 +9,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 import ImageUpload from './image-upload'
 
-vi.mock('@/lib/supabase/client', () => ({ createClient: () => { throw new Error('no upload expected') } }))
+vi.mock('@fa/db/client', () => ({ createClient: () => { throw new Error('no upload expected') } }))
 vi.mock('@/components/ui/image-crop', () => ({ ImageCropModal: () => <div data-testid="crop-modal" /> }))
 
 afterEach(cleanup)

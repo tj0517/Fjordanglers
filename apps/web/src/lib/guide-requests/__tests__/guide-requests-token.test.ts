@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest'
 import { createHash } from 'node:crypto'
 import { generateGuideRequestToken, hashGuideRequestToken, isGuideRequestToken } from '../token'
-import { COUNTRIES, COUNTRY_TIMEZONE, tripTimezone } from '@/lib/countries'
+import { COUNTRIES, COUNTRY_TIMEZONE, tripTimezone } from '@fa/db/shared/countries'
 
 describe('generateGuideRequestToken', () => {
   it('is 32 CSPRNG bytes as base64url (43 chars, [A-Za-z0-9_-]) and its hash is sha256 hex', () => {

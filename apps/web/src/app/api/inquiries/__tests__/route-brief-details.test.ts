@@ -9,7 +9,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
 const mockEnv = vi.hoisted(() => ({
   ANTHROPIC_API_KEY:     'test-key',
@@ -32,7 +32,7 @@ vi.mock('@/lib/email', () => ({
 
 const hasRecentInquiryMock = vi.fn()
 const primaryGuideMock     = vi.fn()
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   hasRecentInquiryFromEmail: hasRecentInquiryMock,
   getPrimaryGuideId:         primaryGuideMock,
 }))
@@ -45,7 +45,7 @@ vi.mock('@/lib/business-days', () => ({
   formatBusinessDay: () => '2026-10-09',
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 const PAGE_ID = '550e8400-e29b-41d4-a716-446655440000'
 

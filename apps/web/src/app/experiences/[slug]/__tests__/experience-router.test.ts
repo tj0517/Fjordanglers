@@ -45,13 +45,14 @@ const { mockEnv, getExperienceRouting, isAdminRequest, V1, V2, Cms, getExperienc
 const { RedirectError, NotFoundError } = h
 
 vi.mock('@/lib/env', () => ({ env: h.mockEnv }))
+vi.mock('@fa/db/env', () => ({ env: h.mockEnv }))
 // The real `rendersAsV2` (it reads the mocked env above), so the router is tested with the check it ships.
-vi.mock('@/lib/supabase/queries', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/supabase/queries')>()),
+vi.mock('@fa/db/queries', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/queries')>()),
   getExperienceRouting: h.getExperienceRouting,
 }))
-vi.mock('@/lib/auth/guards', () => ({ isAdminRequest: h.isAdminRequest }))
-vi.mock('@/lib/supabase/landing-experience', () => ({ getExperienceCmsAdmin: h.getExperienceCmsAdmin }))
+vi.mock('@fa/db/auth/guards', () => ({ isAdminRequest: h.isAdminRequest }))
+vi.mock('@fa/db/landing-experience', () => ({ getExperienceCmsAdmin: h.getExperienceCmsAdmin }))
 vi.mock('../_cms/ExperienceCms', () => ({ default: h.Cms, cmsMetadata: vi.fn() }))
 vi.mock('../_v1/ExperienceV1', () => ({ default: h.V1, generateMetadata: vi.fn() }))
 vi.mock('../_v2/ExperienceV2', () => ({ default: h.V2 }))

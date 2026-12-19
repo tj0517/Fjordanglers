@@ -1,6 +1,6 @@
 // TEMPORARY — replaced by stage 6 Przegląd (REBUILD_PLAN §6). Delete, don't refactor.
 import { describe, expect, it } from 'vitest'
-import type { Json } from '@/lib/supabase/database.types'
+import type { Json } from '@fa/db/database.types'
 import {
   COMMISSION_TARGET_PLN,
   adSpendPerWeek,

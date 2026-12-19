@@ -14,9 +14,9 @@
  */
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { isAdminRequest } from '@/lib/auth/guards'
-import { getDestinationHub } from '@/lib/supabase/queries'
-import { getHubLandingPagePreview } from '@/lib/supabase/landing-queries'
+import { isAdminRequest } from '@fa/db/auth/guards'
+import { getDestinationHub } from '@fa/db/queries'
+import { getHubLandingPagePreview } from '@fa/db/landing-queries'
 import HubPageView from '@/components/destination-hub/hub-page-view'
 import { hubCrumbName } from '@/lib/seo/hub-jsonld'
 

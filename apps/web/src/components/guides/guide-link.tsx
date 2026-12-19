@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
-import { guideProfilePath } from '@/lib/guide-url'
+import { guideProfilePath } from '@fa/db/shared/guide-url'
 
 /**
  * A card that links to a guide's public profile. A guide without a slug gets the same card

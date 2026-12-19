@@ -10,8 +10,8 @@
  * the raw file goes straight to Supabase Storage from the angler's browser.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireToken } from '@/lib/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { requireToken } from '@fa/db/auth/guards'
 
 const BUCKET = 'review-media'
 

@@ -15,7 +15,7 @@ vi.mock('@/lib/inquiries/state', () => ({
   transition:      vi.fn().mockResolvedValue(undefined),
   TransitionError: class TransitionError extends Error {},
 }))
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createClient:        vi.fn(),
   createServiceClient: vi.fn(),
 }))
@@ -34,7 +34,7 @@ vi.mock('@/lib/inquiries/experience-lookup', () => ({
 vi.mock('@/lib/guide-contacts', () => ({ getGuidePhone: vi.fn() }))
 vi.mock('@/lib/env', () => ({ env: { NEXT_PUBLIC_APP_URL: 'https://test.example.com' } }))
 
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@fa/db/server'
 import { updateOfferOptions, markAsGuideOffer } from '@/actions/messages'
 
 // ─── In-memory fake ───────────────────────────────────────────────────────────

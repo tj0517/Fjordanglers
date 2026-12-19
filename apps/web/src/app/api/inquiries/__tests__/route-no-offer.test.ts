@@ -29,7 +29,7 @@
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { createClient as createSupabase } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { flushAfter, resetAfterQueue } from './after-queue'
 
 vi.mock('next/server', async (orig) => ({

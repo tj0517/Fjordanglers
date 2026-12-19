@@ -11,7 +11,7 @@
  *   - A picked photo is copied into `landing/<hub>/<page>/` (the per-page library, O-41) and checked
  *     against that bucket's limits: JPG, PNG or WebP by its first bytes, at most 10 MiB.
  */
-import { LANDING_UPLOAD_MAX_BYTES, LANDING_UPLOAD_TYPES, type LandingUploadType } from './photo'
+import { LANDING_UPLOAD_MAX_BYTES, LANDING_UPLOAD_TYPES, type LandingUploadType } from '@fa/db/shared/landing/photo'
 
 export const PICKER_BUCKETS = ['landing', 'landscapes', 'guide-photos', 'Blog'] as const
 export type PickerBucket = (typeof PICKER_BUCKETS)[number]

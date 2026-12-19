@@ -21,10 +21,10 @@
  */
 
 import { revalidatePath, revalidateTag } from 'next/cache'
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
-import { DESTINATION_HUBS, getHubForSlug } from '@/lib/destinations'
-import { CACHE_TAG_HUBS } from '@/lib/supabase/queries'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { DESTINATION_HUBS, getHubForSlug } from '@fa/db/shared/destinations'
+import { CACHE_TAG_HUBS } from '@fa/db/queries'
 import { hubAuditDiff } from '@/lib/hubs/audit'
 import { HubFieldsPayloadSchema, hubConstraintMessage, type HubFieldsPayload, type HubFieldsValues } from '@/lib/hubs/editor'
 

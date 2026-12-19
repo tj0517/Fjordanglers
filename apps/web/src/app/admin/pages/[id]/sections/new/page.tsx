@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getLandingPageForAdmin, listLandingRefOptions } from '@/lib/supabase/landing-admin'
-import { sectionSchema } from '@/lib/landing/section-types'
+import { getLandingPageForAdmin, listLandingRefOptions } from '@fa/db/landing-admin'
+import { sectionSchema } from '@fa/db/shared/landing/section-types'
 import { SectionEditorPage } from '@/components/admin/landing/section-editor-page'
 
 /** /admin/pages/<id>/sections/new?type=<type> (FA-7.02): a new section of a type from the registry. */

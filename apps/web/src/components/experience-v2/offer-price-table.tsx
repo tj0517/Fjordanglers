@@ -3,7 +3,7 @@
  *
  *  • `fixed`  — the days × anglers table, then Total / Deposit / Balance for the same
  *    default configuration the widget opens on. Every number comes from `quote()` in
- *    src/lib/pricing/experience-price.ts, the function the widget calls — there is no second
+ *    packages/db/src/shared/pricing/experience-price.ts, the function the widget calls — there is no second
  *    formula here, so the table and the widget cannot disagree.
  *  • `custom` — the indicative range, then the archetypes with a "from" price. The range
  *    is shown exactly as stored, without the FA fee (tj, 2026-10-07).
@@ -20,8 +20,8 @@ import { ON_DARK, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import { optionPriceText, durationText } from './option-price'
 import type { OfferArchetype } from './offer-day'
-import { quote, customRange, type PriceRow, type Quote } from '@/lib/pricing/experience-price'
-import { formatCents } from '@/lib/format-price'
+import { quote, customRange, type PriceRow, type Quote } from '@fa/db/shared/pricing/experience-price'
+import { formatCents } from '@fa/db/shared/format-price'
 
 export type OfferPriceTableProps = {
   offerMode:          'fixed' | 'custom'

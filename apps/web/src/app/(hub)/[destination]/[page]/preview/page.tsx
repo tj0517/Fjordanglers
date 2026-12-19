@@ -9,8 +9,8 @@
  */
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { isAdminRequest } from '@/lib/auth/guards'
-import { getLandingPagePreview } from '@/lib/supabase/landing-queries'
+import { isAdminRequest } from '@fa/db/auth/guards'
+import { getLandingPagePreview } from '@fa/db/landing-queries'
 import LandingPageView from '@/components/landing/landing-page-view'
 
 export const dynamic = 'force-dynamic'

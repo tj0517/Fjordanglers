@@ -3,8 +3,8 @@
  * whether visible or not. Anyone who is not an admin gets the same 404 as an unknown page (the
  * preview page's rule); the read itself checks requireAdmin() again. Never cached.
  */
-import { isAdminRequest } from '@/lib/auth/guards'
-import { getPreviewWaterFeatures } from '@/lib/supabase/map-waters'
+import { isAdminRequest } from '@fa/db/auth/guards'
+import { getPreviewWaterFeatures } from '@fa/db/map-waters'
 
 export const dynamic = 'force-dynamic'
 

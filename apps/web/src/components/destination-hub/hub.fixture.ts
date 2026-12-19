@@ -4,7 +4,7 @@
  * public page on prod).
  */
 
-import type { DestinationHubData, HubOffer } from '@/lib/supabase/queries'
+import type { DestinationHubData, HubOffer } from '@fa/db/queries'
 
 export const offer = (over: Partial<HubOffer> & { id: string }): HubOffer => ({
   page: {

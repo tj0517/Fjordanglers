@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getTestimonialForAdmin } from '@/lib/supabase/testimonials'
+import { getTestimonialForAdmin } from '@fa/db/testimonials'
 import { TestimonialForm } from '@/components/admin/testimonial-form'
 
 export default async function EditTestimonialPage({

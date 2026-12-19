@@ -15,9 +15,9 @@
  * as such — only the resulting "from" number the visitor sees.
  */
 
-import type { ExperienceV2 } from '@/lib/supabase/queries'
-import { customRange, fromPrice, type Money } from '@/lib/pricing/experience-price'
-import { SITE_URL } from '@/lib/site'
+import type { ExperienceV2 } from '@fa/db/queries'
+import { customRange, fromPrice, type Money } from '@fa/db/shared/pricing/experience-price'
+import { SITE_URL } from '@fa/db/shared/site'
 import {
   amountFromCents,
   buildOfferJsonLd,

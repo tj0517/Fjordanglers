@@ -12,8 +12,8 @@
  */
 
 import { seasonLabel } from '@/lib/season-months'
-import type { HeroFacts } from '@/lib/experience-v2-content'
-import type { DayLength } from '@/lib/experiences/v2-editor'
+import type { HeroFacts } from '@fa/db/shared/experience-v2-content'
+import type { DayLength } from '@fa/db/shared/experiences/v2-editor'
 import { Tag } from '@/components/site/ui'
 
 /** Words in `experience_pages.includes` that mean the angler can turn up without tackle. */

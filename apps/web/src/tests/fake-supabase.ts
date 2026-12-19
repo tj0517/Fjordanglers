@@ -1,6 +1,6 @@
 /**
  * An in-memory stand-in for the supabase-js query builder, for tests that exercise the real data
- * layer (`src/lib/supabase/queries.ts`) without a database (FA-1.90). Rows are plain objects keyed by
+ * layer (`packages/db/src/queries.ts`) without a database (FA-1.90). Rows are plain objects keyed by
  * table; embedded relations are just nested objects on the row.
  *
  * Supported, applied to the rows: eq, neq, in, is, not(col, 'is', null), order (with nullsFirst),

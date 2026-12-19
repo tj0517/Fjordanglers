@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { BlogPost, BlogPostSummary } from '@/lib/blog/post'
+import type { BlogPost, BlogPostSummary } from '@fa/db/shared/blog/post'
 
 /**
  * FA-1.83 — the article page, rendered for real with a mocked data layer.
@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   latest: [] as BlogPostSummary[],
 }))
 
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   getBlogPost: async () => mocks.post,
   getArticleRelated: async () => ({ offers: { tier: 'anywhere', pages: [] }, hub: mocks.hub }),
   getLatestBlogPosts: async () => mocks.latest,

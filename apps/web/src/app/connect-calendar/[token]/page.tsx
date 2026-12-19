@@ -15,7 +15,7 @@ import { notFound } from 'next/navigation'
 import { connectLinkRefusal } from '@/lib/calendar/connections'
 import { googleClientFromEnv } from '@/lib/calendar/google'
 import { calendarLinkKey } from '@/lib/calendar/link-crypto'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { ConnectPanel } from './ConnectPanel'
 
 export const dynamic = 'force-dynamic'

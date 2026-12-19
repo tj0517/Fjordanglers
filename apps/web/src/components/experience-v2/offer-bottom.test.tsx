@@ -10,7 +10,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
-import type { ExperienceV2Review } from '@/lib/supabase/queries'
+import type { ExperienceV2Review } from '@fa/db/queries'
 import OfferReviews from './offer-reviews'
 import OfferLogistics from './offer-logistics'
 import OfferBring from './offer-bring'

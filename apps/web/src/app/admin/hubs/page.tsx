@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Globe, ExternalLink } from 'lucide-react'
-import { listHubsForAdmin } from '@/lib/supabase/hubs-admin'
-import { formatPostDate } from '@/lib/blog/post'
+import { listHubsForAdmin } from '@fa/db/hubs-admin'
+import { formatPostDate } from '@fa/db/shared/blog/post'
 
 export default async function AdminHubsPage() {
   const hubs = await listHubsForAdmin()

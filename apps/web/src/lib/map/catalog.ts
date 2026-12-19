@@ -12,7 +12,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
-import { MAP_WATER_KINDS, OSM_REF, foldName, previewPaths, waterGeometrySchema, type MapWaterKind } from './water'
+import { MAP_WATER_KINDS, OSM_REF, foldName, previewPaths, waterGeometrySchema, type MapWaterKind } from '@fa/db/shared/map/water'
 
 const CATALOG_FILE = path.join(process.cwd(), 'data', 'map', 'iceland-catalog.json')
 

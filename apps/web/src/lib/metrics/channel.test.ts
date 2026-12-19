@@ -12,7 +12,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createClient } from '@supabase/supabase-js'
-import type { Database, Json } from '@/lib/supabase/database.types'
+import type { Database, Json } from '@fa/db/database.types'
 import { isPaidAttributed } from './weekly'
 
 type InquiryInsert = Database['public']['Tables']['inquiries']['Insert']

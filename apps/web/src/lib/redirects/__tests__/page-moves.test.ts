@@ -8,10 +8,10 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const state = vi.hoisted(() => ({ visible: new Set<string>(), asked: [] as string[] }))
 
-vi.mock('@/lib/supabase/middleware', () => ({
+vi.mock('@fa/db/middleware', () => ({
   updateSession: async () => ({ supabaseResponse: NextResponse.next(), user: null, supabase: {} }),
 }))
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   isAdminUser: async () => false,
   // A hub's own page (slug null, FA-7.16) is keyed by the hub alone.
   isLandingPageVisible: async (_db: unknown, hub: string, slug: string | null) => {
@@ -22,7 +22,7 @@ vi.mock('@/lib/supabase/queries', () => ({
 }))
 
 import { proxy } from '@/proxy'
-import { movedOfferSlugs, pageMoveFor, pageMoveTargetPath, pathMoves, pathMoveTarget } from '../page-moves'
+import { movedOfferSlugs, pageMoveFor, pageMoveTargetPath, pathMoves, pathMoveTarget } from '@fa/db/shared/redirects/page-moves'
 
 const req = (path: string) => new NextRequest(new URL(path, 'https://www.fjordanglers.com'))
 

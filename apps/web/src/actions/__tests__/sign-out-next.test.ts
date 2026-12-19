@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({ signedOut: 0 }))
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => { throw new Error(`REDIRECT ${to}`) },
 }))
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createClient: async () => ({ auth: { signOut: async () => { h.signedOut++; return { error: null } } } }),
   createServiceClient: () => ({}),
 }))

@@ -7,11 +7,11 @@
 
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import {
   getInquiryExperience,
   getInquiryExperiences,

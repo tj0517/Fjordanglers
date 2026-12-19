@@ -9,7 +9,7 @@
  * these functions with requireAdmin() + revalidatePath('/admin/ads').
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 // ─── Types (canonical definitions — re-exported from src/actions/ads.ts) ──────
 
