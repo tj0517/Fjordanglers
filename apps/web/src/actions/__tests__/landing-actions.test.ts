@@ -125,7 +125,7 @@ import {
 } from '@/actions/landing'
 import { UnauthorizedError } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
-import type { LandingPagePayload, LandingSectionPayload } from '@/lib/landing/editor'
+import type { LandingPagePayload, LandingSectionPayload } from '@fa/db/shared/landing/editor'
 
 const ADMIN_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01'
 const HUB = 'iceland'

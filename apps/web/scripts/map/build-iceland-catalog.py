@@ -4,7 +4,7 @@ FA-7.05 — builds the catalog of Iceland's named lakes, rivers and streams the 
 when a water is added to a page (tj D1, 2026-12-07: a file in the repo, read only by admin server
 actions; adding a water copies its geometry into the database).
 
-    PYTHONPATH=<pyosmium dir> python3 scripts/map/build-iceland-catalog.py <iceland.osm.pbf> --out data/map/iceland-catalog.json
+    PYTHONPATH=<pyosmium dir> python3 scripts/map/build-iceland-catalog.py <iceland.osm.pbf> --out ../../packages/db/data/map/iceland-catalog.json
 
 Source of the committed catalog:
     https://download.geofabrik.de/europe/iceland/iceland-261206.osm.pbf  (Geofabrik, 2026-12-06;

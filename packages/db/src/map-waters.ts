@@ -6,7 +6,7 @@
  *                              the page's own client (anon for the public page, service for preview)
  *   getLandingPageWaterFeatures  the geometry of a visible page's waters — the map fetches it from
  *                              /<hub>/<page>/waters once it scrolls near; cached like the page
- *   getPreviewWaterFeatures    the same for the admin preview, hidden page included (requireAdmin)
+ *   getPreviewWaterFeatures    the same for the admin preview, hidden page included (an admin or a preview link)
  *   listPageWatersForAdmin     the panel's list: every water of a page, with where else it is shown
  *   getMapWaterForAdmin        one water for its edit screen
  *
@@ -19,7 +19,8 @@ import { createClient as createSupabaseClient, type SupabaseClient } from '@supa
 import type { Database } from './database.types'
 import { createServiceClient } from './server'
 import { env } from './env'
-import { requireAdmin } from './auth/guards'
+import { requireStaff } from './auth/guards'
+import { authorizePreview, type PreviewGrant } from './cms/preview-link'
 import { getHubForSlug } from './shared/destinations'
 import { CACHE_TAG_LANDING } from './shared/landing/cache'
 import { parseLandingPhotos } from './shared/landing/photo'
@@ -114,14 +115,14 @@ export async function getLandingPageWaterFeatures(hubSlug: string, slug: string)
   )()
 }
 
-/** The admin preview's geometry: the page whether visible or not. requireAdmin() first, never cached. */
-export async function getPreviewWaterFeatures(hubSlug: string, slug: string): Promise<WaterFeatureCollection | null> {
-  await requireAdmin()
+/** The preview's geometry: the page whether visible or not. An admin or a preview link for this page; never cached. */
+export async function getPreviewWaterFeatures(hubSlug: string, slug: string, grant?: PreviewGrant): Promise<WaterFeatureCollection | null> {
+  const allows = await authorizePreview(grant)
   if (!isPageAddress(hubSlug, slug)) return null
   const db = createServiceClient()
   const { data: page, error } = await db.from('landing_pages').select('id').eq('hub_slug', hubSlug).eq('slug', slug).maybeSingle()
   if (error != null) throw new Error(`[getPreviewWaterFeatures] ${error.message}`)
-  return page == null ? null : pageWaterFeatures(db, page.id)
+  return page == null || !allows(page.id) ? null : pageWaterFeatures(db, page.id)
 }
 
 // ─── Panel ─────────────────────────────────────────────────────────────────────
@@ -141,7 +142,7 @@ export type AdminPageWater = {
 
 /** Every water of a page, in order, for /admin/pages/<id>/waters. */
 export async function listPageWatersForAdmin(pageId: string): Promise<AdminPageWater[]> {
-  await requireAdmin()
+  await requireStaff()
   const db = createServiceClient()
   const { data, error } = await db
     .from('map_water_pages')
@@ -196,7 +197,7 @@ export type AdminMapWater = {
 
 /** One water for its edit screen, reached from page `pageId`; null for an unknown id. */
 export async function getMapWaterForAdmin(pageId: string, waterId: string): Promise<AdminMapWater | null> {
-  await requireAdmin()
+  await requireStaff()
   const db = createServiceClient()
   const { data: w, error } = await db
     .from('map_waters')

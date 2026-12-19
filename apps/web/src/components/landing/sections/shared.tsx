@@ -30,6 +30,8 @@ export type SectionContext = {
   dark: boolean
   /** The admin preview: warnings an admin needs are drawn; the public gets nothing. */
   preview: boolean
+  /** The signed link a preview was opened with (FA-A.30); absent for an admin's session. */
+  previewLink?: string
   /** The page's CTA from its settings (the sidebar's button). */
   cta: { label: string; href: string } | null
   /** `iceland/day-trips` — the value the inquiry form sends as `page_slug`. */

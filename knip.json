@@ -20,6 +20,12 @@
         "src/**/*.{ts,tsx,css}"
       ]
     },
+    "packages/ui": {
+      "project": [
+        "src/**/*.{ts,tsx}"
+      ],
+      "includeEntryExports": true
+    },
     "packages/db": {
       "project": [
         "src/**/*.ts"
