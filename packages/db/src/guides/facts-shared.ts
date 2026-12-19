@@ -57,11 +57,12 @@ export function sourceArgs(source: FactSource) {
 }
 
 /**
- * `not_found`: no such row; `already_decided`: someone decided about it first; `invalid`: the value
- * or a reference is wrong; `failed`: anything else. Nothing was written in any of these cases.
+ * `not_found`: no such row; `already_decided`: someone decided about it first; `clash`: a confirmed
+ * price-list entry already covers the same thing on the same days; `invalid`: the value or a
+ * reference is wrong; `failed`: anything else. Nothing was written in any of these cases.
  */
 export class GuideFactError extends Error {
-  constructor(public readonly code: 'not_found' | 'already_decided' | 'invalid' | 'failed', message: string) {
+  constructor(public readonly code: 'not_found' | 'already_decided' | 'clash' | 'invalid' | 'failed', message: string) {
     super(message)
     this.name = 'GuideFactError'
   }
@@ -70,6 +71,7 @@ export class GuideFactError extends Error {
 export function factError(error: { code: string; message: string }): GuideFactError {
   if (error.code === 'P0002') return new GuideFactError('not_found', error.message)
   if (error.code === '55000') return new GuideFactError('already_decided', error.message)
+  if (error.code === '23P01') return new GuideFactError('clash', error.message)
   if (error.code.startsWith('22') || error.code.startsWith('23')) return new GuideFactError('invalid', error.message)
   return new GuideFactError('failed', error.message)
 }

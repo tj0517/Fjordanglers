@@ -242,7 +242,8 @@ revoked from both roles; writes go through the service role after `requireAdmin(
 `getBlogPost`), cached 5 minutes under the `blog` tag.
 
 ### Added in FA-A.10 — guide facts and the price list
-Migration `20261219010000_fa_a10_guide_facts.sql`. Nothing deployed reads these tables yet (screen: FA-A.11).
+Migration `20261219010000_fa_a10_guide_facts.sql`; `20261219140000_fa_a11_withdraw_and_price_clash.sql` adds the
+price-clash rule, withdraw, typed values and `guide_price_entry_save`. Read and written by the Guides screen (`apps/admin`, FA-A.11).
 
 ```
 guide_field_values       (id, guide_id, field_key, value jsonb, state, source_kind, source_ref, source_quote,
@@ -254,11 +255,13 @@ guide_price_entry_prices (entry_id, anglers, price_cents)      -- price for the 
 `state ∈ proposed | confirmed | superseded | rejected`; `source_kind ∈ old_column | conversation | person`.
 The field list, types and allowed values are in code: `packages/db/src/shared/guides/fields.ts`.
 A row is never edited, only its state changes: a correction is a new confirmed row (`corrects_id`),
-the value it replaces becomes `superseded`. `area_id` has no foreign key until FA-A.12.
+the value it replaces becomes `superseded`. A withdrawn value is `superseded` too, with no newer row; who withdrew
+it is in `audit_log`. `area_id` has no foreign key until FA-A.12.
 
 | Rule | Enforced by |
 |---|---|
 | At most one confirmed value per guide and field | partial unique index `guide_field_values_one_confirmed` |
+| No two confirmed price entries of a guide with the same name (case and outer spaces ignored), the same area (none = none) and a shared day | exclusion constraint `guide_price_entries_no_clash` (`btree_gist`); `guide_price_entry_save` replaces or re-dates the old entries in the same transaction |
 | Every change writes its `audit_log` row (`changed_by` = the person) in the same transaction | functions `guide_field_*`, `guide_price_entry_*` |
 | A value already waiting, confirmed, or decided about from the same source is not proposed again | `guide_field_propose`, `guide_price_entry_propose` |
 | Amounts are integer minor units (×100 for every currency) | `price_cents BIGINT`, `> 0` |

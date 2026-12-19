@@ -1,0 +1,36 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { readGuideCard } from '@fa/db/guides/overview'
+import { GUIDE_FIELDS, type FieldGroup } from '@fa/db/shared/guides/fields'
+import { GuideIdSchema } from '@fa/db/shared/guides/screen-input'
+import { FieldRow } from '@/components/guides/field-row'
+import { PriceList } from '@/components/guides/price-list'
+import { CARD } from '@/components/guides/ui'
+import { GROUP_LABELS } from '@/lib/guide-text'
+import { cardView } from '@/lib/guide-view'
+import { staffPage } from '@/lib/panel-page'
+
+export default staffPage(async ({ params }: { params: Promise<{ id: string }> }) => {
+  const id = GuideIdSchema.safeParse((await params).id)
+  const card = id.success ? await readGuideCard(id.data) : null
+  if (card == null) notFound()
+  const { fields, prices, empty } = cardView(card)
+
+  return (
+    <div className="max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
+      <Link href="/guides" className="text-sm f-body text-foreground/45 hover:text-foreground">← Guides</Link>
+      <h1 className="mt-1 text-foreground text-3xl font-bold f-display break-words">{card.name}</h1>
+      {empty && <p className="mt-4 text-sm f-body text-foreground/45">No data yet. Waiting for the conversation import.</p>}
+
+      {(Object.keys(GROUP_LABELS) as FieldGroup[]).map(group => (
+        <section key={group} aria-label={GROUP_LABELS[group]}>
+          <h2 className="mt-8 mb-2 text-foreground text-lg font-bold f-display">{GROUP_LABELS[group]}</h2>
+          <div className={`divide-y divide-primary/8 ${CARD}`}>
+            {fields.filter(f => GUIDE_FIELDS[f.key].group === group).map(f => <FieldRow key={f.key} guideId={card.id} field={f} />)}
+          </div>
+        </section>
+      ))}
+      <PriceList guideId={card.id} entries={prices} />
+    </div>
+  )
+})

@@ -4422,6 +4422,15 @@ export type Database = {
         }[]
       }
       gettransactionid: { Args: never; Returns: unknown }
+      guide_field_add: {
+        Args: {
+          p_actor: string
+          p_field_key: string
+          p_guide_id: string
+          p_value: Json
+        }
+        Returns: string
+      }
       guide_field_confirm: {
         Args: { p_actor: string; p_id: string }
         Returns: string
@@ -4474,6 +4483,10 @@ export type Database = {
       guide_field_set_state: {
         Args: { p_actor: string; p_id: string; p_state: string }
         Returns: undefined
+      }
+      guide_field_withdraw: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
       }
       guide_price_entry_confirm: {
         Args: { p_actor: string; p_id: string }
@@ -4552,9 +4565,29 @@ export type Database = {
         Args: { p_actor: string; p_id: string }
         Returns: string
       }
+      guide_price_entry_save: {
+        Args: {
+          p_actor: string
+          p_area_id?: string
+          p_currency?: string
+          p_guide_id: string
+          p_id?: string
+          p_name?: string
+          p_prices?: Json
+          p_redate?: Json
+          p_replace?: string[]
+          p_valid_from?: string
+          p_valid_to?: string
+        }
+        Returns: string
+      }
       guide_price_entry_set_state: {
         Args: { p_actor: string; p_id: string; p_state: string }
         Returns: undefined
+      }
+      guide_price_entry_withdraw: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
       }
       guide_request_apply_answer: {
         Args: {
