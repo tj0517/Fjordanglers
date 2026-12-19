@@ -181,12 +181,14 @@ describe('the first message from the client: New → Collecting info (agent swit
     expect(autoSendReply).not.toHaveBeenCalled()
   })
 
-  it('by WhatsApp; the same message delivered twice changes the phase once', async () => {
+  it('by WhatsApp, text without media: the message is stored; the same one delivered twice changes the phase once', async () => {
     const { id, phone } = await make('new')
 
     expect((await sendWhatsapp(phone, `wamid-${id}`)).status).toBe(200)
     expect((await sendWhatsapp(phone, `wamid-${id}`)).status).toBe(200)
 
+    const { data: stored } = await db().from('messages').select('body, channel, counterpart, media').eq('inquiry_id', id)
+    expect(stored).toEqual([{ body: 'Hello', channel: 'whatsapp', counterpart: 'angler', media: [] }])
     expect((await row(id)).status).toBe('qualifying')
     const list = await changes(id)
     expect(list).toHaveLength(1)

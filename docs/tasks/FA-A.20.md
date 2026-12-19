@@ -2,7 +2,7 @@
 id: FA-A.20
 title: Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed)
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
@@ -109,3 +109,4 @@ supabase db reset && supabase db diff --local
 - 2026-12-19, tj: klient płaci, gdy zapytanie odłożono z Awaiting payment → samo wraca do Awaiting payment i przechodzi na Paid, oba kroki w historii, data powrotu znika.
 - 2026-12-19, tj: Postponed nie liczy się w finansach (otwarte deale, możliwy przychód) ani w liczniku aktywnych w Pipeline; wraca po przywróceniu.
 - 2026-12-19, tj: zgoda na migrację na produkcji po pokazaniu liczb (5 Handed over → Paid z ptaszkiem, 5 Qualifying → New, 0 New → Collecting info, 3 bez zmian).
+- 2026-12-19, tj zaakceptował ekrany na podglądzie na żywo.
