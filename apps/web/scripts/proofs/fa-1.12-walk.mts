@@ -30,7 +30,7 @@ import { NextRequest } from 'next/server'
 import { createClient as createSsrClient, createServiceClient } from '@fa/db/server'
 import { createClient as createPlainClient } from '@supabase/supabase-js'
 import { env } from '@/lib/env'
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { emitEvent } from '@fa/core/events/emit'
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''

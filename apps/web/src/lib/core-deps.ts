@@ -1,12 +1,17 @@
 /**
  * What apps/web gives the inquiry engine (`@fa/core`): the package reads no environment variable and
- * knows no provider client, it gets them here, as arguments (docs/01-architecture.md §2a).
+ * holds no provider client, it gets them here, as arguments (docs/01-architecture.md §2a).
  *
  * SERVER-ONLY.
  */
 
+import type Stripe from 'stripe'
+import type { AiConfig } from '@fa/core/ai/config'
+import type { AutoSendDeps } from '@fa/core/ai/auto-send'
 import type { ChannelConfig } from '@fa/core/channels/config'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
+import { createStripeClient } from '@fa/core/stripe/client'
+import { deactivateDepositLink, type DepositLinkDeps } from '@fa/core/stripe/deposit-link'
 import { env } from '@/lib/env'
 import { isEmailFaked, logFakeSend } from '@/lib/email-fake'
 import { fetchEurRateOn } from '@/lib/fx'
@@ -28,11 +33,35 @@ export const channelConfig: ChannelConfig = {
   },
 }
 
-/** For `recordPastPayment()`. The Stripe client is loaded only when a link has to be deactivated. */
+let stripeClient: Stripe | undefined
+
+/**
+ * The site's one Stripe client, also for the webhook routes and the Connect status check. Created on
+ * first use, not when this module loads: the inquiry form and the inbound e-mail import this file too
+ * and must not depend on Stripe.
+ */
+export const stripe = new Proxy({} as Stripe, {
+  get: (_target, key) => Reflect.get(stripeClient ??= createStripeClient(env.STRIPE_SECRET_KEY), key),
+})
+
+/** For everything in `@fa/core/ai`. Read at call time, like the channel settings. */
+export const aiConfig: AiConfig = {
+  get anthropicApiKey()  { return env.ANTHROPIC_API_KEY },
+  get autoSendDailyCap() { return env.AI_AUTO_SEND_DAILY_CAP },
+}
+
+/** For `autoSendReply()`. */
+export const autoSendDeps: AutoSendDeps = { ai: aiConfig, channels: channelConfig }
+
+/** For `createDepositLink()` and `updateDepositLinkDetails()`. */
+export const depositLinkDeps: DepositLinkDeps = {
+  stripe,
+  get siteUrl() { return env.NEXT_PUBLIC_APP_URL },
+  ai: aiConfig,
+}
+
+/** For `recordPastPayment()`. */
 export const pastPaymentDeps: RecordPastPaymentDeps = {
-  fetchEurRateOn: (date, toCurrency) => fetchEurRateOn(date, toCurrency),
-  async deactivatePaymentLink(linkId) {
-    const { stripe } = await import('@/lib/stripe/client')
-    await stripe.paymentLinks.update(linkId, { active: false })
-  },
+  fetchEurRateOn:        (date, toCurrency) => fetchEurRateOn(date, toCurrency),
+  deactivatePaymentLink: linkId => deactivateDepositLink(stripe, linkId),
 }

@@ -35,18 +35,18 @@ vi.mock('@fa/db/server', async () => {
     ),
   }
 })
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: { paymentLinks: { update: vi.fn() } },
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: () => ({ paymentLinks: { update: vi.fn() } }),
 }))
-vi.mock('@/lib/ai/draft-deposit-link', () => ({
+vi.mock('@fa/core/ai/draft-deposit-link', () => ({
   draftDepositLinkMessage:       vi.fn(),
   buildStripeProductName:        vi.fn(),
   buildStripeProductDescription: vi.fn(),
 }))
-vi.mock('@/lib/ai/knowledge', () => ({ loadKnowledge: vi.fn() }))
+vi.mock('@fa/core/ai/knowledge', () => ({ loadKnowledge: vi.fn() }))
 vi.mock('@/lib/env', () => ({ env: { NEXT_PUBLIC_APP_URL: 'https://test.example.com' } }))
 
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import {
   markClientAccepted,
   markOfferPresented,

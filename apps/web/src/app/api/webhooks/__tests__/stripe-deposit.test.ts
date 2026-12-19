@@ -30,15 +30,15 @@ vi.mock('@/lib/env', () => ({
   },
 }))
 
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: {
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: () => ({
     webhooks: {
       constructEvent: vi.fn(),
     },
     paymentLinks: {
       retrieve: vi.fn(),
     },
-  },
+  }),
 }))
 
 vi.mock('@/lib/email', () => ({
@@ -68,7 +68,7 @@ vi.mock('next/headers', () => ({
 }))
 
 import { createServiceClient } from '@fa/db/server'
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import { sendDepositConfirmedAnglerEmail, sendDepositConfirmedFaEmail } from '@/lib/email'
 import { emitEvent } from '@fa/core/events/emit'

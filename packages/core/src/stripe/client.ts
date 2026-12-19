@@ -1,22 +1,23 @@
 /**
- * Stripe server-side client — singleton.
+ * Stripe server-side client. The app passes its secret key and keeps the one instance:
+ * apps/web does it in src/lib/core-deps.ts.
  *
- * SERVER-ONLY. Never import in Client Components.
- * Use the NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY + @stripe/stripe-js on the client.
+ * SERVER-ONLY: no `browser` export (package.json), so a Client Component that imports it fails the build.
  */
 
 import Stripe from 'stripe'
-import { env } from '@/lib/env'
 import { SITE_URL } from '@fa/db/shared/site'
 
-export const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
-  // Pinned to the version shipped with stripe@20.4.0
-  apiVersion: '2026-02-25.clover',
-  typescript: true,
-  // Identify the platform in Stripe logs
-  appInfo: {
-    name: 'FjordAnglers',
-    version: '0.1.0',
-    url: SITE_URL,
-  },
-})
+export function createStripeClient(secretKey: string): Stripe {
+  return new Stripe(secretKey, {
+    // Pinned to the version shipped with stripe@20.4.0
+    apiVersion: '2026-02-25.clover',
+    typescript: true,
+    // Identify the platform in Stripe logs
+    appInfo: {
+      name: 'FjordAnglers',
+      version: '0.1.0',
+      url: SITE_URL,
+    },
+  })
+}

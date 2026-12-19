@@ -11,22 +11,23 @@
  *     conversation is the text the prompt was built from — inquiry block + history (FA-1.72: the judge
  *     gets exactly that, so it reads what the drafting agent read).
  *
- * SERVER-ONLY. Callers: src/actions/messages.ts.
+ * SERVER-ONLY. Callers: auto-send.ts, apps/web/src/actions/messages.ts.
  */
 
 import Anthropic from '@anthropic-ai/sdk'
 import { createServiceClient } from '@fa/db/server'
-import { env } from '@/lib/env'
 import { assembleConversation, type ConversationMessage } from './extract-trip'
 import { loadKnowledge, type KnowledgeEntry } from './knowledge'
 import { buildDraftPrompt, buildDraftSubject, extractEmail, type DraftContext, type DraftFormatIssue } from './draft-reply-prompt'
-import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
+import { getInquiryExperience } from '../inquiries/experience-lookup'
 import { getLandingPageTitle } from '@fa/db/landing-queries'
 
 export interface DraftReplyParams {
   inquiryId:   string
   counterpart: 'angler' | 'guide'
   channel:     'email' | 'whatsapp' | 'instagram'
+  /** Anthropic key; without one the call throws DraftReplyError. */
+  apiKey:      string | undefined
   /**
    * When true, an empty message thread is not an error as long as the inquiry
    * has a form message (inquiries.message) — the agent drafts from that as the
@@ -62,9 +63,8 @@ export class DraftReplyError extends Error {
 }
 
 export async function draftReply(params: DraftReplyParams): Promise<DraftReplyResult> {
-  const { inquiryId, counterpart, channel, allowFormOnly = false } = params
+  const { inquiryId, counterpart, channel, apiKey, allowFormOnly = false } = params
 
-  const apiKey = env.ANTHROPIC_API_KEY
   if (!apiKey) throw new DraftReplyError('ANTHROPIC_API_KEY not set')
 
   const supabase = createServiceClient()

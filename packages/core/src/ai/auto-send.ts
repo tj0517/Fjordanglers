@@ -1,7 +1,7 @@
 /**
  * Hybrid auto-send pipeline. FA-1.27.
  *
- * autoSendReply({ inquiryId, counterpart, channel })
+ * autoSendReply({ inquiryId, counterpart, channel }, deps)
  *   Pre-draft gates → draftReply (always saves draft) → judge → daily cap → send or hold.
  *   The agent sends by default (FA-1.72): the judge's `send` decides, except that a raised client
  *   flag (complaint / competitor / guide contact — what the ANGLER wrote) always holds, and a
@@ -24,10 +24,11 @@
  */
 
 import { createServiceClient } from '@fa/db/server'
-import { draftReply, DraftReplyError } from '@/lib/ai/draft-reply'
-import { judgeReply } from '@/lib/ai/judge-reply'
-import { sendMessage } from '@fa/core/messages/send'
-import { channelConfig } from '@/lib/core-deps'
+import { draftReply, DraftReplyError } from './draft-reply'
+import { judgeReply } from './judge-reply'
+import { sendMessage } from '../messages/send'
+import type { ChannelConfig } from '../channels/config'
+import type { AiConfig } from './config'
 import {
   getInquiryForAutoSend,
   hasAgentSentReplyToAngler,
@@ -44,7 +45,13 @@ import {
   dailyAutoSendCap,
   decideFromVerdict,
   emitAutoSendDecision as emitDecision,
-} from '@/lib/ai/auto-send-guards'
+} from './auto-send-guards'
+
+/** What the pipeline needs from the app. Both are read when used, so an implementation may use getters. */
+export interface AutoSendDeps {
+  ai:       AiConfig
+  channels: ChannelConfig
+}
 
 export interface AutoSendResult {
   sent:           boolean
@@ -86,7 +93,7 @@ export async function autoSendReply(params: {
   inquiryId:   string
   counterpart: 'angler' | 'guide'
   channel:     'email' | 'whatsapp' | 'instagram'
-}): Promise<AutoSendResult | null> {
+}, deps: AutoSendDeps): Promise<AutoSendResult | null> {
   const { inquiryId, counterpart, channel } = params
   const supabase = createServiceClient()
 
@@ -137,7 +144,7 @@ export async function autoSendReply(params: {
   // Draft — saved here regardless of the judge, so admin always has it to edit.
   let draft: Awaited<ReturnType<typeof draftReply>>
   try {
-    draft = await draftReply({ inquiryId, counterpart: 'angler', channel: 'email', allowFormOnly: true })
+    draft = await draftReply({ inquiryId, counterpart: 'angler', channel: 'email', allowFormOnly: true, apiKey: deps.ai.anthropicApiKey })
   } catch (err) {
     if (err instanceof DraftReplyError) {
       // No instructions / DB error — log and bail without an event,
@@ -160,7 +167,7 @@ export async function autoSendReply(params: {
   // Judge
   let judged: Awaited<ReturnType<typeof judgeReply>>
   try {
-    judged = await judgeReply(draft.conversation, draft.text, draft.usedEntries)
+    judged = await judgeReply(draft.conversation, draft.text, draft.usedEntries, deps.ai.anthropicApiKey)
   } catch (err) {
     const reason = `judge error: ${err instanceof Error ? err.message : String(err)}`
     console.error('[autoSendReply] judgeReply failed:', err)
@@ -181,7 +188,7 @@ export async function autoSendReply(params: {
   // Daily cap (FA-1.42): checked last, so only a draft that would really have gone out is
   // held for it, and the judge's score stays on the event. The draft is already saved.
   if (shouldSend) {
-    const holdReason = await dailyCapHoldReason(supabase)
+    const holdReason = await dailyCapHoldReason(supabase, deps.ai)
     if (holdReason != null) {
       await emitDecision(supabase, inquiryId, draft.draftId, false, judged.score, [holdReason])
       return { sent: false, score: judged.score, reasons: [holdReason], draftMessageId: draft.draftId }
@@ -197,7 +204,7 @@ export async function autoSendReply(params: {
       draftedBy:   'agent',
       draftId:     draft.draftId,
       actor:       { kind: 'agent' },
-    }, channelConfig)
+    }, deps.channels)
   }
 
   await emitDecision(supabase, inquiryId, draft.draftId, shouldSend, judged.score, decision.reasons)
@@ -235,10 +242,11 @@ async function humanTakeoverReason(
  */
 async function dailyCapHoldReason(
   supabase: ReturnType<typeof createServiceClient>,
+  ai:       AiConfig,
 ): Promise<string | null> {
   try {
     const sentRecently = await countAutoSendsSince(supabase, new Date(Date.now() - AUTO_SEND_CAP_WINDOW_MS))
-    return sentRecently >= dailyAutoSendCap() ? CAP_REACHED_REASON : null
+    return sentRecently >= dailyAutoSendCap(ai.autoSendDailyCap) ? CAP_REACHED_REASON : null
   } catch (err) {
     console.error('[autoSendReply] daily cap count failed:', err)
     return CAP_UNCHECKED_REASON

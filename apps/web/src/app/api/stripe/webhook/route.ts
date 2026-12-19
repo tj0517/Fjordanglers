@@ -14,7 +14,7 @@
  * Always answers 200 for a valid signature to prevent infinite Stripe retries.
  */
 
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { env } from '@/lib/env'
 
 export const runtime = 'nodejs'

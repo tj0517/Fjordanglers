@@ -24,8 +24,8 @@ vi.mock('@/lib/env', () => ({
   },
 }))
 
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: { webhooks: { constructEvent: vi.fn() }, paymentLinks: { retrieve: vi.fn() } },
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: () => ({ webhooks: { constructEvent: vi.fn() }, paymentLinks: { retrieve: vi.fn() } }),
 }))
 vi.mock('@fa/core/inquiries/state', () => ({ transition: vi.fn() }))
 vi.mock('@fa/core/events/emit', () => ({ emitEvent: vi.fn() }))
@@ -38,7 +38,7 @@ vi.mock('next/headers', () => ({
 }))
 
 import { createServiceClient } from '@fa/db/server'
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { POST } from '@/app/api/webhooks/stripe-deposit/route'
 
 const ROW = {

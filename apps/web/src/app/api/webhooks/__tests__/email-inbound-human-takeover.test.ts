@@ -27,12 +27,12 @@ vi.mock('@/lib/inquiry-matcher', () => ({
   matchInquiryByEmail:     vi.fn().mockResolvedValue('inq-1'),
   matchInquiryByRecipient: vi.fn(),
 }))
-vi.mock('@/lib/ai/inquiry-agent', () => ({ classifyInquiry: vi.fn() }))
-vi.mock('@/lib/ai/draft-reply', () => ({
+vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: vi.fn() }))
+vi.mock('@fa/core/ai/draft-reply', () => ({
   draftReply: vi.fn(),
   DraftReplyError: class DraftReplyError extends Error {},
 }))
-vi.mock('@/lib/ai/judge-reply', () => ({ judgeReply: vi.fn() }))
+vi.mock('@fa/core/ai/judge-reply', () => ({ judgeReply: vi.fn() }))
 vi.mock('@fa/core/messages/send', () => ({
   sendMessage: vi.fn(),
   DraftNotFoundError: class DraftNotFoundError extends Error {},
@@ -43,8 +43,8 @@ vi.mock('@fa/core/inquiries/state', () => ({
 }))
 
 import { createServiceClient } from '@fa/db/server'
-import { draftReply } from '@/lib/ai/draft-reply'
-import { judgeReply } from '@/lib/ai/judge-reply'
+import { draftReply } from '@fa/core/ai/draft-reply'
+import { judgeReply } from '@fa/core/ai/judge-reply'
 import { sendMessage } from '@fa/core/messages/send'
 import { transition } from '@fa/core/inquiries/state'
 

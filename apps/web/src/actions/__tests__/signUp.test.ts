@@ -4,7 +4,7 @@
  * stack. Granting guide is now only done by redeeming an invite (guide-accounts.test.ts); the
  * admin's manual linkGuideAccount was removed in FA-M.08 (tj decision D6).
  *
- * Mocked: next/cache (no request store), @/lib/email and @/lib/stripe/client (their modules
+ * Mocked: next/cache (no request store), @/lib/email and @fa/core/stripe/client (their modules
  * need keys we do not have locally and are irrelevant here), and @fa/db/server —
  * createClient() returns a real supabase-js client, createServiceClient() a real service client.
  * Throw-away users live under the `fa193-signup-` prefix and are deleted (with any guides row) in afterAll.
@@ -22,7 +22,7 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T,>(fn: T) => fn,
 }))
 vi.mock('@/lib/email', () => ({ sendPasswordResetEmail: vi.fn() }))
-vi.mock('@/lib/stripe/client', () => ({ stripe: {} }))
+vi.mock('@fa/core/stripe/client', () => ({ createStripeClient: () => ({}) }))
 
 vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')

@@ -1,10 +1,10 @@
 /**
  * Judge for the hybrid auto-send pipeline. FA-1.27 / FA-1.72.
  *
- * judgeReply(conversation, draftText, knowledge?)
+ * judgeReply(conversation, draftText, knowledge, apiKey)
  *   Sends the conversation the draft was written from + the draft + the STOP rules to Haiku.
  *   `conversation` is the text draftReply built its prompt from (inquiry block + history), so the
- *   judge reads exactly what the drafting agent read. When `knowledge` is given (the entries the
+ *   judge reads exactly what the drafting agent read. When `knowledge` is not empty (the entries the
  *   draft was built from, FA-1.47) they go in as the source of truth for prices, guide rules and
  *   instructions.
  *   Returns { client_flags, score (0–1), send (bool), reasons (string[]), evidence }.
@@ -22,11 +22,10 @@
  *   two objects, text outside the JSON, missing or misshapen flags — throws, and the caller treats
  *   a throw as "do not send". The parser never picks "the last object".
  *
- * SERVER-ONLY. Caller: src/lib/ai/auto-send.ts.
+ * SERVER-ONLY. Caller: auto-send.ts.
  */
 
 import Anthropic from '@anthropic-ai/sdk'
-import { env } from '@/lib/env'
 import type { KnowledgeEntry } from './knowledge'
 
 export interface JudgeResult {
@@ -100,9 +99,9 @@ function formatKnowledge(entries: KnowledgeEntry[]): string {
 export async function judgeReply(
   conversation: string,
   draftText:    string,
-  knowledge:    KnowledgeEntry[] = [],
+  knowledge:    KnowledgeEntry[],
+  apiKey:       string | undefined,
 ): Promise<JudgeResult> {
-  const apiKey = env.ANTHROPIC_API_KEY
   if (!apiKey) throw new Error('[judgeReply] ANTHROPIC_API_KEY not set')
 
   const client = new Anthropic({ apiKey })

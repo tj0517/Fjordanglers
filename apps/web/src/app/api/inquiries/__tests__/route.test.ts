@@ -21,12 +21,6 @@ vi.mock('next/server', async (orig) => ({
 
 const anthropicCreateMock = vi.fn()
 
-vi.mock('@anthropic-ai/sdk', () => ({
-  default: class {
-    messages = { create: anthropicCreateMock }
-  },
-}))
-
 vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
@@ -43,12 +37,12 @@ const mockEnv = vi.hoisted(() => ({
 vi.mock('@/lib/env', () => ({ env: mockEnv }))
 
 const classifyInquiryMock = vi.fn()
-vi.mock('@/lib/ai/inquiry-agent', () => ({
+vi.mock('@fa/core/ai/inquiry-agent', () => ({
   classifyInquiry: classifyInquiryMock,
 }))
 
 const autoSendReplyMock = vi.fn()
-vi.mock('@/lib/ai/auto-send', () => ({
+vi.mock('@fa/core/ai/auto-send', () => ({
   autoSendReply:     autoSendReplyMock,
   hasAgentAutoReply: vi.fn().mockResolvedValue(false),
 }))

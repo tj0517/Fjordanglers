@@ -15,7 +15,7 @@
  *   - the conversation: `assembleConversation`, called as `draftReply` calls it for an inquiry with
  *     no offer since FA-7.18 (the page's title as the trip-page hint, the picked option);
  *   - the prompt: `buildDraftPrompt` with the context `draftReply` builds (no guide assigned);
- *   - the model and max_tokens: read from src/lib/ai/draft-reply.ts itself, so they cannot drift;
+ *   - the model and max_tokens: read from packages/core/src/ai/draft-reply.ts itself, so they cannot drift;
  *   - the e-mail: `extractEmail`; the verdict: `judgeReply`, then `decideFromVerdict`.
  * The daily cap is not part of the trial (it only counts sends).
  *
@@ -54,18 +54,18 @@ if (!knowledgePath) {
   process.exit(1)
 }
 
-const { default: Anthropic } = await import('@anthropic-ai/sdk')
-const { assembleConversation } = await import('../../src/lib/ai/extract-trip')
-const { buildDraftPrompt, extractEmail } = await import('../../src/lib/ai/draft-reply-prompt')
-const { judgeReply } = await import('../../src/lib/ai/judge-reply')
-const { decideFromVerdict } = await import('../../src/lib/ai/auto-send-guards')
+const { default: Anthropic } = await import('../../../../packages/core/node_modules/@anthropic-ai/sdk/index.mjs')
+const { assembleConversation } = await import('@fa/core/ai/extract-trip')
+const { buildDraftPrompt, extractEmail } = await import('@fa/core/ai/draft-reply-prompt')
+const { judgeReply } = await import('@fa/core/ai/judge-reply')
+const { decideFromVerdict } = await import('@fa/core/ai/auto-send-guards')
 const { composeBriefMessage, requestedDatesFromBrief, wadingSpeciesLines } = await import('@fa/core/inquiries/brief')
 const { briefSchema } = await import('@fa/core/inquiries/brief-schema')
-type KnowledgeEntry = import('../../src/lib/ai/knowledge').KnowledgeEntry
+type KnowledgeEntry = import('@fa/core/ai/knowledge').KnowledgeEntry
 
 // ── The model call exactly as draftReply makes it (read from its source). ──
 const here = dirname(fileURLToPath(import.meta.url))
-const draftSource = readFileSync(resolve(here, '../../src/lib/ai/draft-reply.ts'), 'utf8')
+const draftSource = readFileSync(resolve(here, '../../../../packages/core/src/ai/draft-reply.ts'), 'utf8')
 const MODEL = /model:\s*'([^']+)'/.exec(draftSource)?.[1]
 const MAX_TOKENS = Number(/max_tokens:\s*(\d+)/.exec(draftSource)?.[1])
 if (!MODEL || !Number.isFinite(MAX_TOKENS)) throw new Error('could not read the model / max_tokens from draft-reply.ts')
@@ -154,7 +154,7 @@ for (const inq of INQUIRIES) {
   console.log('-'.repeat(100))
   if (issue != null) continue
 
-  const judged = await judgeReply(conversation, draft, [instructions, ...entries])
+  const judged = await judgeReply(conversation, draft, [instructions, ...entries], process.env.ANTHROPIC_API_KEY)
   const decision = decideFromVerdict(judged, draft)
   console.log(`JUDGE: send=${judged.send} score=${judged.score} flags=${JSON.stringify(judged.client_flags)}`)
   console.log(`  reasons: ${JSON.stringify(judged.reasons)}`)

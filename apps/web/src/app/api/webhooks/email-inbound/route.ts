@@ -19,7 +19,8 @@ import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
 import { emitEvent } from '@fa/core/events/emit'
 import { transition } from '@fa/core/inquiries/state'
-import { hasAgentAutoReply, autoSendReply } from '@/lib/ai/auto-send'
+import { hasAgentAutoReply, autoSendReply } from '@fa/core/ai/auto-send'
+import { autoSendDeps } from '@/lib/core-deps'
 import { getInquiryStatusForD2 } from '@fa/db/queries'
 
 // ─── FA outbound address set ──────────────────────────────────────────────────
@@ -235,7 +236,7 @@ export async function POST(req: Request) {
         }
 
         try {
-          await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' })
+          await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
         } catch (err) {
           console.error('[email-inbound] Auto-send error:', err)
         }

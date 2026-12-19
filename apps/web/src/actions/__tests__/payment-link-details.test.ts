@@ -34,17 +34,17 @@ vi.mock('@fa/db/server', async () => {
     ),
   }
 })
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: {
+vi.mock('@fa/core/stripe/client', () => ({
+  createStripeClient: () => ({
     products:     { create: vi.fn(), update: vi.fn() },
     prices:       { create: vi.fn() },
     paymentLinks: { create: vi.fn(), update: vi.fn(), listLineItems: vi.fn() },
-  },
+  }),
 }))
-vi.mock('@/lib/ai/draft-deposit-link', () => ({
+vi.mock('@fa/core/ai/draft-deposit-link', () => ({
   draftDepositLinkMessage: vi.fn().mockResolvedValue('Here is your deposit link.'),
 }))
-vi.mock('@/lib/ai/knowledge', () => ({
+vi.mock('@fa/core/ai/knowledge', () => ({
   loadKnowledge: vi.fn().mockResolvedValue({
     instructions: { id: 'k1', kind: 'instructions', country: null, guide_id: null, title: 'Instructions', body: 'Be helpful.' },
     entries:      [],
@@ -53,9 +53,9 @@ vi.mock('@/lib/ai/knowledge', () => ({
 }))
 vi.mock('@/lib/env', () => ({ env: { NEXT_PUBLIC_APP_URL: 'https://test.example.com' } }))
 
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { createPaymentLink, updatePaymentLinkDetails } from '@/actions/messages'
-import { PRODUCT_NAME_MAX, PRODUCT_DESCRIPTION_MAX } from '@/lib/stripe/product-details'
+import { PRODUCT_NAME_MAX, PRODUCT_DESCRIPTION_MAX } from '@fa/core/stripe/product-details'
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 

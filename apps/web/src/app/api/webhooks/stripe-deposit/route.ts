@@ -25,7 +25,7 @@
 
 import { headers } from 'next/headers'
 import type Stripe from 'stripe'
-import { stripe } from '@/lib/stripe/client'
+import { stripe } from '@/lib/core-deps'
 import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
 import { emitEvent } from '@fa/core/events/emit'
