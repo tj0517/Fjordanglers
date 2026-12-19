@@ -2,7 +2,7 @@
 id: FA-A.31
 title: Nowa strona pod hubem — z experience, pusta albo duplikat; przekierowanie 301 ze starego adresu oferty
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -92,19 +92,19 @@ i sam edytor oferty (`/admin/experiences`). Usunięcie starych ekranów to osobn
 - [ ] Ekrany w `apps/admin`: przycisk i trzy sposoby, publikacja i ukrycie z powodami odmowy, usuwanie z potwierdzeniem, informacja na starej stronie oferty.
 
 ## Gotowe, gdy
-- [ ] e2e: z oferty Patagonii powstaje strona, przewodnik dodany w `guide_portraits`, publikacja; `/patagonia/<slug>` pokazuje go i ceny oferty; `/experiences/<slug>?utm_source=x` odpowiada 301 z UTM; po ukryciu stary adres znów 200 (`curl -sI` obu stanów z nagłówkiem cache).
-- [ ] e2e: pusta strona i duplikat strony Islandii w Patagonii dla każdego dostępnego wyboru oferty.
-- [ ] Zmiana ceny oferty zmienia stronę; zmiana przewodników oferty nie (test).
-- [ ] Zapytanie z podpiętej strony zapisane z id oferty, z niepodpiętej bez niego (test na lokalnej bazie).
-- [ ] Na czerwono: druga publiczna strona tej samej oferty odrzucona przez bazę i przez akcję z czytelnym komunikatem.
-- [ ] Na czerwono: odmowa publikacji (nieaktywna oferta, brak H1, brak formularza); zajęty i zarezerwowany adres; usunięcie publicznej strony i strony huba.
-- [ ] Na czerwono: angler i niezalogowany odrzuceni przez każdą nową akcję, nic nie zapisane.
-- [ ] Usuwanie: adres kiedyś publicznej strony prowadzi na `/<hub>` z UTM; nowa publiczna strona pod tym adresem wygrywa; po usunięciu wersji strony oferty `/experiences/<slug>` odpowiada 200.
-- [ ] Nieudany odczyt bazy w przekierowaniu = stara strona (test).
-- [ ] Sitemap przed publikacją i po (diff wklejony).
-- [ ] Edycja oferty w `/admin/experiences` działa: zmiana ceny widoczna w edytorze i na podpiętej stronie.
-- [ ] Na starej stronie oferty przełącznika wersji nie ma, dopóki nowa strona jest publiczna, i wraca po jej ukryciu; na czerwono: akcja przełącznika wywołana wprost jest wtedy odrzucona i nic nie zapisuje.
-- [ ] CI na ostatnim commicie obu PR zielone (`check`, `knip`, `db`, `secrets`).
+- [x] e2e: z oferty Patagonii powstaje strona, przewodnik dodany w `guide_portraits`, publikacja; `/patagonia/<slug>` pokazuje go i ceny oferty; `/experiences/<slug>?utm_source=x` odpowiada 301 z UTM; po ukryciu stary adres znów 200 (`curl -sI` obu stanów z nagłówkiem cache).
+- [x] e2e: pusta strona i duplikat strony Islandii w Patagonii dla każdego dostępnego wyboru oferty.
+- [x] Zmiana ceny oferty zmienia stronę; zmiana przewodników oferty nie (test).
+- [x] Zapytanie z podpiętej strony zapisane z id oferty, z niepodpiętej bez niego (test na lokalnej bazie).
+- [x] Na czerwono: druga publiczna strona tej samej oferty odrzucona przez bazę i przez akcję z czytelnym komunikatem.
+- [x] Na czerwono: odmowa publikacji (nieaktywna oferta, brak H1, brak formularza); zajęty i zarezerwowany adres; usunięcie publicznej strony i strony huba.
+- [x] Na czerwono: angler i niezalogowany odrzuceni przez każdą nową akcję, nic nie zapisane.
+- [x] Usuwanie: adres kiedyś publicznej strony prowadzi na `/<hub>` z UTM; nowa publiczna strona pod tym adresem wygrywa; po usunięciu wersji strony oferty `/experiences/<slug>` odpowiada 200.
+- [x] Nieudany odczyt bazy w przekierowaniu = stara strona (test).
+- [x] Sitemap przed publikacją i po (diff wklejony).
+- [x] Edycja oferty w `/admin/experiences` działa: zmiana ceny widoczna w edytorze i na podpiętej stronie.
+- [x] Na starej stronie oferty przełącznika wersji nie ma, dopóki nowa strona jest publiczna, i wraca po jej ukryciu; na czerwono: akcja przełącznika wywołana wprost jest wtedy odrzucona i nic nie zapisuje.
+- [x] CI na ostatnim commicie obu PR zielone (`check`, `knip`, `db`, `secrets`).
 
 ## Poza zakresem
 - Usunięcie `/admin/pages`, `/admin/hubs`, ramki CMS w `/admin/experiences` i kodu tylko dla nich (osobne zadanie później; wiersz w `docs/deferred-tasks.md`).
@@ -134,6 +134,7 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-19, tj: podgląd na żywo obejrzany i przyjęty.
 - 2026-12-19, tj: stara strona oferty, której adres już przekierowuje, pokazuje tylko przekierowanie; przełącznika Old page / New page nie ma tam, dopóki nowa strona jest publiczna.
 - 2026-12-19, tj: stare ekrany Pages i Hubs oraz ramka strony CMS w edytorze oferty nie są usuwane w tym zadaniu; na razie zostają i znikną później w osobnym zadaniu.
+- 2026-12-20, odbiór tj: przyjęte, PR #280 (migracja) i #281 (kod). Udowodnione 13 z 13 kryteriów: testy bazy, akcji, dostępu i przekierowania w CI, e2e 20/20 lokalnie (drugi przebieg), zrzuty obejrzane, podgląd na żywo przyjęty. Wdrożenie na produkcję po stronie tj.
 
 ## Decyzje techniczne
 
