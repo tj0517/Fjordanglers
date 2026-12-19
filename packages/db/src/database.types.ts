@@ -2716,6 +2716,7 @@ export type Database = {
           cta2_href: string | null
           cta2_label: string | null
           experience_id: string | null
+          first_published_at: string | null
           h1: string
           hero_description: string | null
           hero_gallery: Json
@@ -2739,6 +2740,7 @@ export type Database = {
           cta2_href?: string | null
           cta2_label?: string | null
           experience_id?: string | null
+          first_published_at?: string | null
           h1: string
           hero_description?: string | null
           hero_gallery?: Json
@@ -2762,6 +2764,7 @@ export type Database = {
           cta2_href?: string | null
           cta2_label?: string | null
           experience_id?: string | null
+          first_published_at?: string | null
           h1?: string
           hero_description?: string | null
           hero_gallery?: Json
@@ -2781,7 +2784,7 @@ export type Database = {
           {
             foreignKeyName: "landing_pages_experience_id_fkey"
             columns: ["experience_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "experience_pages"
             referencedColumns: ["id"]
           },
@@ -2798,6 +2801,32 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "hub_season_calendars"
             referencedColumns: ["id", "hub_slug"]
+          },
+        ]
+      }
+      landing_retired_addresses: {
+        Row: {
+          hub_slug: string
+          retired_at: string
+          slug: string
+        }
+        Insert: {
+          hub_slug: string
+          retired_at?: string
+          slug: string
+        }
+        Update: {
+          hub_slug?: string
+          retired_at?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "landing_retired_addresses_hub_slug_fkey"
+            columns: ["hub_slug"]
+            isOneToOne: false
+            referencedRelation: "destination_hubs"
+            referencedColumns: ["slug"]
           },
         ]
       }
@@ -4643,6 +4672,20 @@ export type Database = {
           p_token_hash: string
         }
         Returns: string
+      }
+      landing_page_create: {
+        Args: {
+          p_actor: string
+          p_copied_from?: string
+          p_page: Json
+          p_sections: Json
+          p_waters: Json
+        }
+        Returns: string
+      }
+      landing_page_delete: {
+        Args: { p_actor: string; p_id: string }
+        Returns: boolean
       }
       longtransactionsenabled: { Args: never; Returns: boolean }
       open_guide_request: {
