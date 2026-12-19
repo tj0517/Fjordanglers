@@ -16,8 +16,8 @@
  * change leaves a `status.changed` row in `inquiry_events` (CLAUDE.md rule 5).
  */
 
-import { emitEvent, type EventActor, type EventClient } from '@/lib/events/emit'
-import type { EventChannel, EventSource } from '@/lib/events/types'
+import { emitEvent, type EventActor, type EventClient } from '../events/emit'
+import type { EventChannel, EventSource } from '../events/types'
 
 // ─── Statuses ─────────────────────────────────────────────────────────────────
 

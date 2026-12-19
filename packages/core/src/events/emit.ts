@@ -10,8 +10,8 @@
  * delete (policies + REVOKE + trigger, see 20260916201226_add_inquiry_events.sql).
  */
 
-import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
+import type { DbClient } from '@fa/db/db-client'
 import {
   ACTOR_KINDS,
   EVENT_CHANNELS,
@@ -23,7 +23,7 @@ import {
   type EventType,
 } from './types'
 
-export type EventClient = SupabaseClient<Database>
+export type EventClient = DbClient
 
 export interface EventActor {
   kind: ActorKind
@@ -83,7 +83,7 @@ export async function emitEvent(
   if (!isEventType(params.type)) {
     throw new EventError(
       `emitEvent: unknown event type ${JSON.stringify(params.type)} — ` +
-      'add it to src/lib/events/types.ts and REBUILD_PLAN.md Appendix C in the same PR',
+      'add it to packages/core/src/events/types.ts and REBUILD_PLAN.md Appendix C in the same PR',
     )
   }
   assertKnown(params.actor?.kind, ACTOR_KINDS, 'actor.kind')

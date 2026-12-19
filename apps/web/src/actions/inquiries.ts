@@ -18,23 +18,24 @@
 import { z } from 'zod'
 import type { Json } from '@fa/db/database.types'
 import { createServiceClient } from '@fa/db/server'
-import { createInquiry } from '@/lib/inquiries/create'
+import { createInquiry } from '@fa/core/inquiries/create'
 import {
   recordPastPayment,
   recordPastOffer,
   recordPastLoss,
   correctReceivedDate,
   HistoryError,
-} from '@/lib/inquiries/history'
-import { computeFallbackDepositCents } from '@/lib/inquiries/deposit-fallback'
+} from '@fa/core/inquiries/history'
+import { computeFallbackDepositCents } from '@fa/core/inquiries/deposit-fallback'
 import {
   getInquiryExperience,
   tripTitleOf,
   GUIDE_NAME_FALLBACK,
   type InquiryExperience,
-} from '@/lib/inquiries/experience-lookup'
+} from '@fa/core/inquiries/experience-lookup'
 import { stripe } from '@/lib/stripe/client'
 import { env } from '@/lib/env'
+import { pastPaymentDeps } from '@/lib/core-deps'
 import { getAppUrl } from '@/lib/app-url'
 import {
   sendDepositLinkAnglerEmail,
@@ -46,18 +47,18 @@ import {
   TransitionError,
   isInquiryStatus,
   LOST_REASON_CODE_KEYS,
-} from '@/lib/inquiries/state'
-import { setQualified, QualifiedError, type QualifiedValue } from '@/lib/inquiries/qualified'
-import { emitEvent } from '@/lib/events/emit'
+} from '@fa/core/inquiries/state'
+import { setQualified, QualifiedError, type QualifiedValue } from '@fa/core/inquiries/qualified'
+import { emitEvent } from '@fa/core/events/emit'
 import { answerGuideRequestFromDashboard, type AnswerResult } from '@/lib/guide-requests/requests'
 import { fetchEurRate } from '@/lib/fx'
-import { isDepositCurrency } from '@/lib/inquiries/deposit'
+import { isDepositCurrency } from '@fa/core/inquiries/deposit'
 import {
   TRIP_BRIEF_COLUMNS,
   changedTripBriefFields,
   tripBriefInputSchema,
   type TripBriefInput,
-} from '@/lib/inquiries/trip-brief'
+} from '@fa/core/inquiries/trip-brief'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -806,7 +807,7 @@ export type RecordPastPaymentActionResult =
 /**
  * Admin records a booking that already happened — a real payment date, amount and
  * currency, jumping straight to `paid`/`completed` (FA-1.37, O-25). Bypasses
- * `transition()` by design; see src/lib/inquiries/history.ts.
+ * `transition()` by design; see packages/core/src/inquiries/history.ts.
  */
 export async function recordPastPaymentAction(
   inquiryId: string,
@@ -825,7 +826,7 @@ export async function recordPastPaymentAction(
     await recordPastPayment(svc, inquiryId, {
       ...parsed.data,
       actor: { kind: 'admin', id: userId },
-    })
+    }, pastPaymentDeps)
   } catch (err) {
     if (err instanceof HistoryError) return { success: false, error: err.message }
     console.error('[recordPastPaymentAction] error:', err)

@@ -14,10 +14,9 @@
 
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js'
 import { createServiceClient } from '@fa/db/server'
-import { emitEvent, type EventActor } from '@/lib/events/emit'
-import { assertNotFutureDate, instantOf, warsawToday } from '@/lib/inquiries/history'
-import type { Brief } from '@/lib/inquiries/brief'
-import type { UtmParams } from '@/lib/utm'
+import { emitEvent, type EventActor } from '../events/emit'
+import { assertNotFutureDate, instantOf, warsawToday } from './history'
+import type { Brief } from './brief'
 
 /**
  * Maps FA destination country names to ISO 3166-1 alpha-2 codes.
@@ -105,7 +104,8 @@ export interface CreateInquiryParams {
   /** Who created it: `system` for the public widget, `admin` for the manual form. */
   actor:              EventActor
   gclid?:             string | null
-  utm?:               UtmParams | null
+  /** utm_* parameters of the visit; stored as they are. */
+  utm?:               Record<string, string | undefined> | null
   internalNotes?:     string | null
   /**
    * FA-1.55: the answers of the v2 three-step form, already validated by `briefSchema`.

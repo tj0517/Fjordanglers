@@ -16,7 +16,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
-import { emitEvent } from '@/lib/events/emit'
+import { emitEvent } from '@fa/core/events/emit'
 import { vapidConfigFromEnv, warnPushOffOnce, type VapidConfig } from './config'
 import { webPushSender, type PushSender } from './sender'
 import { listPushSubscriptionsForGuide, removeGonePushSubscriptions } from './subscriptions'

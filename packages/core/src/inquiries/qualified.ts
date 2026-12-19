@@ -17,7 +17,7 @@
  */
 
 import { COUNTRIES } from '@fa/db/shared/countries'
-import { emitEvent, type EventActor, type EventClient } from '@/lib/events/emit'
+import { emitEvent, type EventActor, type EventClient } from '../events/emit'
 
 export type QualifiedValue = 'yes' | 'no' | 'unknown'
 

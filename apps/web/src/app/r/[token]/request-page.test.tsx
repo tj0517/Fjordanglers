@@ -34,7 +34,7 @@ import RequestPage, { metadata } from './page'
 import RequestNotFound from './not-found'
 import { GoogleTags } from '@/components/analytics/GoogleTags'
 import { THIRD_PARTY_FREE_ROUTES } from '@/lib/analytics/third-party-free-routes'
-import { briefSummaryLines, guideBriefSummaryLines, type Brief } from '@/lib/inquiries/brief'
+import { briefSummaryLines, guideBriefSummaryLines, type Brief } from '@fa/core/inquiries/brief'
 
 const TOKEN = 'A'.repeat(43)
 const params = (token: string) => ({ params: Promise.resolve({ token }) })

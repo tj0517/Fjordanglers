@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, X, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { STATUS_LABELS } from '@/lib/inquiries/state'
+import { STATUS_LABELS } from '@fa/core/inquiries/state'
 import { Button } from '@/components/ui/button'
 import type { InquiryRow } from './InquiriesClient'
 

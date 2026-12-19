@@ -1,5 +1,5 @@
 'use client'
-import { STATUSES, STATUS_LABELS, STATUS_MEANINGS, type InquiryStatus } from '@/lib/inquiries/state'
+import { STATUSES, STATUS_LABELS, STATUS_MEANINGS, type InquiryStatus } from '@fa/core/inquiries/state'
 import { cn } from '@/lib/utils'
 
 // Steps are all non-terminal statuses in order — derived from STATUSES, never hardcoded

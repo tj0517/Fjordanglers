@@ -1,4 +1,4 @@
-import { formatDepositAmount } from '@/lib/inquiries/deposit'
+import { formatDepositAmount } from '@fa/core/inquiries/deposit'
 import type { OfferForPanel } from './NextStepCard'
 
 interface Props {

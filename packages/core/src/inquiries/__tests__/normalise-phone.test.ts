@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { normalisePhoneForStorage } from '@/lib/inquiries/create'
+import { normalisePhoneForStorage } from '../create'
 
 describe('normalisePhoneForStorage', () => {
   // Rule 1: starts with + → validate/normalise

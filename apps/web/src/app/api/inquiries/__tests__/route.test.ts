@@ -69,7 +69,7 @@ vi.mock('@fa/db/queries', () => ({
 }))
 
 const createInquiryMock = vi.fn()
-vi.mock('@/lib/inquiries/create', () => ({
+vi.mock('@fa/core/inquiries/create', () => ({
   createInquiry: createInquiryMock,
 }))
 

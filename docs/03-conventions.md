@@ -58,7 +58,7 @@ justification, it goes in an ADR and this file links to it.
 - Any change to `inquiries.status` goes through `transition()`. Grep for
   `update({ status` in your diff before you open the PR; it should be empty.
 - Any repository method that changes domain state calls `emitEvent()` inside the same
-  transaction. Event types are enumerated in `packages/core/events/types.ts` and
+  transaction. Event types are enumerated in `packages/core/src/events/types.ts` and
   `REBUILD_PLAN.md` Appendix C — add to both in the same PR.
 
 ## Metrics

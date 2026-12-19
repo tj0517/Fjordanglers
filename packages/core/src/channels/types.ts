@@ -31,8 +31,9 @@ export interface InboundMessage {
   threadKey: string | null
 }
 
-export interface ChannelAdapter {
+/** `Config`: what this channel needs to send (see ./config). */
+export interface ChannelAdapter<Config> {
   canSendFreeform(lastInboundAt: Date | null): boolean
-  send(params: SendParams): Promise<SendResult>
+  send(params: SendParams, config: Config): Promise<SendResult>
   parseInbound(raw: Record<string, unknown>): InboundMessage | null
 }

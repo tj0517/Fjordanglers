@@ -20,7 +20,7 @@ vi.mock('@/lib/fx', () => ({
   fetchEurRate: vi.fn(),
 }))
 
-vi.mock('@/lib/events/emit', () => ({
+vi.mock('@fa/core/events/emit', () => ({
   emitEvent: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -30,7 +30,7 @@ vi.mock('next/cache', () => ({
 
 import { createServiceClient } from '@fa/db/server'
 import { fetchEurRate } from '@/lib/fx'
-import { emitEvent } from '@/lib/events/emit'
+import { emitEvent } from '@fa/core/events/emit'
 import { setDepositAmount } from '../inquiries'
 
 const mockFetchEurRate = vi.mocked(fetchEurRate)
