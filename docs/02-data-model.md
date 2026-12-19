@@ -17,7 +17,7 @@ table that exists in `public`.
 
 ### Live spine
 `guides` → `experience_pages` (+ `experience_page_options`) → `inquiries` →
-`lead_messages`, `unmatched_messages`. Plus `profiles` (role only), `guide_photos`,
+`lead_messages`, `unmatched_messages`. Plus `profiles` (role only: `guide`, `angler`, `admin`, `staff` — FA-A.04), `guide_photos`,
 `reviews`, `guide_intake_forms`, `guide_intake_responses`, back-office
 `ad_campaigns`, `ad_campaign_defs`, `fixed_costs`, `manual_cost_entries`, `finance_settings`.
 

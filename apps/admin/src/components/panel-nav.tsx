@@ -5,7 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BarChart2, Bot, LayoutTemplate, Menu, MessageSquare, Users, X } from 'lucide-react'
-import { SECTIONS } from '@/lib/sections'
+import type { StaffRole } from '@fa/db/auth/guards'
+import { sectionsFor, type SECTIONS } from '@/lib/sections'
 import { LogoutButton } from './logout-button'
 import logo from './white-logo.png'
 
@@ -19,7 +20,7 @@ const ICONS: Record<(typeof SECTIONS)[number]['href'], typeof Users> = {
 
 const LOGOUT_ON_NAVY = 'px-3 py-2 text-white/55 hover:text-white'
 
-export function PanelHeader({ name }: { name: string }) {
+export function PanelHeader({ name, role }: { name: string; role: StaffRole }) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -45,7 +46,7 @@ export function PanelHeader({ name }: { name: string }) {
                 <X size={16} strokeWidth={1.6} />
               </button>
             </div>
-            <SectionLinks onNavigate={() => setOpen(false)} />
+            <SectionLinks role={role} onNavigate={() => setOpen(false)} />
             <div className="px-3 py-3 border-t border-white/8">
               <p className="px-3 py-1 text-sm f-body text-white/55">{name}</p>
               <LogoutButton className={LOGOUT_ON_NAVY} />
@@ -57,12 +58,12 @@ export function PanelHeader({ name }: { name: string }) {
   )
 }
 
-export function SectionLinks({ onNavigate }: { onNavigate?: () => void }) {
+export function SectionLinks({ role, onNavigate }: { role: StaffRole; onNavigate?: () => void }) {
   const pathname = usePathname()
 
   return (
     <nav className="flex-1 px-3 py-3 flex flex-col gap-0.5 overflow-y-auto" aria-label="Sections">
-      {SECTIONS.map(({ label, href }) => {
+      {sectionsFor(role).map(({ label, href }) => {
         const Icon = ICONS[href]
         const active = pathname === href || pathname.startsWith(`${href}/`)
         return (

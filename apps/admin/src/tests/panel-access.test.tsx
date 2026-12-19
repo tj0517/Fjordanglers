@@ -1,7 +1,8 @@
 /**
- * Who gets into the panel (FA-A.03), against the real local Auth and `profiles`. The only fakes are
- * Next's request scope: `cookies()` is a jar the test owns, `usePathname()` a constant. Sign-in, the
- * proxy, the layout and the pages run unchanged and share that jar, as they would in a browser.
+ * Who gets into the panel (FA-A.03) and which sections they see (FA-A.04), against the real local Auth
+ * and `profiles`. The only fakes are Next's request scope: `cookies()` is a jar the test owns,
+ * `usePathname()` a constant. Sign-in, the proxy, the layout and the pages run unchanged and share that
+ * jar, as they would in a browser. Each page's render function is wrapped in a spy, not replaced.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -25,6 +26,18 @@ vi.mock('next/navigation', async (original) => ({
   usePathname: () => '/inquiries',
 }))
 
+const renders = vi.hoisted(() => new Map<unknown, ReturnType<typeof vi.fn>>())
+vi.mock('@/lib/panel-page', async (original) => {
+  const real = await original<typeof import('@/lib/panel-page')>()
+  const spied = (wrap: typeof real.staffPage): typeof real.staffPage => (render) => {
+    const spy = vi.fn(render)
+    const page = wrap(spy)
+    renders.set(page, spy)
+    return page
+  }
+  return { staffPage: spied(real.staffPage), ownerPage: spied(real.ownerPage) }
+})
+
 import { signIn, signOut } from '@/actions/auth'
 import { SECTIONS } from '@/lib/sections'
 import { proxy } from '@/proxy'
@@ -45,13 +58,14 @@ const PAGES: Record<(typeof SECTIONS)[number]['href'], (props: object) => Promis
 
 const ORIGIN = 'https://admin.example'
 const ADMIN = { email: 'admin@seed.test', password: 'seed-admin-password-2026' }
+const STAFF = { email: 'staff@seed.test', password: 'seed-staff-password-2026' }
 const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
 
 let guide: RoleTestUser
 
 beforeAll(async () => { guide = await createRoleTestUser('guide') })
 afterAll(async () => { await guide.remove() })
-beforeEach(() => { jar.clear() })
+beforeEach(() => { jar.clear(); renders.forEach(spy => spy.mockClear()) })
 
 /** Runs an action that ends in redirect() and returns where it goes. */
 async function redirectOf(run: () => Promise<unknown>): Promise<string> {
@@ -77,6 +91,15 @@ function request(path: string) {
   const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
   return proxy(new NextRequest(`${ORIGIN}${path}`, { headers: { cookie } }))
 }
+
+/** The page's own render function: where a section reads its data. */
+function renderOf(href: keyof typeof PAGES) {
+  const spy = renders.get(PAGES[href])
+  if (spy == null) throw new Error(`${href} is not exported through staffPage() or ownerPage()`)
+  return spy
+}
+
+const menuOf = (screen: string) => [...screen.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href)
 
 /** The layout and the page as Next runs them: both, whatever the layout decides to show. */
 async function open(href: keyof typeof PAGES) {
@@ -167,7 +190,38 @@ describe('signed in', () => {
       expect(screen).not.toContain('Nothing here yet.')
       expect(screen).not.toContain('<nav')
     }
+    for (const { href } of SECTIONS) expect(renderOf(href)).not.toHaveBeenCalled()
   })
+
+  it('staff@seed.test → four sections in the menu, without Numbers', async () => {
+    await redirectOf(() => submit(STAFF))
+
+    const { page, screen } = await open('/inquiries')
+    expect(menuOf(screen)).toEqual(['/inquiries', '/guides', '/pages', '/bot-settings'])
+    expect(screen).not.toContain('Numbers')
+    expect(page).toContain('>Inquiries</h1>')
+    for (const href of ['/guides', '/pages', '/bot-settings'] as const) expect((await open(href)).page).toContain('Nothing here yet.')
+  })
+
+  it('RED: staff@seed.test on /numbers → "No access", and the page\'s render function never runs', async () => {
+    await redirectOf(() => submit(STAFF))
+
+    const { page, screen } = await open('/numbers')
+    expect(page).toContain('>No access</h1>')
+    expect(page).not.toContain('Numbers')
+    expect(menuOf(screen)).toHaveLength(4)
+    expect(renderOf('/numbers')).not.toHaveBeenCalled()
+  })
+
+  it.each([['staff', STAFF, '/inquiries'], ['admin', ADMIN, '/numbers']] as const)(
+    'a page opened by %s gets that person\'s id to pass on to writes',
+    async (_role, account, href) => {
+      await redirectOf(() => submit(account))
+      await open(href)
+      const ids = { [STAFF.email]: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03', [ADMIN.email]: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01' }
+      expect(renderOf(href)).toHaveBeenCalledExactlyOnceWith({}, expect.objectContaining({ userId: ids[account.email] }))
+    },
+  )
 
   it('admin@seed.test → the menu and every section', async () => {
     await redirectOf(() => submit(ADMIN))
@@ -176,7 +230,7 @@ describe('signed in', () => {
     for (const { label, page, screen } of opened) {
       expect(page).toContain(`>${label}</h1>`)
       expect(page).toContain('Nothing here yet.')
-      expect(screen).toContain('<nav')
+      expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }
   })

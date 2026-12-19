@@ -2,8 +2,8 @@
  * Guide fields in the database (FA-A.10): propose, confirm, correct, reject, read.
  *
  * SERVER-ONLY (through ../server: the service client and next/headers), and the functions do not
- * check who is calling: every caller runs its guard first — `requireAdmin()` today, `requireStaff()`
- * once FA-A.04 adds it — and passes the id it returns as `actorId`. Each write is one database
+ * check who is calling: every caller runs its guard first (`requireStaff()` in the new panel) and
+ * passes the id it returns as `actorId`. Each write is one database
  * function, which changes the value and writes its `audit_log` row in the same transaction.
  */
 import { createServiceClient } from '../server'

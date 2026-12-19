@@ -7,12 +7,13 @@ import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../database.types'
 
 export interface RoleTestUser {
+  id: string
   email: string
   password: string
   remove: () => Promise<void>
 }
 
-export async function createRoleTestUser(role: 'admin' | 'guide' | 'angler'): Promise<RoleTestUser> {
+export async function createRoleTestUser(role: 'admin' | 'staff' | 'guide' | 'angler'): Promise<RoleTestUser> {
   const service = createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
     process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
@@ -35,5 +36,5 @@ export async function createRoleTestUser(role: 'admin' | 'guide' | 'angler'): Pr
     await remove()
     throw new Error(`createRoleTestUser: role not set (${roleError?.message ?? 'no profile row'})`)
   }
-  return { email, password, remove }
+  return { id, email, password, remove }
 }

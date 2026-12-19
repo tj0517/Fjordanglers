@@ -79,7 +79,7 @@ Target layout after stage 2: `apps/web`, `apps/admin`, `packages/{db,core,ui,con
 | Question | File |
 |---|---|
 | The app (fjordanglers.com): code, `public/`, `data/`, its tools (`cms-content`, `map`, `proofs`) | `apps/web/` (`src/`, `public/`, `data/`, `scripts/`) |
-| The new admin panel (admin.fjordanglers.com) — beside the old `/admin`, which stays in `apps/web` | `apps/admin/src/` (every page goes through `adminPage()`, `src/lib/admin-page.ts`) |
+| The new admin panel (admin.fjordanglers.com) — beside the old `/admin`, which stays in `apps/web` | `apps/admin/src/` (every page goes through `staffPage()` or `ownerPage()`, `src/lib/panel-page.tsx`; every action calls `requireStaff()` / `requireOwner()`) |
 | Supabase clients, generated types, query modules shared by both apps (`@fa/db`) — the only place that imports `@supabase/*` | `packages/db/src/` (pure helpers the queries need: `src/shared/`) |
 | Migrations, seed, local stack config | `supabase/` (repo root) |
 | Repo tools: agent guard, lanes, DB backup, Ignored Build Step | `scripts/` (repo root) |
