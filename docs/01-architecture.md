@@ -151,45 +151,60 @@ previous one; history stays.
 
 ## 4. Inquiry state machine
 
-Statuses describe **who we are waiting for**, not a step in a linear pipeline, because the
-angler and the guide conversations run in parallel and loop.
+A phase says **whether the client replied and who we are waiting for**, not a step in a linear
+pipeline, because the angler and the guide conversations run in parallel and loop (FA-A.20).
 
 ```
-new ─▶ qualifying ◀─▶ waiting_guide ◀─▶ offer_presented ─▶ awaiting_payment ─▶ paid
- └─────────────────▶ waiting_guide  (lead arrives with a complete brief)          │
-                                                                     handed_over ◀┘ ─▶ completed
-any non-terminal ─▶ lost | cancelled
+new ─▶ qualifying ◀─▶ waiting_guide ◀─▶ offer_presented ─▶ awaiting_payment ─▶ paid ─▶ completed
+ └─────────────────▶ waiting_guide  (lead arrives with a complete brief)
+any phase before payment ─▶ postponed (with a date) ─▶ the phase it came from
+any phase except completed ─▶ lost | cancelled
 lost ─▶ qualifying | waiting_guide | offer_presented   (restore — the angler came back)
 ```
 
-| status | meaning | typical trigger |
-|---|---|---|
-| `new` | landed, nobody replied yet | `inquiry.created` |
-| `qualifying` | we asked the angler something (dates, party, budget) | outbound to angler |
-| `waiting_guide` | we asked a guide for availability/price | outbound to guide |
-| `offer_presented` | angler has a concrete offer | `offer.presented` |
-| `awaiting_payment` | payment link sent | `payment.link_sent` |
-| `paid` | deposit received | `payment.received` |
-| `handed_over` | guide notified, contacts exchanged | `contacts.exchanged` |
-| `completed` | trip happened | `trip.completed` |
-| `lost` | we did not win it; can be restored into the loop (FA-1.76) | `inquiry.lost` |
-| `cancelled` | terminal | manual |
+| status | label | meaning | typical trigger |
+|---|---|---|---|
+| `new` | New | the client has not replied yet, even if FA wrote | `inquiry.created` |
+| `qualifying` | Collecting info | the client replied, we collect the details | first message from the client (automatic) |
+| `waiting_guide` | Waiting guide | we asked a guide for availability/price | by hand |
+| `offer_presented` | Offer presented | angler has a concrete offer | `offer.presented` |
+| `awaiting_payment` | Awaiting payment | payment link sent | `payment.link_sent` |
+| `paid` | Paid | deposit received | `payment.received` |
+| `completed` | Completed | trip happened | by hand |
+| `postponed` | Postponed | the client comes back on a given date | by hand, always with a date |
+| `lost` | Lost | we did not win it; can be restored into the loop (FA-1.76) | `inquiry.lost` |
+| `cancelled` | Cancelled | terminal | manual |
 
 Loops between `qualifying`, `waiting_guide` and `offer_presented` are allowed in both
 directions, all three ways (angler changes dates after seeing an offer → back to the
 guide), and `awaiting_payment` can fall back into that loop while nobody has paid yet.
 The money path is strict: `paid` is reachable **only** from `awaiting_payment`;
-`awaiting_payment` only from `offer_presented`; `completed` only through `handed_over`.
+`awaiting_payment` only from `offer_presented`; `completed` only from `paid`.
 `lost` is restored only into the loop (`qualifying`, `waiting_guide`, `offer_presented`;
 FA-1.76, tj D5 a) — never straight to `awaiting_payment` or `paid` — and the restore
 clears `lost_reason_code` / `lost_reason`. `completed` and `cancelled` have no way out.
+
+**A message from the client** goes through one function, `applyAnglerMessage()`
+(`inquiries/incoming-message.ts`), called by the e-mail and WhatsApp webhooks and by both
+matching actions, with the AI agent on or off: `new` → `qualifying` (actor `system`); in
+`postponed` the phase and the date stay and `postponed_client_wrote_at` is set — a human decides.
+
+**Postponed** keeps `postponed_until` and `postponed_from` on the row
+(`inquiries_postponed_check`: set exactly while postponed) and returns only to
+`postponed_from`. A client who pays a live link while postponed from `awaiting_payment` goes
+back there and on to `paid`, both steps logged (`transitionToPaid()`; tj, 2026-12-19).
+Postponed inquiries are not open deals and not overdue in `offer-sla`.
+
+**Handover is not a phase.** It is a tick — `handed_over_at`, `handed_over_by` — set by
+`markHandedOver()` with the `contacts.exchanged` event; the phase stays `paid`. The retired
+status value `handed_over` means `paid`: read a status through `canonicalStatus()`.
 
 `transition(client, inquiryId, to, { actor, reason, channel? })` in
 `packages/core/src/inquiries/state.ts` validates the edge, updates `status`, recomputes
 `stage_reached`, emits `status.changed`. Webhooks, the agent, the admin `StatusChanger`
 and any cron call the same function. Sending a message from the thread may propose a
 transition (outbound to guide → `waiting_guide`) but the admin confirms it in the same
-click — no silent status changes from messaging.
+click — no silent status changes from a message FA sends.
 
 ### 4.1 Mapping from the ten legacy statuses (migration, one-off)
 

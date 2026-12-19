@@ -43,6 +43,7 @@ import {
 import { revalidatePath } from 'next/cache'
 import { requireAdmin, requireGuide, requireToken, UnauthorizedError } from '@fa/db/auth/guards'
 import {
+  canonicalStatus,
   transition,
   TransitionError,
   isInquiryStatus,
@@ -155,7 +156,7 @@ export async function createManualInquiry(params: {
   requestedDates: string[]
   message:        string | null
   channel:        string | null
-  /** Where the admin wants it to start: `new` (nobody replied yet) or `qualifying`. */
+  /** Where the admin wants it to start: `new` (the client has not replied yet) or `qualifying` (Collecting info). */
   status:         'new' | 'qualifying'
   /** FA-1.38: optional backdate — 'YYYY-MM-DD', never in the future. Null/omitted means "now". */
   receivedOn?:    string | null
@@ -260,8 +261,8 @@ export async function sendDepositLink(
     return { success: false, error: 'Inquiry not found' }
   }
 
-  const blocked = ['paid', 'completed', 'cancelled', 'handed_over', 'lost']
-  if (blocked.includes(rawInquiry.status)) {
+  const blocked = ['paid', 'completed', 'cancelled', 'lost', 'postponed']
+  if (blocked.includes(canonicalStatus(rawInquiry.status))) {
     return { success: false, error: `Cannot send deposit link — inquiry is ${rawInquiry.status}` }
   }
 
@@ -492,7 +493,7 @@ export async function submitOfferAnswers(
     return { success: false, error: 'Offer not found or link has expired' }
   }
 
-  if (['paid', 'handed_over', 'completed', 'cancelled'].includes(inquiry.status)) {
+  if (['paid', 'completed', 'cancelled'].includes(canonicalStatus(inquiry.status))) {
     return { success: false, error: `Inquiry is already ${inquiry.status}` }
   }
 
@@ -1225,7 +1226,7 @@ export async function acceptOffer(
 
   if (inquiry == null) return { success: false, error: 'Offer not found or link has expired' }
 
-  if (['paid', 'handed_over', 'completed', 'cancelled', 'lost'].includes(inquiry.status)) {
+  if (['paid', 'completed', 'cancelled', 'lost'].includes(canonicalStatus(inquiry.status))) {
     return { success: false, error: `Inquiry is already ${inquiry.status}` }
   }
 
@@ -1289,7 +1290,7 @@ export async function declineOffer(
 
   if (inquiry == null) return { success: false, error: 'Offer not found' }
 
-  if (['paid', 'handed_over', 'completed'].includes(inquiry.status)) {
+  if (['paid', 'completed'].includes(canonicalStatus(inquiry.status))) {
     return { success: false, error: 'Cannot decline a confirmed booking' }
   }
 

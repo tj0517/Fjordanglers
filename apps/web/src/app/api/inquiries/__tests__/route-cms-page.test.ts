@@ -25,7 +25,7 @@ vi.mock('next/server', async (orig) => ({
 
 const ai = vi.hoisted(() => ({ classify: vi.fn(), autoSend: vi.fn() }))
 vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: ai.classify }))
-vi.mock('@fa/core/ai/auto-send', () => ({ autoSendReply: ai.autoSend, hasAgentAutoReply: vi.fn().mockResolvedValue(false) }))
+vi.mock('@fa/core/ai/auto-send', () => ({ autoSendReply: ai.autoSend }))
 
 const mail = vi.hoisted(() => ({ fa: vi.fn(), angler: vi.fn() }))
 vi.mock('@/lib/email', () => ({

@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { StatusStepper } from '@/components/admin/inquiry/StatusStepper'
 import { STATUS_LABELS, type InquiryStatus } from '@fa/core/inquiries/state'
@@ -18,6 +19,8 @@ interface Props {
   status:     InquiryStatus
   /** e.g. { label: 'Received', at: '2026-09-25T16:32:00Z' } — shown left of the status pill */
   statusLine: { label: string; at: string } | null
+  /** The handover tick: when contacts were exchanged and who marked it (FA-A.20). */
+  handover:   { at: string; by: string | null } | null
   facts:      HeaderFacts
 }
 
@@ -35,7 +38,7 @@ function formatStamp(iso: string): string {
 }
 
 /** Inquiry card header — name + contact left, status right; labelled facts grid; stage bar (FA-1.32). */
-export function InquiryHeader({ name, email, phone, status, statusLine, facts }: Props) {
+export function InquiryHeader({ name, email, phone, status, statusLine, handover, facts }: Props) {
   return (
     <section className="rounded-2xl border border-border bg-card px-7 py-6 flex flex-col gap-5">
       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -59,6 +62,12 @@ export function InquiryHeader({ name, email, phone, status, statusLine, facts }:
           <Badge data-status={status} className="status-badge text-[13px] font-semibold px-3 py-1.5 h-auto" variant="outline">
             {STATUS_LABELS[status]}
           </Badge>
+          {handover != null && (
+            <span data-testid="handover-tick" className="inline-flex items-center gap-1 text-xs f-body text-muted-foreground">
+              <Check size={14} className="text-primary" aria-hidden="true" />
+              Handed over {formatStamp(handover.at)}{handover.by != null ? ` · ${handover.by}` : ''}
+            </span>
+          )}
         </div>
       </div>
 

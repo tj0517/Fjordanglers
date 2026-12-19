@@ -7,6 +7,7 @@
 // ./commission (CLAUDE.md rule 7) — this file does not redefine either fact.
 
 import type { Database } from '@fa/db/database.types'
+import { canonicalStatus } from '@fa/core/inquiries/state'
 import { isBooked, type BookingRow } from './facts'
 import { rowCommissionEur, type CommissionRow } from './commission'
 
@@ -14,7 +15,7 @@ type InquiryRow = Database['public']['Tables']['inquiries']['Row']
 
 // Statuses/stages that mean "money moved" or "deal is over, but got this far" — the same
 // vocabulary transition() and stageReachedFor() use (packages/core/src/inquiries/state.ts).
-const BOOKED_STATUSES = new Set(['paid', 'handed_over', 'completed'])
+const BOOKED_STATUSES = new Set(['paid', 'completed'])
 const BOOKED_STAGES = new Set(['deposit_paid', 'completed'])
 const OFFERED_STAGES = new Set(['offer_sent', 'deposit_paid', 'completed'])
 
@@ -30,7 +31,7 @@ export type BookingWithoutDateRow = BookingRow &
  * proof in gaps.test.ts).
  */
 export function hasBookingWithoutDate(row: BookingWithoutDateRow): boolean {
-  const reachedBooked = BOOKED_STATUSES.has(row.status) || BOOKED_STAGES.has(row.stage_reached)
+  const reachedBooked = BOOKED_STATUSES.has(canonicalStatus(row.status)) || BOOKED_STAGES.has(row.stage_reached)
   return reachedBooked && !isBooked(row)
 }
 

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, X, Loader2, Check } from 'lucide-react'
+import { STATUS_LABELS, canonicalStatus, isInquiryStatus } from '@fa/core/inquiries/state'
 import { matchUnmatchedMessage, bulkMatchUnmatchedMessages } from '@/actions/messages'
 
 interface InquiryOption {
@@ -26,6 +27,11 @@ interface Props {
   inquiries:      InquiryOption[]
   onClose:        () => void
   onLinked?:      (ids: string[]) => void
+}
+
+function statusLabel(raw: string): string {
+  const status = canonicalStatus(raw)
+  return isInquiryStatus(status) ? STATUS_LABELS[status] : status
 }
 
 export function UnmatchedLinker({
@@ -159,11 +165,11 @@ export function UnmatchedLinker({
                 <span
                   className="text-[11px] font-semibold f-body px-2 py-0.5 rounded-full"
                   style={{
-                    color:      inq.status === 'paid' ? '#065F46' : '#92400E',
-                    background: inq.status === 'paid' ? 'rgba(16,185,129,0.12)' : 'rgba(251,191,36,0.15)',
+                    color:      canonicalStatus(inq.status) === 'paid' ? '#065F46' : '#92400E',
+                    background: canonicalStatus(inq.status) === 'paid' ? 'rgba(16,185,129,0.12)' : 'rgba(251,191,36,0.15)',
                   }}
                 >
-                  {inq.status.replace(/_/g, ' ')}
+                  {statusLabel(inq.status)}
                 </span>
                 <span className="text-xs f-body" style={{ color: '#D1D5DB' }}>
                   {new Date(inq.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}

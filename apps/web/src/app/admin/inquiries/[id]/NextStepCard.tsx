@@ -62,6 +62,8 @@ export interface NextStepCardProps {
   /** FA-1.77: today's pattern for a new link — buildStripeProductName / buildStripeProductDescription */
   productDefaults?:              ProductDetails
   guideNotifiedPaid:      boolean
+  /** The handover tick is set — nothing left to do here (FA-A.20). */
+  handedOver?:            boolean
   /** Display only (FA-1.32) */
   anglerFirstName?:       string
   guideName?:             string | null
@@ -344,6 +346,7 @@ export function NextStepCard({
   depositPaymentLinkProduct = null,
   productDefaults = { name: '', description: '' },
   guideNotifiedPaid: initialGuideNotifiedPaid,
+  handedOver = false,
   anglerFirstName = 'the angler',
   guideName = null,
   depositPaidAt = null,
@@ -632,17 +635,15 @@ export function NextStepCard({
 
   // ─── Derived state ────────────────────────────────────────────────────────
 
-  const isPaid       = ['paid', 'handed_over', 'completed'].includes(inquiryStatus)
-  const isHandedOver = ['handed_over', 'completed'].includes(inquiryStatus)
 
   const guideFirstName = guideName != null && guideName.trim() !== '' ? guideName.trim().split(/\s+/)[0] : null
 
   // Which single stage view applies. `null` = no action for this stage → no frame.
   type Stage = 'restore' | 'no_offer' | 'present' | 'decision' | 'deposit' | 'declined' | 'notify_guide' | 'contacts'
   let stage: Stage | null = null
-  if (isHandedOver || inquiryStatus === 'cancelled') stage = null
+  if (['completed', 'cancelled', 'postponed'].includes(inquiryStatus)) stage = null
   else if (inquiryStatus === 'lost') stage = 'restore'
-  else if (isPaid) stage = guideNotifiedPaid ? 'contacts' : 'notify_guide'
+  else if (inquiryStatus === 'paid') stage = handedOver ? null : guideNotifiedPaid ? 'contacts' : 'notify_guide'
   else if (offer == null) stage = 'no_offer'
   else if (offer.status === 'draft') stage = 'present'
   else if (offer.status === 'presented') stage = 'decision'
@@ -1219,7 +1220,7 @@ export function NextStepCard({
           {contactsFlash && <FlashBanner message="Contacts exchanged" />}
           <Heading
             title="Guide notified — exchange contacts"
-            text={`When ${anglerFirstName} and ${guideFirstName ?? 'the guide'} have each other's contact details, mark it here. The status moves to Handed over.`}
+            text={`When ${anglerFirstName} and ${guideFirstName ?? 'the guide'} have each other's contact details, mark it here. It is saved as Handed over with your name and the time. The status stays Paid.`}
           />
           <ErrorLine message={contactsError} />
           <div className="flex justify-end">

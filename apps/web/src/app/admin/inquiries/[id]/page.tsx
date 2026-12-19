@@ -44,7 +44,8 @@ import { listReminderStates } from '@/lib/guide-requests/reminder'
 import { depositSetFromOldPrice } from '@fa/core/inquiries/deposit'
 import { ExternalOfferToggle } from '../ExternalOfferToggle'
 import { EventTimeline } from '@/components/admin/inquiry/EventTimeline'
-import { STATUS_LABELS, isInquiryStatus, type InquiryStatus } from '@fa/core/inquiries/state'
+import { STATUS_LABELS, canonicalStatus, isInquiryStatus, type InquiryStatus } from '@fa/core/inquiries/state'
+import { getProfileName } from '@fa/db/queries'
 import { ThreadView } from './ThreadView'
 import { SITE_URL } from '@fa/db/shared/site'
 import { requireAdminPage } from '@/lib/auth/admin-page'
@@ -412,9 +413,16 @@ export default async function AdminInquiryDetailPage({
   })
 
   // ── Status badge ──────────────────────────────────────────────────────────
-  const safeStatus: InquiryStatus = isInquiryStatus(inquiry.status)
-    ? (inquiry.status as InquiryStatus)
-    : 'new'
+  // A row that still holds the retired `handed_over` shows and behaves as paid (FA-A.20).
+  const status = canonicalStatus(inquiry.status)
+  const safeStatus: InquiryStatus = isInquiryStatus(status) ? status : 'new'
+
+  const handover = inquiry.handed_over_at != null
+    ? {
+        at: inquiry.handed_over_at,
+        by: inquiry.handed_over_by != null ? await getProfileName(svc, inquiry.handed_over_by) : null,
+      }
+    : null
 
   // ── Tab: Overview ─────────────────────────────────────────────────────────
   const overviewContent = (
@@ -511,7 +519,7 @@ export default async function AdminInquiryDetailPage({
 
       {/* Right: actions sidebar */}
       <div className="lg:sticky lg:top-6 space-y-3 min-w-0">
-        <StatusChanger inquiryId={inquiry.id} currentStatus={inquiry.status} />
+        <StatusChanger inquiryId={inquiry.id} currentStatus={status} postponedFrom={inquiry.postponed_from} />
 
         <RecordPastLossForm
           inquiryId={inquiry.id}
@@ -634,7 +642,7 @@ export default async function AdminInquiryDetailPage({
   }
 
   // ── Tab: Offer & payment (FA-1.32 mockup: Next step | Deal + Internal) ──
-  const isPaidStage = ['paid', 'handed_over', 'completed'].includes(safeStatus)
+  const isPaidStage = ['paid', 'completed'].includes(safeStatus)
   const dealTrackerSummary = inquiry.internal_commission_eur != null
     ? `${Number(inquiry.internal_commission_eur).toFixed(0)} ${inquiry.deal_currency ?? 'EUR'}`
     : inquiry.internal_deal_total_eur != null
@@ -651,7 +659,7 @@ export default async function AdminInquiryDetailPage({
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-5 items-start">
       <NextStepCard
         inquiryId={inquiry.id}
-        inquiryStatus={inquiry.status}
+        inquiryStatus={status}
         offer={panelOffer}
         latestInboundMsgId={latestInboundMsgId}
         latestOutboundAnglerId={latestOutboundAnglerId}
@@ -666,6 +674,7 @@ export default async function AdminInquiryDetailPage({
         depositPaymentLinkProduct={activeLinkProduct}
         productDefaults={productDefaults}
         guideNotifiedPaid={guideNotifiedPaid}
+        handedOver={handover != null}
         anglerFirstName={anglerFirstName}
         guideName={guide?.full_name ?? null}
         depositPaidAt={inquiry.deposit_paid_at}
@@ -767,6 +776,7 @@ export default async function AdminInquiryDetailPage({
           phone={angler_phone}
           status={safeStatus}
           statusLine={statusLine}
+          handover={handover}
           facts={facts}
         />
       </div>

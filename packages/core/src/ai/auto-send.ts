@@ -16,10 +16,6 @@
  *     - all post-draft outcomes: sent, score, draft_message_id from the saved draft
  *   Exception: flag-off is the CALLER's responsibility — no call → no event.
  *
- * hasAgentAutoReply(inquiryId)
- *   True when this inquiry already has an agent-drafted sent message to the angler.
- *   Used by email-inbound to decide the D2 transition (new → qualifying).
- *
  * SERVER-ONLY. Callers: api/inquiries/route.ts, api/webhooks/email-inbound/route.ts.
  */
 
@@ -31,7 +27,6 @@ import type { ChannelConfig } from '../channels/config'
 import type { AiConfig } from './config'
 import {
   getInquiryForAutoSend,
-  hasAgentSentReplyToAngler,
   getConversationForJudge,
   countAutoSendsSince,
   hasHumanTakenOverThread,
@@ -58,17 +53,6 @@ export interface AutoSendResult {
   score:          number | null
   reasons:        string[]
   draftMessageId: string | null
-}
-
-// ─── hasAgentAutoReply ────────────────────────────────────────────────────────
-
-/**
- * Returns true when the inquiry already has at least one outbound angler message
- * drafted by the agent that was sent. Used for the D2 transition.
- */
-export async function hasAgentAutoReply(inquiryId: string): Promise<boolean> {
-  const supabase = createServiceClient()
-  return hasAgentSentReplyToAngler(supabase, inquiryId)
 }
 
 // ─── autoSendReply ────────────────────────────────────────────────────────────
@@ -110,7 +94,7 @@ export async function autoSendReply(params: {
     return { sent: false, score: null, reasons: [reason], draftMessageId: null }
   }
 
-  // Gate 3: only while qualifying is still open
+  // Gate 3: only in New and Collecting info — silent in every other phase, postponed included
   const inquiry = await getInquiryForAutoSend(supabase, inquiryId)
 
   if (inquiry == null) return null

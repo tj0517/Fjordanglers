@@ -31,7 +31,6 @@ vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: classifyInquiryMo
 const autoSendReplyMock = vi.fn()
 vi.mock('@fa/core/ai/auto-send', () => ({
   autoSendReply:     (params: unknown) => autoSendReplyMock(params),
-  hasAgentAutoReply: vi.fn().mockResolvedValue(false),
 }))
 
 const sendFaEmailMock     = vi.fn()

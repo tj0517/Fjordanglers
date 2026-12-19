@@ -1472,21 +1472,6 @@ export async function getInquiryForAutoSend(
   return (data ?? null) as InquiryForAutoSend | null
 }
 
-export async function hasAgentSentReplyToAngler(
-  client: ServiceClient,
-  inquiryId: string,
-): Promise<boolean> {
-  const { count } = await client
-    .from('messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('inquiry_id', inquiryId)
-    .eq('direction', 'outbound')
-    .eq('counterpart', 'angler')
-    .eq('drafted_by', 'agent')
-    .in('status', ['sent', 'queued'])
-  return (count ?? 0) > 0
-}
-
 /**
  * FA-1.48 — has a human taken over this inquiry's thread with the angler?
  *
@@ -1599,16 +1584,10 @@ export async function countAutoSendsSince(
   return count ?? 0
 }
 
-export async function getInquiryStatusForD2(
-  client: ServiceClient,
-  inquiryId: string,
-): Promise<{ status: string } | null> {
-  const { data } = await client
-    .from('inquiries')
-    .select('status')
-    .eq('id', inquiryId)
-    .maybeSingle()
-  return data ? { status: (data as { status: string }).status } : null
+/** The display name of an admin account — the person behind a recorded action. */
+export async function getProfileName(client: ServiceClient, userId: string): Promise<string | null> {
+  const { data } = await client.from('profiles').select('full_name').eq('id', userId).maybeSingle()
+  return data?.full_name ?? null
 }
 
 // ─── Request-scoped role read (FA-1.52) ──────────────────────────────────────

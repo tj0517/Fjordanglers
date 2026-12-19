@@ -65,6 +65,10 @@ export async function createDepositLink(
     .eq('id', inquiryId)
     .single()
   if (inq == null) return { success: false, error: 'Inquiry not found' }
+  // A link sent now could be paid from a phase that does not lead to paid (FA-A.20).
+  if (inq.status === 'postponed') {
+    return { success: false, error: 'The inquiry is postponed — restore it before creating a payment link' }
+  }
 
   if (inq.deposit_amount_cents == null || inq.deposit_currency == null) {
     return { success: false, error: 'Deposit amount not set — save an amount before creating a link' }
