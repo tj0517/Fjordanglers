@@ -243,7 +243,7 @@ Tor tj (zapytania i liczby):
 | FA-A.29 | Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe | M | sonnet | todo | FA-A.23 |
 | FA-A.30 | Przeniesienie Pages do nowego panelu | M | sonnet | todo | FA-A.04 |
 
-Pełne pliki zadań: FA-A.01–A.06. FA-A.10–A.30 dostają pliki przed startem swojego toru (wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026).
+Pełne pliki zadań: FA-A.01–A.06 i FA-A.20–A.30 (tor tj, 19 XII 2026; A.20 czeka na O-66, filtry A.22 na O-65, obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). FA-A.10–A.19 — osobny PR (wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026).
 
 ## Stages 2–8
 
