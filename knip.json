@@ -9,6 +9,11 @@
         "src/**/*.{ts,tsx,css}"
       ]
     },
+    "apps/admin": {
+      "project": [
+        "src/**/*.{ts,tsx,css}"
+      ]
+    },
     "packages/db": {
       "project": [
         "src/**/*.ts"
