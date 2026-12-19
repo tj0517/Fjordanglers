@@ -16,6 +16,7 @@ import {
 } from '@/lib/metrics/weekly'
 import { Card, CardContent } from '@/components/ui/card'
 import { WeeklyCharts } from './WeeklyCharts'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = {
   title: 'Weekly review — FjordAnglers Admin',
@@ -89,6 +90,8 @@ function Delta({ d }: { d: ReturnType<typeof delta> }) {
 }
 
 export default async function WeeklyPage() {
+  await requireAdminPage()
+
   const now = new Date()
   const weeks = lastWeeks(now, WEEKS_SHOWN)
   const oldestStart = weeks[weeks.length - 1]?.start ?? YEAR_START

@@ -7,9 +7,12 @@ import { landingPagePath } from '@fa/db/shared/landing/page'
 import { pagePhotoLibrary } from '@/lib/landing/editor'
 import { LandingEditorProvider } from '@/components/admin/landing/editor-context'
 import { MapWaterForm } from '@/components/admin/landing/map-water-form'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /** /admin/pages/<id>/waters/<waterId> (FA-7.05): one water's shown name, description, photos and guides. */
 export default async function MapWaterRoute({ params }: { params: Promise<{ id: string; waterId: string }> }) {
+  await requireAdminPage()
+
   const { id, waterId } = await params
   const page = await getLandingPageForAdmin(id)
   if (page == null || !/^[0-9a-f-]{36}$/i.test(waterId)) notFound()

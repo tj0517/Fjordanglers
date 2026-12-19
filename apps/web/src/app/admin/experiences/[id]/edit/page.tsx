@@ -8,8 +8,11 @@ import {
   getExperienceV2Editor,
   type SpeciesDetailItem, type SpecialAttraction, type Accommodation, type Boat, type ContentBlock,
 } from '@/actions/experience-pages'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage()
+
   const { id } = await params
   const svc = createServiceClient()
   const { data } = await svc.from('experience_pages').select('experience_name').eq('id', id).single()
@@ -21,6 +24,8 @@ export default async function AdminExperienceEditPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminPage()
+
   const { id } = await params
   const svc = createServiceClient()
 

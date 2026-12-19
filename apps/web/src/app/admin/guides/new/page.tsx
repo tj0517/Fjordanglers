@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import CreateGuideForm from '@/components/admin/create-guide-form'
 import { UserPlus } from 'lucide-react'
+import { requireAdminPage } from '@/lib/auth/admin-page'
 
 /**
  * Admin — Add Guide Profile page (/admin/guides/new).
@@ -10,7 +11,9 @@ export const metadata = {
   title: 'Add Guide Profile — FjordAnglers Admin',
 }
 
-export default function NewBetaListingPage() {
+export default async function NewBetaListingPage() {
+  await requireAdminPage()
+
   return (
     <div className="px-10 py-10 max-w-[840px]">
 
