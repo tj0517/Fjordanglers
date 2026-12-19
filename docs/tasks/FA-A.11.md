@@ -62,6 +62,7 @@ Pod grupami Cennik (jak w FA-A.10) z dodawaniem pozycji i liczby osób.
 - [ ] Karta z grupami pól, akcjami potwierdź/popraw/odrzuć i źródłem (link do wiadomości w archiwum, gdy FA-A.13 jest gotowe; do tego czasu sam opis źródła).
 - [ ] Edycja cennika: pozycje, ceny per liczba osób, waluta, ważność; podgląd ceny klienta wg reguły z FA-A.10.
 - [ ] Dostęp: `requireStaff()`; testy dla `staff`, `admin`, `guide`.
+- [ ] Dane z FA-A.10 czyta i zapisuje wyłącznie przez funkcje `@fa/db` po `requireStaff()`; tabele FA-A.10 nie mają polityk RLS dla sesji (decyzja FA-A.10).
 
 ## Gotowe, gdy
 - [ ] Test e2e (Playwright, lokalnie): `staff` potwierdza propozycję → stan `confirmed`, zdarzenie z jego identyfikatorem, licznik na liście spada o 1.

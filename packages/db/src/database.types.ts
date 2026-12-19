@@ -1422,6 +1422,72 @@ export type Database = {
           },
         ]
       }
+      guide_field_values: {
+        Row: {
+          corrects_id: string | null
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          field_key: string
+          guide_id: string
+          id: string
+          source_kind: string
+          source_quote: string | null
+          source_ref: string | null
+          state: string
+          superseded_at: string | null
+          value: Json
+        }
+        Insert: {
+          corrects_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          field_key: string
+          guide_id: string
+          id?: string
+          source_kind: string
+          source_quote?: string | null
+          source_ref?: string | null
+          state: string
+          superseded_at?: string | null
+          value: Json
+        }
+        Update: {
+          corrects_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          field_key?: string
+          guide_id?: string
+          id?: string
+          source_kind?: string
+          source_quote?: string | null
+          source_ref?: string | null
+          state?: string
+          superseded_at?: string | null
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_field_values_corrects_id_fkey"
+            columns: ["corrects_id"]
+            isOneToOne: false
+            referencedRelation: "guide_field_values"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guide_field_values_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guide_images: {
         Row: {
           created_at: string
@@ -1609,6 +1675,107 @@ export type Database = {
             columns: ["guide_id"]
             isOneToOne: false
             referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guide_price_entries: {
+        Row: {
+          area_id: string | null
+          corrects_id: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          decided_at: string | null
+          decided_by: string | null
+          guide_id: string
+          id: string
+          name: string
+          source_kind: string
+          source_quote: string | null
+          source_ref: string | null
+          state: string
+          superseded_at: string | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          area_id?: string | null
+          corrects_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency: string
+          decided_at?: string | null
+          decided_by?: string | null
+          guide_id: string
+          id?: string
+          name: string
+          source_kind: string
+          source_quote?: string | null
+          source_ref?: string | null
+          state: string
+          superseded_at?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          area_id?: string | null
+          corrects_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          guide_id?: string
+          id?: string
+          name?: string
+          source_kind?: string
+          source_quote?: string | null
+          source_ref?: string | null
+          state?: string
+          superseded_at?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_price_entries_corrects_id_fkey"
+            columns: ["corrects_id"]
+            isOneToOne: false
+            referencedRelation: "guide_price_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guide_price_entries_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guide_price_entry_prices: {
+        Row: {
+          anglers: number
+          entry_id: string
+          price_cents: number
+        }
+        Insert: {
+          anglers: number
+          entry_id: string
+          price_cents: number
+        }
+        Update: {
+          anglers?: number
+          entry_id?: string
+          price_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_price_entry_prices_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "guide_price_entries"
             referencedColumns: ["id"]
           },
         ]
@@ -4240,6 +4407,140 @@ export type Database = {
         }[]
       }
       gettransactionid: { Args: never; Returns: unknown }
+      guide_field_confirm: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
+      }
+      guide_field_correct: {
+        Args: { p_actor: string; p_id: string; p_value: Json }
+        Returns: string
+      }
+      guide_field_lock: {
+        Args: { p_actor: string; p_id: string; p_states: string[] }
+        Returns: {
+          corrects_id: string | null
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          field_key: string
+          guide_id: string
+          id: string
+          source_kind: string
+          source_quote: string | null
+          source_ref: string | null
+          state: string
+          superseded_at: string | null
+          value: Json
+        }
+        SetofOptions: {
+          from: "*"
+          to: "guide_field_values"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      guide_field_propose: {
+        Args: {
+          p_actor?: string
+          p_field_key: string
+          p_guide_id: string
+          p_source_kind: string
+          p_source_quote?: string
+          p_source_ref?: string
+          p_value: Json
+        }
+        Returns: string
+      }
+      guide_field_reject: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
+      }
+      guide_field_set_state: {
+        Args: { p_actor: string; p_id: string; p_state: string }
+        Returns: undefined
+      }
+      guide_price_entry_confirm: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
+      }
+      guide_price_entry_correct: {
+        Args: {
+          p_actor: string
+          p_area_id?: string
+          p_currency: string
+          p_id: string
+          p_name: string
+          p_prices: Json
+          p_valid_from?: string
+          p_valid_to?: string
+        }
+        Returns: string
+      }
+      guide_price_entry_insert: {
+        Args: {
+          p_actor: string
+          p_entry: Database["public"]["Tables"]["guide_price_entries"]["Row"]
+          p_prices: Json
+        }
+        Returns: string
+      }
+      guide_price_entry_lock: {
+        Args: { p_actor: string; p_id: string; p_states: string[] }
+        Returns: {
+          area_id: string | null
+          corrects_id: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          decided_at: string | null
+          decided_by: string | null
+          guide_id: string
+          id: string
+          name: string
+          source_kind: string
+          source_quote: string | null
+          source_ref: string | null
+          state: string
+          superseded_at: string | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "guide_price_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      guide_price_entry_prices_json: {
+        Args: { p_entry_id: string }
+        Returns: Json
+      }
+      guide_price_entry_propose: {
+        Args: {
+          p_actor?: string
+          p_area_id?: string
+          p_currency: string
+          p_guide_id: string
+          p_name: string
+          p_prices: Json
+          p_source_kind: string
+          p_source_quote?: string
+          p_source_ref?: string
+          p_valid_from?: string
+          p_valid_to?: string
+        }
+        Returns: string
+      }
+      guide_price_entry_reject: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
+      }
+      guide_price_entry_set_state: {
+        Args: { p_actor: string; p_id: string; p_state: string }
+        Returns: undefined
+      }
       guide_request_apply_answer: {
         Args: {
           p_alt_dates: string[]
