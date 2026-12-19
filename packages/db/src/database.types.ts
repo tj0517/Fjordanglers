@@ -2574,6 +2574,79 @@ export type Database = {
           },
         ]
       }
+      inquiry_ai_summaries: {
+        Row: {
+          details: Json | null
+          headline: string | null
+          inquiry_id: string
+          read_at: string | null
+          saved_run: number
+          started_at: string | null
+          started_run: number
+          trip_days: number | null
+          trip_location: string | null
+          trip_party_size: number | null
+          up_to_message_id: string | null
+          value_cents: number | null
+          value_currency: string | null
+          written_at: string | null
+        }
+        Insert: {
+          details?: Json | null
+          headline?: string | null
+          inquiry_id: string
+          read_at?: string | null
+          saved_run?: number
+          started_at?: string | null
+          started_run?: number
+          trip_days?: number | null
+          trip_location?: string | null
+          trip_party_size?: number | null
+          up_to_message_id?: string | null
+          value_cents?: number | null
+          value_currency?: string | null
+          written_at?: string | null
+        }
+        Update: {
+          details?: Json | null
+          headline?: string | null
+          inquiry_id?: string
+          read_at?: string | null
+          saved_run?: number
+          started_at?: string | null
+          started_run?: number
+          trip_days?: number | null
+          trip_location?: string | null
+          trip_party_size?: number | null
+          up_to_message_id?: string | null
+          value_cents?: number | null
+          value_currency?: string | null
+          written_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inquiry_ai_summaries_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inquiry_ai_summaries_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+          {
+            foreignKeyName: "inquiry_ai_summaries_up_to_message_id_fkey"
+            columns: ["up_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inquiry_events: {
         Row: {
           actor_id: string | null
@@ -4628,6 +4701,15 @@ export type Database = {
         }
         Returns: string
       }
+      inquiry_ai_begin: {
+        Args: { p_inquiry_id: string; p_only_if_due?: boolean }
+        Returns: {
+          read_at: string
+          run: number
+        }[]
+      }
+      inquiry_ai_due: { Args: { p_limit: number }; Returns: string[] }
+      inquiry_ai_is_due: { Args: { p_inquiry_id: string }; Returns: boolean }
       issue_calendar_connect_link: {
         Args: { p_admin_id: string; p_guide_id: string; p_token_hash: string }
         Returns: {
