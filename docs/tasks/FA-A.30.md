@@ -2,13 +2,14 @@
 id: FA-A.30
 title: Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-a.30-oferty-tree
+pr: [275, 277]
 depends_on: [FA-A.04]
 blocked_by_questions: []
 touches_db: true
