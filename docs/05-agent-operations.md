@@ -494,4 +494,8 @@ Build rusza przy zmianie w `apps/web`, w `packages/*` (strona importuje `@fa/db`
 które decydują o instalacji i o przebiegu buildu. **Nie rusza**, gdy commit zmienia wyłącznie
 `*.md`, `docs/`, `supabase/`, `scripts/`, `.github/`, `.claude/` albo inną aplikację.
 `scripts/vercel-ignore-build.sh` zawiera tę samą logikę (do sprawdzenia na dowolnym commicie:
-`scripts/vercel-ignore-build.sh <ref>`), ale Vercel używa komendy wpisanej w ustawieniach.
+`scripts/vercel-ignore-build.sh <ref> [web|admin]`), ale Vercel używa komendy wpisanej w ustawieniach.
+
+Nowy panel (`apps/admin`, FA-A.03) to osobny projekt w Vercelu z Root Directory `apps/admin`. Ma tę
+samą komendę Ignored Build Step: `.` znaczy tam `apps/admin`, więc zmiana w jednej aplikacji nie
+buduje drugiej, a zmiana w `packages/*` albo w plikach instalacji buduje obie.

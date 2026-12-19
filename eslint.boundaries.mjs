@@ -1,7 +1,8 @@
 // Package boundaries (ADR-0002). One definition, used by:
-//   eslint.config.mjs           packages/* and every app other than apps/web — apps/admin is covered
-//                               from its first file
-//   apps/web/eslint.config.mjs  apps/web, with its list of files that still import Supabase directly
+//   eslint.config.mjs             packages/* (except packages/db for Supabase) and every app without a
+//                                 config of its own — a new one is covered from its first file
+//   apps/admin/eslint.config.mjs  apps/admin, no exceptions
+//   apps/web/eslint.config.mjs    apps/web, with its list of files that still import Supabase directly
 //
 // 1. Supabase: `@supabase/*` is imported only inside `packages/db`; everything else uses `@fa/db`.
 // 2. Core (FA-A.05): `packages/core` also imports nothing from an app and nothing from Next.
