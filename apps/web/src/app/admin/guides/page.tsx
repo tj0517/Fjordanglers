@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { QuickApproveButton } from '@/components/admin/quick-approve-button'
 import { CountryFlag } from '@/components/ui/country-flag'
 import { Plus } from 'lucide-react'

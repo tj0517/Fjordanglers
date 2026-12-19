@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getArticleRelated, getBlogPost, getLatestBlogPosts } from '@/lib/supabase/queries'
-import { absoluteImageUrl, buildArticleJsonLd, buildBlogBreadcrumbJsonLd, formatPostDate } from '@/lib/blog/post'
+import { getArticleRelated, getBlogPost, getLatestBlogPosts } from '@fa/db/queries'
+import { absoluteImageUrl, buildArticleJsonLd, buildBlogBreadcrumbJsonLd, formatPostDate } from '@fa/db/shared/blog/post'
 import { extractArticleFaq, extractSections } from '@/lib/blog/article-markdown'
 import { buildFaqPageJsonLd } from '@/lib/seo/faq-jsonld'
 import { serializeJsonLd } from '@/lib/seo/offer-jsonld'
@@ -13,7 +13,7 @@ import { BlogImage } from '@/components/blog/article-blocks'
 import { TableOfContents } from '@/components/blog/table-of-contents'
 import ArticleRelated from '@/components/blog/article-related'
 import { HeadingLink, MUTED, NAVY, SectionHeading, CREAM } from '@/components/site/ui'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 // The article comes from the table (FA-1.83): rendered on first request, then cached for 5 minutes under
 // the `blog` tag. A slug that is not a published post is a 404 from `notFound()` below.

@@ -5,7 +5,7 @@
  *   - Server Components
  *   - Server Actions  (src/actions/*)
  *   - Route Handlers  (src/app/api/*)
- *   - Lib helpers     (src/lib/stripe/*, src/lib/supabase/server.ts)
+ *   - Lib helpers     (src/lib/stripe/*, packages/db/src/server.ts)
  *
  * Throws at startup if any required variable is missing or malformed.
  * This surfaces configuration errors at boot time, not at runtime.
@@ -40,14 +40,11 @@
  */
 
 import { z } from 'zod'
+import { dbEnvSchema } from '@fa/db/env-schema'
 
 export const envSchema = z.object({
-  // ── Supabase ───────────────────────────────────────────────────────────────
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url(
-    'NEXT_PUBLIC_SUPABASE_URL must be a valid URL (e.g. https://<ref>.supabase.co)',
-  ),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1, 'NEXT_PUBLIC_SUPABASE_ANON_KEY is required'),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1, 'SUPABASE_SERVICE_ROLE_KEY is required'),
+  // ── Data layer (Supabase keys, EXPERIENCE_V2_ENABLED) — defined in @fa/db ──
+  ...dbEnvSchema.shape,
 
   // ── Stripe ─────────────────────────────────────────────────────────────────
   STRIPE_SECRET_KEY: z.string().min(1, 'STRIPE_SECRET_KEY is required'),
@@ -175,11 +172,6 @@ export const envSchema = z.object({
   AI_AUTO_REPLY_ENABLED: z.enum(['true', 'false']).optional().default('false').transform(v => v === 'true'),
   // Daily cap on auto-sends (rolling 24 h). Unset = default of 5, defined in src/lib/ai/auto-send-guards.ts.
   AI_AUTO_SEND_DAILY_CAP: z.coerce.number().int().positive().optional(),
-
-  // ── Feature flags ──────────────────────────────────────────────────────────
-  // Offer-centric experience template (v2). Off by default; a page also needs
-  // experience_pages.page_version = 2 to get it (FA-1.52). Rollback = set to 'false'.
-  EXPERIENCE_V2_ENABLED: z.enum(['true', 'false']).optional().default('false').transform(v => v === 'true'),
 
   // ── Optional ───────────────────────────────────────────────────────────────
   // Supabase CLI access token — only needed for `pnpm supabase:types`

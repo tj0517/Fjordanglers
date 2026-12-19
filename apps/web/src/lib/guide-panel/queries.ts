@@ -6,16 +6,16 @@
  * own listing. Every other function takes that `guideId` and nothing else — the service client sees
  * every guide, so the only id that may be passed in is the one `sessionGuide()` returned.
  *
- * Server only: this module imports `@/lib/supabase/server` (next/headers), which a client component
+ * Server only: this module imports `@fa/db/server` (next/headers), which a client component
  * cannot bundle. The calendar connection row is service_role-only (FA-M.09); its secrets (link,
  * token) are never selected — `calendarStatusByGuide` reads provider, host, status and sync times.
  */
 
-import { availabilityWindow } from '@/lib/availability-window'
+import { availabilityWindow } from '@fa/db/shared/availability-window'
 import { busyDaysByGuide, calendarStatusByGuide, type BusyDay, type CalendarStatus } from '@/lib/calendar/connections'
 import { listGuideRequestsForGuide, type GuideRequestListItem } from '@/lib/guide-requests/requests'
 import { getInquiryExperiences } from '@/lib/inquiries/experience-lookup'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@fa/db/server'
 
 export type SessionGuide =
   | { kind: 'signed_out' }

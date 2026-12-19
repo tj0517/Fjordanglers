@@ -11,7 +11,7 @@
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({
   as: 'admin' as 'admin' | 'angler' | 'anon',
@@ -55,8 +55,8 @@ async function sessionClient(who: 'admin' | 'angler' | 'anon'): Promise<Supabase
   return client
 }
 
-vi.mock('@/lib/supabase/server', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/supabase/server')>()
+vi.mock('@fa/db/server', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/server')>()
   return {
     ...original,
     createClient: async () => sessionClient(h.as),
@@ -78,9 +78,9 @@ vi.mock('@/lib/supabase/server', async importOriginal => {
 })
 
 import { saveBlogPost, setBlogPostStatus } from '@/actions/blog'
-import { UnauthorizedError } from '@/lib/auth/guards'
-import { createServiceClient } from '@/lib/supabase/server'
-import { getBlogPost, getBlogPosts } from '@/lib/supabase/queries'
+import { UnauthorizedError } from '@fa/db/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { getBlogPost, getBlogPosts } from '@fa/db/queries'
 import { blogConstraintMessage, type BlogPostPayload } from '@/lib/blog/editor'
 
 const ADMIN_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01'

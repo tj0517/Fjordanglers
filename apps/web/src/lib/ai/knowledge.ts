@@ -11,7 +11,7 @@
  * No caching — every call reads the table so panel changes take effect immediately.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 type KnowledgeKind = 'instructions' | 'tone' | 'destination' | 'guide'
 

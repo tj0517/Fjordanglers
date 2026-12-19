@@ -1,0 +1,28 @@
+{
+  "name": "@fa/db",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "^2.98.0",
+    "zod": "^4.3.6"
+  },
+  "peerDependencies": {
+    "next": "16.1.6",
+    "react": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "typescript": "^5",
+    "vitest": "^4.0.18"
+  }
+}

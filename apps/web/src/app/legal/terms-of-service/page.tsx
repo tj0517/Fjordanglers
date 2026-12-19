@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 export const metadata: Metadata = {
   title: 'Terms of Service',

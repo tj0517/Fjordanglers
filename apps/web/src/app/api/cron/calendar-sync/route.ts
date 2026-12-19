@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { env } from '@/lib/env'
 import { CalendarSyncDisabledError, syncAllCalendars } from '@/lib/calendar/connections'
 import { CALENDAR_DISABLED_MESSAGE } from '@/lib/calendar/link-crypto'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

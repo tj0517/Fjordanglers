@@ -12,7 +12,7 @@ import {
   parseMoneyToCents,
   parseWholeNumber,
   type EditorPriceCell,
-} from '@/lib/experiences/v2-editor'
+} from '@fa/db/shared/experiences/v2-editor'
 import { Field, MoneyInput, Notice, SaveBar, Section, useSave } from './fields'
 
 /** One season: a days × anglers grid that shares valid_from / valid_to. Everything is text until saved. */

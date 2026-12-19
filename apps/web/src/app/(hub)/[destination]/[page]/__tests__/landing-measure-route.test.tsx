@@ -11,11 +11,11 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import type { LandingPage, LandingSection } from '@/lib/landing/page'
+import type { LandingPage, LandingSection } from '@fa/db/shared/landing/page'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
-vi.mock('@/lib/auth/guards', () => ({ isAdminRequest: async () => true }))
+vi.mock('@fa/db/auth/guards', () => ({ isAdminRequest: async () => true }))
 
 const faq = (visible: boolean, question: string): LandingSection => ({
   id: `faq-${question}`, type: 'faq', position: 1, visible, background: 'cream',
@@ -31,7 +31,7 @@ const PAGE: LandingPage = {
   refs: { guides: {}, offers: {}, testimonial: null, waters: [], species: [] },
 }
 
-vi.mock('@/lib/supabase/landing-queries', () => ({
+vi.mock('@fa/db/landing-queries', () => ({
   getLandingPage: async () => PAGE,
   getLandingPagePreview: async () => PAGE,
   getPrerenderableLandingParams: async () => [],

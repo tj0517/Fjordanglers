@@ -9,8 +9,8 @@
  * same card without the guide line.
  */
 
-import { formatPrice } from '@/lib/format-price'
-import type { RelatedExperiencePages } from '@/lib/supabase/queries'
+import { formatPrice } from '@fa/db/shared/format-price'
+import type { RelatedExperiencePages } from '@fa/db/queries'
 import { NAVY, SecondaryButton } from '@/components/site/ui'
 import { TripCard } from '@/components/site/trip-card'
 

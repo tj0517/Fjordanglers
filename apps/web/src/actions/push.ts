@@ -15,8 +15,8 @@
  * Endpoints and keys are never logged or returned in an error.
  */
 
-import { requireGuide } from '@/lib/auth/guards'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { requireGuide } from '@fa/db/auth/guards'
+import { createClient, createServiceClient } from '@fa/db/server'
 import { pushEndpointSchema, pushSubscriptionSchema } from '@/lib/push/subscription'
 import {
   savePushSubscription, deletePushSubscription, isPushSubscriptionSaved,

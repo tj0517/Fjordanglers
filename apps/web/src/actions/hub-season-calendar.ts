@@ -27,15 +27,15 @@
 
 import { revalidatePath, updateTag } from 'next/cache'
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
-import { CACHE_TAG_LANDING } from '@/lib/supabase/landing-queries'
-import type { Json } from '@/lib/supabase/database.types'
-import { requireAdmin } from '@/lib/auth/guards'
-import { getHubForSlug } from '@/lib/destinations'
-import { landingPageAddressOf, landingPagePath } from '@/lib/landing/page'
-import { hubSeasonCalendarSchema } from '@/lib/landing/section-types'
+import { createServiceClient } from '@fa/db/server'
+import { CACHE_TAG_LANDING } from '@fa/db/landing-queries'
+import type { Json } from '@fa/db/database.types'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { getHubForSlug } from '@fa/db/shared/destinations'
+import { landingPageAddressOf, landingPagePath } from '@fa/db/shared/landing/page'
+import { hubSeasonCalendarSchema } from '@fa/db/shared/landing/section-types'
 import { calendarDrawsPicker, EMPTY_CALENDAR_RULE } from '@/lib/landing/season-calendar-draws'
-import { FORM_SECTION_TYPES } from '@/lib/landing/form-species'
+import { FORM_SECTION_TYPES } from '@fa/db/shared/landing/form-species'
 import { auditDiff, fieldErrorsOf, photosIn, type FieldErrors, type FormValue } from '@/lib/landing/editor'
 
 export type HubCalendarActionResult =

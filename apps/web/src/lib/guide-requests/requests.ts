@@ -22,8 +22,8 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
-import { tripTimezone } from '@/lib/countries'
+import type { Database } from '@fa/db/database.types'
+import { tripTimezone } from '@fa/db/shared/countries'
 import { generateGuideRequestToken, hashGuideRequestToken, isGuideRequestToken } from './token'
 import { GUIDE_ANSWERS, GuideRequestAnswerSchema, type GuideAnswer } from './schema'
 

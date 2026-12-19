@@ -8,9 +8,13 @@
 # Do not "fix" this to the usual 0=ok/1=fail convention — it is backwards on purpose,
 # per Vercel's own contract for this field.
 #
-# Skips the build only when every changed path (relative to the previous commit) falls
-# under docs/**, .claude/** or *.md. Any other change — including a change alongside a
-# docs change — triggers a build.
+# Builds only when the commit touches something the web build reads: apps/web, the workspace
+# packages it imports (packages/*, FA-A.02), or the files that decide what gets installed and how
+# the build runs (lockfile, workspace file, root package.json, turbo.json). Markdown never counts.
+# Everything else (docs, supabase, scripts, .github, .claude, another app) skips.
+#
+# The same command is set inline in Vercel, where it runs in the Root Directory (apps/web) — hence
+# the `cd` and the `../../` paths. Change both together (docs/05-agent-operations.md §11).
 #
 # Usage: vercel-ignore-build.sh [ref]   (defaults to HEAD; pass a historical ref to test)
 set -euo pipefail
@@ -24,7 +28,9 @@ if ! git rev-parse --verify --quiet "${REF}^" > /dev/null; then
   exit 1
 fi
 
-if git diff --quiet "${REF}^" "${REF}" -- . ':(exclude)docs/**' ':(exclude).claude/**' ':(exclude)*.md'; then
+cd "$(git rev-parse --show-toplevel)/apps/web"
+
+if git diff --quiet "${REF}^" "${REF}" -- . ../../packages ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../turbo.json ':(top,exclude)*.md'; then
   exit 0
 else
   exit 1

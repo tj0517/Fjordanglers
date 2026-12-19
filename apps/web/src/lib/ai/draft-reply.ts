@@ -15,13 +15,13 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { env } from '@/lib/env'
 import { assembleConversation, type ConversationMessage } from './extract-trip'
 import { loadKnowledge, type KnowledgeEntry } from './knowledge'
 import { buildDraftPrompt, buildDraftSubject, extractEmail, type DraftContext, type DraftFormatIssue } from './draft-reply-prompt'
 import { getInquiryExperience } from '@/lib/inquiries/experience-lookup'
-import { getLandingPageTitle } from '@/lib/supabase/landing-queries'
+import { getLandingPageTitle } from '@fa/db/landing-queries'
 
 export interface DraftReplyParams {
   inquiryId:   string

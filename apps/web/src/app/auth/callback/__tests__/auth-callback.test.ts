@@ -28,7 +28,7 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T,>(fn: T) => fn,
 }))
 
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   type Q = { table: string; op: 'select' | 'upsert' | 'update'; filters: Record<string, unknown>; payload?: Row; ignoreDuplicates?: boolean }
 
   function exec(q: Q): { data: unknown; error: null } {
@@ -184,7 +184,7 @@ describe('what the callback still does', () => {
   })
 
   it('a failed code exchange still goes back to /login', async () => {
-    const { createClient } = await import('@/lib/supabase/server')
+    const { createClient } = await import('@fa/db/server')
     vi.mocked(createClient).mockResolvedValueOnce({
       auth: { exchangeCodeForSession: async () => ({ data: { user: null }, error: { message: 'bad code' } }) },
     } as never)

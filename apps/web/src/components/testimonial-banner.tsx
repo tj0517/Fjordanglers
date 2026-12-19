@@ -22,7 +22,7 @@ import Image from 'next/image'
 import { Star } from 'lucide-react'
 import { Eyebrow, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
-import type { Testimonial } from '@/lib/supabase/testimonials'
+import type { Testimonial } from '@fa/db/testimonials'
 import { anglerCountryName } from '@/lib/angler-countries'
 
 function Stars({ rating }: { rating: number }) {

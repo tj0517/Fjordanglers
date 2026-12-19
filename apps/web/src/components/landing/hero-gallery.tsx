@@ -11,7 +11,7 @@ import { useState } from 'react'
 import { Dialog } from '@/components/ui/dialog-root'
 import { PhotoLightbox, useLightboxIndex } from '@/components/site/photo-lightbox-loader'
 import { buttonClass } from '@/components/site/ui'
-import type { LandingPhoto } from '@/lib/landing/photo'
+import type { LandingPhoto } from '@fa/db/shared/landing/photo'
 
 function ShowAll({ onClick }: { onClick: () => void }) {
   return (

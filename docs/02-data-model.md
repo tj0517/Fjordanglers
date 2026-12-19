@@ -84,7 +84,7 @@ guarantees an entry is loadable rather than trusting the writer:
 
 | Rule | Enforced by |
 |---|---|
-| `country` only from `COUNTRIES` (`src/lib/countries.ts`), full names | `agent_knowledge_country_check` |
+| `country` only from `COUNTRIES` (`packages/db/src/shared/countries.ts`), full names | `agent_knowledge_country_check` |
 | `destination` ⇒ has `country`, no `guide_id` | `agent_knowledge_destination_shape` |
 | `guide` ⇒ has `guide_id`, no `country` | `agent_knowledge_guide_shape` |
 | `instructions`/`tone` ⇒ neither | `agent_knowledge_global_shape` |
@@ -238,7 +238,7 @@ general; `category` is free text until the editor closes the list; `guide_id` is
 **RLS:** enabled; one policy, `Public reads published blog posts` (`SELECT` to anon and
 authenticated, `status = 'published'`). No write policy, and `INSERT/UPDATE/DELETE` are
 revoked from both roles; writes go through the service role after `requireAdmin()` (tj C1,
-2026-11-10). Reads use the anon client in `src/lib/supabase/queries.ts` (`getBlogPosts`,
+2026-11-10). Reads use the anon client in `packages/db/src/queries.ts` (`getBlogPosts`,
 `getBlogPost`), cached 5 minutes under the `blog` tag.
 
 ### Still in `public`, dead or near-dead (candidates for later tasks)

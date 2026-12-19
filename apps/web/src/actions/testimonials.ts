@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
-import { COUNTRIES } from '@/lib/countries'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { env } from '@/lib/env'
-import { DESTINATION_HUBS } from '@/lib/destinations'
+import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 
 // ─── Constraint name → human message ─────────────────────────────────────────
 // The two rules that matter (Trustpilot link, consent before active) are enforced by the

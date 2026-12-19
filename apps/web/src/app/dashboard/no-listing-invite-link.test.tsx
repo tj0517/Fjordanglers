@@ -28,7 +28,7 @@ vi.mock('next/image', () => ({
 }))
 vi.mock('@/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('@/components/dashboard/terms-gate', () => ({ TermsGate: () => null }))
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: h.user } }) },
     from: (table: string) => ({

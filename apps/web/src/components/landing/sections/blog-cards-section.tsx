@@ -6,7 +6,7 @@
  * none left the section is not drawn at all — no orphaned heading.
  */
 import { ArticleCard } from '@/components/blog/article-card'
-import type { BlogCardsData } from '@/lib/landing/section-types'
+import type { BlogCardsData } from '@fa/db/shared/landing/section-types'
 import { SectionHead, type SectionContext } from './shared'
 
 export function renderBlogCards(data: BlogCardsData, ctx: SectionContext) {

@@ -7,12 +7,12 @@
  */
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
-vi.mock('@/lib/auth/guards', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/auth/guards')>()),
+vi.mock('@fa/db/auth/guards', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/auth/guards')>()),
   requireAdmin: vi.fn().mockResolvedValue({ userId: 'admin-1' }),
 }))
 
@@ -28,7 +28,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { fetchEurRate } from '@/lib/fx'
 import { emitEvent } from '@/lib/events/emit'
 import { setDepositAmount } from '../inquiries'

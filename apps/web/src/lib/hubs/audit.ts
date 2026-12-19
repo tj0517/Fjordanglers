@@ -7,8 +7,8 @@
  * edit that changes nothing yields `null`, and the action writes no row.
  */
 
-import type { Json } from '@/lib/supabase/database.types'
-import type { HubContentRow } from '@/lib/hubs/content'
+import type { Json } from '@fa/db/database.types'
+import type { HubContentRow } from '@fa/db/shared/hubs/content'
 
 /** The columns an editor change can touch (FA-7.14: the four that /admin/hubs still edits). `id`, `slug` and `created_at` never change; `updated_at` is the trigger's. */
 const TRACKED = ['h1', 'season_months', 'peak_months', 'species'] as const

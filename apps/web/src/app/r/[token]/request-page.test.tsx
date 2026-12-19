@@ -21,7 +21,7 @@ vi.mock('next/navigation', () => ({ notFound: () => notFound(), usePathname: () 
 vi.mock('next/script', () => ({
   default: ({ id, src }: { id?: string; src?: string }) => <script data-next-script={id ?? src} />,
 }))
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({}) }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: () => ({}) }))
 vi.mock('@/lib/guide-requests/page', () => ({
   getGuideRequestPage: (_c: unknown, t: string) => getGuideRequestPage(t),
 }))

@@ -15,7 +15,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Maximize2 } from 'lucide-react'
-import type { HubOffer } from '@/lib/supabase/queries'
+import type { HubOffer } from '@fa/db/queries'
 import { CREAM, INK, MUTED, NAVY, SALMON, SALMON_CTA, Tag, buttonClass, guideFirstName } from './ui'
 
 export type TripCardData = {

@@ -1,7 +1,7 @@
 /**
  * FA-1.22 (D-F) — agent_knowledge.country stays in step with COUNTRIES.
  *
- * `agent_knowledge_country_check` repeats the country list from src/lib/countries.ts as a
+ * `agent_knowledge_country_check` repeats the country list from packages/db/src/shared/countries.ts as a
  * SQL literal, because a CHECK cannot import TypeScript. Two sources of one list drift:
  * someone adds a country to COUNTRIES, the constraint keeps rejecting it, and a knowledge
  * entry for that country silently cannot be saved.
@@ -23,8 +23,8 @@
 import { describe, it, expect, afterAll } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
-import { COUNTRIES } from '@/lib/countries'
-import { createServiceClient } from '@/lib/supabase/server'
+import { COUNTRIES } from '@fa/db/shared/countries'
+import { createServiceClient } from '@fa/db/server'
 
 const MIGRATION = resolve(
   process.cwd(),

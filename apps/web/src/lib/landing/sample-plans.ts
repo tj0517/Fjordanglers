@@ -2,7 +2,7 @@
  * The sample-plans slider's rules (FA-7.08), pure so they are tested without a browser:
  * which filters are drawn, which plans a filter shows, the counter text and the deck.
  */
-import type { PlanKind } from './section-types'
+import type { PlanKind } from '@fa/db/shared/landing/section-types'
 
 /** A plan as the slider draws it: text only, built on the server (the guide's first name, never more). */
 export type SliderPlan = {

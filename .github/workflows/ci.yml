@@ -256,8 +256,8 @@ jobs:
         run: |
           set -euo pipefail
           supabase gen types typescript --local > "$RUNNER_TEMP/types.ts"
-          if ! diff -u "$RUNNER_TEMP/types.ts" apps/web/src/lib/supabase/database.types.ts > types.diff; then
-            echo "::error::apps/web/src/lib/supabase/database.types.ts odstaje od schematu — uruchom pnpm supabase:types:local"
+          if ! diff -u "$RUNNER_TEMP/types.ts" packages/db/src/database.types.ts > types.diff; then
+            echo "::error::packages/db/src/database.types.ts odstaje od schematu — uruchom pnpm supabase:types:local"
             cat types.diff
             exit 1
           fi

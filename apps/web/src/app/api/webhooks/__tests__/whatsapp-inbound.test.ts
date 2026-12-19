@@ -19,7 +19,7 @@ import { emitEvent } from '@/lib/events/emit'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
 import { whatsappAdapter } from '@/lib/channels/whatsapp'
 import type { InboundMessage } from '@/lib/channels/types'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 // ─── Mutable env stub ─────────────────────────────────────────────────────────
 
@@ -36,7 +36,7 @@ vi.mock('@/lib/env', () => ({ env: mockEnv }))
 const dbInserts: { table: string; row: Record<string, unknown> }[] = []
 const dbUpdates: { table: string; data: Record<string, unknown>; field: string; val: unknown }[] = []
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(() => ({
     from: (table: string) => ({
       insert: (row: Record<string, unknown>) => {

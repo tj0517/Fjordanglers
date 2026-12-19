@@ -13,7 +13,7 @@ vi.mock('@/lib/inquiries/state', () => ({
   TransitionError: class TransitionError extends Error {},
 }))
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createClient:        vi.fn(),
   createServiceClient: vi.fn(),
 }))
@@ -97,8 +97,8 @@ vi.mock('@/lib/channels/instagram', () => ({
   },
 }))
 
-import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { createClient, createServiceClient } from '@fa/db/server'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 
 // ─── Mock helpers ─────────────────────────────────────────────────────────────
 

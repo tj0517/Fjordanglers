@@ -8,8 +8,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ArticleRelated, { relatedTripsHeading } from './article-related'
 import { ArticleHubCta } from './article-hub-cta'
 import { LatestArticles } from '@/components/home/latest-articles'
-import type { ArticleRelated as Related, FeaturedExperiencePage } from '@/lib/supabase/queries'
-import type { BlogPostSummary } from '@/lib/blog/post'
+import type { ArticleRelated as Related, FeaturedExperiencePage } from '@fa/db/queries'
+import type { BlogPostSummary } from '@fa/db/shared/blog/post'
 
 vi.mock('@/components/layout/nav', () => ({ PLAN_YOUR_TRIP_HREF: '/trips' }))
 

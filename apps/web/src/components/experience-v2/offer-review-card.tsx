@@ -18,7 +18,7 @@
 import { useRef, useState } from 'react'
 import Image from 'next/image'
 import { Star } from 'lucide-react'
-import type { ExperienceV2Review } from '@/lib/supabase/queries'
+import type { ExperienceV2Review } from '@fa/db/queries'
 import { anglerCountryName } from '@/lib/angler-countries'
 
 type Orientation = 'horizontal' | 'vertical'

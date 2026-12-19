@@ -19,9 +19,9 @@
  */
 
 import crypto from 'crypto'
-import type { Json } from '@/lib/supabase/database.types'
+import type { Json } from '@fa/db/database.types'
 import { env } from '@/lib/env'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
 import { whatsappAdapter } from '@/lib/channels/whatsapp'
 import { emitEvent } from '@/lib/events/emit'

@@ -11,7 +11,7 @@
  */
 
 import { redirect } from 'next/navigation'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@fa/db/server'
 import { sendPasswordResetEmail } from '@/lib/email'
 import { getAppUrl } from '@/lib/app-url'
 import { isInviteCode } from '@/lib/auth/invite-link'

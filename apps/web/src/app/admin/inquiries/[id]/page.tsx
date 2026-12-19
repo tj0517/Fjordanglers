@@ -7,7 +7,7 @@
 
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { getInquiryExperience, tripTitleOf } from '@/lib/inquiries/experience-lookup'
 import { headerTripFacts } from '@/lib/inquiries/header-trip'
 import { buildStripeProductName, buildStripeProductDescription } from '@/lib/ai/draft-deposit-link'
@@ -37,7 +37,7 @@ import type { QualifiedValue } from '@/lib/inquiries/qualified'
 import { RequestedDatesEditor } from './RequestedDatesEditor'
 import { DeleteInquiryButton } from './DeleteInquiryButton'
 import type { TripDetails } from '@/actions/inquiries'
-import { availabilityWindow } from '@/lib/availability-window'
+import { availabilityWindow } from '@fa/db/shared/availability-window'
 import { busyDaysByGuide, calendarStatusByGuide } from '@/lib/calendar/connections'
 import { listGuideRequestsForInquiry } from '@/lib/guide-requests/requests'
 import { listReminderStates } from '@/lib/guide-requests/reminder'
@@ -46,7 +46,7 @@ import { ExternalOfferToggle } from '../ExternalOfferToggle'
 import { EventTimeline } from '@/components/admin/inquiry/EventTimeline'
 import { STATUS_LABELS, isInquiryStatus, type InquiryStatus } from '@/lib/inquiries/state'
 import { ThreadView } from './ThreadView'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 export const metadata = { title: 'Inquiry Detail — Admin' }
 

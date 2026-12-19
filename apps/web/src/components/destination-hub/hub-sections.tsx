@@ -2,7 +2,7 @@
  * The country hub's blocks as section types (FA-7.14) — the look of the 2026-11 hub redesign
  * (docs/design/blog-hubs-2026-11), with the words from the section and everything else read live when
  * the page renders: the hub's offers, guides, reviews, articles, other destinations and season months
- * (src/lib/supabase/landing-hub.ts). Nothing live is ever stored in a section.
+ * (packages/db/src/landing-hub.ts). Nothing live is ever stored in a section.
  *
  * Each type draws its own frame, with today's photo backgrounds, and keeps the hub funnel's markers:
  * `data-section` (trips, season, reviews — the FAQ's is set by the hub page's frame) and the anchors
@@ -20,7 +20,7 @@ import { GuidePortraitGrid } from '@/components/site/cards'
 import { Eyebrow, HeadingLink, NAVY, ON_DARK, PrimaryButton, SALMON } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 import { anglerCountryName } from '@/lib/angler-countries'
-import { HUB_ARTICLES_AUTO } from '@/lib/landing/types/hub'
+import { HUB_ARTICLES_AUTO } from '@fa/db/shared/landing/types/hub'
 import type {
   HubArticlesData,
   HubDestinationsData,
@@ -29,12 +29,12 @@ import type {
   HubPlanData,
   HubReviewsData,
   HubSeasonData,
-} from '@/lib/landing/types/hub'
+} from '@fa/db/shared/landing/types/hub'
 import type { SectionContext } from '@/components/landing/sections/shared'
-import type { BlogPostSummary } from '@/lib/blog/post'
+import type { BlogPostSummary } from '@fa/db/shared/blog/post'
 import { MONTH_LABELS } from '@/lib/hubs/months'
 import { hubPlaceName, withPlace } from '@/lib/hubs/place'
-import { hubGuidesByIds, hubLiveData, hubSlugOfPage } from '@/lib/supabase/landing-hub'
+import { hubGuidesByIds, hubLiveData, hubSlugOfPage } from '@fa/db/landing-hub'
 import HubTrips from './hub-trips'
 import { HubHeading } from './hub-heading'
 

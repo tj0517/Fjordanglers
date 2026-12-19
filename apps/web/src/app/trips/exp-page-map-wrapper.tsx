@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import type { ExpPage } from '@/components/trips/exp-page'
+import type { ExpPage } from '@fa/db/shared/trips/exp-page'
 import type { MapBounds, MapRegion } from './exp-page-map-view'
 
 const ExpPageMapView = dynamic(() => import('./exp-page-map-view'), {

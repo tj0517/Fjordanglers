@@ -7,7 +7,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 const insertMock = vi.fn()
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: () => ({ from: (table: string) => ({ insert: (row: unknown) => insertMock(table, row) }) }),
 }))
 

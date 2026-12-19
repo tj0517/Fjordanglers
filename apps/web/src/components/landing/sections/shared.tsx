@@ -2,10 +2,10 @@
  * What every section component of a page built from sections shares (FA-7.04): the context the
  * registry hands it, the heading block, money as text, and the "is this text empty" rule.
  */
-import type { LandingRefs } from '@/lib/landing/page'
-import { getHubCountries, getHubForSlug } from '@/lib/destinations'
-import { currencySymbol, formatCents } from '@/lib/format-price'
-import { landingPhotoUrl } from '@/lib/landing/photo'
+import type { LandingRefs } from '@fa/db/shared/landing/page'
+import { getHubCountries, getHubForSlug } from '@fa/db/shared/destinations'
+import { currencySymbol, formatCents } from '@fa/db/shared/format-price'
+import { landingPhotoUrl } from '@fa/db/shared/landing/photo'
 import { Eyebrow, INK, NAVY, ON_DARK } from '@/components/site/ui'
 
 /** The inquiry form's anchor: the page's CTA, the trip cards and the v2 bottom bar point at it. */

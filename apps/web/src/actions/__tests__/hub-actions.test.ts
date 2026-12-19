@@ -18,7 +18,7 @@
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({
   as: 'admin' as 'admin' | 'angler' | 'anon',
@@ -33,8 +33,8 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T,>(fn: T) => fn,
 }))
 
-vi.mock('@/lib/destinations', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/destinations')>()
+vi.mock('@fa/db/shared/destinations', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/shared/destinations')>()
   const extra = [
     { slug: 'fa185-test-hub', group: 'Nordic', countries: ['Denmark'] },
     { slug: 'fa185-no-row', group: 'Nordic', countries: ['Denmark'] },
@@ -67,8 +67,8 @@ async function sessionClient(who: 'admin' | 'angler' | 'anon'): Promise<Supabase
   return client
 }
 
-vi.mock('@/lib/supabase/server', async importOriginal => {
-  const original = await importOriginal<typeof import('@/lib/supabase/server')>()
+vi.mock('@fa/db/server', async importOriginal => {
+  const original = await importOriginal<typeof import('@fa/db/server')>()
   return {
     ...original,
     createClient: async () => sessionClient(h.as),
@@ -90,9 +90,9 @@ vi.mock('@/lib/supabase/server', async importOriginal => {
 })
 
 import { saveHubFields } from '@/actions/hubs'
-import { UnauthorizedError } from '@/lib/auth/guards'
-import { DESTINATION_HUBS } from '@/lib/destinations'
-import { createServiceClient } from '@/lib/supabase/server'
+import { UnauthorizedError } from '@fa/db/auth/guards'
+import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
+import { createServiceClient } from '@fa/db/server'
 import type { HubFieldsPayload } from '@/lib/hubs/editor'
 
 const ADMIN_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01'

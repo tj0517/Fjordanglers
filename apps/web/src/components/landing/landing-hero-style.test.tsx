@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup, screen, within } from '@testing-library/react'
-import { landingPageFromRows, type LandingPage } from '@/lib/landing/page'
+import { landingPageFromRows, type LandingPage } from '@fa/db/shared/landing/page'
 import { landingPageColumns, landingPagePayloadSchema } from '@/lib/landing/editor'
 
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))

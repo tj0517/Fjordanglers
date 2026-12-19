@@ -4,14 +4,14 @@
  *
  * Google is scripted: every request to a Google host goes to `fakeGoogle` (anything unexpected throws),
  * so no test can reach the real Google. The database functions, constraints and audit rows are real.
- * Mocks: `@/lib/supabase/server` (session client for the signed-in test account, real service client),
+ * Mocks: `@fa/db/server` (session client for the signed-in test account, real service client),
  * `next/headers` cookies() (a jar per test), `next/cache`, the Google client config (test values).
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({
   sessionClient: null as unknown,
@@ -30,7 +30,7 @@ vi.mock('@/lib/env', async importOriginal => {
   const real = await importOriginal<typeof import('@/lib/env')>()
   return { ...real, env: { ...real.env, NEXT_PUBLIC_APP_URL: 'http://localhost:3000' } }
 })
-vi.mock('@/lib/supabase/server', async () => {
+vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   return {
     createClient: vi.fn(async () => h.sessionClient),
@@ -60,7 +60,7 @@ import { GET as callbackGET } from '@/app/api/calendar/google/callback/route'
 import { startGoogleFromLink } from '@/app/connect-calendar/[token]/actions'
 import ConnectCalendarDonePage from '@/app/connect-calendar/done/page'
 import { CalendarConnectStatus } from '@/app/admin/inquiries/[id]/CalendarConnectStatus'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 import { calendarStatusByGuide, connectWithLink, issueConnectLink, syncAllCalendars } from '../connections'
 import { finishGoogleConnect } from '../google-connect'
 import { busyDaysFromGoogleEvents, type GoogleEvent } from '../google-events'

@@ -13,10 +13,10 @@
  */
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getLandingPage, getPrerenderableLandingParams } from '@/lib/supabase/landing-queries'
+import { getLandingPage, getPrerenderableLandingParams } from '@fa/db/landing-queries'
 import LandingPageView from '@/components/landing/landing-page-view'
-import { landingPagePath } from '@/lib/landing/page'
-import { SITE_URL } from '@/lib/site'
+import { landingPagePath } from '@fa/db/shared/landing/page'
+import { SITE_URL } from '@fa/db/shared/site'
 import { WebEventTracker } from '@/components/analytics/WebEventTracker'
 import { hubCountry } from '@/components/landing/sections/shared'
 import { buildLandingJsonLd } from '@/lib/seo/landing-jsonld'

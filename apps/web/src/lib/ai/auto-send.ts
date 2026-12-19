@@ -23,7 +23,7 @@
  * SERVER-ONLY. Callers: api/inquiries/route.ts, api/webhooks/email-inbound/route.ts.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { draftReply, DraftReplyError } from '@/lib/ai/draft-reply'
 import { judgeReply } from '@/lib/ai/judge-reply'
 import { sendMessage } from '@/lib/messages/send'
@@ -33,7 +33,7 @@ import {
   getConversationForJudge,
   countAutoSendsSince,
   hasHumanTakenOverThread,
-} from '@/lib/supabase/queries'
+} from '@fa/db/queries'
 import {
   AUTO_SEND_CAP_WINDOW_MS,
   CAP_REACHED_REASON,

@@ -2,7 +2,7 @@
  * Authorization tests for server actions.
  *
  * These are pure unit tests — no network, no external services.
- * We mock @/lib/supabase/server, @/lib/stripe/client, @/lib/env,
+ * We mock @fa/db/server, @/lib/stripe/client, @/lib/env,
  * @/lib/email and other side-effectful modules so no real I/O happens.
  *
  * Each test verifies that calling an action without the correct session
@@ -12,7 +12,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 // Mock all modules with external dependencies BEFORE importing anything else.
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createClient: vi.fn(),
   createServiceClient: vi.fn(),
 }))
@@ -62,8 +62,8 @@ vi.mock('@/lib/ai/extract-trip', () => ({
 }))
 
 // Import these AFTER mocks are set up
-import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { createClient, createServiceClient } from '@fa/db/server'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 
 // ─── Mock helpers ─────────────────────────────────────────────────────────────
 
@@ -595,8 +595,8 @@ describe('testimonials.ts', () => {
     ['updateTestimonial',    async () => (await import('@/actions/testimonials')).updateTestimonial(ID, payload)],
     ['setTestimonialActive', async () => (await import('@/actions/testimonials')).setTestimonialActive(ID, true)],
     ['moveTestimonial',      async () => (await import('@/actions/testimonials')).moveTestimonial(ID, 'up')],
-    ['listTestimonialsForAdmin', async () => (await import('@/lib/supabase/testimonials')).listTestimonialsForAdmin()],
-    ['getTestimonialForAdmin',   async () => (await import('@/lib/supabase/testimonials')).getTestimonialForAdmin(ID)],
+    ['listTestimonialsForAdmin', async () => (await import('@fa/db/testimonials')).listTestimonialsForAdmin()],
+    ['getTestimonialForAdmin',   async () => (await import('@fa/db/testimonials')).getTestimonialForAdmin(ID)],
   ]
 
   describe.each(calls)('%s', (_name, call) => {

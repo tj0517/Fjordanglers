@@ -11,11 +11,11 @@
 import { vi, describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { prerender } from 'react-dom/static'
-import type { LandingPage } from '@/lib/landing/page'
-import type { BlogPost, BlogPostSummary } from '@/lib/blog/post'
-import type { ArticleRelated, FeaturedExperiencePage } from '@/lib/supabase/queries'
+import type { LandingPage } from '@fa/db/shared/landing/page'
+import type { BlogPost, BlogPostSummary } from '@fa/db/shared/blog/post'
+import type { ArticleRelated, FeaturedExperiencePage } from '@fa/db/queries'
 import { completeHub } from '@/components/destination-hub/hub.fixture'
-import { DESTINATION_HUBS } from '@/lib/destinations'
+import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 
 const summary = (slug: string, country: string | null): BlogPostSummary => ({
   slug, title: `Title ${slug}`, description: 'Description.', imageUrl: '/fish_catalog/salmon.png', imageAlt: 'Salmon',
@@ -34,7 +34,7 @@ const RELATED: ArticleRelated = {
 
 const hubData = () => ({ ...completeHub(), articles: [summary('fishing-regulations-norway-2026', 'Norway')] })
 
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   getBlogPost:              async () => POST,
   getArticleRelated:        async () => RELATED,
   getDestinationHub:        async () => hubData(),
@@ -49,13 +49,13 @@ const HUB_PAGE: LandingPage = {
   sections: [{ id: 's1', type: 'hub_articles', position: 0, visible: true, background: 'cream', eyebrow: 'Journal', heading: 'Read before you go', subtitle: null, body: null, photos: [], items: [] }],
   refs: { guides: {}, offers: {}, testimonial: null, waters: [] },
 }
-vi.mock('@/lib/supabase/landing-queries', () => ({ getHubLandingPage: async () => HUB_PAGE }))
-vi.mock('@/lib/supabase/landing-hub', () => ({
+vi.mock('@fa/db/landing-queries', () => ({ getHubLandingPage: async () => HUB_PAGE }))
+vi.mock('@fa/db/landing-hub', () => ({
   hubSlugOfPage: async () => 'norway',
   hubLiveData: async () => hubData(),
   hubGuidesByIds: async () => [],
 }))
-vi.mock('@/lib/supabase/testimonials', () => ({ getTestimonial: async () => null }))
+vi.mock('@fa/db/testimonials', () => ({ getTestimonial: async () => null }))
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') }, useRouter: () => ({ push: () => {} }) }))
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null, PLAN_YOUR_TRIP_HREF: '/trips' }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))

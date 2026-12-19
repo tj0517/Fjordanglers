@@ -20,7 +20,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { generateCalendarConnectToken, hashCalendarConnectToken, isCalendarConnectToken } from './connect-token'
 import { calendarLinkHost, fetchCalendar, normalizeCalendarLink, type CalendarFetchError, type FetchOptions } from './fetch'
 import { busyDaysFromIcs, NotACalendarError } from './ics'

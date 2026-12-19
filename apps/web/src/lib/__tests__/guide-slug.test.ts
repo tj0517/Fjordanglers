@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { activationBlocker, slugChangeBlocker, suggestGuideSlug, validateGuideSlug } from '../guide-slug'
-import { guideProfilePath } from '../guide-url'
+import { guideProfilePath } from '@fa/db/shared/guide-url'
 import { retiredGuideTarget } from '../guide-redirects'
 
 describe('suggestGuideSlug (FA-1.86)', () => {

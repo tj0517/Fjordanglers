@@ -7,8 +7,8 @@
  * object path. "Open" shows the current file; "Remove" empties the field.
  */
 import { useRef, useState } from 'react'
-import { LANDING_PDF_TYPE, LANDING_UPLOAD_MAX_BYTES, landingPhotoUrl } from '@/lib/landing/photo'
-import { uploadLandingPhoto } from '@/lib/supabase/landing-upload'
+import { LANDING_PDF_TYPE, LANDING_UPLOAD_MAX_BYTES, landingPhotoUrl } from '@fa/db/shared/landing/photo'
+import { uploadLandingPhoto } from '@fa/db/landing-upload'
 import { FieldLabel, Hint, RED } from '@/components/admin/editor-fields'
 import { useLandingEditor } from './editor-context'
 

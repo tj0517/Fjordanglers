@@ -15,7 +15,7 @@ import { OfferOptionsPanel } from './OfferOptionsPanel'
 import { OfferLocationMap } from '@/components/offer/OfferLocationMap'
 import { currencyForCountry, fetchEurRate, fmtConverted } from '@/lib/fx'
 import { CheckCircle2, Calendar, Users, Shield, ChevronRight } from 'lucide-react'
-import { SITE_URL } from '@/lib/site'
+import { SITE_URL } from '@fa/db/shared/site'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

@@ -13,7 +13,7 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, cleanup, waitFor, act, fireEvent } from '@testing-library/react'
-import type { PageWater } from '@/lib/map/water'
+import type { PageWater } from '@fa/db/shared/map/water'
 
 const captureMessage = vi.fn()
 vi.mock('@sentry/nextjs', () => ({ captureMessage: (...args: unknown[]) => captureMessage(...args) }))

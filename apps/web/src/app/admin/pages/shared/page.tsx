@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { listSeasonCalendarsForAdmin, listSharedSectionsForAdmin, type PageUse } from '@/lib/supabase/landing-shared'
-import { sectionTypeLabel, sectionTypeOptions } from '@/lib/landing/section-types'
+import { listSeasonCalendarsForAdmin, listSharedSectionsForAdmin, type PageUse } from '@fa/db/landing-shared'
+import { sectionTypeLabel, sectionTypeOptions } from '@fa/db/shared/landing/section-types'
 import { sharingRefusal } from '@/lib/landing/shared-section-types'
-import { DESTINATION_HUBS } from '@/lib/destinations'
+import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 import { CreateSeasonCalendarForm, CreateSharedSectionForm, DeleteSharedSectionButton } from '@/components/admin/landing/shared-list'
 
 const muted = { color: 'rgba(10,46,77,0.5)' }

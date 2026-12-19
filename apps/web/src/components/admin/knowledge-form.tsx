@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import ReactMarkdown from 'react-markdown'
 import { createKnowledgeEntry, updateKnowledgeEntry, type KnowledgePayload } from '@/actions/knowledge'
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 
 // ─── Design-system micro-components ──────────────────────────────────────────
 

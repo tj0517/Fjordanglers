@@ -7,7 +7,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('@/lib/stripe/client', () => ({ stripe: {} }))
-vi.mock('@/lib/auth/guards', () => ({
+vi.mock('@fa/db/auth/guards', () => ({
   requireAdmin: vi.fn().mockResolvedValue({ userId: 'admin-1' }),
   UnauthorizedError: class extends Error {},
 }))
@@ -17,7 +17,7 @@ let rows: GuideRow[] = []
 const updates: Record<string, unknown>[] = []
 const inserts: Record<string, unknown>[] = []
 
-vi.mock('@/lib/supabase/server', () => {
+vi.mock('@fa/db/server', () => {
   const from = (table: string) => {
     let filter: { col: string; val: unknown } | null = null
     let op: 'select' | 'update' | 'insert' = 'select'

@@ -1,4 +1,4 @@
-import { formatCents } from '@/lib/format-price'
+import { formatCents } from '@fa/db/shared/format-price'
 
 /**
  * How an option's stored price reads on the page (FA-1.54): "from X" when only the lower

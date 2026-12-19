@@ -153,7 +153,7 @@ export function HeadingLink({ href, children, dark = false }: { href: string; ch
 }
 
 /** First names in visible text (STYLE §5, FA-7.03 D4) — lives in src/lib since FA-7.04. */
-export { guideFirstName } from '@/lib/guide-first-name'
+export { guideFirstName } from '@fa/db/shared/guide-first-name'
 
 /** "Kristina Placko & Daryl Paskell" → "KP": the stand-in for a missing avatar. */
 export function initials(name: string): string {

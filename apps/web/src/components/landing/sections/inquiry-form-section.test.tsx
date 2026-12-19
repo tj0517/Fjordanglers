@@ -5,9 +5,9 @@
  */
 import { describe, it, expect } from 'vitest'
 import { inquiryChoices } from './inquiry-form-section'
-import { LANDING_RESPONSE_SLA_HOURS } from '@/lib/landing/form-rules'
-import { EMPTY_LANDING_REFS, type LandingOfferRef } from '@/lib/landing/page'
-import type { InquiryFormData } from '@/lib/landing/section-types'
+import { LANDING_RESPONSE_SLA_HOURS } from '@fa/db/shared/landing/form-rules'
+import { EMPTY_LANDING_REFS, type LandingOfferRef } from '@fa/db/shared/landing/page'
+import type { InquiryFormData } from '@fa/db/shared/landing/section-types'
 
 const offer = (id: string, responseSlaHours: number): LandingOfferRef => ({
   id, guideFirstName: 'Jon', country: 'Iceland', offerMode: 'fixed', currency: 'EUR',

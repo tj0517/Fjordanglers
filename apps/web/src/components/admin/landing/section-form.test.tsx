@@ -17,13 +17,13 @@
 import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { z } from 'zod'
-import { landingPhotoInputSchema } from '@/lib/landing/photo'
-import { sectionFormSchema } from '@/lib/landing/section-types'
+import { landingPhotoInputSchema } from '@fa/db/shared/landing/photo'
+import { sectionFormSchema } from '@fa/db/shared/landing/section-types'
 
 const h = vi.hoisted(() => ({ save: vi.fn(), push: vi.fn(), refresh: vi.fn() }))
 
 vi.mock('@/actions/landing', () => ({ saveLandingSection: h.save, requestLandingUploadUrl: vi.fn() }))
-vi.mock('@/lib/supabase/landing-upload', () => ({ uploadLandingPhoto: vi.fn() }))
+vi.mock('@fa/db/landing-upload', () => ({ uploadLandingPhoto: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: h.push, replace: vi.fn(), refresh: h.refresh }) }))
 // next/image needs the app's image config; a plain element is enough for a form test.
 vi.mock('next/image', () => ({ default: ({ alt }: { alt: string }) => <span data-testid="img" aria-label={alt} /> }))

@@ -2,13 +2,13 @@
  * FA-M.09 — signed "connect calendar" link, its page, access to the new tables, the admin action,
  * the cron route and the guide's own availability actions. LOCAL database only.
  *
- * Mocks: `@/lib/supabase/server` — createClient() returns a real supabase-js session client for the
+ * Mocks: `@fa/db/server` — createClient() returns a real supabase-js session client for the
  * account the test signs in; createServiceClient() a real service client. Nothing else is mocked
  * except the calendar server (scripted hop) and next/cache.
  */
 import { vi, describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => {
   process.env.CRON_SECRET = 'test-only-cron-secret'
@@ -17,7 +17,7 @@ const h = vi.hoisted(() => {
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'http://localhost:3000' }))
-vi.mock('@/lib/supabase/server', async () => {
+vi.mock('@fa/db/server', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   return {
     createClient: vi.fn(async () => h.sessionClient),
@@ -43,7 +43,7 @@ import { setAvailability } from '@/actions/availability'
 import { GET as cronGET } from '@/app/api/cron/calendar-sync/route'
 import ConnectCalendarPage from '@/app/connect-calendar/[token]/page'
 import { connectCalendar } from '@/app/connect-calendar/[token]/actions'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 import { connectLinkRefusal, connectWithLink, issueConnectLink, syncAllCalendars } from '../connections'
 import { hashCalendarConnectToken } from '../connect-token'
 import type { HopFn } from '../fetch'

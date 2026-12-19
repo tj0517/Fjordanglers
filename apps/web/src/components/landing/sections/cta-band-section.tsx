@@ -5,7 +5,7 @@
  * link follows the page CTA's rule (a site path, an anchor or an https URL — `optionalLink`).
  */
 import { NAVY } from '@/components/site/ui'
-import type { CtaBandData } from '@/lib/landing/section-types'
+import type { CtaBandData } from '@fa/db/shared/landing/section-types'
 import { has } from './shared'
 
 export function renderCtaBand(data: CtaBandData) {

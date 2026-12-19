@@ -10,9 +10,9 @@
  * `page_version = 3`, as v1/v2 send theirs.
  */
 import type { InquiryWizardPage } from '@/components/inquiry-wizard/inquiry-wizard'
-import type { LandingRefs, LandingSection } from '@/lib/landing/page'
-import { inquiryFormSchema } from '@/lib/landing/section-types'
-import { formTexts } from '@/lib/forms/form-texts'
+import type { LandingRefs, LandingSection } from '@fa/db/shared/landing/page'
+import { inquiryFormSchema } from '@fa/db/shared/landing/section-types'
+import { formTexts } from '@fa/db/shared/forms/form-texts'
 import type { PageInquiryForm } from './offer-choice'
 
 /** What the form runs on for the offer (built by the route from the offer read). */

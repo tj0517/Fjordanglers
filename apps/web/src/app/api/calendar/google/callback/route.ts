@@ -15,10 +15,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { env } from '@/lib/env'
-import { requireGuide } from '@/lib/auth/guards'
+import { requireGuide } from '@fa/db/auth/guards'
 import { finishGoogleConnect, type GoogleConnectEntry, type GoogleFinishOutcome } from '@/lib/calendar/google-connect'
 import { CLEAR_GOOGLE_STATE_COOKIE, GOOGLE_STATE_COOKIE, stateMatchesCookie } from '@/lib/calendar/google-state-cookie'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

@@ -20,11 +20,11 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
 import { env } from '@/lib/env'
-import { DESTINATION_HUBS } from '@/lib/destinations'
-import { CACHE_TAG_BLOG } from '@/lib/supabase/queries'
+import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
+import { CACHE_TAG_BLOG } from '@fa/db/queries'
 import { blogAuditDiff, type AuditedPost } from '@/lib/blog/audit'
 import {
   BlogPostPayloadSchema,

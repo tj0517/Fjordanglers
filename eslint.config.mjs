@@ -1,9 +1,10 @@
-// Lint for the code outside apps/ (whatsapp-bridge, .agents) — before FA-A.01 the single
+// Lint for the code outside apps/web (packages/*, whatsapp-bridge, .agents) — before FA-A.01 the single
 // config at the repo root linted it together with the app. Each app lints itself with its own
 // config (apps/web/eslint.config.mjs); this one runs as `//#lint:repo`, a dependency of `lint`.
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import { supabaseBoundary } from "./eslint.boundaries.mjs";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -14,9 +15,11 @@ const eslintConfig = defineConfig([
     // The Next rules look for the app's pages/app directory; it is in apps/web now.
     settings: { react: { version: "19.2" }, next: { rootDir: "apps/web" } },
   },
+  supabaseBoundary({ dirs: ["packages/", "apps/"], allowDirs: ["packages/db/**"] }),
   globalIgnores([
-    "apps/**",
-    "packages/**",
+    // Not "apps/**": a new app is inside the Supabase boundary before it has a config of its own.
+    "apps/web/**",
+    "**/.next/**",
     "docs/**",
     "supabase/**",
     ".fa-proofs/**",

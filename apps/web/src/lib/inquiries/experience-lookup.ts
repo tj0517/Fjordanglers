@@ -14,7 +14,7 @@
  * email, a Stripe call or a webhook — they log and return null / an empty Map.
  */
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 export interface InquiryExperience {
   id:         string

@@ -10,7 +10,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 import { emitEvent, type EventActor } from '@/lib/events/emit'
 import { emailAdapter } from '@/lib/channels/email'
 import { whatsappAdapter } from '@/lib/channels/whatsapp'

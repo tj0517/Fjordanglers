@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Plus, Newspaper, ExternalLink } from 'lucide-react'
-import { listBlogPostsForAdmin } from '@/lib/supabase/blog-admin'
-import { formatPostDate } from '@/lib/blog/post'
+import { listBlogPostsForAdmin } from '@fa/db/blog-admin'
+import { formatPostDate } from '@fa/db/shared/blog/post'
 
 export default async function AdminBlogPage() {
   const posts = await listBlogPostsForAdmin()

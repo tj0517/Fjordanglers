@@ -22,7 +22,7 @@ import { useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Loader2, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { FISH_ALL } from '@/lib/fish'
-import { COUNTRIES } from '@/lib/countries'
+import { COUNTRIES } from '@fa/db/shared/countries'
 import {
   createExperiencePage,
   updateExperiencePage,
@@ -39,7 +39,7 @@ import {
   type ExperiencePageOptionPayload,
 } from '@/actions/experience-pages'
 import ImageUpload from '@/components/admin/image-upload'
-import { CONTENT_BLOCK_MAX_PHOTOS, mergePageBlocks, pageBlockSection, type ContentBlockSection } from '@/lib/experiences/v2-editor'
+import { CONTENT_BLOCK_MAX_PHOTOS, mergePageBlocks, pageBlockSection, type ContentBlockSection } from '@fa/db/shared/experiences/v2-editor'
 import MultiImageUpload, { type GalleryImage } from '@/components/admin/multi-image-upload'
 import { collectPagePhotos, type PagePhotoFields, type PhotoHolder } from '@/lib/experiences/page-photos'
 import LatLngPicker from '@/components/admin/LatLngPicker'

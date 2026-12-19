@@ -3,8 +3,8 @@
  * form texts' defaults.
  */
 import { describe, it, expect } from 'vitest'
-import { mergeSpecies, speciesNamesOf } from './form-species'
-import { FORM_TEXT_DEFAULTS, formTexts, wadingOptions } from '@/lib/forms/form-texts'
+import { mergeSpecies, speciesNamesOf } from '@fa/db/shared/landing/form-species'
+import { FORM_TEXT_DEFAULTS, formTexts, wadingOptions } from '@fa/db/shared/forms/form-texts'
 import { toggleSpecies } from '@/components/forms/wading-species-fields'
 import { wadingSpeciesLines } from '@/lib/inquiries/brief'
 

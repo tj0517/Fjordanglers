@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@fa/db/server'
 import { getGuideInviteByToken } from '@/actions/guide-invites'
 import { InviteForm } from './InviteForm'
 

@@ -6,8 +6,8 @@
  */
 import type { ReactNode } from 'react'
 import { ON_DARK, SALMON } from '@/components/site/ui'
-import type { SuggestionData } from '@/lib/landing/section-types'
-import { formTexts } from '@/lib/forms/form-texts'
+import type { SuggestionData } from '@fa/db/shared/landing/section-types'
+import { formTexts } from '@fa/db/shared/forms/form-texts'
 import { SuggestionBlock } from './suggestion-form'
 import { SectionHead, has, hubCountry, type SectionContext } from './shared'
 

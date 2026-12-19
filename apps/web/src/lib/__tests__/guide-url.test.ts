@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { guideProfilePath, publicGuideSlug } from '@/lib/guide-url'
+import { guideProfilePath, publicGuideSlug } from '@fa/db/shared/guide-url'
 
 /** FA-1.86 visibility of a guide's profile; FA-1.97 links it from a trip card only when it is public. */
 describe('publicGuideSlug', () => {

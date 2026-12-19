@@ -11,7 +11,7 @@ import OfferSection from './offer-section'
 import { Box, BulletList, ListRow, mutedStyle } from './offer-box'
 import { LINE } from '@/components/site/ui'
 import { optionPriceText } from './option-price'
-import type { LicenseInfo } from '@/lib/experience-v2-content'
+import type { LicenseInfo } from '@fa/db/shared/experience-v2-content'
 
 type OfferAddon = {
   id:             string

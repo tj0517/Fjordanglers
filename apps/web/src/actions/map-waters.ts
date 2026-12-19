@@ -20,15 +20,15 @@
 
 import { revalidatePath, updateTag } from 'next/cache'
 import { z } from 'zod'
-import { createServiceClient } from '@/lib/supabase/server'
-import { invalidLandingReferences } from '@/lib/supabase/landing-admin'
-import type { Json } from '@/lib/supabase/database.types'
-import { requireAdmin } from '@/lib/auth/guards'
-import { CACHE_TAG_LANDING } from '@/lib/landing/cache'
-import { landingPageAddressOf, landingPagePath, landingPhotoFolder } from '@/lib/landing/page'
+import { createServiceClient } from '@fa/db/server'
+import { invalidLandingReferences } from '@fa/db/landing-admin'
+import type { Json } from '@fa/db/database.types'
+import { requireAdmin } from '@fa/db/auth/guards'
+import { CACHE_TAG_LANDING } from '@fa/db/shared/landing/cache'
+import { landingPageAddressOf, landingPagePath, landingPhotoFolder } from '@fa/db/shared/landing/page'
 import { auditDiff, fieldErrorsOf, type FieldErrors } from '@/lib/landing/editor'
 import { catalogEntry, searchCatalog, type CatalogHit } from '@/lib/map/catalog'
-import { OSM_REF, PAGE_WATERS_MAX, mapWaterPayloadSchema, type MapWaterPayload } from '@/lib/map/water'
+import { OSM_REF, PAGE_WATERS_MAX, mapWaterPayloadSchema, type MapWaterPayload } from '@fa/db/shared/map/water'
 
 export type MapWaterActionResult =
   | { success: true; changed: boolean; waterId?: string }

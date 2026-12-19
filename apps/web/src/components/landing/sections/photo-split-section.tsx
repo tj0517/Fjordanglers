@@ -9,7 +9,7 @@
  */
 import Image from 'next/image'
 import { CREAM, INK, MUTED, NAVY, PAGE_BG, SALMON } from '@/components/site/ui'
-import type { PhotoSplitData } from '@/lib/landing/section-types'
+import type { PhotoSplitData } from '@fa/db/shared/landing/section-types'
 import { SectionHead, has, moneyText, photoUrl, type SectionContext } from './shared'
 
 type Row = { label: string; value: string }

@@ -5,8 +5,8 @@
 // `.from()` themselves (CLAUDE.md rule 3).
 'use server'
 
-import { createServiceClient } from '@/lib/supabase/server'
-import { requireAdmin } from '@/lib/auth/guards'
+import { createServiceClient } from '@fa/db/server'
+import { requireAdmin } from '@fa/db/auth/guards'
 import { parseFxRates, type FxRates } from '@/lib/metrics/commission'
 import type { WeeklyAdRow, WeeklyInquiryRow } from '@/lib/metrics/weekly'
 

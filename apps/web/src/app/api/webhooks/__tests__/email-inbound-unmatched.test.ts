@@ -8,7 +8,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: vi.fn(),
 }))
 
@@ -29,7 +29,7 @@ vi.mock('@/lib/events/emit', () => ({
   EventError: class EventError extends Error {},
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 beforeEach(() => {
   vi.clearAllMocks()

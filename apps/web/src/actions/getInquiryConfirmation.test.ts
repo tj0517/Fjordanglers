@@ -12,7 +12,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 let testInquiryId: string
 
 beforeAll(async () => {
-  const { createServiceClient } = await import('@/lib/supabase/server')
+  const { createServiceClient } = await import('@fa/db/server')
   const svc = createServiceClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (svc as any)
@@ -28,7 +28,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  const { createServiceClient } = await import('@/lib/supabase/server')
+  const { createServiceClient } = await import('@fa/db/server')
   const svc = createServiceClient()
   // Delete by email so cleanup runs even if testInquiryId was never assigned.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

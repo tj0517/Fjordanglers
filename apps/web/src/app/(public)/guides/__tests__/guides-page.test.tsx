@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 const getGuides = vi.fn()
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   getGuides: (...a: unknown[]) => getGuides(...a),
   getPlatformStats: async () => ({ guideCount: 7, experienceCount: 9, countryCount: 5, languageCount: 6 }),
 }))

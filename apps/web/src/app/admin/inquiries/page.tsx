@@ -4,7 +4,7 @@
  */
 
 import { Suspense } from 'react'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 import { getInquiryExperiences } from '@/lib/inquiries/experience-lookup'
 import { listReminderStates } from '@/lib/guide-requests/reminder'
 import { InquiriesClient } from './InquiriesClient'

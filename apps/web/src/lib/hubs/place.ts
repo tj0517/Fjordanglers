@@ -6,7 +6,7 @@
  * The raw `{place}` never reaches a visitor: on a page whose hub cannot be told, the placeholder goes
  * with the preposition before it ("Tell us your dates for {place}" → "Tell us your dates").
  */
-import { getHubForSlug } from '@/lib/destinations'
+import { getHubForSlug } from '@fa/db/shared/destinations'
 import { hubCrumbName } from '@/lib/seo/hub-jsonld'
 
 const PLACE = /\{place\}/g

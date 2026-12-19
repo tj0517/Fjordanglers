@@ -16,7 +16,7 @@ vi.mock('next/server', async (orig) => ({
   after: (await import('./after-queue')).afterMock,
 }))
 
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn() }))
 
 const mockEnv = vi.hoisted(() => ({
   NEXT_PUBLIC_APP_URL:   'https://test.example.com',
@@ -43,7 +43,7 @@ vi.mock('@/lib/email', () => ({
 
 const hasRecentInquiryMock = vi.fn()
 const primaryGuideMock     = vi.fn()
-vi.mock('@/lib/supabase/queries', () => ({
+vi.mock('@fa/db/queries', () => ({
   hasRecentInquiryFromEmail: hasRecentInquiryMock,
   getPrimaryGuideId:         primaryGuideMock,
 }))
@@ -56,7 +56,7 @@ vi.mock('@/lib/business-days', () => ({
   formatBusinessDay: () => '2026-10-01',
 }))
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@fa/db/server'
 
 const BODY = {
   experience_page_id: '550e8400-e29b-41d4-a716-446655440000',

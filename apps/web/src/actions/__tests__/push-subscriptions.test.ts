@@ -15,7 +15,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import { createECDH, randomBytes } from 'node:crypto'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import type { Database } from '@fa/db/database.types'
 
 type Db = SupabaseClient<Database>
 
@@ -38,22 +38,22 @@ function anon(): Db {
 const requireGuide = vi.fn()
 let sessionClient: Db | null = null
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@fa/db/server', () => ({
   createServiceClient: () => svc(),
   createClient: async () => {
     if (sessionClient == null) throw new Error('no session in this test')
     return sessionClient
   },
 }))
-vi.mock('@/lib/auth/guards', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/auth/guards')>()),
+vi.mock('@fa/db/auth/guards', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/db/auth/guards')>()),
   requireGuide: () => requireGuide(),
 }))
 
 import {
   savePushSubscriptionAction, deletePushSubscriptionAction, pushSubscriptionStatusAction,
 } from '../push'
-import { UnauthorizedError } from '@/lib/auth/guards'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 
 const GUIDE_A = 'f5c00000-0000-4000-8000-00000000000a'
 const GUIDE_B = 'f5c00000-0000-4000-8000-00000000000b'

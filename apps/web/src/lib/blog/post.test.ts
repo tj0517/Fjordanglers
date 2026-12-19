@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   absoluteImageUrl, buildArticleJsonLd, buildBlogBreadcrumbJsonLd, formatPostDate, isValidBlogSlug,
   readMinutes, toBlogPost, type BlogPostRow,
-} from './post'
+} from '@fa/db/shared/blog/post'
 import { serializeJsonLd } from '@/lib/seo/offer-jsonld'
 
 const row = (over: Partial<BlogPostRow> = {}): BlogPostRow => ({
