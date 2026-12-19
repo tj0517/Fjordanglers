@@ -203,7 +203,7 @@ describe('RED: a failing audit write leaves nothing changed', () => {
     const id = await proposePriceEntry({ guideId: GUIDE, entry: FULL_DAY, source: WHATSAPP, actorId: null }) ?? ''
     const before = await readPriceList(GUIDE)
     const other = { ...FULL_DAY, name: 'Half day' }
-    for (const attempt of [() => confirmPriceEntry(id, staff), () => correctPriceEntry(id, other, staff), () => rejectPriceEntry(id, staff)]) {
+    for (const attempt of [() => confirmPriceEntry({ guideId: GUIDE, entryId: id, actorId: staff }), () => correctPriceEntry({ guideId: GUIDE, entryId: id, entry: other, actorId: staff }), () => rejectPriceEntry(id, staff)]) {
       await expect(attempt()).rejects.toThrow('audit_log is down')
       expect(await readPriceList(GUIDE)).toEqual(before)
     }
@@ -221,7 +221,7 @@ describe('price list', () => {
 
   it('an entry keeps its prices per number of anglers and is confirmed as a whole', async () => {
     const id = await proposeEntry() ?? ''
-    await confirmPriceEntry(id, staff)
+    await confirmPriceEntry({ guideId: GUIDE, entryId: id, actorId: staff })
     expect(await readPriceList(GUIDE)).toMatchObject([{ ...FULL_DAY, id, state: 'confirmed', decidedBy: staff, sourceRef: 'whatsapp:msg-1' }])
     expect(await audit(id)).toMatchObject([
       { operation: 'INSERT', new_data: { prices: { 2: 110_000, 3: 120_000 } } },
@@ -231,9 +231,9 @@ describe('price list', () => {
 
   it('adding a number of anglers is a correction: the old entry stays as history', async () => {
     const id = await proposeEntry() ?? ''
-    await confirmPriceEntry(id, staff)
+    await confirmPriceEntry({ guideId: GUIDE, entryId: id, actorId: staff })
     const prices = [...FULL_DAY.prices, { anglers: 4, priceCents: 130_000 }]
-    const next = await correctPriceEntry(id, { ...FULL_DAY, prices }, staff)
+    const next = await correctPriceEntry({ guideId: GUIDE, entryId: id, entry: { ...FULL_DAY, prices }, actorId: staff })
     expect(await readPriceList(GUIDE)).toMatchObject([
       { id, state: 'superseded', prices: FULL_DAY.prices },
       { id: next, state: 'confirmed', correctsId: id, sourceKind: 'person', prices },

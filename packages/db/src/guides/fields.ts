@@ -1,5 +1,5 @@
 /**
- * Guide fields in the database (FA-A.10): propose, confirm, correct, reject, read.
+ * Guide fields in the database (FA-A.10): propose, add, confirm, correct, reject, withdraw, read.
  *
  * SERVER-ONLY (through ../server: the service client and next/headers), and the functions do not
  * check who is calling: every caller runs its guard first (`requireStaff()` in the new panel) and
@@ -66,6 +66,22 @@ export async function correctGuideField(valueId: string, value: unknown, actorId
 
 export async function rejectGuideField(valueId: string, actorId: string): Promise<string> {
   const { data, error } = await createServiceClient().rpc('guide_field_reject', { p_id: valueId, p_actor: actorId })
+  if (error != null) throw factError(error)
+  return data
+}
+
+/** A value typed by a person into a field without a confirmed one: confirmed at once (FA-A.11). */
+export async function addGuideField(input: { guideId: string; key: GuideFieldKey; value: unknown; actorId: string }): Promise<string> {
+  const { data, error } = await createServiceClient().rpc('guide_field_add', {
+    p_guide_id: input.guideId, p_field_key: input.key, p_value: checked(input.key, input.value), p_actor: input.actorId,
+  })
+  if (error != null) throw factError(error)
+  return data
+}
+
+/** A confirmed value is no longer true and the new one is not known: it becomes history (FA-A.11). */
+export async function withdrawGuideField(valueId: string, actorId: string): Promise<string> {
+  const { data, error } = await createServiceClient().rpc('guide_field_withdraw', { p_id: valueId, p_actor: actorId })
   if (error != null) throw factError(error)
   return data
 }

@@ -12,7 +12,7 @@
  */
 import { COUNTRIES } from '../countries'
 
-type FieldGroup =
+export type FieldGroup =
   | 'who' | 'cooperation' | 'contact' | 'agreement' | 'settlement' | 'scope'
   | 'licence' | 'pickup' | 'season' | 'description'
 
@@ -96,6 +96,9 @@ export const GUIDE_FIELDS = {
 export type GuideFieldKey = keyof typeof GUIDE_FIELDS
 
 export const GUIDE_FIELD_KEYS = Object.keys(GUIDE_FIELDS) as GuideFieldKey[]
+
+/** What the guide screen shows and counts (FA-A.11): everything but files, which arrive with FA-A.16. */
+export const GUIDE_CARD_KEYS = GUIDE_FIELD_KEYS.filter(key => GUIDE_FIELDS[key].type !== 'file')
 
 export function isGuideFieldKey(key: string): key is GuideFieldKey {
   return Object.hasOwn(GUIDE_FIELDS, key)

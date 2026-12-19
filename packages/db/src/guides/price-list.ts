@@ -1,5 +1,5 @@
 /**
- * A guide's price list ("Cennik", FA-A.10): propose, confirm, correct, reject, read an entry.
+ * A guide's price list ("Cennik", FA-A.10): propose, add, confirm, correct, reject, withdraw, read an entry.
  *
  * Same contract as ./fields: server-only, the caller guards first and passes the id, each write is
  * one transaction with its `audit_log` rows. An entry is never edited in place: adding a number of
@@ -62,17 +62,62 @@ export async function proposePriceEntry(input: {
   return data
 }
 
-export async function confirmPriceEntry(entryId: string, actorId: string): Promise<string> {
-  const { data, error } = await createServiceClient().rpc('guide_price_entry_confirm', { p_id: entryId, p_actor: actorId })
+/**
+ * The answer to a clash (tj, 2026-12-19): the confirmed entries that go to history, and those that
+ * stay with other dates. Without it, or if two entries still cover the same day, the database refuses
+ * with `clash` and nothing changes.
+ */
+export interface ClashAnswer {
+  replace?: string[]
+  redate?:  { id: string; validFrom: string | null; validTo: string | null }[]
+}
+
+const AnswerSchema = z.object({
+  replace: z.array(z.uuid()).default([]),
+  redate:  z.array(z.object({ id: z.uuid(), validFrom: day, validTo: day })).default([]),
+})
+
+/** One transaction. No `entryId` = a new entry; no `entry` = confirm it as it is. Returns the confirmed entry's id. */
+async function save(input: {
+  guideId: string
+  entryId: string | null
+  entry:   PriceEntryContent | null
+  actorId: string
+  answer?: ClashAnswer
+}): Promise<string> {
+  const answer = AnswerSchema.safeParse(input.answer ?? {})
+  if (!answer.success) throw new GuideFactError('invalid', 'the answer to the clash is not valid')
+  const { data, error } = await createServiceClient().rpc('guide_price_entry_save', {
+    p_guide_id: input.guideId,
+    p_actor:    input.actorId,
+    p_id:       input.entryId ?? undefined,
+    ...(input.entry == null ? {} : contentArgs(input.entry)),
+    p_replace:  answer.data.replace,
+    p_redate:   answer.data.redate.map(r => ({ id: r.id, valid_from: r.validFrom, valid_to: r.validTo })),
+  })
   if (error != null) throw factError(error)
   return data
 }
 
+/** Typed in by a person, so confirmed at once. */
+export async function addPriceEntry(input: { guideId: string; entry: PriceEntryContent; actorId: string; answer?: ClashAnswer }): Promise<string> {
+  return save({ ...input, entryId: null })
+}
+
+export async function confirmPriceEntry(input: { guideId: string; entryId: string; actorId: string; answer?: ClashAnswer }): Promise<string> {
+  return save({ ...input, entry: null })
+}
+
 /** Confirm with other content, starting from a proposal or a confirmed entry. Returns the confirmed entry's id. */
-export async function correctPriceEntry(entryId: string, entry: PriceEntryContent, actorId: string): Promise<string> {
-  const { data, error } = await createServiceClient().rpc('guide_price_entry_correct', {
-    p_id: entryId, ...contentArgs(entry), p_actor: actorId,
-  })
+export async function correctPriceEntry(input: {
+  guideId: string; entryId: string; entry: PriceEntryContent; actorId: string; answer?: ClashAnswer
+}): Promise<string> {
+  return save(input)
+}
+
+/** A confirmed entry is no longer true and the new price is not known: it becomes history. */
+export async function withdrawPriceEntry(entryId: string, actorId: string): Promise<string> {
+  const { data, error } = await createServiceClient().rpc('guide_price_entry_withdraw', { p_id: entryId, p_actor: actorId })
   if (error != null) throw factError(error)
   return data
 }

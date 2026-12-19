@@ -77,6 +77,11 @@ function isoToTwemojiPath(code: string): string {
   ).join('-')
 }
 
+/** "New Zealand" → "NZ"; null for a country without a code here. */
+export function countryCode(country: string): string | null {
+  return EXTENDED_CODES[country.toLowerCase().trim()]?.toUpperCase() ?? null
+}
+
 /** Returns a Twemoji SVG URL for the given country name.
  *  Looks identical to macOS/iOS emoji flags and works on all platforms. */
 export function getFlagUrl(country: string): string | null {
