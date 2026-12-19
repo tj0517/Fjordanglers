@@ -93,7 +93,7 @@ import { saveHubFields } from '@/actions/hubs'
 import { UnauthorizedError } from '@fa/db/auth/guards'
 import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 import { createServiceClient } from '@fa/db/server'
-import type { HubFieldsPayload } from '@/lib/hubs/editor'
+import type { HubFieldsPayload } from '@fa/db/shared/hubs/editor'
 
 const ADMIN_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01'
 const svc = () => createServiceClient()

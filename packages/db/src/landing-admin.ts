@@ -3,13 +3,13 @@
  *
  * The public reads (landing-queries.ts) are cached and return visible content only; the panel needs
  * every page and every section as they are now, so these go through the service role, on the
- * server, and check the caller themselves (`requireAdmin()` first) — the hubs-admin.ts shape.
+ * server, and check the caller themselves (`requireStaff()` first) — the hubs-admin.ts shape.
  *
  * Import only in Server Components or Server Actions — never in Client Components.
  */
 import { createServiceClient } from './server'
 import { env } from './env'
-import { requireAdmin } from './auth/guards'
+import { requireStaff } from './auth/guards'
 import { landingPageAddressOf, landingPageFromRows, landingPagePath, type LandingPage, type LandingPageKind } from './shared/landing/page'
 import { guideFirstName } from './shared/guide-first-name'
 
@@ -30,7 +30,7 @@ export type LandingPageListItem = {
 
 /** Every page, by hub and slug. */
 export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]> {
-  await requireAdmin()
+  await requireStaff()
   const db = createServiceClient()
 
   const { data: pages, error } = await db
@@ -64,7 +64,7 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
 
 /** One page with all its sections (hidden ones included), or null for an unknown id. */
 export async function getLandingPageForAdmin(id: string): Promise<LandingPage | null> {
-  await requireAdmin()
+  await requireStaff()
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
   const db = createServiceClient()
 
@@ -96,7 +96,7 @@ export type LandingRefOptions = { guides: LandingRefOption[]; offers: LandingRef
  * offers a pointer that would not resolve.
  */
 export async function listLandingRefOptions(): Promise<LandingRefOptions> {
-  await requireAdmin()
+  await requireStaff()
   const db = createServiceClient()
 
   const { data: guides, error } = await db
@@ -150,7 +150,7 @@ export async function listLandingRefOptions(): Promise<LandingRefOptions> {
  * Throws on a failed read (the caller answers "try again").
  */
 export async function invalidLandingReferences(refs: { kind: 'guide' | 'offer' | 'post'; id: string; at: string }[]): Promise<Record<string, string>> {
-  await requireAdmin()
+  await requireStaff()
   if (refs.length === 0) return {}
   const db = createServiceClient()
 

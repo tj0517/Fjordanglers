@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Pencil, Trash2, Plus, Check, X, Loader2 } from 'lucide-react'
-import { useLockedAction } from '@/components/admin/use-locked-action'
+import { useLockedAction } from '@fa/ui/use-locked-action'
 import {
   addFixedCost,
   updateFixedCost,

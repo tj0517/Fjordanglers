@@ -24,7 +24,7 @@ import type { Database } from './database.types'
 import { createServiceClient } from './server'
 import { getTestimonial } from './testimonials'
 import { env } from './env'
-import { requireAdmin } from './auth/guards'
+import { authorizePreview, type PreviewGrant } from './cms/preview-link'
 import { getHubCountries, getHubForSlug } from './shared/destinations'
 import {
   landingPageFromRows,
@@ -134,11 +134,12 @@ export async function getPrerenderableLandingParams(): Promise<{ destination: st
 
 /**
  * Admin preview: the page at /<hubSlug>/<slug> whether visible or not, with every section, hidden
- * ones included (each keeps its `visible` flag). requireAdmin() first — it throws for anyone else —
- * then the service role, because RLS hides exactly what an admin must see. Never cached.
+ * ones included (each keeps its `visible` flag). `authorizePreview` first — requireAdmin(), which throws
+ * for anyone else, or a preview link from the panel, which opens its own page only — then the service
+ * role, because RLS hides exactly what a preview must show. Never cached.
  */
-export async function getLandingPagePreview(hubSlug: string, slug: string): Promise<LandingPage | null> {
-  await requireAdmin()
+export async function getLandingPagePreview(hubSlug: string, slug: string, grant?: PreviewGrant): Promise<LandingPage | null> {
+  const allows = await authorizePreview(grant)
   if (!isPageAddress(hubSlug, slug)) return null
 
   const db = createServiceClient()
@@ -150,7 +151,7 @@ export async function getLandingPagePreview(hubSlug: string, slug: string): Prom
     .eq('slug', slug)
     .maybeSingle()
   if (error != null) throw new Error(`[getLandingPagePreview] ${error.message}`)
-  if (page == null) return null
+  if (page == null || !allows(page.id)) return null
   return pageWithSections(db, page, null, { hiddenSections: true, label: 'getLandingPagePreview' })
 }
 
@@ -176,7 +177,7 @@ async function pageWithSections(
 // ─── FA-7.11: pages by kind — an offer's page and a hub's page, public and preview ────────────────
 // No route uses them yet: FA-7.13 draws /experiences/<slug> from the first two, FA-7.14 /<hub> from
 // the last two. Same rules as the reads by address above: the public read is anon, cached, visible
-// rows only; the preview is requireAdmin() + the service role, hidden rows included, never cached.
+// rows only; the preview is `authorizePreview` + the service role, hidden rows included, never cached.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -208,11 +209,12 @@ export async function getExperienceLandingPage(experienceId: string): Promise<La
   )()
 }
 
-/** Admin preview of an offer's CMS page, hidden or not, with every section. requireAdmin() first. */
-export async function getExperienceLandingPagePreview(experienceId: string): Promise<LandingPage | null> {
-  await requireAdmin()
+/** Admin preview of an offer's CMS page, hidden or not, with every section. An admin or a preview link for this page. */
+export async function getExperienceLandingPagePreview(experienceId: string, grant?: PreviewGrant): Promise<LandingPage | null> {
+  const allows = await authorizePreview(grant)
   if (!UUID.test(experienceId)) return null
-  return experiencePage(createServiceClient(), experienceId, false, 'getExperienceLandingPagePreview')
+  const page = await experiencePage(createServiceClient(), experienceId, false, 'getExperienceLandingPagePreview')
+  return page != null && allows(page.id) ? page : null
 }
 
 /** The visible page of a hub on the site (kind `hub`, at most one per hub), or null. */
@@ -225,11 +227,12 @@ export async function getHubLandingPage(hubSlug: string): Promise<LandingPage | 
   )()
 }
 
-/** Admin preview of a hub's page, hidden or not, with every section. requireAdmin() first. */
-export async function getHubLandingPagePreview(hubSlug: string): Promise<LandingPage | null> {
-  await requireAdmin()
+/** Admin preview of a hub's page, hidden or not, with every section. An admin or a preview link for this page. */
+export async function getHubLandingPagePreview(hubSlug: string, grant?: PreviewGrant): Promise<LandingPage | null> {
+  const allows = await authorizePreview(grant)
   if (getHubForSlug(hubSlug) == null) return null
-  return hubPage(createServiceClient(), hubSlug, false, 'getHubLandingPagePreview')
+  const page = await hubPage(createServiceClient(), hubSlug, false, 'getHubLandingPagePreview')
+  return page != null && allows(page.id) ? page : null
 }
 
 /** What an inquiry filed from a page's "Plan your trip" or "Get my suggestion" form, with no offer, is about. */

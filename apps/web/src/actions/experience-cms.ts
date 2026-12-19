@@ -5,43 +5,33 @@
  * is the first await of each action, then the service role.
  *
  *   createExperienceCmsPage   a hidden CMS page for the offer, with a starting section layout
- *   setExperienceCmsLive      the switch "On the site: old / new" — the page's `visible` (contract,
- *                             docs/tasks/_cms-tory.md); the only action that changes `visible` of an
- *                             experience page (`saveLandingPage` keeps the stored value, tj 2026-12-16)
- *
- * Switching to "new" is refused, with the reasons, when the offer is not active, the page has no H1, or
- * it has no visible inquiry form (`cmsGoLiveProblems` — the panel shows the same list). Switching back
- * to "old" is always allowed: the old look needs nothing from the CMS page.
+ *   setExperienceCmsLive      the switch "On the site: old / new" — its rules and its write are shared
+ *                             with the new panel (packages/db/src/cms/offer-version-write.ts)
  *
  * Every change records one `audit_log` row (the landing actions' pattern) and expires the landing
- * cache at once (`updateTag`) — the routing read of /experiences/<slug> carries that tag — plus the
- * address, its preview and the panel's pages, so the switch shows on the next request, no deploy.
+ * cache, the address, its preview and the panel's pages at once (`siteWriter`), so the switch shows
+ * on the next request, no deploy.
  */
 
-import { revalidatePath, updateTag } from 'next/cache'
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireAdmin } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
-import { CACHE_TAG_LANDING } from '@fa/db/shared/landing/cache'
+import * as write from '@fa/db/cms/offer-version-write'
+import type { ExperienceCmsResult } from '@fa/db/cms/offer-version-write'
+import type { ActionArgs } from '@fa/db/cms/writer'
 import type { Json } from '@fa/db/database.types'
 import { getHubSlugForCountry } from '@fa/db/shared/destinations'
 import { sectionSchema } from '@fa/db/shared/landing/section-types'
-import { readExperienceCmsState } from '@fa/db/landing-experience'
 import { INQUIRY_ANCHOR } from '@/components/experience-v2/inquiry-anchor'
-
-export type ExperienceCmsResult =
-  | { success: true; changed: boolean; pageId?: string }
-  | { success: false; error: string; problems?: string[] }
+import { siteWriter } from '@/lib/cms/site-writer'
 
 const IdSchema = z.uuid()
-const SwitchSchema = z.object({ experienceId: z.uuid(), live: z.boolean() })
 const AGAIN = 'Try again, and tell a developer if it keeps happening.'
 
-function fail(error: string, problems?: string[]): ExperienceCmsResult {
-  return problems == null ? { success: false, error } : { success: false, error, problems }
-}
+const fail = (error: string): ExperienceCmsResult => ({ success: false, error })
 
-async function writeAudit(row: { operation: 'INSERT' | 'UPDATE'; record_id: string; old_data: Json | null; new_data: Json | null; changed_by: string }): Promise<void> {
+async function writeAudit(row: { operation: 'INSERT'; record_id: string; old_data: Json | null; new_data: Json | null; changed_by: string }): Promise<void> {
   try {
     const { error } = await createServiceClient().from('audit_log').insert({ table_name: 'landing_pages', ...row })
     if (error != null) console.error('[experience-cms audit] insert failed:', error.message)
@@ -50,15 +40,9 @@ async function writeAudit(row: { operation: 'INSERT' | 'UPDATE'; record_id: stri
   }
 }
 
-function refresh(experienceId: string, slug: string, pageId: string): void {
-  updateTag(CACHE_TAG_LANDING)
-  revalidatePath(`/experiences/${slug}`)
-  revalidatePath(`/experiences/${slug}/preview`)
-  revalidatePath('/sitemap.xml')
+function refreshExperiences(experienceId: string): void {
   revalidatePath('/admin/experiences')
   revalidatePath(`/admin/experiences/${experienceId}`)
-  revalidatePath('/admin/pages')
-  revalidatePath(`/admin/pages/${pageId}`)
 }
 
 /** `text` cut to `max` characters at a word, with an ellipsis — the columns' length checks. */
@@ -173,44 +157,14 @@ export async function createExperienceCmsPage(experienceId: string): Promise<Exp
   }
 
   await writeAudit({ operation: 'INSERT', record_id: page.id, old_data: null, new_data: { kind: 'experience', experience_id: offer.id, visible: false, sections: rows.map(r => r.type) }, changed_by: userId })
-  refresh(offer.id, offer.slug, page.id)
+  await siteWriter(userId).changed({ type: 'pages', pages: [{ id: page.id, path: `/experiences/${offer.slug}` }] })
+  refreshExperiences(offer.id)
   return { success: true, changed: true, pageId: page.id }
 }
 
-export async function setExperienceCmsLive(experienceId: string, live: boolean): Promise<ExperienceCmsResult> {
+export async function setExperienceCmsLive(...args: ActionArgs<typeof write.setExperienceCmsLive>): Promise<ExperienceCmsResult> {
   const { userId } = await requireAdmin()
-  const parsed = SwitchSchema.safeParse({ experienceId, live })
-  if (!parsed.success) return fail('Unknown offer')
-
-  const db = createServiceClient()
-  let state: Awaited<ReturnType<typeof readExperienceCmsState>>
-  try {
-    state = await readExperienceCmsState(db, parsed.data.experienceId)
-  } catch (err) {
-    console.error('[setExperienceCmsLive read]', err instanceof Error ? err.message : err)
-    return fail(`The switch could not be changed. ${AGAIN}`)
-  }
-  if (state == null) return fail('Unknown offer')
-  if (state.page == null) return fail('This offer has no CMS page yet — create it first.')
-
-  if (parsed.data.live && state.problems.length > 0) {
-    return fail('The new page cannot go live yet.', state.problems)
-  }
-  if (state.page.visible === parsed.data.live) return { success: true, changed: false, pageId: state.page.id }
-
-  const { data, error } = await db
-    .from('landing_pages')
-    .update({ visible: parsed.data.live })
-    .eq('id', state.page.id)
-    .eq('kind', 'experience')
-    .select('id')
-  if (error != null) {
-    console.error('[setExperienceCmsLive update]', error.message)
-    return fail(`The switch could not be changed. ${AGAIN}`)
-  }
-  if ((data ?? []).length === 0) return fail('The page was not found. Reload and try again.')
-
-  await writeAudit({ operation: 'UPDATE', record_id: state.page.id, old_data: { visible: state.page.visible }, new_data: { visible: parsed.data.live }, changed_by: userId })
-  refresh(state.offer.id, state.offer.slug, state.page.id)
-  return { success: true, changed: true, pageId: state.page.id }
+  const result = await write.setExperienceCmsLive(siteWriter(userId), ...args)
+  if (result.success && result.changed) refreshExperiences(args[0])
+  return result
 }

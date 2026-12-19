@@ -1,11 +1,9 @@
-import { notFound } from 'next/navigation'
-import { getLandingPageForAdmin, listLandingRefOptions } from '@fa/db/landing-admin'
-import { sectionSchema } from '@fa/db/shared/landing/section-types'
-import { SectionEditorPage } from '@/components/admin/landing/section-editor-page'
+import { NewSectionScreen } from '@fa/ui/cms/screens/new-section-screen'
 import { requireAdminPage } from '@/lib/auth/admin-page'
+import { OLD_PANEL_LINKS } from '@/lib/cms/old-panel-links'
 
-/** /admin/pages/<id>/sections/new?type=<type> (FA-7.02): a new section of a type from the registry. */
-export default async function NewLandingSectionPage({
+/** /admin/pages/<id>/sections/new?type=<type>: a new section. */
+export default async function NewSectionPage({
   params,
   searchParams,
 }: {
@@ -13,23 +11,6 @@ export default async function NewLandingSectionPage({
   searchParams: Promise<{ type?: string }>
 }) {
   await requireAdminPage()
-
-  const { id } = await params
   const { type } = await searchParams
-  const page = await getLandingPageForAdmin(id)
-  if (page == null || type == null || sectionSchema(type) == null) notFound()
-
-  return (
-    <SectionEditorPage
-      refOptions={await listLandingRefOptions()}
-      page={page}
-      sectionId={null}
-      type={type}
-      initial={{
-        background: 'cream',
-        visible: false,
-        content: { eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [] },
-      }}
-    />
-  )
+  return <NewSectionScreen links={OLD_PANEL_LINKS} {...await params} type={type} />
 }

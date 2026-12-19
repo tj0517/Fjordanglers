@@ -146,7 +146,7 @@ function SectionList({ sections, preview, gap, firstHasLine = false }: {
   )
 }
 
-export default function LandingPageView({ page, preview = false, offerPage }: { page: LandingPage; preview?: boolean; offerPage?: OfferPageInput }) {
+export default function LandingPageView({ page, preview = false, previewLink, offerPage }: { page: LandingPage; preview?: boolean; previewLink?: string; offerPage?: OfferPageInput }) {
   // The page's address without its leading slash — `iceland/day-trips` for a page at /<hub>/<slug>
   // (FA-7.11: built by `landingPagePath`, by kind). The forms send it as `page_slug`; the water cards
   // link under it.
@@ -155,6 +155,7 @@ export default function LandingPageView({ page, preview = false, offerPage }: { 
     refs: page.refs,
     supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
     preview,
+    previewLink,
     cta: page.cta,
     pageSlug,
   }

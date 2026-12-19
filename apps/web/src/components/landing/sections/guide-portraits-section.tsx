@@ -47,7 +47,7 @@ export function renderGuidePortraits(data: GuidePortraitsData, ctx: SectionConte
       <>
         {ctx.refs.waters.length > 0 && (
           <div data-slot="water-map">
-            <WaterSection waters={ctx.refs.waters} guides={ctx.refs.guides} pagePath={`/${ctx.pageSlug}`} preview={ctx.preview} />
+            <WaterSection waters={ctx.refs.waters} guides={ctx.refs.guides} pagePath={`/${ctx.pageSlug}`} preview={ctx.preview} previewLink={ctx.previewLink} />
           </div>
         )}
         {has(data.body) && <p className="f-body m-0 text-[15.5px]" style={{ lineHeight: 1.6, color: INK }}>{data.body}</p>}

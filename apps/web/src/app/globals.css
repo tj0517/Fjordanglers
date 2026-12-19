@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../packages/ui/src";
 @import "tw-animate-css";
 
 /* FA brand tokens — readable as CSS custom properties and mapped to Tailwind v4 */

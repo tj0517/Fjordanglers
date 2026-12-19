@@ -22,7 +22,7 @@ vi.mock('next/cache', () => ({
 }))
 
 import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
-import { HubFieldsPayloadSchema } from '@/lib/hubs/editor'
+import { HubFieldsPayloadSchema } from '@fa/db/shared/hubs/editor'
 import { createServiceClient } from '@fa/db/server'
 import { getHubContents, getHubCrumbForCountry, getPrerenderableHubSlugs } from '@fa/db/queries'
 

@@ -2,14 +2,14 @@
  * Shared sections and season calendars for the admin panel (FA-7.12) — the reads behind
  * /admin/pages/shared and the page editor's "Add shared section" and calendar choice.
  *
- * Service role on the server, `requireAdmin()` first (the landing-admin.ts shape). A shared section
+ * Service role on the server, `requireStaff()` first (the landing-admin.ts shape). A shared section
  * is read from `landing_shared_sections` itself (its own content), never through the resolved view.
  * "Used on" is every page with a section pointing at it — hidden ones too: an edit changes them all.
  *
  * Import only in Server Components or Server Actions — never in Client Components.
  */
 import { createServiceClient } from './server'
-import { requireAdmin } from './auth/guards'
+import { requireStaff } from './auth/guards'
 import { getHubForSlug } from './shared/destinations'
 import { landingPageAddressOf, landingPagePath } from './shared/landing/page'
 
@@ -56,7 +56,7 @@ export type SharedSectionListItem = { id: string; name: string; type: string; he
 
 /** Every shared section by name, with the pages that use it. Throws on a failed read. */
 export async function listSharedSectionsForAdmin(): Promise<SharedSectionListItem[]> {
-  await requireAdmin()
+  await requireStaff()
   const db = createServiceClient()
   const { data, error } = await db.from('landing_shared_sections').select('id, name, type, heading, updated_at').order('name')
   if (error != null) throw new Error(`[listSharedSectionsForAdmin] ${error.message}`)
@@ -85,7 +85,7 @@ export type SharedSectionAdmin = {
 
 /** One shared section with its content and the pages using it; null for an unknown id. Throws on a failed read. */
 export async function getSharedSectionForAdmin(id: string): Promise<SharedSectionAdmin | null> {
-  await requireAdmin()
+  await requireStaff()
   if (!UUID.test(id)) return null
   const db = createServiceClient()
   const { data, error } = await db.from('landing_shared_sections').select('*').eq('id', id).maybeSingle()
@@ -112,7 +112,7 @@ export async function getSharedSectionForAdmin(id: string): Promise<SharedSectio
 
 /** The shared sections a page may insert ("Add shared section"): every one, by name. Throws on a failed read. */
 export async function listSharedSectionOptions(): Promise<{ id: string; name: string; type: string }[]> {
-  await requireAdmin()
+  await requireStaff()
   const { data, error } = await createServiceClient().from('landing_shared_sections').select('id, name, type').order('name')
   if (error != null) throw new Error(`[listSharedSectionOptions] ${error.message}`)
   return data ?? []
@@ -133,7 +133,7 @@ export type SeasonCalendarListItem = {
 
 /** Every season calendar, by hub, default first, then by name — with the pages drawing each. Throws on a failed read. */
 export async function listSeasonCalendarsForAdmin(): Promise<SeasonCalendarListItem[]> {
-  await requireAdmin()
+  await requireStaff()
   const db = createServiceClient()
   const { data, error } = await db.from('hub_season_calendars').select('id, hub_slug, name, is_default').order('hub_slug').order('is_default', { ascending: false }).order('name')
   if (error != null) throw new Error(`[listSeasonCalendarsForAdmin] ${error.message}`)
@@ -161,7 +161,7 @@ export type SeasonCalendarAdmin = SeasonCalendarListItem & {
 /** One calendar with its content and the pages drawing it; null for an unknown id. Throws on a failed read. */
 export async function getSeasonCalendarForAdmin(id: string): Promise<SeasonCalendarAdmin | null> {
   if (!UUID.test(id)) {
-    await requireAdmin()
+    await requireStaff()
     return null
   }
   const all = await listSeasonCalendarsForAdmin()
@@ -182,7 +182,7 @@ export async function getSeasonCalendarForAdmin(id: string): Promise<SeasonCalen
 
 /** The calendars a page may choose (its own hub's) and its choice; null for an unknown hub. Throws on a failed read. */
 export async function getPageCalendarChoice(page: { hubSlug: string; seasonCalendarId?: string | null }): Promise<{ options: { id: string; name: string; isDefault: boolean }[]; chosen: string | null } | null> {
-  await requireAdmin()
+  await requireStaff()
   if (getHubForSlug(page.hubSlug) == null) return null
   const { data, error } = await createServiceClient()
     .from('hub_season_calendars').select('id, name, is_default').eq('hub_slug', page.hubSlug).order('is_default', { ascending: false }).order('name')
