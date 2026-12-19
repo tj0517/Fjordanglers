@@ -231,7 +231,7 @@ Tor tj (zapytania i liczby):
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-A.20 | Nowe fazy zapytań w silniku (New, Zbieranie informacji, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Odłożone) | L | opus | todo | FA-A.05 |
+| FA-A.20 | Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed) | L | opus | todo | FA-A.05 |
 | FA-A.21 | AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek | L | opus | todo | FA-A.20, FA-A.06 |
 | FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | todo | FA-A.21, FA-A.03 |
 | FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | sonnet | todo | FA-A.22 |
@@ -243,7 +243,7 @@ Tor tj (zapytania i liczby):
 | FA-A.29 | Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe | M | sonnet | todo | FA-A.23 |
 | FA-A.30 | Przeniesienie Pages do nowego panelu | M | sonnet | todo | FA-A.04 |
 
-Pełne pliki zadań: FA-A.01–A.06 i FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67). FA-A.20–A.30 dostają pliki przed startem swojego toru (wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026).
+Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; filtry A.22 na O-65, obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 
 ## Stages 2–8
 
