@@ -2001,6 +2001,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           currency: string
+          days: number
           decided_at: string | null
           decided_by: string | null
           guide_id: string
@@ -2020,6 +2021,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           currency: string
+          days?: number
           decided_at?: string | null
           decided_by?: string | null
           guide_id: string
@@ -2039,6 +2041,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           currency?: string
+          days?: number
           decided_at?: string | null
           decided_by?: string | null
           guide_id?: string
@@ -3589,6 +3592,8 @@ export type Database = {
           currency: string
           date_from: string | null
           date_to: string | null
+          deposit_cents: number | null
+          guide_price_cents: number | null
           id: string
           includes: Json
           is_accepted: boolean
@@ -3597,12 +3602,16 @@ export type Database = {
           offer_id: string
           party_size: number | null
           price_cents: number
+          price_entry_id: string | null
+          trip_days: number | null
         }
         Insert: {
           created_at?: string
           currency: string
           date_from?: string | null
           date_to?: string | null
+          deposit_cents?: number | null
+          guide_price_cents?: number | null
           id?: string
           includes?: Json
           is_accepted?: boolean
@@ -3611,12 +3620,16 @@ export type Database = {
           offer_id: string
           party_size?: number | null
           price_cents: number
+          price_entry_id?: string | null
+          trip_days?: number | null
         }
         Update: {
           created_at?: string
           currency?: string
           date_from?: string | null
           date_to?: string | null
+          deposit_cents?: number | null
+          guide_price_cents?: number | null
           id?: string
           includes?: Json
           is_accepted?: boolean
@@ -3625,6 +3638,8 @@ export type Database = {
           offer_id?: string
           party_size?: number | null
           price_cents?: number
+          price_entry_id?: string | null
+          trip_days?: number | null
         }
         Relationships: [
           {
@@ -3632,6 +3647,13 @@ export type Database = {
             columns: ["offer_id"]
             isOneToOne: false
             referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_options_price_entry_id_fkey"
+            columns: ["price_entry_id"]
+            isOneToOne: false
+            referencedRelation: "guide_price_entries"
             referencedColumns: ["id"]
           },
         ]
@@ -3643,6 +3665,7 @@ export type Database = {
           guide_id: string | null
           id: string
           inquiry_id: string
+          location: string | null
           notes: string | null
           source_message_id: string | null
           status: string
@@ -3654,6 +3677,7 @@ export type Database = {
           guide_id?: string | null
           id?: string
           inquiry_id: string
+          location?: string | null
           notes?: string | null
           source_message_id?: string | null
           status?: string
@@ -3665,6 +3689,7 @@ export type Database = {
           guide_id?: string | null
           id?: string
           inquiry_id?: string
+          location?: string | null
           notes?: string | null
           source_message_id?: string | null
           status?: string
@@ -5132,6 +5157,7 @@ export type Database = {
           p_actor: string
           p_area_id?: string
           p_currency: string
+          p_days?: number
           p_id: string
           p_name: string
           p_prices: Json
@@ -5156,6 +5182,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           currency: string
+          days: number
           decided_at: string | null
           decided_by: string | null
           guide_id: string
@@ -5185,6 +5212,7 @@ export type Database = {
           p_actor?: string
           p_area_id?: string
           p_currency: string
+          p_days?: number
           p_guide_id: string
           p_name: string
           p_prices: Json
@@ -5205,6 +5233,7 @@ export type Database = {
           p_actor: string
           p_area_id?: string
           p_currency?: string
+          p_days?: number
           p_guide_id: string
           p_id?: string
           p_name?: string
@@ -5300,6 +5329,45 @@ export type Database = {
         Returns: boolean
       }
       longtransactionsenabled: { Args: never; Returns: boolean }
+      offer_card_accept: {
+        Args: { p_actor: string; p_inquiry_id: string; p_offer_id: string }
+        Returns: boolean
+      }
+      offer_card_event: {
+        Args: {
+          p_actor: string
+          p_inquiry_id: string
+          p_payload: Json
+          p_type: string
+        }
+        Returns: undefined
+      }
+      offer_card_option_json: {
+        Args: { p_option: Database["public"]["Tables"]["offer_options"]["Row"] }
+        Returns: Json
+      }
+      offer_card_save: {
+        Args: {
+          p_actor: string
+          p_client_cents: number
+          p_currency: string
+          p_date_from: string
+          p_date_to: string
+          p_eur_rate: number
+          p_expected_offer_id: string
+          p_guide_cents: number
+          p_guide_id: string
+          p_inquiry_id: string
+          p_label: string
+          p_link_switched_off?: string
+          p_location: string
+          p_new: boolean
+          p_party_size: number
+          p_price_entry_id: string
+          p_trip_days: number
+        }
+        Returns: string
+      }
       open_guide_request: {
         Args: { p_token_hash: string }
         Returns: {
