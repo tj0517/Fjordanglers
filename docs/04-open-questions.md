@@ -70,7 +70,7 @@ moves to an ADR and the row here says which one.
 | O-62 | Skąd kwota przedpłaty przewodnika w linku? | (a) wpisywana ręcznie przy linku; (b) liczona z oferty (np. % ceny przewodnika) | FA-M.20 | **resolved 2026-12-09 (tj)**: (a) |
 | O-63 | Jakie pola ma mieć lokalizacja w panelu (odpowiednik stałych pól przewodnika)? | Przewodnik ma ustaloną listę pól (17.12). Dla lokalizacji tj powiedział tylko „tym samym torem”. | FA-A.17 | open (tj) |
 | O-64 | Na czym polega praca Krzycha przy bocie? | Ustalone: jedna strona z instrukcjami, bez panelu do strojenia. 17.12 tj mówi o „tuningowaniu bota” jako pracy do uzupełniania. | FA-A.18 | open (tj) |
-| O-65 | Jakie filtry ma lista Inquiries? | tj 17.12: „ustalimy przy tasku”. | FA-A.22 | open (tj) |
+| O-65 | Jakie filtry ma lista Inquiries? | tj 17.12: „ustalimy przy tasku”. | FA-A.22 | **resolved 2026-12-20 (tj)**: faza, kraj, „Waiting for us” (czeka na nas) i Unread (nieprzeczytane); Unread przychodzi z kartą w FA-A.23 |
 | O-66 | Jakie przejścia między fazami są dozwolone, w tym powroty? | Odłożone przez tj 16.12. Dziś `transition()` ma listę dozwolonych przejść dla 10 statusów. | FA-A.20 | **resolved 2026-12-19 (tj)**: przejścia w „Jak to ma wyglądać” w FA-A.20 |
 | O-67 | Co robi AI, gdy faktu nie ma w potwierdzonych danych? | Reguła nadrzędna: agent nigdy nie zgaduje. Szczegół odłożony przez tj 16.12 („nie na teraz”). | FA-A.19 | open (tj) |
 | O-68 | Zapytania do przewodnika o wyjazdy wielodniowe z ofertą — czy wpinamy je w system? | Day tripy idą przez aplikację przewodników. tj 17.12: „musimy się zastanowić”. | — (poza planem, nie blokuje FA-A.27) | open (tj) |

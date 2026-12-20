@@ -2,7 +2,7 @@
 id: FA-A.22
 title: Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane
 stage: A
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
@@ -10,7 +10,7 @@ effort: medium
 agent: fa-core
 branch: feat/fa-a.22-inquiries-list
 depends_on: [FA-A.21, FA-A.03]
-blocked_by_questions: [O-65]
+blocked_by_questions: []
 touches_db: false
 touches_prod: true
 estimate_h: 5
@@ -27,44 +27,73 @@ owner: tj
 Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
 
 ## Cel
-Pierwsza rzecz po otwarciu panelu: nowe zapytania, każde z ostatnią wiadomością, fazą i jednym podsumowaniem.
+Pierwsza rzecz po otwarciu nowego panelu: lista zapytań. Nowe na górze, a każdy wiersz mówi, kto to jest, jaka jest faza, jaka była ostatnia wiadomość i co w jednym zdaniu napisało AI. Odłożone i zakończone są schowane na dole. Listę zawężają cztery rzeczy: szukanie, faza, kraj i „Waiting for us”. W tym zadaniu lista służy tylko do czytania.
 
 ## Jak to ma wyglądać
-Zatwierdzone przez tj 16.12 (co widać); filtry → O-65.
+Zatwierdzone przez tj 2026-12-20.
 ```
-Inquiries                                   [Szukaj]  (filtry: O-65)
--------------------------------------------------------------------
-● John P.   NZ · 2 os. · 3 dni    New              2 h temu
-  „Is February ok for Taupō?”     Podsumowanie: chce 2 dni z łodzi…
-  Maria K.  IS · 4 os.            Waiting guide    wczoraj
--------------------------------------------------------------------
-Odłożone (6) ▸
+Inquiries                                               Search
+Phase ▾   Country ▾   Waiting for us
+---------------------------------------------------------------
+John P.    NZ · 2 anglers · 3 days     New              2h ago
+  ✉ Client: “Is February ok for Taupō?”
+  Chce 2 dni z łodzi w lutym, czeka na cenę
+Maria K.   IS · 4 anglers              Waiting guide    yesterday
+  ✉ You: “We are checking the dates with the guide.”
+---------------------------------------------------------------
+Postponed (6) ▸
+Closed (194) ▸
 ```
-Nowe na górze, kropka = nieprzeczytane od ostatniej wizyty. Odłożone zwinięte na dole.
+- **Lista główna:** tylko fazy otwarte: New, Collecting info, Waiting guide, Offer presented, Awaiting payment. New na górze, potem reszta; w każdej grupie najpierw ostatnia aktywność.
+- **Wiersz:** imię; kraj, liczba wędkarzy, długość wyjazdu; faza; czas ostatniej aktywności; ostatnia wiadomość z kanałem i autorem; jedno zdanie podsumowania AI. Faktu o wyjeździe, którego nikt nie zna, nie ma w wierszu.
+- **Ostatnia wiadomość:** od klienta, od nas albo od przewodnika, z podpisem. Szkice się nie liczą. Gdy nie ma żadnej, widać tekst z formularza.
+- **Brak podsumowania:** linijki po prostu nie ma (dziś normalny stan na produkcji).
+- **Postponed (n):** zwinięte; po rozwinięciu wiersz ma też datę powrotu. Gdy klient napisał w trakcie odłożenia, „client wrote” stoi w wierszu i w zwiniętym nagłówku.
+- **Closed (n):** zwinięte; Paid, Completed, Lost i Cancelled, każde z fazą.
+- **Search** po imieniu i mailu. **Phase** i **Country**: jedna wartość. **Waiting for us**: przełącznik — otwarte zapytania, w których ostatnia wiadomość w rozmowie z klientem jest od klienta, albo New bez żadnej wiadomości. Filtry i szukanie łączą się, obejmują też zwinięte sekcje, a liczby w nagłówkach mówią, ile pasuje.
+- **Wiersze nie są klikalne** do FA-A.23. **Kropki i filtra Unread nie ma**; przychodzą razem z kartą.
+- **Nic do pokazania:** „No inquiries”. **Nieudany odczyt** to błąd, nigdy pusta lista.
+- **Telefon:** te same dane, jedno pod drugim. Interfejs po angielsku, podsumowania po polsku.
 
 ## Zakres
-- [ ] Lista z fazą, ostatnią wiadomością (kanał, czas), podsumowaniem; sortowanie: New na górze, potem ostatnia aktywność.
-- [ ] Sekcja Odłożone zwinięta, z datą powrotu.
-- [ ] Filtry według odpowiedzi na O-65.
-- [ ] Dostęp `requireStaff()`.
+- [ ] Jedno zapytanie o listę we wspólnej warstwie danych, strzeżone przez wołającego jak Guides; zwraca tylko to, co ekran pokazuje albo przeszukuje.
+- [ ] Ostatnia wiadomość poprawna dla każdego zapytania mimo limitu 1000 wierszy API, bez zapytania na każdy wiersz i bez migracji.
+- [ ] Kraj, liczba osób i długość wyjazdu według kolejności z FA-A.21 (poprawka człowieka → AI → formularz), tym samym kodem. Filtr kraju używa kraju z wiersza.
+- [ ] Strona i komponenty w `apps/admin` za `staffPage()`, filtry w adresie jak na Guides.
+- [ ] Testy z kryteriów.
 
 ## Gotowe, gdy
-- [ ] Test e2e: nowe zapytanie pojawia się na górze; Odłożone nie widać na liście głównej.
-- [ ] Zrzuty (komputer + telefon) w `docs/proofs/FA-A.22/`.
-- [ ] Typecheck/lint/test/build zielone.
+- [ ] E2e: nowe zapytanie jest na górze listy głównej; odłożonego i zakończonego tam nie ma, są po rozwinięciu sekcji.
+- [ ] Testy kolejności: New najpierw, potem ostatnia aktywność; szkic nie podnosi zapytania.
+- [ ] Testy ostatniej wiadomości: klient, my, przewodnik, pominięty szkic, brak wiadomości → tekst z formularza.
+- [ ] Red proof limitu 1000: przy ponad 1000 wiadomości lokalnie ostatnia jest poprawna dla każdego zapytania; ten sam test pada na zwykłym pojedynczym odczycie.
+- [ ] Testy każdego filtra, dwóch filtrów razem i liczb w nagłówkach sekcji.
+- [ ] „Waiting for us”: klient pisał ostatni — jest; my — nie ma; New bez wiadomości — jest; późniejsza wiadomość przewodnika nic nie zmienia; zakończone — nie ma.
+- [ ] Wiersze bez podsumowania, kraju albo długości nie mają pustych etykiet ani kresek.
+- [ ] Red proof dostępu: przewodnik, wędkarz i anonim nie dostają nic, a zapytanie o listę nie rusza; admin i staff widzą listę.
+- [ ] Nieudany odczyt bazy pokazuje błąd, nie „No inquiries”.
+- [ ] Zrzuty, komputer i telefon: lista, obie sekcje rozwinięte, filtr, stan pusty, błąd — w ignorowanym przez git `.fa-proofs/FA-A.22/` (zrzutów nie commitujemy, tj 2026-11-29).
+- [ ] Typecheck, lint, test, build i knip zielone; CI zielone na ostatnim commicie.
 
 ## Poza zakresem
-- Karta → FA-A.23.
+- Karta, otwieranie wiersza, zmiana fazy, kropka i filtr Unread → FA-A.23. Pisanie i wysyłanie → FA-A.24. Licznik ciszy, przypomnienia, powrót Odłożonych → FA-A.25.
+- Włączenie `AI_PHASE_ENABLED` i zmiany w pisaniu podsumowań; wiadomości niedopasowane, kalendarz i reszta starej listy; stary panel; migracje.
 
 ## Bramki STOP
-- Bez odpowiedzi tj na O-65 → filtry zostają puste; reszta może iść.
+- Podgląd na żywo przed prośbą o review: tj ogląda kolejność, filtry, Postponed i Closed, szerokość telefonu.
 
 ## Weryfikacja
 ```
 pnpm turbo run typecheck lint test build
+pnpm knip
+pnpm --filter @fa/admin test:e2e
 ```
 
 ## Decyzje techniczne
 
 ## Notatki z realizacji
 - 2026-12-16, tj: po otwarciu panelu nowe zapytania, ostatnia wiadomość, faza, jedno podsumowanie.
+- 2026-12-20, tj: filtry listy to faza, kraj, „czeka na nas” i nieprzeczytane (O-65).
+- 2026-12-20, tj: zakończone zapytania są zwinięte na dole listy.
+- 2026-12-20, tj: kropka „nieprzeczytane” gaśnie po otwarciu zapytania, osobno dla każdej osoby.
+- 2026-12-20, tj: kropka i filtr Unread przychodzą razem z kartą (FA-A.23); do tego czasu wiersze nie są klikalne.
