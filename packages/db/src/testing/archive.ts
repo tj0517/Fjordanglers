@@ -4,7 +4,7 @@
  */
 import { openUpload } from '../archive/store'
 import { createServiceClient } from '../server'
-import { createAnonTestClient } from './anon-client'
+import { sendFile } from './archive-storage'
 import { localPsql } from './guide-facts'
 
 export function sql(query: string): string {
@@ -13,12 +13,10 @@ export function sql(query: string): string {
   return r.out
 }
 
-/** The browser's half: the packed file goes to the signed URL with the publishable key. */
 export async function uploadForTest(fileName: string, packed: Blob, actorId: string) {
-  const { importId, path, token } = await openUpload(fileName, actorId)
-  const { error } = await createAnonTestClient().storage.from('archive-uploads').uploadToSignedUrl(path, token, packed, { contentType: 'application/zip' })
-  if (error != null) throw new Error(`upload: ${error.message}`)
-  return { importId, path }
+  const place = await openUpload(fileName, actorId)
+  await sendFile(place, packed)
+  return { importId: place.importId, path: place.path }
 }
 
 export function createArchiveFixtures() {

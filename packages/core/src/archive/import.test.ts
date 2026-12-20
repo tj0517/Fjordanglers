@@ -4,8 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { assignConversation, clearAbandonedUploads, openUpload, skipConversation } from '@fa/db/archive/store'
 import { createServiceClient } from '@fa/db/server'
 import { createArchiveFixtures, sql, uploadForTest } from '@fa/db/testing/archive'
+import { storageUp } from '@fa/db/testing/archive-storage'
 import { importArchiveFile } from './import'
 import { packExport } from './pack'
+
+vi.mock('@fa/db/archive/store', async (original) => {
+  const { storeForTests } = await import('@fa/db/testing/archive-storage')
+  return storeForTests(await original<typeof import('@fa/db/archive/store')>())
+})
 
 const STAFF = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
 let fx: ReturnType<typeof createArchiveFixtures>
@@ -31,7 +37,8 @@ async function sent(name: string, content: string | Record<string, string>) {
   return { importId, ...result, saved: await fx.conversationsOf(importId) }
 }
 const wa = (lines: [string, string, string][]) => lines.map(([time, who, text]) => `13.09.2026, ${time} - ${who}: ${text}`).join('\n')
-const storedFiles = async () => (await createServiceClient().storage.from('archive-uploads').list()).data?.map(f => f.name) ?? []
+/** Nothing to list where the stack has no Storage. */
+const storedFiles = async () => (!storageUp ? [] : (await createServiceClient().storage.from('archive-uploads').list()).data?.map(f => f.name) ?? [])
 
 describe('deduplication', () => {
   it('RED: the second import adds 0 rows; two identical messages of a minute stay two; a longer export adds only the new ones', async () => {
@@ -250,7 +257,7 @@ describe('what goes wrong', () => {
     expect(await importArchiveFile({ importId, actorId: STAFF })).toEqual({ ok: false, code: 'gone' })
   })
 
-  it('an upload nobody processed is cleared away', async () => {
+  it.skipIf(!storageUp)('an upload nobody processed is cleared away', async () => {
     const { importId, path } = await uploadForTest('x.zip', new Blob(['PK'], { type: 'application/zip' }), STAFF)
     sql(`update archive_imports set created_at = now() - interval '20 minutes' where id = '${importId}'; update storage.objects set created_at = now() - interval '20 minutes' where name = '${path}'`)
     await clearAbandonedUploads()
@@ -258,7 +265,7 @@ describe('what goes wrong', () => {
     expect(sql(`select count(*) from archive_imports where id = '${importId}'`)).toBe('0')
   })
 
-  it('RED: the bucket refuses another type and a file over 50 MiB', async () => {
+  it.skipIf(!storageUp)('RED: the bucket refuses another type and a file over 50 MiB', async () => {
     const put = async (body: Blob, type: string) => {
       const { importId, path, token } = await openUpload('x.zip', STAFF)
       fx.imports.push(importId)

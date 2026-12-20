@@ -17,13 +17,17 @@ vi.mock('next/headers', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', async original => ({ ...await original<typeof import('next/navigation')>(), useRouter: () => ({ refresh: vi.fn() }), usePathname: () => '/bot-settings/import' }))
+vi.mock('@fa/db/archive/store', async (original) => {
+  const { storeForTests } = await import('@fa/db/testing/archive-storage')
+  return storeForTests(await original<typeof import('@fa/db/archive/store')>())
+})
 vi.mock('@fa/db/archive/screen', async (original) => {
   const real = await original<typeof import('@fa/db/archive/screen')>()
   return { ...real, listImports: vi.fn(real.listImports), listUnassigned: vi.fn(real.listUnassigned) }
 })
 
 import { listImports, listUnassigned } from '@fa/db/archive/screen'
-import { createAnonTestClient } from '@fa/db/testing/anon-client'
+import { sendFile } from '@fa/db/testing/archive-storage'
 import * as actions from '@/actions/archive'
 import { signIn } from '@/actions/auth'
 import PanelLayout from '@/app/(panel)/layout'
@@ -61,8 +65,7 @@ async function importText(fileName: string, text: string) {
   const place = await actions.startUpload({ fileName })
   if (place == null) throw new Error('no place')
   fx.imports.push(place.importId)
-  const { error } = await createAnonTestClient().storage.from('archive-uploads').uploadToSignedUrl(place.path, place.token, packed, { contentType: 'application/zip' })
-  expect(error).toBeNull()
+  await sendFile(place, packed)
   return { importId: place.importId, result: await actions.finishUpload({ importId: place.importId }) }
 }
 const chat = (body = 'hello') => `13.09.2026, 10:00 - ${name}: ${body}\n13.09.2026, 10:01 - Me: ok`
