@@ -369,7 +369,9 @@ export async function sendDepositLink(
     }
   }
 
-  sendDepositLinkAnglerEmail({
+  // Awaited: the mail is part of the client's thread and is stored with the conversation. A failed
+  // mail does not undo the link — it is logged, as before.
+  await sendDepositLinkAnglerEmail({
     to:               rawInquiry.angler_email,
     anglerName:       rawInquiry.angler_name,
     tripTitle,

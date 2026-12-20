@@ -1587,7 +1587,8 @@ export async function getInquiryForAutoSend(
  *   - `drafted_by` is not 'agent' (panel messages and the FA-1.49 Zoho import are 'admin'), or
  *   - `drafted_by='agent'` but its `message.sent` event has an actor other than 'agent'
  *     (an agent draft a human sent — the panel keeps `drafted_by='agent'` on promotion).
- * A message the agent auto-sent (actor 'agent') and any message to a guide do not count.
+ * A message the agent auto-sent (actor 'agent') and any message to a guide do not count; neither
+ * does an automatic mail ("Inquiry received", the deposit link mail — FA-7.19): nobody wrote it.
  *
  * Throws on a database error — the caller chooses what an unknown answer means.
  */
@@ -1601,6 +1602,7 @@ export async function hasHumanTakenOverThread(
     .eq('inquiry_id', inquiryId)
     .eq('direction', 'outbound')
     .eq('counterpart', 'angler')
+    .eq('automatic', false)
     .in('status', ['sent', 'delivered', 'read'])
   if (error != null) throw new Error(error.message)
 
@@ -1630,6 +1632,8 @@ export async function getConversationForJudge(
     .select('direction, body, occurred_at')
     .eq('inquiry_id', inquiryId)
     .neq('status', 'draft')
+    // An automatic mail is not something a person wrote: the judge reads the conversation without it.
+    .eq('automatic', false)
     .order('occurred_at', { ascending: true })
   return (data ?? []) as { direction: string; body: string }[]
 }

@@ -658,7 +658,7 @@ describe('createPaymentLink — FA-1.29', () => {
             select: () => ({
               eq: () => ({
                 neq: () => ({
-                  order: async () => ({ data: [], error: null }),
+                  eq: () => ({ order: async () => ({ data: [], error: null }) }),
                 }),
               }),
             }),
@@ -717,7 +717,7 @@ describe('createPaymentLink — FA-1.29', () => {
             select: () => ({
               eq: () => ({
                 neq: () => ({
-                  order: async () => ({ data: [], error: null }),
+                  eq: () => ({ order: async () => ({ data: [], error: null }) }),
                 }),
               }),
             }),

@@ -8,6 +8,16 @@ vi.mock('@/lib/env', () => ({
   },
 }))
 
+// The thread and the texts are read from the database; covered in email-automatic.test.ts.
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn(() => ({})) }))
+vi.mock('@fa/db/email-templates', () => ({ getEmailTemplateTexts: vi.fn(async () => null) }))
+vi.mock('@fa/core/messages/email-thread', () => ({
+  NO_THREAD: { subject: null, adopted: false, inReplyTo: null, references: [] },
+  loadEmailThread: vi.fn(async () => ({ subject: null, adopted: false, inReplyTo: null, references: [] })),
+}))
+vi.mock('@fa/core/channels/resend-lookup', () => ({ fetchSentMessageId: vi.fn(async () => '<real@eu-west-1.amazonses.com>') }))
+vi.mock('@fa/core/messages/automatic', () => ({ recordAutomaticEmail: vi.fn(async () => 'msg-1') }))
+
 import { sendPasswordResetEmail, sendInquiryReceivedAnglerEmail, sendInquiryReceivedFaEmail, sendDepositConfirmedFaEmail } from './email'
 
 const RESEND_URL = 'https://api.resend.com/emails'

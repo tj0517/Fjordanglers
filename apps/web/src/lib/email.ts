@@ -14,7 +14,14 @@ import { createElement } from 'react'
 import { render } from '@react-email/components'
 import { env } from '@/lib/env'
 import { isEmailFaked, logFakeSend } from '@/lib/email-fake'
+import { createServiceClient } from '@fa/db/server'
+import { getEmailTemplateTexts } from '@fa/db/email-templates'
 import { DEFAULT_EMAIL_TEMPLATES, type EmailTemplateKey, type EmailTemplateTexts } from '@fa/db/shared/email-templates/templates'
+import { replyHeaders, replySubject } from '@fa/core/channels/email-ids'
+import { fetchSentMessageId } from '@fa/core/channels/resend-lookup'
+import { recordAutomaticEmail } from '@fa/core/messages/automatic'
+import { loadEmailThread, NO_THREAD, type EmailThread } from '@fa/core/messages/email-thread'
+import { channelConfig } from '@/lib/core-deps'
 import { PASSWORD_RESET_SUBJECT, PasswordResetEmail, passwordResetText } from '@/emails/password-reset'
 // FA inquiry flow emails
 import { InquiryReceivedFaEmail, inquiryReceivedFaSubject, inquiryReceivedFaText } from '@/emails/inquiry-received-fa'
@@ -158,9 +165,72 @@ function sleep(ms: number): Promise<void> {
 
 // ─── Texts of the client mails ────────────────────────────────────────────────
 
-/** The texts a client mail goes out with. */
-async function textsFor(key: EmailTemplateKey): Promise<EmailTemplateTexts> {
+/**
+ * The texts a client mail goes out with: the ones saved in the panel (`email_templates`), or the
+ * copy in code when there is no usable row or the read fails. A mail always goes out.
+ */
+export async function emailTextsFor(key: EmailTemplateKey): Promise<EmailTemplateTexts> {
+  try {
+    const stored = await getEmailTemplateTexts(key)
+    if (stored != null) return stored
+    console.error(`[email] no usable email_templates row for ${key} — sending with the default texts`)
+  } catch (err) {
+    console.error(`[email] email_templates could not be read for ${key} — sending with the default texts:`, err instanceof Error ? err.message : err)
+  }
   return DEFAULT_EMAIL_TEMPLATES[key]
+}
+
+// ─── Automatic mails in the client's thread ───────────────────────────────────
+
+/**
+ * Sends an automatic mail into the client's thread of an inquiry and stores it with the
+ * conversation, marked automatic. The first mail names the thread with its own subject; a later
+ * one is "Re: " + the thread's subject and answers the last mail of the thread.
+ *
+ * The mail comes first: if the thread cannot be read it goes out as a mail of its own, and if it
+ * cannot be stored afterwards that is logged. A mail that failed throws and is never stored.
+ */
+async function sendIntoClientThread(mail: {
+  template: EmailTemplateKey
+  inquiryId: string
+  to: string
+  subject: string
+  react: React.ReactElement
+  text: string
+}): Promise<void> {
+  const db = createServiceClient()
+  let thread: EmailThread = NO_THREAD
+  try {
+    thread = await loadEmailThread(db, { inquiryId: mail.inquiryId, counterpart: 'angler' }, channelConfig.email)
+  } catch (err) {
+    console.error('[email] the thread could not be read — sending outside it:', err instanceof Error ? err.message : err)
+  }
+  const subject = thread.subject != null ? replySubject(thread.subject) : mail.subject
+
+  const sent = await sendEmail({
+    to: mail.to,
+    subject,
+    react: mail.react,
+    text: mail.text,
+    headers: replyHeaders(thread.inReplyTo, thread.references),
+  })
+
+  try {
+    const messageId = sent.externalId != null
+      ? await fetchSentMessageId(channelConfig.email, sent.externalId, { attempts: 2 })
+      : `<fake-${randomUUID()}@dev.fjordanglers.com>`
+    await recordAutomaticEmail(db, {
+      inquiryId: mail.inquiryId,
+      template: mail.template,
+      subject,
+      body: mail.text,
+      externalId: sent.externalId,
+      messageId,
+      thread,
+    })
+  } catch (err) {
+    console.error('[email] the mail went out but could not be stored with the conversation:', err instanceof Error ? err.message : err)
+  }
 }
 
 // ─── Typed send functions ─────────────────────────────────────────────────────
@@ -201,8 +271,10 @@ export async function sendInquiryReceivedAnglerEmail(
   props: { to: string } & Omit<InquiryReceivedAnglerEmailProps, 'texts' | 'assetBase'>,
 ): Promise<void> {
   const { to, ...data } = props
-  const templateProps = { ...data, texts: await textsFor('inquiry_received_angler') }
-  await sendEmail({
+  const templateProps = { ...data, texts: await emailTextsFor('inquiry_received_angler') }
+  await sendIntoClientThread({
+    template: 'inquiry_received_angler',
+    inquiryId: data.inquiryId,
     to,
     subject: inquiryReceivedAnglerSubject(templateProps),
     react:   createElement(InquiryReceivedAnglerEmail, templateProps),
@@ -210,13 +282,18 @@ export async function sendInquiryReceivedAnglerEmail(
   })
 }
 
-/** Sent to the angler when FA sends a deposit link. */
+/**
+ * Sent to the angler when FA sends a deposit link. In a running conversation its subject is
+ * "Re: " + the thread's subject; its own subject is used only when it is the first mail.
+ */
 export async function sendDepositLinkAnglerEmail(
   props: { to: string } & Omit<DepositLinkAnglerEmailProps, 'texts' | 'assetBase'>,
 ): Promise<void> {
   const { to, ...data } = props
-  const templateProps = { ...data, texts: await textsFor('deposit_link_angler') }
-  await sendEmail({
+  const templateProps = { ...data, texts: await emailTextsFor('deposit_link_angler') }
+  await sendIntoClientThread({
+    template: 'deposit_link_angler',
+    inquiryId: data.inquiryId,
     to,
     subject: depositLinkAnglerSubject(templateProps),
     react:   createElement(DepositLinkAnglerEmail, templateProps),
@@ -224,12 +301,15 @@ export async function sendDepositLinkAnglerEmail(
   })
 }
 
-/** Sent to the angler when their deposit is confirmed (webhook fires). */
+/**
+ * Sent to the angler when their deposit is confirmed (webhook fires) — switched off today
+ * (POST_DEPOSIT_PARTY_EMAILS_ENABLED). A mail of its own: not in the thread, not stored.
+ */
 export async function sendDepositConfirmedAnglerEmail(
   props: { to: string } & Omit<DepositConfirmedAnglerEmailProps, 'texts' | 'assetBase'>,
 ): Promise<void> {
   const { to, ...data } = props
-  const templateProps = { ...data, texts: await textsFor('deposit_confirmed_angler') }
+  const templateProps = { ...data, texts: await emailTextsFor('deposit_confirmed_angler') }
   await sendEmail({
     to,
     subject: depositConfirmedAnglerSubject(templateProps),

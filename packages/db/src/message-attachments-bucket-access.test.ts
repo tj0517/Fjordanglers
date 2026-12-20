@@ -25,7 +25,18 @@ function become(caller: Caller): string {
           set local role authenticated;`
 }
 
-const run = (statements: string) => localPsql(`begin; ${statements} rollback;`)
+/**
+ * One rolled-back transaction. The cases that create a policy lock storage.objects against every
+ * other test writing a file at the same moment, and Postgres ends one of the two with a deadlock
+ * (40P01); that says nothing about the bucket, so the case is run again.
+ */
+function run(statements: string) {
+  let result = localPsql(`begin; ${statements} rollback;`)
+  for (let attempt = 1; attempt < 4 && result.err.includes('40P01'); attempt++) {
+    result = localPsql(`begin; ${statements} rollback;`)
+  }
+  return result
+}
 const last = (out: string) => out.split('\n').at(-1)
 
 describe('the bucket message-attachments', () => {

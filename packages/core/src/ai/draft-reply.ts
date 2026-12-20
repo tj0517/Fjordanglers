@@ -80,12 +80,14 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
     throw new DraftReplyError(`Inquiry ${inquiryId} not found`)
   }
 
-  // Fetch message thread — exclude drafts so they don't pollute the AI context
+  // Fetch message thread — exclude drafts so they don't pollute the AI context, and automatic
+  // mails ("Inquiry received"): nobody wrote them, and a new inquiry is still unanswered.
   const { data: messages } = await supabase
     .from('messages')
     .select('direction, channel, body, occurred_at, counterpart')
     .eq('inquiry_id', inquiryId)
     .neq('status', 'draft')
+    .eq('automatic', false)
     .order('occurred_at', { ascending: true })
 
   const thread = (messages ?? []) as ConversationMessage[]
