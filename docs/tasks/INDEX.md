@@ -220,7 +220,7 @@ Tor Krzycha (dane do uzupełniania):
 | FA-A.10 | Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości | L | opus | done | FA-A.02 |
 | FA-A.11 | Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik | L | opus | done | FA-A.10, FA-A.04 |
 | FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | done | FA-A.11 |
-| FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | in_progress | FA-A.04 |
+| FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | done | FA-A.04 |
 | FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | todo | FA-A.13 |
 | FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | todo | FA-A.10, FA-A.14 |
 | FA-A.16 | Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki | L | opus | todo | FA-A.11 |
@@ -235,7 +235,7 @@ Tor tj (zapytania i liczby):
 | FA-A.20 | Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed) | L | opus | done | FA-A.05 |
 | FA-A.21 | AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek | L | opus | done | FA-A.20, FA-A.06 |
 | FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | done | FA-A.21, FA-A.03 |
-| FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | opus | in_progress | FA-A.22 |
+| FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | opus | done | FA-A.22 |
 | FA-A.24 | Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada) | L | opus | todo | FA-A.23 |
 | FA-A.25 | Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta | M | sonnet | todo | FA-A.23 |
 | FA-A.26 | Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki | L | opus | todo | FA-A.23, FA-A.10 |

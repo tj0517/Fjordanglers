@@ -1,5 +1,7 @@
-/** The Inquiries list as tj and Krzychu open it (FA-A.22): a real browser, the real app, the local database. */
-import { expect, test } from '@playwright/test'
+/** The Inquiries list and card as tj and Krzychu open them (FA-A.22, FA-A.23): a real browser, the real app, the local database. */
+import { expect, test, type Page } from '@playwright/test'
+import { nextStatuses } from '@fa/core/inquiries/state'
+import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 
 // One after the other: each of them needs its own new inquiry to be the newest one.
@@ -60,3 +62,101 @@ test('search and filters narrow every section and stay in the address', async ({
   await page.getByLabel('Phase').selectOption('Lost')
   await expect(page.getByText('No inquiries')).toBeVisible()
 })
+
+test.describe('the card', () => {
+  const STAFF_ID = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
+  const row = (page: Page, index: number) => page.locator(`[data-inquiry="${inquiries.ids[index]}"]`)
+  const dot = (page: Page, index: number) => row(page, index).getByRole('img', { name: 'Unread' })
+
+  test('a row opens the card, and both ways back keep the filters', async ({ page }) => {
+    await page.getByLabel('Search by name or e-mail').fill(tag)
+    await page.getByRole('button', { name: 'Waiting for us' }).click()
+    await row(page, 0).click()
+    await expect(page.getByRole('heading', { name: `${tag} Talking` })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Conversation' })).toContainText('We are three now')
+
+    for (const back of [() => page.getByRole('link', { name: '← Inquiries' }).click(), () => page.goBack()]) {
+      await back()
+      // The development server may still be compiling for the other tests.
+      await expect(page.getByLabel('Search by name or e-mail')).toHaveValue(tag, { timeout: 30_000 })
+      await expect(page.getByRole('button', { name: 'Waiting for us' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('[data-inquiry]')).toHaveCount(2)
+      await row(page, 0).click()
+      await expect(page.getByRole('heading', { name: `${tag} Talking` })).toBeVisible()
+    }
+  })
+
+  test('a phase changed by hand: exactly the allowed moves, and status.changed with the person', async ({ page }) => {
+    await row(page, 0).click()
+    const phase = page.getByLabel('Phase:')
+    await expect(phase).toHaveValue('qualifying')
+    const offered = await phase.locator('option').evaluateAll(options => options.map(o => (o as HTMLOptionElement).value))
+    expect(offered).toEqual(['qualifying', ...nextStatuses('qualifying')])
+
+    await phase.selectOption('waiting_guide')
+    await expect(phase).toHaveValue('waiting_guide')
+    await expect(phase).toBeEnabled()
+    await expect.poll(async () => (await createServiceClient().from('inquiry_events')
+      .select('type, actor_kind, actor_id, from_status, to_status').eq('inquiry_id', inquiries.ids[0])).data,
+    ).toEqual([{ type: 'status.changed', actor_kind: 'admin', actor_id: STAFF_ID, from_status: 'qualifying', to_status: 'waiting_guide' }])
+    await page.locator('summary').filter({ hasText: 'History' }).click()
+    await expect(page.getByRole('list', { name: 'History' })).toContainText('Phase: Collecting info →')
+
+    await phase.selectOption('lost')
+    const form = page.getByRole('form', { name: 'Lost' })
+    await form.getByRole('button', { name: 'Save' }).click() // the reason is missing, so nothing is sent
+    await expect(form).toBeVisible()
+    await form.getByLabel('Reason').selectOption({ index: 1 })
+    await form.getByRole('button', { name: 'Save' }).click()
+    await expect(phase).toHaveValue('lost')
+    await expect(form).toBeHidden()
+  })
+
+  test('the dot goes out when the card is opened; what arrives while it is open stays unread', async ({ page }) => {
+    const unread = page.getByRole('button', { name: 'Unread' })
+    await page.getByLabel('Search by name or e-mail').fill(tag)
+    // "New" is dated a minute ahead and "Talking" was written to just now; hovering a link opens nothing.
+    await expect(dot(page, 0)).toBeVisible()
+    await row(page, 0).hover()
+    await unread.click()
+    await expect(row(page, 0)).toBeVisible()
+
+    await row(page, 0).click()
+    await expect(page.getByRole('region', { name: 'Conversation' })).toContainText('We are three now')
+    await expect.poll(async () => (await marks(inquiries.ids[0])).length).toBe(1)
+    await createServiceClient().from('messages').insert({
+      inquiry_id: inquiries.ids[1], channel: 'email', direction: 'inbound', counterpart: 'angler', status: 'received', body: 'Later',
+    })
+    await page.getByRole('link', { name: '← Inquiries' }).click()
+    await expect(unread).toHaveAttribute('aria-pressed', 'true')
+    await expect(row(page, 0)).toHaveCount(0)
+    await expect(dot(page, 1)).toBeVisible()
+
+    // Now one that arrives on the very card that is open.
+    await unread.click()
+    await row(page, 0).click()
+    await expect(page.getByRole('region', { name: 'Conversation' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await createServiceClient().from('messages').insert({
+      inquiry_id: inquiries.ids[0], channel: 'email', direction: 'inbound', counterpart: 'angler', status: 'received', body: 'While open',
+    })
+    await page.goto(`/inquiries?q=${encodeURIComponent(tag)}`)
+    await expect(dot(page, 0)).toBeVisible()
+  })
+
+  test('a postponed inquiry: the date is changed in place', async ({ page }) => {
+    await page.goto(`/inquiries/${inquiries.ids[2]}`)
+    await page.getByRole('button', { name: 'Change' }).click()
+    await page.getByLabel('Return date').fill('2027-04-01')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByText('returns 1 Apr 2027')).toBeVisible()
+    await expect(page.getByLabel('Phase:')).toHaveValue('postponed')
+  })
+
+  test('an unknown inquiry is "not found"', async ({ page }) => {
+    const response = await page.goto('/inquiries/a2300000-0000-4000-8000-00000000dead')
+    expect(response?.status()).toBe(404)
+  })
+})
+
+const marks = async (id: string) => (await createServiceClient().from('inquiry_read_marks').select('user_id').eq('inquiry_id', id)).data ?? []

@@ -41,7 +41,8 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'stripe-signature': h.signature }) }))
 vi.mock('@/lib/env', () => ({ env: h.env }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'https://test.example.com' }))
-vi.mock('@/lib/fx', async orig => ({ ...(await orig<typeof import('@/lib/fx')>()), fetchEurRate: async () => 1, fetchEurRateOn: async () => null }))
+vi.mock('@/lib/fx', async orig => ({ ...(await orig<typeof import('@/lib/fx')>()), fetchEurRate: async () => 1 }))
+vi.mock('@fa/core/eur-rate', () => ({ fetchEurRateOn: async () => null }))
 vi.mock('@/lib/push/guide-request-push', () => ({ notifyGuideOfNewRequest: vi.fn() }))
 vi.mock('@fa/db/server', async orig => ({
   ...(await orig<typeof import('@fa/db/server')>()),

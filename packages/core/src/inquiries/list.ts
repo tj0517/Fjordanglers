@@ -5,33 +5,31 @@
  */
 import { PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
-import { matchExperiences } from './experience-lookup'
-import { knownTrip } from './funnel-facts'
+import { experienceCountriesOf } from './experience-lookup'
+import { readingSince } from './read-marks'
+import {
+  arrivalOf, authorOf, latestOf, REACHED, tripFacts, type MessageAuthor, type MessageChannel, type TripFacts,
+} from './screen-facts'
 import { canonicalStatus } from './state'
-import { TRIP_LENGTH_OPTIONS } from './trip-length'
 
 /** Where a row stands on the screen: the main list, or one of the two collapsed sections. */
 type InquirySection = 'open' | 'postponed' | 'closed'
 
 export interface InquiryListMessage {
-  from:    'client' | 'us' | 'us-to-guide' | 'guide'
+  from:    MessageAuthor
   /** `form`: the text of the inquiry form, shown until there is a message. */
-  channel: 'email' | 'whatsapp' | 'instagram' | 'form'
+  channel: MessageChannel | 'form'
   /** One line, cut to SNIPPET characters. */
   text:    string
 }
 
-export interface InquiryListItem {
+export interface InquiryListItem extends TripFacts {
   id:             string
   name:           string
   email:          string
   /** Through canonicalStatus(). */
   phase:          string
   section:        InquirySection
-  country:        string | null
-  partySize:      number | null
-  /** "3 days", "4–7 days". */
-  tripLength:     string | null
   /** The last message, or the arrival of the inquiry. */
   lastActivityAt: string
   lastMessage:    InquiryListMessage | null
@@ -42,10 +40,10 @@ export interface InquiryListItem {
   postponedUntil: string | null
   /** The client wrote while the inquiry was postponed. */
   clientWrote:    boolean
+  /** Something from the client or the guide, or the inquiry itself, that this person has not opened yet. */
+  unread:         boolean
 }
 
-/** The rest is a draft, still queued or failed: it never reached anyone. */
-const REACHED = ['sent', 'delivered', 'read', 'received']
 const CLOSED = ['paid', 'completed', 'lost', 'cancelled']
 const SNIPPET = 240
 
@@ -59,10 +57,13 @@ const COLUMNS = `
   details:inquiry_trip_details(confirmed_party_size),
   ai:inquiry_ai_summaries(headline, trip_location, trip_party_size, trip_days),
   last:messages!messages_inquiry_id_fkey(body, channel, direction, counterpart, occurred_at),
-  last_with_client:messages!messages_inquiry_id_fkey(direction)
+  last_with_client:messages!messages_inquiry_id_fkey(direction),
+  last_received:messages!messages_inquiry_id_fkey(created_at),
+  created:inquiry_events(created_at),
+  read:inquiry_read_marks(seen_through)
 ` as const
 
-function readInquiries() {
+function readInquiries(userId: string) {
   const db = createServiceClient()
   const newest = (referencedTable: string) => ({ referencedTable, ascending: false })
   return readAll(after => db.from('inquiries').select(COLUMNS)
@@ -73,28 +74,16 @@ function readInquiries() {
     .in('last_with_client.status', REACHED).eq('last_with_client.counterpart', 'angler').eq('last_with_client.automatic', false)
     .order('occurred_at', newest('last_with_client')).order('created_at', newest('last_with_client')).order('id', newest('last_with_client'))
     .limit(1, { referencedTable: 'last_with_client' })
-    .gt('id', after).order('id').limit(PAGE))
-}
-
-function readExperienceCountries() {
-  const db = createServiceClient()
-  return readAll(after => db.from('experience_pages').select('id, trip_id, country, created_at')
+    .in('last_received.status', REACHED).eq('last_received.direction', 'inbound')
+    .order('created_at', newest('last_received')).limit(1, { referencedTable: 'last_received' })
+    .eq('created.type', 'inquiry.created').order('created_at', newest('created')).limit(1, { referencedTable: 'created' })
+    .eq('read.user_id', userId)
     .gt('id', after).order('id').limit(PAGE))
 }
 
 function snippet(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim()
   return line.length > SNIPPET ? `${line.slice(0, SNIPPET).trimEnd()}…` : line
-}
-
-function authorOf({ direction, counterpart }: { direction: string; counterpart: string }): InquiryListMessage['from'] {
-  if (counterpart === 'guide') return direction === 'outbound' ? 'us-to-guide' : 'guide'
-  return direction === 'outbound' ? 'us' : 'client'
-}
-
-function tripLengthText(days: number | null, bucket: string | null): string | null {
-  if (days != null) return days === 1 ? '1 day' : `${days} days`
-  return TRIP_LENGTH_OPTIONS.find(o => o.value === bucket)?.label ?? null
 }
 
 function sectionOf(phase: string): InquirySection {
@@ -104,10 +93,9 @@ function sectionOf(phase: string): InquirySection {
 
 type Row = Awaited<ReturnType<typeof readInquiries>>[number]
 
-function toItem(row: Row, experienceCountry: string | null): InquiryListItem {
+function toItem(row: Row, experienceCountry: string | null, since: string): InquiryListItem {
   const phase = canonicalStatus(row.status)
   const section = sectionOf(phase)
-  const trip = knownTrip(row, row.details?.confirmed_party_size ?? null, row.ai)
   const last = row.last.at(0)
   const withClient = row.last_with_client.at(0)
   const form = snippet(row.message ?? '')
@@ -116,26 +104,28 @@ function toItem(row: Row, experienceCountry: string | null): InquiryListItem {
   if (last != null) {
     lastMessage = {
       from:    authorOf(last),
-      channel: last.channel as 'email' | 'whatsapp' | 'instagram',
+      channel: last.channel as MessageChannel,
       text:    snippet(last.body),
     }
   }
 
+  const news = latestOf(arrivalOf(row.created_at, row.created.at(0)), row.last_received.at(0)?.created_at)
+  const readThrough = latestOf(since, row.read.at(0)?.seen_through)
+
   return {
+    ...tripFacts(row, experienceCountry),
     id:             row.id,
     name:           row.angler_name,
     email:          row.angler_email,
     phase,
     section,
-    country:        trip.country?.trim() || experienceCountry,
-    partySize:      trip.partySize,
-    tripLength:     tripLengthText(trip.days, trip.length),
     lastActivityAt: last?.occurred_at ?? row.created_at,
     lastMessage,
     summary:        row.ai?.headline ?? null,
     waitingForUs:   section === 'open' && (withClient != null ? withClient.direction === 'inbound' : phase === 'new'),
     postponedUntil: row.postponed_until,
     clientWrote:    row.postponed_client_wrote_at != null,
+    unread:         Date.parse(news) > Date.parse(readThrough),
   }
 }
 
@@ -153,11 +143,13 @@ function compare(a: InquiryListItem, b: InquiryListItem): number {
     || a.id.localeCompare(b.id)
 }
 
-/** All inquiries, in the order of the screen. */
-export async function listInquiries(): Promise<InquiryListItem[]> {
-  const [rows, pages] = await Promise.all([readInquiries(), readExperienceCountries()])
-  const experiences = matchExperiences(rows, pages.sort((a, b) => a.created_at.localeCompare(b.created_at)))
+/** All inquiries, in the order of the screen, with what this person has not read. */
+export async function listInquiries(userId: string): Promise<InquiryListItem[]> {
+  // First, so that nothing arriving during the read slips in before a first-timer's start.
+  const since = await readingSince(userId)
+  const rows = await readInquiries(userId)
+  const countries = await experienceCountriesOf(rows)
   return rows
-    .map(row => toItem(row, experiences.get(row.id)?.country ?? null))
+    .map(row => toItem(row, countries.get(row.id) ?? null, since))
     .sort(compare)
 }

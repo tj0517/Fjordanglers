@@ -204,7 +204,7 @@ describe('signed in', () => {
     expect(menuOf(screen)).toEqual(['/inquiries', '/guides', '/pages', '/emails', '/bot-settings'])
     expect(screen).not.toContain('Numbers')
     expect(page).toContain('>Inquiries</h1>')
-    for (const [href, text] of [['/bot-settings', 'Nothing here yet.'], ['/guides', 'Search by name'], ['/pages', 'Country settings'], ['/emails', 'Inquiry received']] as const) {
+    for (const [href, text] of [['/bot-settings', 'href="/bot-settings/import"'], ['/guides', 'Search by name'], ['/pages', 'Country settings'], ['/emails', 'Inquiry received']] as const) {
       expect((await open(href)).page).toContain(text)
     }
   })
@@ -235,7 +235,7 @@ describe('signed in', () => {
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
       expect(page).toContain(`>${label}</h1>`)
-      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', Emails: 'Inquiry received' }[label as string] ?? 'Nothing here yet.')
+      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', Emails: 'Inquiry received', 'Bot settings': 'Import conversations' }[label as string] ?? 'Nothing here yet.')
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }

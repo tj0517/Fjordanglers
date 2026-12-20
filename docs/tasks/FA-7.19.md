@@ -149,6 +149,7 @@ grep -rn "F8FAFB\|across Scandinavia\|successBox\|✅\|⏱" apps/web/src/emails 
 - 20.12.2026 — pytanie agenta, odpowiedź tj „Przełącznik”: nad podglądem maila w sekcji „Emails” jest wybór przykładu (Islandia / Nowa Zelandia / bez kraju); „Send test to me” wysyła wybrany przykład.
 - 20.12.2026 — stan po budowie PR 2: sekcji „Emails” nowego panelu nie da się zostawić uruchomionej w pipeline, bo `wf-pipe` zapisuje ustawienia tylko dla `apps/web`; przeszła test w przeglądarce (`apps/admin/e2e/emails.spec.ts`, który sam uruchamia panel i stronę), zrzuty są w `.playwright-mcp/fa-7.19/`.
 - 20.12.2026 — wybór zdjęć (tj): Nowa Zelandia B, Norwegia B, Chile B, Argentyna B. Wszystkie cztery mają ten sam kadr co zdjęcie Islandii (1200×480) i leżą w `apps/web/public/brand/email/` jako `email-hero-<kraj>.jpg`.
+- 20.12.2026 — wygląd zaakceptowany (tj): wszystkie maile w 600 i 375 px, pole odpowiedzi w dzisiejszym panelu i sekcja „Emails” w nowym panelu — bez uwag. Maile testowe nadal czekają na osobną zgodę.
 
 ## Decyzje techniczne
 Format: data · wybór · dlaczego · co odrzucone.

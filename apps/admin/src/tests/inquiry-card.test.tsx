@@ -1,0 +1,110 @@
+/** What the inquiry card shows (FA-A.23), without a database. */
+import { describe, expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { CardEvent, CardMessage, InquiryCard } from '@fa/core/inquiries/card'
+
+vi.mock('@/actions/inquiries', () => ({}))
+import { CardHeader } from '@/components/inquiries/card-header'
+import { History } from '@/components/inquiries/history'
+import { Summary } from '@/components/inquiries/summary'
+import { Thread } from '@/components/inquiries/thread'
+import { eventText, eventWho } from '@/lib/inquiry-history'
+
+const NOW = Date.parse('2026-12-20T12:00:00Z')
+const CARD: InquiryCard = {
+  id: 'a', name: 'John P.', email: 'john@example.test', phone: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
+  depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null,
+  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z',
+}
+const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} />)
+const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', ...over })
+const thread = (...messages: CardMessage[]) => renderToStaticMarkup(<Thread messages={messages} now={NOW} />)
+const event = (type: string, over: Partial<CardEvent> = {}): CardEvent => ({
+  id: type, type, fromStatus: null, toStatus: null, channel: null, payload: {}, actor: 'admin', actorName: null, at: '2026-12-12T13:02:00Z', ...over,
+})
+
+describe('the header', () => {
+  it('facts, and the select with exactly the moves it was given', () => {
+    const html = header({ phone: '+64 21 000', country: 'New Zealand', partySize: 2, tripLength: '3 days' })
+    for (const text of ['John P.', 'john@example.test · +64 21 000', 'NZ · 2 anglers · 3 days']) expect(html).toContain(text)
+    expect([...html.matchAll(/<option value="(\w+)"/g)].map(m => m[1])).toEqual(['qualifying', 'waiting_guide', 'lost'])
+    expect(html).not.toContain('Handed over')
+  })
+
+  it('what is unknown leaves no label, dash or separator', () => {
+    expect(header().replace(/<select.*<\/select>/, '').replace(/<[^>]*>/g, '|')).not.toMatch(/·|—|null|undefined|returns/)
+  })
+
+  it('a final phase has no select', () => {
+    const html = header({ phase: 'cancelled', status: 'cancelled', next: [] })
+    expect(html).toContain('Phase: Cancelled')
+    expect(html).not.toContain('<select')
+  })
+
+  it('Handed over: free on Paid; ticked, locked, with who and when, also on Completed; absent when nobody ticked it', () => {
+    expect(header({ phase: 'paid' })).toMatch(/<input type="checkbox"(?![^>]*(disabled|checked))/)
+    const done = header({ phase: 'completed', next: [], handedOver: { at: '2026-12-12T13:02:00Z', by: 'Krzychu' } })
+    expect(done).toMatch(/<input type="checkbox"[^>]*disabled/)
+    expect(done).toContain('Krzychu, 12 Dec, 14:02')
+    expect(header({ phase: 'completed', next: [] })).not.toContain('Handed over')
+  })
+
+  it('Postponed: the return date and the mark', () => {
+    const html = header({ phase: 'postponed', status: 'postponed', postponedUntil: '2027-03-01', clientWrote: true })
+    expect(html).toContain('returns 1 Mar 2027')
+    expect(html).toContain('client wrote')
+  })
+})
+
+describe('the summary', () => {
+  it('shows the parts that exist', () => {
+    const html = renderToStaticMarkup(<Summary summary={{ headline: 'Czeka na cenę', agreed: ['2 dni', 'marzec'], missing: [], nextStep: null }} />)
+    expect(html).toContain('Czeka na cenę')
+    expect(html).toContain('2 dni; marzec')
+    expect(html).not.toMatch(/Missing|Next step/)
+  })
+})
+
+describe('the conversation', () => {
+  it.each([['email', 'Email'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram']] as const)('%s has its icon', (channel, label) => {
+    expect(thread(message({ channel }))).toContain(`aria-label="${label}"`)
+  })
+  it.each([['client', 'Client'], ['us', 'You'], ['us-to-guide', 'You to guide'], ['guide', 'Guide']] as const)('from %s is signed "%s", with the Warsaw time', (from, author) => {
+    const html = thread(message({ from }))
+    expect(html).toContain(`>${author}</span>`)
+    expect(html).toContain('12 Dec, 14:02')
+  })
+  it('the form is "Inquiry form"', () => {
+    expect(thread(message({ channel: 'form' }))).toContain('>Inquiry form</span>')
+  })
+  it('a long message is collapsed, except the last one; a short one never', () => {
+    const long = 'word '.repeat(300)
+    const html = thread(message({ id: '1', text: long }), message({ id: '2' }), message({ id: '3', text: 'line\n'.repeat(12) }), message({ id: '4', text: long }))
+    expect([...html.matchAll(/data-message="(\d)"[\s\S]*?<\/li>/g)].map(([item]) => item.includes('Show more'))).toEqual([true, false, true, false])
+  })
+  it('text is plain text, never HTML', () => {
+    expect(thread(message({ text: '<script>alert(1)</script><b>x</b>' }))).not.toMatch(/<script|<b>/)
+  })
+  it('nothing at all: no empty box', () => { expect(thread()).toBe('') })
+})
+
+describe('the history', () => {
+  const said = (e: CardEvent) => { const { what, details } = eventText(e, NOW); return [what, details, eventWho(e)] }
+  it.each<[CardEvent, [string, string | null, string | null]]>([
+    [event('status.changed', { fromStatus: 'qualifying', toStatus: 'postponed', payload: { postponed_until: '2027-03-01', reason: 'Asked' }, actorName: 'Krzychu' }), ['Phase: Collecting info → Postponed', 'returns 1 Mar 2027 · Asked', 'Krzychu']],
+    [event('inquiry.return_date_changed', { payload: { from: '2027-03-01', to: '2027-04-01' }, actorName: 'Krzychu' }), ['Return date: 1 Mar 2027 → 1 Apr 2027', null, 'Krzychu']],
+    [event('inquiry.lost', { payload: { lost_reason_code: 'price', note: 'Too much' } }), ['Lost: Price too high', 'Too much', null]],
+    [event('payment.received', { payload: { amount_cents: 70_050, currency: 'EUR' }, actor: 'system' }), ['Deposit received', '700.50 EUR', 'System']],
+    [event('agent.auto_send_decided', { payload: { sent: false, reasons: ['asks for a price', 'new client'] }, actor: 'agent' }), ['Bot did not send its reply', 'asks for a price · new client', 'AI']],
+    [event('message.received', { actor: 'angler' }), ['Message received', null, 'Client']],
+    [event('contacts.exchanged', { actorName: 'Krzychu' }), ['Handed over', null, 'Krzychu']],
+    [event('guide.request_opened', { actor: 'guide' }), ['Guide request opened', null, 'Guide']],
+  ])('%o', (e, want) => { expect(said(e)).toEqual(want) })
+
+  it('shows every event, collapsed, and a text in it is never HTML', () => {
+    const html = renderToStaticMarkup(<History now={NOW} events={[event('message.sent'), event('agent.auto_send_decided', { payload: { reasons: ['<img src=x>'] } }), event('some.new_type')]} />)
+    expect(html.match(/<li/g)).toHaveLength(3)
+    expect(html).not.toMatch(/<details[^>]* open|<img/)
+    expect(html).toContain('Some new type')
+  })
+})
