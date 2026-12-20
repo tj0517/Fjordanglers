@@ -2,13 +2,14 @@
 id: FA-7.19
 title: Nowy branding maili + teksty w panelu + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce — layout (krem, logo, grain), karta-bilet, stopka listu z sygnetem, maile wewnętrzne
 stage: 7
-status: in_progress
+status: review
 difficulty: XL
 model: fable
 model_approved: fable by tj 2026-12-20
 effort: max
 agent: fa-web
-branch: feat/email-branding
+branch: feat/email-branding (PR 2), feat/email-branding-db (PR 1)
+pr: [292, 293]
 depends_on: [FA-A.04]
 blocked_by_questions: []
 touches_db: true
