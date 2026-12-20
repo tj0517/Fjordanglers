@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.14-vector-store
-pr: 294
+pr: [295, 294]
 depends_on: [FA-A.13]
 blocked_by_questions: []
 touches_db: true
@@ -87,6 +87,7 @@ supabase db reset && supabase db diff --local
 - 2026-12-20 · Awaria Voyage zapisuje krótki powód (status HTTP, brak klucza) — nigdy tekst archiwum; „Index now” odpowiada „ok” także przy awarii dostawcy, bo powód pokazuje strona pod licznikiem · odrzucono drugi komunikat przy przycisku.
 - 2026-12-20 · Bez zdarzeń w `inquiry_events`: indeksowanie nie zmienia stanu żadnego zapytania (archiwum FA-A.13 też ich nie emituje) · stan i awaria są w `archive_index_state` / `archive_index_status`.
 - 2026-12-20 · Wektory do testu rankingu nagrywa sam test (`ARCHIVE_RANKING_RECORD=1`) zamiast osobnego skryptu · nagrane i sprawdzane są dokładnie te same teksty, plik kluczowany skrótem tekstu · odrzucono skrypt, który musiałby powtarzać cięcie i mógłby się rozjechać.
+- 2026-12-20 · Migracja osobnym PR-em (#295), kod na nim (#294), jak w FA-A.13 (#285, #288) · `deploy-db.yml` wdraża migracje na prod tylko z `main`, a merge kodu od razu wdraża panel, więc karta przewodnika i Import padałyby, dopóki tabel nie ma na produkcji · odrzucono jeden PR z migracją i kodem.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: „baza wektorowa musi być w K1, bo z niej uzupełniane są dane”.
@@ -94,3 +95,5 @@ supabase db reset && supabase db diff --local
 - 2026-12-20, tj: model `voyage-4` zamiast `voyage-3.5` (cennik Voyage z 2026-11-25: 3.5 to starszy model bez darmowych tokenów; voyage-4 w tej samej cenie, pierwsze 200 mln tokenów za darmo).
 - 2026-12-20, tj: klucz Voyage w pliku poza repo tylko do jednorazowego nagrania wektorów testu rankingu (próbki FA-A.13 i trzy pytania); opt-out z trenowania i zmienna w Vercelu po stronie tj, przed pierwszym „Index now” na produkcji.
 - 2026-12-20: karta przewodnika pokazuje tylko linię licznika (komunikat o awarii i przycisk tylko na stronie Import), zgodnie z zatwierdzonym obrazem.
+- 2026-12-20, tj: podgląd na żywo obejrzany — po wgraniu czatu WhatsApp Import pokazuje „Conversations indexed: 0/1” i „Indexing failed: VOYAGE_API_KEY is not set · 20 Dec 2026”; bez uwag.
+- 2026-12-20, tj (review #294): migracja wydzielona do #295; kolejność: merge #295 → `deploy-db.yml` (zatwierdza tj) → odczyt produkcji → merge #294.
