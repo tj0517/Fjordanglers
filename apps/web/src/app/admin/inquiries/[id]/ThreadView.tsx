@@ -1,20 +1,24 @@
 'use client'
 
 import { useState } from 'react'
+import { Paperclip } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { getAttachmentUrl } from '@/actions/messages'
+import { fileSizeText } from '@fa/db/shared/message-attachments'
 
 // ─── Types (mirrored from page.tsx — kept minimal to avoid circular imports) ──
 
 type ThreadItem =
   | { kind: 'angler_inquiry'; body: string; sentAt: string }
   | { kind: 'offer_sent'; totalEur: number; depositEur: number; notes: string | null; sentAt: string }
-  | { kind: 'message'; id: string; direction: 'inbound' | 'outbound'; channel: string; counterpart: string; subject: string | null; body: string; draftedBy: string | null; sentAt: string }
+  | { kind: 'message'; id: string; direction: 'inbound' | 'outbound'; channel: string; counterpart: string; subject: string | null; body: string; draftedBy: string | null; automatic: boolean; files: { path: string; name: string; size: number }[]; sentAt: string }
   | { kind: 'deposit_sent'; depositEur: number; sentAt: string }
   | { kind: 'deposit_paid'; depositEur: number; paidAt: string }
 
 interface Props {
   thread:     ThreadItem[]
   anglerName: string
+  inquiryId:  string
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -52,8 +56,17 @@ function shouldCollapse(item: ThreadItem, index: number, thread: ThreadItem[]): 
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function ThreadView({ thread, anglerName }: Props) {
+export function ThreadView({ thread, anglerName, inquiryId }: Props) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+  const [fileError, setFileError] = useState<string | null>(null)
+
+  /** The link lives a minute and is asked for at the click; the browser saves the file. */
+  async function download(messageId: string, path: string) {
+    setFileError(null)
+    const res = await getAttachmentUrl(inquiryId, messageId, path)
+    if (res.success) window.location.assign(res.url)
+    else setFileError(`${messageId}:${res.error}`)
+  }
 
   function toggleExpand(id: string) {
     setExpandedIds(prev => {
@@ -147,6 +160,11 @@ export function ThreadView({ thread, anglerName }: Props) {
                   <span className="text-[9px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 rounded f-body bg-muted text-muted-foreground">
                     {channelLabel} · {item.direction}
                   </span>
+                  {item.automatic && (
+                    <span className="text-[9px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 rounded f-body bg-muted text-muted-foreground">
+                      Automatic
+                    </span>
+                  )}
                 </div>
                 <div className={`px-3 py-2.5 rounded-xl border border-border/50 ${isInbound ? 'bg-muted/30' : 'bg-muted/50'}`}>
                   {item.subject != null && item.subject.trim() !== '' && (
@@ -154,6 +172,20 @@ export function ThreadView({ thread, anglerName }: Props) {
                   )}
                   <p className="text-sm f-body leading-relaxed text-foreground/85 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{body}</p>
                 </div>
+                {item.files.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    {item.files.map(file => (
+                      <Button key={file.path} type="button" variant="outline" size="xs" onClick={() => download(item.id, file.path)} title="Download">
+                        <Paperclip size={11} />
+                        <span className="max-w-[220px] truncate">{file.name}</span>
+                        <span className="text-muted-foreground">{fileSizeText(file.size)}</span>
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {fileError?.startsWith(`${item.id}:`) && (
+                  <p className="text-[11px] f-body mt-1 text-destructive">{fileError.slice(item.id.length + 1)}</p>
+                )}
                 {shouldCollapse(item, i, thread) && (
                   <Button variant="ghost" size="xs" onClick={() => toggleExpand(item.id)} className="mt-1 text-muted-foreground">
                     {collapsed ? `Show full (${item.body.length} chars)` : 'Collapse'}

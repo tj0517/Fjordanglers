@@ -18,9 +18,13 @@ import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
 import { emitEvent } from '@fa/core/events/emit'
+import { headerLine } from '@fa/core/channels/email-ids'
+import { fetchReceivedEmail, type ReceivedEmail } from '@fa/core/channels/resend-lookup'
+import { matchEmailByIds } from '@fa/core/messages/email-thread'
+import { recordGuideReply } from '@fa/core/messages/guide-reply'
 import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { autoSendReply } from '@fa/core/ai/auto-send'
-import { autoSendDeps, funnelDeps } from '@/lib/core-deps'
+import { autoSendDeps, channelConfig, funnelDeps } from '@/lib/core-deps'
 import { scheduleInquiryAi } from '@/lib/inquiry-ai'
 
 // ─── FA outbound address set ──────────────────────────────────────────────────
@@ -50,11 +54,12 @@ function getFaOutboundAddresses(): Set<string> {
 // preserving the original inbound behaviour. Fields are checked manually below.
 
 const emailDataSchema = z.object({
-  email_id: z.string().optional(),
-  from:     z.string().optional(),
-  to:       z.array(z.string()).optional(),
-  subject:  z.string().optional(),
-  text:     z.string().optional(),
+  email_id:   z.string().optional(),
+  from:       z.string().optional(),
+  to:         z.array(z.string()).optional(),
+  subject:    z.string().optional(),
+  text:       z.string().optional(),
+  message_id: z.string().optional(),
 })
 
 const payloadSchema = z.object({
@@ -123,7 +128,8 @@ export async function POST(req: Request) {
   const fromRaw    = emailData.from ?? ''
   const fromEmail  = extractEmail(fromRaw)
   const senderName = extractName(fromRaw)
-  const subject    = emailData.subject ?? ''
+  // A subject is one line, whatever the sender put in it.
+  const subject    = headerLine(emailData.subject ?? '')
 
   if (!fromEmail) {
     console.warn('[email-inbound] Could not parse from address:', fromRaw)
@@ -150,30 +156,9 @@ export async function POST(req: Request) {
     return new Response('OK', { status: 200 })
   }
 
-  // Fetch full email body via Resend Receiving API.
-  // In dev/fake mode (RESEND_DEV_FAKE=1) use data.text from the payload directly
-  // so the webhook can be exercised in integration tests without a real email_id.
-  let bodyText = ''
-  if (process.env.RESEND_DEV_FAKE === '1' && typeof emailData.text === 'string') {
-    bodyText = emailData.text.trim()
-  } else {
-    try {
-      const res = await fetch(`https://api.resend.com/emails/receiving/${emailData.email_id}`, {
-        headers: {
-          Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        },
-        cache: 'no-store',
-      })
-      if (res.ok) {
-        const full = await res.json() as { text?: string; html?: string }
-        bodyText = full.text?.trim() ?? stripHtml(full.html ?? '').trim()
-      } else {
-        console.warn('[email-inbound] Resend fetch failed:', res.status)
-      }
-    } catch (err) {
-      console.error('[email-inbound] Resend API error:', err)
-    }
-  }
+  // The webhook carries no body: the mail itself — text and the ids it cites — is read from Resend.
+  const mail     = await readMail(emailData)
+  const bodyText = mail.text
 
   if (!bodyText) {
     console.log('[email-inbound] Empty body after fetch — skipping:', fromEmail)
@@ -181,8 +166,16 @@ export async function POST(req: Request) {
   }
 
   const supabase  = createServiceClient()
-  const inquiryId = await matchInquiryByEmail(fromEmail)
+  // First by the mail it answers: that also finds a reply sent from another address, and tells a
+  // guide's reply from a client's. Then, as before, by the sender's address.
+  const cited     = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
   const content   = subject ? `**${subject}**\n\n${bodyText}` : bodyText
+
+  if (cited?.counterpart === 'guide') {
+    return handleGuideReply(supabase, { inquiryId: cited.inquiryId, guideId: cited.counterpartId, emailId: emailData.email_id, subject, content, mail })
+  }
+
+  const inquiryId = cited?.inquiryId ?? await matchInquiryByEmail(fromEmail)
 
   if (inquiryId) {
     const receivedAt = new Date().toISOString()
@@ -197,6 +190,7 @@ export async function POST(req: Request) {
       status:      'received',
       drafted_by:  null,
       occurred_at: receivedAt,
+      ...threadColumns(mail),
     }).select('id').single()
 
     if (error) {
@@ -272,38 +266,24 @@ async function handleOutbound(
     .map(a => extractEmail(a))
     .filter(Boolean)
 
-  if (toAddresses.length === 0) {
-    console.log('[email-inbound] outbound without to addresses — skipping')
-    return new Response('OK', { status: 200 })
-  }
-
-  // Body — same dev-fake path as inbound
-  let bodyText = ''
-  if (process.env.RESEND_DEV_FAKE === '1' && typeof emailData.text === 'string') {
-    bodyText = emailData.text.trim()
-  } else {
-    try {
-      const res = await fetch(`https://api.resend.com/emails/receiving/${emailData.email_id}`, {
-        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` },
-        cache: 'no-store',
-      })
-      if (res.ok) {
-        const full = await res.json() as { text?: string; html?: string }
-        bodyText = full.text?.trim() ?? stripHtml(full.html ?? '').trim()
-      } else {
-        console.warn('[email-inbound] outbound body fetch failed:', res.status)
-      }
-    } catch (err) {
-      console.error('[email-inbound] outbound Resend API error:', err)
-    }
-  }
+  const mail     = await readMail(emailData)
+  const bodyText = mail.text
 
   if (!bodyText) {
     console.log('[email-inbound] outbound empty body — skipping:', emailData.email_id)
     return new Response('OK', { status: 200 })
   }
 
-  const inquiryId = await matchInquiryByRecipient(toAddresses)
+  // A copy of a mail tj sent from his own mailbox. It is ours by the thread it answers; failing
+  // that, by who it was written to (the To header — the envelope may name only the forward address).
+  const supabase = createServiceClient()
+  const cited    = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
+  if (cited?.counterpart === 'guide') {
+    console.log('[email-inbound] outbound copy in a guide thread — skipping')
+    return new Response('OK', { status: 200 })
+  }
+  const headerTo  = mail.to.map(a => extractEmail(a)).filter(Boolean)
+  const inquiryId = cited?.inquiryId ?? await matchInquiryByRecipient([...new Set([...headerTo, ...toAddresses])])
 
   if (!inquiryId) {
     console.log('[email-inbound] outbound without matching inquiry — skipping')
@@ -311,7 +291,6 @@ async function handleOutbound(
   }
 
   const content = subject ? `**${subject}**\n\n${bodyText}` : bodyText
-  const supabase = createServiceClient()
 
   const { data: newMsg, error } = await supabase
     .from('messages')
@@ -326,6 +305,7 @@ async function handleOutbound(
       status:      'sent',
       drafted_by:  'admin',
       occurred_at: new Date().toISOString(),
+      ...threadColumns(mail),
     })
     .select('id')
     .single()
@@ -356,7 +336,68 @@ async function handleOutbound(
   return new Response('OK', { status: 200 })
 }
 
+// ─── handleGuideReply ─────────────────────────────────────────────────────────
+
+/**
+ * A guide answered a mail we sent them. It joins the conversation as a guide message: no client
+ * phase logic, no AI reply, no AI pass — those belong to the client's side.
+ */
+async function handleGuideReply(
+  supabase: ReturnType<typeof createServiceClient>,
+  reply: { inquiryId: string; guideId: string | null; emailId: string; subject: string; content: string; mail: InboundMail },
+): Promise<Response> {
+  try {
+    const stored = await recordGuideReply(supabase, {
+      inquiryId:  reply.inquiryId,
+      guideId:    reply.guideId,
+      externalId: reply.emailId,
+      subject:    reply.subject,
+      body:       reply.content,
+      messageId:  reply.mail.messageId,
+      inReplyTo:  reply.mail.inReplyTo,
+      references: reply.mail.references,
+    })
+    if (!stored) return new Response('OK', { status: 200 })
+  } catch (err) {
+    console.error('[email-inbound] guide reply error:', err instanceof Error ? err.message : err)
+    return new Response('OK', { status: 200 })
+  }
+  console.log(`[email-inbound] guide reply → inquiry ${reply.inquiryId}`)
+  return new Response('OK', { status: 200 })
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** A received mail: its text, its own Message-ID and the ids it cites. */
+type InboundMail = Pick<ReceivedEmail, 'messageId' | 'inReplyTo' | 'references' | 'to'> & { text: string }
+
+/**
+ * Reads the mail from Resend. In dev/fake mode (RESEND_DEV_FAKE=1) the text comes from the payload,
+ * so the webhook can be exercised without a real email_id.
+ */
+async function readMail(emailData: ParsedEmailData & { email_id?: string }): Promise<InboundMail> {
+  const none: InboundMail = { text: '', messageId: null, inReplyTo: null, references: [], to: [] }
+  if (process.env.RESEND_DEV_FAKE === '1' && typeof emailData.text === 'string') {
+    return { ...none, text: emailData.text.trim() }
+  }
+  if (emailData.email_id == null) return none
+  const full = await fetchReceivedEmail(channelConfig.email, emailData.email_id)
+  if (full == null) {
+    console.warn('[email-inbound] Resend fetch failed')
+    return none
+  }
+  return { ...full, text: full.text?.trim() ?? stripHtml(full.html ?? '').trim() }
+}
+
+/** The thread columns of a stored mail. All values were validated when the mail was read. */
+function threadColumns(mail: InboundMail) {
+  return {
+    email_message_id:  mail.messageId,
+    email_in_reply_to: mail.inReplyTo,
+    email_references:  mail.references,
+  }
+}
+
 
 function extractEmail(from: string): string {
   const match = from.match(/<([^>]+)>/)

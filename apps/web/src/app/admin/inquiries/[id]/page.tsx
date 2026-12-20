@@ -47,6 +47,8 @@ import { EventTimeline } from '@/components/admin/inquiry/EventTimeline'
 import { STATUS_LABELS, canonicalStatus, isInquiryStatus, type InquiryStatus } from '@fa/core/inquiries/state'
 import { getProfileName } from '@fa/db/queries'
 import { ThreadView } from './ThreadView'
+import { storedAttachmentsOf } from '@fa/db/shared/message-attachments'
+import { clientThreadSubject, isInEmailThread } from '@fa/core/messages/email-thread'
 import { SITE_URL } from '@fa/db/shared/site'
 import { requireAdminPage } from '@/lib/auth/admin-page'
 
@@ -77,7 +79,7 @@ function pageSourceLabel(version: number | null, slug: string | null): string | 
 type ThreadItem =
   | { kind: 'angler_inquiry'; body: string; sentAt: string }
   | { kind: 'offer_sent'; totalEur: number; depositEur: number; notes: string | null; sentAt: string }
-  | { kind: 'message'; id: string; direction: 'inbound' | 'outbound'; channel: string; counterpart: string; subject: string | null; body: string; draftedBy: string | null; sentAt: string }
+  | { kind: 'message'; id: string; direction: 'inbound' | 'outbound'; channel: string; counterpart: string; subject: string | null; body: string; draftedBy: string | null; automatic: boolean; files: { path: string; name: string; size: number }[]; sentAt: string }
   | { kind: 'deposit_sent'; depositEur: number; sentAt: string }
   | { kind: 'deposit_paid'; depositEur: number; paidAt: string }
 
@@ -147,13 +149,15 @@ export default async function AdminInquiryDetailPage({
     subject:     string | null
     status:      string
     drafted_by:  string | null
+    automatic:   boolean
+    media:       unknown
     occurred_at: string
   }
   let threadMessages: MessageRow[] = []
   try {
     const { data, error } = await svc
       .from('messages')
-      .select('id, direction, channel, counterpart, body, subject, status, drafted_by, occurred_at')
+      .select('id, direction, channel, counterpart, body, subject, status, drafted_by, automatic, media, occurred_at')
       .eq('inquiry_id', id)
       .neq('status', 'draft')
       .order('occurred_at', { ascending: true })
@@ -275,6 +279,12 @@ export default async function AdminInquiryDetailPage({
     // Table not yet migrated
   }
 
+  // The subject every further mail to the client goes out under (FA-7.19); null before the first one.
+  const threadSubject = clientThreadSubject(
+    inquiry.email_thread_subject,
+    threadMessages.filter(m => m.channel === 'email' && m.counterpart === 'angler' && isInEmailThread(m.status)).map(m => m.subject),
+  ).subject
+
   // ── Fetch offer + panel data ──────────────────────────────────────────────
   let panelOffer: OfferForPanel | null = null
   let latestInboundMsgId:     string | null = null
@@ -384,6 +394,8 @@ export default async function AdminInquiryDetailPage({
       subject:     msg.subject,
       body:        msg.body,
       draftedBy:   msg.drafted_by,
+      automatic:   msg.automatic,
+      files:       storedAttachmentsOf(msg.media).map(f => ({ path: f.path, name: f.name, size: f.size })),
       sentAt:      msg.occurred_at,
     })
   }
@@ -552,7 +564,7 @@ export default async function AdminInquiryDetailPage({
             <h2 className="text-sm font-bold f-display text-foreground">Correspondence</h2>
           </div>
           <div className="px-5 py-4">
-            <ThreadView thread={thread} anglerName={inquiry.angler_name} />
+            <ThreadView thread={thread} anglerName={inquiry.angler_name} inquiryId={inquiry.id} />
           </div>
         </div>
       )}
@@ -577,6 +589,7 @@ export default async function AdminInquiryDetailPage({
             aiEnabled={aiEnabled}
             anglerFirstName={anglerFirstName}
             guideFirstName={guideFirstName}
+            threadSubject={threadSubject}
           />
         </div>
       </div>

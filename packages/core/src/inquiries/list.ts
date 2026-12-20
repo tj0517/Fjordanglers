@@ -67,10 +67,11 @@ function readInquiries(userId: string) {
   const db = createServiceClient()
   const newest = (referencedTable: string) => ({ referencedTable, ascending: false })
   return readAll(after => db.from('inquiries').select(COLUMNS)
-    .in('last.status', REACHED)
+    // An automatic mail ("Inquiry received") is not the last thing said: the client's message stays.
+    .in('last.status', REACHED).eq('last.automatic', false)
     .order('occurred_at', newest('last')).order('created_at', newest('last')).order('id', newest('last'))
     .limit(1, { referencedTable: 'last' })
-    .in('last_with_client.status', REACHED).eq('last_with_client.counterpart', 'angler')
+    .in('last_with_client.status', REACHED).eq('last_with_client.counterpart', 'angler').eq('last_with_client.automatic', false)
     .order('occurred_at', newest('last_with_client')).order('created_at', newest('last_with_client')).order('id', newest('last_with_client'))
     .limit(1, { referencedTable: 'last_with_client' })
     .in('last_received.status', REACHED).eq('last_received.direction', 'inbound')

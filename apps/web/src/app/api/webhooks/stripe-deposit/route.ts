@@ -134,7 +134,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
     })
     .eq('id', inquiryId)
     .is('deposit_paid_at', null)
-    .select('id, angler_email, angler_name, angler_country, requested_dates, party_size, deposit_amount, deposit_amount_cents, deposit_currency, deposit_eur_rate, trip_id, experience_page_id, guide_id')
+    .select('id, angler_email, angler_name, angler_country, trip_country, requested_dates, party_size, deposit_amount, deposit_amount_cents, deposit_currency, deposit_eur_rate, trip_id, experience_page_id, guide_id')
 
   if (!updated || updated.length === 0) {
     // Idempotency guard: already processed, or inquiry_id not found.
@@ -223,6 +223,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
       to:               existing.angler_email,
       anglerName:       existing.angler_name,
       tripTitle,
+      tripCountry:      existing.trip_country,
+      guideName:        guide?.full_name ?? null,
       requestedDates,
       partySize:        existing.party_size ?? 1,
       depositAmountEur,

@@ -1,76 +1,18 @@
 /**
- * Email channel adapter — FA-1.13.
+ * Email channel adapter — FA-1.13, threads FA-7.19.
  *
- * Thread key = Message-ID header on outbound emails.
- * In-Reply-To is set when a previous threadKey exists (same chain).
+ * Resend gives every mail its own Message-ID, so we send none of ours: after the send the real id
+ * is read back and returned as `messageId`. A reply carries `In-Reply-To` / `References` built from
+ * ids a mailbox knows (see ../messages/email-thread).
  */
 
-import { randomUUID } from 'crypto'
 import type { EmailConfig } from './config'
+import { headerLine, replyHeaders } from './email-ids'
+import { letterText, textToHtml } from './email-letter'
+import { fetchSentMessageId } from './resend-lookup'
 import type { ChannelAdapter, InboundMessage, SendParams, SendResult } from './types'
 
-function newMessageId(): string {
-  return `<${randomUUID()}@mail.fjordanglers.com>`
-}
-
-/**
- * Plain-text body → minimal HTML twin. Resend's open tracking works by
- * injecting a pixel into the HTML part — a text-only email can never be
- * marked "opened". No template styling: the message should still read like
- * a personal 1:1 email. Links are made clickable; everything is escaped.
- */
-const URL_RE = /\bhttps?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]]/g
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-export function textToHtml(body: string): string {
-  const text = body.replace(/\r\n?/g, '\n')
-  let out = ''
-  let last = 0
-  for (const m of text.matchAll(URL_RE)) {
-    const i = m.index ?? 0
-    out += escapeHtml(text.slice(last, i))
-    const url = escapeHtml(m[0])
-    out += `<a href="${url}">${url}</a>`
-    last = i + m[0].length
-  }
-  out += escapeHtml(text.slice(last))
-  const paragraphs = out
-    .split(/\n{2,}/)
-    .map((p) => `<p style="margin:0 0 1em 0">${p.replace(/\n/g, '<br>')}</p>`)
-    .join('\n')
-  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222">${paragraphs}</div>`
-}
-
-async function sendRaw({
-  to,
-  subject,
-  body,
-  headers,
-  config,
-}: {
-  to: string
-  subject: string
-  body: string
-  headers?: Record<string, string>
-  config: EmailConfig
-}): Promise<string> {
-  const payload: Record<string, unknown> = {
-    from:    config.from,
-    to,
-    subject,
-    text:    body,
-    html:    textToHtml(body),
-    headers: headers ?? {},
-  }
-
+async function sendRaw(payload: Record<string, unknown>, config: EmailConfig): Promise<string> {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -98,29 +40,26 @@ export const emailAdapter: ChannelAdapter<EmailConfig> = {
   async send(params: SendParams, config: EmailConfig): Promise<SendResult> {
     if (config.isFaked() || !config.apiKey) {
       if (config.isFaked()) config.logFakeSend('channel message', params.to)
-      const t = Date.now()
-      return { externalId: `fake-${t}`, threadKey: `<fake-${t}@dev.fjordanglers.com>` }
+      const t = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      return { externalId: `fake-${t}`, threadKey: null, messageId: `<fake-${t}@dev.fjordanglers.com>` }
     }
 
-    const outboundMsgId = newMessageId()
-
-    const headers: Record<string, string> = {
-      'Message-ID': outboundMsgId,
-    }
-    if (params.threadKey != null) {
-      headers['In-Reply-To'] = params.threadKey
-      headers['References']  = params.threadKey
-    }
-
-    const resendId = await sendRaw({
+    const attachments = params.attachments ?? []
+    const payload: Record<string, unknown> = {
+      from:    config.from,
       to:      params.to,
-      subject: params.subject ?? '(no subject)',
-      body:    params.body,
-      headers,
-      config,
-    })
+      subject: headerLine(params.subject ?? '') || '(no subject)',
+      text:    letterText(params.body, { attachmentNames: attachments.map(a => a.filename) }),
+      html:    textToHtml(params.body),
+      headers: replyHeaders(params.inReplyTo ?? null, params.references ?? []),
+    }
+    if (attachments.length > 0) {
+      payload.attachments = attachments.map(a => ({ filename: a.filename, content: a.content, content_type: a.contentType }))
+    }
 
-    return { externalId: resendId || null, threadKey: outboundMsgId }
+    const resendId = await sendRaw(payload, config)
+    const messageId = await fetchSentMessageId(config, resendId || null, { attempts: 2 })
+    return { externalId: resendId || null, threadKey: null, messageId }
   },
 
   parseInbound(raw: Record<string, unknown>): InboundMessage | null {

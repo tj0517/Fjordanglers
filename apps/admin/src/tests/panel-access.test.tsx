@@ -43,6 +43,7 @@ import { SECTIONS } from '@/lib/sections'
 import { proxy } from '@/proxy'
 import PanelLayout from '@/app/(panel)/layout'
 import BotSettingsPage from '@/app/(panel)/bot-settings/page'
+import EmailsPage from '@/app/(panel)/emails/page'
 import GuidesPage from '@/app/(panel)/guides/page'
 import InquiriesPage from '@/app/(panel)/inquiries/page'
 import NumbersPage from '@/app/(panel)/numbers/page'
@@ -52,6 +53,7 @@ const PAGES: Record<(typeof SECTIONS)[number]['href'], (props: object) => Promis
   '/inquiries': InquiriesPage,
   '/guides': GuidesPage,
   '/pages': PagesPage,
+  '/emails': EmailsPage,
   '/numbers': NumbersPage,
   '/bot-settings': BotSettingsPage,
 }
@@ -195,14 +197,14 @@ describe('signed in', () => {
     for (const { href } of SECTIONS) expect(renderOf(href)).not.toHaveBeenCalled()
   })
 
-  it('staff@seed.test → four sections in the menu, without Numbers', async () => {
+  it('staff@seed.test → five sections in the menu, without Numbers', async () => {
     await redirectOf(() => submit(STAFF))
 
     const { page, screen } = await open('/inquiries')
-    expect(menuOf(screen)).toEqual(['/inquiries', '/guides', '/pages', '/bot-settings'])
+    expect(menuOf(screen)).toEqual(['/inquiries', '/guides', '/pages', '/emails', '/bot-settings'])
     expect(screen).not.toContain('Numbers')
     expect(page).toContain('>Inquiries</h1>')
-    for (const [href, text] of [['/bot-settings', 'href="/bot-settings/import"'], ['/guides', 'Search by name'], ['/pages', 'Country settings']] as const) {
+    for (const [href, text] of [['/bot-settings', 'href="/bot-settings/import"'], ['/guides', 'Search by name'], ['/pages', 'Country settings'], ['/emails', 'Inquiry received']] as const) {
       expect((await open(href)).page).toContain(text)
     }
   })
@@ -213,7 +215,7 @@ describe('signed in', () => {
     const { page, screen } = await open('/numbers')
     expect(page).toContain('>No access</h1>')
     expect(page).not.toContain('Numbers')
-    expect(menuOf(screen)).toHaveLength(4)
+    expect(menuOf(screen)).toHaveLength(5)
     expect(renderOf('/numbers')).not.toHaveBeenCalled()
   })
 
@@ -233,7 +235,7 @@ describe('signed in', () => {
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
       expect(page).toContain(`>${label}</h1>`)
-      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', 'Bot settings': 'Import conversations' }[label as string] ?? 'Nothing here yet.')
+      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', Emails: 'Inquiry received', 'Bot settings': 'Import conversations' }[label as string] ?? 'Nothing here yet.')
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }
