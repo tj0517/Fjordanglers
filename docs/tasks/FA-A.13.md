@@ -2,7 +2,7 @@
 id: FA-A.13
 title: Import rozmów — eksporty WhatsApp, Instagram, Messenger, maile, iMessage, profile; przypięcie do ludzi
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -129,3 +129,4 @@ supabase db reset && supabase db diff --local
 - 2026-12-20, tj: nazwa pliku zostaje na liście importów po pominięciu.
 - 2026-12-20, tj: rozmowa przypięta samą nazwą nie dostaje dodatkowego oznaczenia; tj wie, że prywatna rozmowa może trafić do klienta lub przewodnika o tym samym imieniu i nie widać tego na liście bez osoby.
 - 2026-12-20, tj: rozmów z mailami skopiowanymi z zapytań nie da się pominąć, można tylko zmienić osobę.
+- 2026-12-20, odbiór tj: przyjęte, PR #285 (migracja, na produkcji) i #288 (kod). Dowody: testy parserów, deduplikacji, dopasowania, pomijania i dostępu, CI zielone na `78dee7db` (7 testów magazynu plików tylko lokalnie), odczyt produkcji 1233 z 1233 maili i 188 rozmów, podgląd na żywo bez uwag. Otwarte po wdrożeniu: pierwszy prawdziwy eksport (jeden mały czat) wgrywa tj; konto `staff` Krzycha na produkcji.
