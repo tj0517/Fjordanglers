@@ -150,6 +150,63 @@ export type Database = {
           },
         ]
       }
+      archive_chunks: {
+        Row: {
+          body: string
+          content_hash: string
+          conversation_id: string
+          created_at: string
+          document_id: string | null
+          embedding: string
+          first_at: string | null
+          id: string
+          last_at: string | null
+          message_ids: string[]
+          model: string
+        }
+        Insert: {
+          body: string
+          content_hash: string
+          conversation_id: string
+          created_at?: string
+          document_id?: string | null
+          embedding: string
+          first_at?: string | null
+          id?: string
+          last_at?: string | null
+          message_ids?: string[]
+          model: string
+        }
+        Update: {
+          body?: string
+          content_hash?: string
+          conversation_id?: string
+          created_at?: string
+          document_id?: string | null
+          embedding?: string
+          first_at?: string | null
+          id?: string
+          last_at?: string | null
+          message_ids?: string[]
+          model?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archive_chunks_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "archive_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "archive_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "archive_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       archive_conversations: {
         Row: {
           assigned_at: string | null
@@ -349,6 +406,59 @@ export type Database = {
           new_messages?: number
           status?: string
           storage_path?: string | null
+        }
+        Relationships: []
+      }
+      archive_index_state: {
+        Row: {
+          conversation_id: string
+          documents: number
+          indexed_at: string
+          messages: number
+          model: string
+        }
+        Insert: {
+          conversation_id: string
+          documents: number
+          indexed_at?: string
+          messages: number
+          model: string
+        }
+        Update: {
+          conversation_id?: string
+          documents?: number
+          indexed_at?: string
+          messages?: number
+          model?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archive_index_state_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "archive_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      archive_index_status: {
+        Row: {
+          failed_at: string | null
+          last_error: string | null
+          model: string
+          succeeded_at: string | null
+        }
+        Insert: {
+          failed_at?: string | null
+          last_error?: string | null
+          model: string
+          succeeded_at?: string | null
+        }
+        Update: {
+          failed_at?: string | null
+          last_error?: string | null
+          model?: string
+          succeeded_at?: string | null
         }
         Relationships: []
       }
@@ -624,6 +734,48 @@ export type Database = {
           slug?: string
           species?: string[]
           updated_at?: string
+        }
+        Relationships: []
+      }
+      email_templates: {
+        Row: {
+          body: string
+          cta_label: string | null
+          eyebrow: string
+          heading: string
+          key: string
+          preheader: string
+          signature: string
+          steps: Json | null
+          subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          body: string
+          cta_label?: string | null
+          eyebrow?: string
+          heading: string
+          key: string
+          preheader?: string
+          signature?: string
+          steps?: Json | null
+          subject: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string
+          cta_label?: string | null
+          eyebrow?: string
+          heading?: string
+          key?: string
+          preheader?: string
+          signature?: string
+          steps?: Json | null
+          subject?: string
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -2627,6 +2779,7 @@ export type Database = {
           deposit_payment_link_url: string | null
           deposit_stripe_session_id: string | null
           email_thread_message_id: string | null
+          email_thread_subject: string | null
           experience_page_id: string | null
           external_offer_sent: boolean
           fa_notes: string | null
@@ -2717,6 +2870,7 @@ export type Database = {
           deposit_payment_link_url?: string | null
           deposit_stripe_session_id?: string | null
           email_thread_message_id?: string | null
+          email_thread_subject?: string | null
           experience_page_id?: string | null
           external_offer_sent?: boolean
           fa_notes?: string | null
@@ -2807,6 +2961,7 @@ export type Database = {
           deposit_payment_link_url?: string | null
           deposit_stripe_session_id?: string | null
           email_thread_message_id?: string | null
+          email_thread_subject?: string | null
           experience_page_id?: string | null
           external_offer_sent?: boolean
           fa_notes?: string | null
@@ -3509,6 +3664,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          automatic: boolean
           body: string
           channel: string
           counterpart: string
@@ -3516,6 +3672,9 @@ export type Database = {
           created_at: string
           direction: string
           drafted_by: string | null
+          email_in_reply_to: string | null
+          email_message_id: string | null
+          email_references: string[]
           external_id: string | null
           id: string
           inquiry_id: string
@@ -3527,6 +3686,7 @@ export type Database = {
           thread_key: string | null
         }
         Insert: {
+          automatic?: boolean
           body: string
           channel: string
           counterpart: string
@@ -3534,6 +3694,9 @@ export type Database = {
           created_at?: string
           direction: string
           drafted_by?: string | null
+          email_in_reply_to?: string | null
+          email_message_id?: string | null
+          email_references?: string[]
           external_id?: string | null
           id?: string
           inquiry_id: string
@@ -3545,6 +3708,7 @@ export type Database = {
           thread_key?: string | null
         }
         Update: {
+          automatic?: boolean
           body?: string
           channel?: string
           counterpart?: string
@@ -3552,6 +3716,9 @@ export type Database = {
           created_at?: string
           direction?: string
           drafted_by?: string | null
+          email_in_reply_to?: string | null
+          email_message_id?: string | null
+          email_references?: string[]
           external_id?: string | null
           id?: string
           inquiry_id?: string
@@ -4703,6 +4870,30 @@ export type Database = {
           unassigned: number
         }[]
       }
+      archive_index_counts: {
+        Args: { p_guide_id: string; p_model: string }
+        Returns: {
+          indexed: number
+          total: number
+        }[]
+      }
+      archive_index_pending: {
+        Args: { p_limit: number; p_model: string }
+        Returns: {
+          conversation_id: string
+        }[]
+      }
+      archive_index_save: {
+        Args: {
+          p_chunks: Json
+          p_conversation_id: string
+          p_documents: number
+          p_keep: string[]
+          p_messages: number
+          p_model: string
+        }
+        Returns: number
+      }
       archive_save_conversation: {
         Args: {
           p_channel: string
@@ -4723,6 +4914,30 @@ export type Database = {
         Returns: {
           added: number
           conversation_id: string
+        }[]
+      }
+      archive_search: {
+        Args: {
+          p_channel: string
+          p_embedding: string
+          p_guide_id: string
+          p_inquiry_id: string
+          p_limit: number
+          p_model: string
+        }
+        Returns: {
+          body: string
+          channel: string
+          chunk_id: string
+          conversation_id: string
+          document_id: string
+          first_at: string
+          guide_id: string
+          inquiry_id: string
+          last_at: string
+          message_ids: string[]
+          similarity: number
+          title: string
         }[]
       }
       archive_shared_conversations: {
