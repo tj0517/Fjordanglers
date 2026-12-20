@@ -2,7 +2,7 @@
 id: FA-7.19
 title: Nowy branding maili + teksty w panelu + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce — layout (krem, logo, grain), karta-bilet, stopka listu z sygnetem, maile wewnętrzne
 stage: 7
-status: todo
+status: in_progress
 difficulty: XL
 model: fable
 model_approved: fable by tj 2026-12-20
@@ -41,6 +41,24 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 
 ## Cel
 Maile FA wyglądają dziś jak systemowy formularz: szare tło #F8FAFB, zielony box z ✅, pełny UUID jako numer, stopka „across Scandinavia”, a ręczne odpowiedzi to goły Arial 14 px bez podpisu. Po zadaniu każdy mail ma wygląd stron FA: kremowe tło, prawdziwe logo (nigdy logo złożone z fontu), Fraunces/Georgia w nagłówkach, karta-bilet ze szczegółami z ramką 3D i ciemne bloki z ziarnem wypalonym w obrazku. Ręczne odpowiedzi zostają osobiste (zwykły tekst), dostają tylko stopkę z sygnetem. Teksty maili do klienta (temat, preheader, nagłówek, akapity, kroki, przycisk) są edytowalne w nowym panelu (`admin.fjordanglers.com`), zgodnie z zasadą FA „treści nigdy na sztywno w kodzie”; w kodzie zostaje tylko układ. Każdy mail do klienta w sprawie jednego zapytania (auto „Inquiry received”, odpowiedzi z panelu, odpowiedzi agenta, link do zaliczki) ląduje u klienta w JEDNYM wątku poczty, a odpowiedź klienta trafia do tego samego wątku — dziś każda odpowiedź tworzy nowy wątek. Przy odpowiedzi do klienta z panelu da się dodać załączniki (np. PDF z planem, zdjęcia, mapa) i wysłać je w tym samym wątku. Adresaci i warunki wysyłki się nie zmieniają.
+
+## Jak to ma wyglądać
+Uzgodnione z tj 20.12.2026. Budujemy dokładnie to; każde odstępstwo to pytanie do tj, nie decyzja agenta.
+
+- **Klient po wysłaniu formularza** dostaje maila w nowym wyglądzie: logo, zdjęcie, „Thanks, William”, karta-bilet z jego zapytaniem i numerem w rodzaju FA-7548, trzy kroki, podpis Tymona, stopka. Zdjęcie i kraj nazwany w tekście pasują do kraju klienta: Islandia, Nowa Zelandia, Chile, Argentyna, Norwegia. Inny albo nieznany kraj: ten sam układ, bez zdjęcia, a tekst nie nazywa złego miejsca.
+- **Dalsza rozmowa** to zwykłe listy bez grafiki, ze stopką z sygnetem. Wszystkie maile z panelu, maile AI i link do zaliczki są u klienta w jednym wątku.
+- **Koniec listu:** podpis wpisany ręcznie na samym końcu („Tymon”, „FjordAnglers”) znika, „Best,” zostaje, a po nim jest stopka z sygnetem, „Tymon”, „Co-founder, FjordAnglers” i linkiem. Imię pada raz.
+- **tj w dzisiejszym panelu:** temat jest zablokowany na temat wątku; można go odblokować, co świadomie zaczyna nowy wątek. Pliki dodaje przyciskiem albo przeciągnięciem; lista pokazuje nazwę i rozmiar i pozwala usunąć plik. Po wysłaniu pliki widać w rozmowie i da się je pobrać. Zły typ albo rozmiar daje czytelny komunikat i nic nie wychodzi.
+- **tj i Krzychu w nowym panelu:** sekcja „Emails” z listą maili, edycją tekstów, podglądem na żywo i „Send test to me”. Nieznana zmienna blokuje zapis, z komunikatem.
+- **Maile do zespołu:** granatowy pasek TEAM, tag typu, trzy kafelki, przycisk „Open in admin”.
+
+Uzgodnione szczegóły:
+- Edytowalne są trzy maile do klienta: zapytanie przyjęte, link do zaliczki, zaliczka potwierdzona. Reset hasła i mail do przewodnika o rezerwacji dostają tylko nowy wygląd.
+- Mail z linkiem do zaliczki ma temat „Re: ” + temat wątku zamiast „Action required”.
+- Mail automatyczny widać w rozmowie, ale lista Inquiries dalej pokazuje jako ostatnią wiadomość klienta.
+- Rozmowy już trwające zachowują swój ostatni temat.
+- Odpowiedź przewodnika na naszego maila trafia do rozmowy jako wiadomość przewodnika i nie uruchamia AI.
+- Załączniki idą tylko do klienta, razem do 25 MB na wiadomość.
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu bazy: bieżącym zapytaniem (nie z pamięci, notatek ani pliku typów) sprawdź, że tabeli na teksty maili nie ma, i odczytaj definicję `audit_log` oraz ról z FA-A.04.
@@ -125,3 +143,9 @@ grep -rn "F8FAFB\|across Scandinavia\|successBox\|✅\|⏱" apps/web/src/emails 
 ## Notatki z realizacji
 - 20.12.2026 (tj, wątek „Stwórz nowy branding mailingu”): kierunek zatwierdzony na canvasie; logo zawsze z pliku; grain w kolorach FA (granatowa skala), max 2 bloki grain na mail; w stopce listu sygnet zamiast kółka z inicjałem, bez dodatkowego logo; oferta odłożona. Teksty maili do klienta edytowalne w panelu w TYM zadaniu (decyzja tj na karcie, 20.12.2026) → L, Opus. Wątki poczty dopięte do tego zadania (tj, 20.12.2026) → XL. Załączniki w wysyłce z panelu dopięte (tj, 20.12.2026). Model: Fable, zatwierdzony przez tj na karcie 20.12.2026.
 - Grain nie może być z CSS (`mix-blend-mode` nie działa w klientach pocztowych) — jest wypalony w JPG. Generator: `docs/design/email-2026-12/assets/grain-navy.py`.
+- 20.12.2026 — trzy odpowiedzi tj przed startem: (1) zdjęcie w mailu „zapytanie przyjęte” osobne dla każdego kraju; (2) podpis wpisany ręcznie na końcu listu zastępuje stopka z sygnetem; (3) wszystko wychodzi razem, w jednym zadaniu (wygląd, teksty w panelu, wątki, załączniki).
+- 20.12.2026 — pytanie agenta, odpowiedź tj „Zbuduj i oznacz”: zaprojektowanego maila „link do zaliczki” nie wysyła dziś żaden przycisk w panelu (link idzie listem pisanym przez AI, który tj wysyła z okna odpowiedzi), a „Deposit confirmed” jest wyłączony. Oba dostają nowy wygląd i edycję tekstu, a na liście maili w nowym panelu mają dopisek, że teraz nie są wysyłane. Podłączenie maila z linkiem to osobne zadanie.
+- 20.12.2026 — pytanie agenta, odpowiedź tj „Przełącznik”: nad podglądem maila w sekcji „Emails” jest wybór przykładu (Islandia / Nowa Zelandia / bez kraju); „Send test to me” wysyła wybrany przykład.
+
+## Decyzje techniczne
+Format: data · wybór · dlaczego · co odrzucone.
