@@ -115,6 +115,29 @@ function daysOfBrief(brief: unknown): number | null {
   return typeof days === 'number' && Number.isInteger(days) && days > 0 ? days : null
 }
 
+/**
+ * Which of the known trip facts count, in the order tj chose (FA-A.21): a number of people corrected by
+ * a person, then what the AI read (the client's newest words), then the form. Used by the events below
+ * and by the Inquiries list, so both always say the same. The country of the experience, when neither
+ * the AI nor the form has one, is added by the caller.
+ */
+export function knownTrip(
+  inquiry: { trip_country: string | null; party_size: number | null; trip_length: string | null; brief: unknown },
+  confirmedPartySize: number | null,
+  ai: { trip_location: string | null; trip_party_size: number | null; trip_days: number | null } | null,
+): { country: string | null; partySize: number | null; days: number | null; length: TripLength | null } {
+  // The Brief tab saves this field with every other one, filled in from the form. Only a number that
+  // differs from the form is a correction.
+  const corrected = confirmedPartySize !== inquiry.party_size ? confirmedPartySize : null
+  const days = ai?.trip_days ?? daysOfBrief(inquiry.brief)
+  return {
+    country:   countryOf(ai?.trip_location) ?? inquiry.trip_country,
+    partySize: corrected ?? ai?.trip_party_size ?? inquiry.party_size ?? null,
+    days,
+    length:    days != null ? tripLengthFromDays(days) : tripLengthOf(inquiry.trip_length),
+  }
+}
+
 /** Never throws: an unreadable fact is an unknown fact. */
 export async function readFunnelFacts(
   client: DbClient,
@@ -138,15 +161,9 @@ export async function readFunnelFacts(
     if (inquiry == null) return {}
     const ai = aiRead?.data ?? null
 
-    const location = countryOf(ai?.trip_location) ?? inquiry.trip_country ?? await experienceCountry(client, inquiry)
-    // The Brief tab saves this field with every other one, filled in from the form. Only a number that
-    // differs from the form is a correction.
-    const confirmed = detailsRead.data?.confirmed_party_size ?? null
-    const corrected = confirmed !== inquiry.party_size ? confirmed : null
-    const partySize = corrected ?? ai?.trip_party_size ?? inquiry.party_size ?? null
-
-    const days = ai?.trip_days ?? daysOfBrief(inquiry.brief)
-    const length = days != null ? tripLengthFromDays(days) : tripLengthOf(inquiry.trip_length)
+    const trip = knownTrip(inquiry, detailsRead.data?.confirmed_party_size ?? null, ai)
+    const location = trip.country ?? await experienceCountry(client, inquiry)
+    const { partySize, days, length } = trip
 
     const legacyTotal = Number(inquiry.offer_total_eur ?? 0)
     const offerValue = valueFromOffers((offersRead.data ?? []) as OfferRow[])

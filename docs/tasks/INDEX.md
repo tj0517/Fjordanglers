@@ -234,7 +234,7 @@ Tor tj (zapytania i liczby):
 |---|---|---|---|---|---|
 | FA-A.20 | Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed) | L | opus | done | FA-A.05 |
 | FA-A.21 | AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek | L | opus | done | FA-A.20, FA-A.06 |
-| FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | todo | FA-A.21, FA-A.03 |
+| FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | done | FA-A.21, FA-A.03 |
 | FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | sonnet | todo | FA-A.22 |
 | FA-A.24 | Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada) | L | opus | todo | FA-A.23 |
 | FA-A.25 | Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta | M | sonnet | todo | FA-A.23 |
@@ -250,7 +250,7 @@ Oferty (pierwsze dla Krzycha, przed A.13–A.19; tj 19 XII 2026):
 | FA-A.30 | Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian | L | opus | done | FA-A.04 |
 | FA-A.31 | Nowa strona pod hubem — z experience, pusta albo duplikat; 301 ze starego adresu oferty | L | opus | done | FA-A.30 |
 
-Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; filtry A.22 na O-65, obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
+Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 
 ## Stages 2–8
 

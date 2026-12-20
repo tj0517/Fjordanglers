@@ -117,6 +117,31 @@ export async function getInquiryExperience(ref: ExperienceRef): Promise<InquiryE
 }
 
 /**
+ * Which of `pages` each inquiry points at, keyed by INQUIRY id; inquiries that match nothing are
+ * absent. `pages` ordered by created_at asc: the first one per trip_id wins.
+ */
+export function matchExperiences<P extends { id: string; trip_id: string | null }>(
+  rows: Array<ExperienceRef & { id: string }>,
+  pages: P[],
+): Map<string, P> {
+  const byPageId = new Map<string, P>()
+  const byTripId = new Map<string, P>()
+  for (const page of pages) {
+    byPageId.set(page.id, page)
+    if (page.trip_id && !byTripId.has(page.trip_id)) byTripId.set(page.trip_id, page)
+  }
+
+  const result = new Map<string, P>()
+  for (const row of rows) {
+    const page =
+      (row.experience_page_id ? byPageId.get(row.experience_page_id) : undefined) ??
+      (row.trip_id ? byTripId.get(row.trip_id) : undefined)
+    if (page) result.set(row.id, page)
+  }
+  return result
+}
+
+/**
  * Resolve the experience of many inquiries with ONE query. The returned Map is keyed by
  * INQUIRY id; inquiries that resolve to nothing are absent.
  */
@@ -149,20 +174,7 @@ export async function getInquiryExperiences(
     return result
   }
 
-  const byPageId = new Map<string, ExperiencePageRow>()
-  const byTripId = new Map<string, ExperiencePageRow>()
-  for (const page of data ?? []) {
-    byPageId.set(page.id, page)
-    // Rows arrive ordered by created_at asc: the first one per trip_id is the earliest.
-    if (page.trip_id && !byTripId.has(page.trip_id)) byTripId.set(page.trip_id, page)
-  }
-
-  for (const row of rows) {
-    const page =
-      (row.experience_page_id ? byPageId.get(row.experience_page_id) : undefined) ??
-      (row.trip_id ? byTripId.get(row.trip_id) : undefined)
-    if (page) result.set(row.id, toExperience(page))
-  }
+  for (const [id, page] of matchExperiences(rows, data ?? [])) result.set(id, toExperience(page))
 
   return result
 }
