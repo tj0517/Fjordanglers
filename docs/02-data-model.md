@@ -350,6 +350,15 @@ archive_import_conversations (import_id, conversation_id, messages, new_messages
 **Access:** service role only; `anon` and `authenticated` have no grant. Bucket `archive-uploads`: private, 50 MiB,
 zip only, RESTRICTIVE policy against browser roles; holds a file only while it is processed.
 
+### Added in FA-A.23 — `inquiry_read_starts`, `inquiry_read_marks` (what each person has read)
+
+Behind the unread dot of the new panel. RLS on; `anon` and `authenticated` have no grant at all, an
+admin session included.
+- `inquiry_read_starts` (`user_id` is the key, `started_at`) — the first time a person opened the
+  Inquiries list; whatever arrived earlier is not unread for them.
+- `inquiry_read_marks` (`inquiry_id` + `user_id` is the key, `seen_through`) — how far a person has read
+  one inquiry, as the `messages.created_at` of the newest message that was on the screen.
+
 ### Added in FA-7.19 — e-mail texts, mail threads, attachments
 
 Migrations `20261220120000_fa_7_19_email_templates.sql`, `…120100_fa_7_19_email_threads.sql`,
