@@ -12,8 +12,10 @@
  * No `'use server'` here on purpose: these are plain server-side helpers, not
  * client-callable actions. They never throw — a lookup failure must not take down an
  * email, a Stripe call or a webhook — they log and return null / an empty Map.
+ * The one exception is `experienceCountriesOf()`, for the panel's screens, which must say that a read failed.
  */
 
+import { PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 
 export interface InquiryExperience {
@@ -120,7 +122,7 @@ export async function getInquiryExperience(ref: ExperienceRef): Promise<InquiryE
  * Which of `pages` each inquiry points at, keyed by INQUIRY id; inquiries that match nothing are
  * absent. `pages` ordered by created_at asc: the first one per trip_id wins.
  */
-export function matchExperiences<P extends { id: string; trip_id: string | null }>(
+function matchExperiences<P extends { id: string; trip_id: string | null }>(
   rows: Array<ExperienceRef & { id: string }>,
   pages: P[],
 ): Map<string, P> {
@@ -177,4 +179,13 @@ export async function getInquiryExperiences(
   for (const [id, page] of matchExperiences(rows, data ?? [])) result.set(id, toExperience(page))
 
   return result
+}
+
+/** The country of the experience of each inquiry, by INQUIRY id; absent when it points at none. Throws. */
+export async function experienceCountriesOf(rows: Array<ExperienceRef & { id: string }>): Promise<Map<string, string>> {
+  const db = createServiceClient()
+  const pages = await readAll(after => db.from('experience_pages').select('id, trip_id, country, created_at')
+    .gt('id', after).order('id').limit(PAGE))
+  const matched = matchExperiences(rows, pages.sort((a, b) => a.created_at.localeCompare(b.created_at)))
+  return new Map([...matched].map(([id, page]) => [id, page.country]))
 }

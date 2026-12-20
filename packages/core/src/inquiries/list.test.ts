@@ -1,11 +1,17 @@
 /** The query behind the Inquiries list (FA-A.22), against the real local database. */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries, type TestInquiry, type TestMessage } from '@fa/db/testing/inquiries'
+import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
 import { listInquiries } from './list'
+import { markInquiryRead, readingSince } from './read-marks'
 
 const at = (hour: number) => `2026-11-10T${String(hour).padStart(2, '0')}:00:00+00:00`
 const CREATED = at(0)
+
+let reader: RoleTestUser
+beforeAll(async () => { reader = await createRoleTestUser('staff') })
+afterAll(async () => { await reader.remove() })
 
 let cleanUp: (() => Promise<void>)[] = []
 afterEach(async () => {
@@ -17,7 +23,7 @@ afterEach(async () => {
 async function listed(...inquiries: TestInquiry[]) {
   const { ids, remove } = await createTestInquiries(inquiries.map(i => ({ ...i, row: { created_at: CREATED, ...i.row } })))
   cleanUp.push(remove)
-  const items = (await listInquiries()).filter(i => ids.includes(i.id))
+  const items = (await listInquiries(reader.id)).filter(i => ids.includes(i.id))
   return { items, of: (index: number) => items.find(i => i.id === ids[index])!, order: items.map(i => ids.indexOf(i.id)) }
 }
 
@@ -155,6 +161,91 @@ it('phases: handed_over is Paid, sections, postponed facts, the summary; only fi
   expect(of(2)).toMatchObject({ section: 'open', summary: 'Czeka na link', clientWrote: false })
   expect(Object.keys(of(2)).sort()).toEqual([
     'clientWrote', 'country', 'email', 'id', 'lastActivityAt', 'lastMessage', 'name', 'partySize', 'phase',
-    'postponedUntil', 'section', 'summary', 'tripLength', 'waitingForUs',
+    'postponedUntil', 'section', 'summary', 'tripLength', 'unread', 'waitingForUs',
   ])
+})
+
+describe('unread', () => {
+  const START = at(10)
+  const db = createServiceClient()
+  let people: RoleTestUser[] = []
+  beforeAll(async () => { people = await Promise.all([createRoleTestUser('staff'), createRoleTestUser('staff')]) })
+  afterAll(async () => { await Promise.all(people.map(user => user.remove())) })
+  afterEach(async () => { await db.from('inquiry_read_starts').delete().in('user_id', people.map(user => user.id)) })
+  /** Someone who opened the list for the first time at START. */
+  async function person(index = 0): Promise<string> {
+    const { error } = await db.from('inquiry_read_starts').insert({ user_id: people[index].id, started_at: START })
+    if (error != null) throw error
+    return people[index].id
+  }
+
+  async function make(...inquiries: TestInquiry[]) {
+    const { ids, remove } = await createTestInquiries(inquiries)
+    cleanUp.push(remove)
+    return ids
+  }
+  const unreadOf = async (userId: string, ids: string[]) => {
+    const items = await listInquiries(userId)
+    return ids.map(id => items.find(i => i.id === id)!.unread)
+  }
+  const old = { created_at: at(1) }
+  const message = (who: TestMessage['who'], hour: number, over: Partial<TestMessage> = {}): TestMessage => ({ who, at: at(hour), arrived: at(hour), body: 'x', ...over })
+
+  it.each<[string, boolean, TestInquiry]>([
+    ['a new inquiry', true, { row: { created_at: at(11) } }],
+    ['an inquiry from before the start', false, { row: old }],
+    ['a message from the client', true, { row: old, messages: [message('client', 11)] }],
+    ['a message from the guide', true, { row: old, messages: [message('guide', 11)] }],
+    ['our message to the client', false, { row: old, messages: [message('us', 11)] }],
+    ['our message to the guide', false, { row: old, messages: [message('us-to-guide', 11)] }],
+    ['the client wrote, then we did', true, { row: old, messages: [message('client', 11), message('us', 12)] }],
+    ['a message from before the start', false, { row: old, messages: [message('client', 9)] }],
+    ['an old message linked to the inquiry only now', true, { row: old, messages: [message('client', 5, { arrived: at(11) })] }],
+    ['in Postponed', true, { row: { ...old, status: 'postponed', postponed_from: 'new', postponed_until: '2027-03-01' }, messages: [message('client', 11)] }],
+    ['in Closed', true, { row: { ...old, status: 'lost' }, messages: [message('client', 11)] }],
+  ])('%s: %s', async (_name, want, inquiry) => {
+    expect(await unreadOf(await person(), await make(inquiry))).toEqual([want])
+  })
+
+  it('an inquiry typed in by hand with an earlier date is news too: its creation counts', async () => {
+    const [id] = await make({ row: old })
+    await db.from('inquiry_events').insert({ inquiry_id: id, type: 'inquiry.created', actor_kind: 'admin', source: 'app', occurred_at: at(1), created_at: at(11) })
+    expect(await unreadOf(await person(), [id])).toEqual([true])
+  })
+
+  it('reading clears it for one person only, up to what was shown; a later message lights it again', async () => {
+    const [me, other] = [await person(0), await person(1)]
+    const ids = await make({ row: old, messages: [message('client', 11), message('guide', 12)] })
+    await markInquiryRead(me, ids[0], at(11))
+    expect(await unreadOf(me, ids)).toEqual([true]) // the guide's message was not on the screen
+    await markInquiryRead(me, ids[0], at(12))
+    expect([await unreadOf(me, ids), await unreadOf(other, ids)]).toEqual([[false], [true]])
+    await markInquiryRead(me, ids[0], at(11)) // an older tab does not bring it back
+    expect(await unreadOf(me, ids)).toEqual([false])
+    await db.from('messages').insert({ inquiry_id: ids[0], channel: 'email', direction: 'inbound', counterpart: 'angler', status: 'received', body: 'x', created_at: at(13) })
+    expect(await unreadOf(me, ids)).toEqual([true])
+  })
+
+  it('nothing is lit the first time a person opens the list, and the start does not move later', async () => {
+    const newcomer = people[0]
+    const ids = await make({ messages: [message('client', 11)] }, {})
+    // Only these: other suites write to the same database meanwhile, and what they add now is unread.
+    expect(await unreadOf(newcomer.id, ids)).toEqual([false, false])
+    const since = await readingSince(newcomer.id)
+    await listInquiries(newcomer.id)
+    expect(await readingSince(newcomer.id)).toBe(since)
+  })
+
+  it('is right above 1000 read marks and 1000 messages of one read', async () => {
+    const me = await person()
+    const ids = await make(...Array.from({ length: 1050 }, (): TestInquiry => ({ row: old, messages: [message('client', 11)] })))
+    const lit = new Set([ids[0], ids[524], ids[1049]])
+    const read = ids.filter(id => !lit.has(id)).map(id => ({ user_id: me, inquiry_id: id, seen_through: at(11) }))
+    // One person has 1047 marks, and everyone's are in the same table.
+    const { error } = await db.from('inquiry_read_marks').insert([...read, ...ids.map(id => ({ user_id: reader.id, inquiry_id: id, seen_through: at(11) }))])
+    expect(error).toBeNull()
+    expect((await db.from('inquiry_read_marks').select('inquiry_id').eq('user_id', me)).data).toHaveLength(1000)
+    const unread = (await listInquiries(me)).filter(i => ids.includes(i.id) && i.unread).map(i => i.id)
+    expect(unread.sort()).toEqual([...lit].sort())
+  })
 })

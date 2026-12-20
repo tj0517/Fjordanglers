@@ -64,7 +64,9 @@ holds no provider client:
 - `sendMessage(client, params, channels)` — `ChannelConfig` (`channels/config.ts`): the sender and
   key for Resend, the WhatsApp and Instagram settings, and the app's "do not really send" switch;
 - `recordPastPayment(client, id, input, deps)` — `RecordPastPaymentDeps`: switch off a Stripe
-  payment link, look up a past EUR rate;
+  payment link, look up a past EUR rate. The new panel has no Stripe key: its dependency is a call
+  signed with `PANEL_SITE_SECRET` to `/api/deposit-link-off` in `apps/web`, which only switches off the
+  link that the named inquiry holds (FA-A.23);
 - `autoSendReply(params, deps)` — `AutoSendDeps`: `AiConfig` (`ai/config.ts`: the Anthropic key and
   the daily auto-send cap, 20 when not set) and the same `ChannelConfig`;
 - `classifyInquiry`, `draftReply`, `judgeReply`, `draftDepositLinkMessage`, `extractTripDetails` — the
@@ -76,7 +78,7 @@ holds no provider client:
 - `transition(…, { funnel })` — `FunnelDeps`: today's EUR rate, and whether what the AI read may be used.
 
 None has a default, so a caller that forgets them does not compile. `apps/web` builds them all in
-`src/lib/core-deps.ts`; another app that calls these functions builds its own.
+`src/lib/core-deps.ts`; `apps/admin` builds its two (funnel facts, past payment) in its own file of that name.
 
 **Server-only.** `./messages/*`, `./channels/*`, `./ai/*`, `./stripe/*` and `inquiries/list` have no `browser` export in
 `package.json`: a client component that imports them fails the build. The one exception is
@@ -171,6 +173,7 @@ pipeline, because the angler and the guide conversations run in parallel and loo
 new ─▶ qualifying ◀─▶ waiting_guide ◀─▶ offer_presented ─▶ awaiting_payment ─▶ paid ─▶ completed
  └─────────────────▶ waiting_guide  (lead arrives with a complete brief)
 any phase before payment ─▶ postponed (with a date) ─▶ the phase it came from
+                                                     └▶ paid   (only when the client's deposit arrives)
 any phase except completed ─▶ lost | cancelled
 lost ─▶ qualifying | waiting_guide | offer_presented   (restore — the angler came back)
 ```
@@ -191,7 +194,8 @@ lost ─▶ qualifying | waiting_guide | offer_presented   (restore — the angl
 Loops between `qualifying`, `waiting_guide` and `offer_presented` are allowed in both
 directions, all three ways (angler changes dates after seeing an offer → back to the
 guide), and `awaiting_payment` can fall back into that loop while nobody has paid yet.
-The money path is strict: `paid` is reachable **only** from `awaiting_payment`;
+The money path is strict: `paid` is reachable **only** from `awaiting_payment` (one exception, a
+deposit that arrives while the inquiry is postponed, see below);
 `awaiting_payment` only from `offer_presented`; `completed` only from `paid`.
 `lost` is restored only into the loop (`qualifying`, `waiting_guide`, `offer_presented`;
 FA-1.76, tj D5 a) — never straight to `awaiting_payment` or `paid` — and the restore
@@ -204,8 +208,11 @@ matching actions, with the AI agent on or off: `new` → `qualifying` (actor `sy
 
 **Postponed** keeps `postponed_until` and `postponed_from` on the row
 (`inquiries_postponed_check`: set exactly while postponed) and returns only to
-`postponed_from`. A client who pays a live link while postponed from `awaiting_payment` goes
-back there and on to `paid`, both steps logged (`transitionToPaid()`; tj, 2026-12-19).
+`postponed_from`. The date can be changed in place (`changeReturnDate()`, event
+`inquiry.return_date_changed`, FA-A.23). A client who pays a live link while postponed ends in
+`paid` whatever phase it was postponed from (tj, 2026-12-20): from `awaiting_payment` through that
+phase, both steps logged; from an earlier one straight to `paid`. Only `transitionToPaid()` does
+that; `transition()` and every manual choice still refuse `postponed` → `paid`.
 Postponed inquiries are not open deals and not overdue in `offer-sla`.
 
 **Handover is not a phase.** It is a tick — `handed_over_at`, `handed_over_by` — set by
