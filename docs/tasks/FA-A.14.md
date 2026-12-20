@@ -9,6 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.14-vector-store
+pr: 294
 depends_on: [FA-A.13]
 blocked_by_questions: []
 touches_db: true
