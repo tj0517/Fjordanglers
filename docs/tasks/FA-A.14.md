@@ -2,7 +2,7 @@
 id: FA-A.14
 title: Baza wektorowa z rozmów (nowy dostawca embeddingów dopuszczony przez tj 17.12)
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
@@ -91,3 +91,5 @@ supabase db reset && supabase db diff --local
 - 2026-12-17, tj: „baza wektorowa musi być w K1, bo z niej uzupełniane są dane”.
 - 2026-12-20, tj: indeksowanie rusza samo po każdym imporcie; „Index now” na stronie Import do pierwszego pełnego indeksowania i nadrabiania, widoczny dla staff i admin; awaria Voyage nie psuje importu i pokazuje komunikat pod licznikiem.
 - 2026-12-20, tj: model `voyage-4` zamiast `voyage-3.5` (cennik Voyage z 2026-11-25: 3.5 to starszy model bez darmowych tokenów; voyage-4 w tej samej cenie, pierwsze 200 mln tokenów za darmo).
+- 2026-12-20, tj: klucz Voyage w pliku poza repo tylko do jednorazowego nagrania wektorów testu rankingu (próbki FA-A.13 i trzy pytania); opt-out z trenowania i zmienna w Vercelu po stronie tj, przed pierwszym „Index now” na produkcji.
+- 2026-12-20: karta przewodnika pokazuje tylko linię licznika (komunikat o awarii i przycisk tylko na stronie Import), zgodnie z zatwierdzonym obrazem.
