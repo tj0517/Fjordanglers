@@ -73,7 +73,7 @@ describe('incremental indexing', () => {
     expect([embedder.calls, sent.length]).toEqual([2, 1])
     expect(sent[0]).toContain('one new message about the boat')
     expect(chunksOf(chat.id)).toBeGreaterThanOrEqual(stored)
-    expect(Number(sql(`select count(*) from public.archive_chunks where conversation_id = '${chat.id}' and body like '%one new message about the boat%'`))).toBe(1)
+    expect(Number(sql(`select count(*) from public.archive_chunks where conversation_id = '${chat.id}' and model = '${MODEL}' and body like '%one new message about the boat%'`))).toBe(1)
   })
 
   it('the counter counts a conversation as indexed only once its chunks are saved', async () => {
