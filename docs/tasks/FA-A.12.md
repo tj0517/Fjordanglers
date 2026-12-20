@@ -56,26 +56,26 @@ Na karcie przewodnika (`/guides/[id]`) sekcja „Areas”, bezpośrednio nad „
 **Czego nie będzie:** sprawdzania przez bota, czy klient mieści się w obszarze; zmian w starym panelu i na stronie publicznej.
 
 ## Zakres
-- [ ] Migracja (osobny PR z gałęzi `-db`): tabela obszarów (przewodnik, nazwa, `geometry(MultiPolygon, 4326)`, kto i kiedy); nazwa unikalna u przewodnika bez względu na wielkość liter i spacje na końcach; tylko poprawne, niepuste kształty w granicach świata i w rozsądnym rozmiarze; klucz obcy z pozycji cennika, który pilnuje też tego samego przewodnika.
-- [ ] Usunięty obszar zostaje w historii cen; jego nazwy można użyć ponownie.
-- [ ] Funkcje bazy: utwórz, zmień nazwę, zmień kształt, usuń; wpis `audit_log` w tej samej transakcji. Usunięcie rozlicza przypięte ceny i czekające propozycje w tej samej transakcji, a bez decyzji odmawia.
-- [ ] Funkcje cennika odrzucają obszar innego przewodnika i obszar usunięty, także `guide_price_entry_propose`.
-- [ ] RLS bez polityk i `REVOKE ALL` dla `anon` i `authenticated`, jak w FA-A.10; typy i `docs/02-data-model.md`.
-- [ ] Odczyt i zapis obszarów w `packages/db/src/guides/`; przeglądarka dostaje GeoJSON; formularz ceny niesie obszar.
-- [ ] Akcje w `apps/admin/src/actions/guides.ts`, każda zaczyna od `requireStaff()`.
-- [ ] Mapa w `apps/admin`: Leaflet, react-leaflet, leaflet-draw w wersjach z `apps/web`, kafelki OSM z podpisem, ładowana tylko w przeglądarce.
+- [x] Migracja (osobny PR z gałęzi `-db`): tabela obszarów (przewodnik, nazwa, `geometry(MultiPolygon, 4326)`, kto i kiedy); nazwa unikalna u przewodnika bez względu na wielkość liter i spacje na końcach; tylko poprawne, niepuste kształty w granicach świata i w rozsądnym rozmiarze; klucz obcy z pozycji cennika, który pilnuje też tego samego przewodnika.
+- [x] Usunięty obszar zostaje w historii cen; jego nazwy można użyć ponownie.
+- [x] Funkcje bazy: utwórz, zmień nazwę, zmień kształt, usuń; wpis `audit_log` w tej samej transakcji. Usunięcie rozlicza przypięte ceny i czekające propozycje w tej samej transakcji, a bez decyzji odmawia.
+- [x] Funkcje cennika odrzucają obszar innego przewodnika i obszar usunięty, także `guide_price_entry_propose`.
+- [x] RLS bez polityk i `REVOKE ALL` dla `anon` i `authenticated`, jak w FA-A.10; typy i `docs/02-data-model.md`.
+- [x] Odczyt i zapis obszarów w `packages/db/src/guides/`; przeglądarka dostaje GeoJSON; formularz ceny niesie obszar.
+- [x] Akcje w `apps/admin/src/actions/guides.ts`, każda zaczyna od `requireStaff()`.
+- [x] Mapa w `apps/admin`: Leaflet, react-leaflet, leaflet-draw w wersjach z `apps/web`, kafelki OSM z podpisem, ładowana tylko w przeglądarce.
 
 ## Gotowe, gdy
-- [ ] e2e: obszar z dwoma osobnymi kształtami, nazwa, przypięta cena → po odświeżeniu obszar, oba kształty i przypięcie są.
-- [ ] e2e: usunięcie obszaru z ceną, raz z każdą decyzją; raz ze zderzeniem, gdzie do odpowiedzi nic się nie zmienia.
-- [ ] e2e na szerokości telefonu: mapa i lista widoczne, cenę można przypiąć, przycisków rysowania nie ma.
-- [ ] Test: zmiana nazwy i kształtu zostawia przypięcia; każdy zapis ma wiersz `audit_log` z identyfikatorem osoby.
-- [ ] RED: baza odrzuca punkt, linię, pusty kształt i wielokąt, który sam się przecina; akcja odrzuca je z czytelnym komunikatem.
-- [ ] RED: baza odrzuca przypięcie ceny do obszaru innego przewodnika i do usuniętego oraz drugi obszar o tej samej nazwie inną wielkością liter.
-- [ ] RED: usunięcie obszaru z cenami bez decyzji jest odrzucone i nic się nie zmienia.
-- [ ] RED: klucz publiczny oraz sesja przewodnika i wędkarza nie czytają tabeli i nie uruchamiają funkcji; każda nowa akcja im odmawia i nic nie zapisuje.
-- [ ] Zrzuty w `.fa-proofs/fa-a.12/`, lokalnie, nie commitowane.
-- [ ] `supabase db reset` przechodzi, `supabase db diff --local` pusty, typy bez dryfu, `pnpm turbo run typecheck lint test build` zielone.
+- [x] e2e: obszar z dwoma osobnymi kształtami, nazwa, przypięta cena → po odświeżeniu obszar, oba kształty i przypięcie są.
+- [x] e2e: usunięcie obszaru z ceną, raz z każdą decyzją; raz ze zderzeniem, gdzie do odpowiedzi nic się nie zmienia.
+- [x] e2e na szerokości telefonu: mapa i lista widoczne, cenę można przypiąć, przycisków rysowania nie ma.
+- [x] Test: zmiana nazwy i kształtu zostawia przypięcia; każdy zapis ma wiersz `audit_log` z identyfikatorem osoby.
+- [x] RED: baza odrzuca punkt, linię, pusty kształt i wielokąt, który sam się przecina; akcja odrzuca je z czytelnym komunikatem.
+- [x] RED: baza odrzuca przypięcie ceny do obszaru innego przewodnika i do usuniętego oraz drugi obszar o tej samej nazwie inną wielkością liter.
+- [x] RED: usunięcie obszaru z cenami bez decyzji jest odrzucone i nic się nie zmienia.
+- [x] RED: klucz publiczny oraz sesja przewodnika i wędkarza nie czytają tabeli i nie uruchamiają funkcji; każda nowa akcja im odmawia i nic nie zapisuje.
+- [x] Zrzuty w `.fa-proofs/fa-a.12/`, lokalnie, nie commitowane.
+- [x] `supabase db reset` przechodzi, `supabase db diff --local` pusty, typy bez dryfu, `pnpm turbo run typecheck lint test build` zielone.
 - [ ] CI na ostatnim commicie obu PR-ów zielone (`check`, `knip`, `db`, `secrets`).
 
 ## Poza zakresem
@@ -99,6 +99,17 @@ pnpm --filter @fa/admin test:e2e
 
 ## Decyzje techniczne
 - 2026-12-19 · Leaflet + OSM, bez płatnego dostawcy · biblioteki już są w repo, skala to kilkadziesiąt przewodników.
+- 2026-12-20 · usunięty obszar dostaje `deleted_at`, wiersz zostaje · historia cen wskazuje na obszar i musi umieć podać jego nazwę · odrzucone: kasowanie wiersza z `SET NULL`.
+- 2026-12-20 · ten sam przewodnik: klucz obcy `(guide_id, area_id)`; nieusunięty obszar: trigger na pozycjach cennika · klucz obcy nie widzi `deleted_at`, a sprawdzenie tylko w funkcjach ominąłby zwykły zapis · odrzucone: sama walidacja w akcji.
+- 2026-12-20 · numer wersji obszaru przy każdym zapisie · zapis na nieaktualnym stanie jest odrzucany zamiast nadpisać cudzą zmianę · odrzucone: ostatni wygrywa.
+- 2026-12-20 · okno usuwania wysyła listę cen, które pokazało · cena przypięta w międzyczasie zatrzymuje usunięcie, zamiast zostać rozliczona bez wiedzy osoby.
+- 2026-12-20 · przeniesiona cena potwierdzona to nowy wiersz z `corrects_id`, jak przy „Correct”; czekająca propozycja zmienia obszar w miejscu · propozycja nie ma jeszcze historii do zachowania.
+- 2026-12-20 · kształty jednego obszaru, które na siebie zachodzą, są odrzucane z komunikatem · odrzucone: ciche scalanie, bo zmienia rysunek bez wiedzy osoby. Różne obszary mogą się nakładać.
+- 2026-12-20 · limit 2000 punktów na obszar, współrzędne do 6 miejsc (około 10 cm).
+- 2026-12-20 · „komputer” to szerokość od 1024 px (`lg`, ten sam próg co menu panelu) · odrzucone: wykrywanie dotyku, bo laptopy z dotykiem też je zgłaszają.
+- 2026-12-20 · okno usuwania na natywnym `<dialog>` · fokus i Escape bez nowej biblioteki.
+- 2026-12-20 · mapa pozwala wyjść poza 180. południk, a narysowane punkty wracają do −180…180 · Nowa Zelandia leży tuż przy krawędzi i inaczej nie stanęłaby na środku.
+- 2026-12-20 · nazwa obszaru w tytule okna fontem treści · Fraunces z repo nie ma „ō” i pokazywał „Taupo¯”.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: „zaznaczyć obszar na mapie, w jakim on działa… pod bota też”; cennik przypięty do rejonu „byłoby genialnie”.

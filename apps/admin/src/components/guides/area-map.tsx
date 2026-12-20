@@ -1,0 +1,151 @@
+'use client'
+
+/**
+ * The map of a guide's areas (FA-A.12): Leaflet with leaflet-draw on OpenStreetMap tiles. Loaded only
+ * in the browser (`next/dynamic`, `ssr: false`), because Leaflet needs `window` as soon as it is imported.
+ * Area names reach Leaflet as React children, never as a string, which it would read as HTML.
+ */
+import { useEffect, useEffectEvent, useRef } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import 'leaflet-draw'
+import 'leaflet-draw/dist/leaflet.draw.css'
+import { MapContainer, Polygon, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import type { GuideArea } from '@fa/db/guides/areas'
+import type { Position } from '@fa/db/shared/guides/area'
+import type { Bounds } from '@/lib/country-bounds'
+
+/** One drawn outline, closed: the first point again at the end. */
+export interface DrawnShape { key: number; ring: Position[] }
+
+const STYLE = { color: '#0A2E4D', weight: 2, fillColor: '#0A2E4D', fillOpacity: 0.12 }
+const DRAWN = { color: '#E67E50', weight: 2, fillColor: '#E67E50', fillOpacity: 0.18 }
+// One more world to each side, so that New Zealand, next to the 180th meridian, can stand in the middle.
+const WORLDS: Bounds = [[-90, -540], [90, 540]]
+
+const FIT = { padding: [24, 24] as [number, number], maxZoom: 12 }
+
+const toLeaflet = (ring: Position[]) => ring.slice(0, -1).map(([lng, lat]): [number, number] => [lat, lng])
+
+function ringOf(layer: L.Polygon): Position[] {
+  const corners = layer.getLatLngs().flat(2)
+  // Drawn on a repeated copy of the world: back to the real one.
+  const turns = Math.round(corners.reduce((sum, { lng }) => sum + lng, 0) / corners.length / 360)
+  const points = corners.map(({ lat, lng }): Position => [lng - 360 * turns, lat])
+  return [...points, points[0]]
+}
+
+interface Props {
+  areas:   GuideArea[]
+  /** Where the map opens when there are no areas. */
+  initial: Bounds
+  /** What is being drawn or edited now, or null. */
+  draft: {
+    /** An area opened for editing: the map moves to it, so that its points do not lie on each other. */
+    focus:      boolean
+    shapes:     DrawnShape[]
+    /** The next clicks outline a new shape. */
+    outlining:  boolean
+    onOutlined: (ring: Position[]) => void
+    /** Outlining ended, with a shape or without one (Escape). */
+    onStop:     () => void
+    onEdited:   (key: number, ring: Position[]) => void
+  } | null
+}
+
+export default function AreaMap({ areas, initial, draft }: Props) {
+  const corners = areas.flatMap(a => a.shape.coordinates.flat(2)).map(([lng, lat]): [number, number] => [lat, lng])
+  return (
+    <MapContainer
+      bounds={corners.length > 0 ? L.latLngBounds(corners) : initial}
+      boundsOptions={FIT}
+      maxBounds={WORLDS} minZoom={1} scrollWheelZoom={false}
+      className="isolate h-72 w-full rounded-2xl border border-primary/8 lg:h-[26rem]"
+    >
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
+      />
+      {areas.map(area => area.shape.coordinates.map(([ring], i) => (
+        // Leaflet keeps the options a layer was made with, so a new version is a new layer.
+        <Polygon key={`${area.id}:${area.version}:${i}`} positions={toLeaflet(ring)} pathOptions={STYLE} interactive={false}>
+          <Tooltip permanent direction="center">{area.name}</Tooltip>
+        </Polygon>
+      )))}
+      {draft?.shapes.map((shape, i) => (
+        <EditableShape key={shape.key} number={i + 1} ring={shape.ring} onEdited={ring => draft.onEdited(shape.key, ring)} />
+      ))}
+      {draft?.focus === true && <FitOnce rings={draft.shapes.map(s => s.ring)} />}
+      {draft?.outlining === true && <Outliner onOutlined={draft.onOutlined} onStop={draft.onStop} />}
+    </MapContainer>
+  )
+}
+
+function FitOnce({ rings }: { rings: Position[][] }) {
+  const map = useMap()
+  const fit = useEffectEvent(() => {
+    const corners = rings.flatMap(toLeaflet)
+    if (corners.length > 0) map.fitBounds(L.latLngBounds(corners), { ...FIT, animate: false })
+  })
+  useEffect(() => fit(), [map])
+  return null
+}
+
+/** Outline a shape click by click; a click on the first point closes it. */
+function Outliner({ onOutlined, onStop }: { onOutlined: (ring: Position[]) => void; onStop: () => void }) {
+  const map = useMap()
+  const created = useEffectEvent((layer: L.Layer) => { if (layer instanceof L.Polygon) onOutlined(ringOf(layer)) })
+  const stopped = useEffectEvent(onStop)
+
+  useEffect(() => {
+    const onCreated = (event: L.LeafletEvent) => created(event.layer)
+    const onDrawStop = () => stopped()
+    const tool = new L.Draw.Polygon(map as L.DrawMap, { allowIntersection: false, showArea: false, shapeOptions: DRAWN })
+    map.on(L.Draw.Event.CREATED, onCreated)
+    map.on(L.Draw.Event.DRAWSTOP, onDrawStop)
+    tool.enable()
+    return () => {
+      map.off(L.Draw.Event.CREATED, onCreated)
+      map.off(L.Draw.Event.DRAWSTOP, onDrawStop)
+      tool.disable()
+    }
+  }, [map])
+  return null
+}
+
+/**
+ * A shape with handles: drag a point, drag a middle one to add a point, click one to remove it. Leaflet
+ * owns the outline while it is on the map; `ring` is read once.
+ */
+function EditableShape({ ring, number, onEdited }: { ring: Position[]; number: number; onEdited: (ring: Position[]) => void }) {
+  const map = useMap()
+  const layer = useRef<L.Polygon | null>(null)
+  const first = useRef(ring)
+  const edited = useEffectEvent(onEdited)
+
+  useEffect(() => {
+    // `poly` is leaflet-draw's: while a point is dragged, the outline cannot cross itself.
+    const options = { ...DRAWN, poly: { allowIntersection: false } }
+    // leaflet-draw gives every polygon an `editing` handler; its types do not say so.
+    const polygon = new L.Polygon(toLeaflet(first.current), options) as L.Polygon & { editing: L.Handler }
+    const onEdit = () => {
+      first.current = ringOf(polygon)
+      edited(first.current)
+    }
+    polygon.on('edit', onEdit)
+    polygon.addTo(map)
+    polygon.editing.enable()
+    layer.current = polygon
+    return () => {
+      polygon.off('edit', onEdit)
+      polygon.editing.disable()
+      polygon.remove()
+      layer.current = null
+    }
+  }, [map])
+
+  useEffect(() => {
+    layer.current?.unbindTooltip().bindTooltip(`Shape ${number}`, { permanent: true, direction: 'center' })
+  }, [number])
+  return null
+}

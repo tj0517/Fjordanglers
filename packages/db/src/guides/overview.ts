@@ -6,6 +6,7 @@
  */
 import { createServiceClient } from '../server'
 import { GUIDE_CARD_KEYS, type GuideFieldKey, type GuideFieldValue } from '../shared/guides/fields'
+import { readGuideAreas, type GuideArea } from './areas'
 import { GuideFactError, factError } from './facts-shared'
 import { confirmGuideField, correctGuideField, readGuideFields, rejectGuideField, withdrawGuideField, type GuideFieldState } from './fields'
 import {
@@ -109,16 +110,18 @@ export interface GuideCard {
   name:   string
   fields: Record<GuideFieldKey, GuideFieldState>
   prices: StoredPriceEntry[]
+  areas:  GuideArea[]
   /** Names of the people who decided about something here, by id. */
   people: Record<string, string>
 }
 
 export async function readGuideCard(guideId: string): Promise<GuideCard | null> {
   const db = createServiceClient()
-  const [guide, fields, prices] = await Promise.all([
+  const [guide, fields, prices, areas] = await Promise.all([
     db.from('guides').select('id, full_name').eq('id', guideId).maybeSingle(),
     readGuideFields(guideId),
     readPriceList(guideId),
+    readGuideAreas(guideId),
   ])
   if (guide.error != null) throw factError(guide.error)
   if (guide.data == null) return null
@@ -130,6 +133,7 @@ export async function readGuideCard(guideId: string): Promise<GuideCard | null> 
     name:   typeof name === 'string' ? name : guide.data.full_name,
     fields,
     prices,
+    areas,
     people: await namesOf([...new Set(deciders.filter(id => id != null))]),
   }
 }
@@ -173,8 +177,7 @@ export async function decideGuideField(input: {
 
 export type PriceDecision =
   | { kind: 'confirm'; answer?: ClashAnswer }
-  /** The entry keeps its area: the screen has no control for it until FA-A.12. */
-  | { kind: 'correct'; entry: Omit<PriceEntryContent, 'areaId'>; answer?: ClashAnswer }
+  | { kind: 'correct'; entry: PriceEntryContent; answer?: ClashAnswer }
   | { kind: 'reject' }
   | { kind: 'withdraw' }
 
@@ -184,10 +187,7 @@ export async function decidePriceEntry(input: {
   const { guideId, entryId, decision, actorId } = input
   await assertOfGuide('guide_price_entries', entryId, guideId)
   if (decision.kind === 'confirm') await confirmPriceEntry({ guideId, entryId, actorId, answer: decision.answer })
-  if (decision.kind === 'correct') {
-    const areaId = (await readPriceList(guideId)).find(e => e.id === entryId)?.areaId ?? null
-    await correctPriceEntry({ guideId, entryId, actorId, entry: { ...decision.entry, areaId }, answer: decision.answer })
-  }
+  if (decision.kind === 'correct') await correctPriceEntry({ guideId, entryId, actorId, entry: decision.entry, answer: decision.answer })
   if (decision.kind === 'reject') await rejectPriceEntry(entryId, actorId)
   if (decision.kind === 'withdraw') await withdrawPriceEntry(entryId, actorId)
 }

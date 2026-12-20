@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { readGuideCard } from '@fa/db/guides/overview'
 import { GUIDE_FIELDS, type FieldGroup } from '@fa/db/shared/guides/fields'
 import { GuideIdSchema } from '@fa/db/shared/guides/screen-input'
+import { Areas } from '@/components/guides/areas'
 import { FieldRow } from '@/components/guides/field-row'
 import { PriceList } from '@/components/guides/price-list'
 import { CARD } from '@/components/guides/ui'
@@ -14,7 +15,7 @@ export default staffPage(async ({ params }: { params: Promise<{ id: string }> })
   const id = GuideIdSchema.safeParse((await params).id)
   const card = id.success ? await readGuideCard(id.data) : null
   if (card == null) notFound()
-  const { fields, prices, empty } = cardView(card)
+  const { fields, prices, areas, country, empty } = cardView(card)
 
   return (
     <div className="max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
@@ -30,7 +31,8 @@ export default staffPage(async ({ params }: { params: Promise<{ id: string }> })
           </div>
         </section>
       ))}
-      <PriceList guideId={card.id} entries={prices} />
+      <Areas guideId={card.id} areas={areas} entries={prices} country={country} />
+      <PriceList guideId={card.id} entries={prices} areas={areas.map(({ id, name }) => ({ id, name }))} />
     </div>
   )
 })

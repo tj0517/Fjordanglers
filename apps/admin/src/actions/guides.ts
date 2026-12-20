@@ -2,13 +2,17 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireStaff } from '@fa/db/auth/guards'
+import { addGuideArea, deleteGuideArea, renameGuideArea, reshapeGuideArea } from '@fa/db/guides/areas'
 import { GuideFactError } from '@fa/db/guides/facts-shared'
 import { addGuideField } from '@fa/db/guides/fields'
 import { decideGuideField, decidePriceEntry } from '@fa/db/guides/overview'
 import { addPriceEntry } from '@fa/db/guides/price-list'
+import { readAreaName, readAreaShape } from '@fa/db/shared/guides/area'
 import { fieldValueFromText } from '@fa/db/shared/guides/field-text'
 import { readPriceForm } from '@fa/db/shared/guides/price-form'
-import { AddFieldInput, AddPriceInput, DecideFieldInput, DecidePriceInput } from '@fa/db/shared/guides/screen-input'
+import {
+  AddAreaInput, AddFieldInput, AddPriceInput, DecideFieldInput, DecidePriceInput, DeleteAreaInput, RenameAreaInput, ReshapeAreaInput,
+} from '@fa/db/shared/guides/screen-input'
 import { STALE, type SaveResult } from '@/lib/save-result'
 
 // Each action: who is calling, then the shape of the input, then one @fa/db function with that
@@ -18,6 +22,9 @@ const MESSAGES: Record<GuideFactError['code'], string> = {
   not_found:       'This is not here any more. The current state is shown.',
   already_decided: STALE,
   clash:           'There is already a confirmed price for the same thing on the same days.',
+  name_taken:      'This guide already has an area with this name.',
+  bad_shape:       'An outline crosses itself, or two shapes overlap. Correct the drawing and save again.',
+  in_use:          'There are prices pinned to this area now. Choose what happens to them.',
   invalid:         'Not saved: this value is not valid.',
   failed:          'Not saved. Please try again.',
 }
@@ -26,15 +33,15 @@ const refused = (message: string): SaveResult => ({ ok: false, reason: 'refused'
 const BAD_INPUT = refused(MESSAGES.invalid)
 
 /** Runs the write, turns its refusal into a message, and refreshes the card and the list either way. */
-async function save(guideId: string, write: () => Promise<unknown>): Promise<SaveResult> {
+async function save(guideId: string, write: () => Promise<unknown>, messages = MESSAGES): Promise<SaveResult> {
   let result: SaveResult = { ok: true }
   try {
     await write()
   } catch (error) {
     const code = error instanceof GuideFactError ? error.code : 'failed'
     if (code === 'failed') console.error('[admin/guides] save failed:', error instanceof Error ? error.message : error)
-    const stale = code === 'not_found' || code === 'already_decided'
-    result = { ok: false, reason: code === 'clash' ? 'clash' : stale ? 'stale' : 'refused', message: MESSAGES[code] }
+    const stale = code === 'not_found' || code === 'already_decided' || code === 'in_use'
+    result = { ok: false, reason: code === 'clash' ? 'clash' : stale ? 'stale' : 'refused', message: messages[code] }
   }
   revalidatePath('/guides')
   revalidatePath(`/guides/${guideId}`)
@@ -72,7 +79,7 @@ export async function addPrice(input: unknown): Promise<SaveResult> {
 
   const read = readPriceForm(form)
   if (!read.ok) return refused(read.message)
-  return save(guideId, () => addPriceEntry({ guideId, entry: { ...read.entry, areaId: null }, answer, actorId: userId }))
+  return save(guideId, () => addPriceEntry({ guideId, entry: read.entry, answer, actorId: userId }))
 }
 
 export async function decidePrice(input: unknown): Promise<SaveResult> {
@@ -88,4 +95,49 @@ export async function decidePrice(input: unknown): Promise<SaveResult> {
   return save(guideId, () => decidePriceEntry({
     guideId, entryId, decision: { kind: 'correct', entry, answer: decision.answer }, actorId: userId,
   }))
+}
+
+const AREA_CHANGED = 'Someone else changed or deleted this area first. The current state is shown.'
+const AREA_MESSAGES = { ...MESSAGES, not_found: AREA_CHANGED, already_decided: AREA_CHANGED }
+
+export async function addArea(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = AddAreaInput.safeParse(input)
+  if (!parsed.success) return BAD_INPUT
+  const { guideId } = parsed.data
+
+  const shape = readAreaShape(parsed.data.shape)
+  if (!shape.ok) return refused(shape.message)
+  const name = readAreaName(parsed.data.name)
+  if (!name.ok) return refused(name.message)
+  return save(guideId, () => addGuideArea({ guideId, name: name.value, shape: shape.value, actorId: userId }), AREA_MESSAGES)
+}
+
+export async function renameArea(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = RenameAreaInput.safeParse(input)
+  if (!parsed.success) return BAD_INPUT
+  const { guideId, areaId, version } = parsed.data
+
+  const name = readAreaName(parsed.data.name)
+  if (!name.ok) return refused(name.message)
+  return save(guideId, () => renameGuideArea({ guideId, areaId, version, name: name.value, actorId: userId }), AREA_MESSAGES)
+}
+
+export async function reshapeArea(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = ReshapeAreaInput.safeParse(input)
+  if (!parsed.success) return BAD_INPUT
+  const { guideId, areaId, version } = parsed.data
+
+  const shape = readAreaShape(parsed.data.shape)
+  if (!shape.ok) return refused(shape.message)
+  return save(guideId, () => reshapeGuideArea({ guideId, areaId, version, shape: shape.value, actorId: userId }), AREA_MESSAGES)
+}
+
+export async function deleteArea(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = DeleteAreaInput.safeParse(input)
+  if (!parsed.success) return BAD_INPUT
+  return save(parsed.data.guideId, () => deleteGuideArea({ ...parsed.data, actorId: userId }), AREA_MESSAGES)
 }
