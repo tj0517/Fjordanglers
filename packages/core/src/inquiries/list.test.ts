@@ -40,11 +40,36 @@ describe('order', () => {
   })
 })
 
+describe('order of the sections', () => {
+  const postponed = (postponed_until: string, hour: number, over = {}): TestInquiry => ({
+    row: { status: 'postponed', postponed_from: 'qualifying', postponed_until, ...over }, messages: [client(hour)],
+  })
+
+  it('Postponed: the nearest return first, whatever the last activity; the same date: the latest activity', async () => {
+    const { order } = await listed(
+      postponed('2027-09-01', 20, { postponed_client_wrote_at: at(20) }),
+      postponed('2027-03-01', 2),
+      postponed('2027-01-15', 1),
+      postponed('2027-03-01', 9),
+    )
+    expect(order).toEqual([2, 3, 1, 0])
+  })
+
+  it('Closed: the latest activity first, whatever the phase', async () => {
+    const { order } = await listed(
+      { row: { status: 'lost' }, messages: [client(3)] },
+      { row: { status: 'paid' }, messages: [client(8)] },
+      { row: { status: 'cancelled' }, messages: [client(5)] },
+    )
+    expect(order).toEqual([1, 2, 0])
+  })
+})
+
 describe('the last message', () => {
   it.each<[string, TestMessage[], object]>([
     ['from the client', [us(1), { ...client(2), channel: 'whatsapp' }], { from: 'client', channel: 'whatsapp', text: 'from the client' }],
     ['from us', [client(1), us(2)], { from: 'us', channel: 'email', text: 'from us' }],
-    ['from us to the guide', [client(1), { ...us(2), who: 'us-to-guide' }], { from: 'us', channel: 'email', text: 'from us' }],
+    ['from us to the guide', [client(1), { ...us(2), who: 'us-to-guide' }], { from: 'us-to-guide', channel: 'email', text: 'from us' }],
     ['from the guide', [client(1), { ...guide(2), channel: 'instagram' }], { from: 'guide', channel: 'instagram', text: 'from the guide' }],
     ['a delivered and a read one count', [client(1), { ...us(2), status: 'delivered' }, { ...us(3, 'read one'), status: 'read' }], { from: 'us', channel: 'email', text: 'read one' }],
     ['a draft, a queued and a failed one are skipped', [client(1), ...['draft', 'queued', 'failed'].map((status, i) => ({ ...us(2 + i), status }))], { from: 'client', channel: 'email', text: 'from the client' }],

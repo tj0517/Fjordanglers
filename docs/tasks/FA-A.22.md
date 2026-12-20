@@ -46,9 +46,9 @@ Closed (194) ▸
 ```
 - **Lista główna:** tylko fazy otwarte: New, Collecting info, Waiting guide, Offer presented, Awaiting payment. New na górze, potem reszta; w każdej grupie najpierw ostatnia aktywność.
 - **Wiersz:** imię; kraj, liczba wędkarzy, długość wyjazdu; faza; czas ostatniej aktywności; ostatnia wiadomość z kanałem i autorem; jedno zdanie podsumowania AI. Faktu o wyjeździe, którego nikt nie zna, nie ma w wierszu.
-- **Ostatnia wiadomość:** od klienta, od nas albo od przewodnika, z podpisem. Szkice się nie liczą. Gdy nie ma żadnej, widać tekst z formularza.
+- **Ostatnia wiadomość:** od klienta („Client”), od nas („You”) albo od przewodnika („Guide”); nasza do przewodnika ma podpis „You to guide”. Szkice się nie liczą. Gdy nie ma żadnej, widać tekst z formularza.
 - **Brak podsumowania:** linijki po prostu nie ma (dziś normalny stan na produkcji).
-- **Postponed (n):** zwinięte; po rozwinięciu wiersz ma też datę powrotu. Gdy klient napisał w trakcie odłożenia, „client wrote” stoi w wierszu i w zwiniętym nagłówku.
+- **Postponed (n):** zwinięte, najbliższy powrót na górze, a przy tej samej dacie ostatnia aktywność („client wrote” nie zmienia miejsca); po rozwinięciu wiersz ma też datę powrotu. Gdy klient napisał w trakcie odłożenia, „client wrote” stoi w wierszu i w zwiniętym nagłówku.
 - **Closed (n):** zwinięte; Paid, Completed, Lost i Cancelled, każde z fazą.
 - **Search** po imieniu i mailu. **Phase** i **Country**: jedna wartość. **Waiting for us**: przełącznik — otwarte zapytania, w których ostatnia wiadomość w rozmowie z klientem jest od klienta, albo New bez żadnej wiadomości. Filtry i szukanie łączą się, obejmują też zwinięte sekcje, a liczby w nagłówkach mówią, ile pasuje.
 - **Wiersze nie są klikalne** do FA-A.23. **Kropki i filtra Unread nie ma**; przychodzą razem z kartą.
@@ -105,3 +105,7 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-20, tj: zakończone zapytania są zwinięte na dole listy.
 - 2026-12-20, tj: kropka „nieprzeczytane” gaśnie po otwarciu zapytania, osobno dla każdej osoby.
 - 2026-12-20, tj: kropka i filtr Unread przychodzą razem z kartą (FA-A.23); do tego czasu wiersze nie są klikalne.
+- 2026-12-20, tj: podgląd obejrzany, wygląd zostaje.
+- 2026-12-20, tj: „1 angler” zostaje na liście także wtedy, gdy nikt nie podał liczby; poprawka zostaje w `docs/deferred-tasks.md`.
+- 2026-12-20, tj: nasza wiadomość do przewodnika ma podpis „You to guide”.
+- 2026-12-20, tj: Postponed — najbliższy powrót na górze.

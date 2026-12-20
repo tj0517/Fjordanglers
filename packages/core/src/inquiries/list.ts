@@ -14,7 +14,7 @@ import { TRIP_LENGTH_OPTIONS } from './trip-length'
 type InquirySection = 'open' | 'postponed' | 'closed'
 
 export interface InquiryListMessage {
-  from:    'client' | 'us' | 'guide'
+  from:    'client' | 'us' | 'us-to-guide' | 'guide'
   /** `form`: the text of the inquiry form, shown until there is a message. */
   channel: 'email' | 'whatsapp' | 'instagram' | 'form'
   /** One line, cut to SNIPPET characters. */
@@ -86,6 +86,11 @@ function snippet(text: string): string {
   return line.length > SNIPPET ? `${line.slice(0, SNIPPET).trimEnd()}…` : line
 }
 
+function authorOf({ direction, counterpart }: { direction: string; counterpart: string }): InquiryListMessage['from'] {
+  if (counterpart === 'guide') return direction === 'outbound' ? 'us-to-guide' : 'guide'
+  return direction === 'outbound' ? 'us' : 'client'
+}
+
 function tripLengthText(days: number | null, bucket: string | null): string | null {
   if (days != null) return days === 1 ? '1 day' : `${days} days`
   return TRIP_LENGTH_OPTIONS.find(o => o.value === bucket)?.label ?? null
@@ -109,7 +114,7 @@ function toItem(row: Row, experienceCountry: string | null): InquiryListItem {
   let lastMessage: InquiryListMessage | null = form === '' ? null : { from: 'client', channel: 'form', text: form }
   if (last != null) {
     lastMessage = {
-      from:    last.direction === 'outbound' ? 'us' : last.counterpart === 'guide' ? 'guide' : 'client',
+      from:    authorOf(last),
       channel: last.channel as 'email' | 'whatsapp' | 'instagram',
       text:    snippet(last.body),
     }
@@ -133,12 +138,25 @@ function toItem(row: Row, experienceCountry: string | null): InquiryListItem {
   }
 }
 
-/** All inquiries: New first, then the latest activity. */
+const SECTIONS: InquirySection[] = ['open', 'postponed', 'closed']
+
+/**
+ * Section by section. Open: New first. Postponed: the nearest return first (tj, 2026-12-20). Then, in
+ * each of them and in Closed, the latest activity.
+ */
+function compare(a: InquiryListItem, b: InquiryListItem): number {
+  return SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section)
+    || Number(b.phase === 'new') - Number(a.phase === 'new')
+    || (a.postponedUntil ?? '').localeCompare(b.postponedUntil ?? '')
+    || Date.parse(b.lastActivityAt) - Date.parse(a.lastActivityAt)
+    || a.id.localeCompare(b.id)
+}
+
+/** All inquiries, in the order of the screen. */
 export async function listInquiries(): Promise<InquiryListItem[]> {
   const [rows, pages] = await Promise.all([readInquiries(), readExperienceCountries()])
   const experiences = matchExperiences(rows, pages.sort((a, b) => a.created_at.localeCompare(b.created_at)))
-  const isNew = (item: InquiryListItem) => Number(item.phase === 'new')
   return rows
     .map(row => toItem(row, experiences.get(row.id)?.country ?? null))
-    .sort((a, b) => isNew(b) - isNew(a) || Date.parse(b.lastActivityAt) - Date.parse(a.lastActivityAt) || a.id.localeCompare(b.id))
+    .sort(compare)
 }

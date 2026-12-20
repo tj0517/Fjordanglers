@@ -100,7 +100,7 @@ function Row({ item, now }: { item: InquiryListItem; now: number }) {
   )
 }
 
-const AUTHORS: Record<InquiryListMessage['from'], string> = { client: 'Client', us: 'You', guide: 'Guide' }
+const AUTHORS: Record<InquiryListMessage['from'], string> = { client: 'Client', us: 'You', 'us-to-guide': 'You to guide', guide: 'Guide' }
 const CHANNELS: Record<InquiryListMessage['channel'], { label: string; icon: ReactNode }> = {
   email:     { label: 'Email',        icon: <Mail size={13} /> },
   whatsapp:  { label: 'WhatsApp',     icon: <MessageSquare size={13} /> },

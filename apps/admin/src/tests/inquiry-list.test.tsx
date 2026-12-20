@@ -82,6 +82,10 @@ describe('the screen', () => {
     expect(rowOf(html, 'emil')).not.toContain('client wrote')
   })
 
+  it.each([['client', 'Client'], ['us', 'You'], ['us-to-guide', 'You to guide'], ['guide', 'Guide']] as const)('a message from %s is signed "%s"', (from, author) => {
+    expect(rowOf(render([item('anna', { lastMessage: { from, channel: 'email', text: 'Hi' } })]), 'anna')).toContain(`>${author}: “Hi”<`)
+  })
+
   it('what is unknown is left out: no label, separator or dash', () => {
     const row = rowOf(render([item('anna', { country: null, tripLength: null, partySize: 1 })]), 'anna')
     expect(row).toContain('>1 angler<')
