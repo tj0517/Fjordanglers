@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.13-conversation-import-db, feat/fa-a.13-conversation-import
-pr:
+pr: 285, 288
 depends_on: [FA-A.04]
 blocked_by_questions: []
 touches_db: true
@@ -123,3 +123,4 @@ supabase db reset && supabase db diff --local
 - 2026-12-20, tj: maile od automatów też się zapisują.
 - 2026-12-20, tj: przed pominięciem panel dopytuje, ile wiadomości zniknie.
 - 2026-12-20, tj: migracja (#285) przyjęta na produkcję, ale po #282; oba wdrożenia jednym uruchomieniem `deploy-db.yml`.
+- 2026-12-20: migracja na produkcji; odczyt: 1233 maile z 1233, 188 rozmów, 0 bez osoby. Podgląd ekranu czeka na tj.
