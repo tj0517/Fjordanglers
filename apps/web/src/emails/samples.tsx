@@ -3,6 +3,7 @@
  * and of the exported files in docs/design/email-2026-12/. No real client appears here.
  */
 import type { ReactElement } from 'react'
+import type { EmailSampleCase } from '@fa/db/shared/email-templates/preview'
 import { DEFAULT_EMAIL_TEMPLATES, type EmailTemplateKey, type EmailTemplateTexts } from '@fa/db/shared/email-templates/templates'
 import { BookingConfirmedGuideEmail, bookingConfirmedGuideSubject, bookingConfirmedGuideText } from './booking-confirmed-guide'
 import { DepositConfirmedAnglerEmail, depositConfirmedAnglerSubject, depositConfirmedAnglerText } from './deposit-confirmed-angler'
@@ -19,13 +20,7 @@ export interface BuiltMail {
   text: string
 }
 
-/** The example a preview is shown with. */
-export const SAMPLE_CASES = ['iceland', 'new-zealand', 'no-country'] as const
-export type SampleCase = (typeof SAMPLE_CASES)[number]
-
-export function isSampleCase(value: unknown): value is SampleCase {
-  return typeof value === 'string' && (SAMPLE_CASES as readonly string[]).includes(value)
-}
+export type SampleCase = EmailSampleCase
 
 const SAMPLE_ID = '754803b6-4e2b-4c1d-9f0a-1234567890ab'
 const SAMPLE_ADMIN = 'https://www.fjordanglers.com/admin/inquiries'

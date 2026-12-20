@@ -180,6 +180,10 @@ describe('the texts come from email_templates', () => {
       expect(sent[0].text).toContain('Got it, William — changed in the panel.')
       expect(sent[0].html).toContain('Got it, William — changed in the panel.')
 
+      // A row written past the panel without its steps: the mail keeps the steps of the copy in code.
+      await db.from('email_templates').update({ steps: null }).eq('key', KEY)
+      expect((await emailTextsFor(KEY)).steps).toEqual(DEFAULT_EMAIL_TEMPLATES[KEY].steps)
+
       await db.from('email_templates').delete().eq('key', KEY)
       const error = vi.spyOn(console, 'error').mockImplementation(() => {})
       expect(await emailTextsFor(KEY)).toEqual(DEFAULT_EMAIL_TEMPLATES[KEY])

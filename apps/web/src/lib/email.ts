@@ -170,14 +170,23 @@ function sleep(ms: number): Promise<void> {
  * copy in code when there is no usable row or the read fails. A mail always goes out.
  */
 export async function emailTextsFor(key: EmailTemplateKey): Promise<EmailTemplateTexts> {
+  const fallback = DEFAULT_EMAIL_TEMPLATES[key]
   try {
     const stored = await getEmailTemplateTexts(key)
-    if (stored != null) return stored
+    if (stored != null) {
+      // Which blocks a mail has is fixed in code: a row written past the panel can neither drop
+      // the steps or the button of a mail nor give them to one without.
+      return {
+        ...stored,
+        steps:    fallback.steps == null ? null : stored.steps ?? fallback.steps,
+        ctaLabel: fallback.ctaLabel == null ? null : stored.ctaLabel?.trim() || fallback.ctaLabel,
+      }
+    }
     console.error(`[email] no usable email_templates row for ${key} — sending with the default texts`)
   } catch (err) {
     console.error(`[email] email_templates could not be read for ${key} — sending with the default texts:`, err instanceof Error ? err.message : err)
   }
-  return DEFAULT_EMAIL_TEMPLATES[key]
+  return fallback
 }
 
 // ─── Automatic mails in the client's thread ───────────────────────────────────
@@ -239,6 +248,14 @@ async function sendIntoClientThread(mail: {
  * Sent to the user when they request a password reset.
  * resetUrl must be generated via supabase.auth.admin.generateLink({ type: 'recovery' }).
  */
+/**
+ * "Send test to me" from the panel's Emails section: one rendered mail to one panel person. The
+ * caller (the email-preview route) has resolved the address from that person's account.
+ */
+export async function sendTestEmail(to: string, mail: { subject: string; react: React.ReactElement; text: string }): Promise<void> {
+  await sendEmail({ to, subject: `[Test] ${mail.subject}`, react: mail.react, text: mail.text })
+}
+
 export async function sendPasswordResetEmail(
   props: { to: string } & PasswordResetEmailProps,
 ): Promise<void> {
