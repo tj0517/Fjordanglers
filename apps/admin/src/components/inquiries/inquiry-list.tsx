@@ -84,13 +84,13 @@ function Row({ item, now }: { item: InquiryListItem; now: number }) {
 
   return (
     <li data-inquiry={item.id} className="px-4 py-3 text-sm f-body text-foreground lg:px-5">
-      <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 lg:grid-cols-[1.2fr_1.6fr_10rem_6rem]">
+      <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 lg:grid-cols-[1fr_1.2fr_14rem_6rem]">
         <span className="min-w-0 font-semibold break-words">{item.name}</span>
         <span className="col-span-2 row-start-2 min-w-0 break-words text-foreground/55 empty:hidden lg:col-span-1 lg:row-start-auto">{trip.join(' · ')}</span>
         <span className="col-span-2 row-start-3 lg:col-span-1 lg:col-start-3 lg:row-start-auto">
           {phaseText(item.phase)}
-          {item.postponedUntil != null && <span className="text-foreground/55"> · returns {dateText(item.postponedUntil, dayOf(now))}</span>}
-          {item.clientWrote && <span className="font-semibold"> · client wrote</span>}
+          {item.postponedUntil != null && <span className="text-foreground/55"> · <span className="whitespace-nowrap">returns {dateText(item.postponedUntil, dayOf(now))}</span></span>}
+          {item.clientWrote && <span> · <span className="font-semibold whitespace-nowrap">client wrote</span></span>}
         </span>
         <time dateTime={item.lastActivityAt} className="col-start-2 row-start-1 text-right text-foreground/55 lg:col-start-4">{activityText(item.lastActivityAt, now)}</time>
       </div>
@@ -104,7 +104,7 @@ const AUTHORS: Record<InquiryListMessage['from'], string> = { client: 'Client', 
 const CHANNELS: Record<InquiryListMessage['channel'], { label: string; icon: ReactNode }> = {
   email:     { label: 'Email',        icon: <Mail size={13} /> },
   whatsapp:  { label: 'WhatsApp',     icon: <MessageSquare size={13} /> },
-  instagram: { label: 'Instagram',    icon: <span className="text-[11px] font-bold">IG</span> },
+  instagram: { label: 'Instagram',    icon: <span className="text-[11px] leading-none font-bold">IG</span> },
   form:      { label: 'Inquiry form', icon: <FileText size={13} /> },
 }
 
@@ -112,7 +112,7 @@ function LastMessage({ message }: { message: InquiryListMessage }) {
   const { label, icon } = CHANNELS[message.channel]
   return (
     <p className="mt-1 flex min-w-0 gap-1.5">
-      <span role="img" aria-label={label} title={label} className="mt-1 flex-shrink-0 text-foreground/45">{icon}</span>
+      <span role="img" aria-label={label} title={label} className="flex h-5 flex-shrink-0 items-center text-foreground/45">{icon}</span>
       <span className="line-clamp-2 min-w-0 break-words lg:line-clamp-1">{AUTHORS[message.from]}: “{message.text}”</span>
     </p>
   )

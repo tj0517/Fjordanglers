@@ -90,6 +90,14 @@ pnpm --filter @fa/admin test:e2e
 ```
 
 ## Decyzje techniczne
+- 2026-12-20 · Ostatnią wiadomość wybiera baza w tym samym odczycie co zapytania (osadzone `messages` z limitem 1 na zapytanie) · liczba wiadomości przestaje mieć znaczenie, bez migracji i bez zapytania na wiersz · odrzucono: stronicowanie całej tabeli wiadomości (przenosi wszystkie treści) i widok w bazie (migracja).
+- 2026-12-20 · Lista w `@fa/core/inquiries/list`, bez wejścia dla przeglądarki · potrzebuje faz i reguł wyjazdu, które tam są; komponent kliencki z tym importem nie zbuduje się · odrzucono: `@fa/db`, które nie może importować `@fa/core`.
+- 2026-12-20 · Kolejność faktów z FA-A.21 wyjęta do `knownTrip()`, dopasowanie oferty do `matchExperiences()`, stronicowanie z Guides do `@fa/db/read-all` · jeden kod reguły dla lejka i listy · odrzucono: druga wersja w liście.
+- 2026-12-20 · Liczą się wiadomości `sent`, `delivered`, `read`, `received`; `queued` i `failed` traktujemy jak szkic · do nikogo nie dotarły.
+- 2026-12-20 · Ostatnia aktywność = ostatnia wiadomość, a bez niej chwila przyjścia zapytania · czas w wierszu zgadza się z wiadomością pod nim.
+- 2026-12-20 · „New bez żadnej wiadomości” = bez wiadomości w rozmowie z klientem · inaczej wiadomość od przewodnika zdjęłaby zapytanie z „Waiting for us”, a ma nic nie zmieniać.
+- 2026-12-20 · Przeglądarka dostaje najwyżej 240 znaków ostatniej wiadomości, w jednej linii · najdłuższa na produkcji ma 12 214 znaków.
+- 2026-12-20 · Nieznana faza albo kraj w adresie nie filtruje · inaczej pole mówiłoby „All countries” nad pustą listą.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: po otwarciu panelu nowe zapytania, ostatnia wiadomość, faza, jedno podsumowanie.
