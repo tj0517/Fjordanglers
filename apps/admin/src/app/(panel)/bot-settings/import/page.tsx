@@ -32,7 +32,7 @@ export default staffPage(async ({ searchParams }: { searchParams: Promise<Record
     <div className="px-4 py-6 lg:px-8 lg:py-8">
       <Link href="/bot-settings" className="text-sm f-body text-foreground/45 hover:text-foreground">← Bot settings</Link>
       <h1 className="mt-2 text-foreground text-3xl font-bold f-display">Import</h1>
-      <IndexStatus view={index} withButton className="mt-4" />
+      <IndexStatus view={index} controls className="mt-4" />
       <UploadForm />
       <UnassignedList rows={unassigned.rows} total={unassigned.total} page={address.page} people={choices} />
       <ImportList imports={imports} open={address.import != null && open != null ? { id: address.import, page: address.part, ...open } : null} people={choices} />
