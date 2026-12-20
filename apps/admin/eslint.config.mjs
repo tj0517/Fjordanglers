@@ -6,7 +6,7 @@ import { supabaseBoundary } from "../../eslint.boundaries.mjs";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // No exceptions in this app: data only through @fa/db.
+  // No exceptions in this app: data only through @fa/db and @fa/core.
   supabaseBoundary(),
   globalIgnores([".next/**", "next-env.d.ts"]),
 ]);
