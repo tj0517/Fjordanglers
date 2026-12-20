@@ -43,6 +43,23 @@ export async function deactivateDepositLink(stripe: Stripe, linkId: string): Pro
   await stripe.paymentLinks.update(linkId, { active: false })
 }
 
+/**
+ * Switches off the link that stands on the inquiry, and no other: the id must be the one the inquiry
+ * holds (FA-A.23, called by the site for the new panel, which has no Stripe key). The row is left to the
+ * caller. False: the inquiry does not hold this link. Throws what the read or Stripe throws.
+ */
+export async function switchOffInquiryLink(
+  svc: DbClient,
+  stripe: Stripe,
+  { inquiryId, linkId }: { inquiryId: string; linkId: string },
+): Promise<boolean> {
+  const { data, error } = await svc.from('inquiries').select('deposit_payment_link_id').eq('id', inquiryId).maybeSingle()
+  if (error != null) throw new Error(`Could not read inquiry ${inquiryId}: ${error.message}`)
+  if (data?.deposit_payment_link_id !== linkId) return false
+  await deactivateDepositLink(stripe, linkId)
+  return true
+}
+
 export type CreateDepositLinkResult =
   | { success: true;  url: string; draftId?: string; draftError?: string }
   | { success: false; error: string }

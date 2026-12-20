@@ -1,0 +1,158 @@
+/**
+ * The card of one inquiry in the new panel (FA-A.23): facts, summary, the whole conversation, history.
+ * SERVER-ONLY and guarded by the caller, like ./list. It returns only what the screen shows, and throws
+ * when anything cannot be read; null means there is no such inquiry.
+ */
+import { namesOf } from '@fa/db/auth/names'
+import { PAGE, readAll } from '@fa/db/read-all'
+import { createServiceClient } from '@fa/db/server'
+import type { ActorKind } from '../events/types'
+import { experienceCountriesOf } from './experience-lookup'
+import {
+  arrivalOf, authorOf, latestOf, REACHED, tripFacts, type MessageAuthor, type MessageChannel, type TripFacts,
+} from './screen-facts'
+import { canonicalStatus, nextStatuses, type InquiryStatus } from './state'
+
+export interface CardMessage {
+  id:      string
+  from:    MessageAuthor
+  /** `form`: the text of the inquiry form, always the first one. */
+  channel: MessageChannel | 'form'
+  at:      string
+  text:    string
+}
+
+export interface CardEvent {
+  id:         string
+  type:       string
+  fromStatus: string | null
+  toStatus:   string | null
+  channel:    string | null
+  payload:    Record<string, unknown>
+  actor:      ActorKind
+  /** The person of the team or the guide, when the event says which one. */
+  actorName:  string | null
+  at:         string
+}
+
+export interface InquiryCard extends TripFacts {
+  id:             string
+  name:           string
+  email:          string
+  phone:          string | null
+  /** As stored: an action sends it back, to say which phase the person saw. */
+  status:         string
+  /** Through canonicalStatus(). */
+  phase:          string
+  /** Where a person may move it: exactly nextStatuses(). */
+  next:           readonly InquiryStatus[]
+  depositPaid:    boolean
+  /** 'YYYY-MM-DD', only while postponed. */
+  postponedUntil: string | null
+  clientWrote:    boolean
+  handedOver:     { at: string; by: string | null } | null
+  /** In Polish; null until the AI has written one. */
+  summary:        { headline: string; agreed: string[]; missing: string[]; nextStep: string | null } | null
+  /** Oldest first, only what reached someone. */
+  thread:         CardMessage[]
+  /** Oldest first, everything the event log holds. */
+  history:        CardEvent[]
+  /** What this card shows reaches up to here; for markInquiryRead(). */
+  seenThrough:    string
+}
+
+const COLUMNS = `
+  id, angler_name, angler_email, angler_phone, status, message, created_at, deposit_paid_at,
+  postponed_until, postponed_from, postponed_client_wrote_at, handed_over_at, handed_over_by,
+  trip_country, party_size, trip_length, brief, trip_id, experience_page_id,
+  details:inquiry_trip_details(confirmed_party_size),
+  ai:inquiry_ai_summaries(headline, details, trip_location, trip_party_size, trip_days)
+` as const
+
+type Timed = { id: string; occurred_at: string; created_at: string }
+const oldestFirst = (a: Timed, b: Timed) =>
+  Date.parse(a.occurred_at) - Date.parse(b.occurred_at)
+  || Date.parse(a.created_at) - Date.parse(b.created_at)
+  || a.id.localeCompare(b.id)
+
+const texts = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v !== '') : [])
+
+function summaryOf(ai: { headline: string | null; details: unknown } | null): InquiryCard['summary'] {
+  if (ai?.headline == null) return null
+  const details = (ai.details ?? {}) as { agreed?: unknown; missing?: unknown; next_step?: unknown }
+  return {
+    headline: ai.headline,
+    agreed:   texts(details.agreed),
+    missing:  texts(details.missing),
+    nextStep: typeof details.next_step === 'string' && details.next_step !== '' ? details.next_step : null,
+  }
+}
+
+async function guideNames(ids: string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return {}
+  const { data, error } = await createServiceClient().from('guides').select('id, full_name').in('id', ids)
+  if (error != null) throw new Error(`guides: ${error.message}`)
+  return Object.fromEntries(data.map(g => [g.id, g.full_name]))
+}
+
+export async function readInquiryCard(inquiryId: string): Promise<InquiryCard | null> {
+  const db = createServiceClient()
+  const { data: row, error } = await db.from('inquiries').select(COLUMNS).eq('id', inquiryId).maybeSingle()
+  if (error != null) throw new Error(`inquiry: ${error.message}`)
+  if (row == null) return null
+
+  const [messages, events, countries] = await Promise.all([
+    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, occurred_at, created_at')
+      .eq('inquiry_id', inquiryId).in('status', REACHED).gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('inquiry_events')
+      .select('id, type, from_status, to_status, channel, payload, actor_kind, actor_id, occurred_at, created_at')
+      .eq('inquiry_id', inquiryId).gt('id', after).order('id').limit(PAGE)),
+    experienceCountriesOf([row]),
+  ])
+  messages.sort(oldestFirst)
+  events.sort(oldestFirst)
+
+  const actors = (kind: string) => [...new Set(events.filter(e => e.actor_kind === kind).map(e => e.actor_id).filter(id => id != null))]
+  const [people, guides] = await Promise.all([
+    namesOf([...new Set([...actors('admin'), ...(row.handed_over_by != null ? [row.handed_over_by] : [])])]),
+    guideNames(actors('guide')),
+  ])
+
+  const form = row.message?.trim() ?? ''
+  return {
+    ...tripFacts(row, countries.get(row.id) ?? null),
+    id:             row.id,
+    name:           row.angler_name,
+    email:          row.angler_email,
+    phone:          row.angler_phone?.trim() || null,
+    status:         row.status,
+    phase:          canonicalStatus(row.status),
+    next:           nextStatuses(row.status, row.postponed_from),
+    depositPaid:    row.deposit_paid_at != null,
+    postponedUntil: row.postponed_until,
+    clientWrote:    row.postponed_client_wrote_at != null,
+    handedOver:     row.handed_over_at == null ? null : { at: row.handed_over_at, by: people[row.handed_over_by ?? ''] ?? null },
+    summary:        summaryOf(row.ai),
+    thread:         [
+      ...(form === '' ? [] : [{ id: 'form', from: 'client' as const, channel: 'form' as const, at: row.created_at, text: form }]),
+      ...messages.map((m): CardMessage => ({
+        id: m.id, from: authorOf(m), channel: m.channel as MessageChannel, at: m.occurred_at, text: m.body,
+      })),
+    ],
+    history:        events.map((e): CardEvent => ({
+      id:         e.id,
+      type:       e.type,
+      fromStatus: e.from_status,
+      toStatus:   e.to_status,
+      channel:    e.channel,
+      payload:    (e.payload ?? {}) as Record<string, unknown>,
+      actor:      e.actor_kind as ActorKind,
+      actorName:  (e.actor_kind === 'guide' ? guides : people)[e.actor_id ?? ''] ?? null,
+      at:         e.occurred_at,
+    })),
+    seenThrough:    latestOf(
+      arrivalOf(row.created_at, events.find(e => e.type === 'inquiry.created')),
+      ...messages.map(m => m.created_at),
+    ),
+  }
+}

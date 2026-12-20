@@ -30,6 +30,7 @@ import InquiriesPage from '@/app/(panel)/inquiries/page'
 const ADMIN = { email: 'admin@seed.test', password: 'seed-admin-password-2026' }
 const STAFF = { email: 'staff@seed.test', password: 'seed-staff-password-2026' }
 const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
+const STAFF_ID = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
 const NAME = 'FA-A.22 access client'
 
 let guide: RoleTestUser
@@ -83,7 +84,7 @@ it('a failed read is an error, not "No inquiries"', async () => {
   const real = vi.mocked(listInquiries).getMockImplementation()!
   vi.mocked(listInquiries).mockImplementationOnce(async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:9'
-    try { return await real() } finally { process.env.NEXT_PUBLIC_SUPABASE_URL = url }
+    try { return await real(STAFF_ID) } finally { process.env.NEXT_PUBLIC_SUPABASE_URL = url }
   })
   const html = await page()
   expect(html).toContain('role="alert"')

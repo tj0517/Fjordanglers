@@ -16,7 +16,7 @@
 import { emitEvent, type EventActor, type EventClient } from '../events/emit'
 import { isDepositCurrency } from './deposit'
 import { parseIsoDateStrict, warsawToday } from './dates'
-import { stageReachedFor, isLostReasonCode, LOST_REASON_CODE_KEYS, NOT_POSTPONED } from './state'
+import { canTransition, stageReachedFor, isLostReasonCode, LOST_REASON_CODE_KEYS, NOT_POSTPONED } from './state'
 
 type PastPaymentFinalStatus = 'paid' | 'completed'
 
@@ -28,6 +28,11 @@ export interface RecordPastPaymentInput {
   finalStatus: PastPaymentFinalStatus
   note?:       string | null
   actor:       EventActor
+  /**
+   * The phase the person saw (FA-A.23). With it the payment is recorded only from that phase, and only
+   * when the transition table leads from it to `finalStatus`. Without it: the historical jump of O-25.
+   */
+  fromPhase?:  string
 }
 
 export interface RecordPastPaymentResult {
@@ -36,7 +41,8 @@ export interface RecordPastPaymentResult {
 }
 
 export class HistoryError extends Error {
-  constructor(message: string) {
+  /** `stale`: the inquiry is no longer what the caller saw; reading it again may be enough. */
+  constructor(message: string, readonly stale = false) {
     super(message)
     this.name = 'HistoryError'
   }
@@ -126,6 +132,14 @@ export async function recordPastPayment(
   }
 
   const fromStatus = current.status
+  if (input.fromPhase != null) {
+    if (fromStatus !== input.fromPhase) {
+      throw new HistoryError(`Inquiry ${inquiryId} changed underneath us — it is no longer ${input.fromPhase}`, true)
+    }
+    if (!canTransition(fromStatus, finalStatus, current.postponed_from)) {
+      throw new HistoryError(`${fromStatus} → ${finalStatus} is not an allowed transition`)
+    }
+  }
   const originalAmountCents = current.deposit_amount_cents
   const originalCurrency    = current.deposit_currency
   const originalEurRate     = current.deposit_eur_rate
@@ -159,11 +173,12 @@ export async function recordPastPayment(
   const paidOnInstant = instantOf(paidOn)
   const stage = stageReachedFor(finalStatus)
 
-  // Compare-and-set on deposit_paid_at, same idempotency gate as the Stripe webhook.
+  // Compare-and-set on deposit_paid_at, same idempotency gate as the Stripe webhook, and on the phase
+  // when the caller named one.
   // stage_reached is deliberately NOT set here — it only advances (trigger
   // inquiries_stage_must_advance) so it cannot be undone if the events below fail;
   // it is written only once the events are safely in inquiry_events.
-  const { data: updated, error: updateError } = await client
+  const write = client
     .from('inquiries')
     .update({
       status:                    finalStatus,
@@ -179,6 +194,7 @@ export async function recordPastPayment(
     })
     .eq('id', inquiryId)
     .is('deposit_paid_at', null)
+  const { data: updated, error: updateError } = await (input.fromPhase != null ? write.eq('status', fromStatus) : write)
     .select('id')
     .maybeSingle()
 
@@ -187,7 +203,7 @@ export async function recordPastPayment(
   }
   if (updated == null) {
     throw new HistoryError(
-      `Inquiry ${inquiryId} already has a deposit recorded — it changed underneath us. Reload and try again.`,
+      `Inquiry ${inquiryId} already has a deposit recorded or is in another phase — it changed underneath us. Reload and try again.`, true,
     )
   }
 

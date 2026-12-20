@@ -48,6 +48,7 @@ const EMITTED_EVENT_TYPES = [
   'contacts.exchanged',       // contacts sent to both sides (FA-1.12); sets the handover tick, phase unchanged (FA-A.20)
   'status.changed',           // transition(); payload: reason, facts (FunnelFacts), evidence_message_id when the AI did it (FA-A.21), postponed_until when to_status = postponed (FA-A.20)
   'inquiry.client_wrote_while_postponed', // the "client wrote" mark was set (FA-A.20, applyAnglerMessage); actor system, phase unchanged
+  'inquiry.return_date_changed', // a person changes the date of a postponed inquiry in place (FA-A.23, changeReturnDate); payload: from, to ('YYYY-MM-DD'); phase unchanged
   'inquiry.lost',             // transition('lost') with a lost_reason_code
   'trip.completed',           // trip finished
   'agent.auto_send_decided',  // hybrid auto-send decision: score, send, reasons (FA-1.27)

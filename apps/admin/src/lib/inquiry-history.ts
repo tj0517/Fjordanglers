@@ -1,0 +1,75 @@
+/** How the history on the inquiry card words an event (FA-A.23). */
+import type { CardEvent } from '@fa/core/inquiries/card'
+import { formatDepositAmount } from '@fa/core/inquiries/deposit'
+import { isLostReasonCode, LOST_REASON_LABELS } from '@fa/core/inquiries/state'
+import { dateText, dayOf, phaseText } from './inquiry-list'
+
+/** Types whose own name, with spaces, would read badly; every other type is shown by its name. */
+const LABELS: Record<string, string> = {
+  'inquiry.created':                      'Inquiry arrived',
+  'message.sent':                         'Message sent',
+  'message.received':                     'Message received',
+  'guide.contacted':                      'First message to the guide',
+  'guide.offer_received':                 'Offer received from the guide',
+  'guide.notified_paid':                  'Guide told about the deposit',
+  'guide.unassigned':                     'Guide detached',
+  'guide.request_push_sent':              'Guide notified about the request',
+  'guide.request_reminded':               'Guide reminded about the request',
+  'offer.presented':                      'Offer presented to the client',
+  'offer.accepted':                       'Client accepted the offer',
+  'offer.declined':                       'Client declined the offer',
+  'payment.link_details_updated':         'Payment link description changed',
+  'contacts.exchanged':                   'Handed over',
+  'inquiry.client_wrote_while_postponed': 'Client wrote while postponed',
+  'inquiry.history_corrected':            'Arrival date corrected',
+  'inquiry.brief_updated':                'Trip details changed',
+}
+
+const nameOf = (type: string) => {
+  const words = type.replace(/[._]/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null)
+
+export function eventText({ type, fromStatus, toStatus, payload }: CardEvent, now: number): { what: string; details: string | null } {
+  const day = (value: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(text(value) ?? '') ? dateText(String(value).slice(0, 10), dayOf(now)) : null)
+  const amount = typeof payload.amount_cents === 'number' && typeof payload.currency === 'string'
+    ? formatDepositAmount(payload.amount_cents, payload.currency) : null
+  const join = (...parts: (string | null)[]) => parts.filter(part => part != null).join(' · ') || null
+
+  switch (type) {
+    case 'status.changed': {
+      const until = day(payload.postponed_until)
+      return {
+        what:    `Phase: ${[fromStatus, toStatus].filter(s => s != null).map(phaseText).join(' → ')}`,
+        details: join(until == null ? null : `returns ${until}`, text(payload.reason), text(payload.note)),
+      }
+    }
+    case 'inquiry.return_date_changed':
+      return { what: `Return date: ${[day(payload.from), day(payload.to)].filter(d => d != null).join(' → ')}`, details: null }
+    case 'inquiry.lost': {
+      const code = text(payload.lost_reason_code) ?? ''
+      return { what: isLostReasonCode(code) ? `Lost: ${LOST_REASON_LABELS[code]}` : 'Lost', details: text(payload.note) }
+    }
+    case 'inquiry.qualified_set':
+      return { what: payload.value === true ? 'Marked as qualified' : 'Marked as not qualified', details: null }
+    case 'agent.auto_send_decided':
+      return {
+        what:    payload.sent === true ? 'Bot sent its reply' : 'Bot did not send its reply',
+        details: Array.isArray(payload.reasons) ? join(...payload.reasons.map(text)) : null,
+      }
+    case 'payment.received':   return { what: 'Deposit received', details: amount }
+    case 'payment.link_sent':  return { what: 'Payment link created', details: amount }
+    case 'deposit.amount_set': return { what: 'Deposit amount set', details: amount }
+    case 'guide.request_answered':
+      return { what: 'Guide answered the request', details: text(payload.answer)?.replaceAll('_', ' ') ?? null }
+    default:
+      return { what: LABELS[type] ?? nameOf(type), details: null }
+  }
+}
+
+const ACTORS: Record<CardEvent['actor'], string | null> = { admin: null, guide: 'Guide', system: 'System', agent: 'AI', angler: 'Client' }
+
+/** Null when the log does not say which person it was. */
+export const eventWho = (event: CardEvent) => event.actorName ?? ACTORS[event.actor]
