@@ -2,13 +2,14 @@
 id: FA-A.12
 title: Obszary działania na mapie, cennik przypięty do obszaru
 stage: A
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.12-guide-areas, feat/fa-a.12-guide-areas-db
+pr: 286, 282
 depends_on: [FA-A.11]
 blocked_by_questions: []
 touches_db: true
