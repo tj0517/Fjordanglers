@@ -105,7 +105,9 @@ describe('"Inquiry received" is stored with the conversation as an automatic mai
     expect(await getConversationForJudge(db, inquiryId)).toEqual([])
 
     // The Inquiries list: still a new inquiry waiting for us, the automatic mail is not its last message.
-    const item = (await listInquiries()).find(i => i.id === inquiryId)
+    const { data: users } = await db.auth.admin.listUsers()
+    const reader = users.users.find(u => u.email === 'admin@seed.test')
+    const item = (await listInquiries(reader!.id)).find(i => i.id === inquiryId)
     expect(item?.waitingForUs).toBe(true)
     expect(item?.lastMessage).not.toMatchObject({ direction: 'outbound' })
   })
