@@ -4,8 +4,8 @@ import { createServiceClient } from '../server'
 import { createAnonTestClient } from '../testing/anon-client'
 import { createArchiveFixtures, uploadForTest } from '../testing/archive'
 import { createRoleTestUser } from '../testing/role-user'
+import type { Json } from '../database.types'
 import { saveConversation } from './store'
-import { saveChunks } from './vector'
 
 vi.mock('./store', async (original) => {
   const { storeForTests } = await import('../testing/archive-storage')
@@ -16,10 +16,19 @@ const STAFF = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
 const MODEL = 'fake-access-test'
 const TABLES = ['archive_chunks', 'archive_index_state', 'archive_index_status'] as const
 const VECTOR = JSON.stringify(Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0)))
+/** The save function as the server calls it; the data layer's wrapper is not needed to prove access. */
+async function saveChunk(hash: string, messageIds: string[]) {
+  const { error } = await createServiceClient().rpc('archive_index_save', {
+    p_conversation_id: conversationId, p_model: MODEL, p_messages: 1, p_documents: 0, p_keep: [hash],
+    p_chunks: [{ document_id: null, message_ids: messageIds, body: 'text', content_hash: hash, embedding: JSON.parse(VECTOR) as Json, first_at: null, last_at: null }],
+  })
+  return error
+}
 const fx = createArchiveFixtures()
 const sessions: Record<string, ReturnType<typeof createAnonTestClient>> = {}
 const cleanups: (() => Promise<unknown>)[] = []
 let conversationId = ''
+let refused: { code?: string } | null = null
 
 beforeAll(async () => {
   const upload = await uploadForTest('x.zip', new Blob(['PK'], { type: 'application/zip' }), STAFF)
@@ -30,16 +39,11 @@ beforeAll(async () => {
     messages: [{ author: 'A', direction: null, occurred_at: '2026-09-07T10:00:00Z', position: 0, subject: null, body: 'text', media: [], external_id: null, dedup_key: 'x' }],
   })
   conversationId = saved.conversationId ?? ''
-  await saveChunks({
-    conversationId, model: MODEL, messages: 1, documents: 0, keep: ['a'.repeat(64)],
-    chunks: [{ document_id: null, message_ids: [], body: 'text', content_hash: 'a'.repeat(64), embedding: JSON.parse(VECTOR), first_at: null, last_at: null }],
-  }).catch(() => 0)
-  // A chunk always covers messages or a document: with neither, the insert above is refused (checked below).
+  // A chunk always covers messages or a document: with neither, the save is refused (checked below).
+  refused = await saveChunk('a'.repeat(64), [])
   const { data: message } = await createServiceClient().from('archive_messages').select('id').eq('conversation_id', conversationId).single()
-  await saveChunks({
-    conversationId, model: MODEL, messages: 1, documents: 0, keep: ['b'.repeat(64)],
-    chunks: [{ document_id: null, message_ids: [message?.id ?? ''], body: 'text', content_hash: 'b'.repeat(64), embedding: JSON.parse(VECTOR), first_at: null, last_at: null }],
-  })
+  const failed = await saveChunk('b'.repeat(64), [message?.id ?? ''])
+  if (failed != null) throw new Error(failed.message)
   await createServiceClient().from('archive_index_status').upsert({ model: MODEL, succeeded_at: new Date().toISOString() })
   sessions['publishable key'] = createAnonTestClient()
   for (const role of ['guide', 'angler', 'staff'] as const) {
@@ -70,6 +74,7 @@ it('the server sees the rows and calls every function', async () => {
 })
 
 it('RED: a chunk that covers neither messages nor a document is refused', async () => {
+  expect(refused?.code).toBe('23514')
   expect(Number((await createServiceClient().from('archive_chunks').select('*', { count: 'exact', head: true }).eq('content_hash', 'a'.repeat(64))).count)).toBe(0)
 })
 
