@@ -2,13 +2,14 @@
 id: FA-A.22
 title: Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane
 stage: A
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: medium
 agent: fa-core
 branch: feat/fa-a.22-inquiries-list
+pr: 284
 depends_on: [FA-A.21, FA-A.03]
 blocked_by_questions: []
 touches_db: false
@@ -56,23 +57,23 @@ Closed (194) ▸
 - **Telefon:** te same dane, jedno pod drugim. Interfejs po angielsku, podsumowania po polsku.
 
 ## Zakres
-- [ ] Jedno zapytanie o listę we wspólnej warstwie danych, strzeżone przez wołającego jak Guides; zwraca tylko to, co ekran pokazuje albo przeszukuje.
-- [ ] Ostatnia wiadomość poprawna dla każdego zapytania mimo limitu 1000 wierszy API, bez zapytania na każdy wiersz i bez migracji.
-- [ ] Kraj, liczba osób i długość wyjazdu według kolejności z FA-A.21 (poprawka człowieka → AI → formularz), tym samym kodem. Filtr kraju używa kraju z wiersza.
-- [ ] Strona i komponenty w `apps/admin` za `staffPage()`, filtry w adresie jak na Guides.
-- [ ] Testy z kryteriów.
+- [x] Jedno zapytanie o listę we wspólnej warstwie danych, strzeżone przez wołającego jak Guides; zwraca tylko to, co ekran pokazuje albo przeszukuje.
+- [x] Ostatnia wiadomość poprawna dla każdego zapytania mimo limitu 1000 wierszy API, bez zapytania na każdy wiersz i bez migracji.
+- [x] Kraj, liczba osób i długość wyjazdu według kolejności z FA-A.21 (poprawka człowieka → AI → formularz), tym samym kodem. Filtr kraju używa kraju z wiersza.
+- [x] Strona i komponenty w `apps/admin` za `staffPage()`, filtry w adresie jak na Guides.
+- [x] Testy z kryteriów.
 
 ## Gotowe, gdy
-- [ ] E2e: nowe zapytanie jest na górze listy głównej; odłożonego i zakończonego tam nie ma, są po rozwinięciu sekcji.
-- [ ] Testy kolejności: New najpierw, potem ostatnia aktywność; szkic nie podnosi zapytania.
-- [ ] Testy ostatniej wiadomości: klient, my, przewodnik, pominięty szkic, brak wiadomości → tekst z formularza.
-- [ ] Red proof limitu 1000: przy ponad 1000 wiadomości lokalnie ostatnia jest poprawna dla każdego zapytania; ten sam test pada na zwykłym pojedynczym odczycie.
-- [ ] Testy każdego filtra, dwóch filtrów razem i liczb w nagłówkach sekcji.
-- [ ] „Waiting for us”: klient pisał ostatni — jest; my — nie ma; New bez wiadomości — jest; późniejsza wiadomość przewodnika nic nie zmienia; zakończone — nie ma.
-- [ ] Wiersze bez podsumowania, kraju albo długości nie mają pustych etykiet ani kresek.
-- [ ] Red proof dostępu: przewodnik, wędkarz i anonim nie dostają nic, a zapytanie o listę nie rusza; admin i staff widzą listę.
-- [ ] Nieudany odczyt bazy pokazuje błąd, nie „No inquiries”.
-- [ ] Zrzuty, komputer i telefon: lista, obie sekcje rozwinięte, filtr, stan pusty, błąd — w ignorowanym przez git `.fa-proofs/FA-A.22/` (zrzutów nie commitujemy, tj 2026-11-29).
+- [x] E2e: nowe zapytanie jest na górze listy głównej; odłożonego i zakończonego tam nie ma, są po rozwinięciu sekcji.
+- [x] Testy kolejności: New najpierw, potem ostatnia aktywność; szkic nie podnosi zapytania.
+- [x] Testy ostatniej wiadomości: klient, my, przewodnik, pominięty szkic, brak wiadomości → tekst z formularza.
+- [x] Red proof limitu 1000: przy ponad 1000 wiadomości lokalnie ostatnia jest poprawna dla każdego zapytania; ten sam test pada na zwykłym pojedynczym odczycie.
+- [x] Testy każdego filtra, dwóch filtrów razem i liczb w nagłówkach sekcji.
+- [x] „Waiting for us”: klient pisał ostatni — jest; my — nie ma; New bez wiadomości — jest; późniejsza wiadomość przewodnika nic nie zmienia; zakończone — nie ma.
+- [x] Wiersze bez podsumowania, kraju albo długości nie mają pustych etykiet ani kresek.
+- [x] Red proof dostępu: przewodnik, wędkarz i anonim nie dostają nic, a zapytanie o listę nie rusza; admin i staff widzą listę.
+- [x] Nieudany odczyt bazy pokazuje błąd, nie „No inquiries”.
+- [x] Zrzuty, komputer i telefon: lista, obie sekcje rozwinięte, filtr, stan pusty, błąd — w ignorowanym przez git `.fa-proofs/FA-A.22/` (zrzutów nie commitujemy, tj 2026-11-29).
 - [ ] Typecheck, lint, test, build i knip zielone; CI zielone na ostatnim commicie.
 
 ## Poza zakresem
