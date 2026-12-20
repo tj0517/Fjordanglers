@@ -11,7 +11,7 @@ agent: fa-core
 branch: feat/fa-a.23-inquiry-card
 depends_on: [FA-A.22]
 blocked_by_questions: []
-touches_db: false
+touches_db: true
 touches_prod: true
 estimate_h: 5
 owner: tj
@@ -44,6 +44,9 @@ Historia zdarzeń ▸
 - [ ] Wątek ze wszystkich kanałów z `messages`, posortowany w czasie, z ikoną kanału; wiadomości z przewodnikiem o tym zapytaniu oznaczone.
 - [ ] Podsumowanie z FA-A.21; historia zdarzeń.
 - [ ] Ręczna zmiana fazy przez `transition()` (dozwolone tylko przejścia z tabeli); ptaszek „Przekazane”.
+- [ ] Otwieranie karty z wiersza listy Inquiries (w FA-A.22 wiersze nie są klikalne).
+- [ ] Kropka „nieprzeczytane” na liście: zapala ją nowe zapytanie albo wiadomość od klienta lub przewodnika, nasza nie; gaśnie po otwarciu zapytania, osobno dla każdej osoby; w dniu uruchomienia nic się nie świeci (tj, 2026-12-20). Tego, co kto widział, baza dziś nie zapisuje, stąd `touches_db: true`.
+- [ ] Filtr Unread na liście, obok filtrów z FA-A.22.
 
 ## Gotowe, gdy
 - [ ] Test e2e: ręczna zmiana fazy → zdarzenie z osobą; niedozwolone przejście niedostępne w wyborze.

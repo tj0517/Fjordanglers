@@ -256,7 +256,7 @@ guide_price_entry_prices (entry_id, anglers, price_cents)      -- price for the 
 The field list, types and allowed values are in code: `packages/db/src/shared/guides/fields.ts`.
 A row is never edited, only its state changes: a correction is a new confirmed row (`corrects_id`),
 the value it replaces becomes `superseded`. A withdrawn value is `superseded` too, with no newer row; who withdrew
-it is in `audit_log`. `area_id` has no foreign key until FA-A.12.
+it is in `audit_log`. `area_id` points at an area of the same guide (FA-A.12, below); NULL = all areas.
 
 | Rule | Enforced by |
 |---|---|
@@ -271,6 +271,30 @@ Price rule (`packages/db/src/shared/guides/price.ts`): guide = P − 10%, client
 **RLS:** enabled, **no policy on purpose**, all privileges revoked from `anon` and `authenticated`:
 no session reads or writes, an admin's neither. Access only through `packages/db/src/guides/*`
 (service client) after the caller's guard; EXECUTE on the functions is the service role's alone.
+
+### Added in FA-A.12 — guide areas
+Migration `20261220010000_fa_a12_guide_areas.sql`. The regions where a guide works, drawn on a map on the guide's card.
+
+```
+guide_areas (id, guide_id, name, shape geometry(MultiPolygon, 4326), version,
+             created_by, created_at, updated_by, updated_at, deleted_by, deleted_at)
+guide_price_entries.(guide_id, area_id) → guide_areas.(guide_id, id)
+```
+
+An area is in force as soon as it is drawn (no proposals). It is changed in place; `audit_log` has the earlier
+name and shape. Deleting sets `deleted_at`, so entries in the history keep their area. `version` goes up with every
+change, and a change of an older version is refused.
+
+| Rule | Enforced by |
+|---|---|
+| One current area per guide and name (case and outer spaces ignored); a deleted name is free again | partial unique index `guide_areas_one_name` |
+| The shape is one or more polygons: valid, not empty, within the world's bounds, at most 2000 points | column type, `CHECK guide_areas_shape_*` |
+| An entry points only at an area of its own guide | foreign key `guide_price_entries_area_fkey` |
+| A waiting or confirmed entry is never pinned to a deleted area | trigger `guide_price_entries_current_area` |
+| Deleting an area with prices needs one choice for all of them: to all areas, or to the history (waiting ones: rejected) | `guide_area_delete`, under the price-list lock; a price clash is answered as in `guide_price_entry_save` |
+| Every change writes its `audit_log` row (`changed_by` = the person) in the same transaction | functions `guide_area_*` |
+
+**RLS:** enabled, no policy, all privileges revoked, EXECUTE for the service role only, as for the price list.
 
 ### Added in FA-A.20 — phases of an inquiry
 
