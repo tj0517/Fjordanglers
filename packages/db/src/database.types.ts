@@ -5351,19 +5351,19 @@ export type Database = {
           p_actor: string
           p_client_cents: number
           p_currency: string
-          p_date_from: string
-          p_date_to: string
+          p_date_from?: string
+          p_date_to?: string
           p_eur_rate: number
-          p_expected_offer_id: string
+          p_expected_offer_id?: string
           p_guide_cents: number
           p_guide_id: string
           p_inquiry_id: string
           p_label: string
           p_link_switched_off?: string
-          p_location: string
+          p_location?: string
           p_new: boolean
           p_party_size: number
-          p_price_entry_id: string
+          p_price_entry_id?: string
           p_trip_days: number
         }
         Returns: string
