@@ -63,13 +63,18 @@ describe.each(['publishable key', 'guide', 'angler', 'staff'])('RED: %s', (who) 
     expect((await bucket.upload(`other-${path}`, file, { contentType: 'application/zip' })).error).not.toBeNull()
   })
 
-  it('cannot call the functions', async () => {
+  it('cannot call any of the seven functions', async () => {
     const db = sessions[who]
     const answers = await Promise.all([
       db.rpc('archive_unassigned', { p_limit: 10, p_offset: 0 }), db.rpc('archive_import_list', { p_limit: 10 }),
       db.rpc('archive_skip_conversation', { p_conversation_id: conversationId, p_actor: STAFF }), db.rpc('archive_copy_inquiry_emails'),
       db.rpc('archive_shared_conversations', { p_channel: 'profile', p_dedup_keys: ['x'] }),
+      db.rpc('archive_assign_conversation', { p_conversation_id: conversationId, p_guide_id: STAFF, p_inquiry_id: STAFF, p_actor: STAFF }),
+      db.rpc('archive_save_conversation', {
+        p_import_id: STAFF, p_conversation_id: conversationId, p_channel: 'profile', p_match_key: 'x', p_title: 'x', p_is_group: false, p_participants: [],
+        p_guide_id: STAFF, p_inquiry_id: STAFF, p_matched_by: 'name', p_in_file: 0, p_messages: [], p_document: null, p_known: [],
+      }),
     ])
-    expect(answers.map(a => a.error?.code)).toEqual(Array(5).fill('42501'))
+    expect(answers.map(a => a.error?.code)).toEqual(Array(7).fill('42501'))
   })
 })
