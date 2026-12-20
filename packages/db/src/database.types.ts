@@ -150,6 +150,271 @@ export type Database = {
           },
         ]
       }
+      archive_conversations: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string | null
+          channel: string
+          created_at: string
+          first_at: string | null
+          guide_id: string | null
+          id: string
+          inquiry_id: string | null
+          is_group: boolean
+          last_at: string | null
+          match_key: string
+          matched_by: string | null
+          message_count: number
+          participants: string[]
+          person_kind: string
+          title: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          channel: string
+          created_at?: string
+          first_at?: string | null
+          guide_id?: string | null
+          id?: string
+          inquiry_id?: string | null
+          is_group?: boolean
+          last_at?: string | null
+          match_key: string
+          matched_by?: string | null
+          message_count?: number
+          participants?: string[]
+          person_kind?: string
+          title: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          channel?: string
+          created_at?: string
+          first_at?: string | null
+          guide_id?: string | null
+          id?: string
+          inquiry_id?: string | null
+          is_group?: boolean
+          last_at?: string | null
+          match_key?: string
+          matched_by?: string | null
+          message_count?: number
+          participants?: string[]
+          person_kind?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archive_conversations_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "archive_conversations_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "archive_conversations_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
+      archive_documents: {
+        Row: {
+          body: string
+          content_hash: string
+          conversation_id: string
+          created_at: string
+          id: string
+          import_id: string | null
+        }
+        Insert: {
+          body: string
+          content_hash: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          import_id?: string | null
+        }
+        Update: {
+          body?: string
+          content_hash?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          import_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archive_documents_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "archive_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "archive_documents_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "archive_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      archive_import_conversations: {
+        Row: {
+          conversation_id: string
+          import_id: string
+          messages: number
+          new_messages: number
+        }
+        Insert: {
+          conversation_id: string
+          import_id: string
+          messages?: number
+          new_messages?: number
+        }
+        Update: {
+          conversation_id?: string
+          import_id?: string
+          messages?: number
+          new_messages?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archive_import_conversations_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "archive_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "archive_import_conversations_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "archive_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      archive_imports: {
+        Row: {
+          channel: string | null
+          conversations: number
+          created_at: string
+          failures: string[]
+          file_name: string
+          finished_at: string | null
+          id: string
+          imported_by: string | null
+          messages: number
+          new_messages: number
+          status: string
+          storage_path: string | null
+        }
+        Insert: {
+          channel?: string | null
+          conversations?: number
+          created_at?: string
+          failures?: string[]
+          file_name: string
+          finished_at?: string | null
+          id?: string
+          imported_by?: string | null
+          messages?: number
+          new_messages?: number
+          status?: string
+          storage_path?: string | null
+        }
+        Update: {
+          channel?: string | null
+          conversations?: number
+          created_at?: string
+          failures?: string[]
+          file_name?: string
+          finished_at?: string | null
+          id?: string
+          imported_by?: string | null
+          messages?: number
+          new_messages?: number
+          status?: string
+          storage_path?: string | null
+        }
+        Relationships: []
+      }
+      archive_messages: {
+        Row: {
+          author: string
+          body: string
+          conversation_id: string
+          created_at: string
+          dedup_key: string
+          direction: string | null
+          external_id: string | null
+          id: string
+          import_id: string | null
+          media: Json
+          occurred_at: string
+          position: number
+          subject: string | null
+        }
+        Insert: {
+          author: string
+          body: string
+          conversation_id: string
+          created_at?: string
+          dedup_key: string
+          direction?: string | null
+          external_id?: string | null
+          id?: string
+          import_id?: string | null
+          media?: Json
+          occurred_at: string
+          position?: number
+          subject?: string | null
+        }
+        Update: {
+          author?: string
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          dedup_key?: string
+          direction?: string | null
+          external_id?: string | null
+          id?: string
+          import_id?: string | null
+          media?: Json
+          occurred_at?: string
+          position?: number
+          subject?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "archive_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "archive_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "archive_messages_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "archive_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           changed_at: string | null
@@ -4381,6 +4646,85 @@ export type Database = {
           outcome: string
           request_id: string
           summary_updated: boolean
+        }[]
+      }
+      archive_assign_conversation: {
+        Args: {
+          p_actor: string
+          p_conversation_id: string
+          p_guide_id: string
+          p_inquiry_id: string
+        }
+        Returns: undefined
+      }
+      archive_copy_inquiry_emails: { Args: never; Returns: number }
+      archive_import_list: {
+        Args: { p_limit: number }
+        Returns: {
+          channel: string
+          conversations: number
+          created_at: string
+          failures: string[]
+          file_name: string
+          id: string
+          imported_by: string
+          messages: number
+          new_messages: number
+          only_conversation_id: string
+          only_guide_id: string
+          only_inquiry_id: string
+          present: number
+          status: string
+          unassigned: number
+        }[]
+      }
+      archive_save_conversation: {
+        Args: {
+          p_channel: string
+          p_conversation_id: string
+          p_document: Json
+          p_guide_id: string
+          p_import_id: string
+          p_in_file: number
+          p_inquiry_id: string
+          p_is_group: boolean
+          p_known: Json
+          p_match_key: string
+          p_matched_by: string
+          p_messages: Json
+          p_participants: string[]
+          p_title: string
+        }
+        Returns: {
+          added: number
+          conversation_id: string
+        }[]
+      }
+      archive_shared_conversations: {
+        Args: { p_channel: string; p_dedup_keys: string[] }
+        Returns: {
+          conversation_id: string
+          shared: number
+          title: string
+        }[]
+      }
+      archive_skip_conversation: {
+        Args: { p_actor: string; p_conversation_id: string }
+        Returns: number
+      }
+      archive_unassigned: {
+        Args: { p_limit: number; p_offset: number }
+        Returns: {
+          channel: string
+          first_at: string
+          id: string
+          is_group: boolean
+          last_at: string
+          latest: Json
+          message_count: number
+          participants: string[]
+          title: string
+          total: number
         }[]
       }
       begin_google_calendar_connect: {
