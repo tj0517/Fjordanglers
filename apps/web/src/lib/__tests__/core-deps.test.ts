@@ -57,10 +57,11 @@ describe('channelConfig', () => {
     expect(line).not.toContain(TO)
   })
 
-  it('without the flag: one request with the app\'s sender and key', async () => {
+  it('without the flag: one send with the app\'s sender and key', async () => {
     await emailAdapter.send(MESSAGE, channelConfig.email)
 
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // One send; the calls after it only read the Message-ID Resend gave the mail.
+    expect(fetchMock.mock.calls.filter(call => (call as [string, RequestInit])[1]?.method === 'POST')).toHaveLength(1)
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(init.headers).toMatchObject({ Authorization: 'Bearer test-dummy-key' })
     expect(JSON.parse(String(init.body))).toMatchObject({ from: mockEnv.FA_FROM_EMAIL, to: TO })

@@ -1,71 +1,59 @@
-import { Heading, Section, Text, Hr } from '@react-email/components'
-import { EmailLayout, h1, text, textSmall, summaryBox, labelCell, valueCell, DetailRows, hr, successBox } from './_shared'
+import { inquiryRef } from '@fa/core/inquiries/ref'
+import type { EmailTemplateTexts } from '@fa/db/shared/email-templates/templates'
+import { SITE_URL } from '@fa/db/shared/site'
+import { ClientMail, clientMailSubject, clientMailText, firstNameOf, heroFor, knownCountry, type ClientMailView } from './client-mail'
+import { formatTripDates, formatTripWindow } from './dates'
 
 export interface InquiryReceivedAnglerEmailProps {
   anglerName: string
   tripTitle: string
+  /** `inquiries.trip_country`: decides the header photo and the country the texts name. */
+  tripCountry: string | null
   requestedDates: string[]   // YYYY-MM-DD[]
   partySize: number
   inquiryId: string
   replyByDate: string        // e.g. "Tuesday, 15 September"
+  /** The texts of this mail: the `email_templates` row, or the copy in code. */
+  texts: EmailTemplateTexts
+  assetBase?: string
 }
 
-export function InquiryReceivedAnglerEmail({
-  anglerName,
-  tripTitle,
-  requestedDates,
-  partySize,
-  inquiryId,
-  replyByDate,
-}: InquiryReceivedAnglerEmailProps) {
-  return (
-    <EmailLayout preview={`Your inquiry for ${tripTitle} has been received`}>
-      <Heading style={h1}>Inquiry received!</Heading>
-
-      <Text style={text}>
-        Hi {anglerName},&nbsp; we&apos;ve received your inquiry for <strong>{tripTitle}</strong>.
-        We&apos;ll come back to you with availability and a price by <strong>{replyByDate}</strong>.
-      </Text>
-
-      {/* Status badge */}
-      <Section style={successBox}>
-        <Text style={{ ...textSmall, margin: 0, fontWeight: 700, color: '#166534' }}>
-          ✅ &nbsp;Your inquiry has been received by FjordAnglers. We&apos;ll be in touch by {replyByDate}.
-        </Text>
-      </Section>
-
-      {/* Summary */}
-      <table width="100%" cellPadding={0} cellSpacing={0} style={summaryBox}>
-        <tbody>
-          <DetailRows rows={[
-            { label: 'Trip',            value: tripTitle },
-            { label: 'Requested dates', value: fmtDates(requestedDates) },
-            { label: 'Party size',      value: `${partySize} ${partySize === 1 ? 'angler' : 'anglers'}` },
-            { label: 'Reference',       value: inquiryId, last: true },
-          ]} />
-        </tbody>
-      </table>
-
-      <Text style={text}>
-        Once we&apos;ve confirmed availability with the guide, we&apos;ll send you a secure deposit link.
-        No payment is required at this stage.
-      </Text>
-
-      <Hr style={hr} />
-      <Text style={textSmall}>
-        Questions? Reply to this email and we&apos;ll get back to you.
-      </Text>
-    </EmailLayout>
-  )
+function viewOf(props: InquiryReceivedAnglerEmailProps): ClientMailView {
+  const ref = inquiryRef(props.inquiryId)
+  const country = knownCountry(props.tripCountry)
+  return {
+    values: {
+      firstName: firstNameOf(props.anglerName),
+      tripTitle: props.tripTitle,
+      replyBy: props.replyByDate,
+      dates: formatTripWindow(props.requestedDates),
+      ref,
+      country,
+    },
+    label: { text: `Ref ${ref}` },
+    hero: heroFor(country, props.assetBase ?? SITE_URL),
+    ticket: {
+      tag: 'Your request',
+      refLabel: ref,
+      title: props.tripTitle,
+      tiles: [
+        { label: 'Dates', value: formatTripDates(props.requestedDates) || 'Not specified' },
+        { label: 'Anglers', value: String(props.partySize) },
+      ],
+      row: { label: 'Price and availability from Tymon', value: `by ${props.replyByDate}` },
+    },
+    ctaHref: null,
+  }
 }
 
-function fmtDate(iso: string): string {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  })
+export function InquiryReceivedAnglerEmail(props: InquiryReceivedAnglerEmailProps) {
+  return <ClientMail texts={props.texts} view={viewOf(props)} assetBase={props.assetBase} />
 }
 
-function fmtDates(dates: string[]): string {
-  if (dates.length === 0) return 'Not specified'
-  return dates.map(fmtDate).join(', ')
+export function inquiryReceivedAnglerSubject(props: InquiryReceivedAnglerEmailProps): string {
+  return clientMailSubject('inquiry_received_angler', props.texts, viewOf(props).values)
+}
+
+export function inquiryReceivedAnglerText(props: InquiryReceivedAnglerEmailProps): string {
+  return clientMailText(props.texts, viewOf(props))
 }

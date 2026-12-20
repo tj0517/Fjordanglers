@@ -250,6 +250,8 @@ export interface SendMessageFromThreadParams {
   templateName?: string
   /** When set: promote this existing draft row instead of inserting a new one. */
   draftId?:     string
+  /** Email to the client: leave the running thread and start a new one under `subject`. */
+  startNewThread?: boolean
 }
 
 export async function sendMessageFromThread(
@@ -322,17 +324,6 @@ export async function sendMessageFromThread(
     templateName = params.counterpart === 'guide' ? env.WHATSAPP_TEMPLATE_GUIDE : env.WHATSAPP_TEMPLATE_ANGLER
   }
 
-  // Get last outbound thread_key for In-Reply-To (email) / last thread key (WA = phone)
-  const { data: lastMsg } = await svc
-    .from('messages')
-    .select('thread_key')
-    .eq('inquiry_id', inquiryId)
-    .eq('direction', 'outbound')
-    .eq('counterpart', params.counterpart)
-    .order('occurred_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
   // When promoting a draft, preserve its drafted_by attribution
   let draftedBy: 'admin' | 'agent' = 'admin'
   if (params.draftId != null) {
@@ -357,7 +348,7 @@ export async function sendMessageFromThread(
       draftId:      params.draftId,
       actor:        { kind: 'admin', id: userId },
       counterpartId,
-      threadKey:    lastMsg?.thread_key ?? null,
+      startNewThread: params.startNewThread === true,
       templateName,
     }, channelConfig)
   } catch (err) {

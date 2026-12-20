@@ -1,5 +1,7 @@
-import { Button, Heading, Section, Text, Hr } from '@react-email/components'
-import { EmailLayout, h1, text, textSmall, button, ctaSection, summaryBox, labelCell, valueCell, DetailRows, hr } from './_shared'
+import { inquiryRef } from '@fa/core/inquiries/ref'
+import { Strong, TeamLayout, TeamNote, withBreaks } from './_shared'
+import { formatTripDates, formatTripWindow } from './dates'
+import { anglersLabel, oneLine } from './format'
 
 export interface InquiryReceivedFaEmailProps {
   anglerName: string
@@ -11,84 +13,58 @@ export interface InquiryReceivedFaEmailProps {
   selectedOption?: string | null
   inquiryId: string
   dashboardUrl: string    // /admin/inquiries/[id]
+  assetBase?: string
 }
 
-export function InquiryReceivedFaEmail({
-  anglerName,
-  anglerEmail,
-  tripTitle,
-  requestedDates,
-  partySize,
-  message,
-  selectedOption,
-  inquiryId,
-  dashboardUrl,
-}: InquiryReceivedFaEmailProps) {
+/** "[Inquiry] Iceland multi-day · William · 2 anglers · 12–16 August 2027" */
+export function inquiryReceivedFaSubject(props: InquiryReceivedFaEmailProps): string {
+  const parts = [props.tripTitle, props.anglerName, anglersLabel(props.partySize), formatTripWindow(props.requestedDates)]
+  return oneLine(`[Inquiry] ${parts.map(part => part.trim()).filter(part => part !== '').join(' · ')}`)
+}
+
+function datesOf(props: InquiryReceivedFaEmailProps): string {
+  return formatTripDates(props.requestedDates) || 'Not specified'
+}
+
+function messageOf(props: InquiryReceivedFaEmailProps): string {
+  return (props.message ?? '').trim()
+}
+
+export function InquiryReceivedFaEmail(props: InquiryReceivedFaEmailProps) {
+  const message = messageOf(props)
+  const option = (props.selectedOption ?? '').trim()
   return (
-    <EmailLayout preview={`New inquiry from ${anglerName} — ${tripTitle}`}>
-      <Heading style={h1}>New inquiry received</Heading>
-
-      <Text style={text}>
-        A new booking inquiry has been submitted for <strong>{tripTitle}</strong>.
-        Review the details below and send a deposit link when ready.
-      </Text>
-
-      {/* Summary table */}
-      <table width="100%" cellPadding={0} cellSpacing={0} style={summaryBox}>
-        <tbody>
-          <DetailRows rows={[
-            { label: 'Angler',          value: `${anglerName} (${anglerEmail})` },
-            { label: 'Trip',            value: tripTitle },
-            { label: 'Requested dates', value: fmtDates(requestedDates) },
-            { label: 'Party size',      value: `${partySize} ${partySize === 1 ? 'angler' : 'anglers'}` },
-            ...(selectedOption ? [{ label: 'Selected option', value: selectedOption }] : []),
-            { label: 'Inquiry ID',      value: inquiryId, last: true },
-          ]} />
-        </tbody>
-      </table>
-
-      {/* Message */}
-      {message != null && message.trim() !== '' && (
-        <Section style={messageBox}>
-          <Text style={{ ...textSmall, margin: '0 0 6px', fontWeight: 700, color: '#E67E50' }}>
-            MESSAGE FROM ANGLER
-          </Text>
-          <Text style={{ ...text, margin: 0, fontStyle: 'italic' }}>
-            &ldquo;{message}&rdquo;
-          </Text>
-        </Section>
-      )}
-
-      <Section style={ctaSection}>
-        <Button style={button} href={dashboardUrl}>
-          Review &amp; Send Deposit Link →
-        </Button>
-      </Section>
-
-      <Hr style={hr} />
-      <Text style={textSmall}>
-        Inquiry ID: {inquiryId} · Status: pending
-      </Text>
-    </EmailLayout>
+    <TeamLayout
+      preview={`New inquiry from ${props.anglerName}: ${props.tripTitle}`}
+      tag="New inquiry"
+      tagTone="action"
+      title={`${props.anglerName} · ${props.tripTitle}`}
+      meta={
+        <>
+          <Strong>{props.anglerEmail}</Strong>
+          {option !== '' && <> · Option: <Strong>{option}</Strong></>}
+        </>
+      }
+      tiles={[
+        { label: 'Dates', value: datesOf(props) },
+        { label: 'Anglers', value: String(props.partySize) },
+        { label: 'Ref', value: inquiryRef(props.inquiryId) },
+      ]}
+      adminUrl={props.dashboardUrl}
+      assetBase={props.assetBase}
+    >
+      {message !== '' && <TeamNote label="Message:">{withBreaks(message)}</TeamNote>}
+    </TeamLayout>
   )
 }
 
-function fmtDate(iso: string): string {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  })
-}
-
-function fmtDates(dates: string[]): string {
-  if (dates.length === 0) return 'Not specified'
-  return dates.map(fmtDate).join(', ')
-}
-
-const messageBox = {
-  backgroundColor: '#FFFBF7',
-  border: '1px solid rgba(230,126,80,0.25)',
-  borderLeft: '3px solid #E67E50',
-  borderRadius: '4px',
-  padding: '16px 20px',
-  margin: '0 0 24px',
+export function inquiryReceivedFaText(props: InquiryReceivedFaEmailProps): string {
+  const message = messageOf(props)
+  const option = (props.selectedOption ?? '').trim()
+  return [
+    [`New inquiry · ${inquiryRef(props.inquiryId)}`, `${props.anglerName} · ${props.tripTitle}`, props.anglerEmail, ...(option !== '' ? [`Option: ${option}`] : [])].join('\n'),
+    [`Dates: ${datesOf(props)}`, `Anglers: ${props.partySize}`].join('\n'),
+    ...(message !== '' ? [`Message:\n${message}`] : []),
+    `Open in admin:\n${props.dashboardUrl}`,
+  ].join('\n\n')
 }

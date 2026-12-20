@@ -17,7 +17,11 @@ import { emailAdapter } from '../channels/email'
 import { whatsappAdapter } from '../channels/whatsapp'
 import { instagramAdapter } from '../channels/instagram'
 import type { ChannelConfig } from '../channels/config'
+import type { EmailAttachment } from '../channels/types'
+import { headerLine, replySubject, threadSubjectOf } from '../channels/email-ids'
 import type { EventChannel } from '../events/types'
+import type { Json } from '@fa/db/database.types'
+import { loadEmailThread, NO_THREAD, setEmailThreadSubject, type EmailThread } from './email-thread'
 
 /** Thrown when sendMessage cannot promote a draft — row not found or already sent. */
 export class DraftNotFoundError extends Error {
@@ -41,14 +45,29 @@ export interface SendMessageParams {
   actor:         EventActor
   /** guides.id — only when counterpart='guide'. */
   counterpartId?: string | null
-  /** Existing thread key (Message-ID of last outbound) for In-Reply-To threading. */
-  threadKey?:    string | null
+  /**
+   * Email to the client only: leave the running thread and start a new one under `subject`.
+   * Without it the subject is locked to "Re: " + the thread's subject, whatever `subject` says.
+   */
+  startNewThread?: boolean
+  /** Email only: files that go out with the mail, already checked (see ./attachments). */
+  attachments?:  readonly SentAttachment[]
   /**
    * WA only: pre-approved Meta template name. Required when canSendFreeform is false.
    * If not provided and the 24-h window is closed, send() throws.
    */
   templateName?: string
 }
+
+/** A checked file: what goes to the provider, and what is kept with the message. */
+export interface SentAttachment {
+  file:   EmailAttachment
+  /** The entry stored in `messages.media`. */
+  stored: { type: 'file'; path: string; name: string; mime: string; size: number }
+}
+
+/** The subject a first mail to a client goes out with when none was given. */
+export const DEFAULT_THREAD_SUBJECT = 'Your trip with FjordAnglers'
 
 export interface SendMessageResult {
   messageId: string
@@ -61,9 +80,30 @@ export async function sendMessage(
   channels: ChannelConfig,
 ): Promise<SendMessageResult> {
   const {
-    inquiryId, channel, counterpart, to, subject, body,
-    draftedBy, draftId, actor, counterpartId, threadKey,
+    inquiryId, channel, counterpart, to, body,
+    draftedBy, draftId, actor, counterpartId,
   } = params
+  const attachments = channel === 'email' ? params.attachments ?? [] : []
+  const media = attachments.length > 0 ? (attachments.map(a => a.stored) as Json) : undefined
+
+  // 0. Email: the thread this mail joins decides its subject and its headers.
+  let thread: EmailThread = NO_THREAD
+  let subject = params.subject
+  let namesThread = false
+  if (channel === 'email') {
+    const startNew = counterpart === 'angler' && params.startNewThread === true
+    if (!startNew) thread = await loadEmailThread(client, { inquiryId, counterpart, counterpartId }, channels.email)
+    if (counterpart === 'angler') {
+      if (thread.subject != null) {
+        subject = replySubject(thread.subject)
+      } else {
+        subject = headerLine(params.subject ?? '') || DEFAULT_THREAD_SUBJECT
+        namesThread = true
+      }
+    } else {
+      subject = headerLine(params.subject ?? '') || undefined
+    }
+  }
 
   // 1. Acquire message row — update existing draft if draftId given, else insert new
   let messageId: string
@@ -79,6 +119,7 @@ export async function sendMessage(
         status:      'queued',
         drafted_by:  draftedBy,
         occurred_at: new Date().toISOString(),
+        ...(media !== undefined ? { media } : {}),
       })
       .eq('id', draftId)
       .eq('inquiry_id', inquiryId)
@@ -107,8 +148,8 @@ export async function sendMessage(
         body,
         status:         'queued',
         drafted_by:     draftedBy,
-        thread_key:     threadKey ?? null,
         occurred_at:    new Date().toISOString(),
+        ...(media !== undefined ? { media } : {}),
       })
       .select('id')
       .single()
@@ -122,13 +163,19 @@ export async function sendMessage(
   // 2. Send via adapter
   let externalId: string | null = null
   let newThreadKey: string | null = null
+  let emailMessageId: string | null = null
   let sendError: string | null = null
 
   try {
     if (channel === 'email') {
-      const result = await emailAdapter.send({ to, subject, body, threadKey }, channels.email)
-      externalId   = result.externalId
-      newThreadKey = result.threadKey
+      const result = await emailAdapter.send({
+        to, subject, body,
+        inReplyTo:   thread.inReplyTo,
+        references:  thread.references,
+        attachments: attachments.map(a => a.file),
+      }, channels.email)
+      externalId     = result.externalId
+      emailMessageId = result.messageId ?? null
     } else if (channel === 'whatsapp') {
       // Fetch last inbound WA message to determine if 24-h freeform window is open
       const { data: lastInbound } = await client
@@ -162,12 +209,20 @@ export async function sendMessage(
     .update({
       status:      sendError != null ? 'failed' : 'sent',
       external_id: externalId,
-      thread_key:  newThreadKey ?? threadKey ?? null,
+      thread_key:  newThreadKey,
+      ...(channel === 'email' && sendError == null
+        ? { email_message_id: emailMessageId, email_in_reply_to: thread.inReplyTo, email_references: thread.references }
+        : {}),
     })
     .eq('id', messageId)
 
   if (sendError != null) {
     throw new Error(`[sendMessage] delivery failed: ${sendError}`)
+  }
+
+  // The first mail to the client names the thread; so does a mail that starts a new one on purpose.
+  if (channel === 'email' && counterpart === 'angler' && (namesThread || thread.adopted)) {
+    await setEmailThreadSubject(client, inquiryId, thread.subject ?? threadSubjectOf(subject))
   }
 
   // 4. Emit message.sent
@@ -178,7 +233,11 @@ export async function sendMessage(
     source:    'app',
     channel:   channel as EventChannel,
     messageId,
-    payload:   { drafted_by: draftedBy },
+    payload:   {
+      drafted_by: draftedBy,
+      ...(params.startNewThread === true && channel === 'email' ? { new_thread: true } : {}),
+      ...(attachments.length > 0 ? { attachments: attachments.length } : {}),
+    },
   })
 
   // 5. If first outbound to guide, emit guide.contacted
@@ -204,5 +263,5 @@ export async function sendMessage(
     }
   }
 
-  return { messageId, threadKey: newThreadKey ?? threadKey ?? null }
+  return { messageId, threadKey: newThreadKey }
 }

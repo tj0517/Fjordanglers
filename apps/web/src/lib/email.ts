@@ -14,14 +14,15 @@ import { createElement } from 'react'
 import { render } from '@react-email/components'
 import { env } from '@/lib/env'
 import { isEmailFaked, logFakeSend } from '@/lib/email-fake'
-import { PasswordResetEmail } from '@/emails/password-reset'
+import { DEFAULT_EMAIL_TEMPLATES, type EmailTemplateKey, type EmailTemplateTexts } from '@fa/db/shared/email-templates/templates'
+import { PASSWORD_RESET_SUBJECT, PasswordResetEmail, passwordResetText } from '@/emails/password-reset'
 // FA inquiry flow emails
-import { InquiryReceivedFaEmail } from '@/emails/inquiry-received-fa'
-import { InquiryReceivedAnglerEmail } from '@/emails/inquiry-received-angler'
-import { DepositLinkAnglerEmail } from '@/emails/deposit-link-angler'
-import { DepositConfirmedAnglerEmail } from '@/emails/deposit-confirmed-angler'
-import { DepositConfirmedFaEmail } from '@/emails/deposit-confirmed-fa'
-import { BookingConfirmedGuideEmail } from '@/emails/booking-confirmed-guide'
+import { InquiryReceivedFaEmail, inquiryReceivedFaSubject, inquiryReceivedFaText } from '@/emails/inquiry-received-fa'
+import { InquiryReceivedAnglerEmail, inquiryReceivedAnglerSubject, inquiryReceivedAnglerText } from '@/emails/inquiry-received-angler'
+import { DepositLinkAnglerEmail, depositLinkAnglerSubject, depositLinkAnglerText } from '@/emails/deposit-link-angler'
+import { DepositConfirmedAnglerEmail, depositConfirmedAnglerSubject, depositConfirmedAnglerText } from '@/emails/deposit-confirmed-angler'
+import { DepositConfirmedFaEmail, depositConfirmedFaSubject, depositConfirmedFaText } from '@/emails/deposit-confirmed-fa'
+import { BookingConfirmedGuideEmail, bookingConfirmedGuideSubject, bookingConfirmedGuideText } from '@/emails/booking-confirmed-guide'
 import type { PasswordResetEmailProps } from '@/emails/password-reset'
 import type { InquiryReceivedFaEmailProps } from '@/emails/inquiry-received-fa'
 import type { InquiryReceivedAnglerEmailProps } from '@/emails/inquiry-received-angler'
@@ -32,47 +33,37 @@ import type { BookingConfirmedGuideEmailProps } from '@/emails/booking-confirmed
 
 const FROM = env.FA_FROM_EMAIL
 
-// ─── Thread headers (email threading) ────────────────────────────────────────
-
-interface ThreadHeaders {
-  /** Message-ID for THIS outbound email, e.g. `<uuid@mail.fjordanglers.com>` */
-  messageId:  string
-  /** Message-ID of the email we are replying to (omit for the first email in the thread) */
-  inReplyTo?: string
-}
-
 // ─── Core send helper ─────────────────────────────────────────────────────────
+
+/** What Resend knows a sent mail by. Null in fake mode, where nothing is sent. */
+export interface SentEmail {
+  externalId: string | null
+}
 
 async function sendEmail({
   to,
   subject,
   react,
-  threadHeaders,
+  text,
+  headers,
 }: {
   to: string
   subject: string
   react: React.ReactElement
-  threadHeaders?: ThreadHeaders
-}): Promise<void> {
+  /** The plain-text part: every mail carries one. */
+  text: string
+  /** Thread headers (In-Reply-To, References). Values must be one line each. */
+  headers?: Record<string, string>
+}): Promise<SentEmail> {
   if (isEmailFaked()) {
     logFakeSend(typeof react.type === 'function' ? react.type.name : 'unknown', to)
-    return
+    return { externalId: null }
   }
 
   const html = await render(react)
 
-  // Build optional threading headers
-  const headers: Record<string, string> = {}
-  if (threadHeaders) {
-    headers['Message-ID'] = threadHeaders.messageId
-    if (threadHeaders.inReplyTo) {
-      headers['In-Reply-To'] = threadHeaders.inReplyTo
-      headers['References']  = threadHeaders.inReplyTo
-    }
-  }
-
-  const body: Record<string, unknown> = { from: FROM, to, subject, html }
-  if (Object.keys(headers).length > 0) body.headers = headers
+  const body: Record<string, unknown> = { from: FROM, to, subject, html, text }
+  if (headers != null && Object.keys(headers).length > 0) body.headers = headers
 
   // One key for every attempt of this logical send: if an attempt reached Resend but the
   // answer was lost, the retry is recognised as the same email and not delivered twice.
@@ -103,7 +94,11 @@ async function sendEmail({
       continue
     }
 
-    if (response.ok) return
+    if (response.ok) {
+      const sent: unknown = await response.json().catch(() => null)
+      const id = typeof sent === 'object' && sent != null && 'id' in sent && typeof sent.id === 'string' ? sent.id : null
+      return { externalId: id }
+    }
 
     const bodyText = await response.text().catch(() => '(no body)')
     const retriable = response.status === 429 || response.status >= 500
@@ -161,6 +156,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
 }
 
+// ─── Texts of the client mails ────────────────────────────────────────────────
+
+/** The texts a client mail goes out with. */
+async function textsFor(key: EmailTemplateKey): Promise<EmailTemplateTexts> {
+  return DEFAULT_EMAIL_TEMPLATES[key]
+}
+
 // ─── Typed send functions ─────────────────────────────────────────────────────
 
 /**
@@ -173,92 +175,86 @@ export async function sendPasswordResetEmail(
   const { to, ...templateProps } = props
   await sendEmail({
     to,
-    subject: 'Reset your FjordAnglers password',
+    subject: PASSWORD_RESET_SUBJECT,
     react: createElement(PasswordResetEmail, templateProps),
+    text: passwordResetText(templateProps),
   })
 }
 
 // ─── FA Inquiry Flow emails ───────────────────────────────────────────────────
 
-/**
- * Sent to FA when a new inquiry is submitted via POST /api/inquiries.
- * Non-blocking: callers should fire-and-forget with .catch().
- */
+/** Sent to FA when a new inquiry is submitted via POST /api/inquiries. */
 export async function sendInquiryReceivedFaEmail(
   props: { to: string } & InquiryReceivedFaEmailProps,
 ): Promise<void> {
   const { to, ...templateProps } = props
   await sendEmail({
     to,
-    subject: `New inquiry — ${templateProps.tripTitle} from ${templateProps.anglerName}`,
+    subject: inquiryReceivedFaSubject(templateProps),
     react:   createElement(InquiryReceivedFaEmail, templateProps),
+    text:    inquiryReceivedFaText(templateProps),
   })
 }
 
-/**
- * Sent to the angler confirming their inquiry was received.
- * Non-blocking: callers should fire-and-forget with .catch().
- */
+/** Sent to the angler confirming their inquiry was received. */
 export async function sendInquiryReceivedAnglerEmail(
-  props: { to: string } & InquiryReceivedAnglerEmailProps,
+  props: { to: string } & Omit<InquiryReceivedAnglerEmailProps, 'texts' | 'assetBase'>,
 ): Promise<void> {
-  const { to, ...templateProps } = props
+  const { to, ...data } = props
+  const templateProps = { ...data, texts: await textsFor('inquiry_received_angler') }
   await sendEmail({
     to,
-    subject: `Inquiry received — ${templateProps.tripTitle}`,
+    subject: inquiryReceivedAnglerSubject(templateProps),
     react:   createElement(InquiryReceivedAnglerEmail, templateProps),
+    text:    inquiryReceivedAnglerText(templateProps),
   })
 }
 
-/**
- * Sent to the angler when FA sends a deposit link.
- * Non-blocking: callers should fire-and-forget with .catch().
- */
+/** Sent to the angler when FA sends a deposit link. */
 export async function sendDepositLinkAnglerEmail(
-  props: { to: string } & DepositLinkAnglerEmailProps,
+  props: { to: string } & Omit<DepositLinkAnglerEmailProps, 'texts' | 'assetBase'>,
 ): Promise<void> {
-  const { to, ...templateProps } = props
+  const { to, ...data } = props
+  const templateProps = { ...data, texts: await textsFor('deposit_link_angler') }
   await sendEmail({
     to,
-    subject: `Action required — secure your booking for ${templateProps.tripTitle}`,
+    subject: depositLinkAnglerSubject(templateProps),
     react:   createElement(DepositLinkAnglerEmail, templateProps),
+    text:    depositLinkAnglerText(templateProps),
   })
 }
 
-/**
- * Sent to the angler when their deposit is confirmed (webhook fires).
- * Non-blocking: callers should fire-and-forget with .catch().
- */
+/** Sent to the angler when their deposit is confirmed (webhook fires). */
 export async function sendDepositConfirmedAnglerEmail(
-  props: { to: string } & DepositConfirmedAnglerEmailProps,
+  props: { to: string } & Omit<DepositConfirmedAnglerEmailProps, 'texts' | 'assetBase'>,
 ): Promise<void> {
-  const { to, ...templateProps } = props
+  const { to, ...data } = props
+  const templateProps = { ...data, texts: await textsFor('deposit_confirmed_angler') }
   await sendEmail({
     to,
-    subject: `Booking confirmed — ${templateProps.tripTitle}`,
+    subject: depositConfirmedAnglerSubject(templateProps),
     react:   createElement(DepositConfirmedAnglerEmail, templateProps),
+    text:    depositConfirmedAnglerText(templateProps),
   })
 }
 
-/**
- * Sent to FA when a deposit is confirmed (webhook fires).
- * Non-blocking: callers should fire-and-forget with .catch().
- */
+/** Sent to FA when a deposit is confirmed (webhook fires). */
 export async function sendDepositConfirmedFaEmail(
-  props: { to: string } & DepositConfirmedFaEmailProps,
+  props: { to: string } & Omit<DepositConfirmedFaEmailProps, 'adminUrl' | 'assetBase'>,
 ): Promise<void> {
-  const { to, ...templateProps } = props
+  const { to, ...data } = props
+  const templateProps = { ...data, adminUrl: `${env.NEXT_PUBLIC_APP_URL}/admin/inquiries/${data.inquiryId}` }
   await sendEmail({
     to,
-    subject: `Deposit received — ${templateProps.tripTitle} — €${templateProps.depositAmountEur.toFixed(2)}`,
+    subject: depositConfirmedFaSubject(templateProps),
     react:   createElement(DepositConfirmedFaEmail, templateProps),
+    text:    depositConfirmedFaText(templateProps),
   })
 }
 
 /**
  * Sent to the guide when a deposit is paid and the booking is confirmed.
  * No financial details — only angler info, date, party size.
- * Non-blocking: callers should fire-and-forget with .catch().
  */
 export async function sendBookingConfirmedGuideEmail(
   props: { to: string } & BookingConfirmedGuideEmailProps,
@@ -266,8 +262,9 @@ export async function sendBookingConfirmedGuideEmail(
   const { to, ...templateProps } = props
   await sendEmail({
     to,
-    subject: `New booking confirmed — ${templateProps.anglerName} · ${(templateProps.requestedDates ?? [])[0] ?? 'TBD'}`,
+    subject: bookingConfirmedGuideSubject(templateProps),
     react:   createElement(BookingConfirmedGuideEmail, templateProps),
+    text:    bookingConfirmedGuideText(templateProps),
   })
 }
 

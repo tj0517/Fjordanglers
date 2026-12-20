@@ -1,203 +1,651 @@
 /**
- * _shared.tsx — shared layout, styles, and helpers for all booking emails.
+ * _shared.tsx — the look of every FA e-mail (FA-7.19): the tokens of docs/design/iceland-2026-12/STYLE.md
+ * §1–§3, the two layouts (client and team) and the blocks they are built from.
  *
- * Import EmailLayout as a wrapper component.
- * Import individual style constants as needed — the ones only EmailLayout and
- * DetailRows use stay module-private.
+ * Built for mail clients: tables, inline styles, no flex or grid. The grain of the dark blocks is
+ * baked into a JPG set as the background of a table cell, with navy underneath for clients that do
+ * not draw it. The logo is always an image from /brand — never text set in a font.
+ *
+ * Every image address starts with `assetBase`: the public site for a mail that goes out, the
+ * rendering site's own address for a preview (so a preview shows images that are not live yet).
  */
 
-import {
-  Body,
-  Container,
-  Head,
-  Hr,
-  Html,
-  Img,
-  Preview,
-  Section,
-  Text,
-} from '@react-email/components'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
+import { Body, Button, Head, Html, Img, Preview } from '@react-email/components'
 import { SITE_URL } from '@fa/db/shared/site'
+import type { EmailSteps } from '@fa/db/shared/email-templates/templates'
+import type { FilledPart } from '@fa/db/shared/email-templates/variables'
 
-// ─── Layout component ─────────────────────────────────────────────────────────
+// ─── Tokens (STYLE §1, §2) ────────────────────────────────────────────────────
+
+export const color = {
+  cream: '#F3EDE4',
+  card: '#FDFAF7',
+  navy: '#0A2E4D',
+  orange: '#E67E50',
+  /** Fill of a main button, with white or cream text. */
+  button: '#D9703F',
+  peach: '#F6B596',
+  beige: '#E9DFCF',
+  line: '#E3DBCE',
+  text: '#33485C',
+  meta: '#4F6275',
+  white: '#FFFFFF',
+  onDark: '#EEF2F5',
+  onDarkSoft: '#C9D6E2',
+} as const
+
+export const font = {
+  display: 'Fraunces, Georgia, serif',
+  body: "'DM Sans', Arial, sans-serif",
+} as const
+
+/** The 3D frame (STYLE §3): thin on top and left, thick on the right and bottom. */
+function frame3d(frameColor: string): CSSProperties {
+  return { border: `1.5px solid ${frameColor}`, borderRightWidth: '5px', borderBottomWidth: '5px' }
+}
+
+/** A layout table: no spacing of its own, never announced as a data table. */
+const LAYOUT = { role: 'presentation', width: '100%', cellPadding: 0, cellSpacing: 0, border: 0 } as const
+
+/** Narrow screens: less air at the sides, a smaller heading, the three team tiles one under another. */
+const MOBILE_CSS = `
+@media only screen and (max-width: 480px) {
+  .fa-outer { padding: 20px 10px 28px !important; }
+  .fa-pad { padding-left: 22px !important; padding-right: 22px !important; }
+  .fa-h1 { font-size: 27px !important; }
+  .fa-stack { display: block !important; width: auto !important; margin-bottom: 10px !important; }
+  .fa-stack-gap { display: none !important; }
+}`
+
+const bodyStyle: CSSProperties = {
+  margin: 0,
+  padding: 0,
+  backgroundColor: color.cream,
+  fontFamily: font.body,
+  color: color.navy,
+}
+
+const tagStyle: CSSProperties = {
+  display: 'inline-block',
+  fontSize: '11.5px',
+  lineHeight: '14px',
+  fontWeight: 700,
+  letterSpacing: '.07em',
+  textTransform: 'uppercase',
+  padding: '6px 9px',
+  borderRadius: '5px',
+  backgroundColor: color.beige,
+  color: color.navy,
+}
+
+const refStyle: CSSProperties = {
+  fontFamily: font.body,
+  fontSize: '12px',
+  lineHeight: '16px',
+  fontWeight: 700,
+  letterSpacing: '.1em',
+  textTransform: 'uppercase',
+  color: color.meta,
+  whiteSpace: 'nowrap',
+}
+
+const grainCell = (assetBase: string, file: string): CSSProperties => ({
+  backgroundColor: color.navy,
+  backgroundImage: `url(${assetBase}/brand/email/${file})`,
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+})
+
+// ─── Client layout ────────────────────────────────────────────────────────────
+
+export interface EmailHero {
+  src: string
+  alt: string
+}
 
 export function EmailLayout({
   preview,
+  label = null,
+  hero = null,
+  assetBase = SITE_URL,
   children,
 }: {
+  /** The line a mailbox shows next to the subject. */
   preview: string
-  children: React.ReactNode
+  /** Top right, beside the logo: a short reference, or a beige tag. */
+  label?: { text: string; tag?: boolean } | null
+  /** Photo across the top of the card (1200×480, shown 600×240). */
+  hero?: EmailHero | null
+  assetBase?: string
+  children: ReactNode
 }) {
   return (
-    <Html>
-      <Head />
+    <Html lang="en">
+      <Head>
+        <style>{MOBILE_CSS}</style>
+      </Head>
       <Preview>{preview}</Preview>
-      <Body style={body}>
-        <Section style={header}>
-          <Img
-            src={`${SITE_URL}/brand/white-logo.png`}
-            width={160}
-            alt="FjordAnglers"
-            style={{ display: 'block', margin: '0 auto', width: '160px', height: 'auto' }}
-          />
-        </Section>
-        <Container style={container}>
-          {children}
-          <Hr style={hr} />
-          <Text style={footerSmall}>
-            FjordAnglers · Connecting guides &amp; anglers across Scandinavia
-          </Text>
-        </Container>
+      <Body style={bodyStyle}>
+        <table {...LAYOUT} bgcolor={color.cream} style={{ backgroundColor: color.cream }}>
+          <tbody>
+            <tr>
+              <td align="center" className="fa-outer" style={{ padding: '32px 16px 40px' }}>
+                <table {...LAYOUT} width={600} style={{ width: '100%', maxWidth: '600px', borderCollapse: 'separate' }}>
+                  <tbody>
+                    <tr>
+                      <td style={{ padding: '0 4px 20px' }}>
+                        <table {...LAYOUT}>
+                          <tbody>
+                            <tr>
+                              <td align="left" style={{ verticalAlign: 'middle' }}>
+                                <Img
+                                  src={`${assetBase}/brand/dark-logo.png`}
+                                  width={170}
+                                  alt="FjordAnglers"
+                                  style={{ display: 'block', width: '170px', height: 'auto' }}
+                                />
+                              </td>
+                              {label != null && (
+                                <td align="right" style={{ ...refStyle, verticalAlign: 'middle' }}>
+                                  {label.tag === true ? <span style={tagStyle}>{label.text}</span> : label.text}
+                                </td>
+                              )}
+                            </tr>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ backgroundColor: color.card, border: `1px solid ${color.line}`, borderRadius: '16px' }}>
+                        {hero != null && (
+                          <Img
+                            src={hero.src}
+                            alt={hero.alt}
+                            width={600}
+                            height={240}
+                            style={{ display: 'block', width: '100%', height: 'auto', borderRadius: '15px 15px 0 0' }}
+                          />
+                        )}
+                        {children}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ height: '20px', fontSize: 0, lineHeight: 0 }}>&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <table {...LAYOUT} bgcolor={color.navy} style={{ backgroundColor: color.navy, borderRadius: '16px', borderCollapse: 'separate' }}>
+                          <tbody>
+                            <tr>
+                              <td
+                                align="center"
+                                style={{ ...grainCell(assetBase, 'email-grain-footer.jpg'), borderRadius: '16px', padding: '30px 32px' }}
+                              >
+                                <Img
+                                  src={`${assetBase}/brand/white-logo.png`}
+                                  width={160}
+                                  alt="FjordAnglers"
+                                  style={{ display: 'block', width: '160px', height: 'auto', margin: '0 auto' }}
+                                />
+                                <p style={{ margin: '12px 0 14px', fontFamily: font.body, fontSize: '13.5px', lineHeight: '21px', color: color.onDark }}>
+                                  Boutique fly fishing with local guides
+                                  <br />
+                                  Iceland · Norway · New Zealand · Patagonia
+                                </p>
+                                <Button
+                                  href={SITE_URL}
+                                  style={{
+                                    ...frame3d(color.cream),
+                                    backgroundColor: color.button,
+                                    color: color.card,
+                                    fontFamily: font.body,
+                                    fontSize: '14px',
+                                    fontWeight: 700,
+                                    textDecoration: 'none',
+                                    padding: '11px 20px',
+                                    borderRadius: '10px',
+                                  }}
+                                >
+                                  fjordanglers.com
+                                </Button>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </Body>
     </Html>
   )
 }
 
-// ─── Shared styles ────────────────────────────────────────────────────────────
-
-const body = {
-  backgroundColor: '#F8FAFB',
-  margin: 0,
-  padding: 0,
-  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, sans-serif',
-}
-
-const header = {
-  backgroundColor: '#0A2E4D',
-  padding: '28px 40px',
-}
-
-const container = {
-  backgroundColor: '#FFFFFF',
-  margin: '0 auto',
-  maxWidth: '600px',
-  padding: '40px 48px 32px',
-}
-
-export const h1 = {
-  color: '#0A2E4D',
-  fontSize: '26px',
-  fontWeight: '700',
-  lineHeight: '1.25',
-  margin: '0 0 20px',
-}
-
-export const text = {
-  color: '#374151',
-  fontSize: '16px',
-  lineHeight: '26px',
-  margin: '0 0 16px',
-}
-
-export const textSmall = {
-  color: '#6B7280',
-  fontSize: '14px',
-  lineHeight: '22px',
-  margin: '0 0 12px',
-}
-
-export const button = {
-  backgroundColor: '#E67E50',
-  borderRadius: '8px',
-  color: '#FFFFFF',
-  display: 'inline-block' as const,
-  fontSize: '16px',
-  fontWeight: '600',
-  padding: '14px 32px',
-  textDecoration: 'none',
-}
-
-export const ctaSection = {
-  textAlign: 'center' as const,
-  margin: '28px 0',
-}
-
-export const summaryBox = {
-  backgroundColor: '#F8FAFB',
-  border: '1px solid #E5E7EB',
-  borderRadius: '8px',
-  padding: '0',
-  margin: '24px 0',
-}
-
-const summaryRow = {
-  borderBottom: '1px solid #E5E7EB',
-}
-
-const summaryRowLast = {}
-
-export const labelCell = {
-  color: '#6B7280',
-  fontSize: '12px',
-  fontWeight: 600 as const,
-  letterSpacing: '0.05em',
-  textTransform: 'uppercase' as const,
-  padding: '16px 16px 16px 20px',
-  verticalAlign: 'top' as const,
-  whiteSpace: 'nowrap' as const,
-  width: '36%',
-}
-
-export const valueCell = {
-  color: '#0A2E4D',
-  fontSize: '14px',
-  fontWeight: 600 as const,
-  padding: '16px 20px 16px 0',
-  verticalAlign: 'top' as const,
-}
-
-export const successBox = {
-  backgroundColor: '#F0FDF4',
-  border: '1px solid #BBF7D0',
-  borderRadius: '8px',
-  padding: '14px 18px',
-  margin: '0 0 24px',
-}
-
-export const warnBox = {
-  backgroundColor: '#FFFBEB',
-  border: '1px solid #FDE68A',
-  borderRadius: '8px',
-  padding: '14px 18px',
-  margin: '0 0 24px',
-}
-
-export const hr = {
-  border: 'none',
-  borderTop: '1px solid #E5E7EB',
-  margin: '32px 0 24px',
-}
-
-const footerSmall = {
-  color: '#9CA3AF',
-  fontSize: '13px',
-  textAlign: 'center' as const,
-  margin: '0',
-}
-
-// ─── Detail table helper ───────────────────────────────────────────────────────
-// Used inside <table> elements in templates.
-
-export function DetailRows({
-  rows,
-}: {
-  rows: { label: string; value: string; subValue?: string; last?: boolean }[]
-}) {
+/** A padded part of the card. */
+export function CardSection({ padding = '36px 40px 40px', children }: { padding?: string; children: ReactNode }) {
   return (
-    <>
-      {rows.map(({ label, value, subValue, last }, i) => (
-        <tr key={i} style={last ? summaryRowLast : summaryRow}>
-          <td style={labelCell}>{label}</td>
-          <td style={valueCell}>
-            {value}
-            {subValue != null && (
-              <span style={{ display: 'block', fontSize: '11px', color: '#9CA3AF', marginTop: '2px' }}>
-                {subValue}
-              </span>
-            )}
+    <table {...LAYOUT}>
+      <tbody>
+        <tr>
+          <td className="fa-pad" style={{ padding, fontFamily: font.body }}>
+            {children}
           </td>
         </tr>
+      </tbody>
+    </table>
+  )
+}
+
+// ─── Text blocks ──────────────────────────────────────────────────────────────
+
+export function Eyebrow({ children, onDark = false }: { children: ReactNode; onDark?: boolean }) {
+  return (
+    <p
+      style={{
+        margin: '0 0 12px',
+        fontFamily: font.body,
+        fontSize: '12px',
+        lineHeight: '16px',
+        fontWeight: 700,
+        letterSpacing: '.12em',
+        textTransform: 'uppercase',
+        color: onDark ? color.peach : color.orange,
+      }}
+    >
+      {children}
+    </p>
+  )
+}
+
+export function Title({ children }: { children: ReactNode }) {
+  return (
+    <h1
+      className="fa-h1"
+      style={{
+        margin: '0 0 18px',
+        fontFamily: font.display,
+        fontWeight: 700,
+        fontSize: '32px',
+        lineHeight: 1.15,
+        letterSpacing: '-.01em',
+        color: color.navy,
+      }}
+    >
+      {children}
+    </h1>
+  )
+}
+
+const paragraphStyle: CSSProperties = {
+  margin: '0 0 18px',
+  fontFamily: font.body,
+  fontSize: '16px',
+  lineHeight: '26px',
+  color: color.text,
+}
+
+export function Para({ children, last = false }: { children: ReactNode; last?: boolean }) {
+  return <p style={last ? { ...paragraphStyle, margin: 0 } : paragraphStyle}>{children}</p>
+}
+
+/** Line breaks of a text as <br>. Everything is rendered as text — nothing here is ever HTML. */
+export function withBreaks(text: string): ReactNode {
+  const lines = text.split('\n')
+  return lines.map((line, i) => (
+    <Fragment key={i}>
+      {i > 0 && <br />}
+      {line}
+    </Fragment>
+  ))
+}
+
+/** The paragraphs of a filled text. The reply-by date is set in bold navy, as in the design. */
+export function FilledParagraphs({ paragraphs, lastFlush = false }: { paragraphs: FilledPart[][]; lastFlush?: boolean }) {
+  return (
+    <>
+      {paragraphs.map((parts, i) => (
+        <Para key={i} last={lastFlush && i === paragraphs.length - 1}>
+          {parts.map((part, j) =>
+            part.variable === 'replyBy'
+              ? <strong key={j} style={{ color: color.navy }}>{part.text}</strong>
+              : <Fragment key={j}>{withBreaks(part.text)}</Fragment>,
+          )}
+        </Para>
       ))}
     </>
   )
+}
+
+/** First line: the name. The lines under it: smaller and softer. */
+export function Signature({ text }: { text: string }) {
+  const [name, ...rest] = text.split('\n').map(line => line.trim()).filter(line => line !== '')
+  if (name == null) return null
+  return (
+    <p style={{ margin: '18px 0 0', fontFamily: font.body, fontSize: '16px', lineHeight: '24px', color: color.navy }}>
+      {name}
+      {rest.map((line, i) => (
+        <Fragment key={i}>
+          <br />
+          <span style={{ color: color.meta, fontSize: '14px' }}>{line}</span>
+        </Fragment>
+      ))}
+    </p>
+  )
+}
+
+/** The one main button of a mail: orange with the navy 3D frame. */
+export function MainButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Button
+      href={href}
+      style={{
+        ...frame3d(color.navy),
+        backgroundColor: color.button,
+        color: color.white,
+        fontFamily: font.body,
+        fontSize: '16px',
+        fontWeight: 700,
+        textDecoration: 'none',
+        padding: '15px 30px',
+        borderRadius: '10px',
+      }}
+    >
+      {children}
+    </Button>
+  )
+}
+
+// ─── Tiles and the ticket card ────────────────────────────────────────────────
+
+export interface Tile {
+  label: string
+  value: string
+}
+
+/** Small cream boxes side by side: a label and a value. `stackOnMobile` puts them under each other on a phone. */
+export function Tiles({ tiles, valueSize = '16px', stackOnMobile = false }: { tiles: Tile[]; valueSize?: string; stackOnMobile?: boolean }) {
+  return (
+    <table {...LAYOUT}>
+      <tbody>
+        <tr>
+          {tiles.map((tile, i) => (
+            <Fragment key={i}>
+              {i > 0 && (
+                <td className={stackOnMobile ? 'fa-stack-gap' : undefined} style={{ width: '10px', fontSize: 0, lineHeight: 0 }}>
+                  &nbsp;
+                </td>
+              )}
+              <td
+                className={stackOnMobile ? 'fa-stack' : undefined}
+                width={`${Math.floor(100 / tiles.length)}%`}
+                style={{ verticalAlign: 'top', backgroundColor: color.cream, borderRadius: '10px', padding: '12px 14px', fontFamily: font.body }}
+              >
+                <div style={{ fontSize: '11px', lineHeight: '14px', fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', color: color.meta }}>
+                  {tile.label}
+                </div>
+                <div style={{ marginTop: '4px', fontSize: valueSize, lineHeight: '22px', fontWeight: 700, color: color.navy }}>
+                  {tile.value}
+                </div>
+              </td>
+            </Fragment>
+          ))}
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
+export interface TicketCardProps {
+  /** Beige tag, top left: what the card is ("Your request"). */
+  tag: string
+  /** Short number, top right. */
+  refLabel?: string | null
+  title: string
+  tiles: Tile[]
+  /** Under the dashed line: what is due, and the date or amount in orange. */
+  row?: { label: string; value: string } | null
+}
+
+/** The ticket: a card with the 3D frame holding the request or booking at a glance. */
+export function TicketCard({ tag, refLabel = null, title, tiles, row = null }: TicketCardProps) {
+  return (
+    <table {...LAYOUT} style={{ ...frame3d(color.navy), borderCollapse: 'separate', borderRadius: '16px', backgroundColor: color.card }}>
+      <tbody>
+        <tr>
+          <td style={{ padding: '20px 22px 18px', fontFamily: font.body }}>
+            <table {...LAYOUT}>
+              <tbody>
+                <tr>
+                  <td align="left" style={{ verticalAlign: 'middle' }}>
+                    <span style={tagStyle}>{tag}</span>
+                  </td>
+                  {refLabel != null && (
+                    <td align="right" style={{ ...refStyle, verticalAlign: 'middle' }}>
+                      {refLabel}
+                    </td>
+                  )}
+                </tr>
+              </tbody>
+            </table>
+            <p style={{ margin: '10px 0', fontFamily: font.display, fontWeight: 700, fontSize: '24px', lineHeight: 1.2, color: color.navy }}>
+              {title}
+            </p>
+            <Tiles tiles={tiles} />
+          </td>
+        </tr>
+        {row != null && (
+          <tr>
+            <td style={{ borderTop: `1.5px dashed ${color.line}`, padding: '14px 22px', fontFamily: font.body }}>
+              <table {...LAYOUT}>
+                <tbody>
+                  <tr>
+                    <td align="left" style={{ verticalAlign: 'middle', fontSize: '14px', lineHeight: '20px', color: color.text }}>
+                      {row.label}
+                    </td>
+                    <td
+                      align="right"
+                      style={{ verticalAlign: 'middle', paddingLeft: '12px', fontSize: '14px', lineHeight: '20px', fontWeight: 700, color: color.orange, whiteSpace: 'nowrap' }}
+                    >
+                      {row.value}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  )
+}
+
+// ─── Steps on grain ───────────────────────────────────────────────────────────
+
+/** The numbered steps on the dark grain block, across the whole card. The last circle is orange. */
+export function GrainSteps({ steps, assetBase = SITE_URL }: { steps: EmailSteps; assetBase?: string }) {
+  return (
+    <table {...LAYOUT} bgcolor={color.navy} style={{ backgroundColor: color.navy }}>
+      <tbody>
+        <tr>
+          <td className="fa-pad" style={{ ...grainCell(assetBase, 'email-grain-steps.jpg'), padding: '34px 40px 36px', fontFamily: font.body }}>
+            {steps.eyebrow !== '' && <Eyebrow onDark>{steps.eyebrow}</Eyebrow>}
+            <p style={{ margin: '0 0 18px', fontFamily: font.display, fontWeight: 700, fontSize: '24px', lineHeight: 1.2, color: color.white }}>
+              {steps.title}
+            </p>
+            <table {...LAYOUT}>
+              <tbody>
+                {steps.items.map((item, i) => {
+                  const last = i === steps.items.length - 1
+                  return (
+                    <Fragment key={i}>
+                      {i > 0 && (
+                        <tr>
+                          <td colSpan={2} style={{ height: '14px', fontSize: 0, lineHeight: 0 }}>&nbsp;</td>
+                        </tr>
+                      )}
+                      <tr>
+                        <td width={30} style={{ width: '30px', verticalAlign: 'top' }}>
+                          <div
+                            style={{
+                              width: '30px',
+                              height: '30px',
+                              lineHeight: '30px',
+                              borderRadius: '15px',
+                              textAlign: 'center',
+                              fontSize: '14px',
+                              fontWeight: 700,
+                              backgroundColor: last ? color.orange : color.card,
+                              color: last ? color.white : color.navy,
+                            }}
+                          >
+                            {i + 1}
+                          </div>
+                        </td>
+                        <td style={{ verticalAlign: 'top', paddingLeft: '14px', paddingTop: '3px', fontSize: '15px', lineHeight: '23px', color: color.onDarkSoft }}>
+                          <strong style={{ color: color.white }}>{item.title}</strong> {item.text}
+                        </td>
+                      </tr>
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
+// ─── Team layout ──────────────────────────────────────────────────────────────
+
+export interface TeamLayoutProps {
+  preview: string
+  /** The type of the mail, top right. Orange: something to do. Beige: for information. */
+  tag: string
+  tagTone: 'action' | 'info'
+  title: string
+  /** One line under the title. */
+  meta?: ReactNode
+  tiles: Tile[]
+  /** Between the tiles and the button. */
+  children?: ReactNode
+  /** The one button: into the admin panel. */
+  adminUrl: string
+  assetBase?: string
+}
+
+/** Mails for the team: navy TEAM bar, type tag, title, three tiles, one button into the admin. */
+export function TeamLayout({ preview, tag, tagTone, title, meta, tiles, children, adminUrl, assetBase = SITE_URL }: TeamLayoutProps) {
+  const typeTag: CSSProperties = tagTone === 'action'
+    ? { ...tagStyle, backgroundColor: color.orange, color: color.white }
+    : tagStyle
+  return (
+    <Html lang="en">
+      <Head>
+        <style>{MOBILE_CSS}</style>
+      </Head>
+      <Preview>{preview}</Preview>
+      <Body style={bodyStyle}>
+        <table {...LAYOUT} bgcolor={color.cream} style={{ backgroundColor: color.cream }}>
+          <tbody>
+            <tr>
+              <td align="center" className="fa-outer" style={{ padding: '32px 16px 40px' }}>
+                <table
+                  {...LAYOUT}
+                  width={600}
+                  style={{ width: '100%', maxWidth: '600px', borderCollapse: 'separate', backgroundColor: color.card, border: `1px solid ${color.line}`, borderRadius: '16px' }}
+                >
+                  <tbody>
+                    <tr>
+                      <td className="fa-pad" style={{ backgroundColor: color.navy, borderRadius: '15px 15px 0 0', padding: '18px 28px' }}>
+                        <table {...LAYOUT}>
+                          <tbody>
+                            <tr>
+                              <td align="left" style={{ verticalAlign: 'middle' }}>
+                                <table role="presentation" cellPadding={0} cellSpacing={0} border={0}>
+                                  <tbody>
+                                    <tr>
+                                      <td style={{ verticalAlign: 'middle' }}>
+                                        <Img
+                                          src={`${assetBase}/brand/white-logo.png`}
+                                          width={140}
+                                          alt="FjordAnglers"
+                                          style={{ display: 'block', width: '140px', height: 'auto' }}
+                                        />
+                                      </td>
+                                      <td style={{ verticalAlign: 'middle', paddingLeft: '12px', fontFamily: font.body, fontSize: '12px', lineHeight: '16px', fontWeight: 700, letterSpacing: '.12em', color: color.onDarkSoft }}>
+                                        TEAM
+                                      </td>
+                                    </tr>
+                                  </tbody>
+                                </table>
+                              </td>
+                              <td align="right" style={{ verticalAlign: 'middle', fontFamily: font.body, whiteSpace: 'nowrap' }}>
+                                <span style={typeTag}>{tag}</span>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="fa-pad" style={{ padding: '28px', fontFamily: font.body }}>
+                        <p style={{ margin: '0 0 6px', fontFamily: font.display, fontWeight: 700, fontSize: '24px', lineHeight: 1.2, color: color.navy }}>
+                          {title}
+                        </p>
+                        {meta != null && (
+                          <p style={{ margin: '0 0 18px', fontSize: '14px', lineHeight: '20px', color: color.meta }}>{meta}</p>
+                        )}
+                        <Tiles tiles={tiles} valueSize="15px" stackOnMobile />
+                        {children}
+                        <div style={{ marginTop: '18px' }}>
+                          <Button
+                            href={adminUrl}
+                            style={{
+                              ...frame3d(color.navy),
+                              backgroundColor: color.button,
+                              color: color.white,
+                              fontFamily: font.body,
+                              fontSize: '15px',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              padding: '13px 24px',
+                              borderRadius: '10px',
+                            }}
+                          >
+                            Open in admin
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </Body>
+    </Html>
+  )
+}
+
+/** A cream box inside a team mail: a client's message, a note. */
+export function TeamNote({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <div style={{ marginTop: '18px', backgroundColor: color.cream, borderRadius: '10px', padding: '14px 16px', fontFamily: font.body, fontSize: '14.5px', lineHeight: '22px', color: color.text }}>
+      {label != null && <strong style={{ color: color.navy }}>{label} </strong>}
+      {children}
+    </div>
+  )
+}
+
+/** Bold navy inside a meta line or a note. */
+export function Strong({ children }: { children: ReactNode }) {
+  return <strong style={{ color: color.navy }}>{children}</strong>
 }

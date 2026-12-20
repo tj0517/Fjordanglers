@@ -81,6 +81,12 @@ vi.mock('@fa/core/channels/email', () => ({
   },
 }))
 
+vi.mock('@fa/core/messages/email-thread', () => ({
+  NO_THREAD: { subject: null, adopted: false, inReplyTo: null, references: [] },
+  loadEmailThread: vi.fn(async () => ({ subject: null, adopted: false, inReplyTo: null, references: [] })),
+  setEmailThreadSubject: vi.fn(async () => {}),
+}))
+
 vi.mock('@fa/core/channels/whatsapp', () => ({
   whatsappAdapter: {
     canSendFreeform: vi.fn().mockReturnValue(true),
