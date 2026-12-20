@@ -287,11 +287,27 @@ describe('Postponed', () => {
     expect(sendDepositConfirmedFaEmail).toHaveBeenCalledTimes(1)
   })
 
-  it('postponed from another phase: a deposit is recorded but the phase does not jump to Paid', async () => {
-    const { id } = await make('postponed', postponed('offer_presented'))
-    await payDeposit(id, `cs_other_${id}`)
-    expect(await row(id)).toMatchObject({ status: 'postponed', postponed_from: 'offer_presented' })
-    expect(await changes(id)).toEqual([])
+  it.each(BEFORE_PAYMENT.filter(from => from !== 'awaiting_payment'))('a deposit paid while postponed from %s: straight to Paid, once, no return date (FA-A.23)', async from => {
+    const { id } = await make('postponed', { ...postponed(from), postponed_client_wrote_at: '2026-12-01T10:00:00Z' })
+
+    expect((await payDeposit(id, `cs_other_${id}`)).status).toBe(200)
+    expect((await payDeposit(id, `cs_other_${id}`)).status).toBe(200)
+
+    const after = await row(id)
+    expect(after).toMatchObject({ status: 'paid', postponed_until: null, postponed_from: null, postponed_client_wrote_at: null })
+    expect(after.deposit_paid_at).not.toBeNull()
+    expect((await events(id)).map(e => [e.type, e.from_status, e.to_status]).sort()).toEqual([
+      ['payment.received', null, null], ['status.changed', 'postponed', 'paid'],
+    ])
+  })
+
+  it.each(BEFORE_PAYMENT)('red proof: a manual move from Postponed (from %s) to Paid is still refused', async from => {
+    const { id } = await make('postponed', postponed(from))
+    const before = await row(id)
+    await expect(transition(db(), id, 'paid', { actor: { kind: 'admin', id: adminId } })).rejects.toThrow('not an allowed transition')
+    expect(await updateInquiryStatus(id, 'paid')).toMatchObject({ success: false })
+    expect(await row(id)).toEqual(before)
+    expect(await events(id)).toEqual([])
   })
 
   it('a past payment or a past loss recorded on a postponed inquiry clears the date', async () => {

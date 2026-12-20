@@ -4,6 +4,7 @@
  * SERVER-ONLY and guarded by the caller, like ./fields and ./price-list. Every decision takes the id
  * of the guide whose card is open and refuses a value or an entry of another guide.
  */
+import { namesOf } from '../auth/names'
 import { PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 import { GUIDE_CARD_KEYS, type GuideFieldKey, type GuideFieldValue } from '../shared/guides/fields'
@@ -116,22 +117,8 @@ export async function readGuideCard(guideId: string): Promise<GuideCard | null> 
     fields,
     prices,
     areas,
-    people: await namesOf([...new Set(deciders.filter(id => id != null))]),
+    people: await namesOf([...new Set(deciders.filter(id => id != null))], factError),
   }
-}
-
-/** Full name from the profile, or the e-mail of an account without one. A deleted account is left out. */
-async function namesOf(ids: string[]): Promise<Record<string, string>> {
-  if (ids.length === 0) return {}
-  const db = createServiceClient()
-  const { data, error } = await db.from('profiles').select('id, full_name').in('id', ids)
-  if (error != null) throw factError(error)
-  const names = await Promise.all(data.map(async ({ id, full_name }): Promise<[string, string]> => {
-    if (full_name != null && full_name.trim() !== '') return [id, full_name]
-    const { data: account } = await db.auth.admin.getUserById(id)
-    return [id, account.user?.email ?? '']
-  }))
-  return Object.fromEntries(names.filter(([, name]) => name !== ''))
 }
 
 async function assertOfGuide(table: 'guide_field_values' | 'guide_price_entries', id: string, guideId: string) {

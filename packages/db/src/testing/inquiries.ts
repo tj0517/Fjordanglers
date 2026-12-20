@@ -14,6 +14,8 @@ export interface TestMessage {
   body:     string
   /** ISO time it was written. */
   at:       string
+  /** ISO time it reached us; now when left out. */
+  arrived?: string
   status?:  string
   channel?: 'email' | 'whatsapp' | 'instagram'
 }
@@ -45,8 +47,9 @@ export async function createTestInquiries(list: TestInquiry[]) {
     status:      m.status ?? (m.who === 'client' || m.who === 'guide' ? 'received' : 'sent'),
     body:        m.body,
     occurred_at: m.at,
+    ...(m.arrived != null ? { created_at: m.arrived } : {}),
   })))
-  if (messages.length > 0) must(await db.from('messages').insert(messages))
+  if (messages.length > 0) must(await db.from('messages').insert(messages, { defaultToNull: false }))
   for (const [i, { ai, confirmedPartySize }] of list.entries()) {
     if (ai != null) {
       const written = ai.headline == null ? {} : { details: {}, written_at: new Date().toISOString(), read_at: new Date().toISOString() }
@@ -54,5 +57,9 @@ export async function createTestInquiries(list: TestInquiry[]) {
     }
     if (confirmedPartySize != null) must(await db.from('inquiry_trip_details').insert({ inquiry_id: ids[i], confirmed_party_size: confirmedPartySize }))
   }
-  return { ids, remove: async () => { must(await db.from('inquiries').delete().in('id', ids)) } }
+  const remove = async () => {
+    // In parts: the ids travel in the address.
+    for (let i = 0; i < ids.length; i += 200) must(await db.from('inquiries').delete().in('id', ids.slice(i, i + 200)))
+  }
+  return { ids, remove }
 }

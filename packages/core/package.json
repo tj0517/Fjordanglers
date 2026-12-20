@@ -11,9 +11,17 @@
       "browser": null,
       "default": "./src/channels/*.ts"
     },
+    "./inquiries/card": {
+      "browser": null,
+      "default": "./src/inquiries/card.ts"
+    },
     "./inquiries/list": {
       "browser": null,
       "default": "./src/inquiries/list.ts"
+    },
+    "./inquiries/read-marks": {
+      "browser": null,
+      "default": "./src/inquiries/read-marks.ts"
     },
     "./messages/*": {
       "browser": null,

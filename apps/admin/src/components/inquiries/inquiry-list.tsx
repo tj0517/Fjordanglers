@@ -1,13 +1,13 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { FileText, Mail, MessageSquare } from 'lucide-react'
 import type { InquiryListItem, InquiryListMessage } from '@fa/core/inquiries/list'
 import { STATUS_LABELS, STATUSES } from '@fa/core/inquiries/state'
-import { countryCode } from '@fa/db/shared/countries'
 import { CARD, INPUT, buttonClass } from '@/components/guides/ui'
-import { activityText, addressOf, countriesOf, dateText, dayOf, filterInquiries, phaseText, readFilters, type InquiryFilters } from '@/lib/inquiry-list'
+import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, phaseText, readFilters, tripText, type InquiryFilters } from '@/lib/inquiry-list'
+import { AUTHORS, ChannelIcon } from './message-meta'
 
 /** `now`: the server's clock, so the page and the browser write the same times. */
 export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; now: number }) {
@@ -24,13 +24,13 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
   const { open, postponed, closed } = filterInquiries(inquiries, filters)
   const rows = (items: InquiryListItem[]) => (
     <ul className={`divide-y divide-primary/8 overflow-hidden ${CARD}`}>
-      {items.map(item => <Row key={item.id} item={item} now={now} />)}
+      {items.map(item => <Row key={item.id} item={item} now={now} address={cardAddressOf(item.id, filters)} />)}
     </ul>
   )
 
   return (
     <>
-      <div className="mt-6 grid gap-2 sm:grid-cols-[1fr_12rem_12rem_auto]">
+      <div className="mt-6 grid gap-2 sm:grid-cols-[1fr_12rem_12rem_auto_auto]">
         <input type="search" aria-label="Search by name or e-mail" placeholder="Search by name or e-mail" className={INPUT} value={filters.q} onChange={e => change({ q: e.target.value })} />
         <select aria-label="Phase" className={INPUT} value={filters.phase} onChange={e => change({ phase: e.target.value })}>
           <option value="">All phases</option>
@@ -43,6 +43,9 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
         <button type="button" aria-pressed={filters.waiting} className={buttonClass(filters.waiting ? 'primary' : 'plain')} onClick={() => change({ waiting: !filters.waiting })}>
           Waiting for us
         </button>
+        <button type="button" aria-pressed={filters.unread} className={buttonClass(filters.unread ? 'primary' : 'plain')} onClick={() => change({ unread: !filters.unread })}>
+          Unread
+        </button>
       </div>
 
       {open.length + postponed.length + closed.length === 0 ? (
@@ -50,10 +53,10 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
       ) : (
         <div className="mt-4 space-y-4">
           {open.length > 0 && <section aria-label="Open inquiries">{rows(open)}</section>}
-          <Collapsed title={`Postponed (${postponed.length})`} note={postponed.some(i => i.clientWrote) ? 'client wrote' : null}>
+          <Collapsed title={`Postponed (${postponed.length})`} notes={[postponed.some(i => i.clientWrote) && 'client wrote', postponed.some(i => i.unread) && 'unread']}>
             {postponed.length > 0 && rows(postponed)}
           </Collapsed>
-          <Collapsed title={`Closed (${closed.length})`} note={null}>
+          <Collapsed title={`Closed (${closed.length})`} notes={[closed.some(i => i.unread) && 'unread']}>
             {closed.length > 0 && rows(closed)}
           </Collapsed>
         </div>
@@ -62,12 +65,12 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
   )
 }
 
-function Collapsed({ title, note, children }: { title: string; note: string | null; children: ReactNode }) {
+function Collapsed({ title, notes, children }: { title: string; notes: (string | false)[]; children: ReactNode }) {
   return (
     <details className="group">
       <summary className="cursor-pointer list-none py-1 text-sm f-body font-semibold text-foreground [&::-webkit-details-marker]:hidden">
         {title}
-        {note != null && <span className="font-normal"> · {note}</span>}
+        {notes.filter(note => note !== false).map(note => <span key={note} className="font-normal"> · {note}</span>)}
         <span aria-hidden className="ml-1.5 inline-block text-foreground/45 transition-transform group-open:rotate-90">▸</span>
       </summary>
       <div className="mt-2">{children}</div>
@@ -75,18 +78,16 @@ function Collapsed({ title, note, children }: { title: string; note: string | nu
   )
 }
 
-function Row({ item, now }: { item: InquiryListItem; now: number }) {
-  const trip = [
-    item.country == null ? null : countryCode(item.country) ?? item.country,
-    item.partySize == null ? null : `${item.partySize} ${item.partySize === 1 ? 'angler' : 'anglers'}`,
-    item.tripLength,
-  ].filter(fact => fact != null)
-
+function Row({ item, now, address }: { item: InquiryListItem; now: number; address: string }) {
   return (
-    <li data-inquiry={item.id} className="px-4 py-3 text-sm f-body text-foreground lg:px-5">
+    <li data-inquiry={item.id}>
+      <Link href={address} prefetch={false} className="block px-4 py-3 text-sm f-body text-foreground transition-colors hover:bg-primary/4 lg:px-5">
       <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 lg:grid-cols-[1fr_1.2fr_14rem_6rem]">
-        <span className="min-w-0 font-semibold break-words">{item.name}</span>
-        <span className="col-span-2 row-start-2 min-w-0 break-words text-foreground/55 empty:hidden lg:col-span-1 lg:row-start-auto">{trip.join(' · ')}</span>
+        <span className="min-w-0 font-semibold break-words">
+          {item.unread && <span role="img" aria-label="Unread" title="Unread" className="mr-2 inline-block size-2 rounded-full bg-accent align-middle" />}
+          {item.name}
+        </span>
+        <span className="col-span-2 row-start-2 min-w-0 break-words text-foreground/55 empty:hidden lg:col-span-1 lg:row-start-auto">{tripText(item)}</span>
         <span className="col-span-2 row-start-3 lg:col-span-1 lg:col-start-3 lg:row-start-auto">
           {phaseText(item.phase)}
           {item.postponedUntil != null && <span className="text-foreground/55"> · <span className="whitespace-nowrap">returns {dateText(item.postponedUntil, dayOf(now))}</span></span>}
@@ -96,23 +97,15 @@ function Row({ item, now }: { item: InquiryListItem; now: number }) {
       </div>
       {item.lastMessage != null && <LastMessage message={item.lastMessage} />}
       {item.summary != null && <p className="mt-1 break-words text-foreground/55">{item.summary}</p>}
+      </Link>
     </li>
   )
 }
 
-const AUTHORS: Record<InquiryListMessage['from'], string> = { client: 'Client', us: 'You', 'us-to-guide': 'You to guide', guide: 'Guide' }
-const CHANNELS: Record<InquiryListMessage['channel'], { label: string; icon: ReactNode }> = {
-  email:     { label: 'Email',        icon: <Mail size={13} /> },
-  whatsapp:  { label: 'WhatsApp',     icon: <MessageSquare size={13} /> },
-  instagram: { label: 'Instagram',    icon: <span className="text-[11px] leading-none font-bold">IG</span> },
-  form:      { label: 'Inquiry form', icon: <FileText size={13} /> },
-}
-
 function LastMessage({ message }: { message: InquiryListMessage }) {
-  const { label, icon } = CHANNELS[message.channel]
   return (
     <p className="mt-1 flex min-w-0 gap-1.5">
-      <span role="img" aria-label={label} title={label} className="flex h-5 flex-shrink-0 items-center text-foreground/45">{icon}</span>
+      <ChannelIcon channel={message.channel} />
       <span className="line-clamp-2 min-w-0 break-words lg:line-clamp-1">{AUTHORS[message.from]}: “{message.text}”</span>
     </p>
   )

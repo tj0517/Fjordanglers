@@ -58,11 +58,13 @@ export function createArchiveFixtures() {
     /**
      * Copies the live e-mails of one address to the archive, the way the migration did it. The copy takes
      * every e-mail in the database, also those of tests running next to this one: the conversations it
-     * opens for others are removed in the same transaction.
+     * opens for others are removed in the same transaction. The lock keeps other tests from deleting an
+     * inquiry between the copy's read of all inquiries and its insert, which would break the foreign key.
      */
     copyMails(address: string) {
       copied.push(address)
       sql(`do $$ begin
+        lock table public.inquiries in share mode;
         perform public.archive_copy_inquiry_emails();
         delete from public.archive_conversations where channel = 'email' and created_at = now() and match_key <> '${address}';
       end $$`)

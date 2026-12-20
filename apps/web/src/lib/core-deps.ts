@@ -12,11 +12,11 @@ import type { ChannelConfig } from '@fa/core/channels/config'
 import type { AiPassDeps } from '@fa/core/inquiries/ai-pass'
 import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
+import { fetchEurRateOn } from '@fa/core/eur-rate'
 import { createStripeClient } from '@fa/core/stripe/client'
 import { deactivateDepositLink, type DepositLinkDeps } from '@fa/core/stripe/deposit-link'
 import { env } from '@/lib/env'
 import { isEmailFaked, logFakeSend } from '@/lib/email-fake'
-import { fetchEurRateOn } from '@/lib/fx'
 
 /** For `sendMessage()`. Getters: each value is read when a message is sent, not when this module loads. */
 export const channelConfig: ChannelConfig = {
@@ -58,7 +58,7 @@ export const autoSendDeps: AutoSendDeps = { ai: aiConfig, channels: channelConfi
 /** For every phase change (`transition()` and what calls it): the funnel facts of its event (FA-A.21). */
 export const funnelDeps: FunnelDeps = {
   get readAiFacts() { return env.AI_PHASE_ENABLED },
-  fetchEurRateOn:   (date, toCurrency) => fetchEurRateOn(date, toCurrency),
+  fetchEurRateOn,
 }
 
 /** For the AI pass over an inquiry. Started only through lib/inquiry-ai.ts and its cron, which check the switch. */
@@ -77,6 +77,6 @@ export const depositLinkDeps: DepositLinkDeps = {
 
 /** For `recordPastPayment()`. */
 export const pastPaymentDeps: RecordPastPaymentDeps = {
-  fetchEurRateOn:        (date, toCurrency) => fetchEurRateOn(date, toCurrency),
+  fetchEurRateOn,
   deactivatePaymentLink: linkId => deactivateDepositLink(stripe, linkId),
 }

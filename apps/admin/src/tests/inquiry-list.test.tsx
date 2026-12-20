@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { InquiryListItem } from '@fa/core/inquiries/list'
-import { activityText, addressOf, dateText, filterInquiries, readFilters, type InquiryFilters } from '@/lib/inquiry-list'
+import { activityText, addressOf, cardAddressOf, dateText, filterInquiries, listAddressOf, readFilters, type InquiryFilters } from '@/lib/inquiry-list'
 
 let address = new URLSearchParams()
 vi.mock('next/navigation', () => ({ useSearchParams: () => address }))
@@ -12,18 +12,18 @@ const NOW = Date.parse('2026-12-20T12:00:00Z')
 const item = (id: string, over: Partial<InquiryListItem> = {}): InquiryListItem => ({
   id, name: `Name ${id}`, email: `${id}@example.test`, phase: 'qualifying', section: 'open', country: 'Iceland', partySize: 2,
   tripLength: '3 days', lastActivityAt: '2026-12-20T10:00:00Z', lastMessage: { from: 'client', channel: 'email', text: 'Hello' },
-  summary: null, waitingForUs: false, postponedUntil: null, clientWrote: false, ...over,
+  summary: null, waitingForUs: false, postponedUntil: null, clientWrote: false, unread: false, ...over,
 })
 const ITEMS = [
   item('anna', { phase: 'new', waitingForUs: true }),
-  item('bert', { country: 'Norway', waitingForUs: true }),
-  item('cleo', { country: null }),
+  item('bert', { country: 'Norway', waitingForUs: true, unread: true }),
+  item('cleo', { country: null, unread: true }),
   item('dora', { phase: 'postponed', section: 'postponed', postponedUntil: '2027-03-01', clientWrote: true }),
   item('emil', { phase: 'postponed', section: 'postponed', postponedUntil: '2026-12-31', country: 'Norway' }),
   item('fred', { phase: 'lost', section: 'closed' }),
-  item('gina', { phase: 'paid', section: 'closed', country: 'Norway' }),
+  item('gina', { phase: 'paid', section: 'closed', country: 'Norway', unread: true }),
 ]
-const NONE: InquiryFilters = { q: '', phase: '', country: '', waiting: false }
+const NONE: InquiryFilters = { q: '', phase: '', country: '', waiting: false, unread: false }
 const render = (items: InquiryListItem[], query = '') => {
   address = new URLSearchParams(query)
   return renderToStaticMarkup(<InquiryList inquiries={items} now={NOW} />)
@@ -40,6 +40,9 @@ describe('filters', () => {
     ['country', { country: 'Norway' }, [['bert'], ['emil'], ['gina']]],
     ['waiting for us', { waiting: true }, [['anna', 'bert'], [], []]],
     ['waiting for us in one country', { waiting: true, country: 'Norway' }, [['bert'], [], []]],
+    ['unread', { unread: true }, [['bert', 'cleo'], [], ['gina']]],
+    ['unread and waiting for us', { unread: true, waiting: true }, [['bert'], [], []]],
+    ['unread in one country', { unread: true, country: 'Norway' }, [['bert'], [], ['gina']]],
     ['search in one phase', { q: 'name', phase: 'paid' }, [[], [], ['gina']]],
   ])('%s', (_name, filters, want) => {
     const { open, postponed, closed } = filterInquiries(ITEMS, { ...NONE, ...filters })
@@ -47,23 +50,29 @@ describe('filters', () => {
   })
 
   it('live in the address, and what the list does not know is no filter', () => {
-    const filters = { q: 'a b&c', phase: 'paid', country: 'New Zealand', waiting: true }
+    const filters = { q: 'a b&c', phase: 'paid', country: 'New Zealand', waiting: true, unread: true }
     const url = addressOf(filters)
-    expect(url).toBe('/inquiries?q=a+b%26c&phase=paid&country=New+Zealand&waiting=1')
+    expect(url).toBe('/inquiries?q=a+b%26c&phase=paid&country=New+Zealand&waiting=1&unread=1')
     expect(readFilters(new URLSearchParams(url.split('?')[1]), ['New Zealand'])).toEqual(filters)
     expect(addressOf(NONE)).toBe('/inquiries')
-    expect(readFilters(new URLSearchParams('phase=x&country=Narnia&waiting=yes'), ['Norway'])).toEqual(NONE)
+    // To a card and back, and nothing from the address of the card but filters.
+    const card = cardAddressOf('abc', filters)
+    expect(card).toBe('/inquiries/abc?q=a+b%26c&phase=paid&country=New+Zealand&waiting=1&unread=1')
+    expect(listAddressOf(Object.fromEntries(new URLSearchParams(card.split('?')[1])))).toBe(url)
+    expect(listAddressOf({ q: ['a', 'b'], next: 'https://evil.test', phase: 'x' })).toBe('/inquiries')
+    expect(readFilters(new URLSearchParams('phase=x&country=Narnia&waiting=yes&unread=yes'), ['Norway'])).toEqual(NONE)
   })
 })
 
 describe('the screen', () => {
   it('section headers show how many match', () => {
     expect(render(ITEMS)).toContain('Postponed (2)<span class="font-normal"> · client wrote</span>')
-    expect(render(ITEMS)).toContain('Closed (2)')
+    expect(render(ITEMS)).toContain('Closed (2)<span class="font-normal"> · unread</span>')
     const norway = render(ITEMS, 'country=Norway')
     expect(norway).toContain('Postponed (1)')
     expect(norway).toContain('Closed (1)')
     expect(norway).not.toContain('client wrote')
+    expect(render([item('dora', { phase: 'postponed', section: 'postponed', clientWrote: true, unread: true })])).toContain('</span><span class="font-normal"> · unread</span>')
   })
 
   it('sections are collapsed', () => {
@@ -75,7 +84,9 @@ describe('the screen', () => {
     const html = render([item('anna', { summary: 'Czeka na cenę', country: 'New Zealand', lastMessage: { from: 'us', channel: 'whatsapp', text: 'Hi' } }), ...ITEMS.slice(3, 5)])
     const row = rowOf(html, 'anna')
     for (const text of ['Name anna', 'NZ · 2 anglers · 3 days', 'Collecting info', '2h ago', 'aria-label="WhatsApp"', 'You: “Hi”', 'Czeka na cenę']) expect(row).toContain(text)
-    expect(row).not.toContain('<a ')
+    expect(row).toContain('href="/inquiries/anna"')
+    expect(row).not.toContain('Unread')
+    expect(rowOf(render(ITEMS, 'unread=1'), 'bert')).toMatch(/href="\/inquiries\/bert\?unread=1".*aria-label="Unread"/)
     expect(rowOf(html, 'dora')).toContain('returns 1 Mar 2027')
     expect(rowOf(html, 'dora')).toContain('client wrote')
     expect(rowOf(html, 'emil')).toContain('returns 31 Dec')
