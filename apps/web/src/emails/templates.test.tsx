@@ -55,7 +55,7 @@ describe('inquiry received — client', () => {
     const props = inquiry()
     const html = await render(<InquiryReceivedAnglerEmail {...props} />)
     expectNewLook(html)
-    expect(html).toContain('/brand/email/email-hero-iceland.jpg')
+    expect(html).toContain('/brand/email/email-hero-iceland-v2.jpg')
     expect(html).toContain('email-grain-steps.jpg')
     expect(html).toContain('bgcolor="#0A2E4D"')
     const seen = visible(html)
@@ -75,7 +75,7 @@ describe('inquiry received — client', () => {
   it('New Zealand: its own photo and name', async () => {
     const props = inquiry({ tripCountry: 'New Zealand' })
     const html = await render(<InquiryReceivedAnglerEmail {...props} />)
-    expect(html).toContain('/brand/email/email-hero-new-zealand.jpg')
+    expect(html).toContain('/brand/email/email-hero-new-zealand-v2.jpg')
     expect(html).not.toContain('email-hero-iceland')
     expect(visible(html)).toContain('Your New Zealand trip is in good hands.')
     expect(visible(html)).not.toContain('Iceland trip')
@@ -145,7 +145,7 @@ describe('deposit confirmed — client', () => {
   it('renders with the Confirmed tag, the country photo and the steps', async () => {
     const html = await render(<DepositConfirmedAnglerEmail {...props} />)
     expectNewLook(html)
-    expect(html).toContain('email-hero-new-zealand.jpg')
+    expect(html).toContain('email-hero-new-zealand-v2.jpg')
     const seen = visible(html)
     expect(seen).toContain('Confirmed')
     expect(seen).toContain('Your booking is confirmed, William.')

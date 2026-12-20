@@ -44,7 +44,7 @@ test('the list, the form and a preview that follows the form and the example cli
   await expect(page.getByRole('heading', { name: 'Inquiry received', level: 1 })).toBeVisible()
   const mail = page.frameLocator('iframe[title="E-mail preview"]')
   await expect(mail.getByText('Thanks, William. Your Iceland trip is in good hands.')).toBeVisible()
-  await expect(mail.locator('img[src*="email-hero-iceland.jpg"]')).toBeVisible()
+  await expect(mail.locator('img[src*="email-hero-iceland-v2.jpg"]')).toBeVisible()
   await expect(page.getByText('Subject: Iceland, 12–15 August 2027: your inquiry is with us')).toBeVisible()
   await page.screenshot({ path: info.outputPath('emails-editor.png'), fullPage: true })
 

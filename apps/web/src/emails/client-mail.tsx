@@ -40,7 +40,7 @@ export function knownCountry(value: string | null | undefined): Country | null {
   return COUNTRIES.find(country => country.toLowerCase() === wanted) ?? null
 }
 
-/** The countries with a header photo: apps/web/public/brand/email/email-hero-<slug>.jpg. */
+/** The countries with a header photo: apps/web/public/brand/email/email-hero-<slug>-v2.jpg. */
 const HERO_SLUG: Partial<Record<Country, string>> = {
   Iceland: 'iceland',
   'New Zealand': 'new-zealand',
@@ -52,7 +52,7 @@ const HERO_SLUG: Partial<Record<Country, string>> = {
 /** The header photo of a country. Null for a country without one: same layout, no photo. */
 export function heroFor(country: Country | null, assetBase: string = SITE_URL): EmailHero | null {
   const slug = country != null ? HERO_SLUG[country] : undefined
-  return slug != null ? { src: `${assetBase}/brand/email/email-hero-${slug}.jpg`, alt: country ?? '' } : null
+  return slug != null ? { src: `${assetBase}/brand/email/email-hero-${slug}-v2.jpg`, alt: country ?? '' } : null
 }
 
 // ─── One mail ─────────────────────────────────────────────────────────────────

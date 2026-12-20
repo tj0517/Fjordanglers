@@ -66,7 +66,7 @@ describe('the preview', () => {
     const body = await res.json()
     expect(body).toMatchObject({ ok: true, sent: false, subject: expect.stringContaining('Iceland') })
     expect(body.html).toContain('Hello William, Iceland it is.')
-    expect(body.html).toContain('email-hero-iceland.jpg')
+    expect(body.html).toContain('email-hero-iceland-v2.jpg')
     expect(body.html).toContain('FA-7548')
     expect(body.text).toContain('Hello William, Iceland it is.')
 
