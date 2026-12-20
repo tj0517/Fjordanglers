@@ -3039,6 +3039,54 @@ export type Database = {
           },
         ]
       }
+      inquiry_read_marks: {
+        Row: {
+          inquiry_id: string
+          seen_through: string
+          user_id: string
+        }
+        Insert: {
+          inquiry_id: string
+          seen_through: string
+          user_id: string
+        }
+        Update: {
+          inquiry_id?: string
+          seen_through?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inquiry_read_marks_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inquiry_read_marks_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
+      inquiry_read_starts: {
+        Row: {
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       inquiry_trip_details: {
         Row: {
           accommodation: string | null
