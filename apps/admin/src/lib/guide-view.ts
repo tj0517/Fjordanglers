@@ -1,3 +1,4 @@
+import type { GuideArea } from '@fa/db/guides/areas'
 import type { GuideCard } from '@fa/db/guides/overview'
 import type { FactRecord } from '@fa/db/guides/facts-shared'
 import { GUIDE_CARD_KEYS, type GuideFieldKey, type GuideFieldValue } from '@fa/db/shared/guides/fields'
@@ -30,7 +31,16 @@ function sourceView(fact: FactRecord): SourceView {
   return { text: `${kind} · ${fact.sourceRef ?? ''}`, quote: fact.sourceQuote }
 }
 
-export function cardView(card: GuideCard): { fields: FieldView[]; prices: PriceView[]; empty: boolean } {
+export interface CardView {
+  fields:  FieldView[]
+  prices:  PriceView[]
+  areas:   GuideArea[]
+  /** Confirmed, otherwise the first proposed one: where the map of a guide without areas opens. */
+  country: string | null
+  empty:   boolean
+}
+
+export function cardView(card: GuideCard): CardView {
   const decided = (fact: FactRecord) =>
     [card.people[fact.decidedBy ?? ''], fact.decidedAt == null ? null : momentText(fact.decidedAt)].filter(Boolean).join(', ')
 
@@ -48,5 +58,10 @@ export function cardView(card: GuideCard): { fields: FieldView[]; prices: PriceV
       id: p.id, name: p.name, areaId: p.areaId, currency: p.currency, validFrom: p.validFrom, validTo: p.validTo, prices: p.prices,
       source: sourceView(p), decided: p.state === 'confirmed' ? decided(p) : null,
     }))
-  return { fields, prices, empty: prices.length === 0 && fields.every(f => f.confirmed == null && f.proposed.length === 0) }
+  const country = card.fields.country.confirmed ?? card.fields.country.proposed.at(0)
+  return {
+    fields, prices, areas: card.areas,
+    country: typeof country?.value === 'string' ? country.value : null,
+    empty:   prices.length === 0 && card.areas.length === 0 && fields.every(f => f.confirmed == null && f.proposed.length === 0),
+  }
 }

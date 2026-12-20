@@ -58,11 +58,15 @@ export function sourceArgs(source: FactSource) {
 
 /**
  * `not_found`: no such row; `already_decided`: someone decided about it first; `clash`: a confirmed
- * price-list entry already covers the same thing on the same days; `invalid`: the value or a
- * reference is wrong; `failed`: anything else. Nothing was written in any of these cases.
+ * price-list entry already covers the same thing on the same days; `name_taken`, `bad_shape`: about an
+ * area; `in_use`: prices are pinned to the area and nobody said what happens to them; `invalid`: the
+ * value or a reference is wrong; `failed`: anything else. Nothing was written in any of these cases.
  */
+type GuideFactErrorCode =
+  'not_found' | 'already_decided' | 'clash' | 'name_taken' | 'bad_shape' | 'in_use' | 'invalid' | 'failed'
+
 export class GuideFactError extends Error {
-  constructor(public readonly code: 'not_found' | 'already_decided' | 'clash' | 'invalid' | 'failed', message: string) {
+  constructor(public readonly code: GuideFactErrorCode, message: string) {
     super(message)
     this.name = 'GuideFactError'
   }
@@ -72,6 +76,9 @@ export function factError(error: { code: string; message: string }): GuideFactEr
   if (error.code === 'P0002') return new GuideFactError('not_found', error.message)
   if (error.code === '55000') return new GuideFactError('already_decided', error.message)
   if (error.code === '23P01') return new GuideFactError('clash', error.message)
+  if (error.code === '55006') return new GuideFactError('in_use', error.message)
+  if (error.message.includes('guide_areas_one_name')) return new GuideFactError('name_taken', error.message)
+  if (error.message.includes('guide_areas_shape_')) return new GuideFactError('bad_shape', error.message)
   if (error.code.startsWith('22') || error.code.startsWith('23')) return new GuideFactError('invalid', error.message)
   return new GuideFactError('failed', error.message)
 }

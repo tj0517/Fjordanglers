@@ -18,15 +18,19 @@ describe('parsePrice', () => {
 
 describe('readPriceForm', () => {
   const FORM: PriceForm = {
-    name: ' Full day ', currency: 'nzd', validFrom: '2026-09-01', validTo: '',
+    name: ' Full day ', areaId: '', currency: 'nzd', validFrom: '2026-09-01', validTo: '',
     prices: [{ anglers: '2', price: '1 100' }, { anglers: '3', price: '1200.50' }, { anglers: '', price: '' }],
   }
 
   it('reads the entry and leaves out an empty row', () => {
     expect(readPriceForm(FORM)).toEqual({ ok: true, entry: {
-      name: 'Full day', currency: 'NZD', validFrom: '2026-09-01', validTo: null,
+      name: 'Full day', areaId: null, currency: 'NZD', validFrom: '2026-09-01', validTo: null,
       prices: [{ anglers: 2, priceCents: 110_000 }, { anglers: 3, priceCents: 120_050 }],
     } })
+  })
+
+  it('carries the chosen area', () => {
+    expect(readPriceForm({ ...FORM, areaId: 'x' })).toMatchObject({ ok: true, entry: { areaId: 'x' } })
   })
 
   it.each<[string, Partial<PriceForm>, string]>([
