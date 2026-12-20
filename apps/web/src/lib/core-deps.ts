@@ -14,6 +14,7 @@ import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
 import { fetchEurRateOn } from '@fa/core/eur-rate'
 import { createStripeClient } from '@fa/core/stripe/client'
+import { areProvidersFaked, fakeStripe } from './provider-fake'
 import { deactivateDepositLink, type DepositLinkDeps } from '@fa/core/stripe/deposit-link'
 import { env } from '@/lib/env'
 import { isEmailFaked, logFakeSend } from '@/lib/email-fake'
@@ -40,10 +41,10 @@ let stripeClient: Stripe | undefined
 /**
  * The site's one Stripe client, also for the webhook routes and the Connect status check. Created on
  * first use, not when this module loads: the inquiry form and the inbound e-mail import this file too
- * and must not depend on Stripe.
+ * and must not depend on Stripe. With PROVIDERS_DEV_FAKE=1 it is the local fake (FA-A.26).
  */
 export const stripe = new Proxy({} as Stripe, {
-  get: (_target, key) => Reflect.get(stripeClient ??= createStripeClient(env.STRIPE_SECRET_KEY), key),
+  get: (_target, key) => Reflect.get(stripeClient ??= areProvidersFaked() ? fakeStripe() : createStripeClient(env.STRIPE_SECRET_KEY), key),
 })
 
 /** For everything in `@fa/core/ai`. Read at call time, like the channel settings. */

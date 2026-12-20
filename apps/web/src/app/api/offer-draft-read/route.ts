@@ -8,6 +8,7 @@ import { createServiceClient } from '@fa/db/server'
 import { claudeAsk, readOfferFacts } from '@fa/core/offers/card-offer'
 import { aiConfig } from '@/lib/core-deps'
 import { fromPanel, isTeamMember, panelAnswer } from '@/lib/panel-request'
+import { areProvidersFaked, fakeAsk } from '@/lib/provider-fake'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +21,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!await isTeamMember(parsed.data.actorId)) return panelAnswer(403, { error: 'Not a member of the team' })
 
   try {
-    const facts = await readOfferFacts(createServiceClient(), parsed.data.inquiryId, claudeAsk(aiConfig.anthropicApiKey))
+    const facts = await readOfferFacts(createServiceClient(), parsed.data.inquiryId, areProvidersFaked() ? fakeAsk : claudeAsk(aiConfig.anthropicApiKey))
     return panelAnswer(200, { facts })
   } catch (err) {
     console.error('[offer-draft-read]', err instanceof Error ? err.message : 'unknown error')
