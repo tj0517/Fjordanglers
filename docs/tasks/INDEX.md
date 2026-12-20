@@ -219,7 +219,7 @@ Tor Krzycha (dane do uzupełniania):
 |---|---|---|---|---|---|
 | FA-A.10 | Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości | L | opus | done | FA-A.02 |
 | FA-A.11 | Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik | L | opus | done | FA-A.10, FA-A.04 |
-| FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | review | FA-A.11 |
+| FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | done | FA-A.11 |
 | FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | todo | FA-A.04 |
 | FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | todo | FA-A.13 |
 | FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | todo | FA-A.10, FA-A.14 |

@@ -2,7 +2,7 @@
 id: FA-A.12
 title: Obszary działania na mapie, cennik przypięty do obszaru
 stage: A
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -127,3 +127,4 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-20, tj: obraz ekranu zatwierdzony.
 - 2026-12-20, tj (review, runda 1): „Save” z niedokończonym kształtem nic nie zapisuje; komunikat prosi o zamknięcie albo porzucenie kształtu, a rysunek i nazwa zostają.
 - 2026-12-20, tj (review, runda 1): mapa pokazuje same kształty, a nazwę dopiero po najechaniu myszą albo stuknięciu na telefonie.
+- 2026-12-20, odbiór tj: przyjęte, PR #282 (migracja) i #286 (kod). Udowodnione 11 z 11 kryteriów: testy bazy i odmowy w CI, e2e panelu 34/34 lokalnie, test niedokończonego kształtu czerwony przed poprawką, zrzuty obejrzane, oba podglądy na żywo przyjęte. Przy odbiorze migracji nie było jeszcze na produkcji; #286 wchodzi dopiero po `deploy-db.yml`.
