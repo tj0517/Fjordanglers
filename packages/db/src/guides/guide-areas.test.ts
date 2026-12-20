@@ -8,6 +8,7 @@ import { createServiceClient } from '../server'
 import { createAnonTestClient } from '../testing/anon-client'
 import { auditOf, breakSavesOf, createTestGuide, localPsql, squares, type TestGuide } from '../testing/guide-facts'
 import { createRoleTestUser, type RoleTestUser } from '../testing/role-user'
+import { addGuideArea, deleteGuideArea, readGuideAreas, renameGuideArea, reshapeGuideArea } from './areas'
 import { addPriceEntry, correctPriceEntry, proposePriceEntry, type PriceEntryContent } from './price-list'
 
 const db = createServiceClient()
@@ -362,5 +363,43 @@ describe('RED: no session and no public key reaches the areas', () => {
       const seen = localPsql(`begin; grant all on public.guide_areas to ${role}; set local role ${role}; select count(*) from public.guide_areas; rollback`)
       expect(seen.out, role).toBe('0')
     }
+  })
+})
+
+describe('the data layer', () => {
+  const change = (version: number) => ({ guideId: guide.id, areaId: lake, version, actorId: staff.id })
+
+  it('reads current areas by name, as GeoJSON, and writes with the person', async () => {
+    const shape = squares(ROTORUA, TAUPO)
+    const id = await addGuideArea({ guideId: guide.id, name: ' Bay of Plenty ', shape, actorId: staff.id })
+    await renameGuideArea({ ...change(1), name: 'Taupō' })
+    await reshapeGuideArea({ ...change(2), shape })
+    expect(await readGuideAreas(guide.id)).toEqual([
+      { id, name: 'Bay of Plenty', version: 1, shape }, { id: lake, name: 'Taupō', version: 3, shape },
+    ])
+    await deleteGuideArea({ ...change(3), pinned: [], choice: null })
+    expect((await readGuideAreas(guide.id)).map(a => a.id)).toEqual([id])
+    expect((await auditOf(lake)).map(a => a.changed_by)).toEqual(Array(4).fill(staff.id))
+  })
+
+  it('RED: says what is wrong, and nothing changes', async () => {
+    await add({ ...FULL_DAY, areaId: lake })
+    await add(FULL_DAY)
+    const before = await state()
+    const crossing = { type: 'MultiPolygon' as const, coordinates: [[[[0, 0], [2, 2], [2, 0], [0, 2], [0, 0]]]] as [number, number][][][] }
+    const overlapping = squares(TAUPO, [TAUPO[0] + 0.1, TAUPO[1]])
+    const common = { guideId: guide.id, actorId: staff.id }
+    const ids = await pinned()
+    const attempts: [string, () => Promise<unknown>][] = [
+      ['name_taken', () => addGuideArea({ ...common, name: 'LAKE taupō', shape: squares(ROTORUA) })],
+      ['bad_shape', () => addGuideArea({ ...common, name: 'X', shape: crossing })],
+      ['bad_shape', () => reshapeGuideArea({ ...change(1), shape: overlapping })],
+      ['already_decided', () => renameGuideArea({ ...change(7), name: 'X' })],
+      ['not_found', () => renameGuideArea({ ...change(1), guideId: other.id, name: 'X' })],
+      ['in_use', () => deleteGuideArea({ ...change(1), pinned: ids, choice: null })],
+      ['clash', () => deleteGuideArea({ ...change(1), pinned: ids, choice: 'all_areas' })],
+    ]
+    for (const [code, attempt] of attempts) await expect(attempt(), code).rejects.toMatchObject({ code })
+    expect(await state()).toEqual(before)
   })
 })

@@ -246,12 +246,15 @@ describe('the card', () => {
     expect(await other.prices()).toMatchObject([{ state: 'proposed' }])
   })
 
-  it('a correction keeps the area of the entry, which the screen does not show', async () => {
+  it('a correction moves the entry to the area chosen in the form, or to all areas', async () => {
     const areaId = await guide.area('Lake Taupō', staff.id)
-    const id = await add({ ...OLD, areaId })
-    const { name, currency, validFrom, validTo, prices } = NEW
-    await decidePriceEntry({ guideId: guide.id, entryId: id, actorId: staff.id, decision: { kind: 'correct', entry: { name, currency, validFrom, validTo, prices } } })
-    expect(await confirmed()).toMatchObject([{ areaId, prices: NEW.prices }])
+    const correct = async (entryId: string, entry: PriceEntryContent) =>
+      decidePriceEntry({ guideId: guide.id, entryId, actorId: staff.id, decision: { kind: 'correct', entry } })
+    await correct(await add(OLD), { ...OLD, areaId })
+    const [moved] = await confirmed()
+    expect(moved).toMatchObject({ areaId, prices: OLD.prices })
+    await correct(moved.id, NEW)
+    expect(await confirmed()).toMatchObject([{ areaId: null, prices: NEW.prices }])
   })
 
   it('names the people who decided; an account without a name by its e-mail; no such guide is null', async () => {

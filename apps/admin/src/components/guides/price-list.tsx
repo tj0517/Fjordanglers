@@ -1,21 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { formatCents } from '@fa/db/shared/format-price'
-import { splitGuidePrice } from '@fa/db/shared/guides/price'
 import { entriesClash, parsePrice, priceToText, readPriceForm, type PriceForm } from '@fa/db/shared/guides/price-form'
 import { addPrice, decidePrice } from '@/actions/guides'
-import { validityText } from '@/lib/guide-text'
 import type { PriceView } from '@/lib/guide-view'
 import { STALE } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
+import { Dates, EntryText, Labelled, Preview, rangeOf, redated, type AreaName, type Content, type DateRange } from './price-parts'
 import { Button, CARD, ErrorText, INPUT, SMALL_LABEL, Source } from './ui'
 
-const EMPTY_FORM: PriceForm = { name: '', currency: '', validFrom: '', validTo: '', prices: [{ anglers: '', price: '' }] }
+const EMPTY_FORM: PriceForm = { name: '', areaId: '', currency: '', validFrom: '', validTo: '', prices: [{ anglers: '', price: '' }] }
 
 function formOf(entry: PriceView): PriceForm {
   return {
-    name: entry.name, currency: entry.currency, validFrom: entry.validFrom ?? '', validTo: entry.validTo ?? '',
+    name: entry.name, areaId: entry.areaId ?? '', currency: entry.currency, ...rangeOf(entry),
     prices: entry.prices.map(p => ({ anglers: String(p.anglers), price: priceToText(p.priceCents) })),
   }
 }
@@ -24,7 +22,7 @@ function formOf(entry: PriceView): PriceForm {
  * The guide's price list. `held` keeps an entry on the screen although the server no longer has it:
  * a new one being typed, or one somebody else decided about while this person was working on it.
  */
-export function PriceList({ guideId, entries }: { guideId: string; entries: PriceView[] }) {
+export function PriceList({ guideId, entries, areas }: { guideId: string; entries: PriceView[]; areas: AreaName[] }) {
   const [held, setHeld] = useState<string[]>([])
   const [added, setAdded] = useState(0)
   const hold = (id: string, on: boolean) => setHeld(ids => [...ids.filter(i => i !== id), ...(on ? [id] : [])])
@@ -39,7 +37,7 @@ export function PriceList({ guideId, entries }: { guideId: string; entries: Pric
       {ids.length === 0 && <p className="text-sm f-body text-foreground/30">—</p>}
       <div className="grid gap-3">
         {ids.map(id => (
-          <Entry key={id} id={id} isNew={id.startsWith('new-')} guideId={guideId} entries={entries} onHold={hold} />
+          <Entry key={id} id={id} isNew={id.startsWith('new-')} guideId={guideId} entries={entries} areas={areas} onHold={hold} />
         ))}
       </div>
     </section>
@@ -49,11 +47,11 @@ export function PriceList({ guideId, entries }: { guideId: string; entries: Pric
 type Answer = { replace?: string[]; redate?: { id: string; validFrom: string | null; validTo: string | null }[] }
 
 interface EntryProps {
-  id: string; isNew: boolean; guideId: string; entries: PriceView[]
+  id: string; isNew: boolean; guideId: string; entries: PriceView[]; areas: AreaName[]
   onHold: (id: string, on: boolean) => void
 }
 
-function Entry({ id, isNew, guideId, entries, onHold }: EntryProps) {
+function Entry({ id, isNew, guideId, entries, areas, onHold }: EntryProps) {
   const entry = entries.find(e => e.id === id)
   const [form, setForm] = useState<PriceForm | null>(isNew ? EMPTY_FORM : null)
   const [clash, setClash] = useState(false)
@@ -93,7 +91,7 @@ function Entry({ id, isNew, guideId, entries, onHold }: EntryProps) {
   }
 
   const typed = form == null ? null : readPriceForm(form)
-  const own = typed == null ? entry : typed.ok ? { ...typed.entry, areaId: entry?.areaId ?? null } : undefined
+  const own = typed == null ? entry : typed.ok ? typed.entry : undefined
   const others = clash && own != null ? entries.filter(e => e.id !== id && e.decided != null && entriesClash(e, own)) : []
 
   return (
@@ -101,7 +99,7 @@ function Entry({ id, isNew, guideId, entries, onHold }: EntryProps) {
       {entry != null && (
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="min-w-0">
-            <EntryText entry={entry} />
+            <EntryText entry={entry} areas={areas} />
             <Source source={entry.source} />
             <p className="text-xs f-body text-foreground/45">{entry.decided == null ? 'proposed' : `✓ confirmed (${entry.decided})`}</p>
           </div>
@@ -120,7 +118,7 @@ function Entry({ id, isNew, guideId, entries, onHold }: EntryProps) {
 
       {form != null && (
         <form className={entry != null ? 'mt-4 border-t border-primary/8 pt-4' : ''} onSubmit={(e) => { e.preventDefault(); save(form) }}>
-          <EntryForm form={form} disabled={pending} onChange={(next) => { setClash(false); setForm(next) }} />
+          <EntryForm form={form} areas={areas} disabled={pending} onChange={(next) => { setClash(false); setForm(next) }} />
           <div className="mt-3 flex gap-2">
             <Button tone="primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
             <Button disabled={pending} onClick={close}>Cancel</Button>
@@ -132,7 +130,7 @@ function Entry({ id, isNew, guideId, entries, onHold }: EntryProps) {
       {entry == null && form == null && error != null && <div className="mt-2"><Button onClick={close}>Close</Button></div>}
       {own != null && others.length > 0 && (
         <Clash
-          own={own} others={others} disabled={pending}
+          own={own} others={others} areas={areas} disabled={pending}
           onReplace={() => save(form, { replace: others.map(o => o.id) })}
           onKeepBoth={(dates, redate) => {
             const moved = dates.validFrom !== (own.validFrom ?? '') || dates.validTo !== (own.validTo ?? '')
@@ -145,44 +143,24 @@ function Entry({ id, isNew, guideId, entries, onHold }: EntryProps) {
   )
 }
 
-type Content = Pick<PriceView, 'name' | 'currency' | 'validFrom' | 'validTo' | 'prices'>
-
-function EntryText({ entry }: { entry: Content }) {
-  return (
-    <>
-      <p className="text-sm font-semibold f-body text-foreground break-words">
-        {entry.name} <span className="font-normal text-foreground/55">· {entry.currency} · {validityText(entry.validFrom, entry.validTo)}</span>
-      </p>
-      <ul className="my-1.5 grid gap-1">
-        {entry.prices.map(p => (
-          <li key={p.anglers} className="text-sm f-body text-foreground">
-            {p.anglers} {p.anglers === 1 ? 'angler' : 'anglers'} · <strong>{formatCents(p.priceCents, entry.currency)}</strong>
-            <Preview cents={p.priceCents} currency={entry.currency} />
-          </li>
-        ))}
-      </ul>
-    </>
-  )
-}
-
-/** The price rule of FA-A.10, as the person sees it before and after saving. */
-function Preview({ cents, currency }: { cents: number; currency: string }) {
-  const { clientCents, guideCents, depositCents } = splitGuidePrice(cents)
-  return (
-    <span data-preview className="block text-xs text-foreground/45">
-      client price {formatCents(clientCents, currency)} · to the guide {formatCents(guideCents, currency)} · FA deposit {formatCents(depositCents, currency)}
-    </span>
-  )
-}
-
-function EntryForm({ form, disabled, onChange }: { form: PriceForm; disabled: boolean; onChange: (form: PriceForm) => void }) {
+function EntryForm({ form, areas, disabled, onChange }: {
+  form: PriceForm; areas: AreaName[]; disabled: boolean; onChange: (form: PriceForm) => void
+}) {
   const setRow = (index: number, row: Partial<PriceForm['prices'][number]>) =>
     onChange({ ...form, prices: form.prices.map((p, i) => (i === index ? { ...p, ...row } : p)) })
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Labelled label="Name"><input className={INPUT} disabled={disabled} value={form.name} onChange={e => onChange({ ...form, name: e.target.value })} /></Labelled>
+        <Labelled label="Area">
+          <select className={INPUT} disabled={disabled} value={form.areaId} onChange={e => onChange({ ...form, areaId: e.target.value })}>
+            <option value="">All areas</option>
+            {areas.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+            {/* Somebody deleted it while this form was open: say so instead of showing another area. */}
+            {form.areaId !== '' && !areas.some(a => a.id === form.areaId) && <option value={form.areaId}>Deleted area</option>}
+          </select>
+        </Labelled>
         <Labelled label="Currency"><input className={`${INPUT} uppercase`} maxLength={3} disabled={disabled} value={form.currency} onChange={e => onChange({ ...form, currency: e.target.value })} /></Labelled>
         <Dates value={form} disabled={disabled} onChange={dates => onChange({ ...form, ...dates })} />
       </div>
@@ -207,31 +185,14 @@ function EntryForm({ form, disabled, onChange }: { form: PriceForm; disabled: bo
   )
 }
 
-function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block min-w-0"><span className={SMALL_LABEL}>{label}</span>{children}</label>
-}
-
-interface DateRange { validFrom: string; validTo: string }
-
-function Dates({ value, disabled, onChange }: { value: DateRange; disabled: boolean; onChange: (dates: DateRange) => void }) {
-  const { validFrom, validTo } = value
-  return (
-    <>
-      <Labelled label="Valid from"><input type="date" className={INPUT} disabled={disabled} value={validFrom} onChange={e => onChange({ validFrom: e.target.value, validTo })} /></Labelled>
-      <Labelled label="Valid to"><input type="date" className={INPUT} disabled={disabled} value={validTo} onChange={e => onChange({ validFrom, validTo: e.target.value })} /></Labelled>
-    </>
-  )
-}
-
 interface ClashProps {
-  own: Content; others: PriceView[]; disabled: boolean
+  own: Content; others: PriceView[]; areas: AreaName[]; disabled: boolean
   onReplace: () => void
   onKeepBoth: (own: DateRange, others: { id: string; validFrom: string | null; validTo: string | null }[]) => void
 }
 
 /** Two prices for the same thing (tj, 2026-12-19): replace the old one, or keep both with other dates. */
-function Clash({ own, others, disabled, onReplace, onKeepBoth }: ClashProps) {
-  const range = (e: Content): DateRange => ({ validFrom: e.validFrom ?? '', validTo: e.validTo ?? '' })
+function Clash({ own, others, areas, disabled, onReplace, onKeepBoth }: ClashProps) {
   const [dates, setDates] = useState<{ own: DateRange; others: Record<string, DateRange> } | null>(null)
   const one = others.length === 1
 
@@ -240,17 +201,17 @@ function Clash({ own, others, disabled, onReplace, onKeepBoth }: ClashProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="min-w-0">
           <p className={SMALL_LABEL}>New</p>
-          <EntryText entry={own} />
+          <EntryText entry={own} areas={areas} />
           {dates != null && <div className="grid grid-cols-2 gap-2"><Dates value={dates.own} disabled={disabled} onChange={next => setDates({ ...dates, own: next })} /></div>}
         </div>
         {others.map(other => (
           <div key={other.id} className="min-w-0">
             <p className={SMALL_LABEL}>Confirmed now</p>
-            <EntryText entry={other} />
+            <EntryText entry={other} areas={areas} />
             {dates != null && (
               <div className="grid grid-cols-2 gap-2">
                 <Dates
-                  value={dates.others[other.id] ?? range(other)} disabled={disabled}
+                  value={dates.others[other.id] ?? rangeOf(other)} disabled={disabled}
                   onChange={next => setDates({ ...dates, others: { ...dates.others, [other.id]: next } })}
                 />
               </div>
@@ -262,7 +223,7 @@ function Clash({ own, others, disabled, onReplace, onKeepBoth }: ClashProps) {
         {dates == null ? (
           <>
             <Button tone="primary" disabled={disabled} onClick={onReplace}>{one ? 'Replace the old one' : 'Replace the old ones'}</Button>
-            <Button disabled={disabled} onClick={() => setDates({ own: range(own), others: {} })}>
+            <Button disabled={disabled} onClick={() => setDates({ own: rangeOf(own), others: {} })}>
               {one ? 'Keep both with different dates' : 'Keep all with different dates'}
             </Button>
           </>
@@ -270,10 +231,7 @@ function Clash({ own, others, disabled, onReplace, onKeepBoth }: ClashProps) {
           <>
             <Button
               tone="primary" disabled={disabled}
-              onClick={() => onKeepBoth(dates.own, others.map((other) => {
-                const { validFrom, validTo } = dates.others[other.id] ?? range(other)
-                return { id: other.id, validFrom: validFrom === '' ? null : validFrom, validTo: validTo === '' ? null : validTo }
-              }))}
+              onClick={() => onKeepBoth(dates.own, others.map(other => redated(other.id, dates.others[other.id] ?? rangeOf(other))))}
             >
               Save with these dates
             </Button>
