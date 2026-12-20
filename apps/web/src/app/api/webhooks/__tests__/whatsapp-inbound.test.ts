@@ -16,6 +16,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import crypto from 'crypto'
 import { emitEvent } from '@fa/core/events/emit'
+import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
 import { whatsappAdapter } from '@fa/core/channels/whatsapp'
 import type { InboundMessage } from '@fa/core/channels/types'
@@ -68,6 +69,8 @@ vi.mock('@fa/core/channels/whatsapp', () => ({
 vi.mock('@fa/core/events/emit', () => ({
   emitEvent: vi.fn().mockResolvedValue(undefined),
 }))
+
+vi.mock('@fa/core/inquiries/incoming-message', () => ({ applyAnglerMessage: vi.fn() }))
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -197,6 +200,7 @@ describe('Inbound routing — guide phone match', () => {
         inquiryId: 'inq-1',
       }),
     )
+    expect(vi.mocked(applyAnglerMessage)).not.toHaveBeenCalled()
   })
 })
 
@@ -221,6 +225,11 @@ describe('Inbound routing — angler phone match', () => {
     expect(vi.mocked(emitEvent)).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ type: 'message.received', inquiryId: 'inq-2' }),
+    )
+    expect(msgInsert?.row.media).toEqual([])  // NOT NULL in the database (FA-A.20)
+    expect(vi.mocked(applyAnglerMessage)).toHaveBeenCalledWith(
+      expect.anything(),
+      { inquiryId: 'inq-2', channel: 'whatsapp', source: 'webhook', receivedAt: MOCK_INBOUND.occurredAt.toISOString(), funnel: expect.anything() },
     )
   })
 })

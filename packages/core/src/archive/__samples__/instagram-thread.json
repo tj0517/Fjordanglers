@@ -1,0 +1,46 @@
+{
+  "participants": [
+    {
+      "name": "\u00c5\u0081ucja D\u00c4\u0085b"
+    },
+    {
+      "name": "FjordAnglers"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "\u00c5\u0081ucja D\u00c4\u0085b",
+      "timestamp_ms": 1788775200000,
+      "content": "Cze\u00c5\u009b\u00c4\u0087, ile kosztuje dzie\u00c5\u0084? \u00f0\u009f\u0090\u009f"
+    },
+    {
+      "sender_name": "FjordAnglers",
+      "timestamp_ms": 1788775100000,
+      "content": "Hello"
+    },
+    {
+      "sender_name": "\u00c5\u0081ucja D\u00c4\u0085b",
+      "timestamp_ms": 1788775300000,
+      "photos": [
+        {
+          "uri": "your_instagram_activity/messages/inbox/lucjadab_17800000000000001/photos/1.jpg",
+          "creation_timestamp": 1788775300
+        }
+      ]
+    },
+    {
+      "sender_name": "\u00c5\u0081ucja D\u00c4\u0085b",
+      "timestamp_ms": 1788775400000,
+      "audio_files": [
+        {
+          "uri": "your_instagram_activity/messages/inbox/lucjadab_17800000000000001/audio/1.mp4",
+          "creation_timestamp": 1788775400
+        }
+      ]
+    }
+  ],
+  "title": "\u00c5\u0081ucja D\u00c4\u0085b",
+  "is_still_participant": true,
+  "thread_path": "inbox/lucjadab_17800000000000001",
+  "magic_words": []
+}

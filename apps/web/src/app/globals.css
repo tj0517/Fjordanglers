@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../packages/ui/src";
 @import "tw-animate-css";
 
 /* FA brand tokens — readable as CSS custom properties and mapped to Tailwind v4 */
@@ -63,8 +64,8 @@
 .status-badge[data-status="offer_presented"]  { color: #0E7490; background: rgba(6,182,212,0.12);   border: 1px solid rgba(6,182,212,0.35);   }
 .status-badge[data-status="awaiting_payment"] { color: #3730A3; background: rgba(99,102,241,0.12);  border: 1px solid rgba(99,102,241,0.35);  }
 .status-badge[data-status="paid"]             { color: #065F46; background: rgba(16,185,129,0.12);  border: 1px solid rgba(16,185,129,0.3);   }
-.status-badge[data-status="handed_over"]      { color: #1E40AF; background: rgba(59,130,246,0.12);  border: 1px solid rgba(59,130,246,0.35);  }
 .status-badge[data-status="completed"]        { color: #374151; background: rgba(107,114,128,0.10); border: 1px solid rgba(107,114,128,0.2);  }
+.status-badge[data-status="postponed"]        { color: #374151; background: rgba(107,114,128,0.10); border: 1px solid rgba(107,114,128,0.2);  }
 .status-badge[data-status="lost"]             { color: #991B1B; background: rgba(239,68,68,0.10);   border: 1px solid rgba(239,68,68,0.25);   }
 .status-badge[data-status="cancelled"]        { color: #991B1B; background: rgba(239,68,68,0.10);   border: 1px solid rgba(239,68,68,0.25);   }
 
@@ -118,7 +119,6 @@
 .status-dot[data-status="offer_presented"]  { background: #0E7490; box-shadow: 0 0 0 3px rgba(6,182,212,0.12); }
 .status-dot[data-status="awaiting_payment"] { background: #3730A3; box-shadow: 0 0 0 3px rgba(99,102,241,0.12); }
 .status-dot[data-status="paid"]             { background: #065F46; box-shadow: 0 0 0 3px rgba(16,185,129,0.12); }
-.status-dot[data-status="handed_over"]      { background: #1E40AF; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
 .status-dot[data-status="completed"]        { background: #374151; box-shadow: 0 0 0 3px rgba(107,114,128,0.10); }
 .status-dot[data-status="lost"]             { background: #991B1B; box-shadow: 0 0 0 3px rgba(239,68,68,0.10); }
 .status-dot[data-status="cancelled"]        { background: #991B1B; box-shadow: 0 0 0 3px rgba(239,68,68,0.10); }
@@ -183,7 +183,6 @@
 .cal-status-dot[data-status="offer_presented"]  { background: #06B6D4; }
 .cal-status-dot[data-status="awaiting_payment"] { background: #6366F1; }
 .cal-status-dot[data-status="paid"]             { background: #10B981; }
-.cal-status-dot[data-status="handed_over"]      { background: #3B82F6; }
 .cal-status-dot[data-status="completed"]        { background: #9CA3AF; }
 .cal-status-dot[data-status="lost"]             { background: #EF4444; }
 .cal-status-dot[data-status="cancelled"]        { background: #EF4444; }

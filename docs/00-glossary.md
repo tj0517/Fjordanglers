@@ -19,7 +19,9 @@ column name in the legacy schema, this file wins and the column gets renamed in 
 | **Booking** | An inquiry with a **paid** deposit. Dated by `paid_at`. The only definition of "booking" used anywhere. | `payments.status='paid'`, today `deposit_paid_at` |
 | **Deal** | The commercial result of a booking: trip total, FA commission, currency, FX rate frozen at recognition. Source of every revenue number. | `deals`, today `inquiries.internal_*` |
 | **Commission / fee** | FA's revenue on a booking. In the standard case equals the deposit. Stored in cents with currency; reported in PLN at the frozen rate. | `deals.commission_cents` |
-| **Status** | One of ten pipeline states on the inquiry (see `01-architecture.md` §4). Changed only via `transition()`. | `inquiries.status` |
+| **Status / phase** | One of ten phases of the inquiry (see `01-architecture.md` §4). Changed only via `transition()`. `qualifying` is shown as **Collecting info**. | `inquiries.status` |
+| **Postponed** | The client comes back on a date they gave. Keeps the date and the phase to return to; not an open deal meanwhile. | `inquiries.postponed_until`, `postponed_from`, `postponed_client_wrote_at` |
+| **Handover tick** | Contacts were exchanged between angler and guide: who marked it and when. Not a phase. | `inquiries.handed_over_at`, `handed_over_by`, event `contacts.exchanged` |
 | **Stage reached** | Monotonic furthest point in the funnel (`inquiry → offer_sent → deposit_paid → completed`). A cache derived from events; used for "lost at which stage". | `inquiries.stage_reached` |
 | **Event** | An append-only record that something happened to an inquiry, with actor and time. Basis of every time/funnel/effort metric. | `inquiry_events` |
 | **Manual touch** | An admin-actor event of an *action* type (message sent, status changed, guide assigned, offer edited, deposit link sent). Reads are not touches. | derived from `inquiry_events` |

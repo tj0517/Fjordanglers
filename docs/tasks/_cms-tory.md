@@ -45,7 +45,7 @@ i pytanie do tj, nie poprawka „przy okazji”.
 |---|---|
 | schemat bazy, `database.types.ts`, `supabase/config.toml` (sekcje poza portami) | tylko FA-7.11 |
 | `src/lib/landing/{page,editor,section-types}.ts`, `landing-queries.ts`, `section-registry.tsx`, `sitemap.ts` | FA-7.11; potem tylko jedna linia rejestracji własnego typu |
-| `src/app/admin/pages/**`, `src/actions/landing.ts`, `src/actions/hub-season-calendar.ts`, `src/components/admin/landing/**`, `src/components/admin/hub-season-calendar-form*` | tor A (FA-7.12) |
+| `src/app/admin/pages/**`, `src/actions/landing.ts`, `src/actions/hub-season-calendar.ts`, `src/components/admin/landing/**` (od FA-A.30 wspólne dla obu paneli: `packages/ui/src/cms/`, `packages/db/src/cms/`), `src/components/admin/hub-season-calendar-form*` | tor A (FA-7.12) |
 | `src/app/experiences/**`, `src/app/admin/experiences/**`, `src/components/admin/experience-v2-editor/**`, `src/app/api/inquiries/**`, `src/lib/inquiries/create.ts`, `src/lib/pricing/**`, `src/lib/landing/types/experience.ts` | tor B (FA-7.13) |
 | `src/app/(hub)/[destination]/page.tsx`, `src/components/destination-hub/**`, `src/app/admin/hubs/**`, `src/lib/hubs/**`, `src/actions/hubs.ts`, `src/components/home/**`, `src/lib/landing/types/hub.ts` | tor C (FA-7.14) |
 | `apps/web/scripts/cms-content/**`, `apps/web/data/cms/**`, `docs/ops/cms-przeglad-experience.md` | tor D (FA-7.15, 7.16) |
@@ -67,7 +67,7 @@ Ustala go FA-7.11. Do jego merge obowiązuje to, co tutaj — na tym opiera się
 - `landing_pages.kind`: `page` (dziś: Islandia), `hub` (adres `/<hub>`), `experience` (adres `/experiences/<slug oferty>`).
 - Strona experience'u wskazuje ofertę (`experience_id`, najwyżej jedna na ofertę). `visible = true` znaczy „publicznie rysujemy nową”, `false` — starą. To jest cały przełącznik stara/nowa.
 - Zdjęcia w buckecie `landing`: strona experience'u `experience/<experience_id>/`, hub `<hub>/_hub/`, wspólna sekcja `shared/<id sekcji>/`.
-- Cena i przewodnicy nigdy nie są kopiowani do sekcji. Nowy typ `offer_prices` ma tylko `eyebrow`, `heading`, `body`; wiersze czyta z oferty. Dostarcza go FA-7.13.
+- Cena nigdy nie jest kopiowana do sekcji. Przewodnicy: na stronie oferty (`kind = experience`) zawsze z oferty, nigdy w sekcji; na stronie pod `/<hub>/<slug>` (`kind = page`), także podpiętej do oferty, są zapisani na stronie (FA-A.31) — strona z oferty startuje z jej przewodnikami, późniejsza zmiana w ofercie jej nie zmienia. Nowy typ `offer_prices` ma tylko `eyebrow`, `heading`, `body`; wiersze czyta z oferty. Dostarcza go FA-7.13.
 - Wspólna sekcja: wiersz `landing_sections` ma odwołanie zamiast treści, a własne tylko pozycję, widoczność i tło.
 
 ## Wejście na produkcję

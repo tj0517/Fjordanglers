@@ -9,7 +9,7 @@
  */
 
 import { createServiceClient } from './server'
-import { requireAdmin } from './auth/guards'
+import { requireStaff } from './auth/guards'
 import { DESTINATION_HUBS, getHubCountries, getHubForSlug, type DestinationHubSkeleton } from './shared/destinations'
 import type { Database } from './database.types'
 
@@ -24,7 +24,7 @@ export type HubListItem = {
 
 /** The six hubs of `destinations.ts`, in their order, each with what the table says now. */
 export async function listHubsForAdmin(): Promise<HubListItem[]> {
-  await requireAdmin()
+  await requireStaff()
 
   const { data, error } = await createServiceClient().from('destination_hubs').select('slug, h1, updated_at')
   if (error != null) throw new Error(`[listHubsForAdmin] ${error.message}`)
@@ -42,7 +42,7 @@ type HubAdminFields = Pick<HubAdminRow, 'slug' | 'h1' | 'season_months' | 'peak_
 
 /** One hub's editable fields and skeleton; null for a slug that is not one of the hubs, or has no row. */
 export async function getHubForAdmin(slug: string): Promise<{ skeleton: DestinationHubSkeleton; row: HubAdminFields } | null> {
-  await requireAdmin()
+  await requireStaff()
 
   const skeleton = getHubForSlug(slug)
   if (skeleton == null) return null

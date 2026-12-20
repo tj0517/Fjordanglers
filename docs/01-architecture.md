@@ -47,11 +47,11 @@ The inquiry engine, used by the website, the webhooks and both panels:
 
 | Import | What it does |
 |---|---|
-| `@fa/core/inquiries/*` | `create` (the one insert path), `state` (`transition()`), `history` (backdated facts), `qualified`, `brief*`, `trip-*`, `header-trip`, `experience-lookup`, `deposit`, `deposit-fallback` |
+| `@fa/core/inquiries/*` | `create` (the one insert path), `state` (`transition()`), `history` (backdated facts), `ai-pass` (the AI pass after every message, §4) with its rules in `ai-phase-rules`, `guide-asked`, `funnel-facts`, `qualified`, `brief*`, `trip-*`, `header-trip`, `experience-lookup`, `list` (the Inquiries list of the new panel), `deposit`, `deposit-fallback` |
 | `@fa/core/events/*` | `emit` (`emitEvent()`), `types` (the event types) |
 | `@fa/core/messages/send` | `sendMessage()`, the one path for an outbound message |
 | `@fa/core/channels/*` | `email`, `whatsapp`, `instagram` adapters, their contract (`types`) and settings (`config`) |
-| `@fa/core/ai/*` | `inquiry-agent` (classifies a new inquiry), `draft-reply`, `judge-reply`, `auto-send` (the agent's reply: draft → judge → daily cap → send or hold) with its rules in `auto-send-guards`, `extract-trip`, `knowledge`, `draft-deposit-link`, settings (`config`) |
+| `@fa/core/ai/*` | `inquiry-agent` (classifies a new inquiry), `read-inquiry` (reads the thread: phase, summary, trip), `draft-reply`, `judge-reply`, `auto-send` (the agent's reply: draft → judge → daily cap → send or hold) with its rules in `auto-send-guards`, `extract-trip`, `knowledge`, `draft-deposit-link`, settings (`config`) |
 | `@fa/core/stripe/deposit-link` | `createDepositLink()`, `updateDepositLinkDetails()`, `deactivateDepositLink()` — the only place that creates a payment link |
 | `@fa/core/stripe/client` · `product-details` | `createStripeClient(secretKey)` · limits and checks of the product name and description |
 
@@ -70,12 +70,15 @@ holds no provider client:
 - `classifyInquiry`, `draftReply`, `judgeReply`, `draftDepositLinkMessage`, `extractTripDetails` — the
   Anthropic key as an argument. Models, prompts and thresholds are code, not settings;
 - `createDepositLink(client, params, deps)` — `DepositLinkDeps`: the Stripe client, the site address
-  for the redirect after payment, `AiConfig`. `params` carries the actor; the caller has checked them.
+  for the redirect after payment, `AiConfig`. `params` carries the actor; the caller has checked them;
+- `runInquiryAiPass(client, id, deps)`, `runDueInquiryAiPasses(client, deps)` — `AiPassDeps`: the
+  Anthropic key and `FunnelDeps`. The app checks the switch `AI_PHASE_ENABLED`, not the package;
+- `transition(…, { funnel })` — `FunnelDeps`: today's EUR rate, and whether what the AI read may be used.
 
 None has a default, so a caller that forgets them does not compile. `apps/web` builds them all in
 `src/lib/core-deps.ts`; another app that calls these functions builds its own.
 
-**Server-only.** `./messages/*`, `./channels/*`, `./ai/*` and `./stripe/*` have no `browser` export in
+**Server-only.** `./messages/*`, `./channels/*`, `./ai/*`, `./stripe/*` and `inquiries/list` have no `browser` export in
 `package.json`: a client component that imports them fails the build. The one exception is
 `stripe/product-details`, plain checks that the link form uses. `inquiries/create` and `experience-lookup` go
 through `@fa/db/server`, which needs `next/headers`. The rest of `inquiries/` and `events/` is plain
@@ -103,6 +106,11 @@ produced from one a backfill guessed. The event type catalogue is `REBUILD_PLAN.
 Appendix C. Adding a type means adding it there and in `packages/core/src/events/types.ts` in the
 same PR. `occurred_at` is separate from `created_at` so backfills can carry the real time.
 
+Every `status.changed` written by `transition()` carries `facts` for the funnel (FA-A.21): location,
+party size, trip length and value (cents, currency, the EUR rate of that moment), each only when known.
+People, days and country: what the AI read in the thread wins over the form, and a number of people that a
+person corrected (it differs from the form) wins over both. An unreadable fact never blocks the change.
+
 This table exists from stage 1 and is written to **before anything reads it**.
 
 ## 3a. Messages — one thread per inquiry, every channel
@@ -128,6 +136,11 @@ interface but stays disabled until Meta app review — absence of keys is a conf
 not an error. Inbound that cannot be matched to an inquiry lands in `unmatched_messages`
 and is matched from the app, which then moves it to `messages` and emits `message.received`.
 
+**Every path that stores a message starts one AI pass** (FA-A.21), after the response and after the
+auto-reply, through `apps/web/src/lib/inquiry-ai.ts`: the form, `email-inbound` (in and the outbound
+copy), `whatsapp`, sending from the app and matching (once per batch). A new path has to call
+`scheduleInquiryAi()` too; what is missed, `/api/cron/inquiry-ai` catches up for open inquiries.
+
 `lead_messages` and `inquiry_messages` are migrated into `messages` and dropped in stage 1.
 
 ## 3b. Offers — a separate object, several options
@@ -151,45 +164,75 @@ previous one; history stays.
 
 ## 4. Inquiry state machine
 
-Statuses describe **who we are waiting for**, not a step in a linear pipeline, because the
-angler and the guide conversations run in parallel and loop.
+A phase says **whether the client replied and who we are waiting for**, not a step in a linear
+pipeline, because the angler and the guide conversations run in parallel and loop (FA-A.20).
 
 ```
-new ─▶ qualifying ◀─▶ waiting_guide ◀─▶ offer_presented ─▶ awaiting_payment ─▶ paid
- └─────────────────▶ waiting_guide  (lead arrives with a complete brief)          │
-                                                                     handed_over ◀┘ ─▶ completed
-any non-terminal ─▶ lost | cancelled
+new ─▶ qualifying ◀─▶ waiting_guide ◀─▶ offer_presented ─▶ awaiting_payment ─▶ paid ─▶ completed
+ └─────────────────▶ waiting_guide  (lead arrives with a complete brief)
+any phase before payment ─▶ postponed (with a date) ─▶ the phase it came from
+any phase except completed ─▶ lost | cancelled
 lost ─▶ qualifying | waiting_guide | offer_presented   (restore — the angler came back)
 ```
 
-| status | meaning | typical trigger |
-|---|---|---|
-| `new` | landed, nobody replied yet | `inquiry.created` |
-| `qualifying` | we asked the angler something (dates, party, budget) | outbound to angler |
-| `waiting_guide` | we asked a guide for availability/price | outbound to guide |
-| `offer_presented` | angler has a concrete offer | `offer.presented` |
-| `awaiting_payment` | payment link sent | `payment.link_sent` |
-| `paid` | deposit received | `payment.received` |
-| `handed_over` | guide notified, contacts exchanged | `contacts.exchanged` |
-| `completed` | trip happened | `trip.completed` |
-| `lost` | we did not win it; can be restored into the loop (FA-1.76) | `inquiry.lost` |
-| `cancelled` | terminal | manual |
+| status | label | meaning | typical trigger |
+|---|---|---|---|
+| `new` | New | the client has not replied yet, even if FA wrote | `inquiry.created` |
+| `qualifying` | Collecting info | the client replied, we collect the details | first message from the client (automatic) |
+| `waiting_guide` | Waiting guide | we asked a guide for availability/price | a request sent from the panel; the AI, when we wrote to a guide or told the client we are asking one |
+| `offer_presented` | Offer presented | angler has a concrete offer | `offer.presented`; the AI, when our delivered message holds the price |
+| `awaiting_payment` | Awaiting payment | payment link sent | `payment.link_sent` |
+| `paid` | Paid | deposit received | `payment.received` |
+| `completed` | Completed | trip happened | by hand |
+| `postponed` | Postponed | the client comes back on a given date | the AI, when the client says when; always with a date |
+| `lost` | Lost | we did not win it; can be restored into the loop (FA-1.76) | the AI, when the client resigns; `inquiry.lost` |
+| `cancelled` | Cancelled | terminal | manual |
 
 Loops between `qualifying`, `waiting_guide` and `offer_presented` are allowed in both
 directions, all three ways (angler changes dates after seeing an offer → back to the
 guide), and `awaiting_payment` can fall back into that loop while nobody has paid yet.
 The money path is strict: `paid` is reachable **only** from `awaiting_payment`;
-`awaiting_payment` only from `offer_presented`; `completed` only through `handed_over`.
+`awaiting_payment` only from `offer_presented`; `completed` only from `paid`.
 `lost` is restored only into the loop (`qualifying`, `waiting_guide`, `offer_presented`;
 FA-1.76, tj D5 a) — never straight to `awaiting_payment` or `paid` — and the restore
 clears `lost_reason_code` / `lost_reason`. `completed` and `cancelled` have no way out.
 
+**A message from the client** goes through one function, `applyAnglerMessage()`
+(`inquiries/incoming-message.ts`), called by the e-mail and WhatsApp webhooks and by both
+matching actions, with the AI agent on or off: `new` → `qualifying` (actor `system`); in
+`postponed` the phase and the date stay and `postponed_client_wrote_at` is set — a human decides.
+
+**Postponed** keeps `postponed_until` and `postponed_from` on the row
+(`inquiries_postponed_check`: set exactly while postponed) and returns only to
+`postponed_from`. A client who pays a live link while postponed from `awaiting_payment` goes
+back there and on to `paid`, both steps logged (`transitionToPaid()`; tj, 2026-12-19).
+Postponed inquiries are not open deals and not overdue in `offer-sla`.
+
+**Handover is not a phase.** It is a tick — `handed_over_at`, `handed_over_by` — set by
+`markHandedOver()` with the `contacts.exchanged` event; the phase stays `paid`. The retired
+status value `handed_over` means `paid`: read a status through `canonicalStatus()`.
+
 `transition(client, inquiryId, to, { actor, reason, channel? })` in
 `packages/core/src/inquiries/state.ts` validates the edge, updates `status`, recomputes
 `stage_reached`, emits `status.changed`. Webhooks, the agent, the admin `StatusChanger`
-and any cron call the same function. Sending a message from the thread may propose a
-transition (outbound to guide → `waiting_guide`) but the admin confirms it in the same
-click — no silent status changes from messaging.
+and any cron call the same function.
+
+**The AI sets the phase and writes the summary** (FA-A.21, switch `AI_PHASE_ENABLED`, off by default).
+After every message `runInquiryAiPass()` sends the thread to Claude once and gets a proposed phase, the
+message that justifies it, a summary in Polish and the trip data. `decidePhase()` decides, not the model:
+- it may set only Collecting info, Waiting guide, Offer presented, Lost and Postponed, and changes
+  nothing in Paid, Completed, Cancelled and Postponed; from Lost it goes only to Collecting info;
+- the evidence must be of the right kind (our delivered message with the quoted price; the client's own
+  message for Lost, Postponed and reopening; our question is enough to go back to Collecting info from Waiting
+  guide, Offer presented or Awaiting payment, when the client has written since that phase began) and newer than the last change a person made;
+- the edge must be in the table above; the AI never goes round through another phase.
+A refused proposal leaves the phase and is logged with a code; the summary is saved anyway. The summary
+lives in `inquiry_ai_summaries` (`02-data-model.md`), numbered so that an older pass cannot overwrite a
+newer one. After the switch is turned on, the cron gives every open inquiry one pass, 5 per 10 minutes.
+
+With the auto-reply on, the reply is decided first, on the phase before the pass. The reply agent answers
+only in `new` and `qualifying`, so it goes quiet once the AI moves the inquiry on — also after its own
+"we will check with our guides" — and may answer again when the AI returns it to `qualifying`.
 
 ### 4.1 Mapping from the ten legacy statuses (migration, one-off)
 

@@ -256,7 +256,7 @@ guide_price_entry_prices (entry_id, anglers, price_cents)      -- price for the 
 The field list, types and allowed values are in code: `packages/db/src/shared/guides/fields.ts`.
 A row is never edited, only its state changes: a correction is a new confirmed row (`corrects_id`),
 the value it replaces becomes `superseded`. A withdrawn value is `superseded` too, with no newer row; who withdrew
-it is in `audit_log`. `area_id` has no foreign key until FA-A.12.
+it is in `audit_log`. `area_id` points at an area of the same guide (FA-A.12, below); NULL = all areas.
 
 | Rule | Enforced by |
 |---|---|
@@ -271,6 +271,93 @@ Price rule (`packages/db/src/shared/guides/price.ts`): guide = P − 10%, client
 **RLS:** enabled, **no policy on purpose**, all privileges revoked from `anon` and `authenticated`:
 no session reads or writes, an admin's neither. Access only through `packages/db/src/guides/*`
 (service client) after the caller's guard; EXECUTE on the functions is the service role's alone.
+
+### Added in FA-A.12 — guide areas
+Migration `20261220010000_fa_a12_guide_areas.sql`. The regions where a guide works, drawn on a map on the guide's card.
+
+```
+guide_areas (id, guide_id, name, shape geometry(MultiPolygon, 4326), version,
+             created_by, created_at, updated_by, updated_at, deleted_by, deleted_at)
+guide_price_entries.(guide_id, area_id) → guide_areas.(guide_id, id)
+```
+
+An area is in force as soon as it is drawn (no proposals). It is changed in place; `audit_log` has the earlier
+name and shape. Deleting sets `deleted_at`, so entries in the history keep their area. `version` goes up with every
+change, and a change of an older version is refused.
+
+| Rule | Enforced by |
+|---|---|
+| One current area per guide and name (case and outer spaces ignored); a deleted name is free again | partial unique index `guide_areas_one_name` |
+| The shape is one or more polygons: valid, not empty, within the world's bounds, at most 2000 points | column type, `CHECK guide_areas_shape_*` |
+| An entry points only at an area of its own guide | foreign key `guide_price_entries_area_fkey` |
+| A waiting or confirmed entry is never pinned to a deleted area | trigger `guide_price_entries_current_area` |
+| Deleting an area with prices needs one choice for all of them: to all areas, or to the history (waiting ones: rejected) | `guide_area_delete`, under the price-list lock; a price clash is answered as in `guide_price_entry_save` |
+| Every change writes its `audit_log` row (`changed_by` = the person) in the same transaction | functions `guide_area_*` |
+
+**RLS:** enabled, no policy, all privileges revoked, EXECUTE for the service role only, as for the price list.
+
+### Added in FA-A.20 — phases of an inquiry
+
+`inquiries.status` allows `postponed`; `handed_over` stays allowed but means `paid` (see
+`docs/deferred-tasks.md`). New nullable columns on `inquiries`:
+- `handed_over_at timestamptz`, `handed_over_by uuid → auth.users ON DELETE SET NULL` — the
+  handover tick (`inquiries_handed_over_check`: no person without a time).
+- `postponed_until date`, `postponed_from text`, `postponed_client_wrote_at timestamptz` —
+  `inquiries_postponed_check`: the first two are set exactly while `status = 'postponed'`
+  (`postponed_from` is a phase before payment), all three are NULL otherwise. Any write that
+  moves the status off `postponed` must clear them.
+
+### Added in FA-A.21 — `inquiry_ai_summaries` (the AI summary of an inquiry)
+
+One row per inquiry (`inquiry_id` is the key, `ON DELETE CASCADE`), written only by the AI pass
+(`01-architecture.md` §4). RLS on; `anon` and `authenticated` have no grant at all, an admin session
+included: the panels read it through the service client after their own guard.
+- `headline` (the sentence for the list), `details` `{agreed[], missing[], next_step}`, `written_at`,
+  `up_to_message_id` — NULL until the first pass succeeds.
+- `trip_location`, `trip_party_size`, `trip_days`, `value_cents` + `value_currency` — what the AI read;
+  never copied over the columns of `inquiries`.
+- `started_run`, `started_at`, `saved_run`, `read_at` — order of the passes.
+Functions, `service_role` only: `inquiry_ai_begin` (takes the next number), `inquiry_ai_due` and
+`inquiry_ai_is_due` (open inquiries with something the summary does not cover).
+
+### Added in FA-A.13 — the conversation archive
+
+Migration `20261220100000_fa_a13_conversation_archive.sql`. Conversations from exports, separate from `messages` (live inquiries).
+
+```
+archive_imports              (id, file_name, channel, status, imported_by, storage_path, conversations, messages,
+                              new_messages, failures text[], created_at, finished_at)
+archive_conversations        (id, channel, match_key, title, is_group, participants, guide_id, inquiry_id, person_kind,
+                              matched_by, assigned_by, assigned_at, message_count, first_at, last_at, created_at)
+archive_messages             (id, conversation_id, import_id, author, direction, occurred_at, position, subject, body,
+                              media, external_id, dedup_key, created_at)
+archive_documents            (id, conversation_id, import_id, body, content_hash, created_at)      -- guide profiles .md
+archive_import_conversations (import_id, conversation_id, messages, new_messages)
+```
+
+`channel ∈ whatsapp | instagram | messenger | email | imessage | profile`. `person_kind` is generated: `guide`
+(`guide_id`), `client` (`inquiry_id`, the oldest inquiry with that e-mail) or `unknown`.
+
+| Rule | Enforced by |
+|---|---|
+| The same message is stored once | `archive_messages_dedup_unique` (key + conversation), `archive_messages_external_id_unique` (Message-ID, iMessage guid) |
+| `archive_messages.id` is stable: an import never replaces a stored message | `archive_save_conversation` (`ON CONFLICT DO NOTHING`) |
+| A group is attached only by a person | `archive_conversations_group_manual` |
+| An import never changes a person already set | `archive_save_conversation` |
+| Skipping removes the content; the audit row holds channel and count only | `ON DELETE CASCADE`, `archive_skip_conversation` |
+| The e-mails of `messages` are copied once, without drafts | `archive_copy_inquiry_emails` (key `src:<messages.id>`) |
+
+**Access:** service role only; `anon` and `authenticated` have no grant. Bucket `archive-uploads`: private, 50 MiB,
+zip only, RESTRICTIVE policy against browser roles; holds a file only while it is processed.
+
+### Added in FA-A.23 — `inquiry_read_starts`, `inquiry_read_marks` (what each person has read)
+
+Behind the unread dot of the new panel. RLS on; `anon` and `authenticated` have no grant at all, an
+admin session included.
+- `inquiry_read_starts` (`user_id` is the key, `started_at`) — the first time a person opened the
+  Inquiries list; whatever arrived earlier is not unread for them.
+- `inquiry_read_marks` (`inquiry_id` + `user_id` is the key, `seen_through`) — how far a person has read
+  one inquiry, as the `messages.created_at` of the newest message that was on the screen.
 
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),

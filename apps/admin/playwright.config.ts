@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from '@playwright/test'
@@ -12,19 +13,39 @@ const lanePort = existsSync(laneEnv)
   : undefined
 const port = lanePort ?? '3001'
 
+
+// The public site stands beside the panel on the next port (FA-A.30): a production build, because in
+// development Next caches nothing and "the change is on the site at once" would prove nothing.
+const sitePort = String(Number(port) + 1)
+const site = `http://localhost:${sitePort}`
+// Both apps get the same throw-away secret; Playwright starts them from this one evaluation.
+const shared = { PANEL_SITE_SECRET: randomBytes(32).toString('hex'), PUBLIC_SITE_URL: site }
+process.env.E2E_SITE_URL = site
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  // Every test has a guide of its own, so they run side by side on one dev server.
+  // Every test has a guide or a page of its own, so they run side by side on one pair of servers.
   fullyParallel: true,
   workers: 4,
   use: { baseURL: `http://localhost:${port}`, locale: 'en-GB' },
-  webServer: {
-    command: `pnpm exec next dev --turbo --port ${port}`,
-    url: `http://localhost:${port}/login`,
-    // Never a server somebody else started: it could be connected to another database.
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  // Never a server somebody else started: it could be connected to another database.
+  webServer: [
+    {
+      command: `pnpm exec next dev --turbo --port ${port}`,
+      url: `http://localhost:${port}/login`,
+      env: shared,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `pnpm exec next build && pnpm exec next start --port ${sitePort}`,
+      cwd: '../web',
+      url: `${site}/login`,
+      env: { ...shared, NEXT_PUBLIC_APP_URL: site },
+      reuseExistingServer: false,
+      timeout: 300_000,
+    },
+  ],
 })

@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/calendar-sync",
       "schedule": "0 */3 * * *"
+    },
+    {
+      "path": "/api/cron/inquiry-ai",
+      "schedule": "*/10 * * * *"
     }
   ],
   "git": {

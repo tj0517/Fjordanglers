@@ -10,7 +10,7 @@ import type { FeaturedExperiencePage } from '@fa/db/queries'
  */
 
 const page = (n: number): FeaturedExperiencePage => ({
-  id: `p${n}`, slug: `trip-${n}`, experience_name: `Trip ${n}`, country: 'Norway', region: 'Lofoten',
+  id: `p${n}`, slug: `trip-${n}`, path: `/experiences/trip-${n}`, experience_name: `Trip ${n}`, country: 'Norway', region: 'Lofoten',
   price_from: 100, price_type: 'per_person', currency: 'EUR', hero_image_url: null,
   guide: { id: `g${n}`, full_name: `Guide${n} Surname${n}`, publicSlug: `guide-${n}` },
 })

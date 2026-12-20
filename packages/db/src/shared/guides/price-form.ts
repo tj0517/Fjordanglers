@@ -6,6 +6,8 @@ import type { PriceEntryContent } from '../../guides/price-list'
 
 export interface PriceForm {
   name:      string
+  /** Id of one of the guide's areas, or empty = all areas. */
+  areaId:    string
   currency:  string
   /** YYYY-MM-DD, or empty = no limit. */
   validFrom: string
@@ -37,7 +39,7 @@ function parseAnglers(text: string): number | null {
 }
 
 export type PriceFormCheck =
-  | { ok: true; entry: Omit<PriceEntryContent, 'areaId'> }
+  | { ok: true; entry: PriceEntryContent }
   | { ok: false; message: string }
 
 export function readPriceForm(form: PriceForm): PriceFormCheck {
@@ -62,7 +64,7 @@ export function readPriceForm(form: PriceForm): PriceFormCheck {
     prices.push({ anglers, priceCents })
   }
   if (prices.length === 0) return refuse('Enter a price for at least one number of anglers.')
-  return { ok: true, entry: { name, currency, validFrom, validTo, prices } }
+  return { ok: true, entry: { name, areaId: form.areaId === '' ? null : form.areaId, currency, validFrom, validTo, prices } }
 }
 
 /**

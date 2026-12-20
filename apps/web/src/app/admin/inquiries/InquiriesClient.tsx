@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { Search, X, CalendarDays, List, Calendar } from 'lucide-react'
+import { Search, X, CalendarDays, List, Calendar, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ExternalOfferToggle } from './ExternalOfferToggle'
 import { InquiriesCalendar } from './InquiriesCalendar'
@@ -55,6 +55,7 @@ export interface InquiryRow {
   source:                  string | null
   qualified:               string
   trip_country:            string | null
+  handed_over_at:          string | null
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -74,7 +75,7 @@ export type MainFilter = 'lead' | 'guide' | 'confirmed' | 'lost'
 const STATUS_GROUPS: Record<MainFilter, string[]> = {
   lead:      ['new', 'qualifying'],
   guide:     ['waiting_guide', 'offer_presented', 'awaiting_payment'],
-  confirmed: ['paid', 'handed_over', 'completed'],
+  confirmed: ['paid', 'completed'],
   lost:      ['lost', 'cancelled'],
 }
 
@@ -98,9 +99,8 @@ const SUB_OPTIONS: Record<MainFilter, SubOption[]> = {
     { key: 'awaiting_payment', label: STATUS_LABELS.awaiting_payment },
   ],
   confirmed: [
-    { key: 'paid',        label: STATUS_LABELS.paid        },
-    { key: 'handed_over', label: STATUS_LABELS.handed_over },
-    { key: 'completed',   label: STATUS_LABELS.completed   },
+    { key: 'paid',      label: STATUS_LABELS.paid      },
+    { key: 'completed', label: STATUS_LABELS.completed },
   ],
   lost: [
     { key: 'lost',      label: 'Lost'      },
@@ -131,7 +131,7 @@ function silenceDays(row: InquiryRow): number {
   return Math.floor((Date.now() - new Date(ref).getTime()) / 86_400_000)
 }
 
-const SLA_STATUSES_EXCLUDED = new Set(['lost', 'cancelled', 'paid', 'handed_over', 'completed'])
+const SLA_STATUSES_EXCLUDED = new Set(['lost', 'cancelled', 'paid', 'completed', 'postponed'])
 
 function noOfferSinceHours(row: InquiryRow): number | null {
   if (row.offer_sent_at != null || row.external_offer_sent) return null
@@ -401,11 +401,11 @@ export function InquiriesClient({ allRows, tripMap, slugMap, countryMap, guideMa
       if (!Number.isFinite(c)) return sum
       return sum + (r.deal_currency === 'USD' ? c * USD_EUR_RATE : c)
     }, 0)
-    const wonCount    = (statusCounts['paid'] ?? 0) + (statusCounts['handed_over'] ?? 0) + (statusCounts['completed'] ?? 0)
-    const closedCount = allRows.filter(r => !ACTIVE_STATUSES.has(r.status)).length
+    const wonCount    = (statusCounts['paid'] ?? 0) + (statusCounts['completed'] ?? 0)
+    const closedCount = groupCounts.confirmed + groupCounts.lost
     const pct         = closedCount > 0 ? Math.round((wonCount / closedCount) * 100) : null
     return { totalCommission: total, hasMixedCurrency: mixed, convPct: pct }
-  }, [allRows, statusCounts])
+  }, [allRows, statusCounts, groupCounts])
 
   const hasActiveFilters = q !== '' || from !== '' || to !== '' ||
     countryFilter !== '' || guideIdFilter !== '' || guideRespFilter !== '' ||
@@ -859,9 +859,16 @@ export function InquiriesClient({ allRows, tripMap, slugMap, countryMap, guideMa
                       >
                         {row.angler_name}
                       </Link>
-                      <Badge data-status={row.status} className="status-badge w-fit text-[10px] h-auto py-0.5">
-                        {STATUS_LABELS[row.status as InquiryStatus] ?? row.status}
-                      </Badge>
+                      <span className="flex items-center gap-1.5">
+                        <Badge data-status={row.status} className="status-badge w-fit text-[10px] h-auto py-0.5">
+                          {STATUS_LABELS[row.status as InquiryStatus] ?? row.status}
+                        </Badge>
+                        {row.handed_over_at != null && (
+                          <span title="Handed over" className="inline-flex">
+                            <Check size={13} className="text-primary" aria-label="Handed over" />
+                          </span>
+                        )}
+                      </span>
                     </div>
                   </TableCell>
 

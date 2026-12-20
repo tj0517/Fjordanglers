@@ -1,6 +1,6 @@
 /**
  * FA-7.12 — several named season calendars per hub, against the local stack. The test owns the hub
- * `patagonia`'s calendars and its pages patagonia/fa712-p1, -p2, -p3 (each with a where_when section)
+ * `sweden`'s calendars and its pages sweden/fa712-p1, -p2, -p3 (each with a where_when section)
  * and removes them, with their audit rows, afterwards.
  *
  * Proven through the public read (`getLandingPage`, the anon key — what the page renders):
@@ -74,7 +74,7 @@ import { UnauthorizedError } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import { getLandingPage } from '@fa/db/landing-queries'
 
-const HUB = 'patagonia'
+const HUB = 'sweden'
 const SLUGS = ['fa712-p1', 'fa712-p2', 'fa712-p3'] as const
 const svc = () => createServiceClient()
 const page: Record<string, string> = {}
@@ -161,19 +161,19 @@ describe('named calendars of one hub', () => {
 
   it('red proof: a page cannot pick another hub’s calendar', async () => {
     const r = await setLandingPageSeasonCalendar(page['fa712-p3']!, icelandDefault)
-    expect(r).toEqual({ success: false, error: 'That calendar belongs to /iceland; a page draws only a calendar of its own hub (/patagonia).' })
+    expect(r).toEqual({ success: false, error: 'That calendar belongs to /iceland; a page draws only a calendar of its own hub (/sweden).' })
     const { data } = await svc().from('landing_pages').select('season_calendar_id').eq('id', page['fa712-p3']!).single()
     expect(data?.season_calendar_id).toBeNull()
   })
 
   it('red proof: the default cannot be unset or deleted', async () => {
     expect(await setDefaultSeasonCalendar(bariloche, false)).toEqual({ success: false, error: 'A hub always keeps a default calendar: make another calendar the default instead.' })
-    expect(await deleteSeasonCalendar(bariloche)).toEqual({ success: false, error: 'This is the default calendar of /patagonia: make another calendar the default first.' })
+    expect(await deleteSeasonCalendar(bariloche)).toEqual({ success: false, error: 'This is the default calendar of /sweden: make another calendar the default first.' })
     expect(await defaults()).toEqual(['Bariloche'])
   })
 
   it('red proof: a calendar a page chose cannot be deleted — the pages are named', async () => {
-    expect(await deleteSeasonCalendar(magallanes)).toEqual({ success: false, error: 'A page draws this calendar: /patagonia/fa712-p1. Pick another calendar on that page first.' })
+    expect(await deleteSeasonCalendar(magallanes)).toEqual({ success: false, error: 'A page draws this calendar: /sweden/fa712-p1. Pick another calendar on that page first.' })
     const { data } = await svc().from('hub_season_calendars').select('id').eq('id', magallanes)
     expect(data).toHaveLength(1)
     expect(await drawn('fa712-p1')).toEqual({ months: [2, 3], species: ['Sea-run brown trout'] })
@@ -209,7 +209,7 @@ describe('named calendars of one hub', () => {
   it('a calendar no page chose and not the default can be deleted; the hub’s only calendar cannot', async () => {
     expect(await setLandingPageSeasonCalendar(page['fa712-p2']!, magallanes)).toMatchObject({ success: true })
     expect(await deleteSeasonCalendar(bariloche)).toEqual({ success: true, changed: true })
-    expect(await deleteSeasonCalendar(magallanes)).toEqual({ success: false, error: 'This is the only calendar of /patagonia, so it cannot be deleted.' })
+    expect(await deleteSeasonCalendar(magallanes)).toEqual({ success: false, error: 'This is the only calendar of /sweden, so it cannot be deleted.' })
     expect(await defaults()).toEqual(['Magallanes'])
   })
 })
@@ -256,7 +256,7 @@ describe('an empty calendar cannot blank a page (red proofs)', () => {
   })
 
   it('red proof 3: a calendar pages draw (chosen or by default) cannot be emptied — the pages are named', async () => {
-    const refusal = { success: false, error: 'This would empty a calendar 3 pages draw: /patagonia/fa712-p1, /patagonia/fa712-p2, /patagonia/fa712-p3. The month picker needs at least one month and one species with a photo. Keep them, or pick another calendar on those pages first.' }
+    const refusal = { success: false, error: 'This would empty a calendar 3 pages draw: /sweden/fa712-p1, /sweden/fa712-p2, /sweden/fa712-p3. The month picker needs at least one month and one species with a photo. Keep them, or pick another calendar on those pages first.' }
     expect(await saveSeasonCalendar(magallanes, { name: 'Magallanes', content: { months: [], species: MAGALLANES.species } })).toEqual(refusal)
     expect(await saveSeasonCalendar(magallanes, { name: 'Magallanes', content: { months: MAGALLANES.months, species: MAGALLANES.species.map(sp => ({ ...sp, photo: null })) } })).toEqual(refusal)
     expect(await stored(magallanes)).toMatchObject({ months: MAGALLANES.months, species: MAGALLANES.species })
@@ -268,7 +268,7 @@ describe('an empty calendar cannot blank a page (red proofs)', () => {
     expect(await saveSeasonCalendar(empty, { name: 'Empty', content: calendar([5, 6], ['Perch']) })).toMatchObject({ success: true, changed: true })
     for (const slug of ['fa712-p1', 'fa712-p2']) expect(await setLandingPageSeasonCalendar(page[slug]!, empty)).toMatchObject({ success: true, changed: true })
     expect(await saveSeasonCalendar(magallanes, { name: 'Magallanes', content: { months: [], species: [] } })).toEqual({
-      success: false, error: 'This would empty a calendar a page draws: /patagonia/fa712-p3. The month picker needs at least one month and one species with a photo. Keep them, or pick another calendar on that page first.',
+      success: false, error: 'This would empty a calendar a page draws: /sweden/fa712-p3. The month picker needs at least one month and one species with a photo. Keep them, or pick another calendar on that page first.',
     })
     expect(await drawn('fa712-p3')).toEqual({ months: [2, 3], species: ['Sea-run brown trout'] })
   })

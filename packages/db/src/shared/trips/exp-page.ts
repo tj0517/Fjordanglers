@@ -6,6 +6,8 @@
 export type ExpPage = {
   id: string
   slug: string
+  /** Where the offer lives now (`offerPath`, FA-A.31). */
+  path: string
   experience_name: string
   country: string
   region: string

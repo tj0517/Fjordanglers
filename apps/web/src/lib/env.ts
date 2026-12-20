@@ -26,6 +26,7 @@
  *  UPSTASH_REDIS_REST_URL             https://<name>.upstash.io (optional — rate limit on POST /api/inquiries)
  *  UPSTASH_REDIS_REST_TOKEN           server-only secret (optional — rate limit)
  *  RATE_LIMIT_SALT                    random secret salting the rate-limit counter keys (optional — rate limit)
+ *  PANEL_SITE_SECRET                  32+ random characters, the same as in the new panel (optional — its preview links and refresh, FA-A.30)
  *  CALENDAR_LINK_KEY                  32 random bytes, base64 (optional — calendar connect + sync, FA-M.09)
  *  GOOGLE_CALENDAR_CLIENT_ID          Google OAuth client id (optional — "Connect with Google", FA-M.10)
  *  GOOGLE_CALENDAR_CLIENT_SECRET      server-only secret of that client (optional — FA-M.10)
@@ -170,6 +171,9 @@ export const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   // Feature flag: auto-reply agent on new inquiries. Off by default.
   AI_AUTO_REPLY_ENABLED: z.enum(['true', 'false']).optional().default('false').transform(v => v === 'true'),
+  // Feature flag: after every message the AI sets the phase and writes the summary (FA-A.21). Off by
+  // default, independent of AI_AUTO_REPLY_ENABLED. Turning it on also starts one pass over all open inquiries.
+  AI_PHASE_ENABLED: z.enum(['true', 'false']).optional().default('false').transform(v => v === 'true'),
   // Daily cap on auto-sends (rolling 24 h). Unset = the default (20) in packages/core/src/ai/auto-send-guards.ts.
   AI_AUTO_SEND_DAILY_CAP: z.coerce.number().int().positive().optional(),
 

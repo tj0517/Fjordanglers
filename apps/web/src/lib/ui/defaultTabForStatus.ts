@@ -9,8 +9,8 @@ export const defaultTabForStatus: Record<InquiryStatus, TabId> = {
   offer_presented:  'offer',
   awaiting_payment: 'offer',
   paid:             'overview',
-  handed_over:      'overview',
   completed:        'overview',
+  postponed:        'overview',
   lost:             'overview',
   cancelled:        'overview',
 }

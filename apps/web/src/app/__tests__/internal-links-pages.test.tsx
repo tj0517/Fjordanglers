@@ -24,7 +24,7 @@ const summary = (slug: string, country: string | null): BlogPostSummary => ({
 const POST: BlogPost = { ...summary('fishing-regulations-norway-2026', 'Norway'), seoTitle: 'Fishing in Norway 2026', bodyMd: '## Rules\n\nText.' }
 
 const page = (n: number, country: string): FeaturedExperiencePage => ({
-  id: `p${n}`, slug: `fixture-trip-${n}`, experience_name: `Trip ${n}`, country, region: '',
+  id: `p${n}`, slug: `fixture-trip-${n}`, path: `/experiences/fixture-trip-${n}`, experience_name: `Trip ${n}`, country, region: '',
   price_from: 100, price_type: 'per_person', currency: 'EUR', hero_image_url: null, guide: null,
 })
 const RELATED: ArticleRelated = {

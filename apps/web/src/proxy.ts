@@ -19,6 +19,9 @@
  *  4. Admins asking for /experiences/<slug>?preview=v2 are rewritten to the
  *     hidden /experiences/<slug>/preview route (FA-1.52) — convenience only,
  *     that route re-checks the session itself.
+ *  5. While a page under a hub made from an offer is public, the offer's old address answers 301 to it,
+ *     and the address of a deleted page that had been public answers 301 to its hub (FA-A.31). Both
+ *     targets come from the database, are paths on this site, keep the query string and are never cached.
  *
  * Note: /admin fails closed — without the Supabase env vars it answers 404 instead of
  *       passing the request through.
@@ -26,7 +29,8 @@
 
 import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@fa/db/middleware'
-import { isAdminUser, isLandingPageVisible } from '@fa/db/queries'
+import { getOfferRedirect, isAdminUser, isLandingPageVisible, isRetiredPageAddress } from '@fa/db/queries'
+import { getHubForSlug } from '@fa/db/shared/destinations'
 import { movedSearch, pageMoveFor, pageMoveTargetPath } from '@fa/db/shared/redirects/page-moves'
 
 /** /admin and everything under it. */
@@ -44,6 +48,28 @@ async function isAdminSafe(...args: Parameters<typeof isAdminUser>): Promise<boo
 
 /** /experiences/<slug> — the public experience route, nothing deeper. */
 const EXPERIENCE_PATH = /^\/experiences\/([^/]+)\/?$/
+/** /<hub>/<page> — a page built from sections, nothing deeper (its preview is one segment longer). */
+const HUB_PAGE_PATH = /^\/([^/]+)\/([^/]+)\/?$/
+/** A slug as the database stores it; anything else names no offer and no page. */
+const SLUG = /^[a-z0-9-]{1,200}$/
+
+/**
+ * Where a request's page lives now, or null to serve it as it is. A failed or slow read serves it as it
+ * is too: an offer's old page is still there, and a deleted page is a 404 like every unknown address.
+ */
+async function movedTo(client: Parameters<typeof getOfferRedirect>[0], pathname: string): Promise<string | null> {
+  try {
+    const offerSlug = EXPERIENCE_PATH.exec(pathname)?.[1]
+    if (offerSlug != null) return SLUG.test(offerSlug) ? await getOfferRedirect(client, offerSlug) : null
+
+    const [, hubSlug, slug] = HUB_PAGE_PATH.exec(pathname) ?? []
+    if (hubSlug == null || slug == null || getHubForSlug(hubSlug) == null || !SLUG.test(slug)) return null
+    return await isRetiredPageAddress(client, hubSlug, slug) ? `/${hubSlug}` : null
+  } catch (err) {
+    console.error('[proxy] redirect read failed, serving the page as it is:', err instanceof Error ? err.message : err)
+    return null
+  }
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -133,6 +159,16 @@ export async function proxy(request: NextRequest) {
     }
 
     return rewriteResponse
+  }
+
+  // ── 6. An offer moved to its page under a hub, a deleted page to its hub (FA-A.31) ─────
+  // `no-store`: a browser keeps a 301 for good otherwise, and hiding the page would leave it on a 404.
+  const path = await movedTo(supabase, pathname)
+  if (path != null) {
+    const redirect = NextResponse.redirect(new URL(`${path}${request.nextUrl.search}`, request.nextUrl.origin), 301)
+    redirect.headers.set('Cache-Control', 'no-store')
+    for (const cookie of supabaseResponse.cookies.getAll()) redirect.cookies.set(cookie.name, cookie.value, cookie)
+    return redirect
   }
 
   return supabaseResponse

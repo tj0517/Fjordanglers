@@ -15,6 +15,16 @@ export function localPsql(sql: string): { ok: boolean; out: string; err: string 
   return { ok: r.status === 0, out: r.stdout.trim(), err: r.stderr }
 }
 
+/** A GeoJSON MultiPolygon of squares, each given by its south-west corner [longitude, latitude]. */
+export function squares(...corners: [number, number][]) {
+  const beside = (degrees: number) => Number((degrees + 0.2).toFixed(6))
+  return {
+    type: 'MultiPolygon' as const,
+    coordinates: corners.map(([x, y]): [number, number][][] =>
+      [[[x, y], [beside(x), y], [beside(x), beside(y)], [x, beside(y)], [x, y]]]),
+  }
+}
+
 function mustRun(sql: string): void {
   const r = localPsql(sql)
   if (!r.ok) throw new Error(r.err)
@@ -37,10 +47,17 @@ export async function createTestGuide(name: string) {
     proposePrice: async (entry: PriceEntryContent, quote = 'as they wrote it') =>
       created(await proposePriceEntry({ guideId, entry, source: source(quote), actorId: null })),
     confirmPrice: (entryId: string, actorId: string) => confirmPriceEntry({ guideId, entryId, actorId }),
+    /** A current area with this name; returns its id. */
+    area: async (areaName: string, actorId: string, shape = squares([175.8, -38.9])) => {
+      const { data: id, error: refused } = await createServiceClient()
+        .rpc('guide_area_create', { p_guide_id: guideId, p_name: areaName, p_shape: shape, p_actor: actorId })
+      if (refused != null) throw new Error(`area: ${refused.message}`)
+      return id
+    },
     fields: () => readGuideFields(guideId),
     prices: () => readPriceList(guideId),
     remove: async () => mustRun(`
-      delete from public.audit_log where table_name in ('guide_field_values', 'guide_price_entries') and new_data->>'guide_id' = '${guideId}';
+      delete from public.audit_log where table_name in ('guide_field_values', 'guide_price_entries', 'guide_areas') and new_data->>'guide_id' = '${guideId}';
       delete from public.guides where id = '${guideId}';
       delete from public.audit_log where table_name = 'guides' and record_id = '${guideId}'`),
   }

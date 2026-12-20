@@ -29,7 +29,6 @@ const OLD: PriceEntryContent = {
   name: 'Full day', areaId: null, currency: 'NZD', validFrom: null, validTo: null, prices: [{ anglers: 2, priceCents: 110_000 }],
 }
 const NEW: PriceEntryContent = { ...OLD, prices: [{ anglers: 2, priceCents: 120_000 }] }
-const AREA = 'a1100000-0000-4000-8000-000000000001'
 
 const add = (entry: PriceEntryContent, answer?: Parameters<typeof addPriceEntry>[0]['answer']) =>
   addPriceEntry({ guideId: guide.id, entry, actorId: staff.id, answer })
@@ -140,13 +139,14 @@ describe('two prices for the same thing', () => {
   })
 
   it('another name, another area, other days or another guide do not clash', async () => {
+    const areaId = await guide.area('Lake Taupō', staff.id)
     await add({ ...OLD, validTo: '2026-08-31' })
     await add({ ...NEW, name: 'Half day' })
-    await add({ ...NEW, areaId: AREA })
+    await add({ ...NEW, areaId })
     await add({ ...NEW, validFrom: '2026-09-01' })
     await addPriceEntry({ guideId: other.id, entry: NEW, actorId: staff.id })
     expect(await confirmed()).toHaveLength(4)
-    await expect(add({ ...NEW, areaId: AREA })).rejects.toMatchObject({ code: 'clash' })
+    await expect(add({ ...NEW, areaId })).rejects.toMatchObject({ code: 'clash' })
     await expect(add({ ...NEW, validFrom: '2026-08-31', validTo: '2026-08-31' })).rejects.toMatchObject({ code: 'clash' })
   })
 
@@ -246,11 +246,15 @@ describe('the card', () => {
     expect(await other.prices()).toMatchObject([{ state: 'proposed' }])
   })
 
-  it('a correction keeps the area of the entry, which the screen does not show', async () => {
-    const id = await add({ ...OLD, areaId: AREA })
-    const { name, currency, validFrom, validTo, prices } = NEW
-    await decidePriceEntry({ guideId: guide.id, entryId: id, actorId: staff.id, decision: { kind: 'correct', entry: { name, currency, validFrom, validTo, prices } } })
-    expect(await confirmed()).toMatchObject([{ areaId: AREA, prices: NEW.prices }])
+  it('a correction moves the entry to the area chosen in the form, or to all areas', async () => {
+    const areaId = await guide.area('Lake Taupō', staff.id)
+    const correct = async (entryId: string, entry: PriceEntryContent) =>
+      decidePriceEntry({ guideId: guide.id, entryId, actorId: staff.id, decision: { kind: 'correct', entry } })
+    await correct(await add(OLD), { ...OLD, areaId })
+    const [moved] = await confirmed()
+    expect(moved).toMatchObject({ areaId, prices: OLD.prices })
+    await correct(moved.id, NEW)
+    expect(await confirmed()).toMatchObject([{ areaId: null, prices: NEW.prices }])
   })
 
   it('names the people who decided; an account without a name by its e-mail; no such guide is null', async () => {

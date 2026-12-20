@@ -42,7 +42,6 @@ vi.mock('@fa/core/inquiries/create', () => ({ createInquiry: mocks.createInquiry
 vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: mocks.classifyInquiry }))
 vi.mock('@fa/core/ai/auto-send', () => ({
   autoSendReply:     mocks.autoSendReply,
-  hasAgentAutoReply: vi.fn().mockResolvedValue(false),
 }))
 vi.mock('@/lib/email', () => ({
   sendInquiryReceivedFaEmail:     mocks.sendFaEmail,

@@ -10,9 +10,11 @@ const visible = vi.hoisted(() => ({
   /** FA-7.09: guide id → the visible pages that show them. */
   guidePages: {} as Record<string, { hubSlug: string; slug: string; title: string }[]>,
   rows: {} as Record<string, unknown[]>,
+  /** FA-A.31: offer slug → its public page under a hub. */
+  addresses: {} as Record<string, string>,
 }))
 
-vi.mock('@fa/db/queries', () => ({ getBlogPosts: async () => [] }))
+vi.mock('@fa/db/queries', () => ({ getBlogPosts: async () => [], getOfferAddresses: async () => visible.addresses }))
 vi.mock('@fa/db/landing-queries', () => ({
   getVisibleLandingPages: async () => visible.pages,
   getGuideLandingPages: async () => visible.guidePages,
@@ -91,5 +93,25 @@ describe('sitemap — FA-7.09 Iceland offers and guides on pages', () => {
     visible.rows = { experience_pages: [], guides }
     const urls = (await sitemap()).map(e => e.url)
     expect(urls.filter(u => u.includes('/guides/'))).toEqual([])
+  })
+})
+
+describe('sitemap — FA-A.31 an offer with a public page under a hub', () => {
+  const offer = { slug: 'trout-week', updated_at: null, guide_id: 'ar' }
+
+  it('lists the page instead of the offer’s own address, and the offer again once the page is hidden', async () => {
+    visible.guidePages = {}
+    visible.rows = { experience_pages: [offer], guides: [] }
+    visible.pages = [{ hubSlug: 'patagonia', slug: 'trout', updatedAt: '2026-12-19T00:00:00Z' }]
+    visible.addresses = { 'trout-week': '/patagonia/trout' }
+    const open = (await sitemap()).map(e => e.url)
+    expect(open).toContain(`${SITE}/patagonia/trout`)
+    expect(open).not.toContain(`${SITE}/experiences/trout-week`)
+
+    visible.pages = []
+    visible.addresses = {}
+    const hidden = (await sitemap()).map(e => e.url)
+    expect(hidden).toContain(`${SITE}/experiences/trout-week`)
+    expect(hidden).not.toContain(`${SITE}/patagonia/trout`)
   })
 })

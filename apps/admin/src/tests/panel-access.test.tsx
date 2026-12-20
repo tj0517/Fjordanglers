@@ -202,8 +202,9 @@ describe('signed in', () => {
     expect(menuOf(screen)).toEqual(['/inquiries', '/guides', '/pages', '/bot-settings'])
     expect(screen).not.toContain('Numbers')
     expect(page).toContain('>Inquiries</h1>')
-    for (const href of ['/pages', '/bot-settings'] as const) expect((await open(href)).page).toContain('Nothing here yet.')
-    expect((await open('/guides')).page).toContain('Search by name')
+    for (const [href, text] of [['/bot-settings', 'href="/bot-settings/import"'], ['/guides', 'Search by name'], ['/pages', 'Country settings']] as const) {
+      expect((await open(href)).page).toContain(text)
+    }
   })
 
   it('RED: staff@seed.test on /numbers → "No access", and the page\'s render function never runs', async () => {
@@ -232,7 +233,7 @@ describe('signed in', () => {
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
       expect(page).toContain(`>${label}</h1>`)
-      expect(page).toContain(label === 'Guides' ? 'Search by name' : 'Nothing here yet.')
+      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', 'Bot settings': 'Import conversations' }[label as string] ?? 'Nothing here yet.')
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }

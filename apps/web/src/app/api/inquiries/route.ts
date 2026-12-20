@@ -14,6 +14,7 @@
  * the mechanism that does not have the dropped-promise problem a bare un-awaited promise
  * has. That work shares this route's `maxDuration`. It runs only when it would have run
  * before: flag on, not a repeat, not suspicious — otherwise `after()` is not called at all.
+ * FA-A.21 adds a last step with a flag of its own (AI_PHASE_ENABLED): the phase and the summary.
  *
  * Repeat (FA-1.42): when the same e-mail already has an inquiry from the last 24 h, the
  * new one is still saved and FA is still notified, but the angler gets no e-mail and the
@@ -69,10 +70,11 @@ import { sendInquiryReceivedFaEmail, sendInquiryReceivedAnglerEmail } from '@/li
 import { normaliseFirstTouchAt, normaliseLandingPath, normaliseReferrerHost } from '@/lib/attribution'
 import { env } from '@/lib/env'
 import { aiConfig, autoSendDeps } from '@/lib/core-deps'
+import { runInquiryAi } from '@/lib/inquiry-ai'
 import { classifyInquiry } from '@fa/core/ai/inquiry-agent'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@fa/core/ai/auto-send-guards'
-import { getLandingInquiryTarget } from '@fa/db/landing-queries'
+import { getActiveOfferOfPage, getLandingInquiryTarget, isPublicPageOfOffer } from '@fa/db/landing-queries'
 import { NO_OFFER_FORM_TYPES } from '@fa/db/shared/landing/form-rules'
 import { hasRecentInquiryFromEmail, getPrimaryGuideId } from '@fa/db/queries'
 import { addBusinessDays, formatBusinessDay } from '@/lib/business-days'
@@ -192,6 +194,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   let pageVersion: number | null = null
   // FA-7.13: on an inquiry from the CMS look (page_version 3) the page is the offer's own address.
   let pageSlug: string | null = parsed.data.page_slug ?? null
+  // The offer the inquiry is about: the one the request names, or the one its page is linked to (FA-A.31).
+  let experiencePageId: string | null = parsed.data.experience_page_id ?? null
 
   if (parsed.data.trip_id != null) {
     // trip_id is the expedition UUID stored in experience_pages.trip_id.
@@ -228,6 +232,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
     tripTitle   = target.title
     tripCountry = target.country
+    if (target.experienceId != null) {
+      // FA-A.31: the page is linked to an offer, so the inquiry is that offer's, read here.
+      let expPage: Awaited<ReturnType<typeof getActiveOfferOfPage>>
+      try {
+        expPage = await getActiveOfferOfPage(svc, target.experienceId)
+      } catch (err) {
+        console.error('[inquiries/POST] Offer lookup failed:', err)
+        return NextResponse.json({ error: 'Failed to save inquiry' }, { status: 500 })
+      }
+      if (expPage == null) {
+        return NextResponse.json({ error: 'Experience not found' }, { status: 404 })
+      }
+      tripTitle        = expPage.experience_name
+      guideId          = expPage.guide_id
+      tripCountry      = expPage.country
+      pageId           = expPage.id
+      pageVersion      = expPage.page_version
+      experiencePageId = expPage.id
+    }
   } else {
     // Fetch experience page title
     const { data: expPage } = await svc
@@ -259,7 +282,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           { status: 400 },
         )
       }
+      // FA-A.31: from the offer's public page under a hub, that page's address — checked, not believed.
+      // A failed check costs the label, never the inquiry.
+      const sent = pageSlug
       pageSlug = expPage.slug
+      try {
+        if (sent != null && await isPublicPageOfOffer(svc, sent, expPage.id)) pageSlug = sent
+      } catch (err) {
+        console.error('[inquiries/POST] Page check failed, keeping the offer slug:', err)
+      }
     }
   }
 
@@ -292,7 +323,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     inquiry = await createInquiry({
       tripId:            parsed.data.trip_id ?? null,
-      experiencePageId:  parsed.data.experience_page_id ?? null,
+      experiencePageId,
       guideId,
       tripCountry,
       anglerName:        parsed.data.angler_name,
@@ -394,7 +425,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   console.log(`[inquiries/POST] Created inquiry ${inquiry.id} (${parsed.data.trip_id ? `trip ${parsed.data.trip_id}` : parsed.data.experience_page_id ? `page ${parsed.data.experience_page_id}` : `landing ${parsed.data.page_slug}, no offer`})`)
 
-  if (env.AI_AUTO_REPLY_ENABLED && !isRepeat && !isSuspicious) {
+  if ((env.AI_AUTO_REPLY_ENABLED || env.AI_PHASE_ENABLED) && !isRepeat && !isSuspicious) {
     const inquiryId = inquiry.id
     const agentInput = {
       inquiryId,
@@ -407,21 +438,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     // FA-1.61 — after the response. One callback, sequential: classify first, then auto-send,
     // each in its own try/catch so a throw in classify never prevents auto-send (as before).
+    // Last, the phase and the summary (FA-A.21, its own switch): it reads the reply just sent.
     // `after()` itself throws synchronously outside a request scope or when `waitUntil` is
     // unavailable; the inquiry is already saved, so that is logged, never a 500.
     try {
       after(async () => {
-        try {
-          await classifyInquiry({ ...agentInput, apiKey: aiConfig.anthropicApiKey })
-        } catch (err) {
-          console.error('[inquiries/POST] Agent error:', err)
-        }
+        if (env.AI_AUTO_REPLY_ENABLED) {
+          try {
+            await classifyInquiry({ ...agentInput, apiKey: aiConfig.anthropicApiKey })
+          } catch (err) {
+            console.error('[inquiries/POST] Agent error:', err)
+          }
 
-        try {
-          await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
-        } catch (err) {
-          console.error('[inquiries/POST] Auto-send error:', err)
+          try {
+            await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
+          } catch (err) {
+            console.error('[inquiries/POST] Auto-send error:', err)
+          }
         }
+        await runInquiryAi(inquiryId)
       })
     } catch (err) {
       console.error(`[inquiries/POST] Could not schedule the AI work for ${inquiryId}:`, err)

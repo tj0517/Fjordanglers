@@ -37,7 +37,7 @@ describe('orange CTA contrast', () => {
   })
 
   it('the trip card\'s "View trip" has white text at 3:1 or more', () => {
-    render(<TripCard trip={{ slug: 'x', name: 'Trip', region: '', cover: null, species: [], priceText: 'from €1' }} />)
+    render(<TripCard trip={{ slug: 'x', href: '/experiences/x', name: 'Trip', region: '', cover: null, species: [], priceText: 'from €1' }} />)
     const cta = screen.getByRole('link', { name: 'View trip' })
     expect(cta.style.color).toBe('rgb(255, 255, 255)')
     expect(contrast(cta.style.color, cta.style.background)).toBeGreaterThanOrEqual(3)

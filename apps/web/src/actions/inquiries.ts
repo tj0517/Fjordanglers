@@ -33,7 +33,7 @@ import {
   GUIDE_NAME_FALLBACK,
   type InquiryExperience,
 } from '@fa/core/inquiries/experience-lookup'
-import { stripe } from '@/lib/core-deps'
+import { funnelDeps, stripe } from '@/lib/core-deps'
 import { env } from '@/lib/env'
 import { pastPaymentDeps } from '@/lib/core-deps'
 import { getAppUrl } from '@/lib/app-url'
@@ -43,6 +43,7 @@ import {
 import { revalidatePath } from 'next/cache'
 import { requireAdmin, requireGuide, requireToken, UnauthorizedError } from '@fa/db/auth/guards'
 import {
+  canonicalStatus,
   transition,
   TransitionError,
   isInquiryStatus,
@@ -155,7 +156,7 @@ export async function createManualInquiry(params: {
   requestedDates: string[]
   message:        string | null
   channel:        string | null
-  /** Where the admin wants it to start: `new` (nobody replied yet) or `qualifying`. */
+  /** Where the admin wants it to start: `new` (the client has not replied yet) or `qualifying` (Collecting info). */
   status:         'new' | 'qualifying'
   /** FA-1.38: optional backdate — 'YYYY-MM-DD', never in the future. Null/omitted means "now". */
   receivedOn?:    string | null
@@ -210,6 +211,7 @@ export async function createManualInquiry(params: {
       await transition(createServiceClient(), inquiry.id, 'qualifying', {
         actor:  { kind: 'admin', id: userId },
         reason: 'Created manually — conversation already started',
+        funnel: funnelDeps,
       })
     } catch (error) {
       console.error('[createManualInquiry] transition error:', error)
@@ -260,8 +262,8 @@ export async function sendDepositLink(
     return { success: false, error: 'Inquiry not found' }
   }
 
-  const blocked = ['paid', 'completed', 'cancelled', 'handed_over', 'lost']
-  if (blocked.includes(rawInquiry.status)) {
+  const blocked = ['paid', 'completed', 'cancelled', 'lost', 'postponed']
+  if (blocked.includes(canonicalStatus(rawInquiry.status))) {
     return { success: false, error: `Cannot send deposit link — inquiry is ${rawInquiry.status}` }
   }
 
@@ -354,6 +356,7 @@ export async function sendDepositLink(
       await transition(svc, inquiryId, 'awaiting_payment', {
         actor:  { kind: 'admin', id: userId },
         reason: 'Deposit link sent',
+        funnel: funnelDeps,
       })
     } catch (error) {
       console.error('[sendDepositLink] transition error:', error)
@@ -492,7 +495,7 @@ export async function submitOfferAnswers(
     return { success: false, error: 'Offer not found or link has expired' }
   }
 
-  if (['paid', 'handed_over', 'completed', 'cancelled'].includes(inquiry.status)) {
+  if (['paid', 'completed', 'cancelled'].includes(canonicalStatus(inquiry.status))) {
     return { success: false, error: `Inquiry is already ${inquiry.status}` }
   }
 
@@ -560,6 +563,7 @@ export async function submitOfferAnswers(
       await transition(svc, inquiry.id, 'awaiting_payment', {
         actor:  { kind: 'angler' },
         reason: 'Angler submitted the offer answers and went to checkout',
+        funnel: funnelDeps,
       })
     } catch (error) {
       console.error('[submitOfferAnswers] transition error:', error)
@@ -604,6 +608,7 @@ export async function updateInquiryStatus(
       actor:          { kind: 'admin', id: userId },
       lostReasonCode,
       lostReason,
+      funnel:         funnelDeps,
     })
   } catch (error) {
     if (error instanceof TransitionError) return { success: false, error: error.message }
@@ -1225,7 +1230,7 @@ export async function acceptOffer(
 
   if (inquiry == null) return { success: false, error: 'Offer not found or link has expired' }
 
-  if (['paid', 'handed_over', 'completed', 'cancelled', 'lost'].includes(inquiry.status)) {
+  if (['paid', 'completed', 'cancelled', 'lost'].includes(canonicalStatus(inquiry.status))) {
     return { success: false, error: `Inquiry is already ${inquiry.status}` }
   }
 
@@ -1251,6 +1256,7 @@ export async function acceptOffer(
         reason:  selectedOptionId != null
           ? `Angler accepted the offer (option ${selectedOptionId})`
           : 'Angler accepted the offer',
+        funnel:  funnelDeps,
       })
     } catch (error) {
       console.error('[acceptOffer] transition error:', error)
@@ -1289,7 +1295,7 @@ export async function declineOffer(
 
   if (inquiry == null) return { success: false, error: 'Offer not found' }
 
-  if (['paid', 'handed_over', 'completed'].includes(inquiry.status)) {
+  if (['paid', 'completed'].includes(canonicalStatus(inquiry.status))) {
     return { success: false, error: 'Cannot decline a confirmed booking' }
   }
 
@@ -1299,6 +1305,7 @@ export async function declineOffer(
       reason:         'Angler declined the offer',
       lostReasonCode: 'went_elsewhere',
       lostReason:     note?.trim() || 'Declined by angler',
+      funnel:         funnelDeps,
     })
   } catch (error) {
     console.error('[declineOffer] transition error:', error)

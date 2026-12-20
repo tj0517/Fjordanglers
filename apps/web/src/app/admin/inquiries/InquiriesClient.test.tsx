@@ -29,6 +29,7 @@ function makeRow(overrides: Partial<InquiryRow> = {}): InquiryRow {
     source:                  null,
     qualified:               'unknown',
     trip_country:            null,
+    handed_over_at:          null,
     ...overrides,
   }
 }

@@ -12,19 +12,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@fa/db/server'
 import { env } from '@/lib/env'
+import { STATUS_LABELS, isInquiryStatus } from '@fa/core/inquiries/state'
 import { isEmailFaked, logFakeSend } from '@/lib/email-fake'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const STATUS_LABELS: Record<string, string> = {
-  pending:                 'Pending',
-  in_negotiation:          'Negotiating',
-  waiting_for_guide_offer: 'Waiting guide',
-  offer_sent:              'Offer sent',
-  waiting_for_deposit:     'Waiting deposit',
-  deposit_sent:            'Deposit sent',
-}
+/**
+ * Not waiting for an offer: paid or later, closed, or postponed until the client comes back.
+ * `handed_over` is the retired value that means paid (FA-A.20).
+ */
+const NOT_WAITING = '(paid,handed_over,completed,lost,cancelled,postponed)'
 
 function escHtml(s: string): string {
   return s
@@ -49,7 +47,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     .select('id, angler_name, trip_country, status, created_at')
     .is('offer_sent_at', null)
     .eq('external_offer_sent', false)
-    .not('status', 'in', '(lost,cancelled,deposit_paid,completed)')
+    .not('status', 'in', NOT_WAITING)
     .lt('created_at', cutoff)
     .order('created_at', { ascending: true })
 
@@ -75,7 +73,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const hours     = Math.floor((Date.now() - new Date(row.created_at).getTime()) / 3_600_000)
     const adminUrl  = `${baseUrl}/admin/inquiries/${row.id}`
     const rowColor  = hours > 72 ? '#DC2626' : '#EA580C'
-    const statusLbl = STATUS_LABELS[row.status] ?? row.status
+    const statusLbl = isInquiryStatus(row.status) ? STATUS_LABELS[row.status] : row.status
     return `
       <tr>
         <td style="padding:8px 14px;border-bottom:1px solid #E5E7EB;font-size:13px">${escHtml(row.angler_name ?? '—')}</td>

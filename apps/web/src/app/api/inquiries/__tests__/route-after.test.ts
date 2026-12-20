@@ -31,7 +31,6 @@ vi.mock('@fa/core/ai/inquiry-agent', () => ({ classifyInquiry: classifyInquiryMo
 const autoSendReplyMock = vi.fn()
 vi.mock('@fa/core/ai/auto-send', () => ({
   autoSendReply:     (params: unknown) => autoSendReplyMock(params),
-  hasAgentAutoReply: vi.fn().mockResolvedValue(false),
 }))
 
 const sendFaEmailMock     = vi.fn()
@@ -119,6 +118,7 @@ describe('/api/inquiries POST — AI work in after(), FA-1.61', () => {
       setTimeout(() => { classifyFinished = true; resolve() }, 5000)
     }))
 
+    await import('../route') // loading the module is not the response
     const started  = performance.now()
     const response = await post()
     const elapsed  = performance.now() - started

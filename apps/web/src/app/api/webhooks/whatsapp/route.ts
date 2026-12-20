@@ -25,6 +25,9 @@ import { createServiceClient } from '@fa/db/server'
 import { matchInboundPhone } from '@/lib/inquiry-matcher'
 import { whatsappAdapter } from '@fa/core/channels/whatsapp'
 import { emitEvent } from '@fa/core/events/emit'
+import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
+import { funnelDeps } from '@/lib/core-deps'
+import { scheduleInquiryAi } from '@/lib/inquiry-ai'
 
 // ─── GET — hub verification ───────────────────────────────────────────────────
 
@@ -81,6 +84,8 @@ export async function POST(req: Request) {
   }
 
   const supabase = createServiceClient()
+  /** Inquiries that got a message in this delivery: one AI pass each, however many messages. */
+  const withNewMessage = new Set<string>()
 
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
@@ -129,9 +134,7 @@ export async function POST(req: Request) {
               external_id:    inbound.externalId,
               status:         'received',
               drafted_by:     null,
-              media:          inbound.media
-                ? (inbound.media as unknown as Json)
-                : null,
+              media:          (inbound.media ?? []) as unknown as Json, // NOT NULL in the database
               occurred_at:    inbound.occurredAt.toISOString(),
             })
             .select('id')
@@ -140,6 +143,7 @@ export async function POST(req: Request) {
           if (error) {
             console.error('[whatsapp-webhook] messages insert error:', error)
           } else {
+            withNewMessage.add(inquiryId)
             await supabase
               .from('inquiries')
               .update({ last_contact_at: new Date().toISOString() })
@@ -153,6 +157,17 @@ export async function POST(req: Request) {
               channel:   'whatsapp',
               messageId: newMsg?.id ?? null,
             })
+
+            if (counterpart === 'angler') {
+              try {
+                await applyAnglerMessage(supabase, {
+                  inquiryId, channel: 'whatsapp', source: 'webhook', receivedAt: inbound.occurredAt.toISOString(),
+                  funnel: funnelDeps,
+                })
+              } catch (err) {
+                console.error('[whatsapp-webhook] angler message phase error:', err)
+              }
+            }
 
             console.log(
               `[whatsapp-webhook] ${counterpart} ${from} → inquiry ${inquiryId}`,
@@ -181,6 +196,8 @@ export async function POST(req: Request) {
       }
     }
   }
+
+  scheduleInquiryAi(...withNewMessage)
 
   // Always return 200 — Meta retries on non-200
   return new Response('OK', { status: 200 })

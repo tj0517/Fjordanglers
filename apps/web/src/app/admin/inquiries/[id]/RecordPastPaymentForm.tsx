@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Loader2 } from 'lucide-react'
-import { useLockedAction } from '@/components/admin/use-locked-action'
+import { useLockedAction } from '@fa/ui/use-locked-action'
 import { recordPastPaymentAction } from '@/actions/inquiries'
 
 interface Props {

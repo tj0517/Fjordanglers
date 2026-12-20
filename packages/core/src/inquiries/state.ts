@@ -1,15 +1,18 @@
 /**
  * The inquiry state machine — docs/01-architecture.md §4.
  *
- * Statuses describe **who we are waiting for**, not a step in a linear pipeline,
- * because the angler and the guide conversations run in parallel and loop.
+ * A phase says **whether the client replied and who we are waiting for**, not a step in a
+ * linear pipeline, because the angler and the guide conversations run in parallel and loop.
  *
- *   new ─▶ qualifying ◀─▶ waiting_guide ◀─▶ offer_presented ─▶ awaiting_payment ─▶ paid
+ *   new ─▶ qualifying ◀─▶ waiting_guide ◀─▶ offer_presented ─▶ awaiting_payment ─▶ paid ─▶ completed
  *    └────────────────────▶ (complete brief)
- *                                                                                   │
- *                                                                      handed_over ◀┘ ─▶ completed
- *   any non-terminal ─▶ lost | cancelled
+ *
+ *   any phase before payment ─▶ postponed (with a date) ─▶ the phase it came from
+ *   any phase except completed ─▶ lost | cancelled
  *   lost ─▶ qualifying | waiting_guide | offer_presented   (the angler came back, FA-1.76)
+ *
+ * `new` becomes `qualifying` ("Collecting info") by itself on the client's first message —
+ * incoming-message.ts. Handover is a tick (`handed_over_at`), not a phase — handover.ts.
  *
  * `inquiries.status` is changed by `transition()` and by nothing else. Webhooks, the
  * agent, the admin StatusChanger and any cron all call this one function, so every
@@ -18,6 +21,8 @@
 
 import { emitEvent, type EventActor, type EventClient } from '../events/emit'
 import type { EventChannel, EventSource } from '../events/types'
+import { parseIsoDateStrict, warsawToday } from './dates'
+import { readFunnelFacts, type FunnelDeps } from './funnel-facts'
 
 // ─── Statuses ─────────────────────────────────────────────────────────────────
 
@@ -28,8 +33,8 @@ export const STATUSES = [
   'offer_presented',
   'awaiting_payment',
   'paid',
-  'handed_over',
   'completed',
+  'postponed',
   'lost',
   'cancelled',
 ] as const
@@ -42,30 +47,39 @@ export function isInquiryStatus(value: string): value is InquiryStatus {
   return STATUS_SET.has(value)
 }
 
+/**
+ * `handed_over` was a phase until FA-A.20 and is still allowed by the database, so a row
+ * written by the old code can hold it. It means `paid`; read a status through this
+ * before comparing it.
+ */
+export function canonicalStatus(value: string): string {
+  return value === 'handed_over' ? 'paid' : value
+}
+
 /** What the pill says in the admin panel. */
 export const STATUS_LABELS: Record<InquiryStatus, string> = {
   new:              'New',
-  qualifying:       'Qualifying',
+  qualifying:       'Collecting info',
   waiting_guide:    'Waiting guide',
   offer_presented:  'Offer presented',
   awaiting_payment: 'Awaiting payment',
   paid:             'Paid',
-  handed_over:      'Handed over',
   completed:        'Completed',
+  postponed:        'Postponed',
   lost:             'Lost',
   cancelled:        'Cancelled',
 }
 
-/** Who we are waiting for — the one line that explains the status to a human. */
+/** The one line that explains the status to a human. */
 export const STATUS_MEANINGS: Record<InquiryStatus, string> = {
-  new:              'Landed, nobody replied yet',
-  qualifying:       'We asked the angler something',
+  new:              'The client has not replied yet',
+  qualifying:       'The client replied, we collect the trip details',
   waiting_guide:    'We asked a guide for availability or price',
   offer_presented:  'The angler has a concrete offer',
   awaiting_payment: 'Payment link sent',
   paid:             'Deposit received',
-  handed_over:      'Guide notified, contacts exchanged',
   completed:        'Trip happened',
+  postponed:        'The client comes back on a given date',
   lost:             'We did not win it — can be restored if the angler comes back',
   cancelled:        'Terminal — called off',
 }
@@ -86,7 +100,11 @@ export const STATUS_MEANINGS: Record<InquiryStatus, string> = {
  * it is paid); that does not weaken the rule above, because `paid` still has exactly
  * one way in.
  *
- * Every non-terminal status can go to `lost` or `cancelled`.
+ * Every phase except `completed` can go to `lost` or `cancelled`.
+ *
+ * `postponed` (FA-A.20) is reachable from every phase before payment and returns only to
+ * the phase it was postponed from. That phase is data of the row, not of this table, so
+ * `nextStatuses()` adds it; a postponed inquiry never gets closer to money by coming back.
  *
  * `lost` is not terminal (FA-1.76, tj D5 a): anglers come back weeks later, so a lost
  * inquiry can be restored into the loop — `qualifying`, `waiting_guide` or
@@ -97,36 +115,51 @@ export const STATUS_MEANINGS: Record<InquiryStatus, string> = {
  */
 const LOOP: readonly InquiryStatus[] = ['qualifying', 'waiting_guide', 'offer_presented']
 const OUT:  readonly InquiryStatus[] = ['lost', 'cancelled']
+/** Out of a phase before payment. */
+const PAUSE_OR_OUT: readonly InquiryStatus[] = ['postponed', ...OUT]
 
 export const ALLOWED_TRANSITIONS: Record<InquiryStatus, readonly InquiryStatus[]> = {
   // A lead that arrives with a complete brief goes straight to a guide — there is
   // nothing left to ask the angler first (tj, 16 IX).
-  new:              ['qualifying', 'waiting_guide', ...OUT],
-  qualifying:       [...LOOP.filter(s => s !== 'qualifying'), ...OUT],
-  waiting_guide:    [...LOOP.filter(s => s !== 'waiting_guide'), ...OUT],
-  offer_presented:  [...LOOP.filter(s => s !== 'offer_presented'), 'awaiting_payment', ...OUT],
-  awaiting_payment: ['paid', ...LOOP, ...OUT],
-  paid:             ['handed_over', ...OUT],
-  handed_over:      ['completed', ...OUT],
+  new:              ['qualifying', 'waiting_guide', ...PAUSE_OR_OUT],
+  qualifying:       [...LOOP.filter(s => s !== 'qualifying'), ...PAUSE_OR_OUT],
+  waiting_guide:    [...LOOP.filter(s => s !== 'waiting_guide'), ...PAUSE_OR_OUT],
+  offer_presented:  [...LOOP.filter(s => s !== 'offer_presented'), 'awaiting_payment', ...PAUSE_OR_OUT],
+  awaiting_payment: ['paid', ...LOOP, ...PAUSE_OR_OUT],
+  paid:             ['completed', ...OUT],
   completed:        [],
+  postponed:        [...OUT],
   lost:             [...LOOP],
   cancelled:        [],
 }
 
-export function nextStatuses(from: string): readonly InquiryStatus[] {
-  return isInquiryStatus(from) ? ALLOWED_TRANSITIONS[from] : []
+/** Where the inquiry can go. For a postponed one pass `postponed_from` — the way back. */
+export function nextStatuses(from: string, postponedFrom?: string | null): readonly InquiryStatus[] {
+  const status = canonicalStatus(from)
+  if (!isInquiryStatus(status)) return []
+  if (status === 'postponed' && postponedFrom != null && isInquiryStatus(postponedFrom)) {
+    return [postponedFrom, ...ALLOWED_TRANSITIONS.postponed]
+  }
+  return ALLOWED_TRANSITIONS[status]
 }
 
-export function canTransition(from: string, to: string): boolean {
-  return isInquiryStatus(to) && nextStatuses(from).includes(to)
+export function canTransition(from: string, to: string, postponedFrom?: string | null): boolean {
+  return isInquiryStatus(to) && nextStatuses(from, postponedFrom).includes(to)
 }
+
+/** Every row that is not postponed holds these nulls (`inquiries_postponed_check`). */
+export const NOT_POSTPONED = {
+  postponed_until:           null,
+  postponed_from:            null,
+  postponed_client_wrote_at: null,
+} as const
 
 // ─── stage_reached ────────────────────────────────────────────────────────────
 
 /**
  * `stage_reached` is the legacy four-step funnel column kept by a trigger that only
  * ever lets it advance (`inquiries_stage_must_advance`). It stays a cache computed
- * from the status until stage 4 drops it; `lost` and `cancelled` leave it where it is,
+ * from the status until stage 4 drops it; `lost`, `cancelled` and `postponed` leave it alone,
  * because how far an inquiry got is exactly what we want to count after losing it.
  */
 const STAGE_BY_STATUS: Record<InquiryStatus, string | null> = {
@@ -136,8 +169,8 @@ const STAGE_BY_STATUS: Record<InquiryStatus, string | null> = {
   offer_presented:  'offer_sent',
   awaiting_payment: 'offer_sent',
   paid:             'deposit_paid',
-  handed_over:      'deposit_paid',
   completed:        'completed',
+  postponed:        null,
   lost:             null,
   cancelled:        null,
 }
@@ -200,11 +233,34 @@ export interface TransitionOptions {
   lostReasonCode?:  string | null
   /** Optional free-text note stored next to the code. */
   lostReason?:      string | null
+  /** Required when `to` is `postponed`: the date the client comes back, 'YYYY-MM-DD'. */
+  postponedUntil?:  string | null
+  /** Move only from this status; from any other the call throws (FA-A.21: a decision made on it). */
+  expectedFrom?:    string
+  /** The message that justifies the change, when there is one (FA-A.21). Lands in the payload. */
+  evidenceMessageId?: string | null
+  /** What else the app lets the funnel facts of the event use. Without it: only the inquiry and its offers. */
+  funnel?:          FunnelDeps
 }
 
 export interface TransitionResult {
   from: InquiryStatus | string
   to:   InquiryStatus
+}
+
+/** The date of coming back: a real calendar date, today (Warsaw) or later. */
+function requireReturnDate(value: string | null | undefined): string {
+  if (value == null || value === '') {
+    throw new TransitionError('A return date is required when postponing.')
+  }
+  if (!parseIsoDateStrict(value)) {
+    throw new TransitionError(`Invalid return date ${JSON.stringify(value)} — expected YYYY-MM-DD`)
+  }
+  const today = warsawToday()
+  if (value < today) {
+    throw new TransitionError(`The return date ${value} is in the past (today is ${today} in Europe/Warsaw)`)
+  }
+  return value
 }
 
 /**
@@ -230,10 +286,11 @@ export async function transition(
     // Wording kept verbatim from FA-0.16 — the admin knows this sentence.
     throw new TransitionError('A loss reason is required when marking as lost.')
   }
+  const postponedUntil = to === 'postponed' ? requireReturnDate(opts.postponedUntil) : null
 
   const { data: current, error: readError } = await client
     .from('inquiries')
-    .select('id, status')
+    .select('id, status, postponed_until, postponed_from, postponed_client_wrote_at')
     .eq('id', inquiryId)
     .maybeSingle()
 
@@ -245,11 +302,14 @@ export async function transition(
   }
 
   const from = current.status
-  if (from === to) {
+  if (opts.expectedFrom != null && opts.expectedFrom !== from) {
+    throw new TransitionError(`Inquiry ${inquiryId} changed underneath us — it is no longer ${opts.expectedFrom}`)
+  }
+  if (canonicalStatus(from) === to) {
     throw new TransitionError(`Inquiry is already ${STATUS_LABELS[to]}`)
   }
-  if (!canTransition(from, to)) {
-    const allowed = nextStatuses(from)
+  if (!canTransition(from, to, current.postponed_from)) {
+    const allowed = nextStatuses(from, current.postponed_from)
     throw new TransitionError(
       `${from} → ${to} is not an allowed transition` +
       (allowed.length > 0 ? ` (from ${from} you can go to: ${allowed.join(', ')})` : ''),
@@ -257,12 +317,22 @@ export async function transition(
   }
 
   const stage = stageReachedFor(to)
+  const before = {
+    postponed_until:           current.postponed_until,
+    postponed_from:            current.postponed_from,
+    postponed_client_wrote_at: current.postponed_client_wrote_at,
+  }
   const patch = {
     status:           to,
     lost_reason_code: to === 'lost' ? opts.lostReasonCode ?? null : null,
     lost_reason:      to === 'lost' ? opts.lostReason?.trim() ?? null : null,
+    ...NOT_POSTPONED,
+    ...(postponedUntil != null ? { postponed_until: postponedUntil, postponed_from: from } : {}),
     ...(stage != null ? { stage_reached: stage } : {}),
   }
+
+  // Read before the change, so the status and its event stay close together. Never throws.
+  const facts = await readFunnelFacts(client, inquiryId, opts.funnel)
 
   // Compare-and-set on the status we just read.
   const { data: updated, error: updateError } = await client
@@ -293,13 +363,18 @@ export async function transition(
       channel:    opts.channel ?? 'app',
       fromStatus: from,
       toStatus:   to,
-      payload:    opts.reason != null && opts.reason !== '' ? { reason: opts.reason } : {},
+      payload:    {
+        ...(opts.reason != null && opts.reason !== '' ? { reason: opts.reason } : {}),
+        ...(postponedUntil != null ? { postponed_until: postponedUntil } : {}),
+        ...(opts.evidenceMessageId != null ? { evidence_message_id: opts.evidenceMessageId } : {}),
+        ...(Object.keys(facts).length > 0 ? { facts } : {}),
+      },
     })
   } catch (eventError) {
     // Put the status back; an unlogged change would quietly corrupt every time metric.
     await client
       .from('inquiries')
-      .update({ status: from })
+      .update({ status: from, ...before })
       .eq('id', inquiryId)
       .eq('status', to)
     throw new TransitionError(
@@ -324,4 +399,32 @@ export async function transition(
   }
 
   return { from, to }
+}
+
+/**
+ * A deposit landed: the inquiry becomes `paid`.
+ *
+ * The client can pay a live link while the inquiry is postponed. When it was postponed from
+ * `awaiting_payment` it first returns there, so `paid` keeps its one way in and both steps
+ * are in the history (tj, 2026-12-19). From any other phase `transition()` refuses, as before.
+ */
+export async function transitionToPaid(
+  client: EventClient,
+  inquiryId: string,
+  opts: Pick<TransitionOptions, 'actor' | 'channel' | 'source' | 'reason' | 'funnel'>,
+): Promise<TransitionResult> {
+  const { data: current, error } = await client
+    .from('inquiries')
+    .select('status, postponed_from')
+    .eq('id', inquiryId)
+    .maybeSingle()
+  if (error != null) {
+    throw new TransitionError(`Could not read inquiry ${inquiryId}: ${error.message}`)
+  }
+  if (current?.status === 'postponed' && current.postponed_from === 'awaiting_payment') {
+    await transition(client, inquiryId, 'awaiting_payment', {
+      ...opts, reason: 'The client paid while the inquiry was postponed',
+    })
+  }
+  return transition(client, inquiryId, 'paid', opts)
 }

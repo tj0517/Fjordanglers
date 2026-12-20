@@ -69,13 +69,13 @@ export function v2Description(page: Pick<V2Page, 'metaDescription' | 'region' | 
     ?? `Guided fishing in ${page.region}, ${page.country}. Free inquiry, answer within ${page.responseSlaHours} h, deposit only after you accept the offer.`
 }
 
-/** `slug` is the canonical slug the page is rendered under (a retired alias has already been redirected). */
-export function v2OfferJsonLd(page: V2Page, slug: string, hub: { slug: string; label: string } | null): OfferJsonLd {
+/** `path` is the canonical address the page is rendered at (a retired alias has already been redirected). */
+export function v2OfferJsonLd(page: V2Page, path: string, hub: { slug: string; label: string } | null): OfferJsonLd {
   const primary = page.guides.find(g => g.isPrimary) ?? page.guides[0] ?? null
 
   return buildOfferJsonLd({
     siteUrl:     SITE_URL,
-    slug,
+    path,
     name:        page.experienceName,
     description: v2Description(page),
     imageUrl:    page.heroImageUrl,

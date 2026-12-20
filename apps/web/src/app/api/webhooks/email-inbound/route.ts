@@ -18,10 +18,10 @@ import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
 import { emitEvent } from '@fa/core/events/emit'
-import { transition } from '@fa/core/inquiries/state'
-import { hasAgentAutoReply, autoSendReply } from '@fa/core/ai/auto-send'
-import { autoSendDeps } from '@/lib/core-deps'
-import { getInquiryStatusForD2 } from '@fa/db/queries'
+import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
+import { autoSendReply } from '@fa/core/ai/auto-send'
+import { autoSendDeps, funnelDeps } from '@/lib/core-deps'
+import { scheduleInquiryAi } from '@/lib/inquiry-ai'
 
 // ─── FA outbound address set ──────────────────────────────────────────────────
 
@@ -185,6 +185,7 @@ export async function POST(req: Request) {
   const content   = subject ? `**${subject}**\n\n${bodyText}` : bodyText
 
   if (inquiryId) {
+    const receivedAt = new Date().toISOString()
     const { data: newMsg, error } = await supabase.from('messages').insert({
       inquiry_id:  inquiryId,
       direction:   'inbound',
@@ -195,7 +196,7 @@ export async function POST(req: Request) {
       external_id: emailData.email_id,
       status:      'received',
       drafted_by:  null,
-      occurred_at: new Date().toISOString(),
+      occurred_at: receivedAt,
     }).select('id').single()
 
     if (error) {
@@ -203,7 +204,7 @@ export async function POST(req: Request) {
     } else {
       await supabase
         .from('inquiries')
-        .update({ last_contact_at: new Date().toISOString() })
+        .update({ last_contact_at: receivedAt })
         .eq('id', inquiryId)
 
       await emitEvent(supabase, {
@@ -217,24 +218,15 @@ export async function POST(req: Request) {
 
       console.log(`[email-inbound] Email from ${fromEmail} → inquiry ${inquiryId}`)
 
+      // The phase follows the client's message whether or not the agent is switched on, and
+      // before the agent runs, so it reads the new phase.
+      try {
+        await applyAnglerMessage(supabase, { inquiryId, channel: 'email', source: 'webhook', receivedAt, funnel: funnelDeps })
+      } catch (err) {
+        console.error('[email-inbound] angler message phase error:', err)
+      }
+
       if (env.AI_AUTO_REPLY_ENABLED) {
-        // D2: angler replies to a 'new' inquiry that already got an auto-reply →
-        // move to 'qualifying' so the SLA clock starts from the right state.
-        try {
-          const inq = await getInquiryStatusForD2(supabase, inquiryId)
-
-          if (inq?.status === 'new' && await hasAgentAutoReply(inquiryId)) {
-            await transition(supabase, inquiryId, 'qualifying', {
-              actor:   { kind: 'agent' },
-              source:  'webhook',
-              channel: 'email',
-              reason:  'angler replied after agent auto-reply',
-            })
-          }
-        } catch (err) {
-          console.error('[email-inbound] D2 transition error:', err)
-        }
-
         try {
           await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
         } catch (err) {
@@ -242,6 +234,8 @@ export async function POST(req: Request) {
         }
       }
 
+      // After the reply: the agent decided on the phase as it was, and the pass reads its reply too.
+      scheduleInquiryAi(inquiryId)
     }
   } else {
     const { error } = await supabase.from('unmatched_messages').insert({
@@ -355,6 +349,8 @@ async function handleOutbound(
     messageId: newMsg?.id ?? null,
     payload:   { drafted_by: 'admin' },
   })
+
+  scheduleInquiryAi(inquiryId)
 
   console.log(`[email-inbound] outbound from Zoho → inquiry ${inquiryId}`)
   return new Response('OK', { status: 200 })

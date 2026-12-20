@@ -186,6 +186,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.16 | Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; ukryte; Coyhaique archiwizowane | L | opus | done | FA-7.12, FA-7.13, FA-7.15 |
 | FA-7.17 | Koniec szablonów v1 i v2 — usunięcie starych stron i starego edytora treści | M | sonnet | todo | FA-7.16 |
 | FA-7.18 | Agent mailowy odpowiada na zapytania ze stron /iceland/* (bez oferty); telefon wymagany w ich formularzach | M | sonnet | review | FA-7.13 |
+| FA-7.19 | Nowy branding maili (krem, logo, grain, karta-bilet, sygnet w stopce listu) + teksty maili do klienta w nowym panelu (`email_templates`) + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce z panelu | XL | fable (zatwierdzony) | todo | FA-A.04 |
 
 Tory równoległe FA-1.67, FA-7.11–7.17 (kto, gdzie, które pliki, kolejność merge): [`_cms-tory.md`](_cms-tory.md).
 
@@ -218,8 +219,8 @@ Tor Krzycha (dane do uzupełniania):
 |---|---|---|---|---|---|
 | FA-A.10 | Dane przewodnika — stałe pola, cennik (pozycje × liczba osób, opcjonalny obszar), potwierdzenie każdej wartości | L | opus | done | FA-A.02 |
 | FA-A.11 | Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik | L | opus | done | FA-A.10, FA-A.04 |
-| FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | todo | FA-A.11 |
-| FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | todo | FA-A.04 |
+| FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | done | FA-A.11 |
+| FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | done | FA-A.04 |
 | FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | todo | FA-A.13 |
 | FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | todo | FA-A.10, FA-A.14 |
 | FA-A.16 | Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki | L | opus | todo | FA-A.11 |
@@ -231,10 +232,10 @@ Tor tj (zapytania i liczby):
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-A.20 | Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed) | L | opus | todo | FA-A.05 |
-| FA-A.21 | AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek | L | opus | todo | FA-A.20, FA-A.06 |
-| FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | todo | FA-A.21, FA-A.03 |
-| FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | sonnet | todo | FA-A.22 |
+| FA-A.20 | Nowe fazy zapytań w silniku (New, Collecting info, Waiting guide, Offer presented, Awaiting payment, Paid, Completed, Lost, Cancelled, Postponed) | L | opus | done | FA-A.05 |
+| FA-A.21 | AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek | L | opus | done | FA-A.20, FA-A.06 |
+| FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | done | FA-A.21, FA-A.03 |
+| FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | opus | in_progress | FA-A.22 |
 | FA-A.24 | Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada) | L | opus | todo | FA-A.23 |
 | FA-A.25 | Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta | M | sonnet | todo | FA-A.23 |
 | FA-A.26 | Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki | L | opus | todo | FA-A.23, FA-A.10 |
@@ -246,10 +247,10 @@ Oferty (pierwsze dla Krzycha, przed A.13–A.19; tj 19 XII 2026):
 
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
-| FA-A.30 | Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian | M | sonnet | todo | FA-A.04 |
-| FA-A.31 | Nowa strona pod hubem — z experience, pusta albo duplikat; 301 ze starego adresu oferty | L | opus | todo | FA-A.30 |
+| FA-A.30 | Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian | L | opus | done | FA-A.04 |
+| FA-A.31 | Nowa strona pod hubem — z experience, pusta albo duplikat; 301 ze starego adresu oferty | L | opus | done | FA-A.30 |
 
-Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; filtry A.22 na O-65, obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
+Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 
 ## Stages 2–8
 

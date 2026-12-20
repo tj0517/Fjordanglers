@@ -185,9 +185,9 @@ function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSec
   }
 }
 
-/** FA-7.11's columns may be absent from a row built by hand (tests); absent = a `page` with no offer and no calendar choice. */
-type PageRowInput = Omit<PageRow, 'kind' | 'experience_id' | 'season_calendar_id'> &
-  Partial<Pick<PageRow, 'kind' | 'experience_id' | 'season_calendar_id'>>
+/** Newer columns may be absent from a row built by hand (tests); absent = a `page` with no offer, no calendar choice and no location. */
+type PageRowInput = Omit<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location' | 'first_published_at'> &
+  Partial<Pick<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location'>>
 
 /**
  * The page row with its sections. `experienceSlug` is the offer's slug for an experience page (the
@@ -205,7 +205,7 @@ export function landingPageFromRows(page: PageRowInput, sections: SectionRow[], 
     hubSlug: page.hub_slug,
     slug: page.slug,
     experienceId: page.experience_id ?? null,
-    experienceSlug: kind === 'experience' ? experienceSlug : null,
+    experienceSlug,
     seasonCalendarId: page.season_calendar_id ?? null,
     metaTitle: page.meta_title,
     metaDescription: page.meta_description,

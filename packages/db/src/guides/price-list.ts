@@ -13,7 +13,7 @@ const day = z.iso.date().nullable()
 
 const PriceEntrySchema = z.object({
   name:      z.string().trim().min(1),
-  /** Null = everywhere. Areas come with FA-A.12. */
+  /** An area of the same guide (./areas); null = all areas. */
   areaId:    z.uuid().nullable(),
   currency:  z.string().regex(/^[A-Z]{3}$/),
   validFrom: day,
@@ -77,6 +77,15 @@ const AnswerSchema = z.object({
   redate:  z.array(z.object({ id: z.uuid(), validFrom: day, validTo: day })).default([]),
 })
 
+export function clashArgs(answer: ClashAnswer | undefined) {
+  const parsed = AnswerSchema.safeParse(answer ?? {})
+  if (!parsed.success) throw new GuideFactError('invalid', 'the answer to the clash is not valid')
+  return {
+    p_replace: parsed.data.replace,
+    p_redate:  parsed.data.redate.map(r => ({ id: r.id, valid_from: r.validFrom, valid_to: r.validTo })),
+  }
+}
+
 /** One transaction. No `entryId` = a new entry; no `entry` = confirm it as it is. Returns the confirmed entry's id. */
 async function save(input: {
   guideId: string
@@ -85,15 +94,12 @@ async function save(input: {
   actorId: string
   answer?: ClashAnswer
 }): Promise<string> {
-  const answer = AnswerSchema.safeParse(input.answer ?? {})
-  if (!answer.success) throw new GuideFactError('invalid', 'the answer to the clash is not valid')
   const { data, error } = await createServiceClient().rpc('guide_price_entry_save', {
     p_guide_id: input.guideId,
     p_actor:    input.actorId,
     p_id:       input.entryId ?? undefined,
     ...(input.entry == null ? {} : contentArgs(input.entry)),
-    p_replace:  answer.data.replace,
-    p_redate:   answer.data.redate.map(r => ({ id: r.id, valid_from: r.validFrom, valid_to: r.validTo })),
+    ...clashArgs(input.answer),
   })
   if (error != null) throw factError(error)
   return data

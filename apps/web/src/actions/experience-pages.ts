@@ -366,8 +366,7 @@ export async function updateExperiencePage(
 
   // Revalidate admin + public routes so changes appear immediately
   revalidatePath(`/admin/experiences/${id}`)
-  revalidatePath(`/admin/experiences/${id}/edit`)
-  if (data.slug) revalidatePath(`/experiences/${data.slug}`)
+  revalidateExperience(id, data.slug)
 
   return { success: true, id: data.id, slug: data.slug }
 }
@@ -632,7 +631,9 @@ function invalid(error: string): { success: false; error: string } {
 
 function revalidateExperience(experienceId: string, slug: string | null) {
   // The public page reads through unstable_cache tagged with this (routing, v2 data).
-  revalidateTag(CACHE_TAG_EXPERIENCES, {})
+  // `expire: 0`: the next visitor waits for the new price instead of being served the old one once more —
+  // also on the offer's page under a hub (FA-A.31), which has no path to expire here.
+  revalidateTag(CACHE_TAG_EXPERIENCES, { expire: 0 })
   revalidatePath('/admin/experiences')
   revalidatePath(`/admin/experiences/${experienceId}/edit`)
   if (slug) revalidatePath(`/experiences/${slug}`)

@@ -12,6 +12,7 @@ import { getLandingPageCard, type LandingPageCard } from './landing-queries'
 import type { ExpPage } from './shared/trips/exp-page'
 import { countryPages, outlineCentre } from './shared/trips/country-pages'
 import { movedOfferSlugs } from './shared/redirects/page-moves'
+import { withOfferPaths } from './queries'
 
 const EXP_PAGE_COLUMNS =
   'id, slug, experience_name, country, region, price_from, price_type, currency, hero_image_url, gallery_image_urls, difficulty, technique, target_species, non_angler_friendly, location_lat, location_lng, location_area, location_spots'
@@ -64,7 +65,7 @@ export async function getTripsListing(opts: {
   if (opts.excludeSlugs.length > 0) query = query.not('slug', 'in', inList(opts.excludeSlugs))
 
   const { data, count } = await query
-  return { pages: (data ?? []) as ExpPage[], total: count ?? 0 }
+  return { pages: await withOfferPaths((data ?? []) as Omit<ExpPage, 'path'>[]), total: count ?? 0 }
 }
 
 /** Every active offer with a place on the map (pin, area or spots), without `excludeSlugs` — the map's pins. */
@@ -83,5 +84,5 @@ export async function getTripsGeoPages(excludeSlugs: readonly string[]): Promise
     console.error('[getTripsGeoPages]', error.message)
     return []
   }
-  return (data ?? []) as ExpPage[]
+  return withOfferPaths((data ?? []) as Omit<ExpPage, 'path'>[])
 }

@@ -393,6 +393,7 @@ export default async function GuideProfilePage({
                       <TripCard
                         trip={{
                           slug:      exp.slug,
+                          href:      exp.path,
                           name:      exp.experience_name,
                           region:    exp.country,
                           cover:     exp.hero_image_url ?? exp.gallery_image_urls?.[0] ?? null,
@@ -460,7 +461,7 @@ export default async function GuideProfilePage({
                 )}
                 {newestTrip != null && (
                   <Link
-                    href={`/experiences/${newestTrip.slug}`}
+                    href={newestTrip.path}
                     className={buttonClass.secondary}
                     style={{ ...primaryButtonStyle, minHeight: 50, background: undefined, color: undefined, border: undefined }}
                   >

@@ -15,14 +15,15 @@
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js'
 import { createServiceClient } from '@fa/db/server'
 import { emitEvent, type EventActor } from '../events/emit'
-import { assertNotFutureDate, instantOf, warsawToday } from './history'
+import { warsawToday } from './dates'
+import { assertNotFutureDate, instantOf } from './history'
 import type { Brief } from './brief'
 
 /**
  * Maps FA destination country names to ISO 3166-1 alpha-2 codes.
  * Used as a fallback when `anglerPhoneCountry` is not provided on the form.
  */
-const TRIP_COUNTRY_ISO: Record<string, string> = {
+export const COUNTRY_ISO: Record<string, string> = {
   'Iceland':          'IS',
   'New Zealand':      'NZ',
   'Norway':           'NO',
@@ -170,7 +171,7 @@ export async function createInquiry(params: CreateInquiryParams): Promise<Create
       angler_phone:        normalisePhoneForStorage(
                              params.anglerPhone ?? null,
                              params.anglerPhoneCountry
-                               ?? (params.tripCountry ? TRIP_COUNTRY_ISO[params.tripCountry] : undefined)
+                               ?? (params.tripCountry ? COUNTRY_ISO[params.tripCountry] : undefined)
                                ?? undefined,
                            ),
       requested_dates:     params.requestedDates ?? [],

@@ -27,11 +27,11 @@ const localSupabaseImages = isDev
 
 const nextConfig: NextConfig = {
   // The inquiry engine (FA-A.05) and the data layer (FA-A.02) are workspace packages of plain TypeScript, compiled with the app.
-  transpilePackages: ['@fa/core', '@fa/db'],
+  transpilePackages: ['@fa/core', '@fa/db', '@fa/ui'],
   allowedDevOrigins: ['192.168.1.62'],
-  // FA-7.05: the OSM waters catalog is read from disk by the admin's water actions (src/lib/map/catalog.ts).
+  // FA-7.05: the OSM waters catalog is read from disk by the admin's water actions (@fa/db/cms/map-catalog).
   outputFileTracingIncludes: {
-    '/admin/pages/**': ['./data/map/iceland-catalog.json'],
+    '/admin/pages/**': ['../../packages/db/data/map/iceland-catalog.json'],
   },
   async redirects() {
     return [

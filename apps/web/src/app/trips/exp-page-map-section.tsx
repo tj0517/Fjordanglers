@@ -103,7 +103,7 @@ function SheetCard({
 
   return (
     <Link
-      href={`/experiences/${page.slug}`}
+      href={page.path}
       onClick={onClick}
       className="group flex-shrink-0 text-left transition-transform duration-200 active:scale-[0.98]"
       style={{ width: 'min(248px, 80vw)' }}

@@ -101,7 +101,11 @@ jobs:
       - name: env for the admin build (two variables from the same .env.test)
         run: grep -E '^NEXT_PUBLIC_SUPABASE_(URL|ANON_KEY)=' apps/web/.env.test > apps/admin/.env.local
 
+      # Ten sam limit co przy buildzie: `tsc` dla apps/web potrzebuje ~2,1 GB, a domyślny heap
+      # Node 20 to ~2 GB (OOM w runie 50631493616).
       - name: typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm typecheck
 
       # Lint JEST bramką od FA-1.08: paczka domknęła 35 błędów, które wisiały od

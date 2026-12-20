@@ -14,7 +14,7 @@ import type { BlogPostSummary } from '@fa/db/shared/blog/post'
 vi.mock('@/components/layout/nav', () => ({ PLAN_YOUR_TRIP_HREF: '/trips' }))
 
 const page = (n: number, country: string, guide: string | null = null, publicSlug: string | null = null): FeaturedExperiencePage => ({
-  id: `p${n}`, slug: `trip-${n}`, experience_name: `Trip ${n}`, country, region: '',
+  id: `p${n}`, slug: `trip-${n}`, path: `/experiences/trip-${n}`, experience_name: `Trip ${n}`, country, region: '',
   price_from: 100, price_type: 'per_person', currency: 'EUR', hero_image_url: null,
   guide: guide == null ? null : { id: `g${n}`, full_name: guide, publicSlug },
 })

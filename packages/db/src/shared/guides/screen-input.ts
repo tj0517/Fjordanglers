@@ -1,4 +1,4 @@
-/** What the Guides screen may send to the server (FA-A.11) — the shape only; the values are checked after it. */
+/** What the Guides screen may send to the server (FA-A.11, areas FA-A.12) — the shape only; the values are checked after it. */
 import { z } from 'zod'
 import { GUIDE_CARD_KEYS } from './fields'
 
@@ -13,6 +13,7 @@ const answer = z.object({
 
 const form = z.object({
   name:      text,
+  areaId:    z.union([z.literal(''), id]),
   currency:  text,
   validFrom: z.union([z.literal(''), z.iso.date()]),
   validTo:   z.union([z.literal(''), z.iso.date()]),
@@ -43,4 +44,20 @@ export const DecidePriceInput = z.object({
     z.object({ kind: z.literal('reject') }),
     z.object({ kind: z.literal('withdraw') }),
   ]),
+})
+
+// The shape is read by `readAreaShape`, which says what is wrong with it.
+const version = z.number().int().min(1)
+
+export const AddAreaInput = z.object({ guideId: id, name: text, shape: z.unknown() })
+
+export const RenameAreaInput = z.object({ guideId: id, areaId: id, version, name: text })
+
+export const ReshapeAreaInput = z.object({ guideId: id, areaId: id, version, shape: z.unknown() })
+
+export const DeleteAreaInput = z.object({
+  guideId: id, areaId: id, version,
+  pinned: z.array(id).max(500),
+  choice: z.enum(['all_areas', 'history']).nullable(),
+  answer,
 })
