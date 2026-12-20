@@ -359,7 +359,6 @@ admin session included.
 - `inquiry_read_marks` (`inquiry_id` + `user_id` is the key, `seen_through`) — how far a person has read
   one inquiry, as the `messages.created_at` of the newest message that was on the screen.
 
-
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),
