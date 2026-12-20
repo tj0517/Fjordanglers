@@ -42,9 +42,9 @@ const storedFiles = async () => (!storageUp ? [] : (await createServiceClient().
 
 describe('deduplication', () => {
   it('RED: the second import adds 0 rows; two identical messages of a minute stay two; a longer export adds only the new ones', async () => {
-    const josh = word('Josh')
-    const file = `WhatsApp Chat with ${josh}.txt`
-    const start: [string, string, string][] = [['10:00', josh, 'hello'], ['10:01', 'Me', 'ok'], ['10:01', 'Me', 'ok']]
+    const torvald = word('Torvald')
+    const file = `WhatsApp Chat with ${torvald}.txt`
+    const start: [string, string, string][] = [['10:00', torvald, 'hello'], ['10:01', 'Me', 'ok'], ['10:01', 'Me', 'ok']]
     const first = await sent(file, wa(start))
     const before = await fx.messagesOf(first.saved[0].id)
     expect([first.messages, first.newMessages, before.length]).toEqual([3, 3, 3])
@@ -53,31 +53,31 @@ describe('deduplication', () => {
     expect([again.messages, again.newMessages, again.saved[0].id]).toEqual([3, 0, first.saved[0].id])
     expect(await fx.messagesOf(first.saved[0].id)).toEqual(before)
 
-    const longer = await sent(file, wa([...start, ['10:01', 'Me', 'ok'], ['10:05', josh, 'new']]))
+    const longer = await sent(file, wa([...start, ['10:01', 'Me', 'ok'], ['10:05', torvald, 'new']]))
     expect([longer.messages, longer.newMessages]).toEqual([5, 2])
     expect((await fx.messagesOf(first.saved[0].id)).map(m => m.body)).toEqual(['hello', 'ok', 'ok', 'ok', 'new'])
   })
 
   it('the same chat from an iPhone with seconds and from an Android without them is one conversation', async () => {
-    const josh = word('Josh')
-    const android = await sent(`WhatsApp Chat with ${josh}.txt`, wa([['10:00', josh, 'hello'], ['10:01', josh, '<Media omitted>']]))
-    const iphone = await sent(`WhatsApp Chat - ${josh}.zip`, { '_chat.txt': `[13.09.2026, 10:00:41] ${josh}: hello\n[13.09.2026, 10:01:59] ${josh}: \u200e<attached: 1-PHOTO-1.jpg>\n[13.09.2026, 10:07:00] ${josh}: bye` })
+    const torvald = word('Torvald')
+    const android = await sent(`WhatsApp Chat with ${torvald}.txt`, wa([['10:00', torvald, 'hello'], ['10:01', torvald, '<Media omitted>']]))
+    const iphone = await sent(`WhatsApp Chat - ${torvald}.zip`, { '_chat.txt': `[13.09.2026, 10:00:41] ${torvald}: hello\n[13.09.2026, 10:01:59] ${torvald}: \u200e<attached: 1-PHOTO-1.jpg>\n[13.09.2026, 10:07:00] ${torvald}: bye` })
     expect([iphone.newMessages, iphone.saved[0].id]).toEqual([1, android.saved[0].id])
   })
 
   it('two people saved under the same name are two conversations', async () => {
-    const josh = word('Josh')
-    const one = await sent(`WhatsApp Chat with ${josh}.txt`, wa([['10:00', josh, 'hello from one']]))
-    const two = await sent(`WhatsApp Chat with ${josh}.txt`, wa([['11:00', josh, 'hello from two']]))
+    const torvald = word('Torvald')
+    const one = await sent(`WhatsApp Chat with ${torvald}.txt`, wa([['10:00', torvald, 'hello from one']]))
+    const two = await sent(`WhatsApp Chat with ${torvald}.txt`, wa([['11:00', torvald, 'hello from two']]))
     expect(two.saved[0].id).not.toBe(one.saved[0].id)
   })
 
   it('a conversation longer than one batch goes in whole', async () => {
-    const josh = word('Josh')
-    const text = wa(Array.from({ length: 4500 }, (_, i): [string, string, string] => ['10:00', josh, `message ${i}`]))
-    const first = await sent(`WhatsApp Chat with ${josh}.txt`, text)
+    const torvald = word('Torvald')
+    const text = wa(Array.from({ length: 4500 }, (_, i): [string, string, string] => ['10:00', torvald, `message ${i}`]))
+    const first = await sent(`WhatsApp Chat with ${torvald}.txt`, text)
     expect([first.newMessages, first.saved[0].message_count]).toEqual([4500, 4500])
-    expect((await sent(`WhatsApp Chat with ${josh}.txt`, text)).newMessages).toBe(0)
+    expect((await sent(`WhatsApp Chat with ${torvald}.txt`, text)).newMessages).toBe(0)
   })
 
   it('counts the new messages of many conversations saved side by side', async () => {
@@ -148,7 +148,7 @@ describe('matching', () => {
 
   it('a number from guide_contacts reaches the right guide, before any name', async () => {
     const digits = `+6421${String(Math.floor(Math.random() * 1e7)).padStart(7, '1')}`
-    const guide = await fx.guide(`${word('Josh')} Hart`, { phone: digits })
+    const guide = await fx.guide(`${word('Torvald')} Quillfeather`, { phone: digits })
     await fx.guide(word('Other'))
     const spaced = digits.replace(/^(\+64)(21)(\d{3})/, '$1 $2 $3 ')
     const chat = await one(`WhatsApp Chat with ${spaced}.txt`, wa([['10:00', spaced, 'hi']]))
@@ -156,12 +156,12 @@ describe('matching', () => {
   })
 
   it('a first name that fits one person attaches; one that fits a guide and a client waits', async () => {
-    const [josh, sam] = [word('Josh'), word('Sam')]
-    const guide = await fx.guide(`${josh} Hart`)
+    const [torvald, sam] = [word('Torvald'), word('Sam')]
+    const guide = await fx.guide(`${torvald} Quillfeather`)
     await fx.guide(`${sam} Guide`)
     const client = await fx.client(`${word('Eve')} Nowak`, `${word('eve')}@example.com`)
     await fx.client(`${sam} Client`, `${word('sam')}@example.com`)
-    const alone = await one(`WhatsApp Chat with ${josh}.txt`, wa([['10:00', josh, 'hi']]))
+    const alone = await one(`WhatsApp Chat with ${torvald}.txt`, wa([['10:00', torvald, 'hi']]))
     expect([alone.guide_id, alone.matched_by, alone.assigned_by]).toEqual([guide, 'name', null])
     expect((await one(`WhatsApp Chat with ${word('Eve')}.txt`, wa([['10:00', word('Eve'), 'hi eve']]))).inquiry_id).toBe(client)
     expect((await one(`WhatsApp Chat with ${sam}.txt`, wa([['10:00', sam, 'hi']]))).person_kind).toBe('unknown')
@@ -183,34 +183,34 @@ describe('matching', () => {
   })
 
   it('a group waits, also when its name fits a person', async () => {
-    const josh = word('Josh')
-    await fx.guide(`${josh} Hart`)
-    const chat = await one(`WhatsApp Chat with ${josh}.txt`, `${wa([['10:00', 'A', 'x'], ['10:01', 'B', 'y'], ['10:02', 'C', 'z']])}`)
+    const torvald = word('Torvald')
+    await fx.guide(`${torvald} Quillfeather`)
+    const chat = await one(`WhatsApp Chat with ${torvald}.txt`, `${wa([['10:00', 'A', 'x'], ['10:01', 'B', 'y'], ['10:02', 'C', 'z']])}`)
     expect([chat.is_group, chat.person_kind]).toEqual([true, 'unknown'])
   })
 
   it('a manual assignment survives a reimport, over the match the panel would make', async () => {
-    const josh = word('Josh')
-    await fx.guide(`${josh} Hart`)
+    const torvald = word('Torvald')
+    await fx.guide(`${torvald} Quillfeather`)
     const chosen = await fx.guide(word('Chosen'))
-    const file = `WhatsApp Chat with ${josh}.txt`
-    const chat = await one(file, wa([['10:00', josh, 'hi']]))
+    const file = `WhatsApp Chat with ${torvald}.txt`
+    const chat = await one(file, wa([['10:00', torvald, 'hi']]))
     await assignConversation(chat.id, { kind: 'guide', id: chosen }, STAFF)
-    const after = await one(file, wa([['10:00', josh, 'hi'], ['10:09', josh, 'more']]))
+    const after = await one(file, wa([['10:00', torvald, 'hi'], ['10:09', torvald, 'more']]))
     expect([after.id, after.guide_id, after.matched_by, after.assigned_by, after.message_count]).toEqual([chat.id, chosen, 'manual', STAFF, 2])
   })
 })
 
 describe('skipping', () => {
   it('RED: no row and no file holds the content afterwards; uploading again brings it back', async () => {
-    const [josh, secret] = [word('Josh'), word('secret')]
+    const [torvald, secret] = [word('Torvald'), word('secret')]
     const file = `WhatsApp Chat with ${word('export')}.txt`
-    const text = wa([['10:00', josh, secret], ['10:01', 'Me', 'ok']])
+    const text = wa([['10:00', torvald, secret], ['10:01', 'Me', 'ok']])
     const { path, importId } = await send(file, text)
     const [chat] = await fx.conversationsOf(importId)
     const holding = () => {
       const tables = sql(`select string_agg(table_name, ',') from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'spatial_ref_sys'`).split(',')
-      return sql(tables.map(t => `select '${t}' from public.${t} x where x::text ilike '%${secret}%' or x::text ilike '%${josh}%'`).join(' union all ')).split('\n').filter(Boolean).sort()
+      return sql(tables.map(t => `select '${t}' from public.${t} x where x::text ilike '%${secret}%' or x::text ilike '%${torvald}%'`).join(' union all ')).split('\n').filter(Boolean).sort()
     }
     expect(holding()).toEqual(['archive_conversations', 'archive_messages'])
     expect(await skipConversation(chat.id, STAFF)).toBe(2)

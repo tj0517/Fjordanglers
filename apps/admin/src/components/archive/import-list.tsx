@@ -61,7 +61,7 @@ export function ImportList({ imports, open, people }: {
                             {personText(c.person)}{c.matchedBy === 'manual' && ' · assigned by hand'}{c.isGroup && ' · group'}{c.messages > 0 && ` · ${counted(c.messages, 'message')}`}
                           </p>
                         </div>
-                        <AssignControl conversationId={c.id} messages={c.messages} people={people} label={c.person == null ? 'Assign to…' : 'Change'} />
+                        <AssignControl conversationId={c.id} messages={c.messages} people={people} canSkip={c.canSkip} label={c.person == null ? 'Assign to…' : 'Change'} />
                       </li>
                     ))}
                   </ul>

@@ -3,6 +3,7 @@
  */
 import { z } from 'zod'
 import { createServiceClient } from '../server'
+import { copiedFromInquiries } from './store'
 
 export interface ArchivedPerson { kind: 'guide' | 'client'; id: string; name: string }
 
@@ -15,6 +16,8 @@ export interface ArchivedConversation {
   person: ArchivedPerson | null
   /** How the person was found; "manual" = somebody chose them. */
   matchedBy: string | null
+  /** False = holds e-mails copied from inquiries. */
+  canSkip: boolean
 }
 
 export interface ImportItem {
@@ -43,6 +46,7 @@ export interface UnassignedConversation {
   messages: number
   firstAt: string | null
   lastAt: string | null
+  canSkip: boolean
   latest: { author: string; at: string; body: string; media: string[] }[]
 }
 
@@ -94,11 +98,14 @@ export async function listImportConversations(importId: string, page: number): P
   // PGRST103: a page past the end, after conversations were skipped.
   if (error != null && error.code !== 'PGRST103') throw fail(error)
   const rows = data ?? []
-  const person = await namesOf(given(rows.map(c => c.guide_id)), given(rows.map(c => c.inquiry_id)))
+  const [person, copied] = await Promise.all([
+    namesOf(given(rows.map(c => c.guide_id)), given(rows.map(c => c.inquiry_id))), copiedFromInquiries(rows.map(c => c.id)),
+  ])
   return {
     total: count ?? 0,
     rows: rows.map(c => ({
       id: c.id, title: c.title, isGroup: c.is_group, messages: c.message_count, person: person(c.guide_id, c.inquiry_id), matchedBy: c.matched_by,
+      canSkip: !copied.has(c.id),
     })),
   }
 }
@@ -112,11 +119,12 @@ export async function listUnassigned(page: number): Promise<{ rows: UnassignedCo
   let data = await read(page)
   // The last conversation of the last page was just assigned.
   if (data.length === 0 && page > 0) data = await read(0)
+  const copied = await copiedFromInquiries(data.map(c => c.id))
   return {
     total: data[0]?.total ?? 0,
     rows: data.map(c => ({
       id: c.id, channel: c.channel, title: c.title, isGroup: c.is_group, participants: c.participants, messages: c.message_count,
-      firstAt: c.first_at, lastAt: c.last_at, latest: LatestSchema.parse(c.latest),
+      firstAt: c.first_at, lastAt: c.last_at, canSkip: !copied.has(c.id), latest: LatestSchema.parse(c.latest),
     })),
   }
 }

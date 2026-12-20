@@ -13,7 +13,7 @@ const ARCHIVE_BUCKET = 'archive-uploads'
 const ABANDONED_MS = 15 * 60_000
 
 export class ArchiveError extends Error {
-  constructor(readonly code: 'not_found' | 'failed', message: string) {
+  constructor(readonly code: 'not_found' | 'failed' | 'copied', message: string) {
     super(message)
     this.name = 'ArchiveError'
   }
@@ -236,8 +236,24 @@ export async function assignConversation(conversationId: string, person: { kind:
   if (error != null) throw archiveError(error)
 }
 
+/**
+ * Which of these conversations hold e-mails copied from `messages`. Those are never skipped: no file
+ * could bring them back. Only the migration's copy writes such rows, so a conversation does not become
+ * one of them between this answer and a skip.
+ */
+export async function copiedFromInquiries(conversationIds: string[]): Promise<Set<string>> {
+  if (conversationIds.length === 0) return new Set()
+  const { data, error } = await createServiceClient().from('archive_conversations')
+    .select('id, archive_messages!inner(id)')
+    .in('id', conversationIds).like('archive_messages.dedup_key', 'src:%')
+    .limit(1, { referencedTable: 'archive_messages' })
+  if (error != null) throw archiveError(error)
+  return new Set(data.map(c => c.id))
+}
+
 /** Deletes the conversation with its content; returns how many messages went. */
 export async function skipConversation(conversationId: string, actorId: string): Promise<number> {
+  if ((await copiedFromInquiries([conversationId])).size > 0) throw new ArchiveError('copied', 'holds e-mails copied from inquiries')
   const { data, error } = await createServiceClient().rpc('archive_skip_conversation', { p_conversation_id: conversationId, p_actor: actorId })
   if (error != null) throw archiveError(error)
   return data

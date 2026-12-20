@@ -10,16 +10,22 @@ export interface PersonChoice { kind: 'guide' | 'client'; id: string; name: stri
 
 const SHOWN = 8
 
-/** "Assign to…": a guide, a client, or skip. `label` is "Change" where somebody is assigned already. */
-export function AssignControl({ conversationId, messages, people, label = 'Assign to…' }: {
-  conversationId: string; messages: number; people: PersonChoice[]; label?: string
-}) {
-  const [mode, setMode] = useState<'closed' | 'choose' | 'skip'>('closed')
-  const [query, setQuery] = useState('')
-  const { run, error, pending } = useSave()
-  const field = useId()
+interface AssignProps { conversationId: string; messages: number; people: PersonChoice[]; canSkip: boolean; label?: string }
 
-  if (mode === 'closed') return <><Button onClick={() => setMode('choose')}>{label}</Button><ErrorText>{error}</ErrorText></>
+/** "Assign to…": a guide, a client, or skip (not for e-mails copied from inquiries). `label` is "Change" where somebody is assigned already. */
+export function AssignControl({ label = 'Assign to…', ...props }: AssignProps) {
+  const [open, setOpen] = useState(false)
+  const save = useSave()
+  if (open) return <AssignForm {...props} save={save} onClose={() => setOpen(false)} />
+  return <><Button onClick={() => setOpen(true)}>{label}</Button><ErrorText>{save.error}</ErrorText></>
+}
+
+export function AssignForm({ conversationId, messages, people, canSkip, save: { run, error, pending }, onClose }: Omit<AssignProps, 'label'> & {
+  save: ReturnType<typeof useSave>; onClose: () => void
+}) {
+  const [mode, setMode] = useState<'choose' | 'skip'>('choose')
+  const [query, setQuery] = useState('')
+  const field = useId()
 
   if (mode === 'skip') {
     return (
@@ -28,7 +34,7 @@ export function AssignControl({ conversationId, messages, people, label = 'Assig
           Skip this conversation? {messages === 0 ? 'Its text' : counted(messages, 'message')} will be deleted for good. Only uploading the file again brings it back.
         </p>
         <div className="mt-2 flex gap-2">
-          <Button tone="primary" disabled={pending} onClick={() => run(() => skip({ conversationId }), () => setMode('closed'))}>Skip and delete</Button>
+          <Button tone="primary" disabled={pending} onClick={() => run(() => skip({ conversationId }), onClose)}>Skip and delete</Button>
           <Button disabled={pending} onClick={() => setMode('choose')}>Cancel</Button>
         </div>
         <ErrorText>{error}</ErrorText>
@@ -47,7 +53,7 @@ export function AssignControl({ conversationId, messages, people, label = 'Assig
           <li key={p.id}>
             <button
               type="button" disabled={pending} className="w-full cursor-pointer rounded-lg px-3 py-1.5 text-left text-sm f-body text-primary hover:bg-primary/4 disabled:opacity-50"
-              onClick={() => run(() => assign({ conversationId, person: { kind: p.kind, id: p.id } }), () => setMode('closed'))}
+              onClick={() => run(() => assign({ conversationId, person: { kind: p.kind, id: p.id } }), onClose)}
             >
               {p.name} <span className="text-foreground/45">· {p.kind}{p.email != null && ` · ${p.email}`}</span>
             </button>
@@ -57,8 +63,8 @@ export function AssignControl({ conversationId, messages, people, label = 'Assig
       {found.length === 0 && <p className="px-3 py-1.5 text-sm f-body text-foreground/45">Nobody by this name.</p>}
       {found.length > SHOWN && <p className="px-3 py-1 text-xs f-body text-foreground/45">{found.length - SHOWN} more: type a name.</p>}
       <div className="mt-2 flex gap-2">
-        <Button disabled={pending} onClick={() => setMode('skip')}>Skip…</Button>
-        <Button disabled={pending} onClick={() => { setMode('closed'); setQuery('') }}>Cancel</Button>
+        {canSkip && <Button disabled={pending} onClick={() => setMode('skip')}>Skip…</Button>}
+        <Button disabled={pending} onClick={onClose}>Cancel</Button>
       </div>
       <ErrorText>{error}</ErrorText>
     </div>

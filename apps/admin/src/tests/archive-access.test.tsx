@@ -9,6 +9,8 @@ import { createArchiveFixtures, sql } from '@fa/db/testing/archive'
 import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
 
 const jar = vi.hoisted(() => new Map<string, string>())
+/** Draws every "Assign to…" / "Change" of the page opened, as after a click on it. */
+const controls = vi.hoisted(() => ({ opened: false }))
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     getAll: () => [...jar].map(([name, value]) => ({ name, value })),
@@ -20,6 +22,16 @@ vi.mock('next/navigation', async original => ({ ...await original<typeof import(
 vi.mock('@fa/db/archive/store', async (original) => {
   const { storeForTests } = await import('@fa/db/testing/archive-storage')
   return storeForTests(await original<typeof import('@fa/db/archive/store')>())
+})
+vi.mock('@/components/archive/assign-control', async (original) => {
+  const real = await original<typeof import('@/components/archive/assign-control')>()
+  const save = { run: () => {}, error: null, setError: () => {}, pending: false }
+  return {
+    ...real,
+    AssignControl: (props: Parameters<typeof real.AssignControl>[0]) => (
+      controls.opened ? <real.AssignForm {...props} save={save} onClose={() => {}} /> : <real.AssignControl {...props} />
+    ),
+  }
 })
 vi.mock('@fa/db/archive/screen', async (original) => {
   const real = await original<typeof import('@fa/db/archive/screen')>()
@@ -44,6 +56,7 @@ beforeAll(async () => { guideAccount = await createRoleTestUser('guide') })
 afterAll(async () => { await guideAccount.remove() })
 beforeEach(() => {
   jar.clear()
+  controls.opened = false
   vi.clearAllMocks()
   fx = createArchiveFixtures()
   name = `Zz${Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('')}`
@@ -151,5 +164,73 @@ describe('staff', () => {
   it('odd addresses open the page', async () => {
     expect(await html({ page: '-1', import: 'x', part: 'abc' })).toContain('>Import</h1>')
     expect(await html({ page: '9999', import: NOBODY })).toContain('>Import</h1>')
+  })
+})
+
+describe('e-mails copied from inquiries', () => {
+  beforeEach(() => signInAs(STAFF))
+
+  const address = () => `${name.toLowerCase()}@example.com`
+  const mailbox = () => `From x@y Tue Sep 08 08:15:00 2026\nMessage-ID: <${name}@example.com>\nDate: Tue, 8 Sep 2026 10:00:00 +0000\nFrom: ${name} <${address()}>\nTo: hello@fjordanglers.com\nSubject: Trip\n\nA mail only the mailbox has\n\n`
+
+  /** A client with one e-mail in `messages`, copied to the archive the way the migration did it. */
+  async function copied() {
+    const inquiry = await fx.client(name, address())
+    await fx.liveMail(inquiry, { direction: 'inbound', body: 'From the inquiry', at: '2026-09-07T08:00:00Z' })
+    sql('select archive_copy_inquiry_emails()')
+    return sql(`select id from archive_conversations where channel = 'email' and match_key = '${address()}'`)
+  }
+  const rowsOf = (id: string) => sql(`select (select count(*) from archive_conversations where id = '${id}') || ' ' || (select count(*) from archive_messages where conversation_id = '${id}') || ' ' || (select count(*) from audit_log where record_id = '${id}' and operation = 'SKIP')`)
+  const REFUSED = { ok: false, reason: 'refused', message: 'E-mails copied from inquiries cannot be skipped. You can change the person.' }
+
+  /** The conversation as the page draws it, with its control open: the piece from its title to the next one. */
+  async function drawn(search: Record<string, string>, section: string) {
+    controls.opened = true
+    const page = (await html(search)).split(`<section aria-label="${section}"`)[1].split('</section>')[0]
+    return page.slice(page.indexOf(`>${name}</p>`)).split('>Cancel</button>')[0]
+  }
+  const IMPORTS = 'Imports'
+  const WAITING = 'Conversations without a person'
+  const withoutPerson = (id: string) => sql(`update archive_conversations set guide_id = null, inquiry_id = null, matched_by = null, assigned_by = null, assigned_at = null where id = '${id}'`)
+  const COPY = 'a1300000-0000-4000-8000-000000000001'
+  /** The copy holds other conversations, too: the page of its list that has ours. */
+  const part = (id: string) => sql(`select (n - 1) / 50 + 1 from (select c.id, row_number() over (order by c.title, c.id) n from archive_conversations c join archive_import_conversations l on l.conversation_id = c.id where l.import_id = '${COPY}') x where id = '${id}'`)
+
+  it('RED: skipping a copied conversation is refused and every row stays; there is no "Skip…"', async () => {
+    const id = await copied()
+    expect(await actions.skip({ conversationId: id })).toEqual(REFUSED)
+    expect(rowsOf(id)).toBe('1 1 0')
+
+    const listed = await drawn({ import: COPY, part: part(id) }, IMPORTS)
+    expect(listed).toContain('Guide or client')
+    expect(listed).not.toContain('Skip…')
+    withoutPerson(id)
+    const waiting = await drawn({}, WAITING)
+    expect(waiting).toContain('Guide or client')
+    expect(waiting).not.toContain('Skip…')
+  })
+
+  it('RED: the same when a mailbox export has added mail to it; the person can still be changed', async () => {
+    const id = await copied()
+    const { importId, result } = await importText('box.mbox', mailbox())
+    expect(result).toMatchObject({ ok: true, newMessages: 1 })
+    expect((await fx.conversationsOf(importId)).map(c => c.id)).toEqual([id])
+    expect(await actions.skip({ conversationId: id })).toEqual(REFUSED)
+    expect(rowsOf(id)).toBe('1 2 0')
+    expect(await drawn({ import: importId }, IMPORTS)).not.toContain('Skip…')
+
+    const guide = await fx.guide('Archive Test Guide')
+    expect(await actions.assign({ conversationId: id, person: { kind: 'guide', id: guide } })).toEqual({ ok: true })
+    expect((await fx.conversation(id))?.guide_id).toBe(guide)
+  })
+
+  it('a conversation that came only from a mailbox export is skipped as before', async () => {
+    const { importId } = await importText('box.mbox', mailbox())
+    const [{ id }] = await fx.conversationsOf(importId)
+    expect(await drawn({ import: importId }, IMPORTS)).toContain('Skip…')
+    expect(await drawn({}, WAITING)).toContain('Skip…')
+    expect(await actions.skip({ conversationId: id })).toEqual({ ok: true })
+    expect(rowsOf(id)).toBe('0 0 1')
+    sql(`delete from audit_log where record_id = '${id}'`)
   })
 })

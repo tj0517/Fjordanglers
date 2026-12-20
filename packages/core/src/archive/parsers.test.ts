@@ -23,8 +23,8 @@ const brief = (c: ParsedConversation) => c.messages.map(m => [m.direction, m.at.
 
 describe('WhatsApp', () => {
   it('Android, American dates: multi-line, two identical messages, photo traces, system and deleted lines out', async () => {
-    const { channel, conversations: [chat] } = await upload('WhatsApp Chat with Josh Hart (1).txt', sample('whatsapp-android-en.txt'))
-    expect([channel, chat.title, chat.isGroup, chat.hints.names]).toEqual(['whatsapp', 'Josh Hart', false, ['Josh Hart']])
+    const { channel, conversations: [chat] } = await upload('WhatsApp Chat with Torvald Quillfeather (1).txt', sample('whatsapp-android-en.txt'))
+    expect([channel, chat.title, chat.isGroup, chat.hints.names]).toEqual(['whatsapp', 'Torvald Quillfeather', false, ['Torvald Quillfeather']])
     expect(brief(chat)).toEqual([
       ['inbound', '2026-09-07T08:15:00.000Z', 'Morning! The river is up\nbut clearing by noon.\n\nPrice for two: 1100 NZD', ''],
       ['outbound', '2026-09-07T08:16:00.000Z', 'ok', ''],
@@ -69,8 +69,8 @@ describe('WhatsApp', () => {
   })
 
   it('a file renamed by a person: the side is told by our own name; unknown sides stay unknown', () => {
-    const text = '07.09.2026, 10:15 - Josh: Hi\n07.09.2026, 10:16 - Tymon Example: Hi'
-    expect(parseWhatsApp(text, ['export.txt'], OWN).title).toBe('Josh')
+    const text = '07.09.2026, 10:15 - Torvald: Hi\n07.09.2026, 10:16 - Tymon Example: Hi'
+    expect(parseWhatsApp(text, ['export.txt'], OWN).title).toBe('Torvald')
     const strangers = parseWhatsApp(text.replace('Tymon Example', 'T'), ['export.txt'], OWN)
     expect([strangers.hints.names, strangers.messages.map(m => m.direction)]).toEqual([[], [null, null]])
   })
@@ -112,7 +112,7 @@ describe('e-mail', () => {
 
     const { channel, conversations, unreadable } = await upload('All mail.mbox', sample('mailbox.mbox'))
     expect([channel, unreadable]).toEqual(['email', []])
-    expect(conversations.map(c => [c.matchKey, c.title, c.messages.length])).toEqual([['lucja@example.com', 'Łucja Dąb', 1], ['josh@example.com', 'Josh Hart', 1]])
+    expect(conversations.map(c => [c.matchKey, c.title, c.messages.length])).toEqual([['lucja@example.com', 'Łucja Dąb', 1], ['torvald@example.com', 'Torvald Quillfeather', 1]])
     const [[inbound], [outbound]] = conversations.map(c => c.messages)
     expect(inbound).toMatchObject({ direction: 'inbound', subject: 'Wyprawa na łososia', media: ['photo'], externalId: '<in-1@example.com>' })
     expect(inbound.text).toContain('ile kosztuje tydzień dla dwóch osób?')
@@ -155,8 +155,8 @@ describe('iMessage', () => {
 })
 
 it('a guide profile is a document, not a message', async () => {
-  const { channel, conversations: [profile] } = await upload('josh-hart.md', sample('josh-hart.md'))
-  expect([channel, profile.messages, profile.hints.names]).toEqual(['profile', [], ['josh-hart', 'Josh Hart — guide profile']])
+  const { channel, conversations: [profile] } = await upload('torvald-quillfeather.md', sample('torvald-quillfeather.md'))
+  expect([channel, profile.messages, profile.hints.names]).toEqual(['profile', [], ['torvald-quillfeather', 'Torvald Quillfeather — guide profile']])
   expect(profile.document).toContain('Taupō')
 })
 
@@ -184,6 +184,6 @@ describe('RED: files that are refused', () => {
 })
 
 it.each([
-  ['Josh', 'Josh Hart', true], ['josh hart', 'Josh Hart', true], ['Josh Hart NZ 🎣', 'Josh Hart', true], ['Lukasz', 'Łukasz Żółw', true],
-  ['Jos', 'Josh Hart', false], ['Josh Smith', 'Josh Hart', false], ['Josh Hart', 'Josh', false], ['J', 'J Hart', false], ['🎣', 'Josh Hart', false], ['2026', 'Trip 2026', false],
+  ['Torvald', 'Torvald Quillfeather', true], ['torvald quillfeather', 'Torvald Quillfeather', true], ['Torvald Quillfeather NZ 🎣', 'Torvald Quillfeather', true], ['Lukasz', 'Łukasz Żółw', true],
+  ['Torv', 'Torvald Quillfeather', false], ['Torvald Smith', 'Torvald Quillfeather', false], ['Torvald Quillfeather', 'Torvald', false], ['T', 'T Quillfeather', false], ['🎣', 'Torvald Quillfeather', false], ['2026', 'Trip 2026', false],
 ])('name %s fits %s: %s', (exported, person, fits) => { expect(nameFits(exported, person)).toBe(fits) })

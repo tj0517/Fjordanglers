@@ -61,9 +61,10 @@ async function decide(write: () => Promise<unknown>): Promise<SaveResult> {
     await write()
   } catch (error) {
     logFailure('decision', error)
-    result = error instanceof ArchiveError && error.code === 'not_found'
-      ? { ok: false, reason: 'stale', message: 'This conversation or person is not here any more. The current state is shown.' }
-      : refused('Not saved. Please try again.')
+    const code = error instanceof ArchiveError ? error.code : 'failed'
+    if (code === 'not_found') result = { ok: false, reason: 'stale', message: 'This conversation or person is not here any more. The current state is shown.' }
+    else if (code === 'copied') result = refused('E-mails copied from inquiries cannot be skipped. You can change the person.')
+    else result = refused('Not saved. Please try again.')
   }
   revalidatePath('/bot-settings/import')
   return result

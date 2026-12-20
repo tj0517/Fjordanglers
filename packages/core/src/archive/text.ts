@@ -13,7 +13,7 @@ export const comparable = (s: string): string => plainSpaces(s).normalize('NFC')
 
 const LETTERS: Record<string, string> = { ł: 'l', ø: 'o', đ: 'd', ð: 'd', þ: 'th', æ: 'ae', œ: 'oe', ß: 'ss', ı: 'i' }
 
-/** "Jósh  Hart 🎣" → ["josh", "hart"]. */
+/** "Tórvald  Quillfeather 🎣" → ["torvald", "quillfeather"]. */
 function nameTokens(name: string): string[] {
   return plainSpaces(name).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
     .replace(/[łøđðþæœßı]/g, c => LETTERS[c] ?? c)
@@ -21,8 +21,8 @@ function nameTokens(name: string): string[] {
 }
 
 /**
- * Does a name from an export fit a person's name? A part of it does ("Josh" → Josh Hart), and so does
- * the whole name with something added ("Josh Hart NZ"). A single letter or a number alone never does.
+ * Does a name from an export fit a person's name? A part of it does ("Torvald" → Torvald Quillfeather), and so does
+ * the whole name with something added ("Torvald Quillfeather NZ"). A single letter or a number alone never does.
  */
 export function nameFits(exportName: string, personName: string): boolean {
   const given = nameTokens(exportName)

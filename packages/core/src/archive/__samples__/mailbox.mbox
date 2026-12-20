@@ -35,7 +35,7 @@ X-Gmail-Labels: Sent
 Message-ID: <out-1@mail.fjordanglers.com>
 Date: Mon, 7 Sep 2026 11:00:00 +0200
 From: FjordAnglers <hello@fjordanglers.com>
-To: Josh Hart <josh@example.com>, =?UTF-8?B?xYF1Y2phIETEhWI=?= <lucja@example.com>
+To: Torvald Quillfeather <torvald@example.com>, =?UTF-8?B?xYF1Y2phIETEhWI=?= <lucja@example.com>
 Subject: Dates
 Content-Type: text/html; charset="UTF-8"
 
@@ -45,7 +45,7 @@ From 1800000000000000003@xxx Mon Sep 07 09:30:00 +0000 2026
 X-Gmail-Labels: Drafts
 Date: Mon, 7 Sep 2026 11:30:00 +0200
 From: FjordAnglers <hello@fjordanglers.com>
-To: josh@example.com
+To: torvald@example.com
 Subject: never sent
 
 A draft that was never sent

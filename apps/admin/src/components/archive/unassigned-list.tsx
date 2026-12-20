@@ -31,7 +31,7 @@ export function UnassignedList({ rows, total, page, people }: { rows: Unassigned
                 </li>
               ))}
             </ul>
-            <AssignControl conversationId={c.id} messages={c.messages} people={people} />
+            <AssignControl conversationId={c.id} messages={c.messages} people={people} canSkip={c.canSkip} />
           </li>
         ))}
       </ul>

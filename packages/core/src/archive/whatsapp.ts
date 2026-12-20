@@ -1,6 +1,6 @@
 /**
  * WhatsApp "Export chat": a text file, one line per message, with the date written the way the phone's
- * language writes it. iPhone: `[07.09.2026, 10:15:32] Josh: text`; Android: `9/7/26, 10:15 AM - Josh: text`.
+ * language writes it. iPhone: `[07.09.2026, 10:15:32] Torvald: text`; Android: `9/7/26, 10:15 AM - Torvald: text`.
  *
  * The file has no time zone. Times are read as Europe/Warsaw, where the founders' phones are.
  */
@@ -122,7 +122,7 @@ function readBody(raw: string): { text: string; media: MediaKind[] } | null {
   return { text: plain, media: [] }
 }
 
-/** The contact's name from "WhatsApp Chat with Josh Hart.txt", "WhatsApp Chat - Josh.zip", "Czat WhatsApp z Josh.txt"… */
+/** The contact's name from "WhatsApp Chat with Torvald Quillfeather.txt", "WhatsApp Chat - Torvald.zip", "Czat WhatsApp z Torvald.txt"… */
 function titleFrom(names: string[]): string | null {
   for (const name of names) {
     const m = /whatsapp.*?(?: with | - | z(?:e)?(?: użytkownikiem)?:? | con | mit | avec | med )(.+)$/i.exec(plainSpaces(fileTitle(name)).replaceAll('_', ' '))
@@ -152,7 +152,7 @@ export function parseWhatsApp(text: string, fileNames: string[], own: OwnIdentit
     }
     const at = line.rest.indexOf(': ')
     const named = at > 0 ? line.rest.slice(0, at) : /^[^:]{1,100}:$/.test(line.rest) ? line.rest.slice(0, -1) : null
-    // `Josh changed the subject to “Trip: May”` is not a message by "Josh changed the subject to “Trip".
+    // `Torvald changed the subject to “Trip: May”` is not a message by "Torvald changed the subject to “Trip".
     const author = named == null || named.length > 100 || /["“”„]/.test(named) ? null : cleanAuthor(named)
     if (author == null && GROUP_LINE.test(line.rest)) groupLine = true
     raw.push({ line, author, body: author == null ? line.rest : line.rest.slice((named ?? '').length + 2) })

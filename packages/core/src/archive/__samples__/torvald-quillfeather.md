@@ -1,3 +1,3 @@
-# Josh Hart — guide profile
+# Torvald Quillfeather — guide profile
 
 Based in Taupō. Full day for two: 1100 NZD.

@@ -29,7 +29,7 @@ export async function listPeople(): Promise<ArchivePerson[]> {
   const { guides, inquiries } = await readPeople()
   const people: ArchivePerson[] = guides.map(g => ({
     kind: 'guide', id: g.id,
-    // "Kristina Placko & Daryl Paskell" are two names of one record.
+    // "Runa Vexholm & Odo Brackwell" are two names of one record.
     names: [...new Set([g.name, ...g.name.split(/\s*&\s*/)])],
     phones: g.phones.map(phoneKey).filter(p => p != null),
     emails: g.emails.map(e => e.trim().toLowerCase()),

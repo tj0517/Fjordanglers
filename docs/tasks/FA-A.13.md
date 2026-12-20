@@ -109,6 +109,7 @@ supabase db reset && supabase db diff --local
 - 2026-12-20 · `fflate` (zip w przeglądarce i na serwerze, strumieniowo) i `postal-mime` (czytanie maili) · obie bez własnych zależności, licencje MIT / MIT-0 · odrzucono własny parser MIME i zip.
 - 2026-12-20 · Surowy plik znika zaraz po wczytaniu do pamięci, przed parsowaniem; porzucone wgrania sprząta następne wgranie po 15 minutach · błąd w połowie nie zostawia pliku · odrzucono usuwanie na końcu.
 - 2026-12-20 · Mail bez Message-ID rozpoznaje kopię po stronie, adresie, czasie (2 dni) i treści bez cytatu · 837 z 1233 skopiowanych maili nie ma Message-ID · odrzucono porównanie samego Message-ID.
+- 2026-12-20 · Blokada pomijania maili z zapytań sprawdza klucz `src:` w warstwie danych przed usunięciem · takie wiersze tworzy tylko kopia z migracji, więc nic nie zmieni się między sprawdzeniem a usunięciem · odrzucono zmianę funkcji w bazie (nowa migracja).
 
 ## Notatki z realizacji
 - 2026-12-17, tj: K1 rusza od kompletu, wszystkie kanały wgrywają tj i Krzychu.
@@ -124,3 +125,7 @@ supabase db reset && supabase db diff --local
 - 2026-12-20, tj: przed pominięciem panel dopytuje, ile wiadomości zniknie.
 - 2026-12-20, tj: migracja (#285) przyjęta na produkcję, ale po #282; oba wdrożenia jednym uruchomieniem `deploy-db.yml`.
 - 2026-12-20: migracja na produkcji; odczyt: 1233 maile z 1233, 188 rozmów, 0 bez osoby. Podgląd ekranu czeka na tj.
+- 2026-12-20, tj: podgląd ekranu obejrzany, bez uwag.
+- 2026-12-20, tj: nazwa pliku zostaje na liście importów po pominięciu.
+- 2026-12-20, tj: rozmowa przypięta samą nazwą nie dostaje dodatkowego oznaczenia; tj wie, że prywatna rozmowa może trafić do klienta lub przewodnika o tym samym imieniu i nie widać tego na liście bez osoby.
+- 2026-12-20, tj: rozmów z mailami skopiowanymi z zapytań nie da się pominąć, można tylko zmienić osobę.

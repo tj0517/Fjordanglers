@@ -25,7 +25,7 @@ export function phoneKey(raw: string): string | null {
   return phone != null && /^\+[1-9]\d{6,14}$/.test(phone) ? phone : null
 }
 
-/** "https://instagram.com/Josh.Hart/?hl=en", "@josh.hart" → "joshhart": the export's folder names drop dots and underscores. */
+/** "https://instagram.com/Torvald.Quillfeather/?hl=en", "@torvald.quillfeather" → "torvaldquillfeather": the export's folder names drop dots and underscores. */
 export function instagramKey(raw: string): string {
   const path = /instagram\.com\/([^/?#]+)/i.exec(raw)?.[1] ?? raw
   return path.trim().replace(/^@/, '').toLowerCase().replace(/[._]/g, '')
