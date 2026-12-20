@@ -2,7 +2,7 @@
 id: FA-A.26
 title: Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki
 stage: A
-status: review
+status: done
 pr: https://github.com/tj0517/Fjordanglers/pull/296
 difficulty: L
 model: opus
@@ -118,3 +118,4 @@ git diff origin/main | grep -nE '^\+.*(as any|eslint-disable)'
 - 2026-12-20, tj (odpowiedzi na pytania agenta): (1) pozycja cennika dostaje pole „ile dni obejmuje” na ekranie Guides (domyślnie 1 = cena za dzień); pozycja na cały wyjazd tej długości wygrywa z ceną dzienną × dni. (2) Create Link dostępny także z Lost — zapytanie wraca przez Offer presented do Awaiting payment, historia pokazuje każdy krok. (3) Po Create Link oferta ma stan Accepted (stary panel pokazuje ją jak własne zaakceptowane oferty).
 - 2026-12-20, tj (odpowiedź na pytanie agenta): (4) nazwa i opis na stronie płatności z oferty — „Deposit — fishing trip with <przewodnik>” i „<pozycja> × <dni> · <wędkarze> · <daty>”.
 - 2026-12-20, tj (odpowiedź na pytanie agenta): test w przeglądarce i podgląd bez prawdziwych dostawców — lokalny przełącznik na stronie (jak `RESEND_DEV_FAKE`, odrzucany na produkcji): Stripe i AI odpowiadają z lokalnej atrapy, link `https://buy.stripe.test/…`, odczyt AI nie zwraca faktów.
+- 2026-12-20, accepted: #291 applied to production by deploy-db.yml and confirmed by a production read; #296: draft from price list or typed price, Edit with client price, Create Link + Copy, red proofs in the PR description, live preview approved by tj
