@@ -332,10 +332,13 @@ body {
   background: #FDFAF7;
   border-radius: 20px;
   box-shadow: 0 8px 28px rgba(10, 46, 77, 0.22);
-  padding: 0;
+  /* The card's inset is padding here, not a margin on the content: with no padding the content's
+     top and bottom margins collapse out of the frame, so the card touched its edges and the tip hung
+     14px below the frame. */
+  padding: 14px;
 }
 .fjord-popup .leaflet-popup-content {
-  margin: 14px;
+  margin: 0;
   font: inherit;
   line-height: normal;
 }
