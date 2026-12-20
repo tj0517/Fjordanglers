@@ -106,6 +106,9 @@ supabase db reset && supabase db diff --local
 - 2026-12-20 · Profil .md jest rozmową kanału `profile` z treścią w `archive_documents` · jedna lista i jedno przypisywanie · odrzucono osobny tor dla dokumentów.
 - 2026-12-20 · Pominięcie usuwa wiersz rozmowy, a nie zostawia znacznika · ponowne wgranie ma ją przywracać · odrzucono „pominięte” jako stan.
 - 2026-12-20 · Przeglądarka pakuje sam tekst eksportu do zip, bucket przyjmuje tylko zip do 50 MiB · eksport z mediami ma gigabajty, a funkcja na Vercelu i limit pliku w Storage tego nie przyjmą · odrzucono wysyłanie całego eksportu.
+- 2026-12-20 · `fflate` (zip w przeglądarce i na serwerze, strumieniowo) i `postal-mime` (czytanie maili) · obie bez własnych zależności, licencje MIT / MIT-0 · odrzucono własny parser MIME i zip.
+- 2026-12-20 · Surowy plik znika zaraz po wczytaniu do pamięci, przed parsowaniem; porzucone wgrania sprząta następne wgranie po 15 minutach · błąd w połowie nie zostawia pliku · odrzucono usuwanie na końcu.
+- 2026-12-20 · Mail bez Message-ID rozpoznaje kopię po stronie, adresie, czasie (2 dni) i treści bez cytatu · 837 z 1233 skopiowanych maili nie ma Message-ID · odrzucono porównanie samego Message-ID.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: K1 rusza od kompletu, wszystkie kanały wgrywają tj i Krzychu.
@@ -119,3 +122,4 @@ supabase db reset && supabase db diff --local
 - 2026-12-20, tj: mail z kilkoma osobami idzie do głównej osoby (nadawca, a przy naszych mailach pierwszy adresat).
 - 2026-12-20, tj: maile od automatów też się zapisują.
 - 2026-12-20, tj: przed pominięciem panel dopytuje, ile wiadomości zniknie.
+- 2026-12-20, tj: migracja (#285) przyjęta na produkcję, ale po #282; oba wdrożenia jednym uruchomieniem `deploy-db.yml`.
