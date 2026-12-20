@@ -2,14 +2,14 @@
 id: FA-A.13
 title: Import rozmów — eksporty WhatsApp, Instagram, Messenger, maile, iMessage, profile; przypięcie do ludzi
 stage: A
-status: in_progress
+status: done
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.13-conversation-import-db, feat/fa-a.13-conversation-import
-pr:
+pr: 285, 288
 depends_on: [FA-A.04]
 blocked_by_questions: []
 touches_db: true
@@ -106,6 +106,10 @@ supabase db reset && supabase db diff --local
 - 2026-12-20 · Profil .md jest rozmową kanału `profile` z treścią w `archive_documents` · jedna lista i jedno przypisywanie · odrzucono osobny tor dla dokumentów.
 - 2026-12-20 · Pominięcie usuwa wiersz rozmowy, a nie zostawia znacznika · ponowne wgranie ma ją przywracać · odrzucono „pominięte” jako stan.
 - 2026-12-20 · Przeglądarka pakuje sam tekst eksportu do zip, bucket przyjmuje tylko zip do 50 MiB · eksport z mediami ma gigabajty, a funkcja na Vercelu i limit pliku w Storage tego nie przyjmą · odrzucono wysyłanie całego eksportu.
+- 2026-12-20 · `fflate` (zip w przeglądarce i na serwerze, strumieniowo) i `postal-mime` (czytanie maili) · obie bez własnych zależności, licencje MIT / MIT-0 · odrzucono własny parser MIME i zip.
+- 2026-12-20 · Surowy plik znika zaraz po wczytaniu do pamięci, przed parsowaniem; porzucone wgrania sprząta następne wgranie po 15 minutach · błąd w połowie nie zostawia pliku · odrzucono usuwanie na końcu.
+- 2026-12-20 · Mail bez Message-ID rozpoznaje kopię po stronie, adresie, czasie (2 dni) i treści bez cytatu · 837 z 1233 skopiowanych maili nie ma Message-ID · odrzucono porównanie samego Message-ID.
+- 2026-12-20 · Blokada pomijania maili z zapytań sprawdza klucz `src:` w warstwie danych przed usunięciem · takie wiersze tworzy tylko kopia z migracji, więc nic nie zmieni się między sprawdzeniem a usunięciem · odrzucono zmianę funkcji w bazie (nowa migracja).
 
 ## Notatki z realizacji
 - 2026-12-17, tj: K1 rusza od kompletu, wszystkie kanały wgrywają tj i Krzychu.
@@ -119,3 +123,10 @@ supabase db reset && supabase db diff --local
 - 2026-12-20, tj: mail z kilkoma osobami idzie do głównej osoby (nadawca, a przy naszych mailach pierwszy adresat).
 - 2026-12-20, tj: maile od automatów też się zapisują.
 - 2026-12-20, tj: przed pominięciem panel dopytuje, ile wiadomości zniknie.
+- 2026-12-20, tj: migracja (#285) przyjęta na produkcję, ale po #282; oba wdrożenia jednym uruchomieniem `deploy-db.yml`.
+- 2026-12-20: migracja na produkcji; odczyt: 1233 maile z 1233, 188 rozmów, 0 bez osoby. Podgląd ekranu czeka na tj.
+- 2026-12-20, tj: podgląd ekranu obejrzany, bez uwag.
+- 2026-12-20, tj: nazwa pliku zostaje na liście importów po pominięciu.
+- 2026-12-20, tj: rozmowa przypięta samą nazwą nie dostaje dodatkowego oznaczenia; tj wie, że prywatna rozmowa może trafić do klienta lub przewodnika o tym samym imieniu i nie widać tego na liście bez osoby.
+- 2026-12-20, tj: rozmów z mailami skopiowanymi z zapytań nie da się pominąć, można tylko zmienić osobę.
+- 2026-12-20, odbiór tj: przyjęte, PR #285 (migracja, na produkcji) i #288 (kod). Dowody: testy parserów, deduplikacji, dopasowania, pomijania i dostępu, CI zielone na `78dee7db` (7 testów magazynu plików tylko lokalnie), odczyt produkcji 1233 z 1233 maili i 188 rozmów, podgląd na żywo bez uwag. Otwarte po wdrożeniu: pierwszy prawdziwy eksport (jeden mały czat) wgrywa tj; konto `staff` Krzycha na produkcji.

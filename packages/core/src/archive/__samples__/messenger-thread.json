@@ -1,0 +1,35 @@
+{
+  "participants": [
+    {
+      "name": "J\u00c3\u00b3nas \u00c3\u0096rn"
+    },
+    {
+      "name": "Krzysztof Example"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "J\u00c3\u00b3nas \u00c3\u0096rn",
+      "timestamp_ms": 1788775200000,
+      "content": "\u00c3\u0081in er g\u00c3\u00b3\u00c3\u00b0 \u00c3\u00ad j\u00c3\u00bal\u00c3\u00ad",
+      "reactions": [
+        {
+          "reaction": "\u00f0\u009f\u0091\u008d",
+          "actor": "Krzysztof Example"
+        }
+      ]
+    },
+    {
+      "sender_name": "Krzysztof Example",
+      "timestamp_ms": 1788775260000,
+      "content": "Takk",
+      "share": {
+        "link": "https://example.com/river"
+      }
+    }
+  ],
+  "title": "J\u00c3\u00b3nas \u00c3\u0096rn",
+  "is_still_participant": true,
+  "thread_path": "inbox/jonasorn_100000000000001",
+  "magic_words": []
+}
