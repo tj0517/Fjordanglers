@@ -737,6 +737,48 @@ export type Database = {
         }
         Relationships: []
       }
+      email_templates: {
+        Row: {
+          body: string
+          cta_label: string | null
+          eyebrow: string
+          heading: string
+          key: string
+          preheader: string
+          signature: string
+          steps: Json | null
+          subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          body: string
+          cta_label?: string | null
+          eyebrow?: string
+          heading: string
+          key: string
+          preheader?: string
+          signature?: string
+          steps?: Json | null
+          subject: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string
+          cta_label?: string | null
+          eyebrow?: string
+          heading?: string
+          key?: string
+          preheader?: string
+          signature?: string
+          steps?: Json | null
+          subject?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       expedition_guides: {
         Row: {
           availability_confidence: string
@@ -2734,6 +2776,7 @@ export type Database = {
           deposit_payment_link_url: string | null
           deposit_stripe_session_id: string | null
           email_thread_message_id: string | null
+          email_thread_subject: string | null
           experience_page_id: string | null
           external_offer_sent: boolean
           fa_notes: string | null
@@ -2824,6 +2867,7 @@ export type Database = {
           deposit_payment_link_url?: string | null
           deposit_stripe_session_id?: string | null
           email_thread_message_id?: string | null
+          email_thread_subject?: string | null
           experience_page_id?: string | null
           external_offer_sent?: boolean
           fa_notes?: string | null
@@ -2914,6 +2958,7 @@ export type Database = {
           deposit_payment_link_url?: string | null
           deposit_stripe_session_id?: string | null
           email_thread_message_id?: string | null
+          email_thread_subject?: string | null
           experience_page_id?: string | null
           external_offer_sent?: boolean
           fa_notes?: string | null
@@ -3616,6 +3661,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          automatic: boolean
           body: string
           channel: string
           counterpart: string
@@ -3623,6 +3669,9 @@ export type Database = {
           created_at: string
           direction: string
           drafted_by: string | null
+          email_in_reply_to: string | null
+          email_message_id: string | null
+          email_references: string[]
           external_id: string | null
           id: string
           inquiry_id: string
@@ -3634,6 +3683,7 @@ export type Database = {
           thread_key: string | null
         }
         Insert: {
+          automatic?: boolean
           body: string
           channel: string
           counterpart: string
@@ -3641,6 +3691,9 @@ export type Database = {
           created_at?: string
           direction: string
           drafted_by?: string | null
+          email_in_reply_to?: string | null
+          email_message_id?: string | null
+          email_references?: string[]
           external_id?: string | null
           id?: string
           inquiry_id: string
@@ -3652,6 +3705,7 @@ export type Database = {
           thread_key?: string | null
         }
         Update: {
+          automatic?: boolean
           body?: string
           channel?: string
           counterpart?: string
@@ -3659,6 +3713,9 @@ export type Database = {
           created_at?: string
           direction?: string
           drafted_by?: string | null
+          email_in_reply_to?: string | null
+          email_message_id?: string | null
+          email_references?: string[]
           external_id?: string | null
           id?: string
           inquiry_id?: string
