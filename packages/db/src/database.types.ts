@@ -1238,6 +1238,56 @@ export type Database = {
         }
         Relationships: []
       }
+      guide_areas: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          guide_id: string
+          id: string
+          name: string
+          shape: unknown
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          guide_id: string
+          id?: string
+          name: string
+          shape: unknown
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          guide_id?: string
+          id?: string
+          name?: string
+          shape?: unknown
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_areas_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guide_calendar_connect_links: {
         Row: {
           created_at: string
@@ -1738,6 +1788,13 @@ export type Database = {
           valid_to?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "guide_price_entries_area_fkey"
+            columns: ["guide_id", "area_id"]
+            isOneToOne: false
+            referencedRelation: "guide_areas"
+            referencedColumns: ["guide_id", "id"]
+          },
           {
             foreignKeyName: "guide_price_entries_corrects_id_fkey"
             columns: ["corrects_id"]
@@ -4527,6 +4584,87 @@ export type Database = {
         }[]
       }
       gettransactionid: { Args: never; Returns: unknown }
+      guide_area_create: {
+        Args: {
+          p_actor: string
+          p_guide_id: string
+          p_name: string
+          p_shape: Json
+        }
+        Returns: string
+      }
+      guide_area_delete: {
+        Args: {
+          p_actor: string
+          p_choice?: string
+          p_guide_id: string
+          p_id: string
+          p_pinned?: string[]
+          p_redate?: Json
+          p_replace?: string[]
+          p_version: number
+        }
+        Returns: string
+      }
+      guide_area_lock: {
+        Args: {
+          p_actor: string
+          p_guide_id: string
+          p_id: string
+          p_version: number
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          guide_id: string
+          id: string
+          name: string
+          shape: unknown
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "guide_areas"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      guide_area_rename: {
+        Args: {
+          p_actor: string
+          p_guide_id: string
+          p_id: string
+          p_name: string
+          p_version: number
+        }
+        Returns: string
+      }
+      guide_area_require_current: {
+        Args: { p_area_id: string; p_guide_id: string }
+        Returns: undefined
+      }
+      guide_area_reshape: {
+        Args: {
+          p_actor: string
+          p_guide_id: string
+          p_id: string
+          p_shape: Json
+          p_version: number
+        }
+        Returns: string
+      }
+      guide_area_write: {
+        Args: {
+          p_actor: string
+          p_new: Database["public"]["Tables"]["guide_areas"]["Row"]
+          p_old: Database["public"]["Tables"]["guide_areas"]["Row"]
+        }
+        Returns: string
+      }
       guide_field_add: {
         Args: {
           p_actor: string
