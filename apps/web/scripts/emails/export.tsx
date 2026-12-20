@@ -64,7 +64,7 @@ ${mails.map(mail => `<h2 id="${mail.name}" style="margin:40px 0 4px">${mail.name
     const { chromium } = await import('@playwright/test')
     const browser = await chromium.launch()
     for (const width of [600, 375]) {
-      const page = await browser.newPage({ viewport: { width, height: 800 }, deviceScaleFactor: 2 })
+      const page = await browser.newPage({ viewport: { width, height: 800 } })
       for (const mail of mails) {
         await page.goto(pathToFileURL(path.resolve(out, `${mail.name}.html`)).href, { waitUntil: 'networkidle' })
         await page.screenshot({ path: path.join(shots, `${mail.name}-${width}.png`), fullPage: true })

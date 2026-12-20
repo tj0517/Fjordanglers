@@ -181,3 +181,4 @@ Format: data · wybór · dlaczego · co odrzucone.
 - 20.12.2026 · nowy wątek z panelu wymaga wpisania tematu · bez tematu poszedłby domyślny „Your trip with FjordAnglers” · odrzucone: pusty temat.
 - 20.12.2026 · skrypt eksportu maili uruchamia vitest z własną konfiguracją (`pnpm --filter @fa/web emails:export`) · w repo nie ma innego narzędzia do uruchamiania TSX, a nowej zależności nie dodajemy · odrzucone: `tsx` jako nowa zależność.
 - 20.12.2026 · test z prawdziwym magazynem plików loguje się przez nowy pomocnik `@fa/db/testing/seed-session` · `@supabase/*` wolno importować tylko w `packages/db` · odrzucone: dopisanie testu do listy wyjątków lintera.
+- 20.12.2026 · zrzuty maili w `docs/design/email-2026-12/screenshots/` w zwykłej gęstości pikseli (600 i 375 px szerokości) · 22 pliki ważą 4,7 MB zamiast 14 MB · odrzucone: zrzuty w podwójnej gęstości.
