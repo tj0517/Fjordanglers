@@ -98,7 +98,7 @@ test.describe('the card', () => {
     await expect.poll(async () => (await createServiceClient().from('inquiry_events')
       .select('type, actor_kind, actor_id, from_status, to_status').eq('inquiry_id', inquiries.ids[0])).data,
     ).toEqual([{ type: 'status.changed', actor_kind: 'admin', actor_id: STAFF_ID, from_status: 'qualifying', to_status: 'waiting_guide' }])
-    await page.getByText('History', { exact: true }).click()
+    await page.locator('summary').filter({ hasText: 'History' }).click()
     await expect(page.getByRole('list', { name: 'History' })).toContainText('Phase: Collecting info →')
 
     await phase.selectOption('lost')
