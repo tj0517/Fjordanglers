@@ -24,9 +24,14 @@ describe('readPriceForm', () => {
 
   it('reads the entry and leaves out an empty row', () => {
     expect(readPriceForm(FORM)).toEqual({ ok: true, entry: {
-      name: 'Full day', areaId: null, currency: 'NZD', validFrom: '2026-09-01', validTo: null,
+      name: 'Full day', areaId: null, currency: 'NZD', days: 1, validFrom: '2026-09-01', validTo: null,
       prices: [{ anglers: 2, priceCents: 110_000 }, { anglers: 3, priceCents: 120_050 }],
     } })
+  })
+
+  it('reads the days an entry covers; empty is a day price', () => {
+    expect(readPriceForm({ ...FORM, days: ' 3 ' })).toMatchObject({ ok: true, entry: { days: 3 } })
+    expect(readPriceForm({ ...FORM, days: '' })).toMatchObject({ ok: true, entry: { days: 1 } })
   })
 
   it('carries the chosen area', () => {
@@ -35,6 +40,9 @@ describe('readPriceForm', () => {
 
   it.each<[string, Partial<PriceForm>, string]>([
     ['no name', { name: ' ' }, 'name'],
+    ['zero days', { days: '0' }, 'Days'],
+    ['more than 60 days', { days: '61' }, 'Days'],
+    ['days that are not a number', { days: '2.5' }, 'Days'],
     ['an unknown currency', { currency: 'NZB' }, 'currency'],
     ['an end before the start', { validTo: '2026-08-31' }, 'ends before'],
     ['no price', { prices: [{ anglers: '', price: '' }] }, 'at least one'],

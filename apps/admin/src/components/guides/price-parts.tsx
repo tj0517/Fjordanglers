@@ -8,17 +8,20 @@ import { INPUT, SMALL_LABEL } from './ui'
 
 export interface AreaName { id: string; name: string }
 
+/** 1 = a day price (FA-A.26). */
+export const daysText = (days: number | undefined) => (days == null || days === 1 ? 'per day' : `whole trip of ${days} days`)
+
 const areaText = (areas: AreaName[], id: string | null) =>
   id == null ? 'All areas' : areas.find(a => a.id === id)?.name ?? 'Deleted area'
 
-export type Content = Pick<PriceView, 'name' | 'areaId' | 'currency' | 'validFrom' | 'validTo' | 'prices'>
+export type Content = Pick<PriceView, 'name' | 'areaId' | 'currency' | 'days' | 'validFrom' | 'validTo' | 'prices'>
 
 export function EntryText({ entry, areas }: { entry: Content; areas: AreaName[] }) {
   return (
     <>
       <p className="text-sm font-semibold f-body text-foreground break-words">
         {entry.name} <span className="font-normal text-foreground/55">
-          · {entry.currency} · {areaText(areas, entry.areaId)} · {validityText(entry.validFrom, entry.validTo)}
+          · {entry.currency} · {daysText(entry.days)} · {areaText(areas, entry.areaId)} · {validityText(entry.validFrom, entry.validTo)}
         </span>
       </p>
       <ul className="my-1.5 grid gap-1">

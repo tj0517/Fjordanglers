@@ -15,6 +15,7 @@ const form = z.object({
   name:      text,
   areaId:    z.union([z.literal(''), id]),
   currency:  text,
+  days:      text.optional(),
   validFrom: z.union([z.literal(''), z.iso.date()]),
   validTo:   z.union([z.literal(''), z.iso.date()]),
   prices:    z.array(z.object({ anglers: text, price: text })).max(99),

@@ -13,6 +13,11 @@ const TIMEOUT_MS = 5_000
 
 /** A signed call to the site, a separate deployment. Throws unless it answered 2xx, with the reason it gave. */
 export async function callSite(path: string, body: object, timeoutMs = TIMEOUT_MS): Promise<void> {
+  await askSite(path, body, timeoutMs)
+}
+
+/** The same call, returning what the site answered (JSON, unchecked: the caller checks it with a schema). */
+export async function askSite(path: string, body: object, timeoutMs = TIMEOUT_MS): Promise<unknown> {
   const secret = panelSiteSecret()
   if (secret == null) throw new Error('PANEL_SITE_SECRET is not set')
   const url = new URL(path, publicSiteUrl())
@@ -26,11 +31,21 @@ export async function callSite(path: string, body: object, timeoutMs = TIMEOUT_M
     cache: 'no-store',
     signal: AbortSignal.timeout(timeoutMs),
   })
-  if (response.ok) return
   const answer: unknown = await response.json().catch(() => null)
-  const reason = answer != null && typeof answer === 'object' && 'error' in answer && typeof answer.error === 'string' ? `: ${answer.error.slice(0, 200)}` : ''
-  throw new Error(`the site answered ${response.status}${reason}`)
+  if (response.ok) return answer
+  throw new SiteError(response.status, reasonOf(answer))
 }
+
+/** The site refused or failed; `reason` is what it said, for a person, at most 200 characters. */
+export class SiteError extends Error {
+  constructor(readonly status: number, readonly reason: string | null) {
+    super(`the site answered ${status}${reason != null ? `: ${reason}` : ''}`)
+    this.name = 'SiteError'
+  }
+}
+
+const reasonOf = (answer: unknown) =>
+  answer != null && typeof answer === 'object' && 'error' in answer && typeof answer.error === 'string' ? answer.error.slice(0, 200) : null
 
 /**
  * Tells the site what a save changed, so the next visit shows it (apps/web/src/app/api/cms-refresh).

@@ -19,15 +19,15 @@ import { emitEvent, type EventActor } from '../events/emit'
 import { formatDepositAmount } from '../inquiries/deposit'
 import { getInquiryExperience, tripTitleOf, TRIP_TITLE_FALLBACK } from '../inquiries/experience-lookup'
 import type { FunnelDeps } from '../inquiries/funnel-facts'
-import { transition, TransitionError } from '../inquiries/state'
+import { transition, TransitionError, type InquiryStatus } from '../inquiries/state'
 import { checkProductDetails, linkProductFromEvents, type ProductDetails } from './product-details'
 
 export interface DepositLinkDeps {
   stripe:  Stripe
   /** Site address without a trailing slash: after paying, the angler lands on `<siteUrl>/inquiry/<id>/confirmed`. */
   siteUrl: string
-  /** For the draft of the message that carries the link. */
-  ai:      AiConfig
+  /** For the draft of the message that carries the link. Without it no message is drafted (the new panel, FA-A.26). */
+  ai?:     AiConfig
   /** What the app lets the funnel facts of a phase change use (FA-A.21). */
   funnel?: FunnelDeps
 }
@@ -36,6 +36,17 @@ interface DepositLinkParams {
   inquiryId: string
   product:   ProductDetails
   actor:     EventActor
+}
+
+interface CreateDepositLinkParams extends DepositLinkParams {
+  /**
+   * The phases to walk to `awaiting_payment`, each through `transition()` from the one before (FA-A.26).
+   * A step that fails switches the new link off and fails the call, so the link and the phase never
+   * disagree. Without it: one step, and a failure is only logged (the old panel, as before).
+   */
+  phasePath?:       readonly InquiryStatus[]
+  /** Refuse unless the inquiry's deposit is still this: the offer the person saw (FA-A.26). */
+  expectedDeposit?: { amountCents: number; currency: string }
 }
 
 /** Switches a link off in Stripe: its address stops taking payments. Throws what Stripe throws. */
@@ -61,7 +72,8 @@ export async function switchOffInquiryLink(
 }
 
 export type CreateDepositLinkResult =
-  | { success: true;  url: string; draftId?: string; draftError?: string }
+  /** `created`: false when the active link was returned (same amount, or another call made it first). */
+  | { success: true;  url: string; created?: boolean; draftId?: string; draftError?: string }
   | { success: false; error: string }
 
 /**
@@ -71,17 +83,17 @@ export type CreateDepositLinkResult =
  */
 export async function createDepositLink(
   svc:    DbClient,
-  params: DepositLinkParams,
+  params: CreateDepositLinkParams,
   deps:   DepositLinkDeps,
 ): Promise<CreateDepositLinkResult> {
-  const { inquiryId, product, actor } = params
+  const { inquiryId, product, actor, phasePath, expectedDeposit } = params
   const checked = checkProductDetails(product)
   if (!checked.ok) return { success: false, error: checked.error }
   const { name, description } = checked.details
 
   const { data: inq } = await svc
     .from('inquiries')
-    .select('id, angler_name, angler_email, party_size, deposit_amount_cents, deposit_currency, deposit_payment_link_id, deposit_payment_link_url, trip_id, experience_page_id, requested_dates, message, trip_country, assigned_guide_id, status')
+    .select('id, angler_name, angler_email, party_size, deposit_amount_cents, deposit_currency, deposit_payment_link_id, deposit_payment_link_url, deposit_paid_at, trip_id, experience_page_id, requested_dates, message, trip_country, assigned_guide_id, status')
     .eq('id', inquiryId)
     .single()
   if (inq == null) return { success: false, error: 'Inquiry not found' }
@@ -90,12 +102,18 @@ export async function createDepositLink(
     return { success: false, error: 'The inquiry is postponed — restore it before creating a payment link' }
   }
 
+  if (inq.deposit_paid_at != null) return { success: false, error: 'The deposit is already paid' }
+
   if (inq.deposit_amount_cents == null || inq.deposit_currency == null) {
     return { success: false, error: 'Deposit amount not set — save an amount before creating a link' }
   }
 
   const amountCents = inq.deposit_amount_cents
-  const currency    = inq.deposit_currency  // uppercase per FA-1.28 (EUR, USD, ISK, NZD)
+  const currency    = inq.deposit_currency.trim()  // uppercase per FA-1.28 (EUR, USD, ISK, NZD)
+  if (expectedDeposit != null && (expectedDeposit.amountCents !== amountCents || expectedDeposit.currency !== currency)) {
+    return { success: false, error: 'The deposit changed in the meantime. Reload the inquiry.' }
+  }
+  const walk = phasePath == null ? null : () => walkPhases(svc, inquiryId, phasePath, actor, deps.funnel)
 
   // ── One active link per inquiry ───────────────────────────────────────────
   // If a link already exists, check the amount/currency it was created for.
@@ -117,8 +135,10 @@ export async function createDepositLink(
       evt?.amount_cents === amountCents &&
       evt?.currency    === currency
     ) {
-      // Same amount and currency — re-use the existing Stripe link
-      return { success: true, url: inq.deposit_payment_link_url! }
+      // Same amount and currency — re-use the existing Stripe link. The phase follows it too.
+      const walked = await walk?.()
+      if (walked != null) return { success: false, error: walked }
+      return { success: true, url: inq.deposit_payment_link_url!, created: false }
     }
 
     // Amount or currency changed — must deactivate the old link before creating a new one
@@ -172,85 +192,119 @@ export async function createDepositLink(
     return { success: false, error: err instanceof Error ? err.message : 'Stripe error' }
   }
 
-  // Persist link id and URL on the inquiry row
-  await svc
+  // Persist link id and URL on the inquiry row, only over the link we read: two calls at once make one
+  // active link. The one that comes second switches its own link off and returns the first one's.
+  const previous = inq.deposit_payment_link_id
+  const claim = svc
     .from('inquiries')
     .update({ deposit_payment_link_id: paymentLink.id, deposit_payment_link_url: paymentLink.url })
     .eq('id', inquiryId)
+  const { data: claimed, error: claimError } = await (previous == null
+    ? claim.is('deposit_payment_link_id', null)
+    : claim.eq('deposit_payment_link_id', previous)).select('id').maybeSingle()
+  if (claimError != null || claimed == null) {
+    const off = await deactivateDepositLink(deps.stripe, paymentLink.id).then(() => true, (err: unknown) => {
+      console.error('[createPaymentLink] a link that was not saved could not be switched off:', paymentLink.id, err)
+      return false
+    })
+    if (claimError != null) {
+      console.error('[createPaymentLink] saving the link failed:', claimError.message)
+      return { success: false, error: off
+        ? 'The link could not be saved on the inquiry, so it was switched off. Please try again.'
+        : `The link could not be saved on the inquiry and could not be switched off in Stripe (${paymentLink.id}).` }
+    }
+    const { data: now } = await svc.from('inquiries').select('deposit_payment_link_url').eq('id', inquiryId).maybeSingle()
+    if (now?.deposit_payment_link_url == null) return { success: false, error: 'The inquiry changed in the meantime. Please try again.' }
+    return { success: true, url: now.deposit_payment_link_url, created: false }
+  }
+
+  if (walk != null) {
+    const walked = await walk()
+    if (walked != null) {
+      await deactivateDepositLink(deps.stripe, paymentLink.id).catch((err: unknown) => {
+        console.error('[createPaymentLink] could not switch off a link whose phase did not follow:', paymentLink.id, err)
+      })
+      await svc.from('inquiries').update({ deposit_payment_link_id: null, deposit_payment_link_url: null })
+        .eq('id', inquiryId).eq('deposit_payment_link_id', paymentLink.id)
+      return { success: false, error: `${walked} The link was switched off.` }
+    }
+  }
 
   // AI draft — always inserts a new row (never overwrites an existing draft).
   // If the draft fails, the link is still valid and visible on the card (O-23).
   let draftId:    string | undefined
   let draftError: string | undefined
-  try {
-    const amountString = formatDepositAmount(amountCents, currency)
+  if (deps.ai != null) {
+    try {
+      const amountString = formatDepositAmount(amountCents, currency)
 
-    // Fetch thread messages for context
-    const { data: threadData } = await svc
-      .from('messages')
-      .select('direction, channel, body, occurred_at, counterpart')
-      .eq('inquiry_id', inquiryId)
-      .neq('status', 'draft')
-      .order('occurred_at', { ascending: true })
-    const threadMessages = (threadData ?? []) as ConversationMessage[]
+      // Fetch thread messages for context
+      const { data: threadData } = await svc
+        .from('messages')
+        .select('direction, channel, body, occurred_at, counterpart')
+        .eq('inquiry_id', inquiryId)
+        .neq('status', 'draft')
+        .order('occurred_at', { ascending: true })
+      const threadMessages = (threadData ?? []) as ConversationMessage[]
 
-    // Fetch guide name
-    let guideName: string | null = null
-    if (inq.assigned_guide_id != null) {
-      const { data: g } = await svc
-        .from('guides')
-        .select('full_name')
-        .eq('id', inq.assigned_guide_id)
-        .single()
-      guideName = g?.full_name ?? null
-    }
+      // Fetch guide name
+      let guideName: string | null = null
+      if (inq.assigned_guide_id != null) {
+        const { data: g } = await svc
+          .from('guides')
+          .select('full_name')
+          .eq('id', inq.assigned_guide_id)
+          .single()
+        guideName = g?.full_name ?? null
+      }
 
-    // Load knowledge
-    const { instructions, entries } = await loadKnowledge({
-      country: inq.trip_country,
-      guideId: inq.assigned_guide_id,
-    })
-    if (instructions == null) {
-      throw new Error('No active instructions in agent_knowledge — add one before drafting.')
-    }
-
-    const draftText = await draftDepositLinkMessage({
-      inquiryId,
-      anglerName:      inq.angler_name,
-      anglerMessage:   inq.message ?? null,
-      requestedDates,
-      partySize,
-      status:          inq.status,
-      guideName,
-      instructions,
-      knowledgeEntries: entries,
-      tripTitle,
-      amountString,
-      linkUrl:         paymentLink.url,
-      threadMessages,
-      apiKey:          deps.ai.anthropicApiKey,
-    })
-
-    // Always INSERT — never overwrite an existing draft
-    const { data: inserted, error: insertErr } = await svc
-      .from('messages')
-      .insert({
-        inquiry_id:  inquiryId,
-        channel:     'email',
-        direction:   'outbound',
-        counterpart: 'angler',
-        body:        draftText,
-        status:      'draft',
-        drafted_by:  'agent',
-        occurred_at: new Date().toISOString(),
+      // Load knowledge
+      const { instructions, entries } = await loadKnowledge({
+        country: inq.trip_country,
+        guideId: inq.assigned_guide_id,
       })
-      .select('id')
-      .single()
-    if (insertErr != null) throw insertErr
-    draftId = inserted.id
-  } catch (err) {
-    console.error('[createPaymentLink] draft error:', err)
-    draftError = err instanceof Error ? err.message : 'Draft failed'
+      if (instructions == null) {
+        throw new Error('No active instructions in agent_knowledge — add one before drafting.')
+      }
+
+      const draftText = await draftDepositLinkMessage({
+        inquiryId,
+        anglerName:      inq.angler_name,
+        anglerMessage:   inq.message ?? null,
+        requestedDates,
+        partySize,
+        status:          inq.status,
+        guideName,
+        instructions,
+        knowledgeEntries: entries,
+        tripTitle,
+        amountString,
+        linkUrl:         paymentLink.url,
+        threadMessages,
+        apiKey:          deps.ai.anthropicApiKey,
+      })
+
+      // Always INSERT — never overwrite an existing draft
+      const { data: inserted, error: insertErr } = await svc
+        .from('messages')
+        .insert({
+          inquiry_id:  inquiryId,
+          channel:     'email',
+          direction:   'outbound',
+          counterpart: 'angler',
+          body:        draftText,
+          status:      'draft',
+          drafted_by:  'agent',
+          occurred_at: new Date().toISOString(),
+        })
+        .select('id')
+        .single()
+      if (insertErr != null) throw insertErr
+      draftId = inserted.id
+    } catch (err) {
+      console.error('[createPaymentLink] draft error:', err)
+      draftError = err instanceof Error ? err.message : 'Draft failed'
+    }
   }
 
   await emitEvent(svc, {
@@ -262,19 +316,46 @@ export async function createDepositLink(
     payload: { amount_cents: amountCents, currency, link_id: paymentLink.id, product_id: paymentLink.productId, name, description },
   })
 
-  try {
-    await transition(svc, inquiryId, 'awaiting_payment', {
-      actor,
-      reason: 'Payment link created',
-      funnel: deps.funnel,
-    })
-  } catch (err) {
-    if (!(err instanceof TransitionError && err.message.includes('already'))) {
-      console.warn('[createPaymentLink] transition warn:', err)
+  if (walk == null) {
+    try {
+      await transition(svc, inquiryId, 'awaiting_payment', {
+        actor,
+        reason: 'Payment link created',
+        funnel: deps.funnel,
+      })
+    } catch (err) {
+      if (!(err instanceof TransitionError && err.message.includes('already'))) {
+        console.warn('[createPaymentLink] transition warn:', err)
+      }
     }
   }
 
-  return { success: true, url: paymentLink.url, draftId, draftError }
+  return { success: true, url: paymentLink.url, created: true, draftId, draftError }
+}
+
+/** Each step from the phase before it. A message for a person, or null when every step was made. */
+async function walkPhases(
+  svc: DbClient,
+  inquiryId: string,
+  path: readonly InquiryStatus[],
+  actor: EventActor,
+  funnel: FunnelDeps | undefined,
+): Promise<string | null> {
+  const { data } = await svc.from('inquiries').select('status').eq('id', inquiryId).maybeSingle()
+  let from = data?.status ?? null
+  for (const to of path) {
+    if (from === to) continue
+    try {
+      await transition(svc, inquiryId, to, { actor, reason: 'Payment link created', funnel, ...(from != null ? { expectedFrom: from } : {}) })
+      from = to
+    } catch (err) {
+      console.error('[createPaymentLink] the phase did not follow the link:', err instanceof Error ? err.message : err)
+      return err instanceof TransitionError && err.stale
+        ? 'The inquiry changed in the meantime.'
+        : `The phase could not be moved to ${to}.`
+    }
+  }
+  return null
 }
 
 export type UpdateDepositLinkDetailsResult =

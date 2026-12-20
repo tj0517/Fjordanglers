@@ -55,7 +55,7 @@ export function cardView(card: GuideCard): CardView {
   const prices = card.prices
     .filter(p => p.state === 'proposed' || p.state === 'confirmed')
     .map((p): PriceView => ({
-      id: p.id, name: p.name, areaId: p.areaId, currency: p.currency, validFrom: p.validFrom, validTo: p.validTo, prices: p.prices,
+      id: p.id, name: p.name, areaId: p.areaId, currency: p.currency, days: p.days, validFrom: p.validFrom, validTo: p.validTo, prices: p.prices,
       source: sourceView(p), decided: p.state === 'confirmed' ? decided(p) : null,
     }))
   const country = card.fields.country.confirmed ?? card.fields.country.proposed.at(0)
