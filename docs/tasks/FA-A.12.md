@@ -81,7 +81,7 @@ Na karcie przewodnika (`/guides/[id]`) sekcja „Areas”, bezpośrednio nad „
 - [x] RED: klucz publiczny oraz sesja przewodnika i wędkarza nie czytają tabeli i nie uruchamiają funkcji; każda nowa akcja im odmawia i nic nie zapisuje.
 - [x] Zrzuty w `.fa-proofs/fa-a.12/`, lokalnie, nie commitowane.
 - [x] `supabase db reset` przechodzi, `supabase db diff --local` pusty, typy bez dryfu, `pnpm turbo run typecheck lint test build` zielone.
-- [ ] CI na ostatnim commicie obu PR-ów zielone (`check`, `knip`, `db`, `secrets`).
+- [x] CI na ostatnim commicie obu PR-ów zielone (`check`, `knip`, `db`, `secrets`).
 
 ## Poza zakresem
 - Bot sprawdzający, czy miejsce leży w obszarze; geokodowanie → poza planem (tj 17.12).
