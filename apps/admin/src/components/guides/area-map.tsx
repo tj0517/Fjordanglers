@@ -5,7 +5,7 @@
  * in the browser (`next/dynamic`, `ssr: false`), because Leaflet needs `window` as soon as it is imported.
  * Area names reach Leaflet as React children, never as a string, which it would read as HTML.
  */
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { Fragment, useEffect, useEffectEvent, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet-draw'
@@ -46,11 +46,24 @@ interface Props {
     shapes:     DrawnShape[]
     /** The next clicks outline a new shape. */
     outlining:  boolean
+    /** The first point of a new shape is on the map. */
+    onStarted:  () => void
     onOutlined: (ring: Position[]) => void
     /** Outlining ended, with a shape or without one (Escape). */
     onStop:     () => void
     onEdited:   (key: number, ring: Position[]) => void
   } | null
+}
+
+/** Every shape of every area, the largest first, so that a small one inside a large one can still be pointed at. */
+function shapesOf(areas: GuideArea[]) {
+  return areas
+    .flatMap(area => area.shape.coordinates.map(([ring], i) => {
+      const bounds = L.latLngBounds(toLeaflet(ring))
+      const size = (bounds.getEast() - bounds.getWest()) * (bounds.getNorth() - bounds.getSouth())
+      return { key: `${area.id}:${i}`, name: area.name, ring, size }
+    }))
+    .sort((a, b) => b.size - a.size)
 }
 
 export default function AreaMap({ areas, initial, draft }: Props) {
@@ -60,23 +73,27 @@ export default function AreaMap({ areas, initial, draft }: Props) {
       bounds={corners.length > 0 ? L.latLngBounds(corners) : initial}
       boundsOptions={FIT}
       maxBounds={WORLDS} minZoom={1} scrollWheelZoom={false}
-      className="isolate h-72 w-full rounded-2xl border border-primary/8 lg:h-[26rem]"
+      // A click or a tap on a shape focuses it; the browser's frame around it is for the keyboard only.
+      className="isolate h-72 w-full rounded-2xl border border-primary/8 lg:h-[26rem] [&_path:focus:not(:focus-visible)]:outline-none"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
       />
-      {areas.map(area => area.shape.coordinates.map(([ring], i) => (
-        // Leaflet keeps the options a layer was made with, so a new version is a new layer.
-        <Polygon key={`${area.id}:${area.version}:${i}`} positions={toLeaflet(ring)} pathOptions={STYLE} interactive={false}>
-          <Tooltip permanent direction="center">{area.name}</Tooltip>
-        </Polygon>
-      )))}
+      {/* Leaflet stacks layers in the order they were added and keeps the options they were made with: any change makes them all anew. */}
+      <Fragment key={`${draft == null}:${areas.map(a => `${a.id}:${a.version}`).join()}`}>
+        {shapesOf(areas).map(({ key, name, ring }) => (
+          // While somebody draws, the clicks belong to the drawing, also on top of a saved area.
+          <Polygon key={key} positions={toLeaflet(ring)} pathOptions={STYLE} interactive={draft == null}>
+            {draft == null && <Tooltip sticky>{name}</Tooltip>}
+          </Polygon>
+        ))}
+      </Fragment>
       {draft?.shapes.map((shape, i) => (
         <EditableShape key={shape.key} number={i + 1} ring={shape.ring} onEdited={ring => draft.onEdited(shape.key, ring)} />
       ))}
       {draft?.focus === true && <FitOnce rings={draft.shapes.map(s => s.ring)} />}
-      {draft?.outlining === true && <Outliner onOutlined={draft.onOutlined} onStop={draft.onStop} />}
+      {draft?.outlining === true && <Outliner onStarted={draft.onStarted} onOutlined={draft.onOutlined} onStop={draft.onStop} />}
     </MapContainer>
   )
 }
@@ -92,19 +109,25 @@ function FitOnce({ rings }: { rings: Position[][] }) {
 }
 
 /** Outline a shape click by click; a click on the first point closes it. */
-function Outliner({ onOutlined, onStop }: { onOutlined: (ring: Position[]) => void; onStop: () => void }) {
+function Outliner({ onStarted, onOutlined, onStop }: {
+  onStarted: () => void; onOutlined: (ring: Position[]) => void; onStop: () => void
+}) {
   const map = useMap()
+  const started = useEffectEvent(onStarted)
   const created = useEffectEvent((layer: L.Layer) => { if (layer instanceof L.Polygon) onOutlined(ringOf(layer)) })
   const stopped = useEffectEvent(onStop)
 
   useEffect(() => {
     const onCreated = (event: L.LeafletEvent) => created(event.layer)
+    const onVertex = () => started()
     const onDrawStop = () => stopped()
     const tool = new L.Draw.Polygon(map as L.DrawMap, { allowIntersection: false, showArea: false, shapeOptions: DRAWN })
+    map.on(L.Draw.Event.DRAWVERTEX, onVertex)
     map.on(L.Draw.Event.CREATED, onCreated)
     map.on(L.Draw.Event.DRAWSTOP, onDrawStop)
     tool.enable()
     return () => {
+      map.off(L.Draw.Event.DRAWVERTEX, onVertex)
       map.off(L.Draw.Event.CREATED, onCreated)
       map.off(L.Draw.Event.DRAWSTOP, onDrawStop)
       tool.disable()

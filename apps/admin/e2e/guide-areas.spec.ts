@@ -18,7 +18,8 @@ test.beforeEach(async ({ page }, info) => {
   await page.goto('/login')
   await page.getByLabel('Email address').fill('staff@seed.test')
   await page.getByLabel('Password').fill('seed-staff-password-2026')
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  // No mouse yet: on a phone there is none, and where it last was would take the hover back after a tap.
+  await page.getByLabel('Password').press('Enter')
   await page.waitForURL('**/inquiries')
 })
 test.afterEach(async () => { await guide.remove() })
@@ -28,6 +29,12 @@ const section = (page: Page) => page.getByRole('region', { name: 'Areas' })
 const map = (page: Page) => section(page).locator('.leaflet-container')
 const prices = (page: Page) => page.getByRole('region', { name: 'Price list' })
 const outlines = (page: Page) => map(page).locator('path.leaflet-interactive, .leaflet-overlay-pane path')
+const names = (page: Page) => map(page).locator('.leaflet-tooltip')
+/** The one name on the map; Leaflet fades the one before it out for 200 ms. */
+async function expectName(page: Page, name: string) {
+  await expect(names(page)).toHaveCount(1)
+  await expect(names(page)).toHaveText(name)
+}
 const areas = () => readGuideAreas(guide.id)
 const current = async () => (await guide.prices()).filter(p => p.state === 'confirmed')
 const pin = (areaId: string | null, priceCents = 110_000, name = 'Full day') =>
@@ -39,6 +46,25 @@ async function openCard(page: Page) {
   await page.goto(`/guides/${guide.id}`)
   await expect(map(page)).toBeVisible()
   await map(page).scrollIntoViewIfNeeded()
+}
+
+/** The middle of a drawn path, on the screen. */
+async function middle(path: Locator) {
+  const box = await path.boundingBox()
+  if (box == null) throw new Error('no outline')
+  return [box.x + box.width / 2, box.y + box.height / 2] as const
+}
+
+/** The first two corners of a shape, left open. */
+async function startShape(page: Page, x: number, y: number) {
+  const box = await map(page).boundingBox()
+  if (box == null) throw new Error('no map')
+  for (const dx of [0, 60]) {
+    await page.mouse.move(box.x + x + dx, box.y + y, { steps: 3 })
+    await page.mouse.down()
+    await page.mouse.up()
+    await page.waitForTimeout(120)
+  }
 }
 
 /**
@@ -84,7 +110,13 @@ test('an area with two separate shapes, a name and a pinned price are there afte
   await page.reload()
   await expect(row).toContainText('Two lakes · 1 price')
   await expect(outlines(page)).toHaveCount(2)
-  await expect(map(page).locator('.leaflet-tooltip')).toHaveText(['Two lakes', 'Two lakes'])
+  await expect(names(page)).toHaveCount(0)
+  for (const shape of [0, 1]) {
+    await page.mouse.move(...await middle(outlines(page).nth(shape)))
+    await expectName(page, 'Two lakes')
+    await page.mouse.move(0, 0)
+    await expect(names(page)).toHaveCount(0)
+  }
   await expect(entry).toContainText('· Two lakes ·')
   const [area] = await areas()
   expect(area.shape.coordinates).toHaveLength(2)
@@ -154,9 +186,94 @@ test('a failed save keeps the drawing and the typed name; a name with markup is 
   }
   await button(form, 'Save').click()
   await expect(form).toHaveCount(0)
-  await expect(map(page).locator('.leaflet-tooltip', { hasText: '<img' })).toHaveText(markup)
-  await expect(map(page).locator('.leaflet-tooltip img')).toHaveCount(0)
+  await expect(outlines(page)).toHaveCount(2)
+  const box = await map(page).boundingBox()
+  if (box == null) throw new Error('no map')
+  await page.mouse.move(box.x + 105, box.y + 45)
+  await expectName(page, markup)
+  await expect(names(page).locator('img')).toHaveCount(0)
   expect(await page.title()).not.toBe('hacked')
+})
+
+const UNFINISHED = 'Close the shape you started, or drop it.'
+
+test('a new area with an unfinished shape is not saved until the shape is closed or dropped', async ({ page }) => {
+  await openCard(page)
+  await button(section(page), 'Draw area').click()
+  const form = section(page).getByRole('form', { name: 'New area' })
+  await outline(page, 120, 120)
+  await form.getByLabel('Area name').fill('Two lakes')
+  await button(form, 'Add another shape').click()
+  await startShape(page, 420, 160)
+  await button(form, 'Save').click()
+  await expect.soft(section(page).getByRole('alert')).toHaveText(UNFINISHED)
+  expect((await areas()).map(a => `${a.name}: ${a.shape.coordinates.length} shape`)).toEqual([])
+  await expect(form).toContainText('Shape 1')
+  await expect(form.getByLabel('Area name')).toHaveValue('Two lakes')
+
+  await button(form, 'Drop unfinished shape').click()
+  await expect(section(page).getByRole('alert')).toHaveCount(0)
+  await expect(form).toContainText('Shape 1')
+  await expect(form).not.toContainText('Shape 2')
+  await button(form, 'Save').click()
+  await expect(form).toHaveCount(0)
+  expect(await areas()).toMatchObject([{ name: 'Two lakes', shape: { coordinates: { length: 1 } } }])
+})
+
+test('edit shape with an unfinished shape is not saved; closing it saves both', async ({ page }) => {
+  await guide.area('Lake Taupō', STAFF_ID)
+  const before = await areas()
+  await openCard(page)
+  await button(section(page), 'Edit shape').click()
+  const form = section(page).getByRole('form', { name: 'Edit shape' })
+  await button(form, 'Add another shape').click()
+  await startShape(page, 80, 20)
+  await button(form, 'Save').click()
+  await expect.soft(section(page).getByRole('alert')).toHaveText(UNFINISHED)
+  expect(await areas()).toEqual(before)
+
+  const box = await map(page).boundingBox()
+  if (box == null) throw new Error('no map')
+  for (const [x, y] of [[140, 70], [80, 20]]) {
+    await page.mouse.move(box.x + x, box.y + y, { steps: 3 })
+    await page.mouse.down()
+    await page.mouse.up()
+    await page.waitForTimeout(120)
+  }
+  await expect(form).toContainText('Shape 2')
+  await expect(section(page).getByRole('alert')).toHaveCount(0)
+  // Nothing clicked yet: there is nothing to lose, so Save works.
+  await button(form, 'Add another shape').click()
+  await button(form, 'Save').click()
+  await expect(form).toHaveCount(0)
+  expect((await areas())[0].shape.coordinates).toHaveLength(2)
+})
+
+test('a new area can be outlined on top of an existing one, and both names can be read', async ({ page }) => {
+  const id = await guide.area('Big lake', STAFF_ID)
+  await openCard(page)
+  const [x, y] = await middle(outlines(page))
+  const box = await map(page).boundingBox()
+  if (box == null) throw new Error('no map')
+  await button(section(page), 'Draw area').click()
+  const form = section(page).getByRole('form', { name: 'New area' })
+  await outline(page, x - box.x, y - box.y, 40)
+  await expect(form).toContainText('Shape 1')
+  await expectName(page, 'Shape 1')
+  await form.getByLabel('Area name').fill('Small bay')
+  await button(form, 'Save').click()
+  await expect(form).toHaveCount(0)
+  expect((await areas()).map(a => [a.name, a.version])).toEqual([['Big lake', 1], ['Small bay', 1]])
+
+  // Also after the big one was saved last, and would lie on top.
+  await renameGuideArea({ guideId: guide.id, areaId: id, version: 1, name: 'Bigger lake', actorId: STAFF_ID })
+  await openCard(page)
+  await expect(outlines(page)).toHaveCount(2)
+  const [cx, cy] = await middle(outlines(page).first())
+  await page.mouse.move(cx + 20, cy + 20)
+  await expectName(page, 'Small bay')
+  await page.mouse.move(cx - 20, cy - 20)
+  await expectName(page, 'Bigger lake')
 })
 
 test('somebody else changed the area first: the message, the current state and the drawing', async ({ page }) => {
@@ -256,6 +373,11 @@ test.describe('on a phone', () => {
     const price = await pin(null)
     await openCard(page)
     await expect(outlines(page)).toHaveCount(1)
+    await expect(names(page)).toHaveCount(0)
+    await page.touchscreen.tap(...await middle(outlines(page)))
+    await page.waitForTimeout(500)
+    await expectName(page, 'Lake Taupō')
+    await expect(outlines(page)).toHaveCSS('outline-style', 'none')
     const row = section(page).locator('[data-area]')
     await expect(row).toContainText('Lake Taupō · 0 prices')
     await expect(button(section(page), 'Draw area')).toHaveCount(0)

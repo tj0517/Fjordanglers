@@ -17,8 +17,8 @@ const AreaMap = dynamic(() => import('./area-map'), {
   loading: () => <div className="h-72 rounded-2xl border border-primary/8 bg-primary/4 lg:h-[26rem]" />,
 })
 
-/** `areaId` null = a new area. `stale`: somebody else changed it first, so what is saved now is shown too. */
-interface Draft { areaId: string | null; name: string; shapes: DrawnShape[]; outlining: boolean; stale: boolean }
+/** `areaId` null = a new area. `started`: a shape with a point on the map, not closed yet. `stale`: somebody else changed it first, so what is saved now is shown too. */
+interface Draft { areaId: string | null; name: string; shapes: DrawnShape[]; outlining: boolean; started: boolean; stale: boolean }
 
 /**
  * Where the guide works (FA-A.12). Every change names the version of the area on the screen, so a
@@ -42,7 +42,14 @@ export function Areas({ guideId, areas, entries, country }: {
   const gone = draft?.areaId != null && edited == null
   const busy = draft != null || pending
 
-  function saveDraft({ name, shapes }: Draft) {
+  /** Outlining is over: closed, dropped, or ended with Escape. */
+  function stopOutlining() {
+    change({ outlining: false, started: false })
+    setError(null)
+  }
+
+  function saveDraft({ name, shapes, started }: Draft) {
+    if (started) return setError('Close the shape you started, or drop it.')
     const shape = { type: 'MultiPolygon' as const, coordinates: shapes.map(s => [s.ring]) }
     run(
       () => edited == null
@@ -67,7 +74,7 @@ export function Areas({ guideId, areas, entries, country }: {
         <h2 className="text-foreground text-lg font-bold f-display">Areas</h2>
         {/* Drawing needs a mouse: from the width where the panel shows its computer layout (tj, 2026-12-20). */}
         <div className="hidden lg:block">
-          <Button disabled={busy} onClick={() => open({ areaId: null, name: '', shapes: [], outlining: true, stale: false })}>Draw area</Button>
+          <Button disabled={busy} onClick={() => open({ areaId: null, name: '', shapes: [], outlining: true, started: false, stale: false })}>Draw area</Button>
         </div>
       </div>
 
@@ -77,9 +84,11 @@ export function Areas({ guideId, areas, entries, country }: {
         draft={draft == null ? null : {
           focus:      draft.areaId != null,
           shapes:     draft.shapes,
-          outlining:  draft.outlining,
+          // Not while a save is on its way: a shape started then would be lost with the form.
+          outlining:  draft.outlining && !pending,
+          onStarted:  () => change({ started: true }),
           onOutlined: ring => setDraft(now => (now == null ? null : { ...now, shapes: [...now.shapes, drawn(ring)] })),
-          onStop:     () => change({ outlining: false }),
+          onStop:     stopOutlining,
           onEdited:   (key, ring) => setDraft(now => (
             now == null ? null : { ...now, shapes: now.shapes.map(s => (s.key === key ? { key, ring } : s)) }
           )),
@@ -103,6 +112,9 @@ export function Areas({ guideId, areas, entries, country }: {
                 <Button aria-label={`Remove shape ${i + 1}`} disabled={pending} onClick={() => change({ shapes: draft.shapes.filter(s => s !== shape) })}>Remove</Button>
               </li>
             ))}
+            {draft.started && (
+              <li><Button disabled={pending} onClick={stopOutlining}>Drop unfinished shape</Button></li>
+            )}
             {!draft.outlining && (
               <li><Button disabled={pending} onClick={() => change({ outlining: true })}>{draft.shapes.length === 0 ? 'Draw a shape' : 'Add another shape'}</Button></li>
             )}
@@ -147,7 +159,7 @@ export function Areas({ guideId, areas, entries, country }: {
                         <Button
                           disabled={busy}
                           onClick={() => open({
-                            areaId: area.id, name: area.name, outlining: false, stale: false,
+                            areaId: area.id, name: area.name, outlining: false, started: false, stale: false,
                             shapes: area.shape.coordinates.map(([ring]) => drawn(ring)),
                           })}
                         >

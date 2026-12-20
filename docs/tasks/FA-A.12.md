@@ -37,9 +37,13 @@ Krzychu rysuje na mapie obszar albo kilka obszarów, w których przewodnik dzia�
 
 Na karcie przewodnika (`/guides/[id]`) sekcja „Areas”, bezpośrednio nad „Price list”.
 
-**Sekcja.** Mapa ze wszystkimi obszarami przewodnika i ich nazwami, przycisk „Draw area”, a pod mapą lista: jeden wiersz na obszar z nazwą, liczbą przypiętych cen i akcjami Rename, Edit shape, Delete.
+**Sekcja.** Mapa z kształtami wszystkich obszarów przewodnika, przycisk „Draw area”, a pod mapą lista: jeden wiersz na obszar z nazwą, liczbą przypiętych cen i akcjami Rename, Edit shape, Delete.
 
 **Rysowanie.** Krzychu klika „Draw area”, obrysowuje rejon, wpisuje nazwę i zapisuje. Jeden obszar może mieć kilka osobnych kształtów pod jedną nazwą, na przykład dwa jeziora oddalone o 40 km z tą samą ceną. „Edit shape” przesuwa punkty, dodaje kolejny kształt albo usuwa jeden. Obszar ma zawsze co najmniej jeden kształt. Narysowany obszar obowiązuje od razu, bez potwierdzania. Obszary jednego przewodnika mogą się nakładać, ale dwa nie mogą mieć tej samej nazwy.
+
+**Nazwy na mapie** (tj, 2026-12-20, po podglądzie). Mapa pokazuje same kształty. Nazwa obszaru pojawia się, gdy mysz jest nad jednym z jego kształtów, a na telefonie po stuknięciu.
+
+**Niedokończony kształt** (tj, 2026-12-20, po podglądzie). Gdy kształt jest zaczęty, ale niezamknięty, „Save” niczego nie zapisuje. Komunikat prosi, żeby go zamknąć albo porzucić, a wszystko narysowane i wpisane zostaje.
 
 **Ceny.** Formularz cennika ma pole „Area”: „All areas” albo jeden z obszarów tego przewodnika. Pozycja ma jeden obszar albo wszystkie. Nazwa obszaru stoi przy cenie. Istniejącą cenę przenosi się do innego obszaru przez „Correct”. Pytanie o dwie ceny za to samo działa jak dziś, osobno dla każdego obszaru.
 
@@ -111,6 +115,9 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-20 · okno usuwania na natywnym `<dialog>` · fokus i Escape bez nowej biblioteki.
 - 2026-12-20 · mapa pozwala wyjść poza 180. południk, a narysowane punkty wracają do −180…180 · Nowa Zelandia leży tuż przy krawędzi i inaczej nie stanęłaby na środku.
 - 2026-12-20 · nazwa obszaru w tytule okna fontem treści · Fraunces z repo nie ma „ō” i pokazywał „Taupo¯”.
+- 2026-12-20 · podczas rysowania i zmiany kształtu zapisane obszary nie reagują na mysz, więc ich nazw wtedy nie widać · inaczej przejmowałyby kliknięcia rysunku.
+- 2026-12-20 · większe kształty leżą pod mniejszymi · inaczej nazwy małego obszaru wewnątrz dużego nie dałoby się odczytać.
+- 2026-12-20 · w trakcie zapisu nie da się zacząć nowego kształtu · zniknąłby razem z formularzem.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: „zaznaczyć obszar na mapie, w jakim on działa… pod bota też”; cennik przypięty do rejonu „byłoby genialnie”.
@@ -118,3 +125,5 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-20, tj: jeden obszar może mieć kilka kształtów.
 - 2026-12-20, tj: na telefonie ogląda, zmienia nazwy i przypina, ale nie rysuje.
 - 2026-12-20, tj: obraz ekranu zatwierdzony.
+- 2026-12-20, tj (review, runda 1): „Save” z niedokończonym kształtem nic nie zapisuje; komunikat prosi o zamknięcie albo porzucenie kształtu, a rysunek i nazwa zostają.
+- 2026-12-20, tj (review, runda 1): mapa pokazuje same kształty, a nazwę dopiero po najechaniu myszą albo stuknięciu na telefonie.
