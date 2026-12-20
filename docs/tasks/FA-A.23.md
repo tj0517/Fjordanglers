@@ -112,6 +112,11 @@ git diff origin/main | grep -nE '^\+.*(as any|eslint-disable)'
 - 2026-12-20 · dwie tabele: `inquiry_read_starts` (od kiedy liczymy danej osobie) i `inquiry_read_marks` (dokąd przeczytała) · start zapisuje się przy pierwszym otwarciu listy, więc dzień uruchomienia i nowa osoba działają tak samo, bez zgadywania daty wdrożenia · odrzucone: data uruchomienia w migracji (wiadomości między migracją a wdrożeniem świeciłyby się pierwszego dnia).
 - 2026-12-20 · nieprzeczytane liczone po `messages.created_at` (kiedy dotarło do nas), nie po `occurred_at` · wiadomość przypięta później ze starszą datą też ma się zaświecić.
 - 2026-12-20 · nowy typ zdarzenia nie wymaga zmiany w bazie: `inquiry_events.type` jest tekstem bez listy dozwolonych wartości.
+- 2026-12-20 · link wyłącza nowa trasa strony `POST /api/deposit-link-off` z tym samym podpisem co `cms-refresh` · przyjmuje tylko link, który trzyma wskazane zapytanie, więc nawet z podpisem nie da się nią wyłączyć niczego innego · odrzucone: klucz Stripe w panelu.
+- 2026-12-20 · wpłata na odłożonym z Awaiting payment idzie dwoma krokami jak dotąd, z wcześniejszej fazy od razu `postponed → paid` · historia nie twierdzi, że zapytanie czekało na płatność, gdy nie czekało · tabela przejść bez zmian, więc ręczny ruch nadal jest odrzucany.
+- 2026-12-20 · każda akcja odsyła fazę (albo datę), którą osoba widziała · gdy ktoś zmienił ją w międzyczasie, nic się nie zapisuje i karta pokazuje stan aktualny.
+- 2026-12-20 · fakty do lejka: panel zawsze czyta też to, co odczytało AI, bez przełącznika `AI_PHASE_ENABLED` · przy wyłączonym przełączniku nic ich nie zapisuje, więc nie trzeba drugiej zmiennej środowiskowej.
+- 2026-12-20 · przeczytanie zapisuje efekt w przeglądarce, nie render strony · prefetch też renderuje, a efektu nie uruchamia.
 
 ## Notatki z realizacji
 - 2026-12-20, tj: historia na karcie pokazuje dosłownie wszystko, razem z wiadomościami i decyzjami bota.

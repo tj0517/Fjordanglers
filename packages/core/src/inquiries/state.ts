@@ -8,6 +8,7 @@
  *    └────────────────────▶ (complete brief)
  *
  *   any phase before payment ─▶ postponed (with a date) ─▶ the phase it came from
+ *                                                        └▶ paid, only by a deposit (transitionToPaid)
  *   any phase except completed ─▶ lost | cancelled
  *   lost ─▶ qualifying | waiting_guide | offer_presented   (the angler came back, FA-1.76)
  *
@@ -216,7 +217,8 @@ export const LOST_REASON_LABELS: Record<LostReasonCode, string> = {
 // ─── transition ───────────────────────────────────────────────────────────────
 
 export class TransitionError extends Error {
-  constructor(message: string) {
+  /** `stale`: the inquiry is no longer what the caller saw; reading it again may be enough. */
+  constructor(message: string, readonly stale = false) {
     super(message)
     this.name = 'TransitionError'
   }
@@ -249,7 +251,7 @@ export interface TransitionResult {
 }
 
 /** The date of coming back: a real calendar date, today (Warsaw) or later. */
-function requireReturnDate(value: string | null | undefined): string {
+export function requireReturnDate(value: string | null | undefined): string {
   if (value == null || value === '') {
     throw new TransitionError('A return date is required when postponing.')
   }
@@ -279,6 +281,16 @@ export async function transition(
   to: InquiryStatus,
   opts: TransitionOptions,
 ): Promise<TransitionResult> {
+  return move(client, inquiryId, to, opts, canTransition)
+}
+
+async function move(
+  client: EventClient,
+  inquiryId: string,
+  to: InquiryStatus,
+  opts: TransitionOptions,
+  isAllowed: typeof canTransition,
+): Promise<TransitionResult> {
   if (!isInquiryStatus(to)) {
     throw new TransitionError(`Unknown status ${JSON.stringify(to)}`)
   }
@@ -303,12 +315,12 @@ export async function transition(
 
   const from = current.status
   if (opts.expectedFrom != null && opts.expectedFrom !== from) {
-    throw new TransitionError(`Inquiry ${inquiryId} changed underneath us — it is no longer ${opts.expectedFrom}`)
+    throw new TransitionError(`Inquiry ${inquiryId} changed underneath us — it is no longer ${opts.expectedFrom}`, true)
   }
   if (canonicalStatus(from) === to) {
     throw new TransitionError(`Inquiry is already ${STATUS_LABELS[to]}`)
   }
-  if (!canTransition(from, to, current.postponed_from)) {
+  if (!isAllowed(from, to, current.postponed_from)) {
     const allowed = nextStatuses(from, current.postponed_from)
     throw new TransitionError(
       `${from} → ${to} is not an allowed transition` +
@@ -348,7 +360,7 @@ export async function transition(
   }
   if (updated == null) {
     throw new TransitionError(
-      `Inquiry ${inquiryId} changed underneath us — it is no longer ${from}. Reload and try again.`,
+      `Inquiry ${inquiryId} changed underneath us — it is no longer ${from}. Reload and try again.`, true,
     )
   }
 
@@ -404,9 +416,11 @@ export async function transition(
 /**
  * A deposit landed: the inquiry becomes `paid`.
  *
- * The client can pay a live link while the inquiry is postponed. When it was postponed from
- * `awaiting_payment` it first returns there, so `paid` keeps its one way in and both steps
- * are in the history (tj, 2026-12-19). From any other phase `transition()` refuses, as before.
+ * The client can pay a live link while the inquiry is postponed, whatever phase it was postponed from,
+ * and that ends in `paid` (tj, 2026-12-20). From `awaiting_payment` it first returns there, so both
+ * steps are in the history (tj, 2026-12-19); from an earlier phase it goes straight to `paid`, because
+ * it never waited for a payment. This is the only way from `postponed` to `paid`: the table, and with
+ * it `transition()` and every manual choice, does not have it. Other phases follow the table.
  */
 export async function transitionToPaid(
   client: EventClient,
@@ -421,10 +435,32 @@ export async function transitionToPaid(
   if (error != null) {
     throw new TransitionError(`Could not read inquiry ${inquiryId}: ${error.message}`)
   }
-  if (current?.status === 'postponed' && current.postponed_from === 'awaiting_payment') {
+  if (current?.status !== 'postponed') return transition(client, inquiryId, 'paid', opts)
+  if (current.postponed_from === 'awaiting_payment') {
     await transition(client, inquiryId, 'awaiting_payment', {
       ...opts, reason: 'The client paid while the inquiry was postponed',
     })
+    return transition(client, inquiryId, 'paid', opts)
   }
-  return transition(client, inquiryId, 'paid', opts)
+  return move(client, inquiryId, 'paid', { ...opts, expectedFrom: 'postponed' }, () => true)
+}
+
+/**
+ * A phase picked by a person in the new panel (FA-A.23). Paid without a deposit is refused: a booking is
+ * a paid deposit, not a phase someone set (CLAUDE.md rule 7). Recording one is `recordPastPayment()`.
+ */
+export async function changePhaseByHand(
+  client: EventClient,
+  inquiryId: string,
+  to: InquiryStatus,
+  opts: TransitionOptions,
+): Promise<TransitionResult> {
+  if (to === 'paid') {
+    const { data, error } = await client.from('inquiries').select('deposit_paid_at').eq('id', inquiryId).maybeSingle()
+    if (error != null) throw new TransitionError(`Could not read inquiry ${inquiryId}: ${error.message}`)
+    if (data != null && data.deposit_paid_at == null) {
+      throw new TransitionError('No deposit is recorded. Enter the amount, the currency and the payment date.')
+    }
+  }
+  return transition(client, inquiryId, to, opts)
 }
