@@ -2,7 +2,7 @@
 id: FA-A.13
 title: Import rozmów — eksporty WhatsApp, Instagram, Messenger, maile, iMessage, profile; przypięcie do ludzi
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:

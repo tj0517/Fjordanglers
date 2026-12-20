@@ -3,7 +3,8 @@ import { CONVERSATIONS_PAGE, type ArchivedConversation, type ArchivedPerson, typ
 import { CARD } from '@/components/guides/ui'
 import { channelText, counted } from '@/lib/archive-text'
 import { momentText } from '@/lib/guide-text'
-import { AssignControl, type PersonChoice } from './assign-control'
+import { AssignControl } from './assign-control'
+import type { PersonChoice } from './assign-form'
 import { Pager } from './pager'
 
 const personText = (person: ArchivedPerson | null) => (person == null ? 'No person' : `${person.name} (${person.kind})`)

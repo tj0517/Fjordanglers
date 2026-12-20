@@ -24,6 +24,7 @@ export function createArchiveFixtures() {
   const guides: string[] = []
   const inquiries: string[] = []
   const imports: string[] = []
+  const copied: string[] = []
   const list = (ids: string[]) => ids.map(id => `'${id}'`).join(',') || 'null'
 
   return {
@@ -54,6 +55,18 @@ export function createArchiveFixtures() {
       if (error != null) throw new Error(error.message)
       return data.id
     },
+    /**
+     * Copies the live e-mails of one address to the archive, the way the migration did it. The copy takes
+     * every e-mail in the database, also those of tests running next to this one: the conversations it
+     * opens for others are removed in the same transaction.
+     */
+    copyMails(address: string) {
+      copied.push(address)
+      sql(`do $$ begin
+        perform public.archive_copy_inquiry_emails();
+        delete from public.archive_conversations where channel = 'email' and created_at = now() and match_key <> '${address}';
+      end $$`)
+    },
     async conversation(id: string) {
       const { data, error } = await db.from('archive_conversations').select('*').eq('id', id).maybeSingle()
       if (error != null) throw new Error(error.message)
@@ -73,7 +86,8 @@ export function createArchiveFixtures() {
       sql(`
         delete from public.audit_log where table_name = 'archive_conversations' and record_id in (select conversation_id from public.archive_import_conversations where import_id in (${list(imports)}));
         delete from public.archive_conversations where id in (select conversation_id from public.archive_import_conversations where import_id in (${list(imports)}))
-          or guide_id in (${list(guides)}) or inquiry_id in (${list(inquiries)});
+          or guide_id in (${list(guides)}) or inquiry_id in (${list(inquiries)})
+          or (channel = 'email' and match_key in (${list(copied)}));
         delete from public.archive_imports where id in (${list(imports)});
         delete from public.inquiries where id in (${list(inquiries)});
         delete from public.guides where id in (${list(guides)});

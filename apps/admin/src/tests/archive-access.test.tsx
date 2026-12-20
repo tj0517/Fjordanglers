@@ -25,11 +25,12 @@ vi.mock('@fa/db/archive/store', async (original) => {
 })
 vi.mock('@/components/archive/assign-control', async (original) => {
   const real = await original<typeof import('@/components/archive/assign-control')>()
+  const { AssignForm } = await import('@/components/archive/assign-form')
   const save = { run: () => {}, error: null, setError: () => {}, pending: false }
   return {
     ...real,
     AssignControl: (props: Parameters<typeof real.AssignControl>[0]) => (
-      controls.opened ? <real.AssignForm {...props} save={save} onClose={() => {}} /> : <real.AssignControl {...props} />
+      controls.opened ? <AssignForm {...props} save={save} onClose={() => {}} /> : <real.AssignControl {...props} />
     ),
   }
 })
@@ -177,7 +178,7 @@ describe('e-mails copied from inquiries', () => {
   async function copied() {
     const inquiry = await fx.client(name, address())
     await fx.liveMail(inquiry, { direction: 'inbound', body: 'From the inquiry', at: '2026-09-07T08:00:00Z' })
-    sql('select archive_copy_inquiry_emails()')
+    fx.copyMails(address())
     return sql(`select id from archive_conversations where channel = 'email' and match_key = '${address()}'`)
   }
   const rowsOf = (id: string) => sql(`select (select count(*) from archive_conversations where id = '${id}') || ' ' || (select count(*) from archive_messages where conversation_id = '${id}') || ' ' || (select count(*) from audit_log where record_id = '${id}' and operation = 'SKIP')`)

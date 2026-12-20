@@ -2,7 +2,8 @@ import { UNASSIGNED_PAGE, type UnassignedConversation } from '@fa/db/archive/scr
 import { CARD } from '@/components/guides/ui'
 import { channelText, counted, mediaText } from '@/lib/archive-text'
 import { momentText } from '@/lib/guide-text'
-import { AssignControl, type PersonChoice } from './assign-control'
+import { AssignControl } from './assign-control'
+import type { PersonChoice } from './assign-form'
 import { Pager } from './pager'
 
 function datesOf({ firstAt, lastAt }: UnassignedConversation): string | null {

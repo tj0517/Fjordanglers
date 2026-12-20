@@ -113,10 +113,11 @@ describe('e-mails that are already in `messages`', () => {
     const live = () => sql(`select count(*) || ':' || md5(string_agg(m::text, '|' order by id)) from messages m where inquiry_id in ('${first}','${second}')`)
     const before = live()
 
-    sql('select archive_copy_inquiry_emails()')
+    fx.copyMails(address)
     const copied = sql(`select id || ' ' || message_count || ' ' || inquiry_id from archive_conversations where channel = 'email' and match_key = '${address}'`).split(' ')
     expect(copied.slice(1)).toEqual(['3', first])
-    expect(sql('select archive_copy_inquiry_emails()')).toBe('0')
+    fx.copyMails(address)
+    expect(await fx.messagesOf(copied[0])).toHaveLength(3)
     expect(live()).toBe(before)
 
     const us = 'FA <hello@fjordanglers.com>'
@@ -137,7 +138,7 @@ describe('e-mails that are already in `messages`', () => {
     const text = 'Thank you for your message, we will come back to you within one day.'
     const inquiry = await fx.client(word('Aaa'), a)
     await fx.liveMail(inquiry, { direction: 'outbound', body: text, at: '2026-09-07T10:00:00Z' })
-    sql('select archive_copy_inquiry_emails()')
+    fx.copyMails(a)
     const box = mail(`<${word('m')}@example.com>`, 'Mon, 7 Sep 2026 10:00:00 +0000', 'hello@fjordanglers.com', b, text)
     expect((await sent('box.mbox', box)).newMessages).toBe(1)
   })
