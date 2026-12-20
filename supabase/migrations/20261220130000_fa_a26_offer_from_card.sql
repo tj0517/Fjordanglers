@@ -256,11 +256,11 @@ $$;
 -- p_link_switched_off must name that link (switched off in Stripe before this call), else FA412.
 -- After payment, or on a cancelled or completed inquiry, the offer is read-only (55000).
 CREATE FUNCTION public.offer_card_save(
-  p_inquiry_id UUID, p_actor UUID, p_expected_offer_id UUID, p_new BOOLEAN,
-  p_guide_id UUID, p_location TEXT, p_label TEXT, p_price_entry_id UUID, p_trip_days INTEGER,
-  p_party_size INTEGER, p_date_from DATE, p_date_to DATE,
+  p_inquiry_id UUID, p_actor UUID, p_new BOOLEAN, p_guide_id UUID, p_label TEXT,
+  p_trip_days INTEGER, p_party_size INTEGER,
   p_currency TEXT, p_client_cents BIGINT, p_guide_cents BIGINT, p_eur_rate NUMERIC,
-  p_link_switched_off TEXT DEFAULT NULL
+  p_expected_offer_id UUID DEFAULT NULL, p_location TEXT DEFAULT NULL, p_price_entry_id UUID DEFAULT NULL,
+  p_date_from DATE DEFAULT NULL, p_date_to DATE DEFAULT NULL, p_link_switched_off TEXT DEFAULT NULL
 ) RETURNS UUID
 LANGUAGE plpgsql SET search_path = '' AS $$
 DECLARE
