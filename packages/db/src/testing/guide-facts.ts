@@ -17,11 +17,11 @@ export function localPsql(sql: string): { ok: boolean; out: string; err: string 
 
 /** A GeoJSON MultiPolygon of squares, each given by its south-west corner [longitude, latitude]. */
 export function squares(...corners: [number, number][]) {
-  const size = 0.2
+  const beside = (degrees: number) => Number((degrees + 0.2).toFixed(6))
   return {
     type: 'MultiPolygon' as const,
     coordinates: corners.map(([x, y]): [number, number][][] =>
-      [[[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]]]),
+      [[[x, y], [beside(x), y], [beside(x), beside(y)], [x, beside(y)], [x, y]]]),
   }
 }
 
