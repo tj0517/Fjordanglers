@@ -21,6 +21,7 @@ import type { EmailAttachment } from '../channels/types'
 import { headerLine, replySubject, threadSubjectOf } from '../channels/email-ids'
 import type { EventChannel } from '../events/types'
 import type { Json } from '@fa/db/database.types'
+import type { StoredAttachment } from '@fa/db/shared/message-attachments'
 import { loadEmailThread, NO_THREAD, setEmailThreadSubject, type EmailThread } from './email-thread'
 
 /** Thrown when sendMessage cannot promote a draft — row not found or already sent. */
@@ -63,7 +64,7 @@ export interface SendMessageParams {
 export interface SentAttachment {
   file:   EmailAttachment
   /** The entry stored in `messages.media`. */
-  stored: { type: 'file'; path: string; name: string; mime: string; size: number }
+  stored: StoredAttachment
 }
 
 /** The subject a first mail to a client goes out with when none was given. */
@@ -84,7 +85,7 @@ export async function sendMessage(
     draftedBy, draftId, actor, counterpartId,
   } = params
   const attachments = channel === 'email' ? params.attachments ?? [] : []
-  const media = attachments.length > 0 ? (attachments.map(a => a.stored) as Json) : undefined
+  const media = attachments.length > 0 ? (attachments.map(a => ({ ...a.stored })) as Json) : undefined
 
   // 0. Email: the thread this mail joins decides its subject and its headers.
   let thread: EmailThread = NO_THREAD

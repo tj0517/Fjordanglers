@@ -26,6 +26,9 @@ import { sendMessage } from '@fa/core/messages/send'
 import { channelConfig } from '@/lib/core-deps'
 import { sendMessageFromThread } from '@/actions/messages'
 import { POST as inboundPost } from '@/app/api/webhooks/email-inbound/route'
+import { autoSendReply } from '@fa/core/ai/auto-send'
+import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
+import { scheduleInquiryAi } from '@/lib/inquiry-ai'
 
 const RESEND = 'https://api.resend.com/emails'
 const FA_ADDRESS = 'hello@fjordanglers.com'
@@ -138,5 +141,61 @@ describe('header chain of one inquiry', () => {
       .order('occurred_at', { ascending: true })
     expect(rows?.map(row => row.email_message_id)).toEqual([sesId(1), clientId, sesId(2), sesId(3), zohoId, sesId(4)])
     expect(rows?.every(row => row.thread_key == null)).toBe(true)
+  })
+
+  it('a reply from another address that cites our Message-ID joins the right inquiry', async () => {
+    const other = await createTestInquiries([{}])
+    try {
+      await webhook(`in-3-${run}`, 'Partner <someone-else@elsewhere.test>', FA_ADDRESS, 'Re: Your Iceland trip', {
+        message_id: `<other-1-${run}@mail.example>`, text: 'Writing from my work address', headers: { 'in-reply-to': sesId(4), references: [sesId(1), sesId(4)] },
+      })
+      const { data: row } = await createServiceClient().from('messages').select('inquiry_id, direction, counterpart, status').eq('external_id', `in-3-${run}`).single()
+      expect(row).toEqual({ inquiry_id: inquiryId, direction: 'inbound', counterpart: 'angler', status: 'received' })
+      expect(vi.mocked(applyAnglerMessage)).toHaveBeenCalled()
+    } finally {
+      await other.remove()
+    }
+  })
+
+  it("a guide's reply to our mail joins as a guide message and starts no AI", async () => {
+    const db = createServiceClient()
+    const guideMailId = `<guide-out-${run}@eu-west-1.amazonses.com>`
+    await db.from('messages').insert({
+      inquiry_id: inquiryId, channel: 'email', direction: 'outbound', counterpart: 'guide', status: 'sent', drafted_by: 'admin',
+      subject: 'Dates in August?', body: 'Are you free?', email_message_id: guideMailId, occurred_at: new Date().toISOString(),
+    })
+    vi.mocked(applyAnglerMessage).mockClear()
+    vi.mocked(autoSendReply).mockClear()
+    vi.mocked(scheduleInquiryAi).mockClear()
+
+    // From an address we have never seen: only the cited id says whose thread this is.
+    await webhook(`in-4-${run}`, 'Guide <guide-private@elsewhere.test>', FA_ADDRESS, 'Re: Dates in August?', {
+      message_id: `<guide-1-${run}@mail.example>`, text: 'Yes, the 12th to the 15th', headers: { 'in-reply-to': guideMailId, references: [guideMailId] },
+    })
+
+    const { data: row } = await db.from('messages').select('id, inquiry_id, direction, counterpart, status, email_message_id').eq('external_id', `in-4-${run}`).single()
+    expect(row).toMatchObject({ inquiry_id: inquiryId, direction: 'inbound', counterpart: 'guide', status: 'received', email_message_id: `<guide-1-${run}@mail.example>` })
+    const { data: events } = await db.from('inquiry_events').select('type, actor_kind').eq('message_id', row!.id)
+    expect(events).toEqual([{ type: 'message.received', actor_kind: 'guide' }])
+    expect(vi.mocked(applyAnglerMessage)).not.toHaveBeenCalled()
+    expect(vi.mocked(autoSendReply)).not.toHaveBeenCalled()
+    expect(vi.mocked(scheduleInquiryAi)).not.toHaveBeenCalled()
+
+    // And the client's thread does not pick the guide's mail up: the next mail to the client still answers the client's side.
+    expect(await sendMessageFromThread(inquiryId, { channel: 'email', counterpart: 'angler', body: 'To the client' })).toEqual({ success: true })
+    expect(last().headers?.['In-Reply-To']).toBe(`<other-1-${run}@mail.example>`)
+    expect(last().headers?.['References']).not.toContain('guide')
+  })
+
+  it('unlocking the subject starts a new thread: no reply headers, and later mails follow the new subject', async () => {
+    expect(await sendMessageFromThread(inquiryId, { channel: 'email', counterpart: 'angler', subject: 'Your invoice', body: 'A separate matter', startNewThread: true }))
+      .toEqual({ success: true })
+    expect(last().subject).toBe('Your invoice')
+    expect(last().headers).toEqual({})
+    const newRoot = sesId(sent.length)
+
+    expect(await sendMessageFromThread(inquiryId, { channel: 'email', counterpart: 'angler', subject: 'ignored', body: 'More on it' })).toEqual({ success: true })
+    expect(last().subject).toBe('Re: Your invoice')
+    expect(last().headers).toEqual({ 'In-Reply-To': newRoot, References: newRoot })
   })
 })

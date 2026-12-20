@@ -68,6 +68,22 @@ async function resolveId(client: DbClient, row: ThreadRow, email: EmailConfig): 
   return received.messageId
 }
 
+/**
+ * The subject of the client's thread: the one stored on the inquiry, or — for a conversation that
+ * was running before threads — the subject of its last mail. `subjects` are those of the mails
+ * with the client that left or arrived, oldest first.
+ */
+export function clientThreadSubject(stored: string | null | undefined, subjects: readonly (string | null)[]): { subject: string | null; adopted: boolean } {
+  if (stored != null && threadSubjectOf(stored) !== '') return { subject: stored, adopted: false }
+  const last = [...subjects].reverse().find(s => threadSubjectOf(s) !== '')
+  return last != null ? { subject: threadSubjectOf(last), adopted: true } : { subject: null, adopted: false }
+}
+
+/** Is this a mail that left or arrived (not a draft, not queued, not failed)? */
+export function isInEmailThread(status: string): boolean {
+  return IN_THREAD_STATUSES.includes(status)
+}
+
 /** The thread the next mail to this counterpart joins. */
 export async function loadEmailThread(client: DbClient, of: EmailThreadOf, email: EmailConfig): Promise<EmailThread> {
   let query = client
@@ -89,13 +105,7 @@ export async function loadEmailThread(client: DbClient, of: EmailThreadOf, email
     const { data: inquiry, error: inquiryErr } = await client
       .from('inquiries').select('email_thread_subject').eq('id', of.inquiryId).maybeSingle()
     if (inquiryErr != null) throw new Error(`[email-thread] inquiry read failed: ${inquiryErr.message}`)
-    subject = inquiry?.email_thread_subject ?? null
-    if (subject == null) {
-      // A conversation that was running before threads: it keeps its last subject.
-      const lastWithSubject = [...rows].reverse().find(row => threadSubjectOf(row.subject) !== '')
-      subject = lastWithSubject != null ? threadSubjectOf(lastWithSubject.subject) : null
-      adopted = subject != null
-    }
+    ;({ subject, adopted } = clientThreadSubject(inquiry?.email_thread_subject, rows.map(row => row.subject)))
     // A mail under another subject is another thread at the client; it is not part of this chain.
     if (subject != null) rows = rows.filter(row => row.subject == null || sameThreadSubject(row.subject, subject))
   }

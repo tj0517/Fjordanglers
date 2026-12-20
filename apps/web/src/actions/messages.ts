@@ -85,6 +85,10 @@ import {
   createDepositLink, deactivateDepositLink, updateDepositLinkDetails, type CreateDepositLinkResult,
 } from '@fa/core/stripe/deposit-link'
 import type { ProductDetails } from '@fa/core/stripe/product-details'
+import {
+  AttachmentError, attachmentDownloadUrl, createAttachmentUpload, loadAttachments, removeAttachmentUpload, type AttachmentUpload,
+} from '@fa/core/messages/attachments'
+import type { SentAttachment } from '@fa/core/messages/send'
 
 /**
  * The phase follows the client's message (FA-A.20). The message is already linked when this
@@ -252,6 +256,8 @@ export interface SendMessageFromThreadParams {
   draftId?:     string
   /** Email to the client: leave the running thread and start a new one under `subject`. */
   startNewThread?: boolean
+  /** Email to the client: paths of files uploaded for this reply (see requestAttachmentUpload). */
+  attachmentPaths?: string[]
 }
 
 export async function sendMessageFromThread(
@@ -335,6 +341,26 @@ export async function sendMessageFromThread(
     if (draftRow?.drafted_by === 'agent') draftedBy = 'agent'
   }
 
+  if (params.startNewThread === true && (params.subject ?? '').trim() === '') {
+    return { success: false, error: 'A new thread needs a subject' }
+  }
+
+  // Files go only to the client, by e-mail. Each one is checked here — its inquiry, its type, the
+  // total size — before anything reaches the mail provider; a refusal sends nothing.
+  let attachments: SentAttachment[] = []
+  if ((params.attachmentPaths ?? []).length > 0) {
+    if (params.channel !== 'email' || params.counterpart !== 'angler') {
+      return { success: false, error: 'Files can only be attached to an e-mail to the client' }
+    }
+    try {
+      attachments = await loadAttachments(svc, inquiryId, params.attachmentPaths)
+    } catch (err) {
+      if (err instanceof AttachmentError) return { success: false, error: err.message }
+      console.error('[sendMessageFromThread] attachments error:', err)
+      return { success: false, error: 'The attached files could not be read. Remove them and attach again.' }
+    }
+  }
+
   const { sendMessage } = await import('@fa/core/messages/send')
   try {
     await sendMessage(svc, {
@@ -349,6 +375,7 @@ export async function sendMessageFromThread(
       actor:        { kind: 'admin', id: userId },
       counterpartId,
       startNewThread: params.startNewThread === true,
+      attachments,
       templateName,
     }, channelConfig)
   } catch (err) {
@@ -1363,4 +1390,48 @@ export async function deleteUnmatchedMessages(ids: string[]): Promise<ActionResu
   if (error != null) return { success: false, error: error.message }
   revalidatePath('/admin/inquiries/unmatched')
   return { success: true }
+}
+
+// ─── Attachments on a reply to the client (FA-7.19) ──────────────────────────
+
+export type AttachmentUploadResult = ({ success: true } & AttachmentUpload) | { success: false; error: string }
+
+/**
+ * A signed upload URL for one file of a reply. The file goes from the browser straight to the
+ * private bucket — never through this action. `alreadyAttachedBytes` lets the 25 MB limit answer
+ * before the upload; the limit is enforced again, from the stored files, when the reply is sent.
+ */
+export async function requestAttachmentUpload(
+  inquiryId: string,
+  file: { fileName: string; size: number; alreadyAttachedBytes: number },
+): Promise<AttachmentUploadResult> {
+  await requireAdmin()
+  try {
+    const upload = await createAttachmentUpload(createServiceClient(), {
+      inquiryId: String(inquiryId), fileName: String(file?.fileName ?? ''), size: Number(file?.size), alreadyAttachedBytes: Number(file?.alreadyAttachedBytes),
+    })
+    return { success: true, ...upload }
+  } catch (err) {
+    if (err instanceof AttachmentError) return { success: false, error: err.message }
+    console.error('[requestAttachmentUpload] error:', err)
+    return { success: false, error: 'The upload could not start. Try again.' }
+  }
+}
+
+/** Takes an uploaded file off a reply that has not been sent. */
+export async function removeAttachment(inquiryId: string, path: string): Promise<ActionResult> {
+  await requireAdmin()
+  await removeAttachmentUpload(createServiceClient(), String(inquiryId), String(path))
+  return { success: true }
+}
+
+/** A link, valid for a minute, to a file that went out with a message of this inquiry. */
+export async function getAttachmentUrl(
+  inquiryId: string,
+  messageId: string,
+  path: string,
+): Promise<{ success: true; url: string } | { success: false; error: string }> {
+  await requireAdmin()
+  const url = await attachmentDownloadUrl(createServiceClient(), { inquiryId: String(inquiryId), messageId: String(messageId), path: String(path) })
+  return url != null ? { success: true, url } : { success: false, error: 'This file is not available.' }
 }
