@@ -77,7 +77,8 @@ test.describe('the card', () => {
 
     for (const back of [() => page.getByRole('link', { name: '← Inquiries' }).click(), () => page.goBack()]) {
       await back()
-      await expect(page.getByLabel('Search by name or e-mail')).toHaveValue(tag)
+      // The development server may still be compiling for the other tests.
+      await expect(page.getByLabel('Search by name or e-mail')).toHaveValue(tag, { timeout: 30_000 })
       await expect(page.getByRole('button', { name: 'Waiting for us' })).toHaveAttribute('aria-pressed', 'true')
       await expect(page.locator('[data-inquiry]')).toHaveCount(2)
       await row(page, 0).click()

@@ -9,6 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.23-inquiry-card   # PR 2 (code); PR 1 (migration only): feat/fa-a.23-inquiry-card-db
+pr: 289   # PR 2 (code); PR 1 (migration only): 287
 depends_on: [FA-A.22]
 blocked_by_questions: []
 touches_db: true
