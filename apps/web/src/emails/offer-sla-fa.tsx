@@ -1,7 +1,7 @@
 import { Strong, TeamLayout, color, font } from './_shared'
 import { oneLine } from './format'
 
-export interface OfferSlaRow {
+interface OfferSlaRow {
   name: string
   country: string
   status: string

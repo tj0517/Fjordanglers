@@ -28,7 +28,7 @@ export function parseMessageIds(raw: unknown): string[] {
 }
 
 /** Most ids a `References` header of ours carries: the first mail of the thread and the latest ones. */
-export const REFERENCES_MAX = 12
+const REFERENCES_MAX = 12
 
 /** A long chain keeps its root and its newest ids (RFC 5322 allows trimming the middle). */
 export function trimReferences(ids: readonly string[], max = REFERENCES_MAX): string[] {

@@ -7,26 +7,16 @@
  * Every refusal is also covered without Storage in packages/core (messages/attachments.test.ts).
  */
 import { vi, describe, it, expect, afterAll, beforeAll } from 'vitest'
-import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@fa/db/database.types'
+import { seedSessionClient, type SeedAccount } from '@fa/db/testing/seed-session'
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const storageUp = await fetch(`${URL_}/storage/v1/status`).then(r => r.ok, () => false)
 
 vi.mock('next/cache', () => ({ updateTag: vi.fn(), revalidateTag: vi.fn(), revalidatePath: vi.fn(), unstable_cache: <T,>(fn: T) => fn }))
 
-type Who = 'admin' | 'angler'
-let who: Who = 'admin'
-const sessions = new Map<Who, SupabaseClient<Database>>()
-async function session(): Promise<SupabaseClient<Database>> {
-  const existing = sessions.get(who)
-  if (existing != null) return existing
-  const client = createSupabase<Database>(URL_, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { autoRefreshToken: false, persistSession: false } })
-  const { error } = await client.auth.signInWithPassword({ email: `${who}@seed.test`, password: `seed-${who}-password-2026` })
-  if (error != null) throw new Error(`seed sign-in failed: ${error.message}`)
-  sessions.set(who, client)
-  return client
-}
+let who: SeedAccount = 'admin'
+// A declaration, not a constant: the mock of '@fa/db/server' below is set up before this line runs.
+async function session() { return seedSessionClient(who) }
 
 vi.mock('@fa/db/server', async importOriginal => {
   const original = await importOriginal<typeof import('@fa/db/server')>()

@@ -21,6 +21,7 @@ import { emitEvent } from '@fa/core/events/emit'
 import { headerLine } from '@fa/core/channels/email-ids'
 import { fetchReceivedEmail, type ReceivedEmail } from '@fa/core/channels/resend-lookup'
 import { matchEmailByIds } from '@fa/core/messages/email-thread'
+import { recordGuideReply } from '@fa/core/messages/guide-reply'
 import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { autoSendDeps, channelConfig, funnelDeps } from '@/lib/core-deps'
@@ -345,34 +346,22 @@ async function handleGuideReply(
   supabase: ReturnType<typeof createServiceClient>,
   reply: { inquiryId: string; guideId: string | null; emailId: string; subject: string; content: string; mail: InboundMail },
 ): Promise<Response> {
-  const { data: newMsg, error } = await supabase.from('messages').insert({
-    inquiry_id:     reply.inquiryId,
-    direction:      'inbound',
-    channel:        'email',
-    counterpart:    'guide',
-    counterpart_id: reply.guideId,
-    body:           reply.content,
-    subject:        reply.subject || null,
-    external_id:    reply.emailId,
-    status:         'received',
-    drafted_by:     null,
-    occurred_at:    new Date().toISOString(),
-    ...threadColumns(reply.mail),
-  }).select('id').single()
-
-  if (error) {
-    if ((error as { code?: string }).code !== '23505') console.error('[email-inbound] guide reply insert error:', error)
+  try {
+    const stored = await recordGuideReply(supabase, {
+      inquiryId:  reply.inquiryId,
+      guideId:    reply.guideId,
+      externalId: reply.emailId,
+      subject:    reply.subject,
+      body:       reply.content,
+      messageId:  reply.mail.messageId,
+      inReplyTo:  reply.mail.inReplyTo,
+      references: reply.mail.references,
+    })
+    if (!stored) return new Response('OK', { status: 200 })
+  } catch (err) {
+    console.error('[email-inbound] guide reply error:', err instanceof Error ? err.message : err)
     return new Response('OK', { status: 200 })
   }
-
-  await emitEvent(supabase, {
-    inquiryId: reply.inquiryId,
-    type:      'message.received',
-    actor:     { kind: 'guide', id: reply.guideId },
-    source:    'webhook',
-    channel:   'email',
-    messageId: newMsg?.id ?? null,
-  })
   console.log(`[email-inbound] guide reply → inquiry ${reply.inquiryId}`)
   return new Response('OK', { status: 200 })
 }

@@ -36,8 +36,8 @@ const FA_ADDRESS = 'hello@fjordanglers.com'
 interface SentMail { subject: string; headers?: Record<string, string>; to: string }
 interface ReceivedMail { message_id: string; text: string; headers: Record<string, unknown> }
 
-let sent: SentMail[] = []
-let received: Record<string, ReceivedMail> = {}
+const sent: SentMail[] = []
+const received: Record<string, ReceivedMail> = {}
 const realFetch = globalThis.fetch
 
 /** The Message-ID Resend (SES) gives the n-th mail we send. */

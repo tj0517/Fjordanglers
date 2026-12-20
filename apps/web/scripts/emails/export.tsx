@@ -1,12 +1,16 @@
 /**
  * Renders every FA e-mail with example data to files, and optionally screenshots them (FA-7.19).
  *
- *   pnpm --filter @fa/web emails:export -- --out <dir> [--asset-base http://localhost:3000] [--shots <dir>]
+ *   EMAIL_OUT=<dir> [EMAIL_ASSET_BASE=http://localhost:3000] [EMAIL_SHOTS=<dir>] pnpm --filter @fa/web emails:export
  *
- * --out         <name>.html and <name>.txt per mail, plus index.html listing them all
- * --asset-base  where the images are loaded from (default: the public site)
- * --shots       also save <name>-600.png and <name>-375.png there (needs `playwright install chromium`)
+ * EMAIL_OUT         <name>.html and <name>.txt per mail, plus index.html listing them all
+ * EMAIL_ASSET_BASE  where the images are loaded from (default: the public site)
+ * EMAIL_SHOTS       also save <name>-600.png and <name>-375.png there (needs `playwright install chromium`)
+ *
+ * Run through vitest (its own config next to this file): the repo has no other runner for TSX, and
+ * this way the mails are built by the same code, with the same module aliases, as in the tests.
  */
+import { it } from 'vitest'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,10 +18,7 @@ import { render } from '@react-email/components'
 import { textToHtml } from '@fa/core/channels/email-letter'
 import { buildAllSamples } from '../../src/emails/samples'
 
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(`--${name}`)
-  return i >= 0 ? process.argv[i + 1] : undefined
-}
+const setting = (name: string): string | undefined => process.env[name]?.trim() || undefined
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -31,10 +32,10 @@ Best,
 Tymon`
 
 async function main() {
-  const out = arg('out')
-  if (out == null) throw new Error('--out <dir> is required')
-  const assetBase = arg('asset-base')
-  const shots = arg('shots')
+  const out = setting('EMAIL_OUT')
+  if (out == null) throw new Error('EMAIL_OUT=<dir> is required')
+  const assetBase = setting('EMAIL_ASSET_BASE')
+  const shots = setting('EMAIL_SHOTS')
   await mkdir(out, { recursive: true })
 
   const mails: Array<{ name: string; subject: string; html: string; text: string }> = []
@@ -75,7 +76,4 @@ ${mails.map(mail => `<h2 id="${mail.name}" style="margin:40px 0 4px">${mail.name
   }
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})
+it('exports every e-mail', main, 300_000)

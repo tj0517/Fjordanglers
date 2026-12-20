@@ -12,7 +12,8 @@ import { localPsql } from './testing/guide-facts'
 
 const BUCKET = 'message-attachments'
 const FILE = `insert into storage.objects (bucket_id, name) values ('${BUCKET}', 'fa-7-19-test/one/plan.pdf');`
-const COUNT = `select count(*) from storage.objects where bucket_id = '${BUCKET}'`
+// Only this test's own file: other tests, and the running app, keep files in the bucket too.
+const COUNT = `select count(*) from storage.objects where bucket_id = '${BUCKET}' and name like 'fa-7-19-test/%'`
 
 type Caller = 'anon' | 'angler' | 'staff' | 'admin'
 const CALLERS: Caller[] = ['anon', 'angler', 'staff', 'admin']
@@ -75,7 +76,7 @@ describe('the bucket message-attachments', () => {
       with changed as (update storage.objects set name = 'fa-7-19-test/one/other.pdf' where bucket_id = '${BUCKET}' returning 1)
       select count(*) from changed;
       do $do$ begin delete from storage.objects where bucket_id = '${BUCKET}'; exception when others then null; end $do$;
-      reset role; select count(*) || ' ' || string_agg(name, ',') from storage.objects where bucket_id = '${BUCKET}';`)
+      reset role; select count(*) || ' ' || string_agg(name, ',') from storage.objects where bucket_id = '${BUCKET}' and name like 'fa-7-19-test/%';`)
     expect(r.err).toBe('')
     expect(r.out.split('\n').slice(-2)).toEqual(['0', '1 fa-7-19-test/one/plan.pdf'])
   })

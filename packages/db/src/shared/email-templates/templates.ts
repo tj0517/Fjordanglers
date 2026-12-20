@@ -18,7 +18,7 @@ export function isEmailTemplateKey(value: unknown): value is EmailTemplateKey {
   return typeof value === 'string' && (EMAIL_TEMPLATE_KEYS as readonly string[]).includes(value)
 }
 
-export interface EmailStep {
+interface EmailStep {
   title: string
   text: string
 }
@@ -171,17 +171,17 @@ export function joinBody(intro: string, outro: string): string {
 // ─── The editor's rules ───────────────────────────────────────────────────────
 // The table holds the same limits (CHECK constraints); these give the author a sentence first.
 
-export const SUBJECT_MAX = 200
-export const PREHEADER_MAX = 300
-export const EYEBROW_MAX = 80
-export const HEADING_MAX = 200
-export const BODY_PART_MAX = 2900
-export const STEP_TITLE_MAX = 120
-export const STEP_TEXT_MAX = 400
-export const CTA_MAX = 80
-export const SIGNATURE_MAX = 200
+const SUBJECT_MAX = 200
+const PREHEADER_MAX = 300
+const EYEBROW_MAX = 80
+const HEADING_MAX = 200
+const BODY_PART_MAX = 2900
+const STEP_TITLE_MAX = 120
+const STEP_TEXT_MAX = 400
+const CTA_MAX = 80
+const SIGNATURE_MAX = 200
 /** The design has three numbered steps. */
-export const STEP_COUNT = 3
+const STEP_COUNT = 3
 
 /** One line of text with known variables only. */
 const line = (label: string, max: number, required: boolean) =>
@@ -216,7 +216,7 @@ const bodyPart = (label: string, required: boolean) =>
     .refine(value => !BODY_SPLIT.test(value), `${label}: a line with only “---” is not allowed`)
 
 /** What the form of one mail sends. `steps` and `ctaLabel` are null for a mail that has no such block. */
-export const emailTemplateFormSchema = z.strictObject({
+const emailTemplateFormSchema = z.strictObject({
   subject: line('Subject', SUBJECT_MAX, true),
   preheader: line('Preview line', PREHEADER_MAX, false),
   eyebrow: line('Label above the heading', EYEBROW_MAX, false),

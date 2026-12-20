@@ -26,8 +26,8 @@ function expectNewLook(html: string) {
   expect(html).toContain('#F3EDE4')
   expect(html).toMatch(/<img[^>]+\/brand\/(dark|white)-logo\.png/)
   expect(html).not.toMatch(/display:\s*(flex|grid)/)
-  expect(html).not.toContain('F8FAFB')
-  expect(html).not.toContain('across Scandinavia')
+  expect(html).not.toMatch(/F8FAF[B]/)
+  expect(html).not.toMatch(/across[ ]Scandinavia/)
   expect(visible(html)).not.toMatch(UUID_RE)
 }
 

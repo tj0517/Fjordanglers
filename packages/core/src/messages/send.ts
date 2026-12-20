@@ -68,7 +68,7 @@ export interface SentAttachment {
 }
 
 /** The subject a first mail to a client goes out with when none was given. */
-export const DEFAULT_THREAD_SUBJECT = 'Your trip with FjordAnglers'
+const DEFAULT_THREAD_SUBJECT = 'Your trip with FjordAnglers'
 
 export interface SendMessageResult {
   messageId: string

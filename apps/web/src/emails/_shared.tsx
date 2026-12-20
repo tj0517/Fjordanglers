@@ -362,13 +362,13 @@ export function MainButton({ href, children }: { href: string; children: ReactNo
 
 // ─── Tiles and the ticket card ────────────────────────────────────────────────
 
-export interface Tile {
+interface Tile {
   label: string
   value: string
 }
 
 /** Small cream boxes side by side: a label and a value. `stackOnMobile` puts them under each other on a phone. */
-export function Tiles({ tiles, valueSize = '16px', stackOnMobile = false }: { tiles: Tile[]; valueSize?: string; stackOnMobile?: boolean }) {
+function Tiles({ tiles, valueSize = '16px', stackOnMobile = false }: { tiles: Tile[]; valueSize?: string; stackOnMobile?: boolean }) {
   return (
     <table {...LAYOUT}>
       <tbody>

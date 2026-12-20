@@ -43,7 +43,7 @@ const FROM = env.FA_FROM_EMAIL
 // ─── Core send helper ─────────────────────────────────────────────────────────
 
 /** What Resend knows a sent mail by. Null in fake mode, where nothing is sent. */
-export interface SentEmail {
+interface SentEmail {
   externalId: string | null
 }
 
