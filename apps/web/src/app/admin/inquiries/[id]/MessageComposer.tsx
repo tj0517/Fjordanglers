@@ -1,15 +1,21 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2, Check, MessageSquare, Mail, Sparkles } from 'lucide-react'
+import { Loader2, Check, MessageSquare, Mail, Sparkles, Paperclip, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { sendMessageFromThread, proposeDraft } from '@/actions/messages'
+import { sendMessageFromThread, proposeDraft, requestAttachmentUpload, removeAttachment } from '@/actions/messages'
+import { uploadMessageAttachment } from '@fa/db/message-attachments-upload'
+import {
+  ATTACHMENTS_MAX_FILES, ATTACHMENTS_TOTAL_MAX_BYTES, ATTACHMENT_TOO_LARGE_TEXT, ATTACHMENT_TYPES_TEXT, attachmentExt, fileSizeText,
+} from '@fa/db/shared/message-attachments'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
 type Channel = 'email' | 'whatsapp' | 'instagram'
+
+interface AttachedFile { path: string; name: string; size: number }
 
 function isWaWindowOpen(waLastInboundAt: string | null): boolean {
   if (!waLastInboundAt) return false
@@ -28,6 +34,7 @@ export function MessageComposer({
   aiEnabled,
   anglerFirstName,
   guideFirstName   = null,
+  threadSubject    = null,
 }: {
   inquiryId:        string
   /** Server-computed: ANTHROPIC_API_KEY is set. Never derived from client-side env (FA-1.32). */
@@ -47,6 +54,8 @@ export function MessageComposer({
   initialDraftId?:   string | null
   /** Draft body text pre-filled into the composer after deposit link creation. */
   initialDraftText?: string | null
+  /** The subject of the running mail thread with the client; null before the first mail. */
+  threadSubject?:    string | null
 }) {
   const router = useRouter()
 
@@ -60,6 +69,52 @@ export function MessageComposer({
   const [draftPending,  startDraft]       = useTransition()
   const [draftError,    setDraftError]    = useState<string | null>(null)
   const [draftId,       setDraftId]       = useState<string | null>(initialDraftId ?? null)
+  const [newThread,     setNewThread]     = useState(false)
+  const [files,         setFiles]         = useState<AttachedFile[]>([])
+  const [uploading,     setUploading]     = useState(false)
+  const [fileError,     setFileError]     = useState<string | null>(null)
+  const [dragging,      setDragging]      = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  // Mails to the client stay in one thread: the subject is the thread's unless it is unlocked.
+  const toClientByEmail = channel === 'email' && counterpart === 'angler'
+  const subjectLocked   = toClientByEmail && threadSubject != null && !newThread
+  const startsNewThread = toClientByEmail && threadSubject != null && newThread
+
+  /** Uploads straight to storage, one file after another; a refusal says why and adds nothing. */
+  async function attach(picked: File[]) {
+    if (picked.length === 0 || uploading) return
+    setFileError(null)
+    setUploading(true)
+    let current = files
+    try {
+      for (const file of picked) {
+        if (attachmentExt(file.name) == null) { setFileError(`"${file.name}" cannot be attached. Use ${ATTACHMENT_TYPES_TEXT}.`); break }
+        if (file.size === 0) { setFileError(`"${file.name}" is empty.`); break }
+        if (current.length >= ATTACHMENTS_MAX_FILES) { setFileError(`A message can carry at most ${ATTACHMENTS_MAX_FILES} files.`); break }
+        const already = current.reduce((sum, f) => sum + f.size, 0)
+        if (already + file.size > ATTACHMENTS_TOTAL_MAX_BYTES) { setFileError(ATTACHMENT_TOO_LARGE_TEXT); break }
+
+        const issued = await requestAttachmentUpload(inquiryId, { fileName: file.name, size: file.size, alreadyAttachedBytes: already })
+        if (!issued.success) { setFileError(issued.error); break }
+        const uploaded = await uploadMessageAttachment(issued.path, issued.token, file, issued.contentType)
+        if (uploaded.error != null) { setFileError(uploaded.error); break }
+        current = [...current, { path: issued.path, name: issued.name, size: file.size }]
+        setFiles(current)
+      }
+    } catch {
+      setFileError('The file could not be uploaded. Try again.')
+    } finally {
+      setUploading(false)
+      if (fileInput.current != null) fileInput.current.value = ''
+    }
+  }
+
+  function detach(path: string) {
+    setFiles(prev => prev.filter(f => f.path !== path))
+    setFileError(null)
+    void removeAttachment(inquiryId, path)
+  }
 
   const waOpen = isWaWindowOpen(waLastInboundAt ?? null)
 
@@ -89,14 +144,18 @@ export function MessageComposer({
       const res = await sendMessageFromThread(inquiryId, {
         channel,
         counterpart,
-        subject: subject.trim() || undefined,
+        subject: subjectLocked ? undefined : subject.trim() || undefined,
         body:    body.trim(),
         draftId: draftId ?? undefined,
+        startNewThread:  startsNewThread,
+        attachmentPaths: files.map(f => f.path),
       })
       if (res.success) {
         setSubject('')
         setBody('')
         setDraftId(null)
+        setNewThread(false)
+        setFiles([])
         setSent(true)
         setTimeout(() => setSent(false), 4000)
         router.refresh()
@@ -118,11 +177,12 @@ export function MessageComposer({
   }
 
   const isTemplatePath = channel === 'whatsapp' && !waOpen
-  const canSend = channel === 'instagram'
+  const filesMisplaced = files.length > 0 && !toClientByEmail
+  const canSend = !uploading && !filesMisplaced && !(startsNewThread && subject.trim() === '') && (channel === 'instagram'
     ? igEnabled
     : isTemplatePath
       ? waAvailable
-      : body.trim() !== ''
+      : body.trim() !== '')
 
   const CHANNELS: { id: Channel; label: string; icon: React.ReactNode; disabled?: boolean; reason?: string }[] = [
     { id: 'email',     label: 'Email',     icon: <Mail size={12} /> },
@@ -134,7 +194,17 @@ export function MessageComposer({
   ]
 
   return (
-    <div className="space-y-3">
+    <div
+      className={cn('space-y-3', dragging && toClientByEmail && 'rounded-xl ring-2 ring-accent/40')}
+      onDragOver={e => { if (toClientByEmail && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true) } }}
+      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
+      onDrop={e => {
+        if (!toClientByEmail || !e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDragging(false)
+        void attach(Array.from(e.dataTransfer.files))
+      }}
+    >
       {/* Channel selector */}
       <div className="flex gap-1.5">
         {CHANNELS.map(ch => (
@@ -205,12 +275,34 @@ export function MessageComposer({
           <label className="text-[10px] font-bold uppercase tracking-[0.14em] f-body mb-1.5 block text-muted-foreground">
             Subject
           </label>
-          <Input
-            type="text"
-            value={subject}
-            onChange={e => setSubject(e.target.value)}
-            placeholder="Re: your inquiry…"
-          />
+          {subjectLocked ? (
+            <>
+              <Input type="text" value={`Re: ${threadSubject}`} readOnly disabled aria-label="Subject (locked to the thread)" />
+              <div className="flex items-center justify-between gap-2 mt-1">
+                <p className="text-[11px] f-body text-muted-foreground">Stays in the client&rsquo;s mail thread.</p>
+                <Button type="button" variant="ghost" size="xs" onClick={() => { setNewThread(true); setSubject('') }} className="text-muted-foreground">
+                  Change subject
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <Input
+                type="text"
+                value={subject}
+                onChange={e => setSubject(e.target.value)}
+                placeholder={startsNewThread ? 'New subject…' : 'Re: your inquiry…'}
+              />
+              {startsNewThread && (
+                <div className="flex items-center justify-between gap-2 mt-1">
+                  <p className="text-[11px] f-body text-amber-700">A new subject starts a new mail thread at the client.</p>
+                  <Button type="button" variant="ghost" size="xs" onClick={() => { setNewThread(false); setSubject('') }} className="text-muted-foreground">
+                    Keep the thread
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -251,6 +343,49 @@ export function MessageComposer({
             )}>
               {body.length}/4096
             </p>
+          )}
+        </div>
+      )}
+
+      {/* Files — e-mail to the client only */}
+      {(toClientByEmail || files.length > 0) && (
+        <div>
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            hidden
+            accept=".pdf,.jpg,.jpeg,.png,.heic,.webp,.docx,.xlsx"
+            onChange={e => void attach(Array.from(e.target.files ?? []))}
+          />
+          {toClientByEmail && (
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="xs" disabled={uploading} onClick={() => fileInput.current?.click()}>
+                {uploading ? <Loader2 size={11} className="animate-spin" /> : <Paperclip size={11} />}
+                {uploading ? 'Uploading…' : 'Attach'}
+              </Button>
+              <p className="text-[11px] f-body text-muted-foreground">or drop files here · {ATTACHMENT_TYPES_TEXT} · 25 MB in total</p>
+            </div>
+          )}
+          {files.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {files.map(file => (
+                <li key={file.path} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-muted/50 border border-border/50 text-xs f-body">
+                  <Paperclip size={11} className="flex-shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate text-foreground">{file.name}</span>
+                  <span className="flex-shrink-0 text-muted-foreground">{fileSizeText(file.size)}</span>
+                  <Button type="button" variant="ghost" size="xs" onClick={() => detach(file.path)} aria-label={`Remove ${file.name}`}>
+                    <X size={11} />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {filesMisplaced && (
+            <p className="text-[11px] f-body mt-1 text-destructive">Files go only with an e-mail to the client. Remove them or switch back.</p>
+          )}
+          {fileError != null && (
+            <p className="text-[11px] f-body mt-1 text-destructive">{fileError}</p>
           )}
         </div>
       )}

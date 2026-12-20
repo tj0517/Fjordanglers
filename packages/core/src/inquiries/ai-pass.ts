@@ -79,7 +79,7 @@ export async function readThread(client: DbClient, inquiryId: string) {
       .select('created_at, source, message, requested_dates, party_size, trip_length, trip_country, brief, selected_option, postponed_until, deposit_paid_at')
       .eq('id', inquiryId).single(),
     client.from('messages').select('id, direction, counterpart, channel, status, body, occurred_at')
-      .eq('inquiry_id', inquiryId).neq('status', 'draft')
+      .eq('inquiry_id', inquiryId).neq('status', 'draft').eq('automatic', false)
       .order('occurred_at', { ascending: true }).order('created_at', { ascending: true }),
     client.from('inquiry_events').select('type, payload, created_at')
       .eq('inquiry_id', inquiryId).in('type', [...GUIDE_EVENTS]),
@@ -317,7 +317,7 @@ async function skippedForms(client: DbClient, inquiryIds: string[]): Promise<Set
   const [decisions, messages] = await Promise.all([
     client.from('inquiry_events').select('inquiry_id, payload')
       .in('inquiry_id', inquiryIds).eq('type', 'agent.auto_send_decided'),
-    client.from('messages').select('inquiry_id').in('inquiry_id', inquiryIds).neq('status', 'draft'),
+    client.from('messages').select('inquiry_id').in('inquiry_id', inquiryIds).neq('status', 'draft').eq('automatic', false),
   ])
   const error = decisions.error ?? messages.error
   if (error != null) throw new Error(`skipped forms not read: ${error.code}`)

@@ -243,6 +243,7 @@ export async function createDepositLink(
         .select('direction, channel, body, occurred_at, counterpart')
         .eq('inquiry_id', inquiryId)
         .neq('status', 'draft')
+        .eq('automatic', false)
         .order('occurred_at', { ascending: true })
       const threadMessages = (threadData ?? []) as ConversationMessage[]
 

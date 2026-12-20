@@ -14,6 +14,13 @@ vi.mock('../channels/email', () => ({
   },
 }))
 
+// The thread of a mail is covered end to end in apps/web (email-thread-chain.test.ts).
+vi.mock('./email-thread', () => ({
+  NO_THREAD: { subject: null, adopted: false, inReplyTo: null, references: [] },
+  loadEmailThread: vi.fn(async () => ({ subject: null, adopted: false, inReplyTo: null, references: [] })),
+  setEmailThreadSubject: vi.fn(async () => {}),
+}))
+
 vi.mock('../channels/whatsapp', () => ({
   whatsappAdapter: {
     send: vi.fn().mockResolvedValue({ externalId: 'ext-1', threadKey: null }),

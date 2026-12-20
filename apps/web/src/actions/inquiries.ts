@@ -254,7 +254,7 @@ export async function sendDepositLink(
 
   const { data: rawInquiry } = await svc
     .from('inquiries')
-    .select('id, status, angler_email, angler_name, angler_country, requested_dates, party_size, trip_id, experience_page_id, message, offer_deposit_eur')
+    .select('id, status, angler_email, angler_name, angler_country, trip_country, requested_dates, party_size, trip_id, experience_page_id, message, offer_deposit_eur')
     .eq('id', inquiryId)
     .single()
 
@@ -369,14 +369,16 @@ export async function sendDepositLink(
     }
   }
 
-  sendDepositLinkAnglerEmail({
+  // Awaited: the mail is part of the client's thread and is stored with the conversation. A failed
+  // mail does not undo the link — it is logged, as before.
+  await sendDepositLinkAnglerEmail({
     to:               rawInquiry.angler_email,
     anglerName:       rawInquiry.angler_name,
     tripTitle,
+    tripCountry:      rawInquiry.trip_country,
     requestedDates,
     partySize:        rawInquiry.party_size ?? 1,
     depositAmountEur: depositCents / 100,
-    depositPercent:   depositPctUsed,
     checkoutUrl:      session.url!,
     inquiryId,
   }).catch(err => console.error('[sendDepositLink] Email error:', err))

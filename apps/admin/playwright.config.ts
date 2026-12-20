@@ -19,7 +19,8 @@ const port = lanePort ?? '3001'
 const sitePort = String(Number(port) + 1)
 const site = `http://localhost:${sitePort}`
 // Both apps get the same throw-away secret; Playwright starts them from this one evaluation.
-const shared = { PANEL_SITE_SECRET: randomBytes(32).toString('hex'), PUBLIC_SITE_URL: site }
+// RESEND_DEV_FAKE: no test of the panel sends a real mail ("Send test to me", FA-7.19).
+const shared = { PANEL_SITE_SECRET: randomBytes(32).toString('hex'), PUBLIC_SITE_URL: site, RESEND_DEV_FAKE: '1' }
 process.env.E2E_SITE_URL = site
 
 export default defineConfig({
