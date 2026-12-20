@@ -4,6 +4,7 @@
  * SERVER-ONLY and guarded by the caller: requireStaff() first, then these functions with that person's
  * id. The tables and the bucket are closed to every browser role.
  */
+import { PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 import type { Json } from '../database.types'
 
@@ -21,20 +22,6 @@ export class ArchiveError extends Error {
 const archiveError = (error: { code?: string; message: string }) =>
   // P0002: raised by our functions; 23503: the chosen guide or inquiry is gone.
   new ArchiveError(error.code === 'P0002' || error.code === '23503' ? 'not_found' : 'failed', `${error.code ?? ''} ${error.message}`.trim())
-
-type Answer<T> = PromiseLike<{ data: T[] | null; error: { code: string; message: string } | null }>
-
-/** Every row, page after page by id: one read stops at the API's `max_rows` without saying so. */
-async function readAll<T extends { id: string }>(page: (after: string) => Answer<T>): Promise<T[]> {
-  const rows: T[] = []
-  for (let after = '00000000-0000-0000-0000-000000000000'; ;) {
-    const { data, error } = await page(after)
-    if (error != null) throw archiveError(error)
-    if (data == null || data.length === 0) return rows
-    rows.push(...data)
-    after = data[data.length - 1].id
-  }
-}
 
 // ─── Upload ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -172,7 +159,7 @@ export async function emailsWithoutId() {
   const db = createServiceClient()
   const rows = await readAll(after => db.from('archive_messages')
     .select('id, direction, occurred_at, subject, body, archive_conversations!inner(match_key, channel)')
-    .eq('archive_conversations.channel', 'email').is('external_id', null).gt('id', after).order('id').limit(1000))
+    .eq('archive_conversations.channel', 'email').is('external_id', null).gt('id', after).order('id').limit(PAGE), archiveError)
   return rows.map(r => ({
     id: r.id, address: r.archive_conversations.match_key, direction: r.direction, at: new Date(r.occurred_at), subject: r.subject, body: r.body,
   }))
@@ -194,10 +181,10 @@ export async function finishImport(importId: string, result: {
 export async function readPeople() {
   const db = createServiceClient()
   const [guides, contacts, details, inquiries] = await Promise.all([
-    readAll(after => db.from('guides').select('id, full_name, user_id, invite_email, instagram_url').gt('id', after).order('id').limit(1000)),
+    readAll(after => db.from('guides').select('id, full_name, user_id, invite_email, instagram_url').gt('id', after).order('id').limit(PAGE), archiveError),
     db.from('guide_contacts').select('guide_id, phone_e164'),
     db.from('guide_private').select('guide_id, email, invite_email, phone, whatsapp'),
-    readAll(after => db.from('inquiries').select('id, angler_name, angler_email, angler_phone, angler_country, created_at').gt('id', after).order('id').limit(1000)),
+    readAll(after => db.from('inquiries').select('id, angler_name, angler_email, angler_phone, angler_country, created_at').gt('id', after).order('id').limit(PAGE), archiveError),
   ])
   if (contacts.error != null) throw archiveError(contacts.error)
   if (details.error != null) throw archiveError(details.error)

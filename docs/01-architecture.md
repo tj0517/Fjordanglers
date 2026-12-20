@@ -47,7 +47,7 @@ The inquiry engine, used by the website, the webhooks and both panels:
 
 | Import | What it does |
 |---|---|
-| `@fa/core/inquiries/*` | `create` (the one insert path), `state` (`transition()`), `history` (backdated facts), `ai-pass` (the AI pass after every message, §4) with its rules in `ai-phase-rules`, `guide-asked`, `funnel-facts`, `qualified`, `brief*`, `trip-*`, `header-trip`, `experience-lookup`, `deposit`, `deposit-fallback` |
+| `@fa/core/inquiries/*` | `create` (the one insert path), `state` (`transition()`), `history` (backdated facts), `ai-pass` (the AI pass after every message, §4) with its rules in `ai-phase-rules`, `guide-asked`, `funnel-facts`, `qualified`, `brief*`, `trip-*`, `header-trip`, `experience-lookup`, `list` (the Inquiries list of the new panel), `deposit`, `deposit-fallback` |
 | `@fa/core/events/*` | `emit` (`emitEvent()`), `types` (the event types) |
 | `@fa/core/messages/send` | `sendMessage()`, the one path for an outbound message |
 | `@fa/core/channels/*` | `email`, `whatsapp`, `instagram` adapters, their contract (`types`) and settings (`config`) |
@@ -78,7 +78,7 @@ holds no provider client:
 None has a default, so a caller that forgets them does not compile. `apps/web` builds them all in
 `src/lib/core-deps.ts`; another app that calls these functions builds its own.
 
-**Server-only.** `./messages/*`, `./channels/*`, `./ai/*` and `./stripe/*` have no `browser` export in
+**Server-only.** `./messages/*`, `./channels/*`, `./ai/*`, `./stripe/*` and `inquiries/list` have no `browser` export in
 `package.json`: a client component that imports them fails the build. The one exception is
 `stripe/product-details`, plain checks that the link form uses. `inquiries/create` and `experience-lookup` go
 through `@fa/db/server`, which needs `next/headers`. The rest of `inquiries/` and `events/` is plain

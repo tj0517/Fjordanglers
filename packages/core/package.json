@@ -11,6 +11,10 @@
       "browser": null,
       "default": "./src/channels/*.ts"
     },
+    "./inquiries/list": {
+      "browser": null,
+      "default": "./src/inquiries/list.ts"
+    },
     "./messages/*": {
       "browser": null,
       "default": "./src/messages/*.ts"
