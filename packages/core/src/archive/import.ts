@@ -11,6 +11,7 @@ import {
 } from '@fa/db/archive/store'
 import { COUNTRY_ISO, normalisePhoneForStorage } from '../inquiries/create'
 import { dedupKeys, storedMailFinder } from './dedup'
+import { indexArchive, type ArchiveIndexDeps } from './indexing'
 import { instagramKey, matchPerson, phoneKey, type ArchivePerson } from './match'
 import { readExport } from './read-export'
 import { EMAIL_ADDRESS, comparable, storable } from './text'
@@ -50,7 +51,11 @@ export async function listPeople(): Promise<ArchivePerson[]> {
   return [...people, ...clients.values()]
 }
 
-export async function importArchiveFile(input: { importId: string; actorId: string }): Promise<ImportResult> {
+/**
+ * Saves the file, then indexes what is new for search (FA-A.14). Indexing never fails the import: a
+ * provider failure is stored and shown under the counter, and the next run catches up.
+ */
+export async function importArchiveFile(input: { importId: string; actorId: string }, deps: ArchiveIndexDeps): Promise<ImportResult> {
   const { importId, actorId } = input
   const claimed = await claimUpload(importId, actorId)
   if (claimed == null) return { ok: false, code: 'gone' }
@@ -99,6 +104,7 @@ export async function importArchiveFile(input: { importId: string; actorId: stri
     channel, conversations: conversations.length, messages, newMessages, failures,
     status: failures.length === 0 ? 'done' : saved === 0 ? 'failed' : 'partial',
   })
+  await indexArchive(deps)
   return { ok: true, channel, conversations: conversations.length, messages, newMessages, failures }
 }
 

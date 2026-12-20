@@ -21,6 +21,11 @@ export const dbEnvSchema = z.object({
   PUBLIC_SITE_URL: z.string().url().optional(),
   VERCEL_ENV: z.string().optional(),
 
+  // ── Conversation archive search (FA-A.14) ─────────────────────────────────
+  // Voyage AI key, read by the panel only (imports and "Index now"). Missing = indexing stops with
+  // "VOYAGE_API_KEY is not set" under the counter; imports still work.
+  VOYAGE_API_KEY: z.string().optional(),
+
   // ── Feature flags ──────────────────────────────────────────────────────────
   // Offer-centric experience template (v2). Off by default; a page also needs
   // experience_pages.page_version = 2 to get it (FA-1.52). Rollback = set to 'false'.
