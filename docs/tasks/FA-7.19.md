@@ -1,6 +1,6 @@
 ---
 id: FA-7.19
-title: Nowy branding maili + teksty w panelu + odpowiedzi w tym samym wątku poczty — layout (krem, logo, grain), karta-bilet, stopka listu z sygnetem, maile wewnętrzne
+title: Nowy branding maili + teksty w panelu + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce — layout (krem, logo, grain), karta-bilet, stopka listu z sygnetem, maile wewnętrzne
 stage: 7
 status: todo
 difficulty: XL
@@ -13,11 +13,11 @@ depends_on: [FA-A.04]
 blocked_by_questions: []
 touches_db: true
 touches_prod: false
-estimate_h: 20
+estimate_h: 26
 owner: tj
 ---
 
-# FA-7.19 — Nowy branding maili + teksty w panelu + wątki poczty
+# FA-7.19 — Nowy branding maili + teksty w panelu + wątki poczty + załączniki
 
 ## Kontekst — przeczytaj przed startem
 - `CLAUDE.md` — reguły nienegocjowalne
@@ -25,6 +25,7 @@ owner: tj
 - `docs/02-data-model.md` + `docs/audit/rebuild-audit-db-aug-2026.md` — nowa tabela na teksty maili
 - `docs/05-agent-operations.md` §3 — kolejność migracja → kod, `deploy-db.yml`
 - `packages/core/src/channels/email.ts`, `packages/core/src/messages/send.ts`, `apps/web/src/actions/messages.ts` (~l. 325), `apps/web/src/app/api/webhooks/email-inbound/route.ts`, `apps/web/src/app/api/inquiries/route.ts` (~l. 410) — cały obieg wątku maila
+- Dokumentacja Resend: `attachments` w `POST /emails` (limit rozmiaru maila, `content` base64 vs `path` URL) — sprawdź aktualną, nie z pamięci
 - RFC 5322 §3.6.4 (`Message-ID`, `In-Reply-To`, `References`) i zasady wątkowania Gmaila (ten sam temat po „Re:” + nagłówki) — sprawdź w dokumentacji, nie z pamięci
 - `apps/admin/src/app/(panel)/bot-settings` — wzór prostego ekranu ustawień w nowym panelu; role z FA-A.04
 - `docs/design/iceland-2026-12/STYLE.md` — paleta, typografia, ramka 3D `.b3d` (§1–§3), te same zasady obowiązują w mailach
@@ -39,7 +40,7 @@ owner: tj
 Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
 
 ## Cel
-Maile FA wyglądają dziś jak systemowy formularz: szare tło #F8FAFB, zielony box z ✅, pełny UUID jako numer, stopka „across Scandinavia”, a ręczne odpowiedzi to goły Arial 14 px bez podpisu. Po zadaniu każdy mail ma wygląd stron FA: kremowe tło, prawdziwe logo (nigdy logo złożone z fontu), Fraunces/Georgia w nagłówkach, karta-bilet ze szczegółami z ramką 3D i ciemne bloki z ziarnem wypalonym w obrazku. Ręczne odpowiedzi zostają osobiste (zwykły tekst), dostają tylko stopkę z sygnetem. Teksty maili do klienta (temat, preheader, nagłówek, akapity, kroki, przycisk) są edytowalne w nowym panelu (`admin.fjordanglers.com`), zgodnie z zasadą FA „treści nigdy na sztywno w kodzie”; w kodzie zostaje tylko układ. Każdy mail do klienta w sprawie jednego zapytania (auto „Inquiry received”, odpowiedzi z panelu, odpowiedzi agenta, link do zaliczki) ląduje u klienta w JEDNYM wątku poczty, a odpowiedź klienta trafia do tego samego wątku — dziś każda odpowiedź tworzy nowy wątek. Adresaci i warunki wysyłki się nie zmieniają.
+Maile FA wyglądają dziś jak systemowy formularz: szare tło #F8FAFB, zielony box z ✅, pełny UUID jako numer, stopka „across Scandinavia”, a ręczne odpowiedzi to goły Arial 14 px bez podpisu. Po zadaniu każdy mail ma wygląd stron FA: kremowe tło, prawdziwe logo (nigdy logo złożone z fontu), Fraunces/Georgia w nagłówkach, karta-bilet ze szczegółami z ramką 3D i ciemne bloki z ziarnem wypalonym w obrazku. Ręczne odpowiedzi zostają osobiste (zwykły tekst), dostają tylko stopkę z sygnetem. Teksty maili do klienta (temat, preheader, nagłówek, akapity, kroki, przycisk) są edytowalne w nowym panelu (`admin.fjordanglers.com`), zgodnie z zasadą FA „treści nigdy na sztywno w kodzie”; w kodzie zostaje tylko układ. Każdy mail do klienta w sprawie jednego zapytania (auto „Inquiry received”, odpowiedzi z panelu, odpowiedzi agenta, link do zaliczki) ląduje u klienta w JEDNYM wątku poczty, a odpowiedź klienta trafia do tego samego wątku — dziś każda odpowiedź tworzy nowy wątek. Przy odpowiedzi do klienta z panelu da się dodać załączniki (np. PDF z planem, zdjęcia, mapa) i wysłać je w tym samym wątku. Adresaci i warunki wysyłki się nie zmieniają.
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu bazy: bieżącym zapytaniem (nie z pamięci, notatek ani pliku typów) sprawdź, że tabeli na teksty maili nie ma, i odczytaj definicję `audit_log` oraz ról z FA-A.04.
@@ -64,6 +65,10 @@ Maile FA wyglądają dziś jak systemowy formularz: szare tło #F8FAFB, zielony 
 - [ ] Auto „Inquiry received” i „deposit link” wysyłane z `Message-ID` i zapisywane jako wiadomość wychodząca w `messages` (żeby były początkiem łańcucha).
 - [ ] Inbound: z Resend Receiving API pobierz nagłówki maila klienta (`Message-ID`, `In-Reply-To`, `References`) i zapisz je; dopasowanie do zapytania najpierw po `In-Reply-To`/`References` → nasz `Message-ID`, dopiero potem po adresie e-mail.
 - [ ] Wysyłka odpowiedzi: `In-Reply-To` = `Message-ID` OSTATNIEJ wiadomości w wątku (przychodzącej lub wychodzącej), `References` = pełny łańcuch (przycięty wg RFC przy długich wątkach). Dotyczy panelu, agenta AI i Closera (wspólna funkcja w `packages/core`).
+- [ ] Załączniki w wysyłce: w okienku odpowiedzi do klienta (panel, w którym dziś działa `sendMessageFromThread` — `apps/web/src/actions/messages.ts`; logika w `packages/core/src/messages/send.ts`, żeby nowy panel z FA-A.24 użył tej samej) — przycisk „Attach” i przeciąganie plików, lista dodanych z nazwą/rozmiarem i usuwaniem przed wysyłką.
+- [ ] Pliki do prywatnego bucketu Storage (np. `message-attachments`, ścieżka `<inquiry_id>/<message_id>/<nazwa>`), wysyłka do Resend jako `attachments`; zapis w bazie, które pliki poszły z którą wiadomością (tabela lub kolumna jsonb — migracja w tym zadaniu), widoczne w wątku w panelu z linkiem do pobrania (podpisany URL).
+- [ ] Limity sprawdzane przed wysyłką z czytelnym komunikatem: suma ≤ limit Resend (z dokumentacji), dozwolone typy: PDF, JPG/PNG/HEIC/WEBP, DOCX/XLSX; nazwa pliku oczyszczona. Załącznik nie może zgubić nagłówków wątku.
+- [ ] Wersja tekstowa maila wymienia nazwy załączników.
 - [ ] Jeśli potrzebna kolumna (np. `messages.rfc_message_id`, `messages.references`, `inquiries.email_thread_subject`) — migracja w tym samym zadaniu, backfill tylko tam, gdzie dane da się odtworzyć z Resend; bez zgadywania.
 - [ ] Podgląd: `pnpm --filter web email dev` (albo skrypt eksportu React Email) — zrzuty każdego maila do `docs/design/email-2026-12/` i do raportu.
 
@@ -82,6 +87,9 @@ Maile FA wyglądają dziś jak systemowy formularz: szare tło #F8FAFB, zielony 
 - [ ] Wątek end-to-end (na adresie tj, Gmail): formularz → auto „Inquiry received” → odpowiedź tj z maila → odpowiedź z panelu → kolejna odpowiedź tj → odpowiedź agenta: wszystko w JEDNYM wątku w Gmailu i w Apple Mail. Zrzut wątku + nagłówki (`Message-ID`/`In-Reply-To`/`References`) każdego maila w raporcie.
 - [ ] Pokazany na czerwono: test łańcucha nagłówków (odpowiedź do maila klienta ma jego `Message-ID` w `In-Reply-To`, pełne `References`, temat `Re: <temat wątku>`) napisany przed zmianą — czerwony na `main`, zielony po zmianie.
 - [ ] Inbound z `In-Reply-To` = nasz `Message-ID` przypina się do właściwego zapytania także z innego adresu niż w formularzu (test).
+- [ ] Załączniki end-to-end (na adres tj): odpowiedź z panelu z PDF + zdjęciem → dochodzi w tym samym wątku Gmaila z oboma plikami do otwarcia; wiadomość w panelu pokazuje oba pliki z działającym pobraniem. ID z Resend i zrzut w raporcie.
+- [ ] Za duży plik / niedozwolony typ odrzucony przed wysyłką z komunikatem, nic nie wychodzi do Resend (test).
+- [ ] RLS bucketu pokazany na czerwono: `anon` i konto bez roli panelu nie odczyta ani nie zapisze pliku (wynik w raporcie).
 - [ ] Zrzuty wszystkich maili (desktop 600 px + telefon 375 px) w `docs/design/email-2026-12/` i w raporcie.
 - [ ] Wysłany 1 mail testowy każdego typu na adres tj (nie do klienta) — ID z Resend w raporcie; tj potwierdza wygląd w Gmailu i Apple Mail.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` zielone (lint: nie gorzej niż `main`).
@@ -94,6 +102,8 @@ Maile FA wyglądają dziś jak systemowy formularz: szare tło #F8FAFB, zielony 
 - Wersje językowe maili.
 - Zmiany adresatów, warunków wysyłki i SLA.
 - Wątkowanie WhatsApp/SMS — tylko e-mail.
+- Załączniki przychodzące od klienta (pokazywanie w panelu) i załączniki w WhatsApp/SMS — osobne zadanie.
+- Załączniki w mailach automatycznych.
 - Newslettery / broadcasty.
 Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 
@@ -113,5 +123,5 @@ grep -rn "F8FAFB\|across Scandinavia\|successBox\|✅\|⏱" apps/web/src/emails 
 ```
 
 ## Notatki z realizacji
-- 20.12.2026 (tj, wątek „Stwórz nowy branding mailingu”): kierunek zatwierdzony na canvasie; logo zawsze z pliku; grain w kolorach FA (granatowa skala), max 2 bloki grain na mail; w stopce listu sygnet zamiast kółka z inicjałem, bez dodatkowego logo; oferta odłożona. Teksty maili do klienta edytowalne w panelu w TYM zadaniu (decyzja tj na karcie, 20.12.2026) → L, Opus. Wątki poczty dopięte do tego zadania (tj, 20.12.2026) → XL.
+- 20.12.2026 (tj, wątek „Stwórz nowy branding mailingu”): kierunek zatwierdzony na canvasie; logo zawsze z pliku; grain w kolorach FA (granatowa skala), max 2 bloki grain na mail; w stopce listu sygnet zamiast kółka z inicjałem, bez dodatkowego logo; oferta odłożona. Teksty maili do klienta edytowalne w panelu w TYM zadaniu (decyzja tj na karcie, 20.12.2026) → L, Opus. Wątki poczty dopięte do tego zadania (tj, 20.12.2026) → XL. Załączniki w wysyłce z panelu dopięte (tj, 20.12.2026). Model: Fable, zatwierdzony przez tj na karcie 20.12.2026.
 - Grain nie może być z CSS (`mix-blend-mode` nie działa w klientach pocztowych) — jest wypalony w JPG. Generator: `docs/design/email-2026-12/assets/grain-navy.py`.
