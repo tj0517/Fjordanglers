@@ -2,7 +2,7 @@
 id: FA-A.22
 title: Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane
 stage: A
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -74,7 +74,7 @@ Closed (194) ▸
 - [x] Red proof dostępu: przewodnik, wędkarz i anonim nie dostają nic, a zapytanie o listę nie rusza; admin i staff widzą listę.
 - [x] Nieudany odczyt bazy pokazuje błąd, nie „No inquiries”.
 - [x] Zrzuty, komputer i telefon: lista, obie sekcje rozwinięte, filtr, stan pusty, błąd — w ignorowanym przez git `.fa-proofs/FA-A.22/` (zrzutów nie commitujemy, tj 2026-11-29).
-- [ ] Typecheck, lint, test, build i knip zielone; CI zielone na ostatnim commicie.
+- [x] Typecheck, lint, test, build i knip zielone; CI zielone na ostatnim commicie.
 
 ## Poza zakresem
 - Karta, otwieranie wiersza, zmiana fazy, kropka i filtr Unread → FA-A.23. Pisanie i wysyłanie → FA-A.24. Licznik ciszy, przypomnienia, powrót Odłożonych → FA-A.25.
@@ -110,3 +110,4 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-20, tj: „1 angler” zostaje na liście także wtedy, gdy nikt nie podał liczby; poprawka zostaje w `docs/deferred-tasks.md`.
 - 2026-12-20, tj: nasza wiadomość do przewodnika ma podpis „You to guide”.
 - 2026-12-20, tj: Postponed — najbliższy powrót na górze.
+- 2026-12-20, odebrane przez tj. PR #284; 11 z 11 kryteriów udowodnione, CI zielone na `beadd3bd`, podgląd obejrzany przez tj, dwie poprawki po podglądzie („You to guide”, Postponed od najbliższego powrotu).
