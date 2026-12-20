@@ -2,6 +2,9 @@
 import { expect, test } from '@playwright/test'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 
+// One after the other: each of them needs its own new inquiry to be the newest one.
+test.describe.configure({ mode: 'default' })
+
 let inquiries: Awaited<ReturnType<typeof createTestInquiries>>
 let tag = ''
 
