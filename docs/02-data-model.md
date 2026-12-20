@@ -296,6 +296,36 @@ included: the panels read it through the service client after their own guard.
 Functions, `service_role` only: `inquiry_ai_begin` (takes the next number), `inquiry_ai_due` and
 `inquiry_ai_is_due` (open inquiries with something the summary does not cover).
 
+### Added in FA-A.13 — the conversation archive
+
+Migration `20261220100000_fa_a13_conversation_archive.sql`. Conversations from exports, separate from `messages` (live inquiries).
+
+```
+archive_imports              (id, file_name, channel, status, imported_by, storage_path, conversations, messages,
+                              new_messages, failures text[], created_at, finished_at)
+archive_conversations        (id, channel, match_key, title, is_group, participants, guide_id, inquiry_id, person_kind,
+                              matched_by, assigned_by, assigned_at, message_count, first_at, last_at, created_at)
+archive_messages             (id, conversation_id, import_id, author, direction, occurred_at, position, subject, body,
+                              media, external_id, dedup_key, created_at)
+archive_documents            (id, conversation_id, import_id, body, content_hash, created_at)      -- guide profiles .md
+archive_import_conversations (import_id, conversation_id, messages, new_messages)
+```
+
+`channel ∈ whatsapp | instagram | messenger | email | imessage | profile`. `person_kind` is generated: `guide`
+(`guide_id`), `client` (`inquiry_id`, the oldest inquiry with that e-mail) or `unknown`.
+
+| Rule | Enforced by |
+|---|---|
+| The same message is stored once | `archive_messages_dedup_unique` (key + conversation), `archive_messages_external_id_unique` (Message-ID, iMessage guid) |
+| `archive_messages.id` is stable: an import never replaces a stored message | `archive_save_conversation` (`ON CONFLICT DO NOTHING`) |
+| A group is attached only by a person | `archive_conversations_group_manual` |
+| An import never changes a person already set | `archive_save_conversation` |
+| Skipping removes the content; the audit row holds channel and count only | `ON DELETE CASCADE`, `archive_skip_conversation` |
+| The e-mails of `messages` are copied once, without drafts | `archive_copy_inquiry_emails` (key `src:<messages.id>`) |
+
+**Access:** service role only; `anon` and `authenticated` have no grant. Bucket `archive-uploads`: private, 50 MiB,
+zip only, RESTRICTIVE policy against browser roles; holds a file only while it is processed.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),
