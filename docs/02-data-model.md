@@ -350,6 +350,48 @@ archive_import_conversations (import_id, conversation_id, messages, new_messages
 **Access:** service role only; `anon` and `authenticated` have no grant. Bucket `archive-uploads`: private, 50 MiB,
 zip only, RESTRICTIVE policy against browser roles; holds a file only while it is processed.
 
+### Added in FA-7.19 — e-mail texts, mail threads, attachments
+
+Migrations `20261220120000_fa_7_19_email_templates.sql`, `…120100_fa_7_19_email_threads.sql`,
+`…120200_fa_7_19_message_attachments_bucket.sql`.
+
+```
+email_templates (key PK text, subject, preheader, eyebrow, heading, body, steps jsonb, cta_label, signature,
+                 updated_at, updated_by)
+messages        + email_message_id, email_in_reply_to, email_references text[], automatic boolean
+inquiries       + email_thread_subject
+```
+
+**`email_templates`** — the texts of the mails a client gets from the system, one row per mail
+(`inquiry_received_angler`, `deposit_link_angler`, `deposit_confirmed_angler`), edited in the new panel. Plain
+text with the variables `{firstName} {tripTitle} {replyBy} {guideName} {dates} {ref} {country}`; the list and its
+check live in code. `body`: paragraphs split by an empty line, a line `---` splits the text above the card from the
+text at the end. `steps`: `{eyebrow, title, items[{title, text}]}` or NULL. A missing row is not an error — the
+sender uses the same texts kept in code.
+
+| Rule | Enforced by |
+|---|---|
+| Only `admin` and `staff` read a row or change its texts; nobody adds or removes a mail through the API | two policies + column grants (`SELECT`, `UPDATE` of the eight text columns); no grant for `anon` |
+| `key` never changes; `updated_at` and `updated_by` are not the caller's to set | `email_templates_stamp` (BEFORE UPDATE): a signed-in user is recorded as themselves, the service role names the person it checked |
+| Every change of a text is in `audit_log` | `email_templates_audit` (AFTER UPDATE): `table_name = 'email_templates'`, `record_id` NULL (it is a uuid, the key is text), the key first in `old_data` / `new_data`, then only the texts that changed |
+| A subject, preheader, eyebrow, heading and button label are one line | CHECK constraints |
+
+**Mail threads.** `messages.thread_key` held a Message-ID we generated; Amazon SES replaces it, so no mailbox knew
+it. `email_message_id` is the id as mailboxes know it (read back from Resend after a send; taken from the mail for
+inbound and for copies of what FA sends from its own mailbox), `email_in_reply_to` and `email_references` the two
+other header values of RFC 5322 §3.6.4. All three are checked for shape — they go back out as headers.
+`inquiries.email_thread_subject` is the subject of the client's thread without "Re:", set by the first e-mail to the
+client. Nothing is backfilled: the id of an older mail is looked up in Resend when a reply needs it.
+
+**`messages.automatic`** — a mail the system sent on an event (inquiry received, deposit link). Always outbound
+with `drafted_by` NULL (`messages_automatic_is_system_mail`). It is shown in the conversation and starts the mail
+thread; every reader that asks "did FA answer?" skips it, and so does `inquiry_ai_is_due`.
+
+**Attachments.** Which files went out with a message is in `messages.media` (`{type: "file", path, name, mime,
+size}`; WhatsApp inbound keeps `{type, id}`). Bucket `message-attachments`: private, 25 MiB a file, PDF / JPG / PNG /
+HEIC / WEBP / DOCX / XLSX only, RESTRICTIVE policy against the browser roles — files move only through signed URLs
+the server issues after its own check.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),
