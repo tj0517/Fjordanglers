@@ -1,0 +1,52 @@
+From 1800000000000000001@xxx Mon Sep 07 08:15:00 +0000 2026
+X-Gmail-Labels: Inbox,Important
+Message-ID: <in-1@example.com>
+Date: Mon, 7 Sep 2026 10:15:00 +0200
+From: =?UTF-8?B?xYF1Y2phIETEhWI=?= <lucja@example.com>
+To: hello@fjordanglers.com
+Cc: friend@example.com
+Subject: =?UTF-8?Q?Wyprawa_na_=C5=82ososia?=
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dzie=C5=84 dobry, ile kosztuje tydzie=C5=84 dla dw=C3=B3ch os=C3=B3b?
+
+>From zesz=C5=82ego roku mamy sprz=C4=99t.
+
+On Sun, 6 Sep 2026, FjordAnglers wrote:
+> Hello
+
+--b1
+Content-Type: image/jpeg; name="river.jpg"
+Content-Disposition: attachment; filename="river.jpg"
+Content-Transfer-Encoding: base64
+
+/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRof
+/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRof
+
+--b1--
+
+From 1800000000000000002@xxx Mon Sep 07 09:00:00 +0000 2026
+X-Gmail-Labels: Sent
+Message-ID: <out-1@mail.fjordanglers.com>
+Date: Mon, 7 Sep 2026 11:00:00 +0200
+From: FjordAnglers <hello@fjordanglers.com>
+To: Josh Hart <josh@example.com>, =?UTF-8?B?xYF1Y2phIETEhWI=?= <lucja@example.com>
+Subject: Dates
+Content-Type: text/html; charset="UTF-8"
+
+<div><style>p{color:red}</style><p>Are you free in <b>May</b>?</p><p>T &amp; K</p></div>
+
+From 1800000000000000003@xxx Mon Sep 07 09:30:00 +0000 2026
+X-Gmail-Labels: Drafts
+Date: Mon, 7 Sep 2026 11:30:00 +0200
+From: FjordAnglers <hello@fjordanglers.com>
+To: josh@example.com
+Subject: never sent
+
+A draft that was never sent
+
