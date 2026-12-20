@@ -21,7 +21,7 @@ export interface ParsedMessage {
 }
 
 /** What the export says about the person on the other side, for matching. */
-export interface PersonHints {
+interface PersonHints {
   phones: string[]
   emails: string[]
   instagram: string[]

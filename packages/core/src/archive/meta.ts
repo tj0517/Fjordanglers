@@ -24,7 +24,7 @@ const ThreadSchema = z.object({
 })
 type Thread = z.infer<typeof ThreadSchema>
 
-export function decoded(s: string): string {
+function decoded(s: string): string {
   if (!/[\u0080-\u00ff]/.test(s) || /[^\u0000-\u00ff]/.test(s)) return s
   const text = Buffer.from(s, 'latin1').toString('utf8')
   return text.includes('\ufffd') ? s : text

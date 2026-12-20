@@ -7,7 +7,7 @@
 import { createServiceClient } from '../server'
 import type { Json } from '../database.types'
 
-export const ARCHIVE_BUCKET = 'archive-uploads'
+const ARCHIVE_BUCKET = 'archive-uploads'
 /** After this long an upload that nobody processed, or an import that never finished, is given up. */
 const ABANDONED_MS = 15 * 60_000
 

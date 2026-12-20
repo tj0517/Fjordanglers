@@ -14,7 +14,7 @@ export const comparable = (s: string): string => plainSpaces(s).normalize('NFC')
 const LETTERS: Record<string, string> = { ł: 'l', ø: 'o', đ: 'd', ð: 'd', þ: 'th', æ: 'ae', œ: 'oe', ß: 'ss', ı: 'i' }
 
 /** "Jósh  Hart 🎣" → ["josh", "hart"]. */
-export function nameTokens(name: string): string[] {
+function nameTokens(name: string): string[] {
   return plainSpaces(name).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
     .replace(/[łøđðþæœßı]/g, c => LETTERS[c] ?? c)
     .split(/[^\p{L}\p{N}]+/u).filter(Boolean)
