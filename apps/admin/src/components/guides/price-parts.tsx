@@ -9,7 +9,7 @@ import { INPUT, SMALL_LABEL } from './ui'
 export interface AreaName { id: string; name: string }
 
 /** 1 = a day price (FA-A.26). */
-export const daysText = (days: number | undefined) => (days == null || days === 1 ? 'per day' : `whole trip of ${days} days`)
+const daysText = (days: number | undefined) => (days == null || days === 1 ? 'per day' : `whole trip of ${days} days`)
 
 const areaText = (areas: AreaName[], id: string | null) =>
   id == null ? 'All areas' : areas.find(a => a.id === id)?.name ?? 'Deleted area'

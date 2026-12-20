@@ -16,6 +16,7 @@ import { createAnonTestClient } from '@fa/db/testing/anon-client'
 const h = vi.hoisted(() => ({
   sessionClient: null as unknown,
   signature:     '',
+  linkMetadata:  {} as Record<string, string>,
   env: {
     NEXT_PUBLIC_APP_URL:    'https://test.example.com',
     AI_AUTO_REPLY_ENABLED:  false,
@@ -40,7 +41,10 @@ vi.mock('@fa/core/stripe/client', async () => {
   const client = new Stripe('sk_test_not_used')
   Object.assign(client.products, { create: async () => ({ id: 'prod_faa20' }) })
   Object.assign(client.prices, { create: async () => ({ id: 'price_faa20' }) })
-  Object.assign(client.paymentLinks, { create: async () => ({ id: 'plink_faa20', url: 'https://buy.stripe.test/faa20' }) })
+  Object.assign(client.paymentLinks, {
+    create:   async (params: { metadata?: Record<string, string> }) => { h.linkMetadata = params.metadata ?? {}; return { id: 'plink_faa20', url: 'https://buy.stripe.test/faa20' } },
+    retrieve: async () => ({ metadata: h.linkMetadata }),
+  })
   return { createStripeClient: () => client }
 })
 vi.mock('@fa/core/ai/draft-deposit-link', () => ({ draftDepositLinkMessage: vi.fn().mockResolvedValue('Here is the link') }))
@@ -65,6 +69,8 @@ import { POST as emailInbound } from '@/app/api/webhooks/email-inbound/route'
 import { POST as whatsappInbound } from '@/app/api/webhooks/whatsapp/route'
 import { POST as stripeDeposit } from '@/app/api/webhooks/stripe-deposit/route'
 import { NextRequest } from 'next/server'
+import { createCardLink, saveCardOffer } from '@fa/core/offers/card-offer'
+import { createStripeClient } from '@fa/core/stripe/client'
 
 type InquiryInsert = Database['public']['Tables']['inquiries']['Insert']
 
@@ -130,6 +136,19 @@ function payDeposit(inquiryId: string, sessionId: string) {
     data: { object: {
       id: sessionId, object: 'checkout.session', payment_status: 'paid', amount_total: 70000, currency: 'eur',
       metadata: { payment_type: 'inquiry_deposit', inquiry_id: inquiryId },
+    } },
+  })
+  h.signature = Stripe.webhooks.generateTestHeaderString({ payload: body, secret: 'whsec_test_faa20' })
+  return stripeDeposit(new Request('http://localhost/api/webhooks/stripe-deposit', { method: 'POST', body }))
+}
+
+/** As Stripe sends it for a payment link: no metadata on the session, the link's id instead. */
+function payThroughLink(sessionId: string) {
+  const body = JSON.stringify({
+    id: `evt_${sessionId}`, object: 'event', type: 'checkout.session.completed',
+    data: { object: {
+      id: sessionId, object: 'checkout.session', payment_status: 'paid', amount_total: 33000, currency: 'nzd',
+      metadata: {}, payment_link: 'plink_faa20',
     } },
   })
   h.signature = Stripe.webhooks.generateTestHeaderString({ payload: body, secret: 'whsec_test_faa20' })
@@ -384,6 +403,36 @@ describe('the whole path: inquiry → offer → deposit → trip', () => {
       ['awaiting_payment', 'paid', expect.any(String)],
       ['paid', 'completed', 'admin'],
     ])
+  })
+})
+
+describe('FA-A.26: a link created on the new panel\'s card', () => {
+  it('is paid through the signed webhook and moves the inquiry to Paid', async () => {
+    const { id } = await make('qualifying', { party_size: 2, trip_country: 'New Zealand' })
+    const { data: guide } = await db().from('guides').insert({ full_name: 'FA-A.26 webhook guide', country: 'New Zealand', languages: [], fish_expertise: [] }).select('id').single()
+    try {
+      const actor = { kind: 'admin' as const, id: adminId }
+      const funnel = { readAiFacts: false, fetchEurRateOn: async () => 1.8 }
+      const offerId = await saveCardOffer(db(), {
+        inquiryId: id, expectedOfferId: null, isNew: true, guideId: guide!.id, entryId: null,
+        typedPrice: { text: '1100', currency: 'NZD', label: 'Full day' }, anglers: 2, days: 1,
+        dateFrom: '2099-02-10', dateTo: null, clientPrice: null,
+      }, actor, { fetchEurRateOn: async () => 1.8, switchOffLink: async () => {}, funnel })
+      expect(await createCardLink(db(), { inquiryId: id, offerId, actor }, { stripe: createStripeClient('sk_test_not_used'), siteUrl: 'http://localhost', funnel }))
+        .toMatchObject({ success: true, url: 'https://buy.stripe.test/faa20' })
+      expect(h.linkMetadata).toEqual({ inquiry_id: id, payment_type: 'inquiry_deposit' })
+      expect((await row(id)).status).toBe('awaiting_payment')
+
+      expect((await payThroughLink(`cs_faa26_${id}`)).status).toBe(200)
+      expect((await row(id))).toMatchObject({ status: 'paid', deposit_paid_at: expect.any(String) })
+      // As a set: steps written within the same moment may share their time.
+      expect((await changes(id)).map(e => `${e.from_status}→${e.to_status}`).sort()).toEqual([
+        'awaiting_payment→paid', 'offer_presented→awaiting_payment', 'qualifying→offer_presented',
+      ])
+    } finally {
+      await db().from('offers').delete().eq('inquiry_id', id)
+      await db().from('guides').delete().eq('id', guide!.id)
+    }
   })
 })
 

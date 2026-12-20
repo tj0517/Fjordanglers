@@ -80,7 +80,7 @@ export interface OfferDeps {
 
 // ─── Reading ──────────────────────────────────────────────────────────────────
 
-export interface CardOffer {
+interface CardOffer {
   id:           string
   status:       string
   guideId:      string | null
@@ -101,7 +101,7 @@ export interface CardOffer {
   location:     string | null
 }
 
-export interface OfferChoice {
+interface OfferChoice {
   guides:  { id: string; name: string }[]
   /** Confirmed entries; prices are not sent to the screen, only which numbers of anglers have one. */
   entries: { id: string; guideId: string; name: string; days: number; currency: string; area: string | null; anglers: number[]; validFrom: string | null; validTo: string | null }[]
@@ -133,7 +133,7 @@ async function currentOffer(svc: DbClient, inquiryId: string) {
 }
 
 /** Why the link cannot be created from this phase, or null. */
-export function linkBlockOf(status: string, depositPaid: boolean): string | null {
+function linkBlockOf(status: string, depositPaid: boolean): string | null {
   const phase = canonicalStatus(status)
   if (depositPaid || AFTER_PAYMENT.has(phase)) return 'The deposit is paid.'
   if (phase === 'postponed') return 'The inquiry is postponed. Restore it before creating a link.'
@@ -145,7 +145,7 @@ export function linkBlockOf(status: string, depositPaid: boolean): string | null
  * The phases from `from` to awaiting_payment along moves that are allowed, shortest first (FA-A.26).
  * Only through the loop: never through postponed, lost or cancelled. Null when there is no way.
  */
-export function pathToAwaitingPayment(from: string): InquiryStatus[] | null {
+function pathToAwaitingPayment(from: string): InquiryStatus[] | null {
   const start = canonicalStatus(from)
   if (!isInquiryStatus(start)) return null
   if (start === 'awaiting_payment') return []
@@ -369,12 +369,15 @@ export async function saveCardOffer(svc: DbClient, input: SaveOfferInput, actor:
   let basis: PriceBasis
   let currency: string
   let label: string
+  /** The entry that priced the trip: a whole-trip entry may stand in for the day entry chosen. */
+  let pricedEntryId: string | null = null
   if (entryId != null) {
     const priced = priceFromList(await readEntries(svc, guideId), entryId, { anglers, days: tripDays, date: dateFrom })
     if (priced == null) throw new OfferError(NO_PRICE)
     basis = { kind: 'entry', priceCents: priced.priceCents, entryDays: priced.entry.days }
     currency = priced.entry.currency
     label = priced.entry.name
+    pricedEntryId = priced.entry.id
   } else {
     const typed = input.typedPrice
     const typedCents = typed == null ? null : cents(typed.text)
@@ -429,7 +432,7 @@ export async function saveCardOffer(svc: DbClient, input: SaveOfferInput, actor:
     p_guide_id:          guideId,
     p_location:          location ?? undefined,
     p_label:             label,
-    p_price_entry_id:    entryId ?? undefined,
+    p_price_entry_id:    pricedEntryId ?? undefined,
     p_trip_days:         tripDays,
     p_party_size:        anglers,
     p_date_from:         dateFrom ?? undefined,
@@ -464,7 +467,7 @@ async function takeOffDeadLink(svc: DbClient, inquiryId: string, linkId: string,
 // ─── The link ─────────────────────────────────────────────────────────────────
 
 /** What the angler reads on the payment page (tj, 2026-12-20: from the offer). */
-export function linkProduct(o: { guideName: string | null; label: string; days: number | null; entryDays: number | null; anglers: number | null; dateFrom: string | null; dateTo: string | null }) {
+function linkProduct(o: { guideName: string | null; label: string; days: number | null; entryDays: number | null; anglers: number | null; dateFrom: string | null; dateTo: string | null }) {
   const parts = [
     itemText(o.label, o.days, o.entryDays),
     o.anglers != null ? `${o.anglers} ${o.anglers === 1 ? 'angler' : 'anglers'}` : null,
@@ -532,4 +535,3 @@ export async function createCardLink(
   return result
 }
 
-export { deactivateDepositLink }

@@ -40,7 +40,7 @@ export class OfferPriceError extends Error {
 }
 
 /** The price the guide's rule is applied to, for the whole trip. Null: this entry cannot price this trip. */
-export function tripBasisCents(basis: PriceBasis, tripDays: number): number | null {
+function tripBasisCents(basis: PriceBasis, tripDays: number): number | null {
   if (!Number.isSafeInteger(tripDays) || tripDays < 1) return null
   if (basis.kind === 'typed') return basis.priceCents
   if (basis.entryDays === tripDays) return basis.priceCents

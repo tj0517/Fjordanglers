@@ -72,8 +72,7 @@ export async function switchOffInquiryLink(
 }
 
 export type CreateDepositLinkResult =
-  /** `created`: false when the active link was returned (same amount, or another call made it first). */
-  | { success: true;  url: string; created?: boolean; draftId?: string; draftError?: string }
+  | { success: true;  url: string; draftId?: string; draftError?: string }
   | { success: false; error: string }
 
 /**
@@ -138,7 +137,7 @@ export async function createDepositLink(
       // Same amount and currency — re-use the existing Stripe link. The phase follows it too.
       const walked = await walk?.()
       if (walked != null) return { success: false, error: walked }
-      return { success: true, url: inq.deposit_payment_link_url!, created: false }
+      return { success: true, url: inq.deposit_payment_link_url! }
     }
 
     // Amount or currency changed — must deactivate the old link before creating a new one
@@ -215,7 +214,7 @@ export async function createDepositLink(
     }
     const { data: now } = await svc.from('inquiries').select('deposit_payment_link_url').eq('id', inquiryId).maybeSingle()
     if (now?.deposit_payment_link_url == null) return { success: false, error: 'The inquiry changed in the meantime. Please try again.' }
-    return { success: true, url: now.deposit_payment_link_url, created: false }
+    return { success: true, url: now.deposit_payment_link_url }
   }
 
   if (walk != null) {
@@ -330,7 +329,7 @@ export async function createDepositLink(
     }
   }
 
-  return { success: true, url: paymentLink.url, created: true, draftId, draftError }
+  return { success: true, url: paymentLink.url, draftId, draftError }
 }
 
 /** Each step from the phase before it. A message for a person, or null when every step was made. */

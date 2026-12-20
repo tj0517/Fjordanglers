@@ -33,7 +33,7 @@ export interface OfferReading {
 
 const day = z.string().nullable().describe('YYYY-MM-DD, or null when the thread does not settle it')
 
-export const offerAnswerSchema = z.object({
+const offerAnswerSchema = z.object({
   guide:     z.string().nullable().describe('ref of the guide the client is to go with, or null'),
   item:      z.string().nullable().describe('ref of the item of that guide\'s list that fits the trip, or null'),
   anglers:   z.number().int().nullable().describe('people fishing'),

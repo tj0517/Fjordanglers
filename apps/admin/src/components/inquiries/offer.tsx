@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import type { CardOfferView, OfferFacts } from '@fa/core/offers/card-offer'
 import { amountText, itemText, tripDatesText } from '@fa/core/offers/text'
@@ -50,7 +49,6 @@ function formOf(view: CardOfferView, trip: Props['trip'], facts?: OfferFacts): F
 
 /** The offer of the inquiry: draft it from the conversation, check it, change it, create its deposit link (FA-A.26). */
 export function Offer({ inquiryId, view, trip }: Props) {
-  const router = useRouter()
   const { offer } = view
   const [form, setForm] = useState<Form | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -67,9 +65,9 @@ export function Offer({ inquiryId, view, trip }: Props) {
     try {
       const result = await draftOffer({ inquiryId, expectedOfferId }).catch(() => null)
       if (result == null) setError('Not saved. Please try again.')
-      else if (result.ok) { setForm(null); router.refresh() }
+      else if (result.ok) { setForm(null) }
       else if (result.reason === 'open') { setNote(result.message); setForm(formOf(view, trip, result.facts)) }
-      else { setError(result.message); router.refresh() }
+      else { setError(result.message) }
     } finally {
       setBusy(null)
     }
@@ -83,7 +81,6 @@ export function Offer({ inquiryId, view, trip }: Props) {
       if (result == null) setError('The link could not be created. Please try again.')
       else if (result.ok) setLink({ url: result.url, warning: result.warning })
       else setError(result.message)
-      router.refresh()
     } finally {
       setBusy(null)
     }
@@ -104,7 +101,6 @@ export function Offer({ inquiryId, view, trip }: Props) {
       clientPrice: current.client.trim() === '' ? null : current.client,
     }), result => {
       if (result.ok || result.reason === 'stale') { setForm(null); setNote(null); setLink(null) }
-      router.refresh()
     })
   }
 
