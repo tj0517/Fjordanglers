@@ -12,7 +12,8 @@ import { localPsql } from './testing/guide-facts'
 
 const BUCKET = 'message-attachments'
 const FILE = `insert into storage.objects (bucket_id, name) values ('${BUCKET}', 'fa-7-19-test/one/plan.pdf');`
-const COUNT = `select count(*) from storage.objects where bucket_id = '${BUCKET}'`
+// Only this test's own file: other tests, and the running app, keep files in the bucket too.
+const COUNT = `select count(*) from storage.objects where bucket_id = '${BUCKET}' and name like 'fa-7-19-test/%'`
 
 type Caller = 'anon' | 'angler' | 'staff' | 'admin'
 const CALLERS: Caller[] = ['anon', 'angler', 'staff', 'admin']
@@ -25,7 +26,18 @@ function become(caller: Caller): string {
           set local role authenticated;`
 }
 
-const run = (statements: string) => localPsql(`begin; ${statements} rollback;`)
+/**
+ * One rolled-back transaction. The cases that create a policy lock storage.objects against every
+ * other test writing a file at the same moment, and Postgres ends one of the two with a deadlock
+ * (40P01); that says nothing about the bucket, so the case is run again.
+ */
+function run(statements: string) {
+  let result = localPsql(`begin; ${statements} rollback;`)
+  for (let attempt = 1; attempt < 4 && result.err.includes('40P01'); attempt++) {
+    result = localPsql(`begin; ${statements} rollback;`)
+  }
+  return result
+}
 const last = (out: string) => out.split('\n').at(-1)
 
 describe('the bucket message-attachments', () => {
@@ -64,7 +76,7 @@ describe('the bucket message-attachments', () => {
       with changed as (update storage.objects set name = 'fa-7-19-test/one/other.pdf' where bucket_id = '${BUCKET}' returning 1)
       select count(*) from changed;
       do $do$ begin delete from storage.objects where bucket_id = '${BUCKET}'; exception when others then null; end $do$;
-      reset role; select count(*) || ' ' || string_agg(name, ',') from storage.objects where bucket_id = '${BUCKET}';`)
+      reset role; select count(*) || ' ' || string_agg(name, ',') from storage.objects where bucket_id = '${BUCKET}' and name like 'fa-7-19-test/%';`)
     expect(r.err).toBe('')
     expect(r.out.split('\n').slice(-2)).toEqual(['0', '1 fa-7-19-test/one/plan.pdf'])
   })
