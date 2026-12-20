@@ -2,7 +2,8 @@
 id: FA-A.26
 title: Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki
 stage: A
-status: in_progress
+status: review
+pr: https://github.com/tj0517/Fjordanglers/pull/296
 difficulty: L
 model: opus
 model_approved:
