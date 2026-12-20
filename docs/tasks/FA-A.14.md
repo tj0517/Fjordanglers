@@ -77,6 +77,15 @@ supabase db reset && supabase db diff --local
 - 2026-12-19 · pgvector w Supabase, bez osobnej bazy wektorowej · jedna baza, RLS i kopie zapasowe jak reszta.
 
 - 2026-12-20 · Model `voyage-4` (decyzja tj, zastępuje `voyage-3.5` z 2026-12-19) · ta sama cena 0,06 USD/mln, 200 mln tokenów gratis, zalecany przez Voyage · odrzucono voyage-3.5 (starszy, bez darmowych tokenów) i voyage-4-lite (słabsze dopasowanie).
+- 2026-12-20 · Okna kolejnych wiadomości pakowane od pierwszej, do 3000 znaków; następne okno powtarza ostatnią wiadomość poprzedniego, gdy ma do 1000 znaków; wiadomość dłuższa niż 2400 znaków dzielona na numerowane części · nowa wiadomość na końcu zmienia tylko ostatnie okno, więc import wysyła do Voyage ogon rozmowy · odrzucono okna o stałej liczbie wiadomości (maile mają do 20 tys. znaków) i nakładanie po znakach.
+- 2026-12-20 · Skrót fragmentu = sha256(model, wersja dzielenia, id wiadomości, tekst) · ten sam tekst pod tym samym modelem nigdy nie idzie drugi raz; zmiana modelu lub dzielenia sama przeindeksowuje · odrzucono znacznik „zindeksowane” na wiadomości.
+- 2026-12-20 · Stan indeksu per (rozmowa, model), status ostatniego uruchomienia per model · licznik „X/Y” liczy rozmowę jako zindeksowaną, gdy jej wiadomości i dokumenty zgadzają się z liczbami, z których pocięto fragmenty; testy każdego pliku pracują pod własną nazwą modelu i nie nadpisują sobie stanu · odrzucono jeden globalny wiersz.
+- 2026-12-20 · Osoba i kanał tylko z `archive_conversations` przez join; usunięcie rozmowy kasuje fragmenty kaskadą · przepięcie działa od razu bez Voyage · odrzucono kopię osoby we fragmencie.
+- 2026-12-20 · `voyage-4`, 1024 wymiary, odległość kosinusowa, indeks HNSW, `hnsw.iterative_scan = relaxed_order` w funkcji wyszukiwania · filtr osoby nie ucina wyników indeksu · `truncation: false`, bo fragment jest dużo krótszy niż kontekst modelu, a błąd jest lepszy niż ciche ucięcie.
+- 2026-12-20 · Indeksowanie wołane na końcu `importArchiveFile(input, deps)` w `@fa/core`; klucz przychodzi jako `ArchiveIndexDeps` z `apps/admin/src/lib/core-deps.ts` (§2a); `VOYAGE_API_KEY` w `dbEnvSchema`, bo panel czyta env przez `@fa/db/env` · odrzucono wywołanie w akcji (testy importu nie sprawdzałyby awarii).
+- 2026-12-20 · Awaria Voyage zapisuje krótki powód (status HTTP, brak klucza) — nigdy tekst archiwum; „Index now” odpowiada „ok” także przy awarii dostawcy, bo powód pokazuje strona pod licznikiem · odrzucono drugi komunikat przy przycisku.
+- 2026-12-20 · Bez zdarzeń w `inquiry_events`: indeksowanie nie zmienia stanu żadnego zapytania (archiwum FA-A.13 też ich nie emituje) · stan i awaria są w `archive_index_state` / `archive_index_status`.
+- 2026-12-20 · Wektory do testu rankingu nagrywa sam test (`ARCHIVE_RANKING_RECORD=1`) zamiast osobnego skryptu · nagrane i sprawdzane są dokładnie te same teksty, plik kluczowany skrótem tekstu · odrzucono skrypt, który musiałby powtarzać cięcie i mógłby się rozjechać.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: „baza wektorowa musi być w K1, bo z niej uzupełniane są dane”.
