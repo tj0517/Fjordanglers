@@ -1,0 +1,127 @@
+---
+id: FA-7.19
+title: Nowy branding maili + teksty w panelu + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce — layout (krem, logo, grain), karta-bilet, stopka listu z sygnetem, maile wewnętrzne
+stage: 7
+status: todo
+difficulty: XL
+model: fable
+model_approved: fable by tj 2026-12-20
+effort: max
+agent: fa-web
+branch: feat/email-branding
+depends_on: [FA-A.04]
+blocked_by_questions: []
+touches_db: true
+touches_prod: false
+estimate_h: 26
+owner: tj
+---
+
+# FA-7.19 — Nowy branding maili + teksty w panelu + wątki poczty + załączniki
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md` — konwencje kodu i migracji
+- `docs/02-data-model.md` + `docs/audit/rebuild-audit-db-aug-2026.md` — nowa tabela na teksty maili
+- `docs/05-agent-operations.md` §3 — kolejność migracja → kod, `deploy-db.yml`
+- `packages/core/src/channels/email.ts`, `packages/core/src/messages/send.ts`, `apps/web/src/actions/messages.ts` (~l. 325), `apps/web/src/app/api/webhooks/email-inbound/route.ts`, `apps/web/src/app/api/inquiries/route.ts` (~l. 410) — cały obieg wątku maila
+- Dokumentacja Resend: `attachments` w `POST /emails` (limit rozmiaru maila, `content` base64 vs `path` URL) — sprawdź aktualną, nie z pamięci
+- RFC 5322 §3.6.4 (`Message-ID`, `In-Reply-To`, `References`) i zasady wątkowania Gmaila (ten sam temat po „Re:” + nagłówki) — sprawdź w dokumentacji, nie z pamięci
+- `apps/admin/src/app/(panel)/bot-settings` — wzór prostego ekranu ustawień w nowym panelu; role z FA-A.04
+- `docs/design/iceland-2026-12/STYLE.md` — paleta, typografia, ramka 3D `.b3d` (§1–§3), te same zasady obowiązują w mailach
+- `apps/web/src/emails/_shared.tsx` — dzisiejszy wspólny layout i style (do przepisania)
+- `apps/web/src/emails/*.tsx` — 7 szablonów React Email
+- `packages/core/src/channels/email.ts` — `textToHtml()`: HTML ręcznych odpowiedzi z panelu („listy od Tymona”)
+- `apps/web/src/app/api/cron/offer-sla/route.ts` — ręcznie sklejany HTML maila „SLA alert”
+- `apps/web/src/lib/email.test.ts`, `apps/web/src/app/api/cron/offer-sla/route.test.ts` — testy, które nie mogą się zepsuć
+- Wzór wizualny: canvas „FA – branding maili” (https://claude.ai/artifact/BFJNi2BSoUPLNUWqy7X2st) — artboardy 1 Inquiry, 3 List, 4 Zaliczka, 5 Wewnętrzne. Artboard 2 (Oferta) to wzór na przyszłość, nie wdrażać jego treści.
+- Assety w `docs/design/email-2026-12/assets/` (skopiować do `apps/web/public/brand/email/`): `email-hero-iceland.jpg` (zdjęcie nagłówka maila z zapytaniem, 2× dla 600×240), `email-grain-steps.jpg` (blok „What happens next”), `email-grain-footer.jpg` (stopka, granatowa skala). Logo: istniejące `public/brand/dark-logo.png`, `white-logo.png`, `sygnet.png`.
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Maile FA wyglądają dziś jak systemowy formularz: szare tło #F8FAFB, zielony box z ✅, pełny UUID jako numer, stopka „across Scandinavia”, a ręczne odpowiedzi to goły Arial 14 px bez podpisu. Po zadaniu każdy mail ma wygląd stron FA: kremowe tło, prawdziwe logo (nigdy logo złożone z fontu), Fraunces/Georgia w nagłówkach, karta-bilet ze szczegółami z ramką 3D i ciemne bloki z ziarnem wypalonym w obrazku. Ręczne odpowiedzi zostają osobiste (zwykły tekst), dostają tylko stopkę z sygnetem. Teksty maili do klienta (temat, preheader, nagłówek, akapity, kroki, przycisk) są edytowalne w nowym panelu (`admin.fjordanglers.com`), zgodnie z zasadą FA „treści nigdy na sztywno w kodzie”; w kodzie zostaje tylko układ. Każdy mail do klienta w sprawie jednego zapytania (auto „Inquiry received”, odpowiedzi z panelu, odpowiedzi agenta, link do zaliczki) ląduje u klienta w JEDNYM wątku poczty, a odpowiedź klienta trafia do tego samego wątku — dziś każda odpowiedź tworzy nowy wątek. Przy odpowiedzi do klienta z panelu da się dodać załączniki (np. PDF z planem, zdjęcia, mapa) i wysłać je w tym samym wątku. Adresaci i warunki wysyłki się nie zmieniają.
+
+## Zakres
+- [ ] Odczyt bieżącego stanu bazy: bieżącym zapytaniem (nie z pamięci, notatek ani pliku typów) sprawdź, że tabeli na teksty maili nie ma, i odczytaj definicję `audit_log` oraz ról z FA-A.04.
+- [ ] Odczyt bieżącego stanu kodu: otwórz `_shared.tsx`, każdy szablon w `src/emails/`, `textToHtml()` i HTML w `offer-sla/route.ts`; wypisz w raporcie, który mail kto wysyła i kiedy (z wywołań w kodzie), łącznie z tym, które są wyłączone (`POST_DEPOSIT_PARTY_EMAILS_ENABLED = false`).
+- [ ] `EmailLayout` od nowa: tło `#F3EDE4`, nad kartą `dark-logo.png` 170 px (po lewej) + krótka etykieta po prawej (np. `Ref FA-xxxx`), karta `#FDFAF7` 600 px z `border-radius:16px` i ramką `1px #E3DBCE`, stopka = blok z `email-grain-footer.jpg` jako `background-image` na komórce tabeli z `bgcolor="#0A2E4D"` jako fallback (Outlook desktop), w niej `white-logo.png` 160 px, linia „Boutique fly fishing with local guides · Iceland · Norway · New Zealand · Patagonia” (`#EEF2F5`) i przycisk do fjordanglers.com (pomarańczowy, ramka 3D kremowa).
+- [ ] Tokeny w `_shared.tsx`: kolory tylko z palety STYLE §1; nagłówki `Fraunces, Georgia, serif` 700; tekst `'DM Sans', Arial, sans-serif` 16/26; eyebrow 12 px uppercase `#E67E50`. Usunąć `successBox` (zielony) i szare #F8FAFB/#6B7280/#9CA3AF.
+- [ ] Komponent `TicketCard` (karta-bilet): `#FDFAF7`, ramka 3D granat (1.5 px góra/lewo, 5 px prawo/dół), tag beżowy (np. „Your request”), krótki numer po prawej, tytuł Fraunces 24, siatka 2 kafelków `#F3EDE4` (etykieta 11 px uppercase + wartość 16 px bold), pod przerywaną linią wiersz z terminem/kwotą na pomarańczowo. Zastępuje `DetailRows` w mailach do klienta.
+- [ ] Komponent `GrainSteps`: blok na całą szerokość karty z `email-grain-steps.jpg` (fallback `#0A2E4D`), eyebrow `#F6B596`, tytuł biały, 3 kroki z kółkami (1–2 jasne, ostatni pomarańczowy), tekst `#C9D6E2`.
+- [ ] Krótki numer zapytania: `FA-` + pierwsze 4 znaki hex UUID wielkimi literami (wzór: `754803b6-…` → `FA-7548`); jedna funkcja, użyta wszędzie zamiast pełnego UUID.
+- [ ] `inquiry-received-angler`: wg artboardu 1 — zdjęcie nagłówka, eyebrow „Inquiry received”, H1 z imieniem, akapit z datą odpowiedzi (SLA), `TicketCard`, `GrainSteps` „What happens next”, prośba o odpowiedź, podpis „Tymon”. W powitaniu tylko imię (pierwszy wyraz `angler_name`), nie pełne imię i nazwisko.
+- [ ] `deposit-link-angler`, `deposit-confirmed-angler`, `booking-confirmed-guide`, `password-reset`: nowy layout + `TicketCard` tam, gdzie są szczegóły; jeden główny przycisk na mail (pomarańczowy, ramka 3D granat). Teksty bez zmian merytorycznych, tylko pod nowy układ.
+- [ ] Maile wewnętrzne (`inquiry-received-fa`, `deposit-confirmed-fa`, SLA alert w `offer-sla/route.ts`): wg artboardu 5 — granatowy pasek z `white-logo.png` + „TEAM”, tag typu (pomarańczowy = do działania, beżowy = info), 3 kafelki z liczbami, przycisk „Open in admin”. Tematy z prefiksem `[Inquiry]`, `[Deposit]`, `[SLA]`, bez emoji. SLA alert przenieść na React Email (`src/emails/offer-sla-fa.tsx`), żeby korzystał z tego samego layoutu.
+- [ ] `textToHtml()` (ręczne odpowiedzi): bez nagłówka i zdjęć; tekst `Arial, Helvetica, sans-serif` 16 px / 26 px, kolor `#1F3347`; na końcu stała stopka: `sygnet.png` 56 px + „Tymon” (Georgia bold 20) + „Co-founder, FjordAnglers” + link fjordanglers.com (pomarańczowy). Wersja `text` dostaje tę samą stopkę w zwykłym tekście. Treść pisana w panelu bez zmian.
+- [ ] Wersja tekstowa (plain text) każdego maila sensowna — bez sklejonych etykiet typu „TripMulti-Day…”.
+- [ ] Migracja: tabela `email_templates` (klucz szablonu jako PK, np. `inquiry_received_angler`; pola tekstowe: `subject`, `preheader`, `eyebrow`, `heading`, `body` (akapity), `steps` (jsonb, lista {title, text}), `cta_label`, `signature`; `updated_at`, `updated_by`), RLS: odczyt i zapis tylko dla ról panelu (owner + staff z FA-A.04), serwer czyta kluczem serwisowym. Seed w tej samej migracji = dzisiejsze teksty z szablonów (po nowym copy z canvasu dla Inquiry).
+- [ ] Zmienne w tekstach: `{firstName}`, `{tripTitle}`, `{replyBy}`, `{guideName}`, `{dates}`, `{ref}` — jedna funkcja podstawiająca, nieznana zmienna = błąd walidacji przy zapisie w panelu (nie cicho pusty tekst w mailu).
+- [ ] Odczyt w wysyłce: każdy szablon do klienta bierze teksty z `email_templates`; gdy wiersza brak albo odczyt się nie uda — domyślne teksty z kodu + `console.error` (mail nie może przestać wychodzić przez CMS).
+- [ ] Ekran w `apps/admin`: sekcja „Emails” — lista szablonów, edycja pól, podgląd na żywo (ten sam `render()` co wysyłka, przykładowe dane), przycisk „Send test to me” (tylko na adres zalogowanego), zapis z wierszem w `audit_log`.
+- [ ] Teksty maili wewnętrznych i stopka listu (`textToHtml`) zostają w kodzie — to nie treść marketingowa.
+- [ ] Wątki poczty — stan dziś (potwierdzony odczytem kodu 20.12): (a) auto „Inquiry received” wychodzi bez `Message-ID` i nie jest zapisane w `messages`, więc nic się do niego nie podpina; (b) webhook `email-inbound` nie zapisuje nagłówka `Message-ID` maila klienta (`parseInbound` bierze `email_id` z Resend jako `threadKey`, a to nie jest Message-ID); (c) odpowiedź z panelu bierze `thread_key` ostatniego WYCHODZĄCEGO maila, nie ostatniego maila klienta; (d) `References` zawiera jedno id zamiast całego łańcucha; (e) temat odpowiedzi jest dowolny (np. „Re: Your Iceland inquiry — William” po „Inquiry received — Multi-Day…”), a Gmail łączy wątek tylko przy tym samym temacie. Odtwórz to w raporcie na prawdziwym zapytaniu (SELECT na `messages` + nagłówki z Resend) zanim cokolwiek zmienisz.
+- [ ] Jeden temat wątku na zapytanie: ustalany przy pierwszym mailu do klienta (auto „Inquiry received”; tekst z `email_templates`), zapisany przy zapytaniu; każdy kolejny mail do klienta ma `Re: <temat wątku>`. Pole tematu w panelu przy odpowiedzi domyślnie zablokowane na temat wątku (zmiana = świadomie nowy wątek).
+- [ ] Auto „Inquiry received” i „deposit link” wysyłane z `Message-ID` i zapisywane jako wiadomość wychodząca w `messages` (żeby były początkiem łańcucha).
+- [ ] Inbound: z Resend Receiving API pobierz nagłówki maila klienta (`Message-ID`, `In-Reply-To`, `References`) i zapisz je; dopasowanie do zapytania najpierw po `In-Reply-To`/`References` → nasz `Message-ID`, dopiero potem po adresie e-mail.
+- [ ] Wysyłka odpowiedzi: `In-Reply-To` = `Message-ID` OSTATNIEJ wiadomości w wątku (przychodzącej lub wychodzącej), `References` = pełny łańcuch (przycięty wg RFC przy długich wątkach). Dotyczy panelu, agenta AI i Closera (wspólna funkcja w `packages/core`).
+- [ ] Załączniki w wysyłce: w okienku odpowiedzi do klienta (panel, w którym dziś działa `sendMessageFromThread` — `apps/web/src/actions/messages.ts`; logika w `packages/core/src/messages/send.ts`, żeby nowy panel z FA-A.24 użył tej samej) — przycisk „Attach” i przeciąganie plików, lista dodanych z nazwą/rozmiarem i usuwaniem przed wysyłką.
+- [ ] Pliki do prywatnego bucketu Storage (np. `message-attachments`, ścieżka `<inquiry_id>/<message_id>/<nazwa>`), wysyłka do Resend jako `attachments`; zapis w bazie, które pliki poszły z którą wiadomością (tabela lub kolumna jsonb — migracja w tym zadaniu), widoczne w wątku w panelu z linkiem do pobrania (podpisany URL).
+- [ ] Limity sprawdzane przed wysyłką z czytelnym komunikatem: suma ≤ limit Resend (z dokumentacji), dozwolone typy: PDF, JPG/PNG/HEIC/WEBP, DOCX/XLSX; nazwa pliku oczyszczona. Załącznik nie może zgubić nagłówków wątku.
+- [ ] Wersja tekstowa maila wymienia nazwy załączników.
+- [ ] Jeśli potrzebna kolumna (np. `messages.rfc_message_id`, `messages.references`, `inquiries.email_thread_subject`) — migracja w tym samym zadaniu, backfill tylko tam, gdzie dane da się odtworzyć z Resend; bez zgadywania.
+- [ ] Podgląd: `pnpm --filter web email dev` (albo skrypt eksportu React Email) — zrzuty każdego maila do `docs/design/email-2026-12/` i do raportu.
+
+## Gotowe, gdy
+- [ ] `grep -rn "F8FAFB\|across Scandinavia\|successBox\|✅\|⏱" apps/web/src/emails apps/web/src/app/api/cron/offer-sla packages/core/src/channels` → brak wyników.
+- [ ] `grep -rn "Fjord<\|FjordAnglers</" apps/web/src/emails` → logo wyłącznie jako `<Img>` z `/brand/*.png`, nigdy tekst udający logo.
+- [ ] Każdy szablon renderuje się (`render()`) bez błędu — test jednostkowy na każdy szablon, w tym nowy `offer-sla-fa`.
+- [ ] Test `textToHtml()`: wynik zawiera stopkę z `sygnet.png` i „Tymon”, linki dalej klikalne, HTML dalej escapowany (test z `<script>` w treści pokazany na czerwono przed poprawką escapowania, jeśli ją ruszasz).
+- [ ] Test krótkiego numeru: `754803b6-4e2b-…` → `FA-7548`.
+- [ ] Tematy maili wewnętrznych zaczynają się od `[Inquiry]` / `[Deposit]` / `[SLA]` — sprawdzone w testach `email.test.ts` i `offer-sla/route.test.ts`.
+- [ ] Migracja przechodzi na lokalnym stacku od zera (`supabase db reset`), seed tworzy wiersz dla każdego szablonu do klienta — wynik zapytania w raporcie.
+- [ ] RLS pokazany na czerwono: zapis do `email_templates` z kontem bez roli panelu i z `anon` odrzucony (wynik w raporcie).
+- [ ] Zmiana tekstu w panelu → podgląd i mail testowy pokazują nowy tekst bez deployu; wiersz w `audit_log` (zapytanie w raporcie).
+- [ ] Brak wiersza w `email_templates` → mail wychodzi z domyślnym tekstem (test jednostkowy).
+- [ ] Zapis z nieznaną zmienną (`{foo}`) odrzucony z komunikatem — test.
+- [ ] Wątek end-to-end (na adresie tj, Gmail): formularz → auto „Inquiry received” → odpowiedź tj z maila → odpowiedź z panelu → kolejna odpowiedź tj → odpowiedź agenta: wszystko w JEDNYM wątku w Gmailu i w Apple Mail. Zrzut wątku + nagłówki (`Message-ID`/`In-Reply-To`/`References`) każdego maila w raporcie.
+- [ ] Pokazany na czerwono: test łańcucha nagłówków (odpowiedź do maila klienta ma jego `Message-ID` w `In-Reply-To`, pełne `References`, temat `Re: <temat wątku>`) napisany przed zmianą — czerwony na `main`, zielony po zmianie.
+- [ ] Inbound z `In-Reply-To` = nasz `Message-ID` przypina się do właściwego zapytania także z innego adresu niż w formularzu (test).
+- [ ] Załączniki end-to-end (na adres tj): odpowiedź z panelu z PDF + zdjęciem → dochodzi w tym samym wątku Gmaila z oboma plikami do otwarcia; wiadomość w panelu pokazuje oba pliki z działającym pobraniem. ID z Resend i zrzut w raporcie.
+- [ ] Za duży plik / niedozwolony typ odrzucony przed wysyłką z komunikatem, nic nie wychodzi do Resend (test).
+- [ ] RLS bucketu pokazany na czerwono: `anon` i konto bez roli panelu nie odczyta ani nie zapisze pliku (wynik w raporcie).
+- [ ] Zrzuty wszystkich maili (desktop 600 px + telefon 375 px) w `docs/design/email-2026-12/` i w raporcie.
+- [ ] Wysłany 1 mail testowy każdego typu na adres tj (nie do klienta) — ID z Resend w raporcie; tj potwierdza wygląd w Gmailu i Apple Mail.
+- [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` zielone (lint: nie gorzej niż `main`).
+
+## Poza zakresem
+- Włączanie wyłączonych maili (`POST_DEPOSIT_PARTY_EMAILS_ENABLED` zostaje `false`) — tylko nowy wygląd.
+- Mail „Oferta + link do zaliczki” w nowym kształcie (artboard 2) — odłożony decyzją tj z 20.12.2026.
+- Zmiana nadawcy na „Tymon from FjordAnglers” — to zmiana env `FA_FROM_EMAIL` w Vercel, robi tj po merge'u.
+- Edytor wizualny układu maili (kolejność bloków, zdjęcia) — w panelu tylko teksty.
+- Wersje językowe maili.
+- Zmiany adresatów, warunków wysyłki i SLA.
+- Wątkowanie WhatsApp/SMS — tylko e-mail.
+- Załączniki przychodzące od klienta (pokazywanie w panelu) i załączniki w WhatsApp/SMS — osobne zadanie.
+- Załączniki w mailach automatycznych.
+- Newslettery / broadcasty.
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- `db push` na prod wyłącznie przez `deploy-db.yml` (`workflow_dispatch`, zatwierdza tj) — agent go nie uruchamia.
+- Kolejność migracja → kod wg `docs/05-agent-operations.md` §3: kod czytający `email_templates` nie trafia do `main` przed migracją na prod (fallback do tekstów z kodu jest, ale nie zastępuje tej kolejności).
+- Stan bazy ustalasz bieżącym odczytem, nigdy z pamięci, z notatek ani z pliku typów.
+- Każdy SQL na produkcji inny niż SELECT — STOP, akceptacja tj.
+- Wysyłka testowa wyłącznie na adres tj; żadnego maila do prawdziwego klienta ani przewodnika.
+- Bez zmian env w Vercel (w tym `FA_FROM_EMAIL`) — robi tj.
+
+## Weryfikacja
+```
+supabase db reset
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+grep -rn "F8FAFB\|across Scandinavia\|successBox\|✅\|⏱" apps/web/src/emails apps/web/src/app/api/cron/offer-sla packages/core/src/channels
+```
+
+## Notatki z realizacji
+- 20.12.2026 (tj, wątek „Stwórz nowy branding mailingu”): kierunek zatwierdzony na canvasie; logo zawsze z pliku; grain w kolorach FA (granatowa skala), max 2 bloki grain na mail; w stopce listu sygnet zamiast kółka z inicjałem, bez dodatkowego logo; oferta odłożona. Teksty maili do klienta edytowalne w panelu w TYM zadaniu (decyzja tj na karcie, 20.12.2026) → L, Opus. Wątki poczty dopięte do tego zadania (tj, 20.12.2026) → XL. Załączniki w wysyłce z panelu dopięte (tj, 20.12.2026). Model: Fable, zatwierdzony przez tj na karcie 20.12.2026.
+- Grain nie może być z CSS (`mix-blend-mode` nie działa w klientach pocztowych) — jest wypalony w JPG. Generator: `docs/design/email-2026-12/assets/grain-navy.py`.

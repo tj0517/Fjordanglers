@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fa/core": "workspace:*",
     "@fa/db": "workspace:*",
     "@fa/ui": "workspace:*",
     "leaflet": "^1.9.4",

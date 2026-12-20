@@ -4,6 +4,7 @@
  * SERVER-ONLY and guarded by the caller, like ./fields and ./price-list. Every decision takes the id
  * of the guide whose card is open and refuses a value or an entry of another guide.
  */
+import { PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 import { GUIDE_CARD_KEYS, type GuideFieldKey, type GuideFieldValue } from '../shared/guides/fields'
 import { readGuideAreas, type GuideArea } from './areas'
@@ -13,25 +14,6 @@ import {
   confirmPriceEntry, correctPriceEntry, readPriceList, rejectPriceEntry, withdrawPriceEntry,
   type ClashAnswer, type PriceEntryContent, type StoredPriceEntry,
 } from './price-list'
-
-const PAGE = 1000
-
-type Page<T> = PromiseLike<{ data: T[] | null; error: { code: string; message: string } | null }>
-
-/**
- * Every row, page after page by id. One read stops at the API's `max_rows` (1000) without saying so,
- * so it goes on until a page comes back empty, whatever that limit is.
- */
-async function readAll<T extends { id: string }>(page: (after: string) => Page<T>): Promise<T[]> {
-  const rows: T[] = []
-  for (let after = '00000000-0000-0000-0000-000000000000'; ;) {
-    const { data, error } = await page(after)
-    if (error != null) throw factError(error)
-    if (data == null || data.length === 0) return rows
-    rows.push(...data)
-    after = data[data.length - 1].id
-  }
-}
 
 /** The confirmed value, or every proposed one when nobody has confirmed any yet. */
 export interface ShownValue {
@@ -58,13 +40,13 @@ const SHOWN_KEYS = ['name', 'country', 'base', 'cooperation_status'] as const sa
 export async function listGuides(): Promise<GuideListItem[]> {
   const db = createServiceClient()
   const [guides, facts, shown, entries] = await Promise.all([
-    readAll(after => db.from('guides').select('id, full_name').gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('guides').select('id, full_name').gt('id', after).order('id').limit(PAGE), factError),
     readAll(after => db.from('guide_field_values').select('id, guide_id, state')
-      .in('state', ['proposed', 'confirmed']).in('field_key', GUIDE_CARD_KEYS).gt('id', after).order('id').limit(PAGE)),
+      .in('state', ['proposed', 'confirmed']).in('field_key', GUIDE_CARD_KEYS).gt('id', after).order('id').limit(PAGE), factError),
     readAll(after => db.from('guide_field_values').select('id, guide_id, field_key, state, value, created_at')
-      .in('state', ['proposed', 'confirmed']).in('field_key', [...SHOWN_KEYS]).gt('id', after).order('id').limit(PAGE)),
+      .in('state', ['proposed', 'confirmed']).in('field_key', [...SHOWN_KEYS]).gt('id', after).order('id').limit(PAGE), factError),
     readAll(after => db.from('guide_price_entries').select('id, guide_id')
-      .eq('state', 'proposed').gt('id', after).order('id').limit(PAGE)),
+      .eq('state', 'proposed').gt('id', after).order('id').limit(PAGE), factError),
   ])
 
   const items = new Map(guides.map(g => [g.id, { id: g.id, name: g.full_name, confirmed: 0, waiting: 0 }]))

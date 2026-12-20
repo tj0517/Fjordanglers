@@ -26,6 +26,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@fa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@fa/db':
         specifier: workspace:*
         version: link:../../packages/db

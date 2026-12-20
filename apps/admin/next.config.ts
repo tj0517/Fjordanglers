@@ -7,7 +7,7 @@ const localStorage = process.env.NODE_ENV === 'development' && /^http:\/\/(127\.
 
 const nextConfig: NextConfig = {
   // The shared packages are plain TypeScript, compiled with the app.
-  transpilePackages: ['@fa/db', '@fa/ui'],
+  transpilePackages: ['@fa/core', '@fa/db', '@fa/ui'],
   // The OSM water catalog is read from disk (@fa/db/cms/map-catalog), which tracing does not see.
   outputFileTracingIncludes: { '/pages/**': ['../../packages/db/data/map/iceland-catalog.json'] },
   // The photos of the Pages editor: public objects in Supabase Storage.
