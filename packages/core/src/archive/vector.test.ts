@@ -52,7 +52,7 @@ async function addMessage(c: { importId: string; id: string }, line: Line, posit
     isGroup: false, participants: [], guideId: null, inquiryId: null, matchedBy: null, inFile: 1, messages: rows([line], position), document: null, known: [],
   })
 }
-const chunksOf = (id: string) => Number(sql(`select count(*) from public.archive_chunks where conversation_id = '${id}'`))
+const chunksOf = (id: string) => Number(sql(`select count(*) from public.archive_chunks where conversation_id = '${id}' and model = '${MODEL}'`))
 const longChat = (n: number): Line[] => Array.from({ length: n }, (_, i) => [i, i % 2 ? 'Tymon' : 'Torvald', `${word} message ${i} `.repeat(25)])
 
 describe('incremental indexing', () => {
