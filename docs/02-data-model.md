@@ -320,6 +320,15 @@ included: the panels read it through the service client after their own guard.
 Functions, `service_role` only: `inquiry_ai_begin` (takes the next number), `inquiry_ai_due` and
 `inquiry_ai_is_due` (open inquiries with something the summary does not cover).
 
+### Added in FA-A.23 — `inquiry_read_starts`, `inquiry_read_marks` (what each person has read)
+
+Behind the unread dot of the new panel. RLS on; `anon` and `authenticated` have no grant at all, an
+admin session included.
+- `inquiry_read_starts` (`user_id` is the key, `started_at`) — the first time a person opened the
+  Inquiries list; whatever arrived earlier is not unread for them.
+- `inquiry_read_marks` (`inquiry_id` + `user_id` is the key, `seen_through`) — how far a person has read
+  one inquiry, as the `messages.created_at` of the newest message that was on the screen.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),
