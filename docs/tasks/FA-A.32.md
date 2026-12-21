@@ -4,12 +4,14 @@ title: Supabase-style dashboards — nowy wygląd całego nowego panelu, zakład
 stage: A
 status: todo
 difficulty: XL
-model: opus
-model_approved:          # Fable tylko po zgodzie tj, wpis „fable by tj <data>"
+model: fable
+model_approved: fable by tj 2026-12-21
 effort: max
 agent: fa-admin
 branch: feat/fa-a.32-supabase-style-panel
-depends_on: []           # makiety od razu; kod dopiero po bramce „merge B i C" niżej
+depends_on: []           # makiety od razu; kod dopiero po bramce „merge #305–#308" niżej
+pipe: B
+conflicts_with: []       # kolizje z A.16/A.27/A.29 pilnuje bramka STOP przed fazą 2, nie blokada całego zadania
 blocked_by_questions: []
 touches_db: false
 touches_prod: false
@@ -43,6 +45,22 @@ Zmienia się tylko wygląd i układ — co panel robi, jakie dane czyta i kto co
 
 Zadanie ma dwie fazy w jednym PR: **(1) makiety** wszystkich ekranów do zatwierdzenia przez tj, **(2) wdrożenie**
 zatwierdzonych makiet w `apps/admin`.
+
+## Jak to ma wyglądać (zatwierdzone przez tj 2026-12-21)
+- **Kto i po co:** tj i Krzychu, codziennie, w `admin.fjordanglers.com`.
+- **Rama:** stałe boczne menu z ikonami (te same sekcje co dziś; Numbers tylko dla właściciela), górny pasek ze
+  ścieżką (np. Inquiries / John Smith). Telefon: to samo menu jako wysuwane.
+- **Strona:** mały label, tytuł, jeden przycisk akcji; pod nim zakładki — klik pokazuje tylko tę czynność. Link
+  do zakładki da się wysłać (otwiera tę samą zakładkę). Na telefonie zakładki przewijają się w bok.
+- **Inquiries:** lista jako tabela z cienkimi liniami. Karta: nagłówek i podsumowanie zawsze widoczne, niżej zakładki.
+- **Guides:** karta z zakładkami.
+- **Kolor:** spokojne szarości + granat FA; salmon najwyżej raz na ekran.
+- **Stany:** pusty stan, błąd i brak dostępu wyglądają tak samo w każdej sekcji.
+- **Czego nie będzie:** nowych funkcji, trybu ciemnego, wykresów, zmian w starym `/admin` i w edytorze stron.
+- **Założenia (tj ich nie powiedział; rozstrzyga na makietach):** zakładki listy zapytań Active · Waiting on us ·
+  Postponed · Closed; karty zapytania Conversation · Offer · Guide request · History; karty przewodnika Details ·
+  Prices · Areas · App & files · Photos; wzór „admin/admin" = strona główna starego `fjordanglers.com/admin`;
+  czy Fraunces zostaje w tytułach i gdzie jest jedyny salmon — na makietach.
 
 ## Zakres
 
@@ -90,7 +108,8 @@ zatwierdzonych makiet w `apps/admin`.
 - [ ] Istniejące testy e2e `apps/admin/e2e/*` przechodzą; jeśli zmienił się tylko selektor (np. element jest w zakładce),
       zmiana testu jest w PR z jednym zdaniem dlaczego — asercja o zachowaniu zostaje ta sama
 - [ ] Zrzuty przed/po dla każdego ekranu w 1440 px i 390 px w `docs/proof/FA-A.32/`; brak poziomego przewijania na 390 px
-- [ ] `grep -rn "style={{" apps/admin/src` — liczba w raporcie, mniejsza niż na `main` (kolory idą z tokenów)
+- [ ] Zero kolorów wpisanych na sztywno w `apps/admin/src/**/*.{ts,tsx}` (`#rrggbb`, `rgb(a)(…)`, `-[#…]`) — kolory tylko z
+      tokenów w `globals.css`; wyjątki (np. kolory warstw mapy Leaflet) wypisane w notatkach z powodem. Na `main` 21 XII: 16 trafień
 - [ ] Salmon (`accent`) najwyżej raz na ekranie — sprawdzone na zrzutach „po"
 
 ## Poza zakresem
@@ -123,10 +142,18 @@ pnpm --filter @fa/admin typecheck && pnpm --filter @fa/admin lint && pnpm --filt
 pnpm --filter @fa/admin test:e2e
 pnpm --filter @fa/admin build          # PC/WSL2: free -g ≥ 8 GiB available, inaczej lane.sh down A
 git diff --stat origin/main...HEAD     # tylko apps/admin/** i docs/**
-grep -rn "style={{" apps/admin/src | wc -l   # porównaj z main
+git grep -nE "#[0-9A-Fa-f]{6}\b|rgba?\(" -- 'apps/admin/src/**/*.ts' 'apps/admin/src/**/*.tsx'   # 0 poza wyjątkami
 ```
+
+## Decyzje techniczne
+- 2026-12-21 · kryterium „mniej `style={{` niż na main" → „zero kolorów na sztywno w `apps/admin`" · na `main` są 3 `style={{` (kryterium prawie spełnione przed startem), kolorów na sztywno 16 · odrzucone: zostawić stare
+- 2026-12-21 · zakładki jako linki `?tab=…` renderowane na serwerze · link i odświeżenie otwierają tę samą zakładkę, trasy bez zmian · odrzucone: zakładki tylko w stanie klienta
+- 2026-12-21 · panel admina w podglądzie na porcie aplikacji pipeline'u + 1 · `wf-pipe` daje jeden port aplikacji · odrzucone: domyślny 3001 (wspólny dla wszystkich torów)
 
 ## Notatki z realizacji
 2026-12-21 — zadanie dopisane na prośbę tj („Supabase-style dashboards", XL, front, tor A). Wzór: strona główna
 starego `/admin`. W chwili zapisu: tor B = FA-A.29 (#305), tor C = FA-A.27 (#306, #307), tor A ma otwarty #308
-(FA-A.16) — `lane.sh up A` odmówi, dopóki #308 nie jest zmergowany (otwarty PR na bieżącej gałęzi toru).
+(FA-A.16).
+
+2026-12-21 — decyzje tj (/wf-task): pipeline B, gdy się zwolni (merge #305); model Fable; plik zadania wchodzi
+w PR zadania (nie osobnym PR-em); obraz produktu zatwierdzony bez zmian.
