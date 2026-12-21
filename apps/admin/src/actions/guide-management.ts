@@ -11,6 +11,7 @@ import {
 import {
   FinishUploadInput, GuideFileInput, GuideOnlyInput, GuidePhotoInput, InviteInput, PrepareUploadInput,
 } from '@fa/db/shared/guides/screen-input'
+import { calendarConnectOnSite } from '@/lib/calendar-site'
 import { publicSiteUrl } from '@/lib/cms/public-site'
 import type { SaveResult } from '@/lib/save-result'
 
@@ -66,10 +67,17 @@ export async function createInviteLink(input: unknown): Promise<LinkResult> {
 }
 
 /** A one-time "Connect with your calendar" link, shown once to copy; the guide's unused one stops working. */
+const CALENDAR_UNAVAILABLE = 'The calendar is not available on the site right now, so no link was created.'
+
 export async function createCalendarLink(input: unknown): Promise<LinkResult> {
   const { userId } = await requireStaff()
   const parsed = GuideOnlyInput.safeParse(input)
   if (!parsed.success) return { ok: false, message: INVALID }
+  // The site holds the calendar key: without it a link would only lead the guide to "not available".
+  const onSite = await calendarConnectOnSite()
+  if (onSite !== 'available') {
+    return { ok: false, message: onSite === 'unavailable' ? CALENDAR_UNAVAILABLE : 'Could not check the calendar on the site. No link was created; please try again.' }
+  }
   try {
     const { token, expiresAt } = await issueCalendarConnectLink(parsed.data.guideId, userId)
     return { ok: true, link: `${publicSiteUrl()}/connect-calendar/${token}`, expiresAt }

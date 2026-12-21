@@ -49,6 +49,8 @@ export default defineConfig({
       env: {
         ...shared, NEXT_PUBLIC_APP_URL: site, PROVIDERS_DEV_FAKE: '1',
         TWILIO_ACCOUNT_SID: 'ACe2e-not-real', TWILIO_AUTH_TOKEN: 'e2e-not-real', TWILIO_SMS_FROM: '+15005550006',
+        // Calendar connecting is on (FA-A.16): the panel asks the site before it issues a calendar link.
+        CALENDAR_LINK_KEY: randomBytes(32).toString('base64'),
       },
       reuseExistingServer: false,
       timeout: 300_000,

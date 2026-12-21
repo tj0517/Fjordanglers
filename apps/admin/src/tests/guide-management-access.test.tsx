@@ -6,6 +6,7 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { env } from '@fa/db/env'
 import { createServiceClient } from '@fa/db/server'
 import { storageUp } from '@fa/db/testing/archive-storage'
 import { createTestGuide, localPsql, type TestGuide } from '@fa/db/testing/guide-facts'
@@ -28,6 +29,12 @@ const ADMIN = { email: 'admin@seed.test', password: 'seed-admin-password-2026', 
 const STAFF = { email: 'staff@seed.test', password: 'seed-staff-password-2026', id: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03' }
 const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
 const PDF = new Blob(['%PDF-1.4 access'], { type: 'application/pdf' })
+// The site is a separate deployment that holds the calendar key: its answer is replaced at `fetch`.
+const SECRET = 'test-secret-for-the-guide-card-0001'
+const SITE = 'http://localhost:3998'
+const realFetch = globalThis.fetch
+let siteAsked: { url: string; authorization: string | null }[] = []
+let siteCalendar: () => Response = () => Response.json({ available: true })
 
 let guideAccount: RoleTestUser
 let guide: TestGuide
@@ -40,6 +47,16 @@ afterAll(async () => { await guideAccount.remove() })
 beforeEach(async () => {
   jar.clear()
   vi.clearAllMocks()
+  env.PANEL_SITE_SECRET = SECRET
+  env.PUBLIC_SITE_URL = SITE
+  siteAsked = []
+  siteCalendar = () => Response.json({ available: true })
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (!url.startsWith(SITE)) return realFetch(input, init)
+    siteAsked.push({ url, authorization: new Headers(init?.headers).get('authorization') })
+    return siteCalendar()
+  }))
   guide = await createTestGuide('FA-A.16 access guide')
   const svc = createServiceClient()
   filePath = `${guide.id}/0a0b0c0d-plan.pdf`
@@ -51,6 +68,7 @@ beforeEach(async () => {
   photoId = (await svc.rpc('guide_photo_add', { p_guide_id: guide.id, p_url: 'https://example.test/x.jpg', p_actor: STAFF.id })).data!
 })
 afterEach(async () => {
+  vi.unstubAllGlobals()
   const svc = createServiceClient()
   for (const bucket of storageUp ? ['guide-files', 'guide-photos'] : []) {
     const { data } = await svc.storage.from(bucket).list(guide.id)
@@ -99,6 +117,7 @@ describe.each([['a guide', () => guideAccount], ['an angler', () => ANGLER]])('R
     await signInAs(account())
     await expect(calls[name]()).rejects.toThrow('staff role required')
     expect(stored()).toEqual(before)
+    expect(siteAsked).toEqual([])
   })
 })
 
@@ -123,6 +142,25 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
     expect(calendar).toMatchObject({ ok: true, link: expect.stringMatching(/\/connect-calendar\/[A-Za-z0-9_-]{43}$/) })
     expect(sql(`select created_by from public.guide_calendar_connect_links where guide_id = '${guide.id}'`)).toBe(account.id)
     expect(await actions.createInviteLink({ guideId: guide.id, email: 'not an address' })).toEqual({ ok: false, message: 'Enter a valid e-mail address.' })
+  })
+
+  it('asks the site first: available → the link, issued as that person and audited', async () => {
+    const auditBefore = Number(sql(`select count(*) from public.audit_log where table_name = 'guide_calendar_connect_links' and new_data->>'guide_id' = '${guide.id}'`))
+    expect(await actions.createCalendarLink({ guideId: guide.id })).toMatchObject({ ok: true })
+    expect(siteAsked).toEqual([{ url: `${SITE}/api/calendar-connect-status`, authorization: `Bearer ${SECRET}` }])
+    expect(sql(`select count(*) from public.audit_log where table_name = 'guide_calendar_connect_links' and new_data->>'guide_id' = '${guide.id}' and changed_by = '${account.id}'`)).toBe(String(auditBefore + 1))
+  })
+
+  it.each<[string, () => Response, string]>([
+    ['the site says it is not available', () => Response.json({ available: false }), 'The calendar is not available on the site right now, so no link was created.'],
+    ['the site refuses the call', () => Response.json({ error: 'Unauthorized' }, { status: 401 }), 'Could not check the calendar on the site. No link was created; please try again.'],
+    ['the site answers something else', () => Response.json({ available: 'yes' }), 'Could not check the calendar on the site. No link was created; please try again.'],
+    ['the site does not answer', () => { throw new TypeError('fetch failed') }, 'Could not check the calendar on the site. No link was created; please try again.'],
+  ])('when %s: a message, no link, no audit row', async (_case, answer, message) => {
+    siteCalendar = answer
+    expect(await actions.createCalendarLink({ guideId: guide.id })).toEqual({ ok: false, message })
+    expect(sql(`select count(*) from public.guide_calendar_connect_links where guide_id = '${guide.id}'`)).toBe('0')
+    expect(sql(`select count(*) from public.audit_log where table_name = 'guide_calendar_connect_links' and new_data->>'guide_id' = '${guide.id}'`)).toBe('0')
   })
 
   it.skipIf(!storageUp)('previews through a signed link that expires; never a public one', async () => {

@@ -86,8 +86,15 @@ supabase db reset && supabase db diff --local
 - 2026-12-21 · Kontrola „inne buckety działają” w teście bazy na własnym buckecie z polityką odczytu, zapytanie tylko po nazwie · `guide-photos` robi `config.toml` (Storage API), którego CI nie ma, a stała `bucket_id` pozwala Postgresowi wyciąć politykę i błąd anon by nie wyszedł; pokazane czerwone ze starą polityką anon · odrzucono: `guide-photos`, `archive-uploads` (jego restrykcyjne `false` też wycina sprawdzenie).
 - 2026-12-21 · e2e obszarów centruje mapę przed najechaniem · karta ciągnie się teraz pod cennikiem (Aplikacja, Pliki, Zdjęcia), więc po przeładowaniu przywrócone przewijanie zostawiało mapę nad ekranem (y = −73); na stronie z main test przechodzi · odrzucono: zmiana kolejności sekcji karty.
 
+- 2026-12-21 · Sprawdzenie kalendarza: nowa trasa strony `GET /api/calendar-connect-status` (Bearer `PANEL_SITE_SECRET`, jak deposit-link-off) odpowiada tylko `{ available }` z `calendarLinkKey()`; akcja pyta przed wydaniem linku, a brak odpowiedzi strony też nie wydaje linku · klucz jest tylko na stronie i tak ma zostać · odrzucono: `CALENDAR_LINK_KEY` w projekcie panelu (drugi właściciel sekretu).
+
 ## Notatki z realizacji
 - 2026-12-16, tj: każdy przewodnik ma własny folder w Supabase (zdjęcia, status umowy, może dowód podpisania; bez wideo na razie); aplikacja przewodników bez zmian.
 - 2026-12-21, tj (obraz ekranu zatwierdzony): sekcje APP / AGREEMENT / FILES / PHOTOS na karcie przewodnika — jak w prompcie zadania.
 - 2026-12-21, tj: «delete» zdjęcia — „Warn, then remove”: karta pokazuje strony, które używają zdjęcia (strony doświadczeń: hero/galeria, avatar/okładka przewodnika), i pyta o potwierdzenie; po „tak” zdjęcie i jego plik znikają, a te strony pokazują pusty obraz, dopóki ktoś nie wybierze innego. (Odczyt prod 2026-12-21: 103 ze 190 zdjęć jest użytych na stronach.)
 - 2026-12-21, tj: przewodnik z podpiętym kontem — przycisk zaproszenia ukryty („Hide when linked”); pole e-mail i «Create invite link» tylko dla przewodnika bez konta. Reguły zaproszeń bez zmian.
+- 2026-12-21, tj (review, runda 1): podgląd na żywo obejrzany — karta przyjęta, jak jest, łącznie z wierszem Proof w stylu pozostałych pól umowy i ostrzeżeniem przy usuwaniu zdjęcia, które wymienia używające go strony.
+- 2026-12-21, tj: dziura zapisu w `guide-photos` zamykana w tym zadaniu (zakres poszerzony przez tj).
+- 2026-12-21, tj: «New calendar link» — panel najpierw sprawdza, czy łączenie kalendarza działa na stronie; jeśli nie, przycisk mówi zespołowi, że kalendarz jest niedostępny, i link nie powstaje.
+- 2026-12-21, tj: #304 — tj scala i uruchamia `deploy-db.yml` na jego commicie scalenia.
+- 2026-12-21: migracja #304 przemianowana `20261221120000` → `20261221160000`: wersja 20261221120000 to na prod `fa_a29_post_deposit_care` (#303, scalone po otwarciu #304); bez tego `deploy-db.yml` uznałby migrację FA-A.16 za zastosowaną.
