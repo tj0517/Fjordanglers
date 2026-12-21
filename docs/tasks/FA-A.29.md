@@ -97,3 +97,6 @@ supabase db reset && supabase db diff --local
 - 2026-12-21, tj: potwierdzenie dat to wiersz w „Na dziś”.
 - 2026-12-21, tj (AskUserQuestion): 20 wyjazdów, które były już Completed przed tą funkcją (bez potwierdzonych dat), nie pojawia się na stronie „Opieka”; pojawiają się opłacone i każdy, który zostanie Completed od teraz.
 - 2026-12-21, tj (AskUserQuestion): na liście wszystkich wyjazdów te bez potwierdzonych dat są na górze, potem potwierdzone po dacie.
+- 2026-12-21, tj (review #303/#305): dodatkowa reguła zostaje — wyjazd przeniesiony ręcznie na Completed przed potwierdzeniem dat zostaje na „Opiece” z „Potwierdź daty wyjazdu”, żeby mógł jeszcze dostać „Po wyjeździe”.
+- 2026-12-21, tj (review #303/#305): nagłówek „Na dziś” zostaje w kroju tekstu; plik Fraunces z latin-ext zostaje w deferred na restyl panelu.
+- 2026-12-21, tj (review #303/#305): podgląd na żywo /care obejrzany, bez uwag; wygląd zaakceptowany.
