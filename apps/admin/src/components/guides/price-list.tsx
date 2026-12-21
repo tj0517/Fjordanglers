@@ -7,7 +7,8 @@ import type { PriceView } from '@/lib/guide-view'
 import { STALE } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
 import { Dates, EntryText, Labelled, Preview, rangeOf, redated, type AreaName, type Content, type DateRange } from './price-parts'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL, Source } from './ui'
+import { Source } from './source'
+import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from './ui'
 
 const EMPTY_FORM: PriceForm = { name: '', areaId: '', currency: '', days: '1', validFrom: '', validTo: '', prices: [{ anglers: '', price: '' }] }
 
