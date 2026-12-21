@@ -12,8 +12,8 @@
  */
 import { z } from 'zod'
 import { createServiceClient } from '@fa/db/server'
-import { SMS_UNAVAILABLE_TEXT, smsAvailability, smsConfigured, SmsRefusedError } from '@fa/core/channels/sms'
-import { CardDraftInput, CardReplyError, CardSendInput, draftCardReply, sendCardReply } from '@fa/core/messages/card-reply'
+import { SmsRefusedError } from '@fa/core/channels/sms'
+import { CardDraftInput, CardReplyError, CardSendInput, cardSmsOption, draftCardReply, sendCardReply } from '@fa/core/messages/card-reply'
 import { DraftReplyError } from '@fa/core/ai/draft-reply'
 import { aiConfig, channelConfig } from '@/lib/core-deps'
 import { fromPanel, isTeamMember, panelAnswer } from '@/lib/panel-request'
@@ -40,10 +40,13 @@ export async function POST(req: Request): Promise<Response> {
 
   try {
     if (input.step === 'options') {
-      const { data, error } = await db.from('inquiries').select('angler_phone').eq('id', input.inquiryId).maybeSingle()
-      if (error != null || data == null) return panelAnswer(404, { error: 'This inquiry does not exist.' })
-      const sms = smsAvailability(data.angler_phone, smsConfigured(channelConfig.sms))
-      return panelAnswer(200, { sms: sms.ok ? sms : { ok: false, reason: sms.reason, text: SMS_UNAVAILABLE_TEXT[sms.reason] } })
+      // As before the read moved to @fa/core: a failed read answers like a missing inquiry.
+      const sms = await cardSmsOption(db, input.inquiryId, channelConfig).catch((err: unknown) => {
+        console.error('[inquiry-reply] options:', err instanceof Error ? err.message : 'unknown error')
+        return null
+      })
+      if (sms == null) return panelAnswer(404, { error: 'This inquiry does not exist.' })
+      return panelAnswer(200, { sms })
     }
     if (input.step === 'draft') {
       const { draftId, text } = await draftCardReply(db, input, {

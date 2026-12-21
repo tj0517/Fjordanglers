@@ -15,7 +15,7 @@ import type { DbClient } from '@fa/db/db-client'
 import { draftReply } from '../ai/draft-reply'
 import { HINT_MAX_LENGTH } from '../ai/draft-reply-prompt'
 import type { ChannelConfig } from '../channels/config'
-import { smsAvailability, smsConfigured, SmsRefusedError } from '../channels/sms'
+import { SMS_UNAVAILABLE_TEXT, smsAvailability, smsConfigured, SmsRefusedError, type SmsUnavailable } from '../channels/sms'
 import type { EventActor } from '../events/emit'
 import { DraftNotFoundError, sendMessage } from './send'
 
@@ -55,6 +55,18 @@ async function recipient(client: DbClient, id: string, to: CardReplyChannel, cha
   const sms = smsAvailability(data.angler_phone, smsConfigured(channels.sms))
   if (!sms.ok) throw new SmsRefusedError(sms.reason)
   return data.angler_phone ?? ''
+}
+
+/** What the card's composer may offer for SMS: ok, or the reason with its line for a person. */
+export type CardSmsOption = { ok: true } | { ok: false; reason: SmsUnavailable; text: string }
+
+/** The SMS option of an inquiry's card; null when there is no such inquiry. */
+export async function cardSmsOption(client: DbClient, inquiryId: string, channels: ChannelConfig): Promise<CardSmsOption | null> {
+  const { data, error } = await client.from('inquiries').select('angler_phone').eq('id', inquiryId).maybeSingle()
+  if (error != null) throw new Error(`inquiry: ${error.message}`)
+  if (data == null) return null
+  const sms = smsAvailability(data.angler_phone, smsConfigured(channels.sms))
+  return sms.ok ? sms : { ok: false, reason: sms.reason, text: SMS_UNAVAILABLE_TEXT[sms.reason] }
 }
 
 export interface CardDraftDeps {

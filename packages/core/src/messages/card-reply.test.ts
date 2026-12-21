@@ -8,7 +8,7 @@ import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import type { ChannelConfig } from '../channels/config'
 import { smsAdapter, SmsRefusedError, usCanadaNumber } from '../channels/sms'
-import { CardReplyError, draftCardReply, sendCardReply } from './card-reply'
+import { CardReplyError, cardSmsOption, draftCardReply, sendCardReply } from './card-reply'
 import { sendMessage } from './send'
 
 const db = createServiceClient()
@@ -156,5 +156,19 @@ describe('Send (fake channels): the message and its event are stored', () => {
     expect(rows.map(m => `${m.status}:${m.body}`).sort()).toEqual(['draft:Keep me', 'failed:Keep me'])
     const again = await sendCardReply(db, { inquiryId: id, channel: 'sms', draftId: error.draftId, body: 'Keep me' }, ADMIN, channels())
     expect(again.messageId).toBe(error.draftId)
+  })
+})
+
+describe('cardSmsOption — what the card may offer for SMS', () => {
+  it('+1 with Twilio settings → ok; +48, no phone, no settings → the reason; no inquiry → null', async () => {
+    const us = await inquiry('+1 415 555 0142')
+    const pl = await inquiry('+48 601 234 567')
+    const none = await inquiry(null)
+    expect(await cardSmsOption(db, us, channels())).toEqual({ ok: true })
+    expect(await cardSmsOption(db, pl, channels())).toEqual({ ok: false, reason: 'not_us_canada', text: 'SMS goes only to numbers saved with +1 (USA/Canada).' })
+    expect(await cardSmsOption(db, none, channels())).toEqual({ ok: false, reason: 'no_phone', text: 'The client has no phone number.' })
+    expect(await cardSmsOption(db, us, channels({ authToken: undefined }))).toEqual({ ok: false, reason: 'not_configured', text: 'SMS is not set up yet (no Twilio account).' })
+    expect(await cardSmsOption(db, 'a2400000-0000-4000-8000-00000000dead', channels())).toBeNull()
+    expect(providerCalls).not.toHaveBeenCalled()
   })
 })
