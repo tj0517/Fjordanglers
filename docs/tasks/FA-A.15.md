@@ -80,9 +80,12 @@ pnpm turbo run typecheck lint test build
 - 2026-12-21 · `readGuideMessages` pomija id, które nie są UUID · stare źródła mają dowolny tekst w `source_ref`; zapytanie padało z 22P02.
 - 2026-12-21 · Jedno wywołanie Voyage na przebieg (wszystkie zapytania naraz) · lokalny przebieg z prawdziwym kluczem: 11 zapytań naraz → 429 · odrzucone: ponawianie z odstępem.
 - 2026-12-21 · Pozycja cennika z tego samego cytatu tej samej wiadomości jest znana pod każdą nazwą i w każdym stanie (sprawdzenie w warstwie danych, bez migracji) · model nazywa tę samą cenę różnie; reguła bazy porównuje nazwy · odrzucone: zmiana reguły bazy po wdrożeniu migracji.
+- 2026-12-21 · Na 429 od Voyage: czekanie (Retry-After, inaczej 20 s; najwyżej 30 s naraz) i ponowienie, najwyżej 3 razy; potem błąd 429 jak dotąd · klucz na najniższym limicie Voyage odpowiada 429 po kilku wywołaniach na minutę; „wszyscy” robi jedno wywołanie na przewodnika · ≤ 90 s czekania mieści się w 300 s strony · odrzucone: dłuższe czekanie (20/40/60 s) — „Index now” mógłby przekroczyć 300 s.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: AI wypełnia wartości, admin (Krzychu) przeklikuje każdą.
 - 2026-12-21, tj: przycisk „wszyscy przewodnicy” na liście Guides, dla staff; prawdziwy Claude i Voyage do lokalnego dowodu; źródło otwiera całą rozmowę w panelu bocznym nad kartą, dla całego staff; A.14 przyjęte; obraz z „What it should look like” w prompcie zatwierdzony.
 - 2026-12-21, tj: klucze dodane w pipeline B; #297 zmergowany i wdrożony (deploy-db.yml na c7196bea); VOYAGE_API_KEY na Vercel (fjordanglers-admin) doda tj; do deferred: port 3421, preview strony bez klucza Supabase, prod bez przypisanych i zaindeksowanych rozmów.
 - 2026-12-21, tj: ta sama reguła dla pól co dla cennika: wartość pola odczytana już z tego samego cytatu tej samej wiadomości, w dowolnym stanie (proponowana, potwierdzona, odrzucona), nie jest proponowana ponownie z inną wartością. Inna wartość z innej wiadomości czeka obok potwierdzonej jak dotąd.
+- 2026-12-21, tj: podgląd obejrzany i przyjęty: karta Jon Seed z propozycją cennika, źródło otwiera całą rozmowę w panelu bocznym z podświetloną wiadomością 10:15, przebieg „wszyscy” na liście Guides.
+- 2026-12-21, tj: ponawianie przy 429 od Voyage (testy: 429 dwa razy, potem odpowiedź → done; zawsze 429 → koniec z powodem). VOYAGE_API_KEY na Vercel (fjordanglers-admin) i pierwszy przebieg „wszyscy” na prod to STOP-y tj, otwarte, nie blokują merge.

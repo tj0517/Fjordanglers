@@ -12,7 +12,8 @@ import { createServiceClient } from '@fa/db/server'
 import { createArchiveFixtures, uploadForTest } from '@fa/db/testing/archive'
 import { GUIDE_FACTS_MODEL, type GuideFactTask, type GuideFactsReply } from '../ai/read-guide-facts'
 import { indexArchive } from '../archive/indexing'
-import { fakeEmbedder } from '../archive/testing-embedder'
+import { voyageEmbedder } from '../archive/embedder'
+import { bagOfWords, fakeEmbedder } from '../archive/testing-embedder'
 import { extractGuideFacts, quoteStandsIn, type ExtractionDeps } from './extract-facts'
 
 vi.mock('@fa/db/archive/store', async (original) => {
@@ -47,7 +48,7 @@ async function guideWithChat(lines: string[]) {
   })
   if (saved.conversationId == null) throw new Error('not saved')
   const { data } = await createServiceClient().from('archive_messages').select('id, body').eq('conversation_id', saved.conversationId).order('position')
-  return { guideId, messageIds: (data ?? []).map(m => m.id) }
+  return { guideId, conversationId: saved.conversationId, messageIds: (data ?? []).map(m => m.id) }
 }
 
 /** A model that answers `answers[task]` (nothing for other tasks) and counts its calls. */
@@ -227,6 +228,49 @@ describe('a run for one guide', () => {
     const summary = await extractGuideFacts({ guideId, actorId: STAFF }, d, ['season', 'scope'])
     expect(model.calls).toEqual([])
     expect(await runRow(summary.runId)).toMatchObject({ status: 'failed', failure: '2 of 2 parts failed: season: EmbedderError (quota); scope: EmbedderError (quota)' })
+  })
+
+  describe('Voyage answers 429 (rate limit) to the run\'s search call', () => {
+    // The real Voyage client with a fetch that answers 429 `limited` times, then vectors; no real waiting.
+    function voyage(limited: number) {
+      const seen = { calls: 0, waits: [] as number[] }
+      const fetcher: typeof fetch = async (_url, init) => {
+        seen.calls++
+        if (seen.calls > 1 && limited-- > 0) return new Response('{}', { status: 429 })
+        const { input } = JSON.parse(String(init?.body)) as { input: string[] }
+        return Response.json({ data: input.map((text, index) => ({ index, embedding: bagOfWords(text) })) })
+      }
+      const embedder = voyageEmbedder({ apiKey: 'test-key' }, fetcher, async ms => { seen.waits.push(ms) })
+      return { embedder, seen }
+    }
+    async function indexed(limited: number) {
+      const chat = await guideWithChat(SEASON_LINES)
+      const { embedder, seen } = voyage(limited)
+      // First call: the guide's conversation is indexed for voyage-4 (this conversation only).
+      expect(await indexArchive({ embedder }, { only: [chat.conversationId] })).toMatchObject({ ok: true })
+      return { ...chat, embedder, seen }
+    }
+
+    it('429 twice, then an answer → the run is done and writes its proposal', async () => {
+      const { guideId, messageIds, embedder, seen } = await indexed(2)
+      const summary = await extractGuideFacts({ guideId, actorId: STAFF }, { embedder, ask: fakeModel({ season: [opens(messageIds[2])] }).ask }, ['season'])
+      expect(summary).toMatchObject({ status: 'done', proposalsWritten: 1 })
+      expect(seen.calls).toBe(1 + 3)
+      expect(seen.waits).toEqual([20_000, 20_000])
+      expect(await runRow(summary.runId)).toMatchObject({ status: 'done', failure: null })
+    })
+
+    it('always 429 → the run ends failed with the reason, after three waits', async () => {
+      const { guideId, embedder, seen } = await indexed(Number.POSITIVE_INFINITY)
+      const model = fakeModel({})
+      const summary = await extractGuideFacts({ guideId, actorId: STAFF }, { embedder, ask: model.ask }, ['season'])
+      expect(summary).toMatchObject({ status: 'failed', proposalsWritten: 0 })
+      expect(seen.waits).toEqual([20_000, 20_000, 20_000])
+      expect(model.calls).toEqual([])
+      expect(await runRow(summary.runId)).toMatchObject({
+        status: 'failed', failure: '1 of 1 parts failed: season: EmbedderError (Voyage rate limit or quota reached (429))',
+      })
+    })
   })
 
   it('a guide with no conversations: no search, no model call, the run is recorded with cost 0', async () => {
