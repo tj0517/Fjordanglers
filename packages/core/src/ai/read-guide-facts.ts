@@ -30,9 +30,9 @@ export function costMicros(model: string, usage: TokenUsage): number {
 /** One call reads one of these: a group of the field catalogue, or the price list. */
 export type GuideFactTask = FieldGroup | 'price_list'
 
-export const GUIDE_FACT_TASKS: readonly GuideFactTask[] = [
+export const GUIDE_FACT_TASKS = [
   'who', 'cooperation', 'contact', 'agreement', 'settlement', 'scope', 'licence', 'pickup', 'season', 'description', 'price_list',
-]
+] as const satisfies readonly GuideFactTask[]
 
 /** What the archive is searched for, per task. */
 export const TASK_QUERIES: Record<GuideFactTask, string> = {
