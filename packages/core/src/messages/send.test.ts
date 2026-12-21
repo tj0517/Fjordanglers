@@ -103,6 +103,7 @@ const channels: ChannelConfig = {
   email:     { from: 'FA <fa@example.invalid>', apiKey: 'test-dummy-key', isFaked: () => false, logFakeSend: () => {} },
   whatsapp:  { phoneNumberId: 'phone-123', accessToken: 'token-abc' },
   instagram: { accessToken: undefined },
+  sms:       { accountSid: undefined, authToken: undefined, from: undefined, isFaked: () => true, logFakeSend: () => {} },
 }
 
 describe('sendMessage — payload.drafted_by in message.sent event', () => {

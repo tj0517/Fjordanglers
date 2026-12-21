@@ -16,6 +16,7 @@ import { emitEvent, type EventActor } from '../events/emit'
 import { emailAdapter } from '../channels/email'
 import { whatsappAdapter } from '../channels/whatsapp'
 import { instagramAdapter } from '../channels/instagram'
+import { smsAdapter, smsAvailability, smsConfigured, SmsRefusedError } from '../channels/sms'
 import type { ChannelConfig } from '../channels/config'
 import type { EmailAttachment } from '../channels/types'
 import { headerLine, replySubject, threadSubjectOf } from '../channels/email-ids'
@@ -34,7 +35,8 @@ export class DraftNotFoundError extends Error {
 
 export interface SendMessageParams {
   inquiryId:     string
-  channel:       'email' | 'whatsapp' | 'instagram'
+  /** `sms`: Twilio, +1 numbers only — refused in the adapter before the provider is called (FA-A.24). */
+  channel:       'email' | 'whatsapp' | 'instagram' | 'sms'
   counterpart:   'angler' | 'guide'
   /** Email address or phone number of the counterpart. */
   to:            string
@@ -84,6 +86,12 @@ export async function sendMessage(
     inquiryId, channel, counterpart, to, body,
     draftedBy, draftId, actor, counterpartId,
   } = params
+  // SMS: the +1 rule and the settings are checked before the draft is touched or anything is sent.
+  if (channel === 'sms') {
+    const sms = smsAvailability(to, smsConfigured(channels.sms))
+    if (!sms.ok) throw new SmsRefusedError(sms.reason)
+  }
+
   const attachments = channel === 'email' ? params.attachments ?? [] : []
   const media = attachments.length > 0 ? (attachments.map(a => ({ ...a.stored })) as Json) : undefined
 
@@ -196,6 +204,10 @@ export async function sendMessage(
       newThreadKey = result.threadKey
     } else if (channel === 'instagram') {
       const result = await instagramAdapter.send({ to, body }, channels.instagram)
+      externalId   = result.externalId
+      newThreadKey = result.threadKey
+    } else if (channel === 'sms') {
+      const result = await smsAdapter.send({ to, body }, channels.sms)
       externalId   = result.externalId
       newThreadKey = result.threadKey
     }
