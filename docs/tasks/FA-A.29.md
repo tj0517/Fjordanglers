@@ -2,13 +2,14 @@
 id: FA-A.29
 title: Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe
 stage: A
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-core
-branch: feat/fa-a.29-post-deposit-care
+branch: feat/fa-a.29-post-deposit-care (code) · feat/fa-a.29-post-deposit-care-db (migration)
+pr: [303, 305]
 depends_on: [FA-A.23]
 blocked_by_questions: []
 touches_db: true
