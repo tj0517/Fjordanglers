@@ -2,7 +2,7 @@
 id: FA-A.15
 title: AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -11,7 +11,7 @@ agent: fa-core
 branch: feat/fa-a.15-guide-facts-extraction
 depends_on: [FA-A.10, FA-A.14]
 blocked_by_questions: []
-touches_db: false
+touches_db: true
 touches_prod: true
 estimate_h: 8
 owner: tj
@@ -63,6 +63,11 @@ pnpm turbo run typecheck lint test build
 
 ## Decyzje techniczne
 - 2026-12-19 · Dosłowny cytat jako warunek propozycji · przekłada regułę tj „agent nigdy nie zgaduje” na sprawdzalny warunek w kodzie.
+- 2026-12-21 · Zapis przebiegu w nowej tabeli, migracja jako osobny PR najpierw · data ostatniego przebiegu i koszt potrzebują miejsca w bazie · odrzucone: wyliczanie z propozycji.
+- 2026-12-21 · Claude wywoływany przez stronę jak w FA-A.26 · panel nie ma klucza Anthropic · odrzucone: klucz w panelu.
+- 2026-12-21 · Model ekstrakcji Claude Sonnet 5.5 z ustrukturyzowanym wyjściem · koszt i trafność przy ekstrakcji · odrzucone: Opus dla każdej grupy.
+- 2026-12-21 · Bez `--not-with FA-A.26` przy pipeline · nakładające się pliki rozwiązywane przy merge; czekanie na #296 wstrzymałoby rdzeń · odrzucone: czekanie przed startem.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: AI wypełnia wartości, admin (Krzychu) przeklikuje każdą.
+- 2026-12-21, tj: przycisk „wszyscy przewodnicy” na liście Guides, dla staff; prawdziwy Claude i Voyage do lokalnego dowodu; źródło otwiera całą rozmowę w panelu bocznym nad kartą, dla całego staff; A.14 przyjęte; obraz z „What it should look like” w prompcie zatwierdzony.

@@ -2,7 +2,7 @@
 id: FA-A.14
 title: Baza wektorowa z rozmów (nowy dostawca embeddingów dopuszczony przez tj 17.12)
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
