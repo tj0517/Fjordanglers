@@ -1,6 +1,6 @@
 /**
  * FA-A.27 — a guide request may say 'app', and staff change the client's dates with their event in one
- * transaction (migration 20261221120000_fa_a27_guide_request_app_channel.sql).
+ * transaction (migration 20261221130000_fa_a27_guide_request_app_channel.sql).
  * Straight to the local Postgres with psql (the setup file refuses any other database); every case is one
  * transaction that is rolled back.
  */
