@@ -16,7 +16,7 @@ import { PhotosSection } from '@/components/guides/photos-section'
 import { PriceList } from '@/components/guides/price-list'
 import { SourcePanel } from '@/components/guides/source'
 import { CARD } from '@/components/guides/ui'
-import { GROUP_LABELS } from '@/lib/guide-text'
+import { GROUP_LABELS, momentText } from '@/lib/guide-text'
 import { archiveDeps } from '@/lib/core-deps'
 import { cardView } from '@/lib/guide-view'
 import { staffPage } from '@/lib/panel-page'
@@ -36,8 +36,10 @@ export default staffPage(async ({ params }: { params: Promise<{ id: string }> })
   // The card sends the browser only what it shows: no uploader ids, no account ids.
   const files = storedFiles.map(({ id: fileId, name, size, path }) => ({ id: fileId, name, size, path }))
   const photos = storedPhotos.map(({ id: photoId, url }) => ({ id: photoId, url }))
-  const proof = card.fields.agreement_proof.confirmed?.value
-  const proofPath = typeof proof === 'string' ? proof : null
+  const proof = card.fields.agreement_proof.confirmed
+  const proofPath = typeof proof?.value === 'string' ? proof.value : null
+  const proofDecided = proof == null ? null
+    : [card.people[proof.decidedBy ?? ''], proof.decidedAt == null ? null : momentText(proof.decidedAt)].filter(Boolean).join(', ')
 
   return (
     <SourcePanel guideId={card.id}>
@@ -53,7 +55,7 @@ export default staffPage(async ({ params }: { params: Promise<{ id: string }> })
             <h2 className="mt-8 mb-2 text-foreground text-lg font-bold f-display">{GROUP_LABELS[group]}</h2>
             <div className={`divide-y divide-primary/8 ${CARD}`}>
               {fields.filter(f => GUIDE_FIELDS[f.key].group === group).map(f => <FieldRow key={f.key} guideId={card.id} field={f} />)}
-              {group === 'agreement' && <ProofRow guideId={card.id} files={files} proofPath={proofPath} />}
+              {group === 'agreement' && <ProofRow guideId={card.id} files={files} proofPath={proofPath} decided={proofDecided} />}
             </div>
           </section>
         ))}

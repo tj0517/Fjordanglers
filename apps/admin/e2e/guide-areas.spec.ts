@@ -48,6 +48,12 @@ async function openCard(page: Page) {
   await map(page).scrollIntoViewIfNeeded()
 }
 
+/**
+ * The map in the middle of the screen before a hover: the card goes on below the price list (App,
+ * Files, Photos), so a reload or a form closing above the map can leave it partly off the screen.
+ */
+const showMap = (page: Page) => map(page).evaluate(el => el.scrollIntoView({ block: 'center' }))
+
 /** The middle of a drawn path, on the screen. */
 async function middle(path: Locator) {
   const box = await path.boundingBox()
@@ -110,6 +116,7 @@ test('an area with two separate shapes, a name and a pinned price are there afte
   await page.reload()
   await expect(row).toContainText('Two lakes · 1 price')
   await expect(outlines(page)).toHaveCount(2)
+  await showMap(page)
   await expect(names(page)).toHaveCount(0)
   for (const shape of [0, 1]) {
     await page.mouse.move(...await middle(outlines(page).nth(shape)))
@@ -187,6 +194,7 @@ test('a failed save keeps the drawing and the typed name; a name with markup is 
   await button(form, 'Save').click()
   await expect(form).toHaveCount(0)
   await expect(outlines(page)).toHaveCount(2)
+  await showMap(page)
   const box = await map(page).boundingBox()
   if (box == null) throw new Error('no map')
   await page.mouse.move(box.x + 105, box.y + 45)

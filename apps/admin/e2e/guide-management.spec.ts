@@ -57,10 +57,11 @@ test('a file uploaded by staff lands in the guide\'s private folder, becomes the
     .toBe(`umowa_jan.pdf application/pdf ${STAFF_ID}`)
 
   const proof = page.getByTestId('agreement-proof')
-  await expect(proof).toContainText('none')
+  await expect(proof).toContainText('—')
   await proof.getByRole('button', { name: 'choose from files' }).click()
   await proof.getByRole('list', { name: 'Choose the proof' }).getByRole('button', { name: 'umowa_jan.pdf' }).click()
   await expect(proof).toContainText('umowa_jan.pdf')
+  await expect(proof).toContainText('✓ confirmed (Stefan Seed (staff), ')
   await expect(proof.getByRole('button', { name: 'preview' })).toBeVisible()
 
   const value = (await guide.fields()).agreement_proof.confirmed
@@ -91,7 +92,7 @@ test('deleting the file that is the agreement proof empties the proof', async ({
   page.once('dialog', d => { expect(d.message()).toContain('It is the agreement proof'); void d.accept() })
   await page.getByRole('region', { name: 'Files' }).getByRole('button', { name: 'delete' }).click()
   await expect(page.getByRole('region', { name: 'Files' })).toContainText('No files yet.')
-  await expect(proof).toContainText('none')
+  await expect(proof).toContainText('—')
 
   const fields = await guide.fields()
   expect(fields.agreement_proof.confirmed).toBeNull()

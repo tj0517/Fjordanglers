@@ -29,40 +29,49 @@ function usePreview(guideId: string) {
   return { open, error }
 }
 
-/** "Proof" in the Agreement group: the file the agreement proof points at, and choosing another. */
-export function ProofRow({ guideId, files, proofPath }: { guideId: string; files: FileView[]; proofPath: string | null }) {
+/** "Proof" in the Agreement group, laid out as a FieldRow: the file the proof points at, and choosing another. */
+export function ProofRow({ guideId, files, proofPath, decided }: {
+  guideId: string; files: FileView[]; proofPath: string | null; decided: string | null
+}) {
   const proof = proofPath == null ? null : files.find(f => f.path === proofPath) ?? null
   const [choosing, setChoosing] = useState(false)
   const { run, error, pending } = useSave()
   const preview = usePreview(guideId)
 
   return (
-    <div className="px-4 py-3 text-sm f-body text-primary" data-testid="agreement-proof">
-      <span className={SMALL_LABEL}>Proof</span>
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 break-all">
-          {proof != null ? proof.name : proofPath != null ? proofPath : <span className="text-primary/45">none</span>}
-        </p>
-        {proof != null && <Button onClick={() => preview.open(proof.id)}>preview</Button>}
-        <Button onClick={() => setChoosing(c => !c)} disabled={files.length === 0}>choose from files</Button>
+    <div data-testid="agreement-proof" className="px-4 py-3 lg:grid lg:grid-cols-[12rem_1fr] lg:gap-6 lg:px-5">
+      <p className="text-sm f-body text-foreground/55">Proof</p>
+      <div className="mt-1 min-w-0 lg:mt-0">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <p className="text-sm f-body text-foreground break-words">
+              {proof != null ? proof.name : proofPath ?? <span className="text-foreground/35">—</span>}
+            </p>
+            {proofPath != null && decided != null && <p className="text-xs f-body text-foreground/45">✓ confirmed ({decided})</p>}
+            {files.length === 0 && <p className="text-xs f-body text-foreground/45">Upload the file under Files first.</p>}
+          </div>
+          <div className="flex gap-2">
+            {proof != null && <Button onClick={() => preview.open(proof.id)}>preview</Button>}
+            <Button onClick={() => setChoosing(c => !c)} disabled={files.length === 0}>choose from files</Button>
+          </div>
+        </div>
+        {choosing && (
+          <ul className="mt-2 space-y-1 text-sm f-body text-foreground" aria-label="Choose the proof">
+            {files.map(f => (
+              <li key={f.id}>
+                <button
+                  type="button" disabled={pending || f.path === proofPath}
+                  onClick={() => run(() => chooseProofFile({ guideId, fileId: f.id }), r => { if (r.ok) setChoosing(false) })}
+                  className="text-left underline cursor-pointer disabled:no-underline disabled:opacity-50"
+                >
+                  {f.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ErrorText>{error ?? preview.error}</ErrorText>
       </div>
-      {files.length === 0 && <p className="mt-1 text-xs text-primary/45">Upload the file under Files first.</p>}
-      {choosing && (
-        <ul className="mt-2 space-y-1" aria-label="Choose the proof">
-          {files.map(f => (
-            <li key={f.id}>
-              <button
-                type="button" disabled={pending || f.path === proofPath}
-                onClick={() => run(() => chooseProofFile({ guideId, fileId: f.id }), r => { if (r.ok) setChoosing(false) })}
-                className="text-left underline cursor-pointer disabled:no-underline disabled:opacity-50"
-              >
-                {f.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <ErrorText>{error ?? preview.error}</ErrorText>
     </div>
   )
 }
