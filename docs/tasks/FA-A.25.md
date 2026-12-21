@@ -2,7 +2,7 @@
 id: FA-A.25
 title: Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta
 stage: A
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -80,3 +80,4 @@ supabase db reset && supabase db diff --local
   - Zapytanie w Waiting guide bez żadnej wiadomości do/od przewodnika w panelu: licznika przewodnika nie ma i nie trafia do sekcji z powodu przewodnika.
   - Wiersz, który kwalifikuje się do „Do odezwania się dziś”, jest tylko w sekcji (znika z głównej listy niżej).
   - Nasza wiadomość dziś bez odpowiedzi: pokazujemy „cisza klienta: 0 dni”.
+- 2026-12-21, tj: przyjęte (PR #302) — CI zielone na 21a48dab, red proofs drugiego przebiegu crona i 401 wklejone, podgląd obejrzany bez uwag; Waiting guide bez licznika, gdy w panelu brak wiadomości z przewodnikiem — zostaje tak (6 takich zapytań na prod 21 XII).
