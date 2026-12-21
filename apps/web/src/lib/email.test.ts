@@ -8,7 +8,17 @@ vi.mock('@/lib/env', () => ({
   },
 }))
 
-import { sendPasswordResetEmail, sendInquiryReceivedAnglerEmail } from './email'
+// The thread and the texts are read from the database; covered in email-automatic.test.ts.
+vi.mock('@fa/db/server', () => ({ createServiceClient: vi.fn(() => ({})) }))
+vi.mock('@fa/db/email-templates', () => ({ getEmailTemplateTexts: vi.fn(async () => null) }))
+vi.mock('@fa/core/messages/email-thread', () => ({
+  NO_THREAD: { subject: null, adopted: false, inReplyTo: null, references: [] },
+  loadEmailThread: vi.fn(async () => ({ subject: null, adopted: false, inReplyTo: null, references: [] })),
+}))
+vi.mock('@fa/core/channels/resend-lookup', () => ({ fetchSentMessageId: vi.fn(async () => '<real@eu-west-1.amazonses.com>') }))
+vi.mock('@fa/core/messages/automatic', () => ({ recordAutomaticEmail: vi.fn(async () => 'msg-1') }))
+
+import { sendPasswordResetEmail, sendInquiryReceivedAnglerEmail, sendInquiryReceivedFaEmail, sendDepositConfirmedFaEmail } from './email'
 
 const RESEND_URL = 'https://api.resend.com/emails'
 const ANGLER = 'Jan Kowalski'
@@ -52,6 +62,7 @@ describe('sendEmail with RESEND_DEV_FAKE=1', () => {
       to: TO,
       anglerName: ANGLER,
       tripTitle: 'Lofoten Salmon',
+      tripCountry: 'Norway',
       requestedDates: ['2026-07-01'],
       partySize: 2,
       inquiryId: 'inq-1',
@@ -89,6 +100,7 @@ describe('sendEmail without RESEND_DEV_FAKE (production path)', () => {
       to: TO,
       anglerName: ANGLER,
       tripTitle: 'Lofoten Salmon',
+      tripCountry: 'Norway',
       requestedDates: ['2026-07-01'],
       partySize: 2,
       inquiryId: 'inq-1',
@@ -100,7 +112,40 @@ describe('sendEmail without RESEND_DEV_FAKE (production path)', () => {
     expect(url).toBe(RESEND_URL)
     const body = JSON.parse(String(init.body)) as Record<string, unknown>
     expect(body.to).toBe(TO)
-    expect(body.subject).toBe('Inquiry received — Lofoten Salmon')
+    expect(body.subject).toBe('Norway, 1 July 2026: your inquiry is with us')
+    expect(String(body.text)).toContain('Your request · FA-INQ1')
+    expect(String(body.text)).not.toContain('<')
+  })
+
+  it('team mails: the subject starts with the type in brackets, no emoji', async () => {
+    await sendInquiryReceivedFaEmail({
+      to: TO,
+      anglerName: ANGLER,
+      anglerEmail: 'angler@example.com',
+      tripTitle: 'Lofoten Salmon',
+      requestedDates: ['2026-07-01', '2026-07-02'],
+      partySize: 2,
+      message: 'Hello',
+      inquiryId: '754803b6-4e2b-4c1d-9f0a-000000000000',
+      dashboardUrl: 'https://example.test/admin/inquiries/754803b6',
+    })
+    await sendDepositConfirmedFaEmail({
+      to: TO,
+      anglerName: ANGLER,
+      anglerEmail: 'angler@example.com',
+      tripTitle: 'Lofoten Salmon',
+      requestedDates: null,
+      partySize: 1,
+      depositAmountEur: 300,
+      stripeSessionId: 'cs_test_1',
+      inquiryId: '754803b6-4e2b-4c1d-9f0a-000000000000',
+    })
+
+    const subjects = fetchMock.mock.calls.map(call => (JSON.parse(String((call as [string, RequestInit])[1].body)) as { subject: string }).subject)
+    expect(subjects).toEqual([
+      `[Inquiry] Lofoten Salmon · ${ANGLER} · 2 anglers · 1–2 July 2026`,
+      `[Deposit] Lofoten Salmon · ${ANGLER} · €300.00`,
+    ])
   })
 })
 

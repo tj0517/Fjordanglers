@@ -5,6 +5,16 @@
 export interface SendResult {
   externalId: string | null
   threadKey: string | null
+  /** Email only: the Message-ID a mailbox sees for this mail. Null when the provider does not have it yet. */
+  messageId?: string | null
+}
+
+/** A file that goes out with an e-mail. */
+export interface EmailAttachment {
+  filename:    string
+  /** The file, Base64. */
+  content:     string
+  contentType: string
 }
 
 export interface SendParams {
@@ -12,6 +22,12 @@ export interface SendParams {
   subject?: string
   body: string
   threadKey?: string | null
+  /** Email only: Message-ID of the mail this one answers. */
+  inReplyTo?: string | null
+  /** Email only: Message-IDs of the thread so far, oldest first. */
+  references?: readonly string[]
+  /** Email only. */
+  attachments?: readonly EmailAttachment[]
   /**
    * WA only: pre-approved Meta template name. Use when canSendFreeform returns false.
    */

@@ -88,7 +88,8 @@ describe('cron offer-sla without RESEND_DEV_FAKE', () => {
     expect(url).toBe('https://api.resend.com/emails')
     const body = JSON.parse(String(init.body)) as Record<string, unknown>
     expect(body.to).toBe(OWNER)
-    expect(body.subject).toBe('⏱ SLA alert — 1 inquiry without offer')
+    expect(body.subject).toBe('[SLA] 1 inquiry without offer')
+    expect(body.text).toContain('1 inquiry has been waiting for an offer for more than 48 hours.')
     expect(infoSpy).not.toHaveBeenCalled()
     expect(logSpy).toHaveBeenCalled()
   })

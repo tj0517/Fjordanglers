@@ -1,81 +1,59 @@
-import { Button, Heading, Section, Text, Hr } from '@react-email/components'
-import { EmailLayout, h1, text, textSmall, button, ctaSection, summaryBox, labelCell, valueCell, DetailRows, hr, warnBox } from './_shared'
+import { inquiryRef } from '@fa/core/inquiries/ref'
+import type { EmailTemplateTexts } from '@fa/db/shared/email-templates/templates'
+import { ClientMail, clientMailSubject, clientMailText, firstNameOf, knownCountry, type ClientMailView } from './client-mail'
+import { formatTripDates, formatTripWindow } from './dates'
+import { eur } from './format'
 
 export interface DepositLinkAnglerEmailProps {
   anglerName: string
   tripTitle: string
+  tripCountry: string | null
+  guideName?: string | null
   requestedDates: string[]   // YYYY-MM-DD[]
   partySize: number
   depositAmountEur: number   // e.g. 300
-  depositPercent: number     // e.g. 30
   checkoutUrl: string
   inquiryId: string
+  texts: EmailTemplateTexts
+  assetBase?: string
 }
 
-export function DepositLinkAnglerEmail({
-  anglerName,
-  tripTitle,
-  requestedDates,
-  partySize,
-  depositAmountEur,
-  depositPercent,
-  checkoutUrl,
-  inquiryId,
-}: DepositLinkAnglerEmailProps) {
-  return (
-    <EmailLayout preview={`Action required — secure your booking for ${tripTitle}`}>
-      <Heading style={h1}>Secure your booking</Heading>
-
-      <Text style={text}>
-        Hi {anglerName}, great news — we&apos;ve confirmed availability for <strong>{tripTitle}</strong>.
-        To secure your booking, please pay the{' '}
-        <strong>{depositPercent}% Booking &amp; Curation Fee (€{depositAmountEur.toFixed(2)})</strong>{' '}
-        via the link below.
-      </Text>
-
-      {/* Booking summary */}
-      <table width="100%" cellPadding={0} cellSpacing={0} style={summaryBox}>
-        <tbody>
-          <DetailRows rows={[
-            { label: 'Trip',        value: tripTitle },
-            { label: 'Trip dates',  value: fmtDates(requestedDates) },
-            { label: 'Party size',  value: `${partySize} ${partySize === 1 ? 'angler' : 'anglers'}` },
-            { label: 'Deposit due', value: `€${depositAmountEur.toFixed(2)} (${depositPercent}%)`, last: true },
-          ]} />
-        </tbody>
-      </table>
-
-      {/* Note about balance */}
-      <Section style={warnBox}>
-        <Text style={{ ...textSmall, margin: 0, fontWeight: 600, color: '#92400E' }}>
-          💡 &nbsp;The remaining balance will be paid directly to the guide on or before the trip date.
-          FjordAnglers retains the deposit as a Booking &amp; Curation Fee.
-        </Text>
-      </Section>
-
-      <Section style={ctaSection}>
-        <Button style={button} href={checkoutUrl}>
-          Pay Deposit — €{depositAmountEur.toFixed(2)} →
-        </Button>
-      </Section>
-
-      <Text style={textSmall}>
-        This link expires after 24 hours. If you have any questions, reply to this email.
-      </Text>
-
-      <Hr style={hr} />
-      <Text style={textSmall}>Reference: {inquiryId}</Text>
-    </EmailLayout>
-  )
+function viewOf(props: DepositLinkAnglerEmailProps): ClientMailView {
+  const ref = inquiryRef(props.inquiryId)
+  return {
+    values: {
+      firstName: firstNameOf(props.anglerName),
+      tripTitle: props.tripTitle,
+      guideName: props.guideName,
+      dates: formatTripWindow(props.requestedDates),
+      ref,
+      country: knownCountry(props.tripCountry),
+    },
+    label: { text: `Ref ${ref}` },
+    hero: null,
+    ticket: {
+      tag: 'Your booking',
+      refLabel: ref,
+      title: props.tripTitle,
+      tiles: [
+        { label: 'Dates', value: formatTripDates(props.requestedDates) || 'To be confirmed' },
+        { label: 'Anglers', value: String(props.partySize) },
+      ],
+      row: { label: 'Deposit to secure your booking', value: eur(props.depositAmountEur) },
+    },
+    ctaHref: props.checkoutUrl,
+  }
 }
 
-function fmtDate(iso: string): string {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  })
+export function DepositLinkAnglerEmail(props: DepositLinkAnglerEmailProps) {
+  return <ClientMail texts={props.texts} view={viewOf(props)} assetBase={props.assetBase} />
 }
 
-function fmtDates(dates: string[]): string {
-  if (dates.length === 0) return 'To be confirmed'
-  return dates.map(fmtDate).join(', ')
+/** The subject when this mail starts the conversation; in a running one the sender uses "Re: " + the thread's subject. */
+export function depositLinkAnglerSubject(props: DepositLinkAnglerEmailProps): string {
+  return clientMailSubject('deposit_link_angler', props.texts, viewOf(props).values)
+}
+
+export function depositLinkAnglerText(props: DepositLinkAnglerEmailProps): string {
+  return clientMailText(props.texts, viewOf(props))
 }

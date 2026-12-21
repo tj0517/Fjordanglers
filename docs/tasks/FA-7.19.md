@@ -2,13 +2,14 @@
 id: FA-7.19
 title: Nowy branding maili + teksty w panelu + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce — layout (krem, logo, grain), karta-bilet, stopka listu z sygnetem, maile wewnętrzne
 stage: 7
-status: in_progress
+status: review
 difficulty: XL
 model: fable
 model_approved: fable by tj 2026-12-20
 effort: max
 agent: fa-web
-branch: feat/email-branding
+branch: feat/email-branding (PR 2), feat/email-branding-db (PR 1)
+pr: [292, 293]
 depends_on: [FA-A.04]
 blocked_by_questions: []
 touches_db: true
@@ -147,8 +148,12 @@ grep -rn "F8FAFB\|across Scandinavia\|successBox\|✅\|⏱" apps/web/src/emails 
 - 20.12.2026 — pytanie agenta, odpowiedź tj „Zbuduj i oznacz”: zaprojektowanego maila „link do zaliczki” nie wysyła dziś żaden przycisk w panelu (link idzie listem pisanym przez AI, który tj wysyła z okna odpowiedzi), a „Deposit confirmed” jest wyłączony. Oba dostają nowy wygląd i edycję tekstu, a na liście maili w nowym panelu mają dopisek, że teraz nie są wysyłane. Podłączenie maila z linkiem to osobne zadanie.
 - 20.12.2026 — ustalenia z kroku 0 (odczyt produkcji i kodu), które kształtują rozwiązanie: (a) z trzech edytowalnych maili do klienta dziś wychodzi tylko „Inquiry received”; maila z linkiem do zaliczki nie wysyła żaden ekran, „Deposit confirmed” i mail do przewodnika są wyłączone flagą; (b) Resend/SES podmienia nasze `Message-ID`, więc `thread_key` nie jest znane żadnej skrzynce; (c) kopie maili, które tj wysyła z Zoho, dochodzą do webhooka, ale adresatem koperty jest adres przekierowania, więc żadna nie została dotąd zapisana (0 wierszy) — po zmianie będą widoczne w rozmowie i liczą się jako odpowiedź człowieka; (d) `requested_dates` to lista pojedynczych dni, a 56 ze 138 zapytań z ostatnich 120 dni nie ma dat — `{dates}` często jest puste.
 - 20.12.2026 — pytanie agenta, odpowiedź tj „Przełącznik”: nad podglądem maila w sekcji „Emails” jest wybór przykładu (Islandia / Nowa Zelandia / bez kraju); „Send test to me” wysyła wybrany przykład.
+- 20.12.2026 — stan po budowie PR 2: sekcji „Emails” nowego panelu nie da się zostawić uruchomionej w pipeline, bo `wf-pipe` zapisuje ustawienia tylko dla `apps/web`; przeszła test w przeglądarce (`apps/admin/e2e/emails.spec.ts`, który sam uruchamia panel i stronę), zrzuty są w `.playwright-mcp/fa-7.19/`.
 - 20.12.2026 — wybór zdjęć (tj): Nowa Zelandia B, Norwegia B, Chile B, Argentyna B. Wszystkie cztery mają ten sam kadr co zdjęcie Islandii (1200×480) i leżą w `apps/web/public/brand/email/` jako `email-hero-<kraj>.jpg`.
 - 20.12.2026 — wygląd zaakceptowany (tj): wszystkie maile w 600 i 375 px, pole odpowiedzi w dzisiejszym panelu i sekcja „Emails” w nowym panelu — bez uwag. Maile testowe nadal czekają na osobną zgodę.
+- 20.12.2026 — zgoda tj na maile testowe: 11 maili, tylko na adres tj, przez konektor Resend, z przykładowymi danymi i przedrostkiem `[Test]` w temacie. Wysłane pojedynczo 20.12.2026, Resend zgłasza wszystkie jako doręczone. Id Resend: Inquiry received — client, Iceland `01a29549-4b94-7c1b-b5c7-1066daf3519e`; Inquiry received — client, New Zealand `01a2954a-2c6a-76a4-904f-a78a08801f6e`; Inquiry received — client, no country `01a2954a-e3c7-7acd-b481-22339d74f675`; Deposit link — client `01a2954b-a321-7db2-98d8-578b945cc224`; Deposit confirmed — client `01a2954c-8dd6-7702-98bf-dc2fc2f52f34`; Password reset `01a2954d-0e46-72c4-8025-b525f2e45ce7`; Booking confirmed — guide `01a2954d-a553-7e3a-8fb1-01ff36cc2dca`; Team: new inquiry `01a2954e-2dcf-7e4a-b161-c799c4dfb061`; Team: deposit received `01a2954e-adf9-7477-89d3-5aeab8885205`; Team: offer SLA `01a2954f-57ee-7711-b359-f630d1e515c2`; Letter (plain reply with the sygnet footer) `01a2954f-7a3f-77e6-a870-8b52fe6552b5`. HTML z `emails:export` przeszedł przez agenta jako tekst (bez porównania bajt po bajcie), znaki spoza ASCII jako encje, krótsze niewidoczne wypełnienie po linii podglądu. Uwagi tj do wyglądu w Gmailu i Apple Mail — otwarte.
+- 20.12.2026 — drugi wybór zdjęć nagłówka (tj): pierwsze cztery zdjęcia tj odrzucił („fatalnie”: kadry-paski wycięte z pionowych zdjęć). Nowy wybór z poziomych zdjęć ≥1200 px, już opublikowanych na fjordanglers.com: Nowa Zelandia A, Norwegia A, Chile A, Argentyna A, Islandia A (zdjęcie Islandii też wymienione). Pliki `apps/web/public/brand/email/email-hero-<kraj>-v2.jpg` (1200×480); nowe nazwy, żeby Gmail nie pokazywał zapamiętanej kopii starych. Pięć zastąpionych plików usunięte w tym samym PR.
+- 20.12.2026 — zgoda na zdjęcia (decyzja tj): przewodnicy, z których stron ofert pochodzą zdjęcia Nowej Zelandii, Chile i Argentyny, mają w bazie `photo_marketing_consent = false`. tj zdecydował użyć tych zdjęć w mailach mimo to i bez pytania przewodników.
 
 ## Decyzje techniczne
 Format: data · wybór · dlaczego · co odrzucone.
@@ -162,3 +167,22 @@ Format: data · wybór · dlaczego · co odrzucone.
 - 20.12.2026 · załączniki wiadomości zapisane w istniejącej `messages.media` · kolumna jest od tego, jest pusta na produkcji i czyta się razem z wiadomością · odrzucone: nowa tabela (kolejna powierzchnia RLS bez potrzebnej tu integralności).
 - 20.12.2026 · bucket `message-attachments` nie ma żadnego dostępu z przeglądarki, także dla ról panelu; pliki idą tylko przez podpisane adresy wydane przez serwer po sprawdzeniu roli · ostrzejszy z dwóch wariantów · odrzucone: polityki bucketu dla ról panelu.
 - 20.12.2026 · limit 25 MiB (26 214 400 B) na plik w buckecie i na sumę plików wiadomości · po base64 to ok. 35 MB, poniżej limitu Resend (40 MB) · odrzucone: limit równy limitowi Resend.
+- 20.12.2026 · nie wysyłamy własnego nagłówka `Message-ID`; po wysyłce prawdziwe id czytamy z Resend i zapisujemy, a gdy Resend jeszcze go nie ma — wiersz zostaje bez id i dociągamy je przy następnej odpowiedzi (najwyżej 3 zapytania na odpowiedź) · Resend i tak podmienia nasz nagłówek, więc zgadnięte id psuło wątek · odrzucone: czekanie z zapisem wiadomości na id; uzupełnianie starych wiadomości na produkcji.
+- 20.12.2026 · do łańcucha wątku należą maile z tym samym tematem (bez „Re:”); `References` przycięte do 12 pozycji: pierwszy mail wątku i najnowsze · mail o innym temacie jest u klienta osobnym wątkiem; długi łańcuch nie może rosnąć bez końca · odrzucone: łańcuch ze wszystkich maili zapytania.
+- 20.12.2026 · odpowiedź z innego adresu dopasowujemy po id tylko dla wiadomości, których prawdziwe id już znamy · starych id nie da się odtworzyć bez uzupełniania produkcji; takie maile dalej trafiają po adresie nadawcy · odrzucone: backfill.
+- 20.12.2026 · podpis usuwamy tylko z samego końca listu i tylko gdy to „Tymon”, „FjordAnglers” albo oba (po „Best,” lub w osobnych liniach); w `messages` zostaje tekst tak, jak go wpisano · imię ma być raz, a historia rozmowy ma pokazywać, co napisano · odrzucone: szukanie podpisu w całej treści.
+- 20.12.2026 · maile bez webfontów: nagłówki Georgia, tekst Arial · klienty pocztowe nie ładują fontów ze strony, a zapasowy krój ma wyglądać dobrze wszędzie · odrzucone: `@font-face` (działa tylko w Apple Mail).
+- 20.12.2026 · przycisk w mailach `#D9703F`, zgodnie ze STYLE §1 · jedna paleta ze stroną · odrzucone: jaśniejszy pomarańcz z canvasa.
+- 20.12.2026 · mail z linkiem do zaliczki nie podaje procentu, tylko kwotę · procent był liczony w szablonie z danych, których mail nie dostaje wiarygodnie (zamyka wpis FA-1.09 w deferred) · odrzucone: przekazywanie procentu.
+- 20.12.2026 · w mailu SLA nazwisko klienta jest linkiem do zapytania, bez osobnej kolumny „Link” · tabela mieści się na telefonie · odrzucone: czwarta kolumna.
+- 20.12.2026 · `{dates}` dla trzech i więcej dni z rzędu to zakres „12–15 August 2027”, daty nie-ISO idą tak, jak je wpisano · czytelny temat maila · odrzucone: wypisywanie każdego dnia.
+- 20.12.2026 · zapis tekstu z panelu idzie klientem serwisowym z jawnym `updated_by` po `requireStaff()` · panel i tak sprawdza rolę na serwerze, a wyzwalacz przyjmuje autora tylko od roli serwisowej · odrzucone: zapis sesją użytkownika.
+- 20.12.2026 · podgląd i test maila: panel pyta stronę (`POST /api/email-preview`, sekret `PANEL_SITE_SECRET`), w zapytaniu jest id zalogowanej osoby, nigdy adres; strona sama sprawdza rolę tego konta i bierze jego adres · szablony są w `apps/web`, więc podgląd to ten sam render co wysyłka; z dwóch wariantów ostrzejszy · odrzucone: adres odbiorcy w zapytaniu; kopia szablonów w panelu.
+- 20.12.2026 · mail testowy ma temat z przedrostkiem `[Test] ` · w skrzynce nie pomyli się z prawdziwym · odrzucone: temat bez oznaczenia.
+- 20.12.2026 · które bloki ma mail (kroki, przycisk), ustala kod; formularz i wiersz w bazie zmieniają tylko teksty · wiersz zapisany z pominięciem panelu nie zdejmie kroków ani przycisku · odrzucone: bloki sterowane z bazy.
+- 20.12.2026 · typ załącznika wynika z rozszerzenia nazwy i z pierwszych bajtów pliku, nie z tego, co poda przeglądarka; nazwa jest czyszczona do liter, cyfr, spacji i `. _ - ( )` · plik o zmienionym rozszerzeniu nie przejdzie; nazwa trafia do maila · odrzucone: zaufanie do `Content-Type` z przeglądarki.
+- 20.12.2026 · najwyżej 10 plików na wiadomość, link do pobrania ważny 60 s · prompt mówi o krótkim życiu linku; limit liczby chroni przed zapchaniem wysyłki · odrzucone: dłuższy link.
+- 20.12.2026 · nowy wątek z panelu wymaga wpisania tematu · bez tematu poszedłby domyślny „Your trip with FjordAnglers” · odrzucone: pusty temat.
+- 20.12.2026 · skrypt eksportu maili uruchamia vitest z własną konfiguracją (`pnpm --filter @fa/web emails:export`) · w repo nie ma innego narzędzia do uruchamiania TSX, a nowej zależności nie dodajemy · odrzucone: `tsx` jako nowa zależność.
+- 20.12.2026 · test z prawdziwym magazynem plików loguje się przez nowy pomocnik `@fa/db/testing/seed-session` · `@supabase/*` wolno importować tylko w `packages/db` · odrzucone: dopisanie testu do listy wyjątków lintera.
+- 20.12.2026 · zrzuty maili w `docs/design/email-2026-12/screenshots/` w zwykłej gęstości pikseli (600 i 375 px szerokości) · 22 pliki ważą 4,7 MB zamiast 14 MB · odrzucone: zrzuty w podwójnej gęstości.

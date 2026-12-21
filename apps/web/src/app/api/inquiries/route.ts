@@ -412,6 +412,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             to:             parsed.data.angler_email,
             anglerName:     parsed.data.angler_name,
             tripTitle,
+            tripCountry,
             requestedDates,
             partySize,
             inquiryId:      inquiry.id,

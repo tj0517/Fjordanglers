@@ -61,6 +61,7 @@ export async function extractTripDetailsAI(
     .from('messages')
     .select('direction, channel, body, occurred_at')
     .eq('inquiry_id', inquiryId)
+    .eq('automatic', false)
     .order('occurred_at', { ascending: true })
 
   if (msgErr != null) {

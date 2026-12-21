@@ -5,6 +5,7 @@ export const SECTIONS = [
   { label: 'Inquiries', href: '/inquiries', ownerOnly: false },
   { label: 'Guides', href: '/guides', ownerOnly: false },
   { label: 'Pages', href: '/pages', ownerOnly: false },
+  { label: 'Emails', href: '/emails', ownerOnly: false },
   { label: 'Numbers', href: '/numbers', ownerOnly: true },
   { label: 'Bot settings', href: '/bot-settings', ownerOnly: false },
 ] as const

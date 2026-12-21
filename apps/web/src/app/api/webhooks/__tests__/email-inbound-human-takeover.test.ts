@@ -75,7 +75,8 @@ function query(rows: Row[], opts?: { count?: string; head?: boolean }) {
 }
 
 function setupDb(seed: { status: string; messages: Row[] }) {
-  tables = { messages: seed.messages, inquiry_events: [] }
+  // `automatic` is NOT NULL DEFAULT false in the database.
+  tables = { messages: seed.messages.map(m => ({ automatic: false, ...m })), inquiry_events: [] }
   const inquiry = { id: 'inq-1', status: seed.status, angler_email: 'angler@example.com' }
 
   vi.mocked(createServiceClient).mockReturnValue({
@@ -85,7 +86,7 @@ function setupDb(seed: { status: string; messages: Row[] }) {
         return {
           select: (_f?: string, o?: { count?: string; head?: boolean }) => query(rows, o),
           insert: (row: Row) => {
-            const stored = { id: `${name}-${rows.length + 1}`, ...row }
+            const stored = { id: `${name}-${rows.length + 1}`, automatic: false, ...row }
             rows.push(stored)
             return { select: () => ({ single: async () => ({ data: { id: stored.id }, error: null }) }) }
           },
