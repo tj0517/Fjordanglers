@@ -25,9 +25,14 @@ import { getLandingPageTitle } from '@fa/db/landing-queries'
 export interface DraftReplyParams {
   inquiryId:   string
   counterpart: 'angler' | 'guide'
-  channel:     'email' | 'whatsapp' | 'instagram'
-  /** Anthropic key; without one the call throws DraftReplyError. */
+  /** `sms` (FA-A.24): a short text, no e-mail greeting block or signature. */
+  channel:     'email' | 'whatsapp' | 'instagram' | 'sms'
+  /** Anthropic key; without one (and without `complete`) the call throws DraftReplyError. */
   apiKey:      string | undefined
+  /** FA-A.24: what the person wants this reply to do ("give the price for 2, ask about dates"). */
+  hint?:       string | null
+  /** Instead of the Anthropic call: prompt in, raw model text out. The site's PROVIDERS_DEV_FAKE stand-in. */
+  complete?:   (prompt: string) => Promise<string>
   /**
    * When true, an empty message thread is not an error as long as the inquiry
    * has a form message (inquiries.message) — the agent drafts from that as the
@@ -64,8 +69,9 @@ export class DraftReplyError extends Error {
 
 export async function draftReply(params: DraftReplyParams): Promise<DraftReplyResult> {
   const { inquiryId, counterpart, channel, apiKey, allowFormOnly = false } = params
+  const hint = params.hint?.trim() || null
 
-  if (!apiKey) throw new DraftReplyError('ANTHROPIC_API_KEY not set')
+  if (!apiKey && params.complete == null) throw new DraftReplyError('ANTHROPIC_API_KEY not set')
 
   const supabase = createServiceClient()
 
@@ -158,22 +164,11 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
   )
 
   // Build prompt + call model
-  const context: DraftContext = { counterpart, channel, status: inquiry.status, guideName }
+  const context: DraftContext = { counterpart, channel, status: inquiry.status, guideName, hint }
   const fullPrompt = buildDraftPrompt(context, instructions.body, entries, conversation)
 
-  const client = new Anthropic({ apiKey })
-  const response = await client.messages.create({
-    model:      'claude-sonnet-4-6',
-    max_tokens: 1024,
-    messages:   [{ role: 'user', content: fullPrompt }],
-  })
-
-  const block = response.content[0]
-  if (block.type !== 'text') {
-    throw new DraftReplyError('Unexpected response type from Anthropic')
-  }
-
-  const { body: draftText, issue: formatIssue } = extractEmail(block.text)
+  const raw = params.complete != null ? await params.complete(fullPrompt) : await askAnthropic(apiKey, fullPrompt)
+  const { body: draftText, issue: formatIssue } = extractEmail(raw)
 
   const subject = buildDraftSubject(inquiry, channel)
 
@@ -231,6 +226,20 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
     conversation,
     formatIssue,
   }
+}
+
+async function askAnthropic(apiKey: string | undefined, prompt: string): Promise<string> {
+  const client = new Anthropic({ apiKey })
+  const response = await client.messages.create({
+    model:      'claude-sonnet-4-6',
+    max_tokens: 1024,
+    messages:   [{ role: 'user', content: prompt }],
+  })
+  const block = response.content[0]
+  if (block.type !== 'text') {
+    throw new DraftReplyError('Unexpected response type from Anthropic')
+  }
+  return block.text
 }
 
 /** The landing page's title, or null when it cannot be read: a missing hint must not stop the draft. */

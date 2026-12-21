@@ -34,6 +34,14 @@ export const channelConfig: ChannelConfig = {
   instagram: {
     get accessToken() { return env.INSTAGRAM_ACCESS_TOKEN },
   },
+  sms: {
+    get accountSid() { return env.TWILIO_ACCOUNT_SID },
+    get authToken()  { return env.TWILIO_AUTH_TOKEN },
+    get from()       { return env.TWILIO_SMS_FROM },
+    // PROVIDERS_DEV_FAKE: a local SMS is logged, never sent (production refuses to start with it).
+    isFaked:     () => areProvidersFaked(),
+    logFakeSend: (type, to) => console.info(`[sms] PROVIDERS_DEV_FAKE=1 — not sent: ${type} to ${to}`),
+  },
 }
 
 let stripeClient: Stripe | undefined
