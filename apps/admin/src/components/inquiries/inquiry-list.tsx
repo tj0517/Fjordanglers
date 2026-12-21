@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import type { InquiryListItem, InquiryListMessage } from '@fa/core/inquiries/list'
 import { STATUS_LABELS, STATUSES } from '@fa/core/inquiries/state'
 import { CARD, INPUT, buttonClass } from '@/components/guides/ui'
-import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, phaseText, readFilters, tripText, type InquiryFilters } from '@/lib/inquiry-list'
+import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, phaseText, readFilters, silenceTexts, tripText, type InquiryFilters } from '@/lib/inquiry-list'
 import { AUTHORS, ChannelIcon } from './message-meta'
 
 /** `now`: the server's clock, so the page and the browser write the same times. */
@@ -21,7 +21,7 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
     window.history.replaceState(null, '', addressOf(all))
   }
 
-  const { open, postponed, closed } = filterInquiries(inquiries, filters)
+  const { today, open, postponed, closed } = filterInquiries(inquiries, filters)
   const rows = (items: InquiryListItem[]) => (
     <ul className={`divide-y divide-primary/8 overflow-hidden ${CARD}`}>
       {items.map(item => <Row key={item.id} item={item} now={now} address={cardAddressOf(item.id, filters)} />)}
@@ -48,10 +48,16 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
         </button>
       </div>
 
-      {open.length + postponed.length + closed.length === 0 ? (
+      {today.length + open.length + postponed.length + closed.length === 0 ? (
         <p className="mt-6 text-sm f-body text-foreground/45">No inquiries</p>
       ) : (
         <div className="mt-4 space-y-4">
+          {today.length > 0 && (
+            <section aria-labelledby="follow-up-today">
+              <h2 id="follow-up-today" className="py-1 text-sm f-body font-semibold text-foreground">Do odezwania się dziś ({today.length})</h2>
+              <div className="mt-2">{rows(today)}</div>
+            </section>
+          )}
           {open.length > 0 && <section aria-label="Open inquiries">{rows(open)}</section>}
           <Collapsed title={`Postponed (${postponed.length})`} notes={[postponed.some(i => i.clientWrote) && 'client wrote', postponed.some(i => i.unread) && 'unread']}>
             {postponed.length > 0 && rows(postponed)}
@@ -92,6 +98,8 @@ function Row({ item, now, address }: { item: InquiryListItem; now: number; addre
           {phaseText(item.phase)}
           {item.postponedUntil != null && <span className="text-foreground/55"> · <span className="whitespace-nowrap">returns {dateText(item.postponedUntil, dayOf(now))}</span></span>}
           {item.clientWrote && <span> · <span className="font-semibold whitespace-nowrap">client wrote</span></span>}
+          {item.followUp === 'returned' && <span> · <span className="font-semibold whitespace-nowrap">klient prosił o kontakt dziś</span></span>}
+          {silenceTexts(item.silence).map(text => <span key={text} className="text-foreground/55"> · <span className="whitespace-nowrap">{text}</span></span>)}
         </span>
         <time dateTime={item.lastActivityAt} className="col-start-2 row-start-1 text-right text-foreground/55 lg:col-start-4">{activityText(item.lastActivityAt, now)}</time>
       </div>

@@ -9,7 +9,7 @@ import { TRIP_LENGTH_OPTIONS } from './trip-length'
 export const REACHED = ['sent', 'delivered', 'read', 'received']
 
 export type MessageAuthor = 'client' | 'us' | 'us-to-guide' | 'guide'
-export type MessageChannel = 'email' | 'whatsapp' | 'instagram'
+export type MessageChannel = 'email' | 'whatsapp' | 'instagram' | 'sms'
 
 export function authorOf({ direction, counterpart }: { direction: string; counterpart: string }): MessageAuthor {
   if (counterpart === 'guide') return direction === 'outbound' ? 'us-to-guide' : 'guide'

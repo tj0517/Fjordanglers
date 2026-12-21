@@ -1,4 +1,5 @@
 /** What the Inquiries list does in the browser (FA-A.22): filters, section numbers, texts; the card shares the texts. */
+import type { Silence } from '@fa/core/inquiries/follow-up'
 import type { InquiryListItem } from '@fa/core/inquiries/list'
 import type { TripFacts } from '@fa/core/inquiries/screen-facts'
 import { isInquiryStatus, STATUS_LABELS } from '@fa/core/inquiries/state'
@@ -42,7 +43,7 @@ export function countriesOf(items: InquiryListItem[]): string[] {
   return [...new Set(items.flatMap(i => i.country ?? []))].sort()
 }
 
-/** What matches every filter, split into the main list and the two sections; the order stays. */
+/** What matches every filter, split into "Do odezwania się dziś", the main list and the two sections; the order stays. */
 export function filterInquiries(items: InquiryListItem[], filters: InquiryFilters) {
   const q = filters.q.trim().toLowerCase()
   const matching = items.filter(i =>
@@ -52,10 +53,21 @@ export function filterInquiries(items: InquiryListItem[], filters: InquiryFilter
     && (!filters.waiting || i.waitingForUs)
     && (!filters.unread || i.unread))
   return {
+    today:     matching.filter(i => i.section === 'today'),
     open:      matching.filter(i => i.section === 'open'),
     postponed: matching.filter(i => i.section === 'postponed'),
     closed:    matching.filter(i => i.section === 'closed'),
   }
+}
+
+const daysText = (days: number) => `${days} ${days === 1 ? 'dzień' : 'dni'}`
+
+/** "cisza klienta: 4 dni", "cisza przewodnika: 1 dzień" (FA-A.25); only the sides that have a counter. */
+export function silenceTexts({ client, guide }: Silence): string[] {
+  return [
+    client == null ? null : `cisza klienta: ${daysText(client)}`,
+    guide == null ? null : `cisza przewodnika: ${daysText(guide)}`,
+  ].filter(text => text != null)
 }
 
 export const phaseText = (phase: string) => (isInquiryStatus(phase) ? STATUS_LABELS[phase] : phase)

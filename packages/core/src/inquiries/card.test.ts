@@ -97,6 +97,26 @@ it('a failed read throws, never a shorter card', async () => {
   try { await expect(readInquiryCard(id)).rejects.toThrow() } finally { process.env.NEXT_PUBLIC_SUPABASE_URL = url }
 })
 
+describe('silence (FA-A.25)', () => {
+  // Four Warsaw days after the messages of at().
+  const FOUR_DAYS_ON = Date.parse('2026-11-14T10:00:00Z')
+  const silence = async (inquiry: TestInquiry) => (await readInquiryCard(await make(inquiry), FOUR_DAYS_ON))!.silence
+
+  it('the same counters as the list: each side from our last unanswered message', async () => {
+    expect(await silence({ row: { status: 'offer_presented' }, messages: [message('client', 1), message('us', 2), message('us-to-guide', 3)] }))
+      .toEqual({ client: 4, guide: 4 })
+    expect(await silence({ row: { status: 'offer_presented' }, messages: [message('us', 1), message('client', 2), message('us-to-guide', 3), message('guide', 4)] }))
+      .toEqual({ client: null, guide: null })
+  })
+
+  it('an automatic mail does not break a silence, and closed phases have none', async () => {
+    expect(await silence({ row: { status: 'qualifying' }, messages: [message('client', 1), message('us', 2, { automatic: true })] }))
+      .toEqual({ client: null, guide: null })
+    expect(await silence({ row: { status: 'qualifying' } })).toEqual({ client: 4, guide: null })
+    expect(await silence({ row: { status: 'completed' }, messages: [message('us', 1)] })).toEqual({ client: null, guide: null })
+  })
+})
+
 describe('changeReturnDate()', () => {
   const MARK = '2026-11-20T10:00:00+00:00'
   const postponed = () => make({ row: { status: 'postponed', postponed_from: 'qualifying', postponed_until: '2099-03-01', postponed_client_wrote_at: MARK } })

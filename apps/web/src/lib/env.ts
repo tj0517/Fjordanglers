@@ -116,6 +116,18 @@ export const envSchema = z.object({
   // Pre-approved template name sent when 24-hour freeform window is closed (angler side).
   WHATSAPP_TEMPLATE_ANGLER: z.string().optional().default('fa_angler_update'),
 
+  // ── SMS (Twilio, FA-A.24) ──────────────────────────────────────────────────
+  // Set by tj (Vercel, values from the Twilio console). Without all three, SMS is "not configured":
+  // the card's SMS option is disabled and nothing is sent. Numbers +1 (USA/Canada) only.
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  // Also checks the signature of incoming SMS; absent = the SMS webhook refuses every request.
+  TWILIO_AUTH_TOKEN: z.string().optional(),
+  // The Twilio number texts come from, E.164: +1…
+  TWILIO_SMS_FROM: z.string().optional(),
+  // The exact webhook address set in the Twilio console (the signature covers it).
+  // Default: NEXT_PUBLIC_APP_URL + /api/webhooks/sms.
+  TWILIO_SMS_WEBHOOK_URL: z.string().url().optional(),
+
   // ── Instagram (Meta Graph API) ─────────────────────────────────────────────
   // Page access token — when absent the Instagram adapter is disabled gracefully.
   INSTAGRAM_ACCESS_TOKEN: z.string().optional(),

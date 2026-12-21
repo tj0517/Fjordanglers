@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { FileText, Mail, MessageSquare } from 'lucide-react'
+import { FileText, Mail, MessageSquare, Smartphone } from 'lucide-react'
 import type { InquiryListMessage } from '@fa/core/inquiries/list'
 
 /** Who wrote a message and through what, the same on the list and on the card. */
@@ -10,6 +10,7 @@ const CHANNELS: Record<InquiryListMessage['channel'], { label: string; icon: Rea
   email:     { label: 'Email',     icon: <Mail size={13} /> },
   whatsapp:  { label: 'WhatsApp',  icon: <MessageSquare size={13} /> },
   instagram: { label: 'Instagram', icon: <span className="text-[11px] leading-none font-bold">IG</span> },
+  sms:       { label: 'SMS',       icon: <Smartphone size={13} /> },
   form:      { label: FORM_LABEL,  icon: <FileText size={13} /> },
 }
 

@@ -2,7 +2,7 @@
 id: FA-A.15
 title: AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -89,3 +89,4 @@ pnpm turbo run typecheck lint test build
 - 2026-12-21, tj: ta sama reguła dla pól co dla cennika: wartość pola odczytana już z tego samego cytatu tej samej wiadomości, w dowolnym stanie (proponowana, potwierdzona, odrzucona), nie jest proponowana ponownie z inną wartością. Inna wartość z innej wiadomości czeka obok potwierdzonej jak dotąd.
 - 2026-12-21, tj: podgląd obejrzany i przyjęty: karta Jon Seed z propozycją cennika, źródło otwiera całą rozmowę w panelu bocznym z podświetloną wiadomością 10:15, przebieg „wszyscy” na liście Guides.
 - 2026-12-21, tj: ponawianie przy 429 od Voyage (testy: 429 dwa razy, potem odpowiedź → done; zawsze 429 → koniec z powodem). VOYAGE_API_KEY na Vercel (fjordanglers-admin) i pierwszy przebieg „wszyscy” na prod to STOP-y tj, otwarte, nie blokują merge.
+- 2026-12-21, tj: accepted after review of #299 on c0a9bd66 — preview seen, 429 retry proven by tests (no live 429 occurred), CI green. Open on tj: VOYAGE_API_KEY on Vercel fjordanglers-admin; assign and index prod conversations; first all-guides prod run.
