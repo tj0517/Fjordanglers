@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { reminderState, isGuideNotOpened, type ReminderInput, type ReminderState } from '../reminder'
-import { buildGuideReminderMessage } from '../send'
+import { buildGuideReminderMessage } from '@fa/core/guide-requests/send'
 import { applyBaseFilters, type InquiryRow, type BaseFilterParams } from '@/app/admin/inquiries/InquiriesClient'
 
 const HOUR = 3_600_000

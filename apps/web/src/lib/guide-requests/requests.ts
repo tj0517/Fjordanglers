@@ -1,12 +1,10 @@
 /**
  * Guide requests (FA-M.03) — the data layer for one assignment sent to one guide.
  *
- *   createGuideRequest              admin creates a request; returns the plain token exactly once
  *   findGuideRequestByToken         read by token, no side effects (the link page, FA-M.04)
  *   recordGuideRequestOpened        first opening of the link (only the first is recorded)
  *   answerGuideRequest              the guide answers through the link (once; same answer again = no-op)
  *   answerGuideRequestFromDashboard the signed-in dashboard (respondToAssignment, D2 b)
- *   withdrawGuideRequest            admin withdraws a request (FA-M.05 calls it)
  *   listGuideRequestsForInquiry     the admin inquiry card's request timeline (FA-M.05; reminded_at since FA-M.06)
  *   acceptGuideRequestOnBehalf      admin records "accepted" for the guide (FA-M.05 D1 b; event actor = admin)
  *   detachGuideWithoutRequest     admin detaches a guide attached without an open request (FA-M.05 D3 a)
@@ -17,6 +15,8 @@
  * create / withdraw, requireGuide() + ownership for the dashboard; for the link the token is the
  * credential. All functions take the service client.
  *
+ * Creating and withdrawing a request (with its token) live in @fa/core/guide-requests/send since FA-A.27.
+ *
  * Refusal precedence (fixed, tested): not_found > guide_removed > withdrawn > expired > already_answered.
  * The visitor of a link should see one generic message; the reason is for the admin.
  */
@@ -24,13 +24,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
 import { tripTimezone } from '@fa/db/shared/countries'
-import { generateGuideRequestToken, hashGuideRequestToken, isGuideRequestToken } from './token'
+import { hashGuideRequestToken, isGuideRequestToken } from '@fa/core/guide-requests/token'
 import { GUIDE_ANSWERS, GuideRequestAnswerSchema, type GuideAnswer } from './schema'
 
 type Client = SupabaseClient<Database>
-
-const GUIDE_REQUEST_CHANNELS = ['whatsapp', 'email'] as const
-export type GuideRequestChannel = typeof GUIDE_REQUEST_CHANNELS[number]
 
 const GUIDE_REQUEST_REFUSALS = ['not_found', 'guide_removed', 'withdrawn', 'expired'] as const
 type GuideRequestRefusal = typeof GUIDE_REQUEST_REFUSALS[number]
@@ -48,36 +45,6 @@ class GuideRequestError extends Error {
     super(message)
     this.name = 'GuideRequestError'
   }
-}
-
-// ─── create ───────────────────────────────────────────────────────────────────
-
-export interface CreatedGuideRequest {
-  requestId: string
-  /** The plain link token — returned here once, never stored or logged. */
-  token:     string
-  sentAt:    string
-  expiresAt: string
-}
-
-/** Call after requireAdmin(); `adminId` is the caller's uid. Emits guide.request_sent. */
-export async function createGuideRequest(
-  client: Client,
-  params: { inquiryId: string; guideId: string; channel: GuideRequestChannel; adminId: string },
-): Promise<CreatedGuideRequest> {
-  const { token, tokenHash } = generateGuideRequestToken()
-  const { data, error } = await client.rpc('create_guide_request', {
-    p_inquiry_id: params.inquiryId,
-    p_guide_id:   params.guideId,
-    p_channel:    params.channel,
-    p_token_hash: tokenHash,
-    p_admin_id:   params.adminId,
-  })
-  const row = data?.[0]
-  if (error != null || row == null) {
-    throw new GuideRequestError(`createGuideRequest failed: ${error?.message ?? 'no row returned'}`)
-  }
-  return { requestId: row.request_id, token, sentAt: row.sent_at, expiresAt: row.token_expires_at }
 }
 
 // ─── find ─────────────────────────────────────────────────────────────────────
@@ -385,24 +352,6 @@ export async function listGuideRequestsForInquiry(client: Client, inquiryId: str
   }))
 }
 
-// ─── withdraw ─────────────────────────────────────────────────────────────────
-
-export type WithdrawOutcome = 'withdrawn' | 'not_found' | 'already_withdrawn'
-
-/** Call after requireAdmin(). The link stops working (withdrawn); emits guide.request_withdrawn. */
-export async function withdrawGuideRequest(
-  client: Client,
-  params: { requestId: string; adminId: string },
-): Promise<WithdrawOutcome> {
-  const { data, error } = await client.rpc('withdraw_guide_request', {
-    p_request_id: params.requestId,
-    p_admin_id:   params.adminId,
-  })
-  if (error != null) throw new GuideRequestError(`withdrawGuideRequest failed: ${error.message}`)
-  if (data === 'withdrawn' || data === 'not_found' || data === 'already_withdrawn') return data
-  throw new GuideRequestError(`withdrawGuideRequest: unknown outcome ${String(data)}`)
-}
-
 // ─── admin: accept on the guide's behalf / unassign without a request (FA-M.05) ──
 
 export type AcceptOnBehalfOutcome = 'answered' | 'unchanged' | 'already_answered' | GuideRequestRefusal
@@ -444,39 +393,4 @@ export async function detachGuideWithoutRequest(
   if (error != null) throw new GuideRequestError(`detachGuideWithoutRequest failed: ${error.message}`)
   if (data === 'unassigned' || data === 'not_found' || data === 'no_guide' || data === 'has_open_request') return data
   throw new GuideRequestError(`detachGuideWithoutRequest: unknown outcome ${String(data)}`)
-}
-
-/**
- * FA-M.05 D5 (a): after a new request is created, withdraw the inquiry's other open requests
- * (not withdrawn, not answered) — their links stop working. Runs after the create, so none of them
- * is the latest and none detaches the guide. Returns how many could not be withdrawn.
- */
-export async function withdrawOtherOpenRequests(
-  client: Client,
-  params: { inquiryId: string; keepRequestId: string; adminId: string },
-): Promise<{ withdrawn: number; failed: number }> {
-  const { data, error } = await client
-    .from('guide_requests')
-    .select('id')
-    .eq('inquiry_id', params.inquiryId)
-    .neq('id', params.keepRequestId)
-    .is('withdrawn_at', null)
-    .is('answered_at', null)
-  if (error != null) {
-    console.error('[guide-requests] withdrawOtherOpenRequests: read failed:', error.message)
-    return { withdrawn: 0, failed: 1 }
-  }
-  let withdrawn = 0
-  let failed = 0
-  for (const row of data ?? []) {
-    try {
-      const outcome = await withdrawGuideRequest(client, { requestId: row.id, adminId: params.adminId })
-      if (outcome === 'withdrawn' || outcome === 'already_withdrawn') withdrawn++
-      else failed++
-    } catch (e) {
-      console.error('[guide-requests] withdrawOtherOpenRequests: withdraw failed:', e instanceof Error ? e.message : e)
-      failed++
-    }
-  }
-  return { withdrawn, failed }
 }

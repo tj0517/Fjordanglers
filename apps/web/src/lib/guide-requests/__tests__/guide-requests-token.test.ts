@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { createHash } from 'node:crypto'
-import { generateGuideRequestToken, hashGuideRequestToken, isGuideRequestToken } from '../token'
+import { generateGuideRequestToken, hashGuideRequestToken, isGuideRequestToken } from '@fa/core/guide-requests/token'
 import { COUNTRIES, COUNTRY_TIMEZONE, tripTimezone } from '@fa/db/shared/countries'
 
 describe('generateGuideRequestToken', () => {

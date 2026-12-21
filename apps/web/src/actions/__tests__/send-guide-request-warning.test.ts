@@ -3,7 +3,7 @@
  * created, the admin sees a warning; it is never a silent success.
  *
  *   1. withdrawOtherOpenRequests with a client whose withdraw call fails → counted as failed.
- *   2. sendGuideRequestByWhatsApp reports previousStillActive → the action returns the warning text.
+ *   2. the core sendGuideRequest reports previousStillActive → the action returns the warning text.
  * (The card showing it: src/app/admin/inquiries/[id]/GuideAttachmentTab.test.tsx.) No network, no DB.
  */
 import { describe, it, expect, vi } from 'vitest'
@@ -11,14 +11,17 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
 
 const sendGuideRequestByWhatsApp = vi.fn()
-vi.mock('@/lib/guide-requests/send', () => ({ sendGuideRequestByWhatsApp: (...a: unknown[]) => sendGuideRequestByWhatsApp(...a) }))
+vi.mock('@fa/core/guide-requests/send', async importOriginal => ({
+  ...await importOriginal<typeof import('@fa/core/guide-requests/send')>(),
+  sendGuideRequest: (...a: unknown[]) => sendGuideRequestByWhatsApp(...a),
+}))
 vi.mock('@fa/db/server', () => ({ createServiceClient: () => ({}) }))
 vi.mock('@fa/db/auth/guards', () => ({ requireAdmin: async () => ({ userId: 'admin-1' }) }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'https://fa.test' }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { sendGuideRequest } from '../guide-requests'
-import { withdrawOtherOpenRequests } from '@/lib/guide-requests/requests'
+import { withdrawOtherOpenRequests } from '@fa/core/guide-requests/send'
 
 const INQ = '11111111-1111-4111-8111-111111111111'
 const GUIDE = '22222222-2222-4222-8222-222222222222'
@@ -47,7 +50,7 @@ describe('D5 — the previous link cannot be withdrawn', () => {
 
   it('the action returns the request AND a visible warning', async () => {
     sendGuideRequestByWhatsApp.mockResolvedValue({
-      ok: true, requestId: 'r', waUrl: 'https://wa.me/1?text=x', link: 'https://fa.test/r/x', previousStillActive: true,
+      ok: true, requestId: 'r', channel: 'whatsapp', waUrl: 'https://wa.me/1?text=x', link: 'https://fa.test/r/x', previousStillActive: true,
     })
     expect(await sendGuideRequest(INQ, GUIDE)).toEqual({
       success: true, waUrl: 'https://wa.me/1?text=x', link: 'https://fa.test/r/x',
@@ -57,7 +60,7 @@ describe('D5 — the previous link cannot be withdrawn', () => {
 
   it('no failure → no warning', async () => {
     sendGuideRequestByWhatsApp.mockResolvedValue({
-      ok: true, requestId: 'r', waUrl: 'https://wa.me/1?text=x', link: 'https://fa.test/r/x', previousStillActive: false,
+      ok: true, requestId: 'r', channel: 'whatsapp', waUrl: 'https://wa.me/1?text=x', link: 'https://fa.test/r/x', previousStillActive: false,
     })
     expect(await sendGuideRequest(INQ, GUIDE)).toMatchObject({ success: true, warning: null })
   })

@@ -20,18 +20,9 @@ import { emitEvent } from '@fa/core/events/emit'
 import { vapidConfigFromEnv, warnPushOffOnce, type VapidConfig } from './config'
 import { webPushSender, type PushSender } from './sender'
 import { listPushSubscriptionsForGuide, removeGonePushSubscriptions } from './subscriptions'
+import type { GuideRequestPushJob } from '@fa/core/guide-requests/send'
 
 type Client = SupabaseClient<Database>
-
-export interface GuideRequestPushJob {
-  inquiryId: string
-  requestId: string
-  guideId:   string
-  title:     string
-  body:      string
-  /** `/r/<token>` — secret; payload only. */
-  path:      string
-}
 
 export type GuideRequestPushResult =
   | { status: 'push_off' }

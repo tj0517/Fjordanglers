@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { nextStatuses } from '@fa/core/inquiries/state'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
+import { createTestGuide } from '@fa/db/testing/guide-facts'
 
 // One after the other: each of them needs its own new inquiry to be the newest one.
 test.describe.configure({ mode: 'default' })
@@ -156,6 +157,45 @@ test.describe('the card', () => {
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByText('returns 1 Apr 2027')).toBeVisible()
     await expect(page.getByLabel('Phase:')).toHaveValue('postponed')
+  })
+
+  test('Ask guide (FA-A.27): a request from the card → one request, Waiting guide, guide.request_sent with the person', async ({ page }, info) => {
+    const josh = await createTestGuide(`Josh E2E ${info.workerIndex}-${Date.now()}`)
+    try {
+      const id = inquiries.ids[0]
+      await page.goto(`/inquiries/${id}`)
+      const ask = page.getByRole('region', { name: 'Ask guide' })
+      await ask.getByRole('button', { name: 'Ask guide' }).click()
+      await ask.getByLabel('Guide').selectOption({ label: josh.name })
+      await ask.getByRole('button', { name: 'Add date' }).click()
+      await ask.getByLabel('Date 1', { exact: true }).fill('2027-02-10')
+      // Josh has no WhatsApp number: only the app.
+      await expect(ask.getByRole('radio', { name: 'WhatsApp link (from my phone)' })).toBeDisabled()
+      await ask.getByRole('button', { name: 'Send' }).click()
+
+      await expect(ask.getByLabel('Request link')).toHaveValue(/\/r\/[A-Za-z0-9_-]{43}$/)
+      await expect(page.getByLabel('Phase:')).toHaveValue('waiting_guide')
+      await page.locator('summary').filter({ hasText: 'History' }).click()
+      await expect(page.getByRole('list', { name: 'History' })).toContainText('Request sent to Josh · waiting')
+
+      const db = createServiceClient()
+      const { data: requests } = await db.from('guide_requests').select('guide_id, channel, created_by').eq('inquiry_id', id)
+      expect(requests).toEqual([{ guide_id: josh.id, channel: 'app', created_by: STAFF_ID }])
+      const { data: inquiry } = await db.from('inquiries').select('status, requested_dates').eq('id', id).single()
+      expect(inquiry).toEqual({ status: 'waiting_guide', requested_dates: ['2027-02-10'] })
+      const { data: events } = await db.from('inquiry_events').select('type, actor_kind, actor_id, to_status')
+        .eq('inquiry_id', id).order('created_at').order('id')
+      expect(events).toEqual([
+        { type: 'inquiry.brief_updated', actor_kind: 'admin', actor_id: STAFF_ID, to_status: null },
+        { type: 'guide.request_sent', actor_kind: 'admin', actor_id: STAFF_ID, to_status: null },
+        { type: 'status.changed', actor_kind: 'system', actor_id: null, to_status: 'waiting_guide' },
+      ])
+    } finally {
+      // Off the card first: it marks itself read while open. The request holds the guide, so the inquiries go first.
+      await page.goto('about:blank')
+      await inquiries.remove()
+      await josh.remove()
+    }
   })
 
   test('an unknown inquiry is "not found"', async ({ page }) => {

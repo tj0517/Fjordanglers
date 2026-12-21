@@ -33,6 +33,8 @@ export interface CardEvent {
   actor:      ActorKind
   /** The person of the team or the guide, when the event says which one. */
   actorName:  string | null
+  /** The guide the event is about (`payload.guide_id`), when the event names one (FA-A.27). */
+  guideName:  string | null
   at:         string
 }
 
@@ -62,12 +64,14 @@ export interface InquiryCard extends TripFacts {
   seenThrough:    string
   /** Days of silence on each side, as on the list (FA-A.25). */
   silence:        Silence
+  /** The dates the client asked for, 'YYYY-MM-DD', sorted (FA-A.27). */
+  requestedDates: string[]
 }
 
 const COLUMNS = `
   id, angler_name, angler_email, angler_phone, status, message, created_at, deposit_paid_at,
   postponed_until, postponed_from, postponed_client_wrote_at, handed_over_at, handed_over_by,
-  trip_country, party_size, trip_length, brief, trip_id, experience_page_id,
+  trip_country, party_size, trip_length, brief, trip_id, experience_page_id, requested_dates,
   details:inquiry_trip_details(confirmed_party_size),
   ai:inquiry_ai_summaries(headline, details, trip_location, trip_party_size, trip_days)
 ` as const
@@ -89,6 +93,14 @@ function summaryOf(ai: { headline: string | null; details: unknown } | null): In
     missing:  texts(details.missing),
     nextStep: typeof details.next_step === 'string' && details.next_step !== '' ? details.next_step : null,
   }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** `payload.guide_id` when it is an id; a payload is not trusted to hold one. */
+function guideIdOf(payload: unknown): string | null {
+  const id = payload != null && typeof payload === 'object' && 'guide_id' in payload ? payload.guide_id : null
+  return typeof id === 'string' && UUID.test(id) ? id : null
 }
 
 async function guideNames(ids: string[]): Promise<Record<string, string>> {
@@ -119,7 +131,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
   const actors = (kind: string) => [...new Set(events.filter(e => e.actor_kind === kind).map(e => e.actor_id).filter(id => id != null))]
   const [people, guides] = await Promise.all([
     namesOf([...new Set([...actors('admin'), ...(row.handed_over_by != null ? [row.handed_over_by] : [])])]),
-    guideNames(actors('guide')),
+    guideNames([...new Set([...actors('guide'), ...events.map(e => guideIdOf(e.payload)).filter(id => id != null)])]),
   ])
 
   // Newest first among what counts for a silence: an automatic mail never breaks one.
@@ -163,6 +175,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
       payload:    (e.payload ?? {}) as Record<string, unknown>,
       actor:      e.actor_kind as ActorKind,
       actorName:  (e.actor_kind === 'guide' ? guides : people)[e.actor_id ?? ''] ?? null,
+      guideName:  guides[guideIdOf(e.payload) ?? ''] ?? null,
       at:         e.occurred_at,
     })),
     seenThrough:    latestOf(
@@ -170,5 +183,6 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
       ...messages.map(m => m.created_at),
     ),
     silence,
+    requestedDates: [...(row.requested_dates ?? [])].sort(),
   }
 }
