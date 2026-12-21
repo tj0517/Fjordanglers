@@ -2,13 +2,14 @@
 id: FA-A.15
 title: AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.15-guide-facts-extraction
+pr: [299, 297]
 depends_on: [FA-A.10, FA-A.14]
 blocked_by_questions: []
 touches_db: true
@@ -77,7 +78,10 @@ pnpm turbo run typecheck lint test build
 - 2026-12-21 · Fake przy providers-fake zwraca zero propozycji · dema nie wymyślają danych przewodnika.
 - 2026-12-21 · „Wszyscy” sterowane z przeglądarki, przewodnik po przewodniku · zakres wyklucza joby/cron; zamknięcie strony zatrzymuje, zrobione zostaje · odrzucone: kolejka.
 - 2026-12-21 · `readGuideMessages` pomija id, które nie są UUID · stare źródła mają dowolny tekst w `source_ref`; zapytanie padało z 22P02.
+- 2026-12-21 · Jedno wywołanie Voyage na przebieg (wszystkie zapytania naraz) · lokalny przebieg z prawdziwym kluczem: 11 zapytań naraz → 429 · odrzucone: ponawianie z odstępem.
+- 2026-12-21 · Pozycja cennika z tego samego cytatu tej samej wiadomości jest znana pod każdą nazwą i w każdym stanie (sprawdzenie w warstwie danych, bez migracji) · model nazywa tę samą cenę różnie; reguła bazy porównuje nazwy · odrzucone: zmiana reguły bazy po wdrożeniu migracji.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: AI wypełnia wartości, admin (Krzychu) przeklikuje każdą.
 - 2026-12-21, tj: przycisk „wszyscy przewodnicy” na liście Guides, dla staff; prawdziwy Claude i Voyage do lokalnego dowodu; źródło otwiera całą rozmowę w panelu bocznym nad kartą, dla całego staff; A.14 przyjęte; obraz z „What it should look like” w prompcie zatwierdzony.
+- 2026-12-21, tj: klucze dodane w pipeline B; #297 zmergowany i wdrożony (deploy-db.yml na c7196bea); VOYAGE_API_KEY na Vercel (fjordanglers-admin) doda tj; do deferred: port 3421, preview strony bez klucza Supabase, prod bez przypisanych i zaindeksowanych rozmów.
