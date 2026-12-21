@@ -67,6 +67,16 @@ pnpm turbo run typecheck lint test build
 - 2026-12-21 · Claude wywoływany przez stronę jak w FA-A.26 · panel nie ma klucza Anthropic · odrzucone: klucz w panelu.
 - 2026-12-21 · Model ekstrakcji Claude Sonnet 5.5 z ustrukturyzowanym wyjściem · koszt i trafność przy ekstrakcji · odrzucone: Opus dla każdej grupy.
 - 2026-12-21 · Bez `--not-with FA-A.26` przy pipeline · nakładające się pliki rozwiązywane przy merge; czekanie na #296 wstrzymałoby rdzeń · odrzucone: czekanie przed startem.
+- 2026-12-21 · Koszt jako `cost_micros` (milionowe USD, liczba całkowita) + `cost_currency` · przebieg bez propozycji kosztuje ułamki centa, w centach byłby zerem · odrzucone: centy.
+- 2026-12-21 · Reguła dosłowności cytatu: NFC, każdy ciąg białych znaków = jedna spacja, trim; wielkość liter, interpunkcja i cyfry muszą się zgadzać; cytat ≥ 3 znaki · Unicode i łamanie linii z eksportów nie mogą odrzucać prawdziwych cytatów · odrzucone: porównanie bez wielkości liter, dopasowanie rozmyte.
+- 2026-12-21 · Walidacja w panelu (`@fa/core`), strona tylko woła model · panel ma bazę i `checkFieldValue`; odpowiedź modelu nie jest zaufana · odrzucone: walidacja na stronie.
+- 2026-12-21 · Wiadomość z cytatu czytana ponownie z bazy z warunkiem `guide_id` · id podane przez model nie może wskazać rozmowy innego przewodnika · odrzucone: zaufanie id z odpowiedzi.
+- 2026-12-21 · 11 części (grupy pól + cennik), po 8 fragmentów / 120 wiadomości, 4 naraz · mieści się w limicie 300 s strony · odrzucone: jedno wywołanie na całego przewodnika.
+- 2026-12-21 · Błąd jednej części nie zatrzymuje pozostałych; przebieg `failed` z opisem „N of M parts failed” · to, co znalezione, zostaje zapisane · odrzucone: wszystko albo nic.
+- 2026-12-21 · Przewodnik bez zaindeksowanej rozmowy: bez wyszukiwania i bez wywołania modelu, przebieg zapisany z kosztem 0 · nie płacimy za embedding zapytań do pustego indeksu.
+- 2026-12-21 · Fake przy providers-fake zwraca zero propozycji · dema nie wymyślają danych przewodnika.
+- 2026-12-21 · „Wszyscy” sterowane z przeglądarki, przewodnik po przewodniku · zakres wyklucza joby/cron; zamknięcie strony zatrzymuje, zrobione zostaje · odrzucone: kolejka.
+- 2026-12-21 · `readGuideMessages` pomija id, które nie są UUID · stare źródła mają dowolny tekst w `source_ref`; zapytanie padało z 22P02.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: AI wypełnia wartości, admin (Krzychu) przeklikuje każdą.

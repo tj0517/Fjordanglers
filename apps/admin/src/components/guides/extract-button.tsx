@@ -1,13 +1,11 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { extractFromConversations } from '@/actions/guides'
 import { Button, ErrorText } from './ui'
 
-/** The card's run for one guide (FA-A.15); new proposals and the date come back with the refreshed card. */
+/** The card's run for one guide (FA-A.15); the action refreshes the card, with new proposals and the date. */
 export function ExtractButton({ guideId, lastRun }: { guideId: string; lastRun: string | null }) {
-  const router = useRouter()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -17,7 +15,6 @@ export function ExtractButton({ guideId, lastRun }: { guideId: string; lastRun: 
       const result = await extractFromConversations({ guideId }).catch(() => null)
       if (result == null || !result.ok) setError(result?.message ?? 'The conversations could not be read. Please try again.')
       else if (!result.complete) setError('Some conversations could not be read. What was found is shown; run it again later.')
-      router.refresh()
     })
   }
 
@@ -30,9 +27,8 @@ export function ExtractButton({ guideId, lastRun }: { guideId: string; lastRun: 
   )
 }
 
-/** The Guides list's run for every guide, one after another; closing the page stops it (FA-A.15). */
+/** The Guides list's run for every guide, one after another; each call refreshes the list. Closing the page stops it (FA-A.15). */
 export function ExtractAllButton({ guideIds }: { guideIds: string[] }) {
-  const router = useRouter()
   const [stage, setStage] = useState<'idle' | 'asking' | 'running' | 'finished'>('idle')
   const [done, setDone] = useState(0)
   const [failed, setFailed] = useState(0)
@@ -45,7 +41,6 @@ export function ExtractAllButton({ guideIds }: { guideIds: string[] }) {
       const result = await extractFromConversations({ guideId }).catch(() => null)
       if (result == null || !result.ok || !result.complete) setFailed(n => n + 1)
       setDone(n => n + 1)
-      router.refresh()
     }
     setStage('finished')
   }

@@ -114,7 +114,7 @@ Rules:
 
 const line = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')
 
-export function buildGuideFactsPrompt(task: GuideFactTask, messages: FactMessage[]): string {
+function buildGuideFactsPrompt(task: GuideFactTask, messages: FactMessage[]): string {
   const wanted = task === 'price_list'
     ? ['<price_list>', 'Entries of the guide\'s own prices for a trip: what it is for, the currency, how many days it covers, and the price for the whole group for each number of anglers the message names. Only prices the guide states as theirs.', '</price_list>']
     : ['<fields>', ...fieldsOf(task).map(key => line({ field: key, form: fieldRule(GUIDE_FIELDS[key]) })), '</fields>']

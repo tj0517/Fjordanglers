@@ -10,6 +10,7 @@
  * source; this module adds the rule that the AI never guesses: no verbatim quote, no proposal.
  */
 import { readGuideMessages, type GuideMessage } from '@fa/db/archive/guide-messages'
+import { indexCounts } from '@fa/db/archive/vector'
 import { finishFactRun, startFactRun } from '@fa/db/guides/fact-runs'
 import type { FactSource } from '@fa/db/guides/facts-shared'
 import { proposeGuideField } from '@fa/db/guides/fields'
@@ -147,7 +148,9 @@ export async function extractGuideFacts(
   tasks: readonly GuideFactTask[] = GUIDE_FACT_TASKS,
 ): Promise<ExtractionSummary> {
   const runId = await startFactRun(input.guideId, input.actorId)
-  const results = await inTurns(tasks, AT_ONCE, task =>
+  // Nothing of the guide is indexed: nothing to search, so no call to the embeddings provider either.
+  const { indexed } = await indexCounts(deps.embedder.model, input.guideId)
+  const results = await inTurns(indexed === 0 ? [] : tasks, AT_ONCE, task =>
     runTask(task, input.guideId, deps).catch((error: unknown): TaskResult => ({
       written: 0, rejected: 0, usage: { inputTokens: 0, outputTokens: 0 }, model: null, failure: reasonOf(task, error),
     })))

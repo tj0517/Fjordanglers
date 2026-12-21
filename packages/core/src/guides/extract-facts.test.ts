@@ -178,10 +178,13 @@ describe('a run for one guide', () => {
     expect(row?.finished_at).not.toBeNull()
   })
 
-  it('a guide with no conversations: no model call, the run is recorded with cost 0', async () => {
+  it('a guide with no conversations: no search, no model call, the run is recorded with cost 0', async () => {
     const guideId = await fx.guide(`Empty ${tag}`)
     const model = fakeModel({})
-    const summary = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(model.ask))
+    const d = await deps(model.ask)
+    const searched = (d.embedder as ReturnType<typeof fakeEmbedder>).calls
+    const summary = await extractGuideFacts({ guideId, actorId: STAFF }, d)
+    expect((d.embedder as ReturnType<typeof fakeEmbedder>).calls).toBe(searched)
     expect(model.calls).toEqual([])
     expect(await runRow(summary.runId)).toMatchObject({ status: 'done', input_tokens: 0, cost_micros: 0, model: null })
   })
