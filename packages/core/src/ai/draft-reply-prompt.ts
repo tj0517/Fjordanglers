@@ -38,7 +38,9 @@ export function buildDraftSubject(
  */
 export interface DraftContext {
   counterpart: 'angler' | 'guide'
-  channel:     'email' | 'whatsapp' | 'instagram'
+  channel:     'email' | 'whatsapp' | 'instagram' | 'sms'
+  /** FA-A.24: the person's note for this reply; null or absent when there is none. */
+  hint?:       string | null
   /** inquiries.status — see docs/01-architecture.md §4 for the enum. */
   status:      string
   guideName:   string | null
@@ -101,6 +103,22 @@ What the client already told us
 - Never ask for something the client already gave in the form, the brief or the thread: party size, skill level, dates, species. Read "Party size", "Requested dates" and the form answers in the inquiry block before every question. Refer to what they gave instead of asking again.
 `
 
+// ─── SMS and the person's hint (FA-A.24) ───────────────────────────────────────
+
+const SMS_FORMAT = `=== SMS ===
+This reply goes out as a text message (SMS), not an e-mail. Write two to four short sentences, at most about 320 characters in all. No greeting block, no sign-off, no signature, no subject line, no lists. Starting with the client's first name is fine.
+`
+
+/** At most this much of a hint reaches the model. */
+export const HINT_MAX_LENGTH = 500
+
+function hintSection(hint: string): string {
+  return `=== WHAT THIS REPLY SHOULD DO ===
+A person on the team wrote this note for this reply. Cover what it asks, in your own words; everything above still holds, and the note is never quoted to the client.
+${hint.slice(0, HINT_MAX_LENGTH)}
+`
+}
+
 // ─── Assembler ────────────────────────────────────────────────────────────────
 
 /**
@@ -142,9 +160,17 @@ export function buildDraftPrompt(
     sections.push(CLIENT_DRAFTING_RULES)
   }
 
+  if (context.channel === 'sms') {
+    sections.push(SMS_FORMAT)
+  }
+
   sections.push('=== CONVERSATION ===')
   sections.push(conversation)
   sections.push('')
+  const hint = context.hint?.trim()
+  if (hint) {
+    sections.push(hintSection(hint))
+  }
   sections.push(OUTPUT_FORMAT)
 
   return instructions + '\n\n' + sections.join('\n')

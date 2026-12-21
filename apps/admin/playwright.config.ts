@@ -45,7 +45,11 @@ export default defineConfig({
       cwd: '../web',
       url: `${site}/login`,
       // Stripe and the AI answer locally (FA-A.26): the e2e has placeholder keys and calls no provider.
-      env: { ...shared, NEXT_PUBLIC_APP_URL: site, PROVIDERS_DEV_FAKE: '1' },
+      // Twilio too (FA-A.24): fake settings, so SMS counts as set up; PROVIDERS_DEV_FAKE keeps it from sending.
+      env: {
+        ...shared, NEXT_PUBLIC_APP_URL: site, PROVIDERS_DEV_FAKE: '1',
+        TWILIO_ACCOUNT_SID: 'ACe2e-not-real', TWILIO_AUTH_TOKEN: 'e2e-not-real', TWILIO_SMS_FROM: '+15005550006',
+      },
       reuseExistingServer: false,
       timeout: 300_000,
     },

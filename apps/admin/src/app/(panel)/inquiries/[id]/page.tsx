@@ -5,12 +5,14 @@ import { readCardOffer, type CardOfferView } from '@fa/core/offers/card-offer'
 import { InquiryIdSchema } from '@fa/core/inquiries/screen-input'
 import { ErrorText } from '@/components/guides/ui'
 import { CardHeader } from '@/components/inquiries/card-header'
+import { Composer } from '@/components/inquiries/composer'
 import { History } from '@/components/inquiries/history'
 import { MarkRead } from '@/components/inquiries/mark-read'
 import { Offer } from '@/components/inquiries/offer'
 import { Summary } from '@/components/inquiries/summary'
 import { Thread } from '@/components/inquiries/thread'
 import { listAddressOf } from '@/lib/inquiry-list'
+import { smsOptionOf } from '@/lib/reply-options'
 import { staffPage } from '@/lib/panel-page'
 
 interface Props {
@@ -21,7 +23,7 @@ interface Props {
 export default staffPage(async ({ params, searchParams }: Props) => {
   const id = InquiryIdSchema.safeParse((await params).id)
   if (!id.success) notFound()
-  const [card, offer] = await Promise.all([read(id.data), readOffer(id.data)])
+  const [card, offer, sms] = await Promise.all([read(id.data), readOffer(id.data), smsOptionOf(id.data)])
   if (card === null) notFound()
   const now = Date.now()
 
@@ -38,6 +40,7 @@ export default staffPage(async ({ params, searchParams }: Props) => {
               ? <ErrorText>The offer could not be loaded. Please reload the page.</ErrorText>
               : <Offer inquiryId={card.id} view={offer} trip={{ anglers: card.partySize, days: daysOf(card.tripLength) }} />}
             <Thread messages={card.thread} now={now} />
+            <Composer inquiryId={card.id} sms={sms} />
             <History events={card.history} now={now} />
             <MarkRead inquiryId={card.id} seenThrough={card.seenThrough} />
           </>

@@ -16,7 +16,7 @@ export const ACTOR_KINDS = ['admin', 'guide', 'system', 'agent', 'angler'] as co
 export type ActorKind = typeof ACTOR_KINDS[number]
 
 /** Where it happened. Null for events with no channel of their own. */
-export const EVENT_CHANNELS = ['email', 'whatsapp', 'instagram', 'stripe', 'app'] as const
+export const EVENT_CHANNELS = ['email', 'whatsapp', 'instagram', 'stripe', 'app', 'sms'] as const
 export type EventChannel = typeof EVENT_CHANNELS[number]
 
 /**
