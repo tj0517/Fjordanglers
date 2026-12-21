@@ -5647,6 +5647,16 @@ export type Database = {
           reminded_at: string
         }[]
       }
+      record_inbound_sms: {
+        Args: {
+          p_body: string
+          p_counterpart: string
+          p_counterpart_id?: string
+          p_inquiry_id: string
+          p_message_sid: string
+        }
+        Returns: string
+      }
       redeem_guide_invite: {
         Args: { p_token_hash: string; p_user_email: string; p_user_id: string }
         Returns: {
