@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { GuideRequestChoices } from '@fa/core/guide-requests/choices'
 import { askGuide, type AskGuideAnswer } from '@/actions/guide-requests'
-import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 type Via = 'app' | 'whatsapp'
 type Sent = Extract<AskGuideAnswer, { ok: true }>
