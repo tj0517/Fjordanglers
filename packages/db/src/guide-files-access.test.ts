@@ -1,6 +1,6 @@
 /**
  * FA-A.16 — the private bucket `guide-files`, the table `guide_files` and its functions
- * (migration 20261221120000_fa_a16_guide_files.sql).
+ * (migration 20261221160000_fa_a16_guide_files.sql).
  *
  * Two levels. Through the storage API itself (skipped where the stack runs without storage-api, as in CI), with the keys a browser holds: the anon key, an angler,
  * a `guide` signed in as another guide, and — the control — staff and admin, who may read and write.
