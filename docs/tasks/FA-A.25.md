@@ -2,7 +2,7 @@
 id: FA-A.25
 title: Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta
 stage: A
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
@@ -31,7 +31,15 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 System pilnuje każdego deala: pokazuje, ile dni trwa cisza po każdej stronie, przypomina, kiedy trzeba się odezwać, i przywraca Odłożone w dniu podanym przez klienta.
 
 ## Jak to ma wyglądać
-**Propozycja do zatwierdzenia przez tj przed startem.** Na liście i karcie: „cisza klienta: 4 dni” / „cisza przewodnika: 2 dni”; na górze listy sekcja „Do odezwania się dziś (3)”. Odłożone w dniu powrotu wracają na górę z dopiskiem „klient prosił o kontakt dziś”.
+Zatwierdzone przez tj 2026-12-21:
+- Kto i po co: trzech założycieli w nowym panelu admina, żeby żaden deal nie utknął w ciszy.
+- Lista zapytań: na górze sekcja „Do odezwania się dziś (N)”. Są w niej otwarte deale, których cisza przekroczyła próg dla ich fazy, oraz Odłożone, które wróciły dziś, z dopiskiem „klient prosił o kontakt dziś”. Każdy otwarty wiersz pokazuje „cisza klienta: 4 dni” i/lub „cisza przewodnika: 2 dni”.
+- Karta: te same liczniki w nagłówku. Historia karty pokazuje systemowy wpis o powrocie, np. „Postponed → Offer presented”.
+- Odłożone: co rano (ok. 6–7 czasu polskiego) każde zapytanie, którego data powrotu to dziś lub wcześniej, wraca do fazy, w której było przed odłożeniem.
+- Co znaczy licznik ciszy: „cisza klienta” liczy dni od NASZEJ ostatniej wiadomości do klienta, na którą klient nie odpowiedział. Widać go tylko wtedy, gdy czekamy na klienta; gdy klient napisał ostatni i to my jesteśmy winni odpowiedź, licznika klienta nie ma (to pokrywa istniejące „waiting for us”). Strona przewodnika działa tak samo: dni od naszej ostatniej wiadomości do przewodnika bez odpowiedzi przewodnika.
+- Progi „Do odezwania się dziś” wg fazy: New — od razu (już jest „waiting for us”); Collecting info — klient milczy 2 dni; Waiting guide — przewodnik milczy 1 dzień; Offer presented — klient milczy 3 dni; Awaiting payment — klient milczy 2 dni.
+- Założenia zatwierdzone razem z obrazem: gdy nic nie przekracza progu, sekcji nie ma; zamknięte fazy (Paid, Completed, Lost, Cancelled) nie mają liczników ani przypomnień; bez żadnej wiadomości licznik liczy od daty utworzenia zapytania; przypomnienia tylko w panelu, bez e-maila; wiadomości automatyczne nie przerywają ciszy.
+- Nie w tym zadaniu: automatyczne follow-upy, powiadomienia na telefon, e-maile z przypomnieniem.
 
 ## Zakres
 - [ ] Licznik ciszy liczony z ostatniej wiadomości każdej strony (bez nowych kolumn, jeśli da się z `messages`).
@@ -59,3 +67,7 @@ supabase db reset && supabase db diff --local
 
 ## Notatki z realizacji
 - 2026-12-17, tj: Odłożone schowane, system przypomina w terminie podanym przez klienta.
+- 2026-12-21, tj (odpowiedzi na pytania przed startem):
+  - Zapytanie w Waiting guide bez żadnej wiadomości do/od przewodnika w panelu: licznika przewodnika nie ma i nie trafia do sekcji z powodu przewodnika.
+  - Wiersz, który kwalifikuje się do „Do odezwania się dziś”, jest tylko w sekcji (znika z głównej listy niżej).
+  - Nasza wiadomość dziś bez odpowiedzi: pokazujemy „cisza klienta: 0 dni”.
