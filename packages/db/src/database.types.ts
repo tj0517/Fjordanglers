@@ -2014,6 +2014,47 @@ export type Database = {
           },
         ]
       }
+      guide_files: {
+        Row: {
+          created_at: string
+          guide_id: string
+          id: string
+          mime_type: string
+          name: string
+          path: string
+          size_bytes: number
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string
+          guide_id: string
+          id?: string
+          mime_type: string
+          name: string
+          path: string
+          size_bytes: number
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string
+          guide_id?: string
+          id?: string
+          mime_type?: string
+          name?: string
+          path?: string
+          size_bytes?: number
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_files_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guide_images: {
         Row: {
           created_at: string
@@ -5440,6 +5481,33 @@ export type Database = {
         Args: { p_actor: string; p_id: string }
         Returns: string
       }
+      guide_file_add: {
+        Args: {
+          p_actor: string
+          p_guide_id: string
+          p_mime_type: string
+          p_name: string
+          p_path: string
+          p_size_bytes: number
+        }
+        Returns: string
+      }
+      guide_file_delete: {
+        Args: { p_actor: string; p_file_id: string; p_guide_id: string }
+        Returns: string
+      }
+      guide_file_set_proof: {
+        Args: { p_actor: string; p_file_id: string; p_guide_id: string }
+        Returns: string
+      }
+      guide_photo_add: {
+        Args: { p_actor: string; p_guide_id: string; p_url: string }
+        Returns: string
+      }
+      guide_photo_delete: {
+        Args: { p_actor: string; p_guide_id: string; p_photo_id: string }
+        Returns: string
+      }
       guide_price_entry_confirm: {
         Args: { p_actor: string; p_id: string }
         Returns: string
@@ -5590,6 +5658,7 @@ export type Database = {
       }
       inquiry_ai_due: { Args: { p_limit: number }; Returns: string[] }
       inquiry_ai_is_due: { Args: { p_inquiry_id: string }; Returns: boolean }
+      is_panel_staff: { Args: never; Returns: boolean }
       issue_calendar_connect_link: {
         Args: { p_admin_id: string; p_guide_id: string; p_token_hash: string }
         Returns: {
