@@ -1,13 +1,18 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { readIndexView } from '@fa/core/archive/indexing'
+import { calendarStatusByGuide, readGuideAccountSummary } from '@fa/db/guides/app-access'
+import { listGuideFiles, listGuidePhotos } from '@fa/db/guides/files'
 import { readGuideCard } from '@fa/db/guides/overview'
 import { GUIDE_FIELDS, type FieldGroup } from '@fa/db/shared/guides/fields'
 import { GuideIdSchema } from '@fa/db/shared/guides/screen-input'
 import { IndexStatus } from '@/components/archive/index-status'
+import { AppSection } from '@/components/guides/app-section'
 import { Areas } from '@/components/guides/areas'
 import { ExtractButton } from '@/components/guides/extract-button'
 import { FieldRow } from '@/components/guides/field-row'
+import { FilesSection, ProofRow } from '@/components/guides/files-section'
+import { PhotosSection } from '@/components/guides/photos-section'
 import { PriceList } from '@/components/guides/price-list'
 import { SourcePanel } from '@/components/guides/source'
 import { CARD } from '@/components/guides/ui'
@@ -21,11 +26,18 @@ export const maxDuration = 300
 
 export default staffPage(async ({ params }: { params: Promise<{ id: string }> }) => {
   const id = GuideIdSchema.safeParse((await params).id)
-  const [card, index] = id.success
-    ? await Promise.all([readGuideCard(id.data), readIndexView(archiveDeps.embedder.model, id.data)])
-    : [null, null]
-  if (card == null || index == null) notFound()
+  if (!id.success) notFound()
+  const [card, index, account, calendars, storedFiles, storedPhotos] = await Promise.all([
+    readGuideCard(id.data), readIndexView(archiveDeps.embedder.model, id.data),
+    readGuideAccountSummary(id.data), calendarStatusByGuide([id.data]), listGuideFiles(id.data), listGuidePhotos(id.data),
+  ])
+  if (card == null || index == null || account == null) notFound()
   const { fields, prices, areas, country, empty, lastRun } = cardView(card)
+  // The card sends the browser only what it shows: no uploader ids, no account ids.
+  const files = storedFiles.map(({ id: fileId, name, size, path }) => ({ id: fileId, name, size, path }))
+  const photos = storedPhotos.map(({ id: photoId, url }) => ({ id: photoId, url }))
+  const proof = card.fields.agreement_proof.confirmed?.value
+  const proofPath = typeof proof === 'string' ? proof : null
 
   return (
     <SourcePanel guideId={card.id}>
@@ -41,11 +53,15 @@ export default staffPage(async ({ params }: { params: Promise<{ id: string }> })
             <h2 className="mt-8 mb-2 text-foreground text-lg font-bold f-display">{GROUP_LABELS[group]}</h2>
             <div className={`divide-y divide-primary/8 ${CARD}`}>
               {fields.filter(f => GUIDE_FIELDS[f.key].group === group).map(f => <FieldRow key={f.key} guideId={card.id} field={f} />)}
+              {group === 'agreement' && <ProofRow guideId={card.id} files={files} proofPath={proofPath} />}
             </div>
           </section>
         ))}
         <Areas guideId={card.id} areas={areas} entries={prices} country={country} />
         <PriceList guideId={card.id} entries={prices} areas={areas.map(({ id, name }) => ({ id, name }))} />
+        <AppSection guideId={card.id} account={account} calendar={calendars.get(card.id) ?? null} />
+        <FilesSection guideId={card.id} files={files} proofPath={proofPath} />
+        <PhotosSection guideId={card.id} photos={photos} />
       </div>
     </SourcePanel>
   )

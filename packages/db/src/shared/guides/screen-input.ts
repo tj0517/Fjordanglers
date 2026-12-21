@@ -68,3 +68,12 @@ export const ExtractFactsInput = z.strictObject({ guideId: id })
 
 /** The conversation behind a quoted message, opened from the card (FA-A.15). */
 export const SourceConversationInput = z.strictObject({ guideId: id, messageId: id })
+
+// ─── Guide management (FA-A.16) ──────────────────────────────────────────────
+/** A file the browser is about to send: its name and size as the picker gave them. */
+export const PrepareUploadInput = z.strictObject({ guideId: id, name: z.string().min(1).max(300), size: z.number().int() })
+export const FinishUploadInput = z.strictObject({ guideId: id, path: z.string().min(1).max(400) })
+export const GuideFileInput = z.strictObject({ guideId: id, fileId: id })
+export const GuidePhotoInput = z.strictObject({ guideId: id, photoId: id })
+export const InviteInput = z.strictObject({ guideId: id, email: z.string().max(320) })
+export const GuideOnlyInput = z.strictObject({ guideId: id })

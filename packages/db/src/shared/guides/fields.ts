@@ -97,7 +97,7 @@ export type GuideFieldKey = keyof typeof GUIDE_FIELDS
 
 export const GUIDE_FIELD_KEYS = Object.keys(GUIDE_FIELDS) as GuideFieldKey[]
 
-/** What the guide screen shows and counts (FA-A.11): everything but files, which arrive with FA-A.16. */
+/** What the guide screen shows and counts (FA-A.11): everything but files. The agreement proof (a file) has its own row on the card, chosen from the guide's files (FA-A.16); typing a path is refused. */
 export const GUIDE_CARD_KEYS = GUIDE_FIELD_KEYS.filter(key => GUIDE_FIELDS[key].type !== 'file')
 
 export function isGuideFieldKey(key: string): key is GuideFieldKey {

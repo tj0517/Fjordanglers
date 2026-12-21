@@ -69,6 +69,18 @@ supabase db reset && supabase db diff --local
 ```
 
 ## Decyzje techniczne
+- 2026-12-21 · Wgrywanie przez podpisany URL na jeden obiekt (wzorzec FA-7.19), potem akcja „finish” czyta z Storage faktyczny rozmiar i typ i dopiero zapisuje wiersz; niezgodny plik jest usuwany · plik nie przechodzi przez server action (limit 1 MB), a serwer i tak decyduje · odrzucono: `bodySizeLimit` 25 MB w akcjach.
+- 2026-12-21 · Tabela `guide_files` (lista + kto wgrał) i funkcje bazy z audytem w tej samej transakcji · lista i audyt bez czytania Storage, wzorzec A.10 · odrzucono: lista z `storage.list()` i audyt osobnym zapytaniem.
+- 2026-12-21 · Dowód umowy ustawiany funkcją `guide_file_set_proof` (wewnątrz `guide_field_add`/`guide_field_correct`), a usunięcie pliku wycofuje go `guide_field_withdraw` w tej samej transakcji · ścieżka zapisu A.10, bez okna, w którym pole wskazuje nieistniejący plik · odrzucono: składanie w TypeScripcie.
+- 2026-12-21 · Kolejność przy usuwaniu: najpierw wiersz + audyt (+ dowód), potem obiekt · obiekt bez wiersza nie jest nigdzie widoczny; wiersz bez obiektu byłby · odrzucono: obiekt najpierw.
+- 2026-12-21 · Polityki `storage.objects`: dwie RESTRICTIVE (anon tylko po buckecie; authenticated przez `is_panel_staff()`, SECURITY DEFINER) + jedna permisywna dla admin/staff · jedna restrykcyjna z funkcją dla anon łamała każdy anonimowy odczyt Storage w każdym buckecie (złapane testem) · odrzucono: blokadę wszystkich sesji jak w message-attachments (prompt: admin i staff czytają i piszą).
+- 2026-12-21 · Nazwa pliku z `..`, ukośnikiem, `\`, `/`, `~`, literą dysku lub znakiem sterującym jest odrzucana, nie naprawiana; reszta czyszczona jak w FA-7.19; ścieżka `<guide id>/<8 hex>-<nazwa>`, sprawdzana też przez CHECK w bazie · surowsza opcja.
+- 2026-12-21 · Kod zaproszeń i linków kalendarza (tokeny, wydanie, cofnięcie, podsumowanie konta, status kalendarza) w `@fa/db/guides/app-tokens` i `app-access`; stary panel woła to samo z `requireAdmin()`, nowy z `requireStaff()` · reguła 9 i „przenieś, nie kopiuj” · odrzucono: `@fa/core` (to są same odczyty/zapisy bazy).
+- 2026-12-21 · Link (zaproszenie, kalendarz) buduje panel z adresem strony `publicSiteUrl()` · strona obsługuje `/invite` i `/connect-calendar`.
+- 2026-12-21 · Push „on”, gdy login przewodnika ma choć jedną subskrypcję w `guide_push_subscriptions` · jedyne źródło tej informacji.
+- 2026-12-21 · Sekcje APP, FILES, PHOTOS na końcu karty, dowód jako wiersz „Proof” w grupie Agreement; licznik pól listy (`GUIDE_CARD_KEYS`) bez zmian · nie zmienia tego, co lista pokazuje dziś.
+- 2026-12-21 · Zdjęcia: JPG/PNG/WebP do 25 MB, ścieżka `guide-photos/<guide id>/<uuid>.<ext>`; plik zdjęcia usuwany tylko, gdy żaden inny wiersz `guide_photos` go nie wskazuje · zgodnie z bucketem i decyzją tj „Warn, then remove”.
+- 2026-12-21 · Podgląd pliku: podpisany URL na 5 minut, otwierany w nowej karcie · „ważny kilka minut” z promptu.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: każdy przewodnik ma własny folder w Supabase (zdjęcia, status umowy, może dowód podpisania; bez wideo na razie); aplikacja przewodników bez zmian.
