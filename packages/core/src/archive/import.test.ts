@@ -6,7 +6,9 @@ import { createServiceClient } from '@fa/db/server'
 import { createArchiveFixtures, sql, uploadForTest } from '@fa/db/testing/archive'
 import { storageUp } from '@fa/db/testing/archive-storage'
 import { importArchiveFile } from './import'
+import { readIndexView } from './indexing'
 import { packExport } from './pack'
+import { fakeEmbedder, type FakeEmbedder } from './testing-embedder'
 
 vi.mock('@fa/db/archive/store', async (original) => {
   const { storeForTests } = await import('@fa/db/testing/archive-storage')
@@ -14,11 +16,15 @@ vi.mock('@fa/db/archive/store', async (original) => {
 })
 
 const STAFF = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
+/** This file's own model: other files' runs never write what is asserted here (FA-A.14). */
+const MODEL = 'fake-import-test'
 let fx: ReturnType<typeof createArchiveFixtures>
+let embedder: FakeEmbedder
 /** Names nobody else in the database has: letters only, so each is one word. */
 let word: (stem: string) => string
 beforeEach(() => {
   fx = createArchiveFixtures()
+  embedder = fakeEmbedder(MODEL)
   const run = Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('')
   word = stem => `${stem}${run}`
 })
@@ -28,7 +34,7 @@ async function send(name: string, content: string | Record<string, string>) {
   const bytes = typeof content === 'string' ? strToU8(content) : zipSync(Object.fromEntries(Object.entries(content).map(([k, v]) => [k, strToU8(v)])))
   const { importId, path } = await uploadForTest(name, await packExport(new File([new Uint8Array(bytes)], name)), STAFF)
   fx.imports.push(importId)
-  const result = await importArchiveFile({ importId, actorId: STAFF })
+  const result = await importArchiveFile({ importId, actorId: STAFF }, { embedder })
   return { importId, path, result }
 }
 async function sent(name: string, content: string | Record<string, string>) {
@@ -213,7 +219,8 @@ describe('skipping', () => {
       const tables = sql(`select string_agg(table_name, ',') from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'spatial_ref_sys'`).split(',')
       return sql(tables.map(t => `select '${t}' from public.${t} x where x::text ilike '%${secret}%' or x::text ilike '%${torvald}%'`).join(' union all ')).split('\n').filter(Boolean).sort()
     }
-    expect(holding()).toEqual(['archive_conversations', 'archive_messages'])
+    // The chunks of the vector store hold the text too (FA-A.14), and go with the conversation.
+    expect(holding()).toEqual(['archive_chunks', 'archive_conversations', 'archive_messages'])
     expect(await skipConversation(chat.id, STAFF)).toBe(2)
     expect(holding()).toEqual([])
     expect(await storedFiles()).not.toContain(path)
@@ -224,10 +231,41 @@ describe('skipping', () => {
   })
 })
 
+describe('indexing after an import (FA-A.14)', () => {
+  const chunks = (conversationId: string) => Number(sql(`select count(*) from public.archive_chunks where conversation_id = '${conversationId}' and model = '${MODEL}'`))
+
+  it('the new messages are indexed at the end of the import, with no click', async () => {
+    const torvald = word('Torvald')
+    const guide = await fx.guide(torvald)
+    const first = await sent(`WhatsApp Chat with ${torvald}.txt`, wa([['10:00', torvald, 'Price for two: 1100 NZD']]))
+    expect([first.saved[0].guide_id, chunks(first.saved[0].id), embedder.calls]).toEqual([guide, 1, 1])
+    expect(await readIndexView(MODEL, guide)).toMatchObject({ indexed: 1, total: 1 })
+  })
+
+  it('RED: the provider is down: the import succeeds, the failure is stored, the counter stays below; the next import catches up and clears it', async () => {
+    const torvald = word('Torvald')
+    const guide = await fx.guide(torvald)
+    const file = `WhatsApp Chat with ${torvald}.txt`
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    embedder.failWith = 'Voyage refused the API key (401)'
+    const down = await sent(file, wa([['10:00', torvald, 'secret words of the chat']]))
+    expect([down.ok, down.newMessages, chunks(down.saved[0].id)]).toEqual([true, 1, 0])
+    const failed = await readIndexView(MODEL, guide)
+    expect(failed).toMatchObject({ indexed: 0, total: 1, lastError: 'Voyage refused the API key (401)' })
+    expect(failed.failedAt).not.toBeNull()
+    expect(JSON.stringify([failed, log.mock.calls])).not.toContain('secret words')
+
+    embedder.failWith = null
+    await sent(file, wa([['10:00', torvald, 'secret words of the chat'], ['10:05', 'Me', 'ok']]))
+    expect(await readIndexView(MODEL, guide)).toMatchObject({ indexed: 1, total: 1, lastError: null, failedAt: null })
+    expect(chunks(down.saved[0].id)).toBe(1)
+  })
+})
+
 describe('what goes wrong', () => {
   it('RED: an unknown format saves nothing: no import, no file', async () => {
     const { importId, path } = await uploadForTest('x.zip', new Blob([new Uint8Array(zipSync({ 'notes.txt': strToU8('just notes') }))], { type: 'application/zip' }), STAFF)
-    expect(await importArchiveFile({ importId, actorId: STAFF })).toEqual({ ok: false, code: 'unknown_format' })
+    expect(await importArchiveFile({ importId, actorId: STAFF }, { embedder })).toEqual({ ok: false, code: 'unknown_format' })
     expect(sql(`select count(*) from archive_imports where id = '${importId}'`)).toBe('0')
     expect(await storedFiles()).not.toContain(path)
   })
@@ -253,9 +291,9 @@ describe('what goes wrong', () => {
     const packed = await packExport(new File([strToU8(wa([['10:00', word('Abc'), 'x']]))], 'x.txt'))
     const { importId } = await uploadForTest('x.txt', packed, STAFF)
     fx.imports.push(importId)
-    expect(await importArchiveFile({ importId, actorId: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01' })).toEqual({ ok: false, code: 'gone' })
-    expect((await importArchiveFile({ importId, actorId: STAFF })).ok).toBe(true)
-    expect(await importArchiveFile({ importId, actorId: STAFF })).toEqual({ ok: false, code: 'gone' })
+    expect(await importArchiveFile({ importId, actorId: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01' }, { embedder })).toEqual({ ok: false, code: 'gone' })
+    expect((await importArchiveFile({ importId, actorId: STAFF }, { embedder })).ok).toBe(true)
+    expect(await importArchiveFile({ importId, actorId: STAFF }, { embedder })).toEqual({ ok: false, code: 'gone' })
   })
 
   it.skipIf(!storageUp)('an upload nobody processed is cleared away', async () => {

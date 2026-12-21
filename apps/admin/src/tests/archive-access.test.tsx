@@ -34,17 +34,24 @@ vi.mock('@/components/archive/assign-control', async (original) => {
     ),
   }
 })
+// Never the real provider: a counting fake under this file's own model (FA-A.14).
+vi.mock('@/lib/core-deps', async (original) => {
+  const { fakeEmbedder } = await import('@fa/core/archive/testing-embedder')
+  return { ...await original<typeof import('@/lib/core-deps')>(), archiveDeps: { embedder: fakeEmbedder('fake-admin-test') } }
+})
 vi.mock('@fa/db/archive/screen', async (original) => {
   const real = await original<typeof import('@fa/db/archive/screen')>()
   return { ...real, listImports: vi.fn(real.listImports), listUnassigned: vi.fn(real.listUnassigned) }
 })
 
+import type { FakeEmbedder } from '@fa/core/archive/testing-embedder'
 import { listImports, listUnassigned } from '@fa/db/archive/screen'
 import { sendFile } from '@fa/db/testing/archive-storage'
 import * as actions from '@/actions/archive'
 import { signIn } from '@/actions/auth'
 import PanelLayout from '@/app/(panel)/layout'
 import ImportPage from '@/app/(panel)/bot-settings/import/page'
+import { archiveDeps } from '@/lib/core-deps'
 
 const STAFF = { email: 'staff@seed.test', password: 'seed-staff-password-2026', id: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03' }
 const ADMIN = { email: 'admin@seed.test', password: 'seed-admin-password-2026', id: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01' }
@@ -91,6 +98,7 @@ const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
   cancelUpload: () => actions.cancelUpload({ importId: NOBODY }),
   assign:       () => actions.assign({ conversationId: NOBODY, person: { kind: 'guide', id: NOBODY } }),
   skip:         () => actions.skip({ conversationId: NOBODY }),
+  indexNow:     () => actions.indexNow({}),
 }
 
 describe('RED: a guide account', () => {
@@ -160,6 +168,30 @@ describe('staff', () => {
       expect(await actions.assign(input)).toMatchObject({ ok: false, reason: 'refused' })
     }
     expect(await actions.skip({ conversationId: 'x' })).toMatchObject({ ok: false, reason: 'refused' })
+  })
+
+  it('the counter, "Index now" for staff and admin, and a provider failure under the counter until a run succeeds (FA-A.14)', async () => {
+    const embedder = archiveDeps.embedder as FakeEmbedder
+    const counter = (page: string) => page.match(/Conversations indexed: ([\d,]+)\/([\d,]+)/)?.slice(1).map(n => Number(n.replace(/,/g, '')))
+    embedder.failWith = 'Voyage is unavailable (503)'
+    const { result } = await importText(`WhatsApp Chat with ${name}.txt`, chat('a secret'))
+    expect(result).toMatchObject({ ok: true, newMessages: 2 })
+    let page = await html()
+    const [indexed, total] = counter(page) ?? []
+    expect(indexed).toBeLessThan(total)
+    expect(page).toContain('Indexing failed: Voyage is unavailable (503) · ')
+    expect(page).toContain('>Index now</button>')
+    // The failure line names the provider's answer, never the text that was sent.
+    expect(page.match(/Indexing failed:[^<]*/)?.[0]).not.toContain('secret')
+
+    embedder.failWith = null
+    expect(await actions.indexNow({})).toEqual({ ok: true })
+    page = await html()
+    expect(page).not.toContain('Indexing failed')
+    jar.clear()
+    await signInAs(ADMIN)
+    expect(await actions.indexNow({})).toEqual({ ok: true })
+    expect(await actions.indexNow({ all: true })).toMatchObject({ ok: false, reason: 'refused' })
   })
 
   it('odd addresses open the page', async () => {

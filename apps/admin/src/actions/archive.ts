@@ -3,8 +3,10 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { importArchiveFile, type ImportResult } from '@fa/core/archive/import'
+import { indexArchive } from '@fa/core/archive/indexing'
 import { ArchiveError, abandonUpload, assignConversation, openUpload, skipConversation } from '@fa/db/archive/store'
 import { requireStaff } from '@fa/db/auth/guards'
+import { archiveDeps } from '@/lib/core-deps'
 import type { SaveResult } from '@/lib/save-result'
 
 // Each action: who is calling, then the shape of the input, then one function with that person's id.
@@ -14,6 +16,7 @@ const StartInput = z.object({ fileName: z.string().trim().min(1).max(255).regex(
 const UploadInput = z.object({ importId: z.uuid() })
 const AssignInput = z.object({ conversationId: z.uuid(), person: z.object({ kind: z.enum(['guide', 'client']), id: z.uuid() }) })
 const SkipInput = z.object({ conversationId: z.uuid() })
+const IndexInput = z.object({}).strict()
 
 const refused = (message: string): SaveResult => ({ ok: false, reason: 'refused', message })
 
@@ -39,7 +42,7 @@ export async function finishUpload(input: unknown): Promise<ImportResult | null>
   const parsed = UploadInput.safeParse(input)
   if (!parsed.success) return null
   try {
-    return await importArchiveFile({ importId: parsed.data.importId, actorId: userId })
+    return await importArchiveFile({ importId: parsed.data.importId, actorId: userId }, archiveDeps)
   } catch (error) {
     logFailure('import', error)
     return null
@@ -82,4 +85,23 @@ export async function skip(input: unknown): Promise<SaveResult> {
   const parsed = SkipInput.safeParse(input)
   if (!parsed.success) return refused('Not skipped. Please try again.')
   return decide(() => skipConversation(parsed.data.conversationId, userId))
+}
+
+/**
+ * "Index now": everything not yet indexed (the first full run, or catching up after a failure). A
+ * provider failure is stored and shown under the counter, so the answer is only about the click itself.
+ */
+export async function indexNow(input: unknown): Promise<SaveResult> {
+  await requireStaff()
+  if (!IndexInput.safeParse(input).success) return refused('Not started. Please try again.')
+  let result: SaveResult = { ok: true }
+  try {
+    // A failed run is not an error of the click: its reason is stored and the page shows it.
+    await indexArchive(archiveDeps)
+  } catch (error) {
+    logFailure('indexing', error)
+    result = refused('Indexing failed. Please try again.')
+  }
+  revalidatePath('/bot-settings/import')
+  return result
 }
