@@ -2,7 +2,7 @@
  * FA-A.16 — the private bucket `guide-files`, the table `guide_files` and its functions
  * (migration 20261221120000_fa_a16_guide_files.sql).
  *
- * Two levels. Through the storage API itself, with the keys a browser holds: the anon key, an angler,
+ * Two levels. Through the storage API itself (skipped where the stack runs without storage-api, as in CI), with the keys a browser holds: the anon key, an angler,
  * a `guide` signed in as another guide, and — the control — staff and admin, who may read and write.
  * Then the policies with psql, the way the precedent of message-attachments does: a permissive policy
  * added later still lets nobody but staff in. And the writes: audit row with the person, the folder
@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { createAnonTestClient } from './testing/anon-client'
+import { storageUp } from './testing/archive-storage'
 import { createTestGuide, localPsql } from './testing/guide-facts'
 import { createRoleTestUser, type RoleTestUser } from './testing/role-user'
 import { seedSessionClient } from './testing/seed-session'
@@ -45,13 +46,14 @@ beforeAll(async () => {
   staffId = localPsql(`select id from auth.users where email = 'staff@seed.test'`).out
 
   filePath = `${jan.id}/test-umowa_jan.pdf`
+  if (!storageUp) return
   const { error } = await createServiceClient().storage.from(BUCKET).upload(filePath, PDF, { contentType: 'application/pdf' })
   if (error != null) throw new Error(error.message)
 })
 
 afterAll(async () => {
   const svc = createServiceClient()
-  const { data } = await svc.storage.from(BUCKET).list(jan.id)
+  const { data } = storageUp ? await svc.storage.from(BUCKET).list(jan.id) : { data: null }
   if (data != null && data.length > 0) await svc.storage.from(BUCKET).remove(data.map(o => `${jan.id}/${o.name}`))
   localPsql(`delete from public.audit_log where table_name = 'guide_files' and coalesce(new_data, old_data)->>'guide_id' in ('${jan.id}', '${other.id}');`)
   await svc.from('guides').update({ user_id: null }).eq('id', other.id)
@@ -71,7 +73,7 @@ describe('the bucket guide-files', () => {
     ].join(','))
   })
 
-  it.each(['staff', 'admin'] as const)('the control: %s lists, downloads and uploads through the storage API', async (who) => {
+  it.skipIf(!storageUp).each(['staff', 'admin'] as const)('the control: %s lists, downloads and uploads through the storage API', async (who) => {
     const client = await seedSessionClient(who)
     const listed = await client.storage.from(BUCKET).list(jan.id)
     expect(listed.error).toBeNull()
@@ -88,7 +90,7 @@ describe('the bucket guide-files', () => {
     'a guide signed in as another guide':    async () => guideClient,
   }
 
-  it.each(Object.keys(strangers))('RED: %s cannot list, download or upload', async (who) => {
+  it.skipIf(!storageUp).each(Object.keys(strangers))('RED: %s cannot list, download or upload', async (who) => {
     const client = await strangers[who as keyof typeof strangers]()
     const listed = await client.storage.from(BUCKET).list(jan.id)
     expect(listed.data ?? []).toEqual([])
@@ -103,7 +105,7 @@ describe('the bucket guide-files', () => {
     expect(own.error).not.toBeNull()
   })
 
-  it('RED: a type outside the list and a file over 25 MiB are refused by the bucket itself', async () => {
+  it.skipIf(!storageUp)('RED: a type outside the list and a file over 25 MiB are refused by the bucket itself', async () => {
     const svc = createServiceClient()
     const exe = await svc.storage.from(BUCKET).upload(`${jan.id}/test-x.html`, new Blob(['<p>'], { type: 'text/html' }), { contentType: 'text/html' })
     expect(exe.error).not.toBeNull()
