@@ -57,12 +57,12 @@ export interface NumbersInquiry {
 }
 
 export type TripLengthGroup = 'day_trip' | 'multi_day' | 'unknown'
-export const TRIP_LENGTH_GROUPS: { key: TripLengthGroup; label: string }[] = [
+const TRIP_LENGTH_GROUPS: { key: TripLengthGroup; label: string }[] = [
   { key: 'day_trip',  label: 'Day trip' },
   { key: 'multi_day', label: 'Multi-day' },
   { key: 'unknown',   label: 'Unknown' },
 ]
-export const UNKNOWN_LOCATION = 'Unknown'
+const UNKNOWN_LOCATION = 'Unknown'
 
 export interface ValueTotals {
   offersEurCents:   number
@@ -99,7 +99,7 @@ export interface CohortNumbers {
 }
 
 /** The Warsaw calendar day of an instant, 'YYYY-MM-DD'. */
-export function warsawDayOf(instant: string): string {
+function warsawDayOf(instant: string): string {
   return new Date(instant).toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw' })
 }
 

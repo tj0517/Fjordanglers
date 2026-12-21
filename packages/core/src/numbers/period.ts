@@ -17,13 +17,13 @@ export const PERIOD_PRESETS = [
   { key: 'all_time',      label: 'All time' },
 ] as const
 
-export type PeriodPreset = (typeof PERIOD_PRESETS)[number]['key']
+type PeriodPreset = (typeof PERIOD_PRESETS)[number]['key']
 export type PeriodKey = PeriodPreset | 'custom'
 
-export const DEFAULT_PRESET: PeriodPreset = 'last_4_weeks'
+const DEFAULT_PRESET: PeriodPreset = 'last_4_weeks'
 
 /** Calendar days, both ends included, 'YYYY-MM-DD'. `from` is null only for All time. */
-export interface DayRange { from: string | null; to: string }
+interface DayRange { from: string | null; to: string }
 
 export interface Period extends DayRange {
   key:      PeriodKey
@@ -56,7 +56,7 @@ function monthsBefore(day: string, months: number): string {
   return ofMs(Date.UTC(year, month, Math.min(d, last)))
 }
 
-export function daysIn(from: string, to: string): number {
+function daysIn(from: string, to: string): number {
   return Math.round((toMs(to) - toMs(from)) / DAY_MS) + 1
 }
 
