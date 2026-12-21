@@ -9,6 +9,7 @@ model_approved:
 effort: medium
 agent: fa-core
 branch: feat/fa-a.25-follow-ups
+pr: 302
 depends_on: [FA-A.23]
 blocked_by_questions: []
 touches_db: true
