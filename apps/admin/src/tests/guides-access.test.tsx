@@ -5,6 +5,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readGuideAreas } from '@fa/db/guides/areas'
+import { createServiceClient } from '@fa/db/server'
 import { auditOf, createTestGuide, squares, type TestGuide } from '@fa/db/testing/guide-facts'
 import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
 
@@ -16,6 +17,13 @@ vi.mock('next/headers', () => ({
   }),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+// FA-A.15: the run searches with a fake embedder and asks a fake model; the database is real.
+const model = vi.hoisted(() => ({ ask: vi.fn() }))
+vi.mock('@/lib/core-deps', async (original) => {
+  const real = await original<typeof import('@/lib/core-deps')>()
+  const { fakeEmbedder } = await import('@fa/core/archive/testing-embedder')
+  return { ...real, guideFactsDeps: () => ({ embedder: fakeEmbedder('fake-guides-access'), ask: model.ask }) }
+})
 vi.mock('@fa/db/guides/overview', async (original) => {
   const real = await original<typeof import('@fa/db/guides/overview')>()
   return { ...real, listGuides: vi.fn(real.listGuides), readGuideCard: vi.fn(real.readGuideCard) }
@@ -71,8 +79,14 @@ const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
   renameArea:  () => actions.renameArea({ guideId: guide.id, areaId, version: 1, name: 'Taupō' }),
   reshapeArea: () => actions.reshapeArea({ guideId: guide.id, areaId, version: 2, shape: squares([175, -39]) }),
   deleteArea:  () => actions.deleteArea({ guideId: guide.id, areaId, version: 3, pinned: [], choice: null }),
+  extractFromConversations: () => actions.extractFromConversations({ guideId: guide.id }),
+  readSourceConversation:   () => actions.readSourceConversation({ guideId: guide.id, messageId: valueId }),
 }
-const stored = async () => [await guide.fields(), await guide.prices(), await readGuideAreas(guide.id)]
+/** The actions that save something on the card; the two of FA-A.15 answer otherwise and are tested below. */
+const SAVES = ['addField', 'decideField', 'addPrice', 'decidePrice', 'addArea', 'renameArea', 'reshapeArea', 'deleteArea'] as const
+const runsOf = async (guideId: string) =>
+  (await createServiceClient().from('guide_fact_runs').select('started_by, status').eq('guide_id', guideId)).data ?? []
+const stored = async () => [await guide.fields(), await guide.prices(), await readGuideAreas(guide.id), await runsOf(guide.id)]
 
 describe.each([['a guide', () => guideAccount], ['an angler', () => ANGLER]])('RED: %s account', (_role, account) => {
   it('on /guides and on a card gets "No access", and no data is queried', async () => {
@@ -107,13 +121,21 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
   })
 
   it('saves with every action, as that person', async () => {
-    for (const [name, call] of Object.entries(calls)) expect(await call(), name).toEqual({ ok: true })
+    for (const name of SAVES) expect(await calls[name](), name).toEqual({ ok: true })
     const { region, base } = await guide.fields()
     expect([region.confirmed?.decidedBy, base.confirmed?.decidedBy]).toEqual([account.id, account.id])
     expect((await guide.prices()).map(p => [p.state, p.decidedBy])).toEqual([['confirmed', account.id], ['confirmed', account.id]])
     expect((await auditOf(valueId)).at(-1)?.changed_by).toBe(account.id)
     expect((await readGuideAreas(guide.id)).map(a => a.name)).toEqual(['Two lakes'])
     expect((await auditOf(areaId)).map(a => a.changed_by)).toEqual([STAFF.id, account.id, account.id, account.id])
+  })
+
+  it('runs the extraction as that person, recorded even with nothing found; a foreign message opens nothing', async () => {
+    expect(model.ask).not.toHaveBeenCalled()
+    expect(await calls.extractFromConversations()).toEqual({ ok: true, written: 0, rejected: 0, complete: true })
+    expect(await runsOf(guide.id)).toEqual([{ started_by: account.id, status: 'done' }])
+    expect(await calls.readSourceConversation()).toBeNull()
+    expect(await actions.extractFromConversations({ guideId: 'not-an-id' })).toEqual({ ok: false, message: 'Not saved: this value is not valid.' })
   })
 })
 

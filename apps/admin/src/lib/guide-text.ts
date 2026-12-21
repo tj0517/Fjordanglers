@@ -49,6 +49,17 @@ export function momentText(iso: string): string {
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Warsaw' }).format(new Date(iso))
 }
 
+/** "07.09": the day of a message where FA works. */
+export function shortDayText(iso: string): string {
+  return new Intl.DateTimeFormat('pl-PL', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Warsaw' }).format(new Date(iso))
+}
+
+/** "07.09 18:02": a message in the conversation panel. */
+export function messageTimeText(iso: string): string {
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Warsaw' }).format(new Date(iso))
+  return `${shortDayText(iso)} ${time}`
+}
+
 export function validityText(from: string | null, to: string | null): string {
   if (from != null && to != null) return `${dayText(from)} – ${dayText(to)}`
   if (from != null) return `from ${dayText(from)}`

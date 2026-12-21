@@ -62,3 +62,9 @@ export const DeleteAreaInput = z.object({
   choice: z.enum(['all_areas', 'history']).nullable(),
   answer,
 })
+
+/** A run that reads the guide's conversations (FA-A.15). */
+export const ExtractFactsInput = z.strictObject({ guideId: id })
+
+/** The conversation behind a quoted message, opened from the card (FA-A.15). */
+export const SourceConversationInput = z.strictObject({ guideId: id, messageId: id })

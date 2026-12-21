@@ -2,14 +2,16 @@
  * What the panel gives the inquiry engine (`@fa/core`), as apps/web/src/lib/core-deps.ts does for the
  * site. The panel has no Stripe key: it asks the site to switch a link off. SERVER-ONLY.
  */
+import { GuideFactsReplySchema } from '@fa/core/ai/read-guide-facts'
 import { voyageEmbedder } from '@fa/core/archive/embedder'
 import type { ArchiveIndexDeps } from '@fa/core/archive/indexing'
 import { fetchEurRateOn } from '@fa/core/eur-rate'
 import { env } from '@fa/db/env'
+import type { ExtractionDeps } from '@fa/core/guides/extract-facts'
 import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
 import type { OfferDeps } from '@fa/core/offers/card-offer'
-import { callSite } from './cms/public-site'
+import { askSite, callSite } from './cms/public-site'
 
 /**
  * The funnel facts of a phase change. The site reads the AI's facts only while AI_PHASE_ENABLED is on;
@@ -34,3 +36,12 @@ export const offerDeps = (inquiryId: string): OfferDeps => ({
 export const archiveDeps: ArchiveIndexDeps = {
   embedder: voyageEmbedder({ get apiKey() { return env.VOYAGE_API_KEY } }),
 }
+/**
+ * A run that reads a guide's conversations (FA-A.15): the archive is searched here, with the panel's
+ * Voyage key; the model is called by the site, which holds the Anthropic key, one task per request.
+ */
+export const guideFactsDeps = (guideId: string, actorId: string): ExtractionDeps => ({
+  ...archiveDeps,
+  ask: async ({ task, messageIds }) =>
+    GuideFactsReplySchema.parse(await askSite('/api/guide-facts-read', { guideId, actorId, task, messageIds }, 110_000)),
+})

@@ -130,6 +130,13 @@ export interface TokenUsage { inputTokens: number; outputTokens: number }
 
 export interface GuideFactsReply { answer: unknown; usage: TokenUsage; model: string }
 
+/** What the site's route answers, checked where it arrives (the panel). The answer itself is checked per task. */
+export const GuideFactsReplySchema = z.object({
+  answer: z.unknown(),
+  usage:  z.object({ inputTokens: z.number().int().min(0), outputTokens: z.number().int().min(0) }),
+  model:  z.string().min(1),
+})
+
 /** The raw call: the site passes Claude, tests and PROVIDERS_DEV_FAKE pass their own. */
 export type AskGuideFacts = (task: GuideFactTask, system: string, user: string) => Promise<GuideFactsReply>
 

@@ -29,6 +29,8 @@ export interface GuideMessage {
 }
 
 const IDS_PER_READ = 100
+/** A source's ref is text: one that is not an archive message id (older data, a test) is simply not found. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type Row = {
   id: string; conversation_id: string; author: string; direction: string | null; occurred_at: string; body: string
@@ -41,7 +43,7 @@ const message = (r: Row): GuideMessage => ({
 
 /** Those of `ids` that are messages of this guide's conversations, oldest first. Unknown and foreign ids are left out. */
 export async function readGuideMessages(guideId: string, ids: string[]): Promise<GuideMessage[]> {
-  const unique = [...new Set(ids)]
+  const unique = [...new Set(ids)].filter(id => UUID.test(id))
   const db = createServiceClient()
   const out: GuideMessage[] = []
   for (let i = 0; i < unique.length; i += IDS_PER_READ) {
