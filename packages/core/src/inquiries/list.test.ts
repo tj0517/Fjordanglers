@@ -3,7 +3,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries, type TestInquiry, type TestMessage } from '@fa/db/testing/inquiries'
 import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
+import { emitEvent } from '../events/emit'
 import { listInquiries } from './list'
+import { returnFromPostponed } from './postponed-return'
+import { transition } from './state'
 import { markInquiryRead, readingSince } from './read-marks'
 
 const at = (hour: number) => `2026-11-10T${String(hour).padStart(2, '0')}:00:00+00:00`
@@ -20,10 +23,16 @@ afterEach(async () => {
 })
 
 /** Creates them and returns their rows of the list, in the order of the list. */
+/** The screen's clock on the day of the messages, so that no silence has grown yet. */
 async function listed(...inquiries: TestInquiry[]) {
+  return listedAt(Date.parse(at(20)), ...inquiries)
+}
+
+/** The same, with the screen's clock at `now`. */
+async function listedAt(now: number, ...inquiries: TestInquiry[]) {
   const { ids, remove } = await createTestInquiries(inquiries.map(i => ({ ...i, row: { created_at: CREATED, ...i.row } })))
   cleanUp.push(remove)
-  const items = (await listInquiries(reader.id)).filter(i => ids.includes(i.id))
+  const items = (await listInquiries(reader.id, now)).filter(i => ids.includes(i.id))
   return { items, of: (index: number) => items.find(i => i.id === ids[index])!, order: items.map(i => ids.indexOf(i.id)) }
 }
 
@@ -160,8 +169,8 @@ it('phases: handed_over is Paid, sections, postponed facts, the summary; only fi
   expect(of(1)).toMatchObject({ phase: 'postponed', section: 'postponed', postponedUntil: '2027-03-01', clientWrote: true })
   expect(of(2)).toMatchObject({ section: 'open', summary: 'Czeka na link', clientWrote: false })
   expect(Object.keys(of(2)).sort()).toEqual([
-    'clientWrote', 'country', 'email', 'id', 'lastActivityAt', 'lastMessage', 'name', 'partySize', 'phase',
-    'postponedUntil', 'section', 'summary', 'tripLength', 'unread', 'waitingForUs',
+    'clientWrote', 'country', 'email', 'followUp', 'id', 'lastActivityAt', 'lastMessage', 'name', 'partySize', 'phase',
+    'postponedUntil', 'section', 'silence', 'summary', 'tripLength', 'unread', 'waitingForUs',
   ])
 })
 
@@ -247,5 +256,86 @@ describe('unread', () => {
     expect((await db.from('inquiry_read_marks').select('inquiry_id').eq('user_id', me)).data).toHaveLength(1000)
     const unread = (await listInquiries(me)).filter(i => ids.includes(i.id) && i.unread).map(i => i.id)
     expect(unread.sort()).toEqual([...lit].sort())
+  })
+})
+
+describe('silence and "Do odezwania się dziś" (FA-A.25)', () => {
+  // Four Warsaw days after the messages of at().
+  const FOUR_DAYS_ON = Date.parse('2026-11-14T10:00:00Z')
+
+  it('counts each side from our last unanswered message; automatic mails and drafts do not count', async () => {
+    const { of } = await listedAt(FOUR_DAYS_ON,
+      { row: { status: 'offer_presented' }, messages: [client(1), us(2)] },
+      { row: { status: 'offer_presented' }, messages: [us(1), client(2)] },
+      { row: { status: 'qualifying' }, messages: [client(1), { ...us(2), automatic: true }, { ...us(3), status: 'draft' }] },
+      { row: { status: 'waiting_guide' }, messages: [us(1), { ...us(2), who: 'us-to-guide' }] },
+      { row: { status: 'waiting_guide' }, messages: [client(1), { ...us(2), who: 'us-to-guide' }, guide(3)] },
+      { row: { status: 'waiting_guide' }, messages: [client(1)] },
+      { row: { status: 'qualifying' } },
+      { row: { status: 'lost' }, messages: [us(1)] },
+    )
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map(i => of(i).silence)).toEqual([
+      { client: 4, guide: null },
+      { client: null, guide: null },
+      { client: null, guide: null },
+      { client: 4, guide: 4 },
+      { client: null, guide: null },
+      { client: null, guide: null },
+      { client: 4, guide: null },
+      { client: null, guide: null },
+    ])
+  })
+
+  it('the section holds what passed its threshold, New, and nothing closed; the rest stays in the main list', async () => {
+    const day = (d: number, hour = 9) => `2026-11-${String(d).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00+00:00`
+    const ours = (d: number): TestMessage => ({ who: 'us', at: day(d), body: 'from us' })
+    const toGuide = (d: number): TestMessage => ({ who: 'us-to-guide', at: day(d), body: 'to the guide' })
+    const { of } = await listedAt(FOUR_DAYS_ON,
+      { row: { status: 'qualifying' }, messages: [ours(12)] },
+      { row: { status: 'qualifying' }, messages: [ours(13)] },
+      { row: { status: 'waiting_guide' }, messages: [toGuide(13)] },
+      { row: { status: 'waiting_guide' }, messages: [toGuide(14)] },
+      { row: { status: 'offer_presented' }, messages: [ours(11)] },
+      { row: { status: 'offer_presented' }, messages: [ours(12)] },
+      { row: { status: 'awaiting_payment' }, messages: [ours(12)] },
+      { row: { status: 'new' } },
+      { row: { status: 'paid' }, messages: [ours(1)] },
+    )
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [of(i).section, of(i).followUp])).toEqual([
+      ['today', 'silence'], ['open', null],
+      ['today', 'silence'], ['open', null],
+      ['today', 'silence'], ['open', null],
+      ['today', 'silence'],
+      ['today', 'new'],
+      ['closed', null],
+    ])
+  })
+
+  it('back from Postponed by the cron today: in the section, on top, "returned"; by a person or on another day: not', async () => {
+    // A far date, so that a run of the cron in another test file never takes these.
+    const back = { row: { status: 'postponed' as const, postponed_from: 'offer_presented', postponed_until: '2099-03-01' }, messages: [client(1)] }
+    const { ids, remove } = await createTestInquiries([back, back, back, { row: { status: 'qualifying' }, messages: [us(1)] }])
+    cleanUp.push(remove)
+    const db = createServiceClient()
+    expect(await returnFromPostponed(db, { id: ids[0], postponed_from: 'offer_presented' })).toBe('returned')
+    await transition(db, ids[1], 'offer_presented', { actor: { kind: 'system' } })
+    await transition(db, ids[2], 'offer_presented', { actor: { kind: 'system' }, source: 'cron' })
+    await emitEvent(db, {
+      inquiryId: ids[3], type: 'status.changed', actor: { kind: 'system' }, source: 'cron',
+      fromStatus: 'postponed', toStatus: 'qualifying', occurredAt: new Date(Date.now() - 2 * 86_400_000),
+    })
+
+    const items = (await listInquiries(reader.id)).filter(i => ids.includes(i.id))
+    const of = (i: number) => items.find(item => item.id === ids[i])!
+    // The last one came back two days ago: in the section only for its silence (Collecting info, ours unanswered).
+    expect([0, 1, 2, 3].map(i => of(i).followUp)).toEqual(['returned', null, 'returned', 'silence'])
+    expect(of(0).section).toBe('today')
+    expect(of(1).section).toBe('open')
+    // The section is on top, and in it what came back today goes first.
+    const all = await listInquiries(reader.id)
+    const section = all.filter(i => i.section === 'today')
+    expect(all.slice(0, section.length)).toEqual(section)
+    const reasons = section.map(i => i.followUp)
+    expect(reasons).toEqual([...reasons].sort((a, b) => Number(b === 'returned') - Number(a === 'returned')))
   })
 })

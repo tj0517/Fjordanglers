@@ -31,6 +31,10 @@
       "browser": null,
       "default": "./src/inquiries/list.ts"
     },
+    "./inquiries/postponed-return": {
+      "browser": null,
+      "default": "./src/inquiries/postponed-return.ts"
+    },
     "./inquiries/read-marks": {
       "browser": null,
       "default": "./src/inquiries/read-marks.ts"
