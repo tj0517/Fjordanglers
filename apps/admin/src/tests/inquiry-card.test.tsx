@@ -14,7 +14,7 @@ const NOW = Date.parse('2026-12-20T12:00:00Z')
 const CARD: InquiryCard = {
   id: 'a', name: 'John P.', email: 'john@example.test', phone: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
   depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null,
-  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z',
+  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null },
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} />)
 const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', ...over })
@@ -47,6 +47,13 @@ describe('the header', () => {
     expect(done).toMatch(/<input type="checkbox"[^>]*disabled/)
     expect(done).toContain('Krzychu, 12 Dec, 14:02')
     expect(header({ phase: 'completed', next: [] })).not.toContain('Handed over')
+  })
+
+  it('silence counters (FA-A.25): each side that has one, none without', () => {
+    expect(header({ silence: { client: 4, guide: 1 } })).toContain('<p class="mt-1 text-foreground/55">cisza klienta: 4 dni · cisza przewodnika: 1 dzień</p>')
+    expect(header({ silence: { client: 0, guide: null } })).toContain('>cisza klienta: 0 dni</p>')
+    expect(header({ silence: { client: null, guide: 2 } })).toContain('>cisza przewodnika: 2 dni</p>')
+    expect(header()).not.toContain('cisza')
   })
 
   it('Postponed: the return date and the mark', () => {
@@ -92,6 +99,7 @@ describe('the history', () => {
   const said = (e: CardEvent) => { const { what, details } = eventText(e, NOW); return [what, details, eventWho(e)] }
   it.each<[CardEvent, [string, string | null, string | null]]>([
     [event('status.changed', { fromStatus: 'qualifying', toStatus: 'postponed', payload: { postponed_until: '2027-03-01', reason: 'Asked' }, actorName: 'Krzychu' }), ['Phase: Collecting info → Postponed', 'returns 1 Mar 2027 · Asked', 'Krzychu']],
+    [event('status.changed', { fromStatus: 'postponed', toStatus: 'offer_presented', payload: { reason: 'The return date the client asked for' }, actor: 'system' }), ['Phase: Postponed → Offer presented', 'The return date the client asked for', 'System']],
     [event('inquiry.return_date_changed', { payload: { from: '2027-03-01', to: '2027-04-01' }, actorName: 'Krzychu' }), ['Return date: 1 Mar 2027 → 1 Apr 2027', null, 'Krzychu']],
     [event('inquiry.lost', { payload: { lost_reason_code: 'price', note: 'Too much' } }), ['Lost: Price too high', 'Too much', null]],
     [event('payment.received', { payload: { amount_cents: 70_050, currency: 'EUR' }, actor: 'system' }), ['Deposit received', '700.50 EUR', 'System']],

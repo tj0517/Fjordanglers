@@ -12,7 +12,8 @@ const NOW = Date.parse('2026-12-20T12:00:00Z')
 const item = (id: string, over: Partial<InquiryListItem> = {}): InquiryListItem => ({
   id, name: `Name ${id}`, email: `${id}@example.test`, phase: 'qualifying', section: 'open', country: 'Iceland', partySize: 2,
   tripLength: '3 days', lastActivityAt: '2026-12-20T10:00:00Z', lastMessage: { from: 'client', channel: 'email', text: 'Hello' },
-  summary: null, waitingForUs: false, postponedUntil: null, clientWrote: false, unread: false, ...over,
+  summary: null, waitingForUs: false, postponedUntil: null, clientWrote: false, unread: false,
+  silence: { client: null, guide: null }, followUp: null, ...over,
 })
 const ITEMS = [
   item('anna', { phase: 'new', waitingForUs: true }),
@@ -126,4 +127,45 @@ it('times by the Warsaw clock', () => {
     ago('2026-12-19T22:30:00Z', Date.parse('2026-12-19T23:10:00Z')), ago('2026-10-24T22:30:00Z', Date.parse('2026-10-26T10:00:00Z')),
   ]).toEqual(['just now', '12 min ago', '2h ago', 'yesterday', '18 Dec', '18 Dec 2025', '40 min ago', 'yesterday'])
   expect(dateText('2027-01-05', '2026-12-20')).toBe('5 Jan 2027')
+})
+
+describe('"Do odezwania się dziś" (FA-A.25)', () => {
+  const TODAY = [
+    item('hana', { phase: 'offer_presented', section: 'today', followUp: 'returned' }),
+    item('iris', { phase: 'new', section: 'today', followUp: 'new', waitingForUs: true }),
+    item('jon', { phase: 'waiting_guide', section: 'today', followUp: 'silence', silence: { client: 0, guide: 1 } }),
+    item('kai', { phase: 'offer_presented', section: 'today', followUp: 'silence', silence: { client: 4, guide: null }, country: 'Norway' }),
+  ]
+  const ALL = [...TODAY, ...ITEMS, item('lena', { silence: { client: 1, guide: null } })]
+
+  it('is its own part of the list, on top, with its number; the rows are not repeated below', () => {
+    const { today, open } = filterInquiries(ALL, NONE)
+    expect(today.map(i => i.id)).toEqual(['hana', 'iris', 'jon', 'kai'])
+    expect(open.map(i => i.id)).toEqual(['anna', 'bert', 'cleo', 'lena'])
+    const html = render(ALL)
+    expect(html).toContain('<h2 id="follow-up-today" class="py-1 text-sm f-body font-semibold text-foreground">Do odezwania się dziś (4)</h2>')
+    expect(html.indexOf('Do odezwania się dziś')).toBeLessThan(html.indexOf('data-inquiry="anna"'))
+    expect(html.match(/data-inquiry="kai"/g)).toHaveLength(1)
+  })
+
+  it('the filters apply to it, and its number follows them', () => {
+    expect(render(ALL, 'country=Norway')).toContain('Do odezwania się dziś (1)')
+    expect(filterInquiries(ALL, { ...NONE, waiting: true }).today.map(i => i.id)).toEqual(['iris'])
+  })
+
+  it('with nothing in it there is no section', () => {
+    expect(render(ITEMS)).not.toContain('Do odezwania')
+    expect(render(ALL, 'country=Iceland&phase=qualifying')).not.toContain('Do odezwania')
+  })
+
+  it('rows say why: back today on the client\'s date, and each silence counter', () => {
+    const html = render(ALL)
+    expect(rowOf(html, 'hana')).toContain('<span class="font-semibold whitespace-nowrap">klient prosił o kontakt dziś</span>')
+    expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza klienta: 0 dni</span>')
+    expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza przewodnika: 1 dzień</span>')
+    expect(rowOf(html, 'kai')).toContain('cisza klienta: 4 dni')
+    expect(rowOf(html, 'lena')).toContain('cisza klienta: 1 dzień')
+    for (const id of ['hana', 'iris', 'anna']) expect(rowOf(html, id)).not.toContain('cisza')
+    expect(rowOf(html, 'kai')).not.toContain('kontakt dziś')
+  })
 })
