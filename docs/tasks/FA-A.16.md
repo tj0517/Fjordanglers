@@ -10,7 +10,7 @@ effort: high
 agent: fa-core
 branch: feat/fa-a.16-guide-management
 depends_on: [FA-A.11]
-pr: "#304 (migracja), #PRNUM (kod)"
+pr: [304, 308]
 blocked_by_questions: []
 touches_db: true
 touches_prod: true
