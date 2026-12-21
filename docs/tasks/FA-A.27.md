@@ -9,7 +9,7 @@ model_approved:
 effort: medium
 agent: fa-core
 branch: feat/fa-a.27-guide-request-from-card (code) · feat/fa-a.27-guide-request-db (migration)
-pr: [306, CODE_PR]
+pr: [306, 307]
 depends_on: [FA-A.23]
 blocked_by_questions: []
 touches_db: true
