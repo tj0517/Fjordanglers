@@ -2,7 +2,7 @@
 id: FA-A.16
 title: Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -98,3 +98,4 @@ supabase db reset && supabase db diff --local
 - 2026-12-21, tj: «New calendar link» — panel najpierw sprawdza, czy łączenie kalendarza działa na stronie; jeśli nie, przycisk mówi zespołowi, że kalendarz jest niedostępny, i link nie powstaje.
 - 2026-12-21, tj: #304 — tj scala i uruchamia `deploy-db.yml` na jego commicie scalenia.
 - 2026-12-21: migracja #304 przemianowana `20261221120000` → `20261221160000`: wersja 20261221120000 to na prod `fa_a29_post_deposit_care` (#303, scalone po otwarciu #304); bez tego `deploy-db.yml` uznałby migrację FA-A.16 za zastosowaną.
+- 2026-12-21, tj: review OK (#304, #308, #309). All acceptance criteria proven: e2e upload → guide folder → agreement proof → audit row with the person; storage red proofs (anon, angler, another guide's session, loosened policy) and action guards; card screenshots in docs/proofs/FA-A.16/; live preview seen and accepted. Migrations 20261221160000 and 20261221170000 applied on prod (deploy-db.yml runs 50848252488 and 50889669408) and read back. Scope widened by tj: guide-photos upload hole closed (#309) and the calendar-link availability check. CI evidence for the code is 9d2826b3 (all green); 75a705e2 differs only by the task file, its db failures are unrelated CI flakes — tj merges on the green code run.
