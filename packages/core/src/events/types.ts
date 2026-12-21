@@ -41,6 +41,9 @@ const EMITTED_EVENT_TYPES = [
   'offer.updated',            // admin edits the offer's options in place (FA-1.74); payload: offer_id, before, after
   'offer.reverted',           // admin steps the offer back (FA-1.76): accepted→presented, presented→draft, declined→draft; payload: offer_id, from, to (+ option_id, link_id, deposit_cleared)
   'offer.superseded',         // admin replaces a declined offer with a new one (FA-1.76); payload: offer_id, superseded_by
+  'offer.drafted',            // a person drafts the offer on the new inquiry card (FA-A.26, offer_card_save); payload: offer_id, guide_id, location, option
+                              // (offer.updated / offer.superseded / deposit.amount_set / offer.accepted are written by the same functions, in the same transaction)
+  'payment.link_switched_off', // the active link was switched off in Stripe and taken off the inquiry without a new amount being saved (FA-A.26); payload: link_id, reason
   'payment.link_sent',        // Stripe Payment Link generated from the app (FA-1.12); payload: amount_cents, currency, link_id (+ product_id, name, description from FA-1.77)
   'payment.link_details_updated', // admin renames the active link's Stripe product, URL unchanged (FA-1.77); payload: link_id, product_id, before, after
   'payment.received',         // checkout.session.completed webhook; UnmatchedLinker as fallback

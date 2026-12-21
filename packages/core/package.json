@@ -39,6 +39,10 @@
       "browser": null,
       "default": "./src/messages/*.ts"
     },
+    "./offers/card-offer": {
+      "browser": null,
+      "default": "./src/offers/card-offer.ts"
+    },
     "./stripe/product-details": "./src/stripe/product-details.ts",
     "./stripe/*": {
       "browser": null,

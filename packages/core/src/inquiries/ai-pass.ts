@@ -72,7 +72,8 @@ const GUIDE_ANSWERS: Record<string, string> = {
   accepted: 'accepted', declined: 'declined', other_dates: 'proposed other dates',
 }
 
-async function readThread(client: DbClient, inquiryId: string) {
+/** The thread as the AI reads it: the form, the messages that left drafts, the guide requests (also FA-A.26). */
+export async function readThread(client: DbClient, inquiryId: string) {
   const [inquiryRead, messagesRead, eventsRead] = await Promise.all([
     client.from('inquiries')
       .select('created_at, source, message, requested_dates, party_size, trip_length, trip_country, brief, selected_option, postponed_until, deposit_paid_at')

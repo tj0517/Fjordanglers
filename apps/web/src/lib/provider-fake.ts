@@ -1,0 +1,58 @@
+/**
+ * PROVIDERS_DEV_FAKE — local stand-ins for Stripe and the AI, for the browser test and the live walk of
+ * the offer on the panel's card (FA-A.26, tj 2026-12-20). The twin of RESEND_DEV_FAKE.
+ *
+ * With the flag set the site's Stripe client is this fake: a payment link is
+ * `https://buy.stripe.test/<id>`, switching one off succeeds, and every other Stripe call throws, so
+ * nothing silently pretends to work. The AI read of the offer draft returns no facts, so the form opens
+ * for a person to fill. Nothing leaves the machine.
+ *
+ * Production refuses to start with the flag set — see assertNoProviderFakeInProduction() in src/lib/env.ts.
+ *
+ * SERVER-ONLY.
+ */
+import { randomBytes } from 'node:crypto'
+import type Stripe from 'stripe'
+import type { AskModel } from '@fa/core/ai/read-offer'
+
+export function areProvidersFaked(): boolean {
+  return process.env.PROVIDERS_DEV_FAKE === '1'
+}
+
+const id = (prefix: string) => `${prefix}_fake${randomBytes(6).toString('hex')}`
+const logged = <T>(what: string, result: T): T => {
+  console.info(`[stripe] PROVIDERS_DEV_FAKE=1 — not sent: ${what}`)
+  return result
+}
+
+const RESOURCES: Record<string, Record<string, (...args: never[]) => Promise<unknown>>> = {
+  products:     { create: async () => logged('products.create', { id: id('prod') }) },
+  prices:       { create: async () => logged('prices.create', { id: id('price') }) },
+  paymentLinks: {
+    create: async () => { const link = id('plink'); return logged('paymentLinks.create', { id: link, url: `https://buy.stripe.test/${link}` }) },
+    update: async () => logged('paymentLinks.update', {}),
+  },
+}
+
+/** A Stripe client that answers the deposit-link calls locally and refuses everything else. */
+export function fakeStripe(): Stripe {
+  return new Proxy({} as Stripe, {
+    get: (_target, resource) => {
+      if (typeof resource !== 'string') return undefined
+      const methods = RESOURCES[resource]
+      return new Proxy({}, {
+        get: (_m, method) => {
+          const call = typeof method === 'string' ? methods?.[method] : undefined
+          if (call != null) return call
+          return () => { throw new Error(`PROVIDERS_DEV_FAKE: stripe.${resource}.${String(method)} is not faked`) }
+        },
+      })
+    },
+  })
+}
+
+/** The AI read of the offer draft: no facts, so the form opens for a person to fill. */
+export const fakeAsk: AskModel = async () => {
+  console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: offer draft read')
+  return { guide: null, item: null, anglers: null, days: null, date_from: null, date_to: null }
+}

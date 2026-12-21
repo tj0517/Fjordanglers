@@ -351,6 +351,17 @@ import { draftDepositLinkMessage } from '@fa/core/ai/draft-deposit-link'
 
 const PRODUCT = { name: 'Salmon week — 12 Jun · 2 people', description: 'Booking fee, edited by the admin.' }
 
+/**
+ * An update that succeeds, awaited after `.eq()` or, as the link's compare-and-set write does since
+ * FA-A.26, after `.eq().is()/.eq().select().maybeSingle()`.
+ */
+function updated() {
+  const chain: Record<string, unknown> = { error: null }
+  for (const step of ['eq', 'is', 'select']) chain[step] = () => chain
+  chain.maybeSingle = async () => ({ data: { id: 'inq-1' }, error: null })
+  return chain
+}
+
 describe('createPaymentLink — FA-1.29', () => {
   it('returns error when deposit_amount_cents is null, no Stripe call', async () => {
     mockAdmin()
@@ -447,7 +458,7 @@ describe('createPaymentLink — FA-1.29', () => {
                 }),
               }),
             }),
-            update: () => ({ eq: () => ({ error: null }) }),
+            update: () => updated(),
           }
         }
         if (table === 'inquiry_events') {
@@ -473,7 +484,7 @@ describe('createPaymentLink — FA-1.29', () => {
         // messages insert + inquiry_events insert
         return {
           insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'row-x' }, error: null }) }) }),
-          update: () => ({ eq: () => ({ error: null }) }),
+          update: () => updated(),
         }
       },
     } as unknown as ReturnType<typeof createServiceClient>)
@@ -509,12 +520,12 @@ describe('createPaymentLink — FA-1.29', () => {
                 }),
               }),
             }),
-            update: () => ({ eq: () => ({ error: null }) }),
+            update: () => updated(),
           }
         }
         return {
           insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'row-x' }, error: null }) }) }),
-          update: () => ({ eq: () => ({ error: null }) }),
+          update: () => updated(),
         }
       },
     } as unknown as ReturnType<typeof createServiceClient>)
@@ -548,12 +559,12 @@ describe('createPaymentLink — FA-1.29', () => {
                 }),
               }),
             }),
-            update: () => ({ eq: () => ({ error: null }) }),
+            update: () => updated(),
           }
         }
         return {
           insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'row-y' }, error: null }) }) }),
-          update: () => ({ eq: () => ({ error: null }) }),
+          update: () => updated(),
         }
       },
     } as unknown as ReturnType<typeof createServiceClient>)
@@ -649,7 +660,7 @@ describe('createPaymentLink — FA-1.29', () => {
                 }),
               }),
             }),
-            update: () => ({ eq: () => ({ error: null }) }),
+            update: () => updated(),
           }
         }
         if (table === 'messages') {
@@ -663,12 +674,12 @@ describe('createPaymentLink — FA-1.29', () => {
               }),
             }),
             insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'row-df' }, error: null }) }) }),
-            update: () => ({ eq: () => ({ error: null }) }),
+            update: () => updated(),
           }
         }
         return {
           insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'row-df' }, error: null }) }) }),
-          update: () => ({ eq: () => ({ error: null }) }),
+          update: () => updated(),
         }
       },
     } as unknown as ReturnType<typeof createServiceClient>)
@@ -709,7 +720,7 @@ describe('createPaymentLink — FA-1.29', () => {
                 }),
               }),
             }),
-            update: () => ({ eq: () => ({ error: null }) }),
+            update: () => updated(),
           }
         }
         if (table === 'messages') {
@@ -727,7 +738,7 @@ describe('createPaymentLink — FA-1.29', () => {
         }
         return {
           insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'row-x' }, error: null }) }) }),
-          update: () => ({ eq: () => ({ error: null }) }),
+          update: () => updated(),
         }
       },
     } as unknown as ReturnType<typeof createServiceClient>)
@@ -766,7 +777,7 @@ describe('createPaymentLink — FA-1.29', () => {
                 }),
               }),
             }),
-            update: () => ({ eq: () => ({ error: null }) }),
+            update: () => updated(),
           }
         }
         if (table === 'inquiry_events') {
@@ -790,7 +801,7 @@ describe('createPaymentLink — FA-1.29', () => {
         }
         return {
           insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'row-x' }, error: null }) }) }),
-          update: () => ({ eq: () => ({ error: null }) }),
+          update: () => updated(),
         }
       },
     } as unknown as ReturnType<typeof createServiceClient>)

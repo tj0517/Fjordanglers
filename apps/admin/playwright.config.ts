@@ -44,7 +44,8 @@ export default defineConfig({
       command: `pnpm exec next build && pnpm exec next start --port ${sitePort}`,
       cwd: '../web',
       url: `${site}/login`,
-      env: { ...shared, NEXT_PUBLIC_APP_URL: site },
+      // Stripe and the AI answer locally (FA-A.26): the e2e has placeholder keys and calls no provider.
+      env: { ...shared, NEXT_PUBLIC_APP_URL: site, PROVIDERS_DEV_FAKE: '1' },
       reuseExistingServer: false,
       timeout: 300_000,
     },

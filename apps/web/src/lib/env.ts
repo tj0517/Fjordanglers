@@ -198,8 +198,19 @@ export function assertNoEmailFakeInProduction(vars: Record<string, string | unde
   }
 }
 
+/** The same refusal for the Stripe and AI stand-ins of src/lib/provider-fake.ts (FA-A.26). */
+export function assertNoProviderFakeInProduction(vars: Record<string, string | undefined>): void {
+  if (vars.VERCEL_ENV === 'production' && vars.PROVIDERS_DEV_FAKE === '1') {
+    throw new Error(
+      '\n❌ PROVIDERS_DEV_FAKE=1 is set on a production deployment (VERCEL_ENV=production).\n' +
+        'Remove PROVIDERS_DEV_FAKE from the production environment: with it set, no payment link is real.',
+    )
+  }
+}
+
 function validateEnv(): Env {
   assertNoEmailFakeInProduction(process.env)
+  assertNoProviderFakeInProduction(process.env)
 
   const result = envSchema.safeParse(process.env)
 

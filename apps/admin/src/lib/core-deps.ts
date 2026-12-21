@@ -8,6 +8,7 @@ import { fetchEurRateOn } from '@fa/core/eur-rate'
 import { env } from '@fa/db/env'
 import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
+import type { OfferDeps } from '@fa/core/offers/card-offer'
 import { callSite } from './cms/public-site'
 
 /**
@@ -21,6 +22,12 @@ export const pastPaymentDeps = (inquiryId: string): RecordPastPaymentDeps => ({
   fetchEurRateOn,
   // Longer than a refresh: the site waits for Stripe.
   deactivatePaymentLink: linkId => callSite('/api/deposit-link-off', { inquiryId, linkId }, 15_000),
+})
+
+export const offerDeps = (inquiryId: string): OfferDeps => ({
+  fetchEurRateOn,
+  switchOffLink: linkId => callSite('/api/deposit-link-off', { inquiryId, linkId }, 15_000),
+  funnel:        funnelDeps,
 })
 
 /** The archive's embeddings provider (FA-A.14). The key is read at call time; without it indexing reports so. */

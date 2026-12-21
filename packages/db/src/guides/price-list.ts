@@ -16,6 +16,8 @@ const PriceEntrySchema = z.object({
   /** An area of the same guide (./areas); null = all areas. */
   areaId:    z.uuid().nullable(),
   currency:  z.string().regex(/^[A-Z]{3}$/),
+  /** The days the price covers (FA-A.26): 1 = a day price, more = a price for a whole trip of that length. */
+  days:      z.number().int().min(1).max(60).default(1),
   validFrom: day,
   validTo:   day,
   /** One price per number of anglers, for the whole group, in integer minor units. */
@@ -27,16 +29,18 @@ const PriceEntrySchema = z.object({
   .refine(e => new Set(e.prices.map(p => p.anglers)).size === e.prices.length, 'two prices for the same number of anglers')
   .refine(e => e.validFrom == null || e.validTo == null || e.validTo >= e.validFrom, 'the entry ends before it starts')
 
-export type PriceEntryContent = z.infer<typeof PriceEntrySchema>
+/** What a caller gives; without `days` the entry is a day price. */
+export type PriceEntryContent = z.input<typeof PriceEntrySchema>
 
 function contentArgs(entry: PriceEntryContent) {
   const result = PriceEntrySchema.safeParse(entry)
   if (!result.success) {
     throw new GuideFactError('invalid', result.error.issues.map(i => [i.path.join('.'), i.message].filter(Boolean).join(': ')).join('; '))
   }
-  const { name, areaId, currency, validFrom, validTo, prices } = result.data
+  const { name, areaId, currency, days, validFrom, validTo, prices } = result.data
   return {
     p_name:       name,
+    p_days:       days,
     p_area_id:    areaId ?? undefined,
     p_currency:   currency,
     p_valid_from: validFrom ?? undefined,
@@ -134,7 +138,7 @@ export async function rejectPriceEntry(entryId: string, actorId: string): Promis
   return data
 }
 
-export interface StoredPriceEntry extends FactRecord, PriceEntryContent {}
+export interface StoredPriceEntry extends FactRecord, z.output<typeof PriceEntrySchema> {}
 
 /** All entries of a guide in every state, oldest first; prices by number of anglers. */
 export async function readPriceList(guideId: string): Promise<StoredPriceEntry[]> {
@@ -147,6 +151,7 @@ export async function readPriceList(guideId: string): Promise<StoredPriceEntry[]
     name:      row.name,
     areaId:    row.area_id,
     currency:  row.currency,
+    days:      row.days,
     validFrom: row.valid_from,
     validTo:   row.valid_to,
     prices:    row.guide_price_entry_prices

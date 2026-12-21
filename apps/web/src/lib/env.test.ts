@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import type { envSchema as EnvSchemaType, assertNoEmailFakeInProduction as AssertNoEmailFakeType } from './env'
+import type {
+  envSchema as EnvSchemaType, assertNoEmailFakeInProduction as AssertNoEmailFakeType,
+  assertNoProviderFakeInProduction as AssertNoProviderFakeType,
+} from './env'
 
 // env.ts validates the full process.env at module-load time (see env.ts:149-152).
 // That throws in the test environment (missing STRIPE_SECRET_KEY etc.) before we
@@ -8,10 +11,21 @@ import type { envSchema as EnvSchemaType, assertNoEmailFakeInProduction as Asser
 // phase) — reusing it here for the test import, not adding a new one.
 let envSchema: typeof EnvSchemaType
 let assertNoEmailFakeInProduction: typeof AssertNoEmailFakeType
+let assertNoProviderFakeInProduction: typeof AssertNoProviderFakeType
 
 beforeAll(async () => {
   process.env.NEXT_PHASE = 'phase-production-build'
-  ;({ envSchema, assertNoEmailFakeInProduction } = await import('./env'))
+  ;({ envSchema, assertNoEmailFakeInProduction, assertNoProviderFakeInProduction } = await import('./env'))
+})
+
+// FA-A.26: the Stripe and AI stand-ins never run on production.
+describe('PROVIDERS_DEV_FAKE on production', () => {
+  it('RED: VERCEL_ENV=production + PROVIDERS_DEV_FAKE=1 → throws and names the variable', () => {
+    expect(() => assertNoProviderFakeInProduction({ VERCEL_ENV: 'production', PROVIDERS_DEV_FAKE: '1' })).toThrow(/PROVIDERS_DEV_FAKE/)
+  })
+  it.each([{ VERCEL_ENV: 'production' }, { VERCEL_ENV: 'preview', PROVIDERS_DEV_FAKE: '1' }, { PROVIDERS_DEV_FAKE: '1' }])('%o → passes', (vars) => {
+    expect(() => assertNoProviderFakeInProduction(vars)).not.toThrow()
+  })
 })
 
 // FA-1.58 (D1): RESEND_DEV_FAKE on production must stop start-up, not silently drop customer e-mail.

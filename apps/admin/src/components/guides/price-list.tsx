@@ -9,11 +9,11 @@ import { useSave } from '@/lib/use-save'
 import { Dates, EntryText, Labelled, Preview, rangeOf, redated, type AreaName, type Content, type DateRange } from './price-parts'
 import { Button, CARD, ErrorText, INPUT, SMALL_LABEL, Source } from './ui'
 
-const EMPTY_FORM: PriceForm = { name: '', areaId: '', currency: '', validFrom: '', validTo: '', prices: [{ anglers: '', price: '' }] }
+const EMPTY_FORM: PriceForm = { name: '', areaId: '', currency: '', days: '1', validFrom: '', validTo: '', prices: [{ anglers: '', price: '' }] }
 
 function formOf(entry: PriceView): PriceForm {
   return {
-    name: entry.name, areaId: entry.areaId ?? '', currency: entry.currency, ...rangeOf(entry),
+    name: entry.name, areaId: entry.areaId ?? '', currency: entry.currency, days: String(entry.days ?? 1), ...rangeOf(entry),
     prices: entry.prices.map(p => ({ anglers: String(p.anglers), price: priceToText(p.priceCents) })),
   }
 }
@@ -162,6 +162,7 @@ function EntryForm({ form, areas, disabled, onChange }: {
           </select>
         </Labelled>
         <Labelled label="Currency"><input className={`${INPUT} uppercase`} maxLength={3} disabled={disabled} value={form.currency} onChange={e => onChange({ ...form, currency: e.target.value })} /></Labelled>
+        <Labelled label="Days"><input className={INPUT} inputMode="numeric" disabled={disabled} value={form.days ?? '1'} onChange={e => onChange({ ...form, days: e.target.value })} /></Labelled>
         <Dates value={form} disabled={disabled} onChange={dates => onChange({ ...form, ...dates })} />
       </div>
       <div className="mt-3 grid gap-2">
