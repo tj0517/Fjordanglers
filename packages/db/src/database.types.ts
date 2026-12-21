@@ -5783,6 +5783,10 @@ export type Database = {
           trip_title: string
         }[]
       }
+      set_inquiry_requested_dates: {
+        Args: { p_admin_id: string; p_dates: string[]; p_inquiry_id: string }
+        Returns: boolean
+      }
       slugify: { Args: { txt: string }; Returns: string }
       st_3dclosestpoint: {
         Args: { geom1: unknown; geom2: unknown }
