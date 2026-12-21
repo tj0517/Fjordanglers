@@ -8,6 +8,7 @@ import { PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import type { ActorKind } from '../events/types'
 import { experienceCountriesOf } from './experience-lookup'
+import { silenceOf, warsawDayOf, type Silence } from './follow-up'
 import {
   arrivalOf, authorOf, latestOf, REACHED, tripFacts, type MessageAuthor, type MessageChannel, type TripFacts,
 } from './screen-facts'
@@ -59,6 +60,8 @@ export interface InquiryCard extends TripFacts {
   history:        CardEvent[]
   /** What this card shows reaches up to here; for markInquiryRead(). */
   seenThrough:    string
+  /** Days of silence on each side, as on the list (FA-A.25). */
+  silence:        Silence
 }
 
 const COLUMNS = `
@@ -95,14 +98,15 @@ async function guideNames(ids: string[]): Promise<Record<string, string>> {
   return Object.fromEntries(data.map(g => [g.id, g.full_name]))
 }
 
-export async function readInquiryCard(inquiryId: string): Promise<InquiryCard | null> {
+/** `now`: the screen's clock, for the silence counters. */
+export async function readInquiryCard(inquiryId: string, now: number = Date.now()): Promise<InquiryCard | null> {
   const db = createServiceClient()
   const { data: row, error } = await db.from('inquiries').select(COLUMNS).eq('id', inquiryId).maybeSingle()
   if (error != null) throw new Error(`inquiry: ${error.message}`)
   if (row == null) return null
 
   const [messages, events, countries] = await Promise.all([
-    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, occurred_at, created_at')
+    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, automatic, occurred_at, created_at')
       .eq('inquiry_id', inquiryId).in('status', REACHED).gt('id', after).order('id').limit(PAGE)),
     readAll(after => db.from('inquiry_events')
       .select('id, type, from_status, to_status, channel, payload, actor_kind, actor_id, occurred_at, created_at')
@@ -118,6 +122,17 @@ export async function readInquiryCard(inquiryId: string): Promise<InquiryCard | 
     guideNames(actors('guide')),
   ])
 
+  // Newest first among what counts for a silence: an automatic mail never breaks one.
+  const spoken = messages.filter(m => !m.automatic).reverse()
+  const phase = canonicalStatus(row.status)
+  const silence = silenceOf({
+    phase,
+    createdAt:      row.created_at,
+    lastWithClient: spoken.find(m => m.counterpart === 'angler'),
+    lastWithGuide:  spoken.find(m => m.counterpart === 'guide'),
+    today:          warsawDayOf(now),
+  })
+
   const form = row.message?.trim() ?? ''
   return {
     ...tripFacts(row, countries.get(row.id) ?? null),
@@ -126,7 +141,7 @@ export async function readInquiryCard(inquiryId: string): Promise<InquiryCard | 
     email:          row.angler_email,
     phone:          row.angler_phone?.trim() || null,
     status:         row.status,
-    phase:          canonicalStatus(row.status),
+    phase,
     next:           nextStatuses(row.status, row.postponed_from),
     depositPaid:    row.deposit_paid_at != null,
     postponedUntil: row.postponed_until,
@@ -154,5 +169,6 @@ export async function readInquiryCard(inquiryId: string): Promise<InquiryCard | 
       arrivalOf(row.created_at, events.find(e => e.type === 'inquiry.created')),
       ...messages.map(m => m.created_at),
     ),
+    silence,
   }
 }

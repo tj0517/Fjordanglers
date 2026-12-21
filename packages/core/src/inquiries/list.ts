@@ -7,13 +7,17 @@ import { PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { experienceCountriesOf } from './experience-lookup'
 import { readingSince } from './read-marks'
+import { followUpReason, silenceOf, warsawDayOf, type FollowUpReason, type Silence } from './follow-up'
 import {
   arrivalOf, authorOf, latestOf, REACHED, tripFacts, type MessageAuthor, type MessageChannel, type TripFacts,
 } from './screen-facts'
 import { canonicalStatus } from './state'
 
-/** Where a row stands on the screen: the main list, or one of the two collapsed sections. */
-type InquirySection = 'open' | 'postponed' | 'closed'
+/**
+ * Where a row stands on the screen: "Do odezwania się dziś" on top (FA-A.25; open ones a person should get
+ * back to today, shown only there), the main list, or one of the two collapsed sections.
+ */
+type InquirySection = 'today' | 'open' | 'postponed' | 'closed'
 
 export interface InquiryListMessage {
   from:    MessageAuthor
@@ -42,6 +46,10 @@ export interface InquiryListItem extends TripFacts {
   clientWrote:    boolean
   /** Something from the client or the guide, or the inquiry itself, that this person has not opened yet. */
   unread:         boolean
+  /** Days of silence on each side (FA-A.25); null where there is no counter. */
+  silence:        Silence
+  /** Why it is in "Do odezwania się dziś"; null when it is not. */
+  followUp:       FollowUpReason | null
 }
 
 const CLOSED = ['paid', 'completed', 'lost', 'cancelled']
@@ -57,9 +65,11 @@ const COLUMNS = `
   details:inquiry_trip_details(confirmed_party_size),
   ai:inquiry_ai_summaries(headline, trip_location, trip_party_size, trip_days),
   last:messages!messages_inquiry_id_fkey(body, channel, direction, counterpart, occurred_at),
-  last_with_client:messages!messages_inquiry_id_fkey(direction),
+  last_with_client:messages!messages_inquiry_id_fkey(direction, occurred_at),
+  last_with_guide:messages!messages_inquiry_id_fkey(direction, occurred_at),
   last_received:messages!messages_inquiry_id_fkey(created_at),
-  created:inquiry_events(created_at),
+  created:inquiry_events!inquiry_events_inquiry_id_fkey(created_at),
+  returned:inquiry_events!inquiry_events_inquiry_id_fkey(occurred_at),
   read:inquiry_read_marks(seen_through)
 ` as const
 
@@ -74,9 +84,15 @@ function readInquiries(userId: string) {
     .in('last_with_client.status', REACHED).eq('last_with_client.counterpart', 'angler').eq('last_with_client.automatic', false)
     .order('occurred_at', newest('last_with_client')).order('created_at', newest('last_with_client')).order('id', newest('last_with_client'))
     .limit(1, { referencedTable: 'last_with_client' })
+    .in('last_with_guide.status', REACHED).eq('last_with_guide.counterpart', 'guide').eq('last_with_guide.automatic', false)
+    .order('occurred_at', newest('last_with_guide')).order('created_at', newest('last_with_guide')).order('id', newest('last_with_guide'))
+    .limit(1, { referencedTable: 'last_with_guide' })
     .in('last_received.status', REACHED).eq('last_received.direction', 'inbound')
     .order('created_at', newest('last_received')).limit(1, { referencedTable: 'last_received' })
     .eq('created.type', 'inquiry.created').order('created_at', newest('created')).limit(1, { referencedTable: 'created' })
+    // The morning cron brought it back from Postponed (./postponed-return).
+    .eq('returned.type', 'status.changed').eq('returned.from_status', 'postponed').eq('returned.source', 'cron')
+    .order('occurred_at', newest('returned')).limit(1, { referencedTable: 'returned' })
     .eq('read.user_id', userId)
     .gt('id', after).order('id').limit(PAGE))
 }
@@ -86,18 +102,23 @@ function snippet(text: string): string {
   return line.length > SNIPPET ? `${line.slice(0, SNIPPET).trimEnd()}…` : line
 }
 
-function sectionOf(phase: string): InquirySection {
+function sectionOf(phase: string, followUp: FollowUpReason | null): InquirySection {
   if (phase === 'postponed') return 'postponed'
-  return CLOSED.includes(phase) ? 'closed' : 'open'
+  if (CLOSED.includes(phase)) return 'closed'
+  return followUp != null ? 'today' : 'open'
 }
 
 type Row = Awaited<ReturnType<typeof readInquiries>>[number]
 
-function toItem(row: Row, experienceCountry: string | null, since: string): InquiryListItem {
+function toItem(row: Row, experienceCountry: string | null, since: string, today: string): InquiryListItem {
   const phase = canonicalStatus(row.status)
-  const section = sectionOf(phase)
   const last = row.last.at(0)
   const withClient = row.last_with_client.at(0)
+  const silence = silenceOf({ phase, createdAt: row.created_at, lastWithClient: withClient, lastWithGuide: row.last_with_guide.at(0), today })
+  const returned = row.returned.at(0)
+  const followUp = followUpReason({ phase, silence, returnedToday: returned != null && warsawDayOf(returned.occurred_at) === today })
+  const section = sectionOf(phase, followUp)
+  const open = section === 'today' || section === 'open'
   const form = snippet(row.message ?? '')
 
   let lastMessage: InquiryListMessage | null = form === '' ? null : { from: 'client', channel: 'form', text: form }
@@ -122,34 +143,38 @@ function toItem(row: Row, experienceCountry: string | null, since: string): Inqu
     lastActivityAt: last?.occurred_at ?? row.created_at,
     lastMessage,
     summary:        row.ai?.headline ?? null,
-    waitingForUs:   section === 'open' && (withClient != null ? withClient.direction === 'inbound' : phase === 'new'),
+    waitingForUs:   open && (withClient != null ? withClient.direction === 'inbound' : phase === 'new'),
     postponedUntil: row.postponed_until,
     clientWrote:    row.postponed_client_wrote_at != null,
     unread:         Date.parse(news) > Date.parse(readThrough),
+    silence,
+    followUp,
   }
 }
 
-const SECTIONS: InquirySection[] = ['open', 'postponed', 'closed']
+const SECTIONS: InquirySection[] = ['today', 'open', 'postponed', 'closed']
 
 /**
- * Section by section. Open: New first. Postponed: the nearest return first (tj, 2026-12-20). Then, in
+ * Section by section. Today: back from Postponed first. Open and today: New first. Postponed: the nearest return first (tj, 2026-12-20). Then, in
  * each of them and in Closed, the latest activity.
  */
 function compare(a: InquiryListItem, b: InquiryListItem): number {
   return SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section)
+    || Number(b.followUp === 'returned') - Number(a.followUp === 'returned')
     || Number(b.phase === 'new') - Number(a.phase === 'new')
     || (a.postponedUntil ?? '').localeCompare(b.postponedUntil ?? '')
     || Date.parse(b.lastActivityAt) - Date.parse(a.lastActivityAt)
     || a.id.localeCompare(b.id)
 }
 
-/** All inquiries, in the order of the screen, with what this person has not read. */
-export async function listInquiries(userId: string): Promise<InquiryListItem[]> {
+/** All inquiries, in the order of the screen, with what this person has not read. `now`: the screen's clock. */
+export async function listInquiries(userId: string, now: number = Date.now()): Promise<InquiryListItem[]> {
+  const today = warsawDayOf(now)
   // First, so that nothing arriving during the read slips in before a first-timer's start.
   const since = await readingSince(userId)
   const rows = await readInquiries(userId)
   const countries = await experienceCountriesOf(rows)
   return rows
-    .map(row => toItem(row, countries.get(row.id) ?? null, since))
+    .map(row => toItem(row, countries.get(row.id) ?? null, since, today))
     .sort(compare)
 }
