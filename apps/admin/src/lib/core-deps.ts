@@ -2,7 +2,10 @@
  * What the panel gives the inquiry engine (`@fa/core`), as apps/web/src/lib/core-deps.ts does for the
  * site. The panel has no Stripe key: it asks the site to switch a link off. SERVER-ONLY.
  */
+import { voyageEmbedder } from '@fa/core/archive/embedder'
+import type { ArchiveIndexDeps } from '@fa/core/archive/indexing'
 import { fetchEurRateOn } from '@fa/core/eur-rate'
+import { env } from '@fa/db/env'
 import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
 import type { OfferDeps } from '@fa/core/offers/card-offer'
@@ -21,9 +24,13 @@ export const pastPaymentDeps = (inquiryId: string): RecordPastPaymentDeps => ({
   deactivatePaymentLink: linkId => callSite('/api/deposit-link-off', { inquiryId, linkId }, 15_000),
 })
 
-/** For the offer of the card (FA-A.26): a link of an old amount is switched off by the site, which holds the key. */
 export const offerDeps = (inquiryId: string): OfferDeps => ({
   fetchEurRateOn,
   switchOffLink: linkId => callSite('/api/deposit-link-off', { inquiryId, linkId }, 15_000),
   funnel:        funnelDeps,
 })
+
+/** The archive's embeddings provider (FA-A.14). The key is read at call time; without it indexing reports so. */
+export const archiveDeps: ArchiveIndexDeps = {
+  embedder: voyageEmbedder({ get apiKey() { return env.VOYAGE_API_KEY } }),
+}

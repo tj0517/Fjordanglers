@@ -59,6 +59,7 @@
         "VAPID_SUBJECT",
         "VERCEL_ENV",
         "VERCEL_URL",
+        "VOYAGE_API_KEY",
         "WHATSAPP_ACCESS_TOKEN",
         "WHATSAPP_APP_SECRET",
         "WHATSAPP_BUSINESS_NUMBER",

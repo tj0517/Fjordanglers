@@ -129,6 +129,15 @@ describe('staff', () => {
     }
   })
 
+  it('the card counts only this guide’s indexed conversations (FA-A.14)', async () => {
+    const empty = await createTestGuide('FA-A.14 guide without conversations')
+    try {
+      expect(renderToStaticMarkup(await card(empty.id))).toContain('Conversations indexed: 0/0')
+    } finally {
+      await empty.remove()
+    }
+  })
+
   it('values, quotes and sources are plain text, never HTML', async () => {
     await guide.propose('region', '<img src=x onerror=alert(1)>', '<script>alert(2)</script>')
     const html = renderToStaticMarkup(await card(guide.id))

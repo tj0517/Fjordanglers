@@ -3,6 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "exports": {
+    "./archive/embedder": {
+      "browser": null,
+      "default": "./src/archive/embedder.ts"
+    },
+    "./archive/indexing": {
+      "browser": null,
+      "default": "./src/archive/indexing.ts"
+    },
+    "./archive/search": {
+      "browser": null,
+      "default": "./src/archive/search.ts"
+    },
     "./ai/*": {
       "browser": null,
       "default": "./src/ai/*.ts"
