@@ -2,7 +2,7 @@
 id: FA-A.29
 title: Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe
 stage: A
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -100,3 +100,4 @@ supabase db reset && supabase db diff --local
 - 2026-12-21, tj (review #303/#305): dodatkowa reguła zostaje — wyjazd przeniesiony ręcznie na Completed przed potwierdzeniem dat zostaje na „Opiece” z „Potwierdź daty wyjazdu”, żeby mógł jeszcze dostać „Po wyjeździe”.
 - 2026-12-21, tj (review #303/#305): nagłówek „Na dziś” zostaje w kroju tekstu; plik Fraunces z latin-ext zostaje w deferred na restyl panelu.
 - 2026-12-21, tj (review #303/#305): podgląd na żywo /care obejrzany, bez uwag; wygląd zaakceptowany.
+- 2026-12-21, tj: odbiór — #303 (migracja) zmergowana, deploy-db.yml 50827370559 na b83a9d10 (migrate-prod ok); odczyt prod: migracja 20261221120000, RLS + polityka tylko service_role, 20 wierszy predates_care, EXECUTE funkcji tylko service_role; #305 CI zielone na b835d0a1; podgląd /care obejrzany bez uwag; wszystkie kryteria udowodnione.
