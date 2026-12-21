@@ -2,7 +2,7 @@
 id: FA-A.16
 title: Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
@@ -10,6 +10,7 @@ effort: high
 agent: fa-core
 branch: feat/fa-a.16-guide-management
 depends_on: [FA-A.11]
+pr: "#304 (migracja), #PRNUM (kod)"
 blocked_by_questions: []
 touches_db: true
 touches_prod: true
@@ -81,6 +82,9 @@ supabase db reset && supabase db diff --local
 - 2026-12-21 · Sekcje APP, FILES, PHOTOS na końcu karty, dowód jako wiersz „Proof” w grupie Agreement; licznik pól listy (`GUIDE_CARD_KEYS`) bez zmian · nie zmienia tego, co lista pokazuje dziś.
 - 2026-12-21 · Zdjęcia: JPG/PNG/WebP do 25 MB, ścieżka `guide-photos/<guide id>/<uuid>.<ext>`; plik zdjęcia usuwany tylko, gdy żaden inny wiersz `guide_photos` go nie wskazuje · zgodnie z bucketem i decyzją tj „Warn, then remove”.
 - 2026-12-21 · Podgląd pliku: podpisany URL na 5 minut, otwierany w nowej karcie · „ważny kilka minut” z promptu.
+
+- 2026-12-21 · Kontrola „inne buckety działają” w teście bazy na własnym buckecie z polityką odczytu, zapytanie tylko po nazwie · `guide-photos` robi `config.toml` (Storage API), którego CI nie ma, a stała `bucket_id` pozwala Postgresowi wyciąć politykę i błąd anon by nie wyszedł; pokazane czerwone ze starą polityką anon · odrzucono: `guide-photos`, `archive-uploads` (jego restrykcyjne `false` też wycina sprawdzenie).
+- 2026-12-21 · e2e obszarów centruje mapę przed najechaniem · karta ciągnie się teraz pod cennikiem (Aplikacja, Pliki, Zdjęcia), więc po przeładowaniu przywrócone przewijanie zostawiało mapę nad ekranem (y = −73); na stronie z main test przechodzi · odrzucono: zmiana kolejności sekcji karty.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: każdy przewodnik ma własny folder w Supabase (zdjęcia, status umowy, może dowód podpisania; bez wideo na razie); aplikacja przewodników bez zmian.
