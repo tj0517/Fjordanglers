@@ -1889,6 +1889,65 @@ export type Database = {
           },
         ]
       }
+      guide_fact_runs: {
+        Row: {
+          cost_currency: string
+          cost_micros: number
+          failure: string | null
+          finished_at: string | null
+          guide_id: string
+          id: string
+          input_tokens: number
+          model: string | null
+          output_tokens: number
+          proposals_written: number
+          quotes_rejected: number
+          started_at: string
+          started_by: string | null
+          status: string
+        }
+        Insert: {
+          cost_currency?: string
+          cost_micros?: number
+          failure?: string | null
+          finished_at?: string | null
+          guide_id: string
+          id?: string
+          input_tokens?: number
+          model?: string | null
+          output_tokens?: number
+          proposals_written?: number
+          quotes_rejected?: number
+          started_at?: string
+          started_by?: string | null
+          status?: string
+        }
+        Update: {
+          cost_currency?: string
+          cost_micros?: number
+          failure?: string | null
+          finished_at?: string | null
+          guide_id?: string
+          id?: string
+          input_tokens?: number
+          model?: string | null
+          output_tokens?: number
+          proposals_written?: number
+          quotes_rejected?: number
+          started_at?: string
+          started_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_fact_runs_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guide_field_values: {
         Row: {
           corrects_id: string | null
@@ -5295,6 +5354,24 @@ export type Database = {
           p_new: Database["public"]["Tables"]["guide_areas"]["Row"]
           p_old: Database["public"]["Tables"]["guide_areas"]["Row"]
         }
+        Returns: string
+      }
+      guide_fact_run_finish: {
+        Args: {
+          p_cost_micros: number
+          p_failure?: string
+          p_id: string
+          p_input_tokens: number
+          p_model: string
+          p_output_tokens: number
+          p_proposals_written: number
+          p_quotes_rejected: number
+          p_status: string
+        }
+        Returns: undefined
+      }
+      guide_fact_run_start: {
+        Args: { p_actor: string; p_guide_id: string }
         Returns: string
       }
       guide_field_add: {

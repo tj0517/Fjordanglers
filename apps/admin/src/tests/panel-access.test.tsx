@@ -49,7 +49,11 @@ import InquiriesPage from '@/app/(panel)/inquiries/page'
 import NumbersPage from '@/app/(panel)/numbers/page'
 import PagesPage from '@/app/(panel)/pages/page'
 
-const PAGES: Record<(typeof SECTIONS)[number]['href'], (props: object) => Promise<ReactNode>> = {
+/** What Next hands every page: the address's query, empty here. */
+type PageProps = { searchParams: Promise<Record<string, string>> }
+const NO_QUERY: PageProps = { searchParams: Promise.resolve({}) }
+
+const PAGES: Record<(typeof SECTIONS)[number]['href'], (props: PageProps) => Promise<ReactNode>> = {
   '/inquiries': InquiriesPage,
   '/guides': GuidesPage,
   '/pages': PagesPage,
@@ -107,7 +111,7 @@ const menuOf = (screen: string) =>
 
 /** The layout and the page as Next runs them: both, whatever the layout decides to show. */
 async function open(href: keyof typeof PAGES) {
-  const page = await PAGES[href]({})
+  const page = await PAGES[href](NO_QUERY)
   return { page: renderToStaticMarkup(page), screen: renderToStaticMarkup(await PanelLayout({ children: page })) }
 }
 
@@ -225,7 +229,7 @@ describe('signed in', () => {
       await redirectOf(() => submit(account))
       await open(href)
       const ids = { [STAFF.email]: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03', [ADMIN.email]: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01' }
-      expect(renderOf(href)).toHaveBeenCalledExactlyOnceWith({}, expect.objectContaining({ userId: ids[account.email] }))
+      expect(renderOf(href)).toHaveBeenCalledExactlyOnceWith(NO_QUERY, expect.objectContaining({ userId: ids[account.email] }))
     },
   )
 
@@ -235,7 +239,7 @@ describe('signed in', () => {
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
       expect(page).toContain(`>${label}</h1>`)
-      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', Emails: 'Inquiry received', 'Bot settings': 'Import conversations' }[label as string] ?? 'Nothing here yet.')
+      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', Emails: 'Inquiry received', 'Bot settings': 'Import conversations', Numbers: 'Conversion from previous stage' }[label as string])
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }
