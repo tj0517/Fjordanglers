@@ -80,6 +80,8 @@ describe('isTripOver', () => {
 describe('initialsOf', () => {
   it('initials of a name; the first letter of an e-mail; "?" for nobody', () => {
     expect(initialsOf('Krzysztof Nowak')).toBe('KN')
+    expect(initialsOf('Adam Seed (admin)')).toBe('AS')
+    expect(initialsOf('Łukasz Ąbc')).toBe('ŁĄ')
     expect(initialsOf('staff@seed.test')).toBe('S')
     expect(initialsOf(undefined)).toBe('?')
   })

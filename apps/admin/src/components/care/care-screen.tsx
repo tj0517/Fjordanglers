@@ -28,7 +28,8 @@ export function CareScreen({ board }: { board: CareBoard }) {
       <h1 className="text-foreground text-3xl font-bold f-display">Opieka</h1>
 
       <section className={`mt-6 ${CARD}`} data-section="today">
-        <h2 className="px-4 pt-4 text-lg font-semibold f-display text-foreground">Na dziś ({board.due.length})</h2>
+        {/* f-body: the panel's Fraunces file has no "ś". */}
+        <h2 className="px-4 pt-4 text-lg font-semibold f-body text-foreground">Na dziś ({board.due.length})</h2>
         {board.due.length === 0
           ? <p className="px-4 pt-2 pb-4 text-sm f-body text-foreground/55">Nic na dziś</p>
           : (

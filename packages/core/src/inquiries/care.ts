@@ -68,9 +68,10 @@ export function prefillDates(requested: readonly string[] | null | undefined): T
 /** "Krzysztof Nowak" → "KN"; an e-mail → its first letter. */
 export function initialsOf(name: string | undefined): string {
   if (name == null || name.trim() === '') return '?'
-  const words = name.trim().split(/[\s@._-]+/).filter(w => w !== '')
+  // Words that start with a letter: "Adam Seed (admin)" is "AS", not "AS(".
+  const words = name.trim().split(/[\s@._-]+/).filter(w => /^\p{L}/u.test(w))
   const letters = name.includes('@') ? words.slice(0, 1) : words.slice(0, 3)
-  return letters.map(w => w[0].toUpperCase()).join('')
+  return letters.length === 0 ? '?' : letters.map(w => w[0].toUpperCase()).join('')
 }
 
 /** Is the trip on the "Opieka" page: paid, or completed by this feature until "po wyjeździe" is ticked. */
