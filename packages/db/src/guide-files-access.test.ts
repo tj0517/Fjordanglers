@@ -138,10 +138,16 @@ describe('the policies on storage.objects for guide-files', () => {
   })
 
   // The new policies must not break the other buckets: anon still reads a public one without an error.
+  // A bucket of its own, readable as guide-photos is: guide-photos comes from config.toml, which the
+  // storage API applies on start, and CI runs the database without it. Filtered by name only: with
+  // a bucket_id constant Postgres folds the guide-files policies away and never calls is_panel_staff().
+  const OTHER = `insert into storage.buckets (id, name, public) values ('fa-a16-other', 'fa-a16-other', true);
+    create policy "fa-a16 control read" on storage.objects for select to anon, authenticated using (bucket_id = 'fa-a16-other');
+    insert into storage.objects (bucket_id, name) values ('fa-a16-other', 'fa-a16-test/p.txt');`
   it.each(['anon', 'angler'] as const)('the control: %s still reads another bucket without an error', (who) => {
-    const r = run(`insert into storage.objects (bucket_id, name) values ('guide-photos', 'fa-a16-test/p.jpg'); ${become(who)}
-      select count(*) from storage.objects where bucket_id = 'guide-photos' and name = 'fa-a16-test/p.jpg';`)
+    const r = run(`${OTHER} ${become(who)} select count(*) from storage.objects where name = 'fa-a16-test/p.txt';`)
     expect(r.err).toBe('')
+    expect(last(r.out)).toBe('1')
   })
 
   it.each(['anon', 'angler', 'guide'] as const)('RED: a permissive policy added later still does not let %s in', (who) => {
