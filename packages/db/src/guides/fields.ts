@@ -19,6 +19,20 @@ function checked(key: GuideFieldKey, value: unknown): GuideFieldValue {
 }
 
 /**
+ * Whether this field of the guide has a value, in any state, read from this quote of this message
+ * (tj, 2026-12-21). A model reads the same sentence differently from run to run: without this, another
+ * reading of a quote already proposed, confirmed or rejected would be proposed again.
+ */
+export async function hasFieldValueFromQuote(guideId: string, fieldKey: string, source: { ref: string; quote: string }): Promise<boolean> {
+  const { count, error } = await createServiceClient().from('guide_field_values')
+    .select('id', { count: 'exact', head: true })
+    .eq('guide_id', guideId).eq('field_key', fieldKey)
+    .eq('source_kind', 'conversation').eq('source_ref', source.ref).eq('source_quote', source.quote)
+  if (error != null) throw factError(error)
+  return (count ?? 0) > 0
+}
+
+/**
  * Records a value for a person to decide about. Null = nothing new: the same value is already
  * waiting or confirmed, or was decided about before and this is the same source again.
  * `actorId` is null when no person is behind it (a script, the AI).

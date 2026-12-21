@@ -4,11 +4,13 @@
  * SERVER-ONLY and guarded by the caller, like ./fields and ./price-list. Every decision takes the id
  * of the guide whose card is open and refuses a value or an entry of another guide.
  */
+import { readMessageSources, type MessageSource } from '../archive/guide-messages'
 import { namesOf } from '../auth/names'
 import { PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 import { GUIDE_CARD_KEYS, type GuideFieldKey, type GuideFieldValue } from '../shared/guides/fields'
 import { readGuideAreas, type GuideArea } from './areas'
+import { lastFactRun, type LastFactRun } from './fact-runs'
 import { GuideFactError, factError } from './facts-shared'
 import { confirmGuideField, correctGuideField, readGuideFields, rejectGuideField, withdrawGuideField, type GuideFieldState } from './fields'
 import {
@@ -96,28 +98,41 @@ export interface GuideCard {
   areas:  GuideArea[]
   /** Names of the people who decided about something here, by id. */
   people: Record<string, string>
+  /** Channel and date of each quoted message still of this guide, by message id (FA-A.15). */
+  sources: Record<string, MessageSource>
+  /** The last run that read the guide's conversations, whatever it found (FA-A.15). */
+  lastRun: LastFactRun | null
 }
 
 export async function readGuideCard(guideId: string): Promise<GuideCard | null> {
   const db = createServiceClient()
-  const [guide, fields, prices, areas] = await Promise.all([
+  const [guide, fields, prices, areas, lastRun] = await Promise.all([
     db.from('guides').select('id, full_name').eq('id', guideId).maybeSingle(),
     readGuideFields(guideId),
     readPriceList(guideId),
     readGuideAreas(guideId),
+    lastFactRun(guideId),
   ])
   if (guide.error != null) throw factError(guide.error)
   if (guide.data == null) return null
 
   const name = fields.name.confirmed?.value
   const deciders = [...Object.values(fields).map(f => f.confirmed?.decidedBy), ...prices.map(p => p.decidedBy)]
+  const quoted = [...Object.values(fields).flatMap(f => [f.confirmed, ...f.proposed]), ...prices]
+    .flatMap(f => (f?.sourceKind === 'conversation' && f.sourceRef != null ? [f.sourceRef] : []))
+  const [people, sources] = await Promise.all([
+    namesOf([...new Set(deciders.filter(id => id != null))], factError),
+    readMessageSources(guideId, quoted),
+  ])
   return {
     id:     guide.data.id,
     name:   typeof name === 'string' ? name : guide.data.full_name,
     fields,
     prices,
     areas,
-    people: await namesOf([...new Set(deciders.filter(id => id != null))], factError),
+    people,
+    sources,
+    lastRun,
   }
 }
 

@@ -8,7 +8,8 @@ import { FIELD_LABELS, MONTHS, optionText, valueText } from '@/lib/guide-text'
 import type { FieldView } from '@/lib/guide-view'
 import { STALE } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
-import { Button, ErrorText, INPUT, Source } from './ui'
+import { Source } from './source'
+import { Button, ErrorText, INPUT } from './ui'
 
 /**
  * `valueId`: the value being corrected, null = typed into an empty field. `warned`: the person was told
