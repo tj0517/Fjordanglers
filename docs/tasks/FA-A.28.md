@@ -2,7 +2,7 @@
 id: FA-A.28
 title: Numbers — lejek z wyborem okresu
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -109,3 +109,4 @@ supabase db reset && supabase db diff --local
 ## Notatki z realizacji
 - 2026-12-16, tj: liczby mają oceniać kierunek wzrostu; lejek od etapu zapytania; AI zapisuje dane do lejka.
 - 2026-12-21, tj (AskUserQuestion): historia etapów — liczą się tylko zmiany fazy w dzienniku (`status.changed`), nie wiadomości klienta, oferty czy linki płatności. Kurs ofert bez własnego kursu — kurs zamrożony przy ustawieniu zaliczki tego zapytania, gdy waluta ta sama. Zapytania w Offer presented bez żadnej ceny — po prostu poza sumą, bez dodatkowej notki.
+- 2026-12-21, tj: odebrane (PR #300) — test metryk, red proof dostępu, CI zielone, Paid listopad 11/11 zgodne z eksportem Stripe, podgląd obejrzany; przyjęte jako MVP — wykresy w Numbers i nowy styl całego panelu później.
