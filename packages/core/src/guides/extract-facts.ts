@@ -14,12 +14,13 @@ import { indexCounts } from '@fa/db/archive/vector'
 import { finishFactRun, startFactRun } from '@fa/db/guides/fact-runs'
 import type { FactSource } from '@fa/db/guides/facts-shared'
 import { proposeGuideField } from '@fa/db/guides/fields'
-import { proposePriceEntry, type PriceEntryContent } from '@fa/db/guides/price-list'
+import { hasPriceEntryFromQuote, proposePriceEntry, type PriceEntryContent } from '@fa/db/guides/price-list'
 import { GUIDE_FIELDS, checkFieldValue, isGuideFieldKey, type GuideFieldKey, type GuideFieldValue } from '@fa/db/shared/guides/fields'
 import {
   GUIDE_FACT_TASKS, TASK_QUERIES, costMicros, parseGuideFactsAnswer,
   type FieldItem, type GuideFactTask, type GuideFactsReply, type PriceItem, type TokenUsage,
 } from '../ai/read-guide-facts'
+import type { Embedder } from '../archive/embedder'
 import type { ArchiveIndexDeps } from '../archive/indexing'
 import { searchArchive } from '../archive/search'
 
@@ -101,7 +102,7 @@ async function runTask(task: GuideFactTask, guideId: string, deps: ExtractionDep
     result.rejected++
     console.info('[guide-facts] proposal dropped', JSON.stringify({ task, why }))
   }
-  const propose = async (quote: string, ref: string, write: (source: FactSource) => Promise<string | null>) => {
+  const propose = async (quote: string, ref: string, write: (source: Extract<FactSource, { kind: 'conversation' }>) => Promise<string | null>) => {
     try {
       if (await write({ kind: 'conversation', ref, quote: quote.trim() }) != null) result.written++
     } catch (error) {
@@ -120,7 +121,11 @@ async function runTask(task: GuideFactTask, guideId: string, deps: ExtractionDep
     for (const item of answer.items) {
       const verdict = checkPrice(item, messages)
       if (!verdict.ok) drop(verdict.why)
-      else await propose(item.quote, verdict.message.id, source => proposePriceEntry({ guideId, entry: verdict.value, source, actorId: null }))
+      else await propose(item.quote, verdict.message.id, async source =>
+        // Already read from this quote (under any name, in any state): known, as the database's own rule answers.
+        await hasPriceEntryFromQuote(guideId, source)
+          ? null
+          : proposePriceEntry({ guideId, entry: verdict.value, source, actorId: null }))
     }
   }
   return result
@@ -141,6 +146,21 @@ async function inTurns<T, R>(items: readonly T[], width: number, work: (item: T)
 const reasonOf = (task: GuideFactTask, error: unknown) =>
   `${task}: ${error instanceof Error ? `${error.name}${'reason' in error && typeof error.reason === 'string' ? ` (${error.reason})` : ''}` : 'failed'}`
 
+/** An embedder that answers the given tasks' queries from one call made now; anything else goes to `embedder`. */
+async function withQueryVectors(tasks: readonly GuideFactTask[], embedder: Embedder): Promise<Embedder> {
+  const queries = [...new Set(tasks.map(task => TASK_QUERIES[task]))]
+  const vectors = queries.length === 0 ? [] : await embedder.embed(queries, 'query')
+  const known = new Map(queries.map((query, i) => [query, vectors[i]]))
+  return {
+    model: embedder.model,
+    async embed(texts, kind) {
+      return kind === 'query' && texts.every(text => known.has(text))
+        ? texts.map(text => known.get(text) ?? [])
+        : embedder.embed(texts, kind)
+    },
+  }
+}
+
 /** One guide, every task. Always records the run, also when it finds nothing or a task fails. */
 export async function extractGuideFacts(
   input: { guideId: string; actorId: string },
@@ -150,10 +170,16 @@ export async function extractGuideFacts(
   const runId = await startFactRun(input.guideId, input.actorId)
   // Nothing of the guide is indexed: nothing to search, so no call to the embeddings provider either.
   const { indexed } = await indexCounts(deps.embedder.model, input.guideId)
-  const results = await inTurns(indexed === 0 ? [] : tasks, AT_ONCE, task =>
-    runTask(task, input.guideId, deps).catch((error: unknown): TaskResult => ({
-      written: 0, rejected: 0, usage: { inputTokens: 0, outputTokens: 0 }, model: null, failure: reasonOf(task, error),
-    })))
+  const toRun = indexed === 0 ? [] : tasks
+  const failed = (task: GuideFactTask, error: unknown): TaskResult => ({
+    written: 0, rejected: 0, usage: { inputTokens: 0, outputTokens: 0 }, model: null, failure: reasonOf(task, error),
+  })
+  // Every part's search query in one call to the embeddings provider, not one call each: eleven calls
+  // in a burst hit Voyage's rate limit (429) in the local run with a real key.
+  const results = await withQueryVectors(toRun, deps.embedder).then(
+    embedder => inTurns(toRun, AT_ONCE, task => runTask(task, input.guideId, { ...deps, embedder }).catch((e: unknown) => failed(task, e))),
+    (error: unknown) => toRun.map(task => failed(task, error)),
+  )
 
   const usage = {
     inputTokens:  results.reduce((n, r) => n + r.usage.inputTokens, 0),

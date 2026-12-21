@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveConversation } from '@fa/db/archive/store'
 import { readGuideConversation } from '@fa/db/archive/guide-messages'
 import { confirmGuideField, readGuideFields, rejectGuideField } from '@fa/db/guides/fields'
-import { readPriceList } from '@fa/db/guides/price-list'
+import { readPriceList, rejectPriceEntry } from '@fa/db/guides/price-list'
 import { createServiceClient } from '@fa/db/server'
 import { createArchiveFixtures, uploadForTest } from '@fa/db/testing/archive'
 import { GUIDE_FACTS_MODEL, type GuideFactTask, type GuideFactsReply } from '../ai/read-guide-facts'
@@ -165,6 +165,24 @@ describe('a run for one guide', () => {
     })
   })
 
+  it('price list: the same quote under another name neither waits twice nor comes back after a rejection (local run)', async () => {
+    const { guideId, messageIds } = await guideWithChat(['Price for two: 1100 NZD', 'ok'])
+    const named = (name: string) => ({
+      name, currency: 'NZD', days: 1, prices: [{ anglers: 2, amount: 1100 }], quote: 'Price for two: 1100 NZD', message_id: messageIds[0], message_date: '2026-09-07',
+    })
+    const first = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({ price_list: [named('Trip for two anglers')] }).ask), ['price_list'])
+    expect(first.proposalsWritten).toBe(1)
+
+    const renamed = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({ price_list: [named('Trip for two')] }).ask), ['price_list'])
+    expect(renamed.proposalsWritten).toBe(0)
+    expect(await readPriceList(guideId)).toHaveLength(1)
+
+    await rejectPriceEntry((await readPriceList(guideId))[0].id, STAFF)
+    const again = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({ price_list: [named('Two anglers, one day')] }).ask), ['price_list'])
+    expect(again.proposalsWritten).toBe(0)
+    expect((await readPriceList(guideId)).filter(e => e.state === 'proposed')).toEqual([])
+  })
+
   it('a run with zero proposals is still recorded, with its date, tokens and an integer cost', async () => {
     const { guideId } = await guideWithChat(SEASON_LINES)
     const summary = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({}).ask), ['season', 'scope'])
@@ -176,6 +194,26 @@ describe('a run for one guide', () => {
     })
     expect(Number.isInteger(row?.cost_micros)).toBe(true)
     expect(row?.finished_at).not.toBeNull()
+  })
+
+  it('every part\'s search query goes to the embeddings provider in one call (Voyage 429 in the local run)', async () => {
+    const { guideId } = await guideWithChat(SEASON_LINES)
+    const d = await deps(fakeModel({}).ask)
+    const embedder = d.embedder as ReturnType<typeof fakeEmbedder>
+    const before = embedder.calls
+    const summary = await extractGuideFacts({ guideId, actorId: STAFF }, d)
+    expect(summary.status).toBe('done')
+    expect(embedder.calls - before).toBe(1)
+  })
+
+  it('the embeddings provider fails: every part is marked failed, the run is recorded, no model call', async () => {
+    const { guideId } = await guideWithChat(SEASON_LINES)
+    const model = fakeModel({})
+    const d = await deps(model.ask)
+    ;(d.embedder as ReturnType<typeof fakeEmbedder>).failWith = 'quota'
+    const summary = await extractGuideFacts({ guideId, actorId: STAFF }, d, ['season', 'scope'])
+    expect(model.calls).toEqual([])
+    expect(await runRow(summary.runId)).toMatchObject({ status: 'failed', failure: '2 of 2 parts failed: season: EmbedderError (quota); scope: EmbedderError (quota)' })
   })
 
   it('a guide with no conversations: no search, no model call, the run is recorded with cost 0', async () => {
