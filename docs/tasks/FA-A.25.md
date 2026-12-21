@@ -2,7 +2,7 @@
 id: FA-A.25
 title: Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta
 stage: A
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
@@ -64,6 +64,14 @@ supabase db reset && supabase db diff --local
 ```
 
 ## Decyzje techniczne
+- 2026-12-21 · dni ciszy to dni kalendarzowe w Europe/Warsaw (dzień naszej wiadomości → dziś) · ten sam zegar co data powrotu i „yesterday” na liście · odrzucone: pełne doby po 24 h (licznik zmieniałby się w środku dnia).
+- 2026-12-21 · „wróciło dziś” czytane z dziennika zdarzeń (`status.changed` z `postponed`, `source = cron`, dziś w Warszawie) · bez nowej kolumny, zgodnie z zakresem · odrzucone: kolumna `returned_at` (migracja).
+- 2026-12-21 · sekcja to nowa wartość `section = 'today'` w `@fa/core` (`list.ts`), progi i licznik w `follow-up.ts` (czyste funkcje, tabela `Record<InquiryStatus, …>`) · lista i karta liczą tak samo · odrzucone: liczenie w komponencie.
+- 2026-12-21 · kolejność w sekcji: najpierw „wróciło dziś”, potem New, potem ostatnia aktywność · jak dotychczasowa lista (New pierwsze) · odrzucone: sortowanie po liczbie dni.
+- 2026-12-21 · cron `/api/cron/postponed-return` o `0 5 * * *` UTC (06:00 CET / 07:00 CEST), jak `offer-sla` · logika w `@fa/core/inquiries/postponed-return`, trasa tylko sprawdza `CRON_SECRET` i woła · odrzucone: logika w trasie.
+- 2026-12-21 · błąd jednego zapytania w cronie nie zatrzymuje reszty; przebieg kończy się 500 z licznikami, żeby Vercel pokazał błąd · odrzucone: przerwanie na pierwszym błędzie.
+- 2026-12-21 · Odłożone nie mają liczników (jak zamknięte) · zatwierdzony obraz mówi o licznikach na otwartych wierszach · odrzucone: licznik na Odłożonych.
+- 2026-12-21 · `listInquiries()` / `readInquiryCard()` przyjmują `now`; strona listy używa jednego zegara do odczytu i wyświetlenia · odrzucone: dwa `Date.now()`.
 
 ## Notatki z realizacji
 - 2026-12-17, tj: Odłożone schowane, system przypomina w terminie podanym przez klienta.
