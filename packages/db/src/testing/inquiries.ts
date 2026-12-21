@@ -18,6 +18,8 @@ export interface TestMessage {
   arrived?: string
   status?:  string
   channel?: 'email' | 'whatsapp' | 'instagram'
+  /** An automatic mail ("Inquiry received"); false when left out. */
+  automatic?: boolean
 }
 
 export interface TestInquiry {
@@ -47,6 +49,7 @@ export async function createTestInquiries(list: TestInquiry[]) {
     status:      m.status ?? (m.who === 'client' || m.who === 'guide' ? 'received' : 'sent'),
     body:        m.body,
     occurred_at: m.at,
+    automatic:   m.automatic ?? false,
     ...(m.arrived != null ? { created_at: m.arrived } : {}),
   })))
   if (messages.length > 0) must(await db.from('messages').insert(messages, { defaultToNull: false }))

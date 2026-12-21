@@ -13,6 +13,10 @@
       "schedule": "0 */3 * * *"
     },
     {
+      "path": "/api/cron/postponed-return",
+      "schedule": "0 5 * * *"
+    },
+    {
       "path": "/api/cron/inquiry-ai",
       "schedule": "*/10 * * * *"
     }
