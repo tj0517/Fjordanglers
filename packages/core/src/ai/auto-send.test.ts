@@ -60,6 +60,7 @@ const deps: AutoSendDeps = {
     email:     { from: 'FA <fa@example.com>', apiKey: undefined, isFaked: () => true, logFakeSend: () => {} },
     whatsapp:  { phoneNumberId: undefined, accessToken: undefined },
     instagram: { accessToken: undefined },
+    sms:       { accountSid: undefined, authToken: undefined, from: undefined, isFaked: () => true, logFakeSend: () => {} },
   },
 }
 const autoSendReply = (params: Parameters<typeof autoSendReplyWithDeps>[0]) => autoSendReplyWithDeps(params, deps)

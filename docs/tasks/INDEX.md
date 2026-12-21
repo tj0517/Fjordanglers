@@ -222,7 +222,7 @@ Tor Krzycha (dane do uzupełniania):
 | FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | done | FA-A.11 |
 | FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | done | FA-A.04 |
 | FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | done | FA-A.13 |
-| FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | review | FA-A.10, FA-A.14 |
+| FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | done | FA-A.10, FA-A.14 |
 | FA-A.16 | Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki | L | opus | todo | FA-A.11 |
 | FA-A.17 | Lokalizacje tym samym torem | M | sonnet | todo | FA-A.15 |
 | FA-A.18 | Strona instrukcji bota | S | sonnet | todo | FA-A.04 |
@@ -236,7 +236,7 @@ Tor tj (zapytania i liczby):
 | FA-A.21 | AI ustawia fazę i pisze podsumowanie przy każdej zmianie, z zapisem pod lejek | L | opus | done | FA-A.20, FA-A.06 |
 | FA-A.22 | Lista Inquiries — nowe na górze, faza, ostatnia wiadomość, podsumowanie, Odłożone schowane | M | sonnet | done | FA-A.21, FA-A.03 |
 | FA-A.23 | Karta zapytania — wątek ze wszystkich kanałów, podsumowanie, ręczna poprawka fazy | M | opus | done | FA-A.22 |
-| FA-A.24 | Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada) | L | opus | todo | FA-A.23 |
+| FA-A.24 | Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada) | L | opus | done | FA-A.23 |
 | FA-A.25 | Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta | M | sonnet | done | FA-A.23 |
 | FA-A.26 | Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki | L | opus | done | FA-A.23, FA-A.10 |
 | FA-A.27 | Prośba do przewodnika o day trip z karty zapytania | M | sonnet | todo | FA-A.23 |

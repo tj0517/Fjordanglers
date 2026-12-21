@@ -3227,6 +3227,75 @@ export type Database = {
           },
         ]
       }
+      inquiry_care: {
+        Row: {
+          after_trip_at: string | null
+          after_trip_by: string | null
+          before_30_at: string | null
+          before_30_by: string | null
+          before_7_at: string | null
+          before_7_by: string | null
+          cared_at: string | null
+          cared_by: string | null
+          created_at: string
+          dates_confirmed_at: string | null
+          dates_confirmed_by: string | null
+          inquiry_id: string
+          predates_care: boolean
+          trip_end: string | null
+          trip_start: string | null
+        }
+        Insert: {
+          after_trip_at?: string | null
+          after_trip_by?: string | null
+          before_30_at?: string | null
+          before_30_by?: string | null
+          before_7_at?: string | null
+          before_7_by?: string | null
+          cared_at?: string | null
+          cared_by?: string | null
+          created_at?: string
+          dates_confirmed_at?: string | null
+          dates_confirmed_by?: string | null
+          inquiry_id: string
+          predates_care?: boolean
+          trip_end?: string | null
+          trip_start?: string | null
+        }
+        Update: {
+          after_trip_at?: string | null
+          after_trip_by?: string | null
+          before_30_at?: string | null
+          before_30_by?: string | null
+          before_7_at?: string | null
+          before_7_by?: string | null
+          cared_at?: string | null
+          cared_by?: string | null
+          created_at?: string
+          dates_confirmed_at?: string | null
+          dates_confirmed_by?: string | null
+          inquiry_id?: string
+          predates_care?: boolean
+          trip_end?: string | null
+          trip_start?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inquiry_care_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inquiry_care_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
       inquiry_events: {
         Row: {
           actor_id: string | null
@@ -5081,6 +5150,28 @@ export type Database = {
       calendar_connect_link_refusal: {
         Args: { p_token_hash: string }
         Returns: string
+      }
+      care_confirm_dates: {
+        Args: {
+          p_actor: string
+          p_end: string
+          p_inquiry_id: string
+          p_start: string
+        }
+        Returns: undefined
+      }
+      care_event: {
+        Args: {
+          p_actor: string
+          p_inquiry_id: string
+          p_payload: Json
+          p_type: string
+        }
+        Returns: undefined
+      }
+      care_mark_done: {
+        Args: { p_actor: string; p_contact: string; p_inquiry_id: string }
+        Returns: undefined
       }
       column_fill: {
         Args: { p_schema: string; p_table: string }
