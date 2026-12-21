@@ -60,7 +60,7 @@ export async function askGuide(input: unknown): Promise<AskGuideAnswer> {
   const client = createServiceClient()
 
   try {
-    await saveRequestedDates(client, { inquiryId, dates, actor: { kind: 'admin', id: userId } })
+    await saveRequestedDates(client, { inquiryId, dates, adminId: userId })
   } catch (error) {
     console.error('[admin/guide-requests] the dates could not be saved:', error instanceof Error ? error.message : 'unknown error')
     refresh(inquiryId)
