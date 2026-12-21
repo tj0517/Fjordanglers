@@ -240,7 +240,7 @@ Tor tj (zapytania i liczby):
 | FA-A.25 | Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta | M | sonnet | todo | FA-A.23 |
 | FA-A.26 | Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki | L | opus | done | FA-A.23, FA-A.10 |
 | FA-A.27 | Prośba do przewodnika o day trip z karty zapytania | M | sonnet | todo | FA-A.23 |
-| FA-A.28 | Numbers — lejek z wyborem okresu | L | opus | in_progress | FA-A.21, FA-A.26 |
+| FA-A.28 | Numbers — lejek z wyborem okresu | L | opus | review | FA-A.21, FA-A.26 |
 | FA-A.29 | Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe | M | sonnet | todo | FA-A.23 |
 
 Oferty (pierwsze dla Krzycha, przed A.13–A.19; tj 19 XII 2026):

@@ -2,13 +2,14 @@
 id: FA-A.28
 title: Numbers — lejek z wyborem okresu
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.28-numbers-funnel
+pr: 300
 depends_on: [FA-A.21, FA-A.26]
 blocked_by_questions: []
 touches_db: true
