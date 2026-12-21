@@ -85,3 +85,4 @@ pnpm turbo run typecheck lint test build
 - 2026-12-16, tj: AI wypełnia wartości, admin (Krzychu) przeklikuje każdą.
 - 2026-12-21, tj: przycisk „wszyscy przewodnicy” na liście Guides, dla staff; prawdziwy Claude i Voyage do lokalnego dowodu; źródło otwiera całą rozmowę w panelu bocznym nad kartą, dla całego staff; A.14 przyjęte; obraz z „What it should look like” w prompcie zatwierdzony.
 - 2026-12-21, tj: klucze dodane w pipeline B; #297 zmergowany i wdrożony (deploy-db.yml na c7196bea); VOYAGE_API_KEY na Vercel (fjordanglers-admin) doda tj; do deferred: port 3421, preview strony bez klucza Supabase, prod bez przypisanych i zaindeksowanych rozmów.
+- 2026-12-21, tj: ta sama reguła dla pól co dla cennika: wartość pola odczytana już z tego samego cytatu tej samej wiadomości, w dowolnym stanie (proponowana, potwierdzona, odrzucona), nie jest proponowana ponownie z inną wartością. Inna wartość z innej wiadomości czeka obok potwierdzonej jak dotąd.

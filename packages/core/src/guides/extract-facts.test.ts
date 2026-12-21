@@ -120,16 +120,29 @@ describe('a run for one guide', () => {
   })
 
   it('a confirmed value stays; a different proposal from a run waits beside it', async () => {
-    const { guideId, messageIds } = await guideWithChat(SEASON_LINES)
+    const { guideId, messageIds } = await guideWithChat([...SEASON_LINES, 'Update: this year we open 7 Nov'])
     const first = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({ season: [opens(messageIds[2])] }).ask), ['season'])
     expect(first.proposalsWritten).toBe(1)
     const confirmedId = await confirmGuideField((await readGuideFields(guideId)).season_opens.proposed[0].id, STAFF)
 
-    const second = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({ season: [{ ...opens(messageIds[2]), value: '11-07' }] }).ask), ['season'])
+    const second = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({ season: [{ ...opens(messageIds[5], 'this year we open 7 Nov'), value: '11-07' }] }).ask), ['season'])
     expect(second.proposalsWritten).toBe(1)
     const field = (await readGuideFields(guideId)).season_opens
     expect(field.confirmed).toMatchObject({ id: confirmedId, value: '11-01', state: 'confirmed' })
     expect(field.proposed.map(p => p.value)).toEqual(['11-07'])
+  })
+
+  it.each(['proposed', 'confirmed', 'rejected'] as const)('a field read again from the same quote with another value is not proposed (first one %s; tj, 2026-12-21)', async (state) => {
+    const { guideId, messageIds } = await guideWithChat(SEASON_LINES)
+    await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({ season: [opens(messageIds[2])] }).ask), ['season'])
+    const firstId = (await readGuideFields(guideId)).season_opens.proposed[0].id
+    if (state === 'confirmed') await confirmGuideField(firstId, STAFF)
+    if (state === 'rejected') await rejectGuideField(firstId, STAFF)
+
+    const again = await extractGuideFacts({ guideId, actorId: STAFF }, await deps(fakeModel({ season: [{ ...opens(messageIds[2]), value: '11-03' }] }).ask), ['season'])
+    expect(again.proposalsWritten).toBe(0)
+    const field = (await readGuideFields(guideId)).season_opens
+    expect(field.proposed.map(p => p.value)).toEqual(state === 'proposed' ? ['11-01'] : [])
   })
 
   it('a rejected proposal does not come back on a second run with the same answer', async () => {

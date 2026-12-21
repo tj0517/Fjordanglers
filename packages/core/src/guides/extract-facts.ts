@@ -13,7 +13,7 @@ import { readGuideMessages, type GuideMessage } from '@fa/db/archive/guide-messa
 import { indexCounts } from '@fa/db/archive/vector'
 import { finishFactRun, startFactRun } from '@fa/db/guides/fact-runs'
 import type { FactSource } from '@fa/db/guides/facts-shared'
-import { proposeGuideField } from '@fa/db/guides/fields'
+import { hasFieldValueFromQuote, proposeGuideField } from '@fa/db/guides/fields'
 import { hasPriceEntryFromQuote, proposePriceEntry, type PriceEntryContent } from '@fa/db/guides/price-list'
 import { GUIDE_FIELDS, checkFieldValue, isGuideFieldKey, type GuideFieldKey, type GuideFieldValue } from '@fa/db/shared/guides/fields'
 import {
@@ -115,7 +115,11 @@ async function runTask(task: GuideFactTask, guideId: string, deps: ExtractionDep
     for (const item of answer.items) {
       const verdict = checkField(task, item, messages)
       if (!verdict.ok) drop(verdict.why)
-      else await propose(item.quote, verdict.message.id, source => proposeGuideField({ guideId, ...verdict.value, source, actorId: null }))
+      else await propose(item.quote, verdict.message.id, async source =>
+        // Already read from this quote (any value, any state): known, as for the price list.
+        await hasFieldValueFromQuote(guideId, verdict.value.key, source)
+          ? null
+          : proposeGuideField({ guideId, ...verdict.value, source, actorId: null }))
     }
   } else {
     for (const item of answer.items) {
