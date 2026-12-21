@@ -15,7 +15,7 @@ import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { disconnectCalendar, startAppleCalendarConnect, startGoogleCalendarConnect } from '@/actions/calendar'
 import { CalendarSyncStatus, providerName } from '@/components/dashboard/calendar-sync-status'
-import type { CalendarStatus } from '@/lib/calendar/connections'
+import type { CalendarStatus } from '@fa/db/guides/app-access'
 
 type Busy = 'google' | 'apple' | 'disconnect' | null
 

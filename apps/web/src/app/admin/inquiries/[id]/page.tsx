@@ -38,7 +38,8 @@ import { RequestedDatesEditor } from './RequestedDatesEditor'
 import { DeleteInquiryButton } from './DeleteInquiryButton'
 import type { TripDetails } from '@/actions/inquiries'
 import { availabilityWindow } from '@fa/db/shared/availability-window'
-import { busyDaysByGuide, calendarStatusByGuide } from '@/lib/calendar/connections'
+import { calendarStatusByGuide } from '@fa/db/guides/app-access'
+import { busyDaysByGuide } from '@/lib/calendar/connections'
 import { listGuideRequestsForInquiry } from '@/lib/guide-requests/requests'
 import { listReminderStates } from '@/lib/guide-requests/reminder'
 import { depositSetFromOldPrice } from '@fa/core/inquiries/deposit'
@@ -232,7 +233,7 @@ export default async function AdminInquiryDetailPage({
       // FA-M.09: busy days carry their source (manual / calendar), plus each guide's calendar status.
       const [busyByGuide, calendarByGuide] = await Promise.all([
         busyDaysByGuide(svc, guideIds, today, yearAhead),
-        calendarStatusByGuide(svc, guideIds),
+        calendarStatusByGuide(guideIds),
       ])
 
       countryGuides = (guideRows ?? []).map(g => {

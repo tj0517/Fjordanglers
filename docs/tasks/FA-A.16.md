@@ -2,7 +2,7 @@
 id: FA-A.16
 title: Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -72,3 +72,6 @@ supabase db reset && supabase db diff --local
 
 ## Notatki z realizacji
 - 2026-12-16, tj: każdy przewodnik ma własny folder w Supabase (zdjęcia, status umowy, może dowód podpisania; bez wideo na razie); aplikacja przewodników bez zmian.
+- 2026-12-21, tj (obraz ekranu zatwierdzony): sekcje APP / AGREEMENT / FILES / PHOTOS na karcie przewodnika — jak w prompcie zadania.
+- 2026-12-21, tj: «delete» zdjęcia — „Warn, then remove”: karta pokazuje strony, które używają zdjęcia (strony doświadczeń: hero/galeria, avatar/okładka przewodnika), i pyta o potwierdzenie; po „tak” zdjęcie i jego plik znikają, a te strony pokazują pusty obraz, dopóki ktoś nie wybierze innego. (Odczyt prod 2026-12-21: 103 ze 190 zdjęć jest użytych na stronach.)
+- 2026-12-21, tj: przewodnik z podpiętym kontem — przycisk zaproszenia ukryty („Hide when linked”); pole e-mail i «Create invite link» tylko dla przewodnika bez konta. Reguły zaproszeń bez zmian.

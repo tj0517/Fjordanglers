@@ -8,7 +8,8 @@ import { resolve } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
-import { connectWithLink, issueConnectLink, syncAllCalendars, CalendarSyncDisabledError } from '../connections'
+import { issueCalendarConnectLink as issueConnectLink } from '@fa/db/guides/app-access'
+import { connectWithLink, syncAllCalendars, CalendarSyncDisabledError } from '../connections'
 import type { HopFn } from '../fetch'
 import { encryptCalendarLink } from '../link-crypto'
 import { TEST_CALENDAR_LINK_KEY } from './test-key'
@@ -84,7 +85,7 @@ async function connected(ics: string) {
     { guide_id: GUIDE, date: '2027-01-05', source: 'manual' },    // also busy in the calendar
     { guide_id: GUIDE, date: '2027-04-01', source: 'manual' },
   ])
-  const { token } = await issueConnectLink(svc(), GUIDE, ADMIN_UID)
+  const { token } = await issueConnectLink(GUIDE, ADMIN_UID)
   answer = { status: 200, body: ics }
   const outcome = await connectWithLink(svc(), token, LINK, deps)
   if (outcome.kind !== 'connected') throw new Error(`connect failed: ${JSON.stringify(outcome)}`)

@@ -3,12 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Copy, KeyRound, Loader2 } from 'lucide-react'
-import {
-  issueGuideInvite,
-  revokeGuideInvite,
-  type GuideAccountSummary,
-  type InviteRefusalReason,
-} from '@/actions/guide-invites'
+import type { GuideAccountSummary, InviteRefusalReason } from '@fa/db/guides/app-access'
+import { issueGuideInvite, revokeGuideInvite } from '@/actions/guide-invites'
 
 /**
  * Admin "Guide account" card (FA-M.08): the account bound to the listing, or its invite.

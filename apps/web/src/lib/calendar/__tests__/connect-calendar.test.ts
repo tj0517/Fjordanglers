@@ -44,8 +44,9 @@ import { GET as cronGET } from '@/app/api/cron/calendar-sync/route'
 import ConnectCalendarPage from '@/app/connect-calendar/[token]/page'
 import { connectCalendar } from '@/app/connect-calendar/[token]/actions'
 import { UnauthorizedError } from '@fa/db/auth/guards'
-import { connectLinkRefusal, connectWithLink, issueConnectLink, syncAllCalendars } from '../connections'
-import { hashCalendarConnectToken } from '../connect-token'
+import { issueCalendarConnectLink as issueConnectLink } from '@fa/db/guides/app-access'
+import { connectLinkRefusal, connectWithLink, syncAllCalendars } from '../connections'
+import { hashCalendarConnectToken } from '@fa/db/guides/app-tokens'
 import type { HopFn } from '../fetch'
 import { CALENDAR_DISABLED_MESSAGE } from '../link-crypto'
 import { TEST_CALENDAR_LINK_KEY } from './test-key'
@@ -122,7 +123,7 @@ beforeEach(async () => {
 })
 
 async function freshToken(): Promise<string> {
-  return (await issueConnectLink(svc(), GUIDE, '00000000-0000-4000-8000-0000000000ad')).token
+  return (await issueConnectLink(GUIDE, '00000000-0000-4000-8000-0000000000ad')).token
 }
 async function connectionRow() {
   const { data } = await svc().from('guide_calendar_connections').select('guide_id').eq('guide_id', GUIDE).maybeSingle()
