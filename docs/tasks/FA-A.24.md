@@ -2,13 +2,14 @@
 id: FA-A.24
 title: Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada)
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.24-compose-send
+pr: [298, 301]
 depends_on: [FA-A.23]
 blocked_by_questions: []
 touches_db: true
