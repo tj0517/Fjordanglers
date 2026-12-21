@@ -128,7 +128,6 @@ describe('care_confirm_dates and care_mark_done (service key)', () => {
 
     must(await svc.from('inquiry_care').insert({ inquiry_id: old, predates_care: true }))
     expect((await svc.rpc('care_mark_done', { p_inquiry_id: old, p_actor: actor, p_contact: 'cared' })).error?.code).toBe('55000')
-    expect((await svc.rpc('care_confirm_dates', { p_inquiry_id: old, p_actor: actor, p_start: day(-9), p_end: day(-5) })).error?.code).toBe('55000')
     expect(await eventsOf(notPaid)).toEqual([])
     expect(await eventsOf(old)).toEqual([])
   })
@@ -144,14 +143,6 @@ describe('care_confirm_dates and care_mark_done (service key)', () => {
     ])
     expect(tries.map(t => t.error?.code)).toEqual(['55000', '55000', '55000'])
     expect(await careOf(id)).toMatchObject({ cared_by: actor, trip_start: day(60), predates_care: false })
-  })
-
-  it('a trip Completed by hand after the feature, without dates, can still get them and its after-trip contact', async () => {
-    const [done] = (await createTestInquiries([{ row: { status: 'completed', stage_reached: 'completed' } }])).ids
-    must(await svc.rpc('care_confirm_dates', { p_inquiry_id: done, p_actor: actor, p_start: day(-9), p_end: day(-5) }))
-    must(await svc.rpc('care_mark_done', { p_inquiry_id: done, p_actor: actor, p_contact: 'after_trip' }))
-    expect((await eventsOf(done)).map(e => e.type)).toEqual(['trip.dates_confirmed', 'trip.care_contact_done'])
-    must(await svc.from('inquiries').delete().eq('id', done))
   })
 
   it('RED: a date contact without confirmed dates is refused by the table itself', async () => {

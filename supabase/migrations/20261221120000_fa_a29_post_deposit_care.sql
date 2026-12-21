@@ -94,14 +94,12 @@ LANGUAGE sql SET search_path = '' AS $$
   VALUES (p_inquiry_id, p_type, 'admin', p_actor::text, 'app', 'app', p_payload)
 $$;
 
--- Dates of a trip on the "Opieka" page (paid, or Completed after this feature), once. Already confirmed:
--- FA409, nothing changes. Any other trip: 55000.
+-- Dates of a paid trip, once. Already confirmed: FA409, nothing changes. Not paid: 55000.
 CREATE FUNCTION public.care_confirm_dates(p_inquiry_id UUID, p_actor UUID, p_start DATE, p_end DATE)
 RETURNS VOID
 LANGUAGE plpgsql SET search_path = '' AS $$
 DECLARE
-  v_status   TEXT;
-  v_predates BOOLEAN;
+  v_status TEXT;
 BEGIN
   IF p_actor IS NULL THEN
     RAISE EXCEPTION 'a change needs the person who made it' USING ERRCODE = '22023';
@@ -113,8 +111,7 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'inquiry not found' USING ERRCODE = 'P0002';
   END IF;
-  SELECT predates_care INTO v_predates FROM public.inquiry_care WHERE inquiry_id = p_inquiry_id;
-  IF NOT (v_status IN ('paid', 'handed_over') OR (v_status = 'completed' AND NOT coalesce(v_predates, false))) THEN
+  IF v_status NOT IN ('paid', 'handed_over') THEN
     RAISE EXCEPTION 'trip dates are confirmed on a paid trip — this one is %', v_status USING ERRCODE = '55000';
   END IF;
 
