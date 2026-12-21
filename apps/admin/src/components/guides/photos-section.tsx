@@ -18,7 +18,7 @@ const USE_TEXT: Record<PhotoUse['kind'], string> = {
 }
 
 /** The words of the confirmation: where the site shows the photo now (tj, 2026-12-21: warn, then remove). */
-export function deleteQuestion(uses: PhotoUse[]): string {
+function deleteQuestion(uses: PhotoUse[]): string {
   if (uses.length === 0) return 'Delete this photo? No page of the site uses it.'
   const list = uses.map(u => `• ${USE_TEXT[u.kind]} ${u.label}`).join('\n')
   return `The site uses this photo on:\n${list}\n\nDelete it anyway? These places will show no image until someone picks another photo.`

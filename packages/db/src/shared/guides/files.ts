@@ -8,7 +8,7 @@
 
 export const GUIDE_FILES_BUCKET = 'guide-files'
 export const GUIDE_PHOTOS_BUCKET = 'guide-photos'
-export const GUIDE_FILE_MAX_BYTES = 25 * 1024 * 1024
+const GUIDE_FILE_MAX_BYTES = 25 * 1024 * 1024
 /** How long a preview link works. */
 export const GUIDE_FILE_PREVIEW_SECONDS = 5 * 60
 
