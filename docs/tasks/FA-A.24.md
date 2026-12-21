@@ -2,7 +2,7 @@
 id: FA-A.24
 title: Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada)
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -86,3 +86,4 @@ pnpm turbo run typecheck lint test build
 - 2026-12-21, tj: szkic SMS jest krótki (kilka zdań, bez nagłówka i podpisu maila); zmiana kanału po wygenerowaniu wymaga ponownego Generate.
 - 2026-12-21, tj: SMS od numeru bez zapytania albo z kilkoma zapytaniami → lista „unmatched messages” w starym panelu (jak WhatsApp i e-mail).
 - 2026-12-21, tj: na pytanie, które numery dostają SMS (78 zapisanych z +1, 27 jako „1 + 10 cyfr” bez +, 26 dziesięciocyfrowych bez kierunkowego): „add the deferred task to polite phone input” — SMS tylko dla numerów zapisanych z +1; poprawa pola telefonu w formularzu jako zadanie odłożone (docs/deferred-tasks.md).
+- 2026-12-21, tj: odbiór — #298 (migracja SMS) na produkcji, run 50798171582 na 151c6ec7, odczyt prod wklejony w #301; #301: kompozytor obejrzany na podglądzie i przyjęty, red proofs (+1 w @fa/core, jedna wysyłka szkicu, podpis i idempotencja webhooka) i e2e z atrapami udowodnione. Twilio (konto, klucze, webhook) i .env.example po stronie tj.
