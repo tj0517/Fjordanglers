@@ -641,6 +641,8 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `inquiry.return_date_changed` | admin | app | `changeReturnDate()` (FA-A.23): osoba zmienia datę powrotu odłożonego zapytania w miejscu; faza i znacznik „client wrote” bez zmian | `from`, `to` (`YYYY-MM-DD`) |
 | `inquiry.lost` | admin | app | `transition(lost)` z `lost_reason_code`; także `source='backfill'` z FA-1.38 (`recordPastLoss()`, `channel='app'`, `occurred_at` = data przegranej) | powody przegranych |
 | `trip.completed` | admin / system | app | data zakończenia | M14–M16 |
+| `trip.dates_confirmed` | admin | app | trip_start, trip_end (FA-A.29, „Opieka”) | M14–M16 |
+| `trip.care_contact_done` | admin | app | contact: cared / before_30 / before_7 / after_trip (FA-A.29, „Opieka”) | — |
 | `agent.auto_send_decided` | agent | email | `autoSendReply()` po każdej próbie auto-wysyłki (FA-1.27); `payload.sent`, `payload.score`, `payload.reasons`, `payload.draft_message_id` | M11 (nie liczy się jako ręczne dotknięcie) |
 | `deposit.amount_set` | admin | app | admin ustawia kwotę depozytu na karcie zapytania (FA-1.28); `payload.amount_cents`, `payload.currency`, `payload.eur_rate`, `payload.eur_rate_at` | M1, M3 |
 | `inquiry.history_corrected` | admin | app | admin koryguje `inquiries.created_at` na wcześniejszą datę (FA-1.38, `correctReceivedDate()`, zawsze `source='backfill'`); `payload.field='created_at'`, `payload.from`, `payload.to` | M5, M7, M9b (baza kohorty po `created_at`) |

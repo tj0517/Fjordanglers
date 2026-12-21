@@ -78,6 +78,14 @@ supabase db reset && supabase db diff --local
 ```
 
 ## Decyzje techniczne
+- 2026-12-21 · jedna tabela `inquiry_care` (wiersz na zapytanie: potwierdzone daty + cztery ptaszki, każde z kto/kiedy) · prosto czytać na stronie i w cronie, CHECK pilnuje „całości” par · odrzucone: kolumny w `inquiries` (tabela już szeroka, FA-A.24 ją zmienia) i stan liczony wyłącznie ze zdarzeń (każde czytanie strony przechodziłoby log)
+- 2026-12-21 · zmiana i jej zdarzenie w jednej transakcji przez funkcje SQL `care_confirm_dates` / `care_mark_done` (SECURITY INVOKER, EXECUTE tylko service_role), jak `offer_card_*` z FA-A.26 · CLAUDE.md reguła 5 dosłownie · odrzucone: compare-and-set + cofanie w TS (wzór `handover.ts`), bo nie jest jedną transakcją
+- 2026-12-21 · baza sama odrzuca kontakt jeszcze nienależny (czas Europe/Warsaw), drugi ptaszek (FA409) i każdą zmianę ustawionej wartości (trigger `inquiry_care_set_once`) · „odhaczenia nie da się cofnąć” i „bez zmiany dat” pilnowane w bazie, nie tylko w UI · odrzucone: pilnowanie wyłącznie w kodzie
+- 2026-12-21 · 20 zapytań Completed z dnia migracji dostaje `predates_care = true` · decyzja tj „zostawić je poza stroną” jako dana, nie stała w kodzie z datą wdrożenia · odrzucone: próg daty w kodzie (zależny od chwili wdrożenia)
+- 2026-12-21 · „Potwierdź daty wyjazdu” należy się każdemu wyjazdowi na stronie bez dat, także Completed ręcznie po wdrożeniu · inaczej taki wyjazd nigdy nie dostałby „po wyjeździe” i wisiałby na stronie · odrzucone: tylko Paid (wiersz bez wyjścia)
+- 2026-12-21 · cron `/api/cron/trip-completed` codziennie o 03:30 UTC (04:30/05:30 w Warszawie), w `apps/web` jak inquiry-ai · przed porannym przeglądem Krzycha · odrzucone: częściej (data zmienia się raz na dobę)
+- 2026-12-21 · adres strony `/care`, w menu „Opieka” zaraz po Inquiries, ikona `HeartHandshake` (lucide, jak reszta menu) · adresy panelu są po angielsku; ikona wymagana przez menu · odrzucone: `/opieka`
+- 2026-12-21 · pusta lista wyjazdów: „No paid trips.”, wyjazd bez przewodnika: „no guide”, daty niepotwierdzone w liście: „(client, not confirmed)” · teksty pomocnicze panelu po angielsku jak na innych ekranach; obraz ekranu tego nie określał
 
 ## Notatki z realizacji
 - 2026-11-24, tj: dwa kontakty przed wyjazdem (~30 dni i tydzień), opinia i zgoda na zdjęcia, automatyczne Completed po dacie.
