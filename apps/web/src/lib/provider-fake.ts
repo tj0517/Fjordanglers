@@ -5,7 +5,7 @@
  * With the flag set the site's Stripe client is this fake: a payment link is
  * `https://buy.stripe.test/<id>`, switching one off succeeds, and every other Stripe call throws, so
  * nothing silently pretends to work. The AI read of the offer draft returns no facts, so the form opens
- * for a person to fill. Nothing leaves the machine.
+ * for a person to fill. The read of a guide's conversations (FA-A.15) proposes nothing. Nothing leaves the machine.
  *
  * Production refuses to start with the flag set — see assertNoProviderFakeInProduction() in src/lib/env.ts.
  *
@@ -13,6 +13,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import type Stripe from 'stripe'
+import type { AskGuideFacts } from '@fa/core/ai/read-guide-facts'
 import type { AskModel } from '@fa/core/ai/read-offer'
 
 export function areProvidersFaked(): boolean {
@@ -55,4 +56,10 @@ export function fakeStripe(): Stripe {
 export const fakeAsk: AskModel = async () => {
   console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: offer draft read')
   return { guide: null, item: null, anglers: null, days: null, date_from: null, date_to: null }
+}
+
+/** The read of a guide's conversations (FA-A.15): no proposals, no tokens, no cost. */
+export const fakeGuideFacts: AskGuideFacts = async () => {
+  console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: guide facts read')
+  return { answer: { items: [] }, usage: { inputTokens: 0, outputTokens: 0 }, model: 'fake' }
 }

@@ -221,8 +221,8 @@ Tor Krzycha (dane do uzupełniania):
 | FA-A.11 | Ekran Guides — lista, karta, edycja, potwierdzanie wartości, cennik | L | opus | done | FA-A.10, FA-A.04 |
 | FA-A.12 | Obszary działania na mapie, cennik przypięty do obszaru | M | sonnet | done | FA-A.11 |
 | FA-A.13 | Import rozmów — wgranie eksportów (WhatsApp, Instagram, Messenger), maile, iMessage; przypięcie do ludzi | L | opus | done | FA-A.04 |
-| FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | review | FA-A.13 |
-| FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | todo | FA-A.10, FA-A.14 |
+| FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | done | FA-A.13 |
+| FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | review | FA-A.10, FA-A.14 |
 | FA-A.16 | Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki | L | opus | todo | FA-A.11 |
 | FA-A.17 | Lokalizacje tym samym torem | M | sonnet | todo | FA-A.15 |
 | FA-A.18 | Strona instrukcji bota | S | sonnet | todo | FA-A.04 |

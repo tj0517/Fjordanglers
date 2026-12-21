@@ -49,6 +49,19 @@ function contentArgs(entry: PriceEntryContent) {
   }
 }
 
+/**
+ * Whether the guide has an entry, in any state, read from this quote of this message (FA-A.15). The
+ * database's rule compares names, and a model names the same price differently from run to run: without
+ * this a renamed copy would wait twice, or come back after it was rejected.
+ */
+export async function hasPriceEntryFromQuote(guideId: string, source: { ref: string; quote: string }): Promise<boolean> {
+  const { count, error } = await createServiceClient().from('guide_price_entries')
+    .select('id', { count: 'exact', head: true })
+    .eq('guide_id', guideId).eq('source_kind', 'conversation').eq('source_ref', source.ref).eq('source_quote', source.quote)
+  if (error != null) throw factError(error)
+  return (count ?? 0) > 0
+}
+
 /** Null = the same entry is already known (the rule of `proposeGuideField`). */
 export async function proposePriceEntry(input: {
   guideId: string

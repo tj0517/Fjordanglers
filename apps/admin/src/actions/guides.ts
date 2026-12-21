@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { extractGuideFacts } from '@fa/core/guides/extract-facts'
+import { readGuideConversation, type ConversationView } from '@fa/db/archive/guide-messages'
 import { requireStaff } from '@fa/db/auth/guards'
 import { addGuideArea, deleteGuideArea, renameGuideArea, reshapeGuideArea } from '@fa/db/guides/areas'
 import { GuideFactError } from '@fa/db/guides/facts-shared'
@@ -11,8 +13,10 @@ import { readAreaName, readAreaShape } from '@fa/db/shared/guides/area'
 import { fieldValueFromText } from '@fa/db/shared/guides/field-text'
 import { readPriceForm } from '@fa/db/shared/guides/price-form'
 import {
-  AddAreaInput, AddFieldInput, AddPriceInput, DecideFieldInput, DecidePriceInput, DeleteAreaInput, RenameAreaInput, ReshapeAreaInput,
+  AddAreaInput, AddFieldInput, AddPriceInput, DecideFieldInput, DecidePriceInput, DeleteAreaInput, ExtractFactsInput, RenameAreaInput,
+  ReshapeAreaInput, SourceConversationInput,
 } from '@fa/db/shared/guides/screen-input'
+import { guideFactsDeps } from '@/lib/core-deps'
 import { STALE, type SaveResult } from '@/lib/save-result'
 
 // Each action: who is calling, then the shape of the input, then one @fa/db function with that
@@ -140,4 +144,38 @@ export async function deleteArea(input: unknown): Promise<SaveResult> {
   const parsed = DeleteAreaInput.safeParse(input)
   if (!parsed.success) return BAD_INPUT
   return save(parsed.data.guideId, () => deleteGuideArea({ ...parsed.data, actorId: userId }), AREA_MESSAGES)
+}
+
+export type ExtractResult =
+  | { ok: true; written: number; rejected: number; complete: boolean }
+  | { ok: false; message: string }
+
+/**
+ * Reads the guide's conversations and proposes what they state (FA-A.15). One guide per call, so the
+ * run for all guides is driven from the browser guide by guide and no request runs long. Nothing is
+ * confirmed; the run is recorded whatever it finds.
+ */
+export async function extractFromConversations(input: unknown): Promise<ExtractResult> {
+  const { userId } = await requireStaff()
+  const parsed = ExtractFactsInput.safeParse(input)
+  if (!parsed.success) return { ok: false, message: MESSAGES.invalid }
+  const { guideId } = parsed.data
+  try {
+    const run = await extractGuideFacts({ guideId, actorId: userId }, guideFactsDeps(guideId, userId))
+    return { ok: true, written: run.proposalsWritten, rejected: run.quotesRejected, complete: run.status === 'done' }
+  } catch (error) {
+    console.error('[admin/guides] extraction failed:', error instanceof Error ? error.name : 'error')
+    return { ok: false, message: 'The conversations could not be read. Please try again.' }
+  } finally {
+    revalidatePath('/guides')
+    revalidatePath(`/guides/${guideId}`)
+  }
+}
+
+/** The whole conversation behind a quoted message, read-only, for the side panel of the card. */
+export async function readSourceConversation(input: unknown): Promise<ConversationView | null> {
+  await requireStaff()
+  const parsed = SourceConversationInput.safeParse(input)
+  if (!parsed.success) return null
+  return readGuideConversation(parsed.data.guideId, parsed.data.messageId)
 }
