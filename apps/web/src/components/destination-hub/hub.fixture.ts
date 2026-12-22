@@ -45,7 +45,6 @@ export const completeHub = (): DestinationHubData => ({
     peakMonths:   [12, 1, 2],
   },
   offers:     OFFERS,
-  guideCount: 3,
   guides:     [],
   priceFrom:  { cents: 132_000, currency: 'NZD', text: 'from NZ$1,320 · 1–2 anglers per guide' },
   species:    ['Rainbow Trout', 'Brown Trout', 'Kingfish'],
@@ -62,7 +61,6 @@ export const completeHub = (): DestinationHubData => ({
 export const emptyHub = (): DestinationHubData => ({
   hub: { ...BASE_HUB },
   offers:     OFFERS,
-  guideCount: 2,
   guides:     [],
   priceFrom:  null,
   species:    [],

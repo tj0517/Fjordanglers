@@ -17,7 +17,7 @@ import { unstable_cache } from 'next/cache'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 import { createServiceClient } from './server'
-import { CACHE_TAG_EXPERIENCES, getExperienceV2, rendersAsV2, type ExperienceV2 } from './queries'
+import { CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES, getExperienceV2, rendersAsV2, type ExperienceV2 } from './queries'
 import { getExperienceLandingPage, getExperienceLandingPagePreview } from './landing-queries'
 import { env } from './env'
 import { requireAdmin, requireStaff } from './auth/guards'
@@ -25,9 +25,6 @@ import type { PreviewGrant } from './cms/preview-link'
 import { guideFirstName } from './shared/guide-first-name'
 import { landingPageFromRows, type LandingPage } from './shared/landing/page'
 import { cmsGoLiveProblems, hasUsableInquiryForm, pageWithOffer, type CmsOffer } from './shared/landing/experience-cms'
-
-/** queries.ts's tag for guide rows (not exported there); a guide's save expires it. */
-const CACHE_TAG_GUIDES = 'guides'
 
 function createPublicClient() {
   return createSupabaseClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {

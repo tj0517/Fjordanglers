@@ -8,8 +8,10 @@
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { NextRequest } from 'next/server'
+import { createPageFromOffer, setPagePublic } from '@fa/db/cms/hub-page-write'
 import { createServiceClient } from '@fa/db/server'
 import { createTestOfferPage, type TestOfferPage } from '@fa/db/testing/offer-page'
+import { createRoleTestUser } from '@fa/db/testing/role-user'
 import { resetAfterQueue } from './after-queue'
 
 vi.mock('next/server', async (orig) => ({
@@ -101,5 +103,48 @@ describe('from a page with no offer', () => {
     const { status, row } = await file('plain', { form_type: 'inquiry_form', page_slug: `norway/${PLAIN.slug}` })
     expect(status).toBe(201)
     expect(row).toMatchObject({ experience_page_id: null, page_slug: `norway/${PLAIN.slug}` })
+  })
+})
+
+describe('from pages made in the panel (FA-A.33)', () => {
+  const PAGES = [`t-made-a-${tag}`, `t-made-b-${tag}`]
+  const inquiries = (form_type: string) => Promise.all(PAGES.map(slug => file(`${form_type}-${slug}`, { form_type, page_slug: `norway/${slug}` })))
+  const filed = PAGES.map(slug => ({ status: 201, row: expect.objectContaining({ experience_page_id: null, page_slug: `norway/${slug}`, trip_country: 'Norway' }) }))
+  let staff: Awaited<ReturnType<typeof createRoleTestUser>>
+  const ids: string[] = []
+
+  beforeAll(async () => {
+    staff = await createRoleTestUser('staff')
+    const by = { userId: staff.id, changed: () => {} }
+    for (const slug of PAGES) {
+      const made = await createPageFromOffer(by, { hubSlug: 'norway', slug, offerId: offer.offerId })
+      if (!made.success) throw new Error(made.error)
+      ids.push(made.pageId)
+      // Beside LINKED, which is public and linked to the same offer.
+      expect(await setPagePublic(by, made.pageId, true)).toMatchObject({ success: true, changed: true })
+    }
+  })
+  afterAll(async () => {
+    await db.from('landing_pages').delete().in('id', ids)
+    await db.from('audit_log').delete().in('record_id', ids)
+    await staff.remove()
+  })
+
+  it('two public pages of one offer: each inquiry has its own page and no offer', async () => {
+    expect(await inquiries('inquiry_form')).toEqual(filed)
+  })
+
+  it('one shared suggestion form on both: each inquiry has the page it was sent from', async () => {
+    const shared = randomUUID()
+    const made = await db.from('landing_shared_sections').insert({ id: shared, name: `Suggestion ${tag}`, type: 'suggestion' })
+    if (made.error != null) throw new Error(made.error.message)
+    try {
+      const put = await db.from('landing_sections').insert(ids.map(page_id => ({ page_id, type: 'suggestion', position: 9, visible: true, background: 'cream', shared_section_id: shared })))
+      if (put.error != null) throw new Error(put.error.message)
+      expect(await inquiries('suggestion')).toEqual(filed)
+    } finally {
+      await db.from('landing_sections').delete().eq('shared_section_id', shared)
+      await db.from('landing_shared_sections').delete().eq('id', shared)
+    }
   })
 })

@@ -22,3 +22,7 @@ export async function uploadToGuideStorage(
   }
   return { error: null }
 }
+
+/** The public address of a photo in the gallery's bucket, as the server records it. No request. */
+export const guidePhotoUrl = (path: string): string =>
+  createClient().storage.from(GUIDE_PHOTOS_BUCKET).getPublicUrl(path).data.publicUrl

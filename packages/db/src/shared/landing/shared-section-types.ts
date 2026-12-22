@@ -1,5 +1,6 @@
 /**
- * Which section types may be shared between pages (FA-7.12, tj 2026-12-16). Client-safe: no imports.
+ * Which section types may be shared between pages (FA-7.12, tj 2026-12-16; `suggestion` since FA-A.33, tj 2026-12-22:
+ * its inquiry is named after the page the form stands on, not after the section). Client-safe: no imports.
  *
  * The rule: a type is blocked when its STORED content belongs to one page or one offer. A type that
  * reads live data from the page it sits on (the hub's review, the page's waters, the page's season
@@ -12,7 +13,6 @@
 export const NON_SHAREABLE_SECTION_TYPES: ReadonlyMap<string, string> = new Map([
   ['inquiry_form', 'An inquiry form belongs to one page: its options pin inquiries to that page’s offers and its questions are tuned for it.'],
   ['plan_form', 'A plan-your-trip form belongs to one page: the inquiry is named after the page and the plan picked on it.'],
-  ['suggestion', 'A suggestion form belongs to one page: FA replies to the inquiry by the page it came from.'],
   ['offer_summary', 'The summary and price box describe one trip, next to that page’s own button.'],
   // Lane B's type (FA-7.13): its rows are read from the page's offer. Blocked by name before it exists.
   ['offer_prices', 'The price table is read from one page’s offer.'],

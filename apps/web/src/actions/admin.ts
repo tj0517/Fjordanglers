@@ -14,7 +14,10 @@ import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@fa/db/server'
 import { stripe } from '@/lib/core-deps'
 import { requireAdmin } from '@fa/db/auth/guards'
-import { activationBlocker, slugChangeBlocker, validateGuideSlug } from '@/lib/guide-slug'
+import { createGuide, saveGuide, setGuideStatus } from '@fa/db/guides/profile-write'
+import type { GuideProfile, GuideRefusal } from '@fa/db/shared/guides/profile'
+import { activationBlocker, slugChangeBlocker, validateGuideSlug } from '@fa/db/shared/guides/slug'
+import { siteWriter } from '@/lib/cms/site-writer'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,17 +25,39 @@ export type AdminActionResult =
   | { error: string }
   | { success: true; guideId: string }
 
-/** True when another guide already uses `slug` (slugs are unique, public URLs). */
-async function isGuideSlugTaken(
-  supabase: ReturnType<typeof createServiceClient>,
-  slug: string,
-  exceptGuideId?: string,
-): Promise<boolean> {
-  const { data } = await supabase.from('guides').select('id').eq('slug', slug).maybeSingle()
-  return data != null && data.id !== exceptGuideId
+/** A refused write (@fa/db/guides/profile-write) in this panel's words. */
+function refusalText(refusal: GuideRefusal, slug?: string | null): string {
+  switch (refusal) {
+    case 'not_found':    return 'Guide not found.'
+    case 'changed':      return 'Someone changed this guide in the meantime. Reload and try again.'
+    case 'slug_missing':
+    case 'slug_invalid': return validateGuideSlug(slug) ?? 'The slug is not valid.'
+    case 'slug_taken':   return 'That slug is already used by another guide. Choose a different one.'
+    case 'slug_locked':  return slugChangeBlocker({ status: 'active', slug: 'current' }, 'other') ?? 'The slug cannot be changed.'
+    case 'no_slug':      return activationBlocker('active', null) ?? 'A slug is required.'
+    case 'photo':
+    case 'failed':       return 'The guide could not be saved. Please try again.'
+  }
 }
 
-const SLUG_TAKEN_ERROR = 'That slug is already used by another guide. Choose a different one.'
+/** The form's values as the columns hold them: trimmed, and empty = null. */
+function profileOf(payload: Omit<BetaGuidePayload, 'slug' | 'invite_email'>): GuideProfile {
+  const text = (value: string | null | undefined) => value?.trim() || null
+  return {
+    full_name:        payload.full_name.trim(),
+    country:          payload.country,
+    city:             text(payload.city),
+    bio:              text(payload.bio),
+    languages:        payload.languages,
+    fish_expertise:   payload.fish_expertise,
+    years_experience: payload.years_experience ?? null,
+    avatar_url:       text(payload.avatar_url),
+    cover_url:        text(payload.cover_url),
+    landscape_url:    text(payload.landscape_url),
+    instagram_url:    text(payload.instagram_url),
+    youtube_url:      text(payload.youtube_url),
+  }
+}
 
 // ─── Create Beta Guide Listing ────────────────────────────────────────────────
 
@@ -72,64 +97,15 @@ export type BetaGuidePayload = {
 export async function createBetaGuide(
   payload: BetaGuidePayload,
 ): Promise<AdminActionResult> {
-  await requireAdmin()
-  const slug = payload.slug?.trim() ?? ''
-  const slugError = validateGuideSlug(slug)
-  if (slugError != null) return { error: slugError }
-  try {
-    const supabase = createServiceClient()
-
-    if (await isGuideSlugTaken(supabase, slug)) return { error: SLUG_TAKEN_ERROR }
-
-    const { data, error } = await supabase
-      .from('guides')
-      .insert({
-        user_id:          null,
-        slug,
-        is_beta_listing:  true,
-        is_hidden:        false,
-        full_name:        payload.full_name.trim(),
-        country:          payload.country,
-        city:             payload.city?.trim() || null,
-        bio:              payload.bio?.trim() || null,
-        languages:        payload.languages,
-        fish_expertise:   payload.fish_expertise,
-        years_experience: payload.years_experience ?? null,
-        avatar_url:       payload.avatar_url?.trim() || null,
-        cover_url:        payload.cover_url?.trim() || null,
-        landscape_url:    payload.landscape_url?.trim() || null,
-        instagram_url:    payload.instagram_url?.trim() || null,
-        youtube_url:      payload.youtube_url?.trim() || null,
-        pricing_model:    payload.pricing_model,
-        status:           'active',
-        verified_at:      new Date().toISOString(),
-        invite_email:     payload.invite_email?.trim() || null,
-      })
-      .select('id')
-      .single()
-
-    if (error != null) {
-      console.error('[admin/createBetaGuide]', error.message)
-      return { error: error.code === '23505' ? SLUG_TAKEN_ERROR : error.message }
-    }
-
-    // Save gallery images
-    if (payload.gallery_images != null && payload.gallery_images.length > 0) {
-      await supabase.from('guide_images').insert(
-        payload.gallery_images.map((img, i) => ({
-          guide_id:   data.id,
-          url:        img.url,
-          is_cover:   i === 0,
-          sort_order: i,
-        })),
-      )
-    }
-
-    return { success: true, guideId: data.id }
-  } catch (err) {
-    console.error('[admin/createBetaGuide] Unexpected error:', err)
-    return { error: 'An unexpected error occurred. Please try again.' }
-  }
+  const { userId } = await requireAdmin()
+  const slug = payload.slug?.trim() || null
+  const result = await createGuide(siteWriter(userId), profileOf(payload), {
+    slug, onSite: true,
+    pricing_model: payload.pricing_model,
+    invite_email:  payload.invite_email?.trim() || null,
+    gallery:       payload.gallery_images?.map(img => img.url),
+  })
+  return result.ok ? { success: true, guideId: result.guideId } : { error: refusalText(result.refusal, slug) }
 }
 
 // ─── Shared delete result type ────────────────────────────────────────────────
@@ -232,89 +208,17 @@ export async function updateGuide(
   guideId: string,
   payload: UpdateGuidePayload,
 ): Promise<AdminUpdateResult> {
-  await requireAdmin()
-  try {
-    const supabase = createServiceClient()
-
-    // Fetch current verified_at so we only set it once (on first activation)
-    const { data: current } = await supabase
-      .from('guides')
-      .select('verified_at, status, slug')
-      .eq('id', guideId)
-      .single()
-    if (current == null) return { error: 'Guide not found.' }
-
-    // Slug rules (FA-1.86): an active guide keeps its slug; activating needs one. The database
-    // enforces the same (`guides_active_requires_slug`) — these errors are the readable version.
-    const slugChange = slugChangeBlocker(current, payload.slug)
-    if (slugChange != null) return { error: slugChange }
-
-    const nextSlug = payload.slug !== undefined ? payload.slug?.trim() || null : current.slug
-    if (payload.slug !== undefined && nextSlug != null) {
-      const invalid = validateGuideSlug(nextSlug)
-      if (invalid != null) return { error: invalid }
-      if (nextSlug !== current.slug && await isGuideSlugTaken(supabase, nextSlug, guideId)) {
-        return { error: SLUG_TAKEN_ERROR }
-      }
-    }
-    const blocker = activationBlocker(payload.status, nextSlug)
-    if (blocker != null) return { error: blocker }
-
-    const isActivating =
-      payload.status === 'active' || payload.status === 'verified'
-    const setVerifiedAt = isActivating && current?.verified_at == null
-
-    const { error } = await supabase
-      .from('guides')
-      .update({
-        full_name:        payload.full_name.trim(),
-        country:          payload.country,
-        city:             payload.city?.trim() || null,
-        bio:              payload.bio?.trim() || null,
-        languages:        payload.languages,
-        fish_expertise:   payload.fish_expertise,
-        years_experience: payload.years_experience ?? null,
-        avatar_url:       payload.avatar_url?.trim() || null,
-        cover_url:        payload.cover_url?.trim() || null,
-        landscape_url:    payload.landscape_url?.trim() || null,
-        instagram_url:    payload.instagram_url?.trim() || null,
-        youtube_url:      payload.youtube_url?.trim() || null,
-        pricing_model:    payload.pricing_model,
-        status:           payload.status,
-        ...(payload.slug !== undefined ? { slug: nextSlug } : {}),
-        // undefined = untouched; null = cleared; string = new value
-        ...(payload.invite_email !== undefined
-          ? { invite_email: payload.invite_email?.trim() || null }
-          : {}),
-        ...(setVerifiedAt ? { verified_at: new Date().toISOString() } : {}),
-      })
-      .eq('id', guideId)
-
-    if (error != null) {
-      console.error('[admin/updateGuide]', error.message)
-      return { error: error.code === '23505' ? SLUG_TAKEN_ERROR : error.message }
-    }
-
-    // Replace gallery images when provided
-    if (payload.gallery_images !== undefined) {
-      await supabase.from('guide_images').delete().eq('guide_id', guideId)
-      if (payload.gallery_images.length > 0) {
-        await supabase.from('guide_images').insert(
-          payload.gallery_images.map((img, i) => ({
-            guide_id:   guideId,
-            url:        img.url,
-            is_cover:   i === 0,
-            sort_order: i,
-          })),
-        )
-      }
-    }
-
-    return { success: true }
-  } catch (err) {
-    console.error('[admin/updateGuide] Unexpected error:', err)
-    return { error: 'Failed to update guide. Please try again.' }
-  }
+  const { userId } = await requireAdmin()
+  const slug = payload.slug === undefined ? undefined : payload.slug?.trim() || null
+  const result = await saveGuide(siteWriter(userId), guideId, profileOf(payload), {
+    slug,
+    status:        payload.status,
+    pricing_model: payload.pricing_model,
+    // undefined = untouched; null = cleared; string = new value
+    invite_email:  payload.invite_email === undefined ? undefined : payload.invite_email?.trim() || null,
+    gallery:       payload.gallery_images?.map(img => img.url),
+  })
+  return result.ok ? { success: true } : { error: refusalText(result.refusal, slug) }
 }
 
 // ─── Set Guide Status ─────────────────────────────────────────────────────────
@@ -327,42 +231,9 @@ export async function adminSetGuideStatus(
   guideId: string,
   status: 'active' | 'suspended' | 'pending',
 ): Promise<AdminDeleteResult> {
-  await requireAdmin()
-  try {
-    const supabase = createServiceClient()
-
-    const { data: current } = await supabase
-      .from('guides')
-      .select('verified_at, slug')
-      .eq('id', guideId)
-      .single()
-    if (current == null) return { error: 'Guide not found.' }
-
-    // Activation needs a slug (FA-1.86) — refuse with a readable error before the database does.
-    const blocker = activationBlocker(status, current.slug)
-    if (blocker != null) return { error: blocker }
-
-    const isActivating  = status === 'active'
-    const setVerifiedAt = isActivating && current?.verified_at == null
-
-    const { error } = await supabase
-      .from('guides')
-      .update({
-        status,
-        ...(setVerifiedAt ? { verified_at: new Date().toISOString() } : {}),
-      })
-      .eq('id', guideId)
-
-    if (error != null) return { error: error.message }
-
-    revalidatePath(`/admin/guides/${guideId}`)
-    revalidatePath(`/guides/${guideId}`)
-    revalidatePath('/guides')
-    return { success: true }
-  } catch (err) {
-    console.error('[admin/adminSetGuideStatus]', err)
-    return { error: 'Failed to update status. Please try again.' }
-  }
+  const { userId } = await requireAdmin()
+  const result = await setGuideStatus(siteWriter(userId), guideId, status)
+  return result.ok ? { success: true } : { error: refusalText(result.refusal) }
 }
 
 // ─── Sync Stripe Account Status ───────────────────────────────────────────────

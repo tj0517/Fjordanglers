@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { activationBlocker, slugChangeBlocker, suggestGuideSlug, validateGuideSlug } from '../guide-slug'
+import { activationBlocker, slugChangeBlocker, suggestGuideSlug, validateGuideSlug } from '@fa/db/shared/guides/slug'
 import { guideProfilePath } from '@fa/db/shared/guide-url'
 import { retiredGuideTarget } from '../guide-redirects'
 

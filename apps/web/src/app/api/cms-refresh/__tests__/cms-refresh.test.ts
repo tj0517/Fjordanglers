@@ -50,6 +50,18 @@ describe('with the secret', () => {
     expect(h.tag.mock.calls).toEqual([['hubs', { expire: 0 }]])
     expect(paths()).toEqual(['/patagonia', '/iceland', '/norway', '/sweden', '/finland', '/new-zealand'])
   })
+
+  it('guide: every read of guides at once, the profile, the list and the sitemap; one without an address still expires the rest', async () => {
+    const db = (await import('@fa/db/server')).createServiceClient()
+    const { data: jon } = await db.from('guides').select('id, slug').eq('id', '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03').single()
+    expect((await call({ type: 'guide', guideId: jon!.id })).status).toBe(200)
+    expect(h.tag.mock.calls.map(([tag]) => tag).sort()).toEqual(['experiences', 'guides', 'landing'])
+    expect(h.tag.mock.calls.every(([, life]) => life.expire === 0)).toBe(true)
+    expect(paths()).toEqual(['/guides', `/guides/${jon!.slug}`, '/sitemap.xml'])
+    h.path.mockClear()
+    expect((await call({ type: 'guide', guideId: 'a1300000-0000-4000-8000-000000000001' })).status).toBe(200)
+    expect(paths()).toEqual(['/guides', '/sitemap.xml'])
+  })
 })
 
 describe('RED: refused, and nothing expires', () => {
@@ -77,6 +89,8 @@ describe('RED: refused, and nothing expires', () => {
     ['an unknown change', { type: 'everything' }],
     ['an address', { type: 'pages', pageIds: ['/admin'] }],
     ['an extra path', { type: 'pages', pageIds: [], path: '/' }],
+    ['an address as a guide', { type: 'guide', guideId: '/guides/x' }],
+    ['a guide with a path', { type: 'guide', guideId: 'a1300000-0000-4000-8000-000000000001', path: '/admin' }],
     ['a path with hubs', { type: 'hubs', paths: ['/'] }],
     ['too many pages', { type: 'pages', pageIds: Array.from({ length: 501 }, () => 'a1300000-0000-4000-8000-000000000001') }],
   ])('%s → 400', async (_name, body) => {

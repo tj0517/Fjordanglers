@@ -300,12 +300,27 @@ describe('"Save as shared"', () => {
   })
 })
 
+describe('the suggestion form (FA-A.33)', () => {
+  it('is saved as shared and added to another page', async () => {
+    const { data: own, error } = await svc().from('landing_sections').insert({ page_id: pageIds['fa712-c']!, type: 'suggestion', position: 30, heading: 'Let a local guide pick' }).select('id').single()
+    if (error != null) throw new Error(error.message)
+    const shared = await saveSectionAsShared(own.id, 'FA-7.12 test — Suggestion')
+    expect(shared).toMatchObject({ success: true, changed: true })
+    const sharedId = (shared as { sharedSectionId: string }).sharedSectionId
+    sharedIds.push(sharedId)
+    expect(await addSharedSectionToPage(pageIds['fa712-b']!, sharedId)).toMatchObject({ success: true })
+    const { data: rows } = await svc().from('landing_sections_resolved').select('page_id, heading').eq('shared_section_id', sharedId)
+    expect(rows).toHaveLength(2)
+    expect(rows).toEqual(expect.arrayContaining(['fa712-b', 'fa712-c'].map(s => ({ page_id: pageIds[s]!, heading: 'Let a local guide pick' }))))
+  })
+})
+
 describe('red proofs: types that cannot be shared', () => {
-  it('the exclusion list is the approved one (tj 2026-12-16)', () => {
-    expect([...NON_SHAREABLE_SECTION_TYPES.keys()].sort()).toEqual(['hub_articles', 'hub_guides', 'hub_season', 'inquiry_form', 'offer_prices', 'offer_summary', 'plan_form', 'suggestion'])
+  it('the exclusion list is the approved one (tj 2026-12-16; without `suggestion`, FA-A.33)', () => {
+    expect([...NON_SHAREABLE_SECTION_TYPES.keys()].sort()).toEqual(['hub_articles', 'hub_guides', 'hub_season', 'inquiry_form', 'offer_prices', 'offer_summary', 'plan_form'])
   })
 
-  it.each(['inquiry_form', 'plan_form', 'suggestion', 'offer_summary', 'hub_season', 'hub_guides', 'hub_articles'])('%s: create and save-as-shared refused with the reason', async type => {
+  it.each(['inquiry_form', 'plan_form', 'offer_summary', 'hub_season', 'hub_guides', 'hub_articles'])('%s: create and save-as-shared refused with the reason', async type => {
     const created = await createSharedSection({ name: 'FA-7.12 test — excluded', type })
     expect(created).toEqual({ success: false, error: `This type cannot be shared. ${NON_SHAREABLE_SECTION_TYPES.get(type)}` })
 
