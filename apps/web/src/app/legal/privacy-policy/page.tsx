@@ -338,9 +338,9 @@ export default function PrivacyPolicyPage() {
                 consent text shown next to the button when you signed up, the dates you signed up and confirmed, and
                 the page you signed up on. We use them to send you news about our trips and to be able to show what you
                 agreed to and when. The legal basis is your consent (Article 6(1)(a) GDPR). After you sign up we send
-                you an email with a confirmation link; your address counts as signed up only after you confirm it. If
-                you sign up for the season one crew offer, we check your address against our bookings to see whether
-                you booked a trip with us in 2026. We keep this data for as long as you stay on the list, including a
+                you an email with a confirmation link; your address counts as signed up only after you confirm it. We
+                check your address against our bookings to see whether you booked a trip with us in 2026, so that we
+                know who can use the season one crew offer. We keep this data for as long as you stay on the list, including a
                 sign-up you have not confirmed, and delete it when you ask to leave. You can leave at any time by
                 writing to contact@fjordanglers.com; this does not affect what we sent you before.
               </p>
