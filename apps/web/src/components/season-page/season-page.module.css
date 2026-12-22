@@ -54,7 +54,9 @@
 .news p{color:var(--ink);font-size:18.5px;margin-bottom:14px}.news a{font-weight:700;text-underline-offset:4px;display:inline-block;padding:6px 0}
 
 /* months */
-.year{position:relative;isolation:isolate;width:calc(100% - 24px);margin-inline:auto;border-radius:28px;overflow:hidden;color:#fff;background:linear-gradient(100deg,rgba(7,22,36,.66),rgba(7,22,36,.42)),url(/hub/iceland-blur.jpg) center/cover;padding-block:clamp(48px,6vw,84px)}
+.year{position:relative;isolation:isolate;width:min(1200px,100% - 40px);margin-inline:auto;border-radius:28px;overflow:hidden;color:#fff;background:linear-gradient(100deg,rgba(7,22,36,.66),rgba(7,22,36,.42)),url(/hub/iceland-blur.jpg) center/cover;padding-block:clamp(48px,6vw,84px)}
+/* the block has the column's edges; its content keeps clear of them */
+.year>.wrap{width:auto;margin-inline:clamp(20px,4.5vw,64px)}
 .year::after{content:"";position:absolute;inset:0;z-index:-1;background:url(/hub/grain.png) 0 0/180px;mix-blend-mode:overlay;opacity:.85}
 .yh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px 60px}
 .yh p{color:#EEF2F5;max-width:44ch}
