@@ -5173,6 +5173,18 @@ export type Database = {
         Args: { p_actor: string; p_contact: string; p_inquiry_id: string }
         Returns: undefined
       }
+      claim_inquiry_deposit_link: {
+        Args: {
+          p_inquiry_id: string
+          p_link_id: string
+          p_link_url: string
+          p_previous?: string
+        }
+        Returns: {
+          active_url: string
+          won: boolean
+        }[]
+      }
       column_fill: {
         Args: { p_schema: string; p_table: string }
         Returns: {
@@ -5942,6 +5954,10 @@ export type Database = {
           trip_id: string
           trip_title: string
         }[]
+      }
+      set_inquiry_requested_dates: {
+        Args: { p_admin_id: string; p_dates: string[]; p_inquiry_id: string }
+        Returns: boolean
       }
       slugify: { Args: { txt: string }; Returns: string }
       st_3dclosestpoint: {

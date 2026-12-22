@@ -351,15 +351,18 @@ import { draftDepositLinkMessage } from '@fa/core/ai/draft-deposit-link'
 
 const PRODUCT = { name: 'Salmon week — 12 Jun · 2 people', description: 'Booking fee, edited by the admin.' }
 
-/**
- * An update that succeeds, awaited after `.eq()` or, as the link's compare-and-set write does since
- * FA-A.26, after `.eq().is()/.eq().select().maybeSingle()`.
- */
+/** An update that succeeds when awaited directly after `.eq()`. */
 function updated() {
   const chain: Record<string, unknown> = { error: null }
   for (const step of ['eq', 'is', 'select']) chain[step] = () => chain
   chain.maybeSingle = async () => ({ data: { id: 'inq-1' }, error: null })
   return chain
+}
+
+/** Fake rpc that returns a successful claim (won=true) for claim_inquiry_deposit_link. */
+function claimedRpc() {
+  return (_fn: string, _args?: unknown) =>
+    Promise.resolve({ data: [{ won: true as boolean, active_url: '' }], error: null })
 }
 
 describe('createPaymentLink — FA-1.29', () => {
@@ -443,6 +446,7 @@ describe('createPaymentLink — FA-1.29', () => {
     vi.mocked(stripe.paymentLinks.update).mockResolvedValue({} as never)
 
     vi.mocked(createServiceClient).mockReturnValue({
+      rpc: claimedRpc(),
       from(table: string) {
         if (table === 'inquiries') {
           return {
@@ -504,6 +508,7 @@ describe('createPaymentLink — FA-1.29', () => {
     vi.mocked(stripe.paymentLinks.create).mockResolvedValue({ id: 'plink_isk', url: 'https://buy.stripe.com/isk' } as never)
 
     vi.mocked(createServiceClient).mockReturnValue({
+      rpc: claimedRpc(),
       from(table: string) {
         if (table === 'inquiries') {
           return {
@@ -545,6 +550,7 @@ describe('createPaymentLink — FA-1.29', () => {
     vi.mocked(stripe.paymentLinks.create).mockResolvedValue({ id: 'plink_named', url: 'https://buy.stripe.com/named' } as never)
 
     vi.mocked(createServiceClient).mockReturnValue({
+      rpc: claimedRpc(),
       from(table: string) {
         if (table === 'inquiries') {
           return {
@@ -646,6 +652,7 @@ describe('createPaymentLink — FA-1.29', () => {
     vi.mocked(draftDepositLinkMessage).mockRejectedValue(new Error('AI unavailable'))
 
     vi.mocked(createServiceClient).mockReturnValue({
+      rpc: claimedRpc(),
       from(table: string) {
         if (table === 'inquiries') {
           return {
@@ -706,6 +713,7 @@ describe('createPaymentLink — FA-1.29', () => {
     })
 
     vi.mocked(createServiceClient).mockReturnValue({
+      rpc: claimedRpc(),
       from(table: string) {
         if (table === 'inquiries') {
           return {
