@@ -3,7 +3,8 @@
  * Wording per docs/design/fa-m-guide-app/Push.dc.html; no client budget or name.
  */
 import { describe, it, expect } from 'vitest'
-import { buildGuideRequestMessage, shortDates, waMeUrl } from '../send'
+import { buildGuideRequestMessage, waMeUrl } from '@fa/core/guide-requests/send'
+import { shortDates } from '@fa/core/guide-requests/text'
 
 const LINK = `https://www.fjordanglers.com/r/${'A'.repeat(43)}`
 

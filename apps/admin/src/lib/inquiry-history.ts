@@ -2,6 +2,7 @@
 import type { CardEvent } from '@fa/core/inquiries/card'
 import { formatDepositAmount } from '@fa/core/inquiries/deposit'
 import { isLostReasonCode, LOST_REASON_LABELS } from '@fa/core/inquiries/state'
+import { dayMonth, shortDates } from '@fa/core/guide-requests/text'
 import { dateText, dayOf, phaseText } from './inquiry-list'
 
 /** Types whose own name, with spaces, would read badly; every other type is shown by its name. */
@@ -32,7 +33,43 @@ const nameOf = (type: string) => {
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null)
 
-export function eventText({ type, fromStatus, toStatus, payload }: CardEvent, now: number): { what: string; details: string | null } {
+/** What the history knows beyond one event (FA-A.27). */
+export interface HistoryContext {
+  /** The dates the client asked for: what a guide who is "available" said yes to. */
+  dates?:         readonly string[]
+  /** Requests answered or withdrawn since: they no longer wait. */
+  closedRequests?: ReadonlySet<string>
+}
+
+/** Ids of the requests the log shows answered or withdrawn. */
+export function closedRequestsOf(events: readonly CardEvent[]): Set<string> {
+  return new Set(events
+    .filter(e => e.type === 'guide.request_answered' || e.type === 'guide.request_withdrawn')
+    .map(e => text(e.payload.request_id))
+    .filter(id => id != null))
+}
+
+const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] || 'Guide'
+const isoDates = (value: unknown) => (Array.isArray(value) ? value.filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) : [])
+
+/** "Josh: available 10 Feb" / "Josh: declined" / "Josh: suggests 12 Feb, 14 Feb". */
+function answerText(guide: string, answer: string | null, payload: Record<string, unknown>, dates: readonly string[]): string {
+  switch (answer) {
+    case 'accepted':    return `${guide}: available${dates.length > 0 ? ` ${shortDates(dates)}` : ''}`
+    case 'declined':    return `${guide}: declined`
+    case 'other_dates': {
+      const alt = isoDates(payload.alt_dates)
+      return `${guide}: suggests ${alt.length > 0 ? [...alt].sort().map(dayMonth).join(', ') : 'other dates'}`
+    }
+    default:            return `${guide} answered the request`
+  }
+}
+
+export function eventText(
+  { type, fromStatus, toStatus, payload, guideName }: CardEvent,
+  now: number,
+  context: HistoryContext = {},
+): { what: string; details: string | null } {
   const day = (value: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(text(value) ?? '') ? dateText(String(value).slice(0, 10), dayOf(now)) : null)
   const amount = typeof payload.amount_cents === 'number' && typeof payload.currency === 'string'
     ? formatDepositAmount(payload.amount_cents, payload.currency) : null
@@ -62,8 +99,13 @@ export function eventText({ type, fromStatus, toStatus, payload }: CardEvent, no
     case 'payment.received':   return { what: 'Deposit received', details: amount }
     case 'payment.link_sent':  return { what: 'Payment link created', details: amount }
     case 'deposit.amount_set': return { what: 'Deposit amount set', details: amount }
+    case 'guide.request_sent': {
+      const id = text(payload.request_id)
+      const open = id != null && context.closedRequests != null && !context.closedRequests.has(id)
+      return { what: `Request sent to ${firstName(guideName)}`, details: open ? 'waiting' : null }
+    }
     case 'guide.request_answered':
-      return { what: 'Guide answered the request', details: text(payload.answer)?.replaceAll('_', ' ') ?? null }
+      return { what: answerText(firstName(guideName), text(payload.answer), payload, context.dates ?? []), details: null }
     default:
       return { what: LABELS[type] ?? nameOf(type), details: null }
   }

@@ -39,7 +39,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { saveTripDetails } from '../inquiries'
 import { UnauthorizedError } from '@fa/db/auth/guards'
-import { createGuideRequest } from '@/lib/guide-requests/requests'
+import { createGuideRequest } from '@fa/core/guide-requests/send'
 import { getGuideRequestPage } from '@/lib/guide-requests/page'
 import type { TripBriefInput } from '@fa/core/inquiries/trip-brief'
 

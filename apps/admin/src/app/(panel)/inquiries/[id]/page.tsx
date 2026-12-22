@@ -1,7 +1,11 @@
 import { notFound } from 'next/navigation'
 import { readInquiryCard, type InquiryCard } from '@fa/core/inquiries/card'
 import { readCardOffer, type CardOfferView } from '@fa/core/offers/card-offer'
+import { readGuideRequestChoices, type GuideRequestChoices } from '@fa/core/guide-requests/choices'
+import { createServiceClient } from '@fa/db/server'
 import { InquiryIdSchema } from '@fa/core/inquiries/screen-input'
+import { ErrorText } from '@/components/ui/controls'
+import { AskGuide } from '@/components/inquiries/ask-guide'
 import { CardHeader } from '@/components/inquiries/card-header'
 import { CARD_TABS, CardTabs } from '@/components/inquiries/card-tabs'
 import { Composer } from '@/components/inquiries/composer'
@@ -27,10 +31,11 @@ export default staffPage(async ({ params, searchParams }: Props) => {
   const query = await searchParams
   const tab = pickTab(query.tab, CARD_TABS)
   // What only one tab draws is read only for that tab.
-  const [card, offer, sms] = await Promise.all([
+  const [card, offer, sms, choices] = await Promise.all([
     read(id.data),
     tab === 'offer' ? readOffer(id.data) : null,
     tab === 'conversation' ? smsOptionOf(id.data) : null,
+    tab === 'offer' ? readChoices(id.data) : null,
   ])
   if (card === null) notFound()
   const back = listAddressOf(query)
@@ -61,8 +66,13 @@ export default staffPage(async ({ params, searchParams }: Props) => {
         )}
         {tab === 'offer' && (offer == null
           ? <ErrorBox>The offer could not be loaded. Please reload the page.</ErrorBox>
-          : <Offer inquiryId={card.id} view={offer} trip={{ anglers: card.partySize, days: daysOf(card.tripLength) }} />)}
-        {tab === 'history' && <History events={card.history} now={now} />}
+          : <>
+              <Offer inquiryId={card.id} view={offer} trip={{ anglers: card.partySize, days: daysOf(card.tripLength) }} />
+              {choices == null
+                ? <ErrorText>The guides could not be loaded. Please reload the page.</ErrorText>
+                : <AskGuide inquiryId={card.id} choices={choices} />}
+            </>)}
+        {tab === 'history' && <History events={card.history} now={now} dates={card.requestedDates} />}
       </PageBody>
     </>
   )
@@ -84,6 +94,16 @@ async function readOffer(id: string): Promise<CardOfferView | null> {
     return await readCardOffer(id)
   } catch (error) {
     console.error('[inquiries] the offer could not be read:', error instanceof Error ? error.message : 'unknown error')
+    return null
+  }
+}
+
+/** What "Ask guide" offers (FA-A.27); null when it could not be read, and the card says so. */
+async function readChoices(id: string): Promise<GuideRequestChoices | null> {
+  try {
+    return await readGuideRequestChoices(createServiceClient(), id)
+  } catch (error) {
+    console.error('[inquiries] the guides could not be read:', error instanceof Error ? error.message : 'unknown error')
     return null
   }
 }
