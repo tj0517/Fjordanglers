@@ -13,7 +13,11 @@
  * - Location and trip length: the newest `payload.facts` that has them, else the inquiry's columns.
  * - Money: integer cents, converted one amount at a time to EUR cents with the rate frozen at an event,
  *   then summed. An amount with no such rate stays out of the sum and is counted in `noRate`.
+ * - Charts (FA-A.32): the same cohort cut into buckets by the day the inquiry came in, so the buckets
+ *   always add up to the funnel. Days up to 31 days of period, weeks (7 days from the period's first
+ *   day) up to 26 weeks, calendar months after that. The previous period is cut the same way.
  */
+import { addDays } from './period'
 
 export const FUNNEL_STAGES = [
   { key: 'new',              label: 'New' },
@@ -72,11 +76,30 @@ export interface ValueTotals {
   depositsNoRate:   number
 }
 
-export interface BreakdownRow extends ValueTotals {
+interface GroupTotals extends ValueTotals {
   key:    string
   label:  string
   /** One count per FUNNEL_STAGES entry. */
   counts: number[]
+}
+
+export interface BreakdownRow extends GroupTotals {
+  /** The same row in the previous period: its new inquiries and its sums; null when there is no previous period. */
+  previous: { count: number; offersEurCents: number; depositsEurCents: number } | null
+}
+
+export type BucketSize = 'day' | 'week' | 'month'
+
+export interface SeriesPoint {
+  /** The first and the last Warsaw day of the bucket, inside the period. */
+  from:   string
+  to:     string
+  /** One count per FUNNEL_STAGES entry, of the inquiries that came in during the bucket. */
+  counts: number[]
+  offersEurCents:   number
+  depositsEurCents: number
+  /** New inquiries in the bucket at the same place of the previous period; null when there is none. */
+  previousNew: number | null
 }
 
 export interface FunnelRow {
@@ -89,13 +112,18 @@ export interface FunnelRow {
   changePct:  number | null
   /** Rounded % of the stage before; null for the first stage and after a 0. */
   conversionPct: number | null
+  /** The same in the previous period; null also when there is no previous period. */
+  previousConversionPct: number | null
 }
 
 export interface CohortNumbers {
   funnel:     FunnelRow[]
   value:      ValueTotals
+  /** The sums of the previous period; null when there is none. */
+  previousValue: ValueTotals | null
   byLocation: BreakdownRow[]
   byLength:   BreakdownRow[]
+  series:     { bucket: BucketSize; points: SeriesPoint[] }
 }
 
 /** The Warsaw calendar day of an instant, 'YYYY-MM-DD'. */
@@ -211,17 +239,95 @@ function breakdown(
   cohort: NumbersInquiry[],
   stages: Map<string, number>,
   groupOf: (inquiry: NumbersInquiry) => string,
-): Map<string, BreakdownRow> {
-  const rows = new Map<string, BreakdownRow>()
+): Map<string, GroupTotals> {
+  const rows = new Map<string, GroupTotals>()
   for (const inquiry of cohort) {
     const key = groupOf(inquiry)
-    const row = rows.get(key) ?? { key, label: key, counts: FUNNEL_STAGES.map(() => 0), ...emptyTotals() }
+    const row = rows.get(key) ?? emptyGroup(key)
     const stage = stages.get(inquiry.id) ?? 0
     for (let i = 0; i <= stage; i++) row.counts[i]++
     addValue(row, inquiry, stage)
     rows.set(key, row)
   }
   return rows
+}
+
+const emptyGroup = (key: string): GroupTotals => ({ key, label: key, counts: FUNNEL_STAGES.map(() => 0), ...emptyTotals() })
+
+/** The row with what the same group had in the previous period. */
+function withPrevious(row: GroupTotals, before: Map<string, GroupTotals> | null): BreakdownRow {
+  const was = before?.get(row.key)
+  return {
+    ...row,
+    previous: before == null ? null : {
+      count:            was?.counts[0] ?? 0,
+      offersEurCents:   was?.offersEurCents ?? 0,
+      depositsEurCents: was?.depositsEurCents ?? 0,
+    },
+  }
+}
+
+const DAY_MS = 86_400_000
+const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`)
+const daysFrom = (from: string, day: string) => Math.round((dayMs(day) - dayMs(from)) / DAY_MS)
+const monthOf = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1
+
+export function bucketSizeOf(from: string, to: string): BucketSize {
+  const days = daysFrom(from, to) + 1
+  return days <= 31 ? 'day' : days <= 182 ? 'week' : 'month'
+}
+
+/** Which bucket a day falls into, counted from the first day of its period. */
+function bucketIndex(size: BucketSize, from: string, day: string): number {
+  if (size === 'month') return monthOf(day) - monthOf(from)
+  return Math.floor(daysFrom(from, day) / (size === 'week' ? 7 : 1))
+}
+
+function bucketDays(size: BucketSize, from: string, to: string, index: number): { from: string; to: string } {
+  const earlier = (a: string, b: string) => (a < b ? a : b)
+  if (size !== 'month') {
+    const first = addDays(from, index * (size === 'week' ? 7 : 1))
+    return { from: first, to: earlier(addDays(first, size === 'week' ? 6 : 0), to) }
+  }
+  const month = monthOf(from) + index
+  const first = new Date(Date.UTC(Math.floor(month / 12), month % 12, 1)).toISOString().slice(0, 10)
+  const last = new Date(Date.UTC(Math.floor(month / 12), month % 12 + 1, 0)).toISOString().slice(0, 10)
+  return { from: index === 0 ? from : first, to: earlier(last, to) }
+}
+
+/**
+ * The cohort bucket by bucket. `from` null (All time) starts at the first inquiry. A previous period
+ * has the same number of days, so its buckets line up; a month more at its end counts into the last one.
+ */
+function series(
+  cohort: NumbersInquiry[],
+  stages: Map<string, number>,
+  period: { from: string | null; to: string },
+  before: { cohort: NumbersInquiry[]; from: string } | null,
+): CohortNumbers['series'] {
+  const start = period.from ?? cohort.map(i => warsawDayOf(i.createdAt)).sort()[0] ?? period.to
+  const bucket = bucketSizeOf(start, period.to)
+  const points: SeriesPoint[] = Array.from({ length: bucketIndex(bucket, start, period.to) + 1 }, (_, index) => ({
+    ...bucketDays(bucket, start, period.to, index),
+    counts: FUNNEL_STAGES.map(() => 0),
+    offersEurCents: 0,
+    depositsEurCents: 0,
+    previousNew: before == null ? null : 0,
+  }))
+  for (const inquiry of cohort) {
+    const point = points[bucketIndex(bucket, start, warsawDayOf(inquiry.createdAt))]
+    const stage = stages.get(inquiry.id) ?? 0
+    for (let i = 0; i <= stage; i++) point.counts[i]++
+    const totals = emptyTotals()
+    addValue(totals, inquiry, stage)
+    point.offersEurCents += totals.offersEurCents
+    point.depositsEurCents += totals.depositsEurCents
+  }
+  for (const inquiry of before?.cohort ?? []) {
+    const point = points[Math.min(bucketIndex(bucket, before!.from, warsawDayOf(inquiry.createdAt)), points.length - 1)]
+    point.previousNew = (point.previousNew ?? 0) + 1
+  }
+  return { bucket, points }
 }
 
 /**
@@ -236,7 +342,9 @@ export function computeNumbers(
   const cohort = inquiries.filter(i => inRange(i, period))
   const stages = new Map(cohort.map(i => [i.id, furthestStage(i)]))
   const counts = stageCounts([...stages.values()])
-  const before = previous == null ? null : stageCounts(inquiries.filter(i => inRange(i, previous)).map(furthestStage))
+  const earlier = previous == null ? null : inquiries.filter(i => inRange(i, previous))
+  const earlierStages = new Map((earlier ?? []).map(i => [i.id, furthestStage(i)]))
+  const before = earlier == null ? null : stageCounts([...earlierStages.values()])
 
   const funnel = FUNNEL_STAGES.map(({ key, label }, i) => ({
     key,
@@ -245,22 +353,29 @@ export function computeNumbers(
     previous:      before?.[i] ?? null,
     changePct:     before == null ? null : pct(counts[i] - before[i], before[i]),
     conversionPct: i === 0 ? null : pct(counts[i], counts[i - 1]),
+    previousConversionPct: i === 0 || before == null ? null : pct(before[i], before[i - 1]),
   }))
 
   const value = emptyTotals()
   for (const inquiry of cohort) addValue(value, inquiry, stages.get(inquiry.id) ?? 0)
+  const previousValue = earlier == null ? null : emptyTotals()
+  if (previousValue != null) for (const inquiry of earlier ?? []) addValue(previousValue, inquiry, earlierStages.get(inquiry.id) ?? 0)
 
   const locations = breakdown(cohort, stages, locationOf)
-  const byLocation = [...locations.values()].sort((a, b) =>
-    Number(a.key === UNKNOWN_LOCATION) - Number(b.key === UNKNOWN_LOCATION)
-    || b.counts[0] - a.counts[0]
-    || a.label.localeCompare(b.label))
+  const locationsBefore = earlier == null ? null : breakdown(earlier, earlierStages, locationOf)
+  const byLocation = [...locations.values()]
+    .sort((a, b) =>
+      Number(a.key === UNKNOWN_LOCATION) - Number(b.key === UNKNOWN_LOCATION)
+      || b.counts[0] - a.counts[0]
+      || a.label.localeCompare(b.label))
+    .map(row => withPrevious(row, locationsBefore))
 
   const lengths = breakdown(cohort, stages, lengthOf)
-  const byLength = TRIP_LENGTH_GROUPS.map(({ key, label }) => ({
-    ...(lengths.get(key) ?? { key, counts: FUNNEL_STAGES.map(() => 0), ...emptyTotals() }),
-    label,
-  }))
+  const lengthsBefore = earlier == null ? null : breakdown(earlier, earlierStages, lengthOf)
+  const byLength = TRIP_LENGTH_GROUPS.map(({ key, label }) => withPrevious({ ...(lengths.get(key) ?? emptyGroup(key)), label }, lengthsBefore))
 
-  return { funnel, value, byLocation, byLength }
+  return {
+    funnel, value, previousValue, byLocation, byLength,
+    series: series(cohort, stages, period, earlier == null || previous == null ? null : { cohort: earlier, from: previous.from }),
+  }
 }
