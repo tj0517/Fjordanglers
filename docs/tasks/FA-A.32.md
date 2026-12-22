@@ -2,7 +2,7 @@
 id: FA-A.32
 title: Supabase-style dashboards — nowy wygląd całego nowego panelu, zakładki w sekcjach (najpierw makiety, potem kod)
 stage: A
-status: review
+status: done
 difficulty: XL
 model: fable
 model_approved: fable by tj 2026-12-21
@@ -236,3 +236,17 @@ jest poza zakresem. Wyjątków od „zero kolorów na sztywno” nie ma: mapa (L
 
 Dwa błędy znalezione przez e2e i naprawione w tym zadaniu (opis w „Decyzje techniczne”): tekst wpisany tuż po kliknięciu
 zakładki listy cofał ją na „Dziś”; w trybie deweloperskim powrót z karty do listy potrafił się cofnąć na kartę.
+
+2026-12-22 — tj obejrzał podgląd na żywo: bez uwag do wyglądu. Decyzje tj z review PR #316 (head `ab8b8389`):
+
+1. „Waiting for us” i układ wykresów zostają jak zbudowane („Conversion from previous stage” w Overview, „Change by
+   phase” w Funnel). Asercje testów dostępu bez zmian.
+2. Łososiowe gwiazdki pól wymaganych na ekranach edytora stron zostają. Pochodzą z `@fa/ui`, którego wygląd jest poza
+   zakresem. To jest wyjątek od kryterium „łosoś najwyżej raz na ekran”; obejmuje go wpis w `docs/deferred-tasks.md`
+   o przebudowie wyglądu edytora.
+3. Kropka przy zakładkach Postponed i Closed („client wrote”, „unread”) zostaje — świadome odstępstwo od makiety.
+
+Poprawka do raportu: FA-A.33 ma już PR (#315, otwarty; odczyt 2026-12-22). Poza tym zadaniem, do zrobienia po wejściu
+do `main`: zakładka „Guide request” ze zdjęciami przewodników (po #307) i ekrany FA-A.33 (po #315).
+
+2026-12-22 — accepted by tj after live preview; PR #316. Proven: diff scope (apps/admin, docs, the three core reads), zero new dependencies, zero hard-coded colours (16 on main), tab tests including ?tab=xyz, access tests with unchanged assertions, CI check/db/knip/secrets green on ab8b8389. Seen by tj: look, 390 px, salmon (editor stars excepted). Declared by the agent: e2e 50/50 locally.
