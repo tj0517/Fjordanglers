@@ -61,7 +61,8 @@ import { startGoogleFromLink } from '@/app/connect-calendar/[token]/actions'
 import ConnectCalendarDonePage from '@/app/connect-calendar/done/page'
 import { CalendarConnectStatus } from '@/app/admin/inquiries/[id]/CalendarConnectStatus'
 import { UnauthorizedError } from '@fa/db/auth/guards'
-import { calendarStatusByGuide, connectWithLink, issueConnectLink, syncAllCalendars } from '../connections'
+import { calendarStatusByGuide, issueCalendarConnectLink as issueConnectLink } from '@fa/db/guides/app-access'
+import { connectWithLink, syncAllCalendars } from '../connections'
 import { finishGoogleConnect } from '../google-connect'
 import { busyDaysFromGoogleEvents, type GoogleEvent } from '../google-events'
 import { GOOGLE_CALENDAR_SCOPE, GOOGLE_EVENT_FIELDS, googleAuthUrl, listGoogleEvents } from '../google'
@@ -216,7 +217,7 @@ function callback(query: Record<string, string>, cookie?: string): Promise<Respo
 
 /** Signed link → "Connect Google Calendar" → the state Google would send back, and the cookie. */
 async function startFromLink(): Promise<{ state: string; token: string }> {
-  const { token } = await issueConnectLink(svc(), GUIDE_A, ADMIN_ID)
+  const { token } = await issueConnectLink(GUIDE_A, ADMIN_ID)
   h.jar.clear()
   const res = await startGoogleFromLink(token)
   if (res.kind !== 'redirect') throw new Error(`start refused: ${res.kind}`)
@@ -515,7 +516,7 @@ describe('sync through the cron path', () => {
     const [ev] = await audit('SYNC_DISCONNECTED')
     expect(ev.new_data).toMatchObject({ provider: 'google', error: 'invalid_grant' })
 
-    const status = (await calendarStatusByGuide(svc(), [GUIDE_A])).get(GUIDE_A)!
+    const status = (await calendarStatusByGuide([GUIDE_A])).get(GUIDE_A)!
     expect(status.status).toBe('disconnected')
     const html = renderToStaticMarkup(createElement(CalendarConnectStatus, { guideId: GUIDE_A, calendar: status }))
     expect(html).toContain('Google Calendar disconnected')
@@ -613,7 +614,7 @@ describe('one calendar per guide: replacement and revoke (tj STOP 3)', () => {
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:a@fixture.test', 'DTSTAMP:20261101T000000Z',
       'DTSTART;VALUE=DATE:20270710', 'DTEND;VALUE=DATE:20270711', 'END:VEVENT', 'END:VCALENDAR'].join('\n')
     const hop: HopFn = async () => ({ status: 200, location: null, body: Buffer.from(ics) })
-    const { token } = await issueConnectLink(svc(), GUIDE_A, ADMIN_ID)
+    const { token } = await issueConnectLink(GUIDE_A, ADMIN_ID)
     const out = await connectWithLink(svc(), token, 'webcal://p00-caldav.icloud.example/published/2/SYNTHETIC-G2A', { fetch: { hop }, now: NOW })
     expect(out).toEqual({ kind: 'connected', busyDays: 1 })
     const row = await connectionRow()
@@ -630,7 +631,7 @@ describe('one calendar per guide: replacement and revoke (tj STOP 3)', () => {
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:b@fixture.test', 'DTSTAMP:20261101T000000Z',
       'DTSTART;VALUE=DATE:20270910', 'DTEND;VALUE=DATE:20270911', 'END:VEVENT', 'END:VCALENDAR'].join('\n')
     const hop: HopFn = async () => ({ status: 200, location: null, body: Buffer.from(ics) })
-    const { token } = await issueConnectLink(svc(), GUIDE_A, ADMIN_ID)
+    const { token } = await issueConnectLink(GUIDE_A, ADMIN_ID)
     await connectWithLink(svc(), token, 'webcal://p00-caldav.icloud.example/published/2/SYNTHETIC-A2G', { fetch: { hop }, now: NOW })
     expect(await busy('calendar')).toEqual(['2027-09-10'])
     const { state } = await startFromLink()

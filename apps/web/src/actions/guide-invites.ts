@@ -5,6 +5,7 @@
  *
  * Admin side (requireAdmin first):
  *   issueGuideInvite(guideId, email)   → a one-time link, shown once (only its sha256 is stored)
+ *   (the work is in @fa/db/guides/app-access since FA-A.16, shared with the new panel)
  *   revokeGuideInvite(inviteId, guideId)
  *   getGuideAccountSummary(guideId)    → what the admin "Guide account" card shows
  *
@@ -23,17 +24,17 @@ import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@fa/db/auth/guards'
 import { createClient, createServiceClient } from '@fa/db/server'
 import { getAppUrl } from '@/lib/app-url'
-import { generateInviteCode, hashInviteCode, isInviteCode } from '@/lib/auth/invite-token'
+import {
+  INVITE_REFUSAL_REASONS, issueGuideInvite as issueInvite, readGuideAccountSummary, revokeGuideInvite as revokeInvite,
+  type GuideAccountSummary, type InviteRefusalReason,
+} from '@fa/db/guides/app-access'
+import { hashInviteCode } from '@fa/db/guides/app-tokens'
+import { isInviteCode } from '@/lib/auth/invite-link'
 
 /** The one message a visitor sees for any unusable link — the reason is only on the admin card. */
 const INVITE_INVALID = 'This invite link is no longer valid — ask FjordAnglers for a new one.'
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD = 8
-
-export type InviteRefusalReason =
-  | 'not_found' | 'revoked' | 'used' | 'expired' | 'email_mismatch'
-  | 'account_is_admin' | 'account_already_linked' | 'guide_already_linked'
 
 /**
  * What a SIGNED-IN account presenting a code reads when redeem_guide_invite refuses it (FA-M.14, tj
@@ -52,7 +53,7 @@ const CLAIM_REFUSAL: Record<InviteRefusalReason, string> = {
 }
 
 function claimRefusalMessage(outcome: string): string {
-  const reason = REFUSAL_REASONS.find(r => r === outcome)
+  const reason = INVITE_REFUSAL_REASONS.find(r => r === outcome)
   return reason == null ? INVITE_INVALID : CLAIM_REFUSAL[reason]
 }
 
@@ -194,151 +195,43 @@ export async function claimGuideInvite(code: string): Promise<ClaimInviteResult>
 }
 
 // ─── Admin side ───────────────────────────────────────────────────────────────
+// The work is in @fa/db/guides/app-access (FA-A.16), shared with the new panel's guide card.
 
 export type IssueInviteResult = { success: true; link: string; expiresAt: string } | { error: string }
+
+const ISSUE_REFUSAL: Record<'bad_email' | 'guide_already_linked' | 'guide_not_found' | 'failed', string> = {
+  bad_email: 'Enter a valid e-mail address.',
+  guide_already_linked: 'This guide already has an account.',
+  guide_not_found: 'Guide not found.',
+  failed: 'Could not create the invite. Please try again.',
+}
 
 /** Issue a new invite for a listing (revokes its open one). The link is returned once. */
 export async function issueGuideInvite(guideId: string, email: string): Promise<IssueInviteResult> {
   const { userId: adminId } = await requireAdmin()
+  if (typeof guideId !== 'string' || typeof email !== 'string') return { error: ISSUE_REFUSAL.failed }
 
-  const normalised = typeof email === 'string' ? email.trim().toLowerCase() : ''
-  if (!EMAIL_RE.test(normalised)) return { error: 'Enter a valid e-mail address.' }
-
-  const code = generateInviteCode()
-  const svc = createServiceClient()
-  const { data: inviteId, error } = await svc.rpc('issue_guide_invite', {
-    p_guide_id: guideId,
-    p_email: normalised,
-    p_token_hash: hashInviteCode(code),
-    p_admin_id: adminId,
-  })
-
-  if (error != null || inviteId == null) {
-    if (error?.message.includes('guide_already_linked')) return { error: 'This guide already has an account.' }
-    if (error?.message.includes('guide_not_found')) return { error: 'Guide not found.' }
-    console.error('[guide-invites/issue] rpc failed:', error?.message)
-    return { error: 'Could not create the invite. Please try again.' }
-  }
-
-  const { data: row } = await svc.from('guide_invites').select('expires_at').eq('id', inviteId).single()
+  const issued = await issueInvite({ guideId, email, actorId: adminId })
+  if (!issued.ok) return { error: ISSUE_REFUSAL[issued.reason] }
 
   revalidatePath(`/admin/guides/${guideId}`)
-  return {
-    success: true,
-    link: `${await getAppUrl()}/invite/${code}`,
-    expiresAt: row?.expires_at ?? '',
-  }
+  return { success: true, link: `${await getAppUrl()}/invite/${issued.code}`, expiresAt: issued.expiresAt }
 }
 
 export async function revokeGuideInvite(inviteId: string, guideId: string): Promise<{ success: true } | { error: string }> {
   const { userId: adminId } = await requireAdmin()
+  if (typeof inviteId !== 'string') return { error: 'This invite is no longer open.' }
 
-  const svc = createServiceClient()
-  const { data: revoked, error } = await svc.rpc('revoke_guide_invite', {
-    p_invite_id: inviteId,
-    p_admin_id: adminId,
-  })
-  if (error != null) {
-    console.error('[guide-invites/revoke] rpc failed:', error.message)
-    return { error: 'Could not revoke the invite. Please try again.' }
-  }
-  if (revoked !== true) return { error: 'This invite is no longer open.' }
+  const outcome = await revokeInvite({ inviteId, actorId: adminId })
+  if (outcome === 'failed') return { error: 'Could not revoke the invite. Please try again.' }
+  if (outcome === 'not_open') return { error: 'This invite is no longer open.' }
 
   revalidatePath(`/admin/guides/${guideId}`)
   return { success: true }
 }
 
-type GuideInviteState = 'open' | 'expired' | 'used' | 'revoked'
-
-export type GuideAccountSummary = {
-  /** The bound account, when guides.user_id is set. */
-  account: { email: string | null; linkedAt: string | null } | null
-  /** The latest invite of the listing, if any. */
-  invite: {
-    id: string
-    email: string
-    state: GuideInviteState
-    createdAt: string
-    expiresAt: string
-    redeemedAt: string | null
-    revokedAt: string | null
-    /** The last refused redemption of this invite (e.g. a different signed-in account). */
-    lastRefusal: { reason: InviteRefusalReason; at: string } | null
-  } | null
-  /** Legacy guides.invite_email — only a prefill for a new invite; it binds nothing. */
-  legacyInviteEmail: string | null
-}
-
-const REFUSAL_REASONS: readonly InviteRefusalReason[] = [
-  'not_found', 'revoked', 'used', 'expired', 'email_mismatch',
-  'account_is_admin', 'account_already_linked', 'guide_already_linked',
-]
-
 /** What the admin "Guide account" card shows for one listing. */
 export async function getGuideAccountSummary(guideId: string): Promise<GuideAccountSummary | null> {
   await requireAdmin()
-  const svc = createServiceClient()
-
-  const { data: guide } = await svc
-    .from('guides')
-    .select('id, user_id, invite_email')
-    .eq('id', guideId)
-    .maybeSingle()
-  if (guide == null) return null
-
-  const { data: inv } = await svc
-    .from('guide_invites')
-    .select('id, email, created_at, expires_at, redeemed_at, revoked_at')
-    .eq('guide_id', guideId)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  let invite: GuideAccountSummary['invite'] = null
-  if (inv != null) {
-    const state: GuideInviteState =
-      inv.redeemed_at != null ? 'used'
-        : inv.revoked_at != null ? 'revoked'
-          : new Date(inv.expires_at) <= new Date() ? 'expired'
-            : 'open'
-
-    const { data: refusal } = await svc
-      .from('audit_log')
-      .select('new_data, changed_at')
-      .eq('table_name', 'guide_invites')
-      .eq('operation', 'REDEEM_REFUSED')
-      .eq('record_id', inv.id)
-      .order('changed_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-
-    const rawReason = (refusal?.new_data as { reason?: unknown } | null)?.reason
-    const reason = REFUSAL_REASONS.find(r => r === rawReason)
-
-    invite = {
-      id: inv.id,
-      email: inv.email,
-      state,
-      createdAt: inv.created_at,
-      expiresAt: inv.expires_at,
-      redeemedAt: inv.redeemed_at,
-      revokedAt: inv.revoked_at,
-      lastRefusal: reason != null && refusal?.changed_at != null ? { reason, at: refusal.changed_at } : null,
-    }
-  }
-
-  let account: GuideAccountSummary['account'] = null
-  if (guide.user_id != null) {
-    const { data: u } = await svc.auth.admin.getUserById(guide.user_id)
-    account = {
-      email: u.user?.email ?? null,
-      linkedAt: invite?.state === 'used' ? invite.redeemedAt : null,
-    }
-  }
-
-  return {
-    account,
-    invite,
-    legacyInviteEmail: guide.invite_email != null && guide.invite_email.trim() !== '' ? guide.invite_email.trim() : null,
-  }
+  return readGuideAccountSummary(guideId)
 }

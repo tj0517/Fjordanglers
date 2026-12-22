@@ -9,7 +9,7 @@ import { sendGuideRequest, detachGuideWithoutRequestAction } from '@/actions/gui
 import type { InquiryGuideRequest } from '@/lib/guide-requests/requests'
 import type { ReminderState } from '@/lib/guide-requests/reminder'
 import { GuideRequestTimeline } from './GuideRequestTimeline'
-import type { CalendarStatus } from '@/lib/calendar/connections'
+import type { CalendarStatus } from '@fa/db/guides/app-access'
 import { CalendarConnectStatus } from './CalendarConnectStatus'
 
 // ─── Types ────────────────────────────────────────────────────────────────────

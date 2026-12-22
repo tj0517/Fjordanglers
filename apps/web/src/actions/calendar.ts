@@ -21,7 +21,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getAppUrl } from '@/lib/app-url'
 import { requireAdmin, requireGuide, UnauthorizedError } from '@fa/db/auth/guards'
-import { issueConnectLink } from '@/lib/calendar/connections'
+import { issueCalendarConnectLink as issueConnectLink } from '@fa/db/guides/app-access'
 import { disconnectGuideCalendar, startGoogleConnect } from '@/lib/calendar/google-connect'
 import { setGoogleStateCookie } from '@/lib/calendar/google-state-cookie'
 import { CALENDAR_DISABLED_MESSAGE, calendarLinkKey } from '@/lib/calendar/link-crypto'
@@ -39,7 +39,7 @@ export async function issueCalendarConnectLink(guideId: unknown): Promise<IssueC
   // A link the guide could not use would only confuse them.
   if (!calendarLinkKey().ok) return { success: false, error: CALENDAR_DISABLED_MESSAGE }
   try {
-    const { token, expiresAt } = await issueConnectLink(createServiceClient(), guideId, userId)
+    const { token, expiresAt } = await issueConnectLink(guideId, userId)
     return { success: true, link: `${await getAppUrl()}/connect-calendar/${token}`, expiresAt }
   } catch (e) {
     console.error('[calendar] issue link failed:', e instanceof Error ? e.message : 'unknown error')
@@ -96,7 +96,7 @@ export async function startAppleCalendarConnect(guideId: unknown): Promise<{ suc
   if (!calendarLinkKey().ok) return { success: false, error: 'Connecting a calendar isn’t available right now.' }
   let token: string
   try {
-    ({ token } = await issueConnectLink(createServiceClient(), guide.id, userId))
+    ({ token } = await issueConnectLink(guide.id, userId))
   } catch (e) {
     console.error('[calendar] guide link failed:', e instanceof Error ? e.message : 'unknown error')
     return { success: false, error: 'Could not start — try again.' }

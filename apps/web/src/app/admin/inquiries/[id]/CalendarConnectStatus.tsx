@@ -13,7 +13,7 @@
 import { useState, useTransition } from 'react'
 import { Check, Copy, Link2, Loader2 } from 'lucide-react'
 import { issueCalendarConnectLink } from '@/actions/calendar'
-import type { CalendarStatus } from '@/lib/calendar/connections'
+import type { CalendarStatus } from '@fa/db/guides/app-access'
 import { syncAge } from '@/lib/calendar/sync-age'
 
 const ERROR_TEXT: Record<string, string> = {

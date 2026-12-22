@@ -14,13 +14,13 @@ vi.mock('@/actions/availability', () => ({
 
 import { AvailabilityCalendar } from './availability-calendar'
 import { CalendarSyncStatus } from './calendar-sync-status'
-import type { CalendarStatus } from '@/lib/calendar/connections'
+import type { CalendarStatus } from '@fa/db/guides/app-access'
 
 const NOW = Date.parse('2027-01-05T12:00:00Z')
 
 function conn(over: Partial<CalendarStatus> = {}): CalendarStatus {
   return {
-    provider: 'google', host: 'www.googleapis.com', status: 'ok',
+    provider: 'google', host: 'www.googleapis.com', status: 'ok', connectedAt: '2027-01-01T10:00:00Z',
     lastSyncedAt: '2027-01-05T10:00:00Z', lastError: null, ...over,
   }
 }

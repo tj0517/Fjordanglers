@@ -7,7 +7,7 @@
  */
 
 import Link from 'next/link'
-import type { CalendarStatus } from '@/lib/calendar/connections'
+import type { CalendarStatus } from '@fa/db/guides/app-access'
 import { syncAge } from '@/lib/calendar/sync-age'
 
 export function providerName(connection: CalendarStatus): string {

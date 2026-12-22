@@ -12,7 +12,8 @@
  */
 
 import { availabilityWindow } from '@fa/db/shared/availability-window'
-import { busyDaysByGuide, calendarStatusByGuide, type BusyDay, type CalendarStatus } from '@/lib/calendar/connections'
+import { calendarStatusByGuide, type CalendarStatus } from '@fa/db/guides/app-access'
+import { busyDaysByGuide, type BusyDay } from '@/lib/calendar/connections'
 import { listGuideRequestsForGuide, type GuideRequestListItem } from '@/lib/guide-requests/requests'
 import { getInquiryExperiences } from '@fa/core/inquiries/experience-lookup'
 import { createClient, createServiceClient } from '@fa/db/server'
@@ -62,12 +63,12 @@ export async function guideCalendarPreview(guideId: string): Promise<GuideCalend
   const { from, to } = availabilityWindow()
   const [busy, status] = await Promise.all([
     busyDaysByGuide(svc, [guideId], from, to),
-    calendarStatusByGuide(svc, [guideId]),
+    calendarStatusByGuide([guideId]),
   ])
   return { busyDays: busy.get(guideId) ?? [], connection: status.get(guideId) ?? null }
 }
 
 export async function guideCalendarConnection(guideId: string): Promise<CalendarStatus | null> {
-  const status = await calendarStatusByGuide(createServiceClient(), [guideId])
+  const status = await calendarStatusByGuide([guideId])
   return status.get(guideId) ?? null
 }

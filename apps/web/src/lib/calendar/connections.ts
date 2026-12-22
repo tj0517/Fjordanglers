@@ -4,7 +4,8 @@
  * writes its audit_log row in the same transaction (tj D4 a).
  *
  * Who may call what:
- *   * `issueConnectLink` — after requireAdmin() (src/actions/calendar.ts);
+ *   * issuing a link — `issueCalendarConnectLink` in @fa/db/guides/app-access (FA-A.16), after the
+ *     caller's guard;
  *   * `connectLinkRefusal`, `connectWithLink` — the token is the credential; the database checks it
  *     (hash, revoked, used, expired) in the same call that writes;
  *   * `syncAllCalendars` — the cron route, after CRON_SECRET;
@@ -21,7 +22,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
-import { generateCalendarConnectToken, hashCalendarConnectToken, isCalendarConnectToken } from './connect-token'
+import { hashCalendarConnectToken, isCalendarConnectToken } from '@fa/db/guides/app-tokens'
 import { calendarLinkHost, fetchCalendar, normalizeCalendarLink, type CalendarFetchError, type FetchOptions } from './fetch'
 import { busyDaysFromIcs, NotACalendarError } from './ics'
 import { googleBusyDays, googleClientFromEnv, refreshGoogleAccess, revokeGoogleToken, type GoogleClientConfig, type GoogleError, type GoogleHttp } from './google'
@@ -40,22 +41,7 @@ function asRefusal(value: unknown): ConnectLinkRefusal | null {
   return REFUSALS.find(r => r === value) ?? null
 }
 
-// ─── signed link ─────────────────────────────────────────────────────────────
-
-export interface IssuedConnectLink {
-  /** Goes into `/connect-calendar/<token>`. Shown once, never stored or logged. */
-  token: string
-  expiresAt: string
-}
-
-export async function issueConnectLink(client: Client, guideId: string, adminId: string): Promise<IssuedConnectLink> {
-  const { token, tokenHash } = generateCalendarConnectToken()
-  const { data, error } = await client
-    .rpc('issue_calendar_connect_link', { p_guide_id: guideId, p_token_hash: tokenHash, p_admin_id: adminId })
-    .single()
-  if (error != null || data == null) throw new Error(`issue_calendar_connect_link failed: ${error?.message ?? 'no row'}`)
-  return { token, expiresAt: data.expires_at }
-}
+// ─── signed link (issued in @fa/db/guides/app-access since FA-A.16) ─────────
 
 /** Why the link cannot be used, or null when it can. A malformed token is `not_found`. */
 export async function connectLinkRefusal(client: Client, token: string): Promise<ConnectLinkRefusal | null> {
@@ -312,15 +298,6 @@ export interface BusyDay {
   sources: BusySource[]
 }
 
-export interface CalendarStatus {
-  provider: 'apple_ics' | 'google'
-  host: string
-  /** 'disconnected': Google refused the token (consent revoked); busy days stay until the guide disconnects. */
-  status: 'ok' | 'error' | 'disconnected'
-  lastSyncedAt: string | null
-  lastError: string | null
-}
-
 /** Busy days per guide between `from` and `to`, each date once with every source that blocks it. */
 export async function busyDaysByGuide(
   client: Client,
@@ -348,27 +325,6 @@ export async function busyDaysByGuide(
       days.push({ date: row.date, sources: [source] })
     }
     out.set(row.guide_id, days)
-  }
-  return out
-}
-
-/** Calendar connection status per guide (admin). Host only — never the link. */
-export async function calendarStatusByGuide(client: Client, guideIds: string[]): Promise<Map<string, CalendarStatus>> {
-  const out = new Map<string, CalendarStatus>()
-  if (guideIds.length === 0) return out
-  const { data, error } = await client
-    .from('guide_calendar_connections')
-    .select('guide_id, provider, link_host, status, last_synced_at, last_error')
-    .in('guide_id', guideIds)
-  if (error != null) throw new Error(`calendar status read failed: ${error.message}`)
-  for (const row of data ?? []) {
-    out.set(row.guide_id, {
-      provider: row.provider === 'google' ? 'google' : 'apple_ics',
-      host: row.link_host,
-      status: row.status === 'error' || row.status === 'disconnected' ? row.status : 'ok',
-      lastSyncedAt: row.last_synced_at,
-      lastError: row.last_error,
-    })
   }
   return out
 }
