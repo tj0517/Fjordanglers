@@ -6,7 +6,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { confirmSignup, listSignups, requestSignup, signupStateOf } from './newsletter'
+import { confirmSignup, listSignups, requestSignup, requestSignupUnlessConfirmed, signupStateOf } from './newsletter'
 import { createTestInquiries } from './testing/inquiries'
 import { localPsql } from './testing/guide-facts'
 
@@ -70,6 +70,32 @@ describe('requestSignup', () => {
     await signUp('both', 'crew words', 'season_one_crew')
     expect(sql(`select string_agg(list || ':' || consent_text, ',' order by list) from public.newsletter_signups where email = 'both${DOMAIN}'`))
       .toBe('news:news words,season_one_crew:crew words')
+  })
+})
+
+// FA-7.21 — the inquiry forms' checkbox.
+describe('requestSignupUnlessConfirmed', () => {
+  const ask = (email: string) => requestSignupUnlessConfirmed({ email, list: 'news', consentText: 'The checkbox.', sourcePath: '/iceland/trips' })
+
+  it('a new or unconfirmed address: as requestSignup, a link that works', async () => {
+    for (const _ of ['new', 'again']) {
+      const token = await ask(`box${DOMAIN}`)
+      expect(token).not.toBeNull()
+      expect(await signupStateOf(token ?? '')).toEqual({ state: 'pending', current: true })
+    }
+    expect(row(`box${DOMAIN}`)).toMatchObject({ consent_text: 'The checkbox.', source_path: '/iceland/trips' })
+  })
+
+  it('an address already confirmed: no link, and nothing in the row changes, its token included', async () => {
+    await confirmSignup(await signUp('done'))
+    const before = row(`done${DOMAIN}`)
+    expect(await ask(`  Done${DOMAIN} `)).toBeNull()
+    expect(row(`done${DOMAIN}`)).toEqual(before)
+  })
+
+  it('confirmed for the crew list only: the news list is still asked for', async () => {
+    await confirmSignup(await signUp('crew', 'crew words', 'season_one_crew'))
+    expect(await ask(`crew${DOMAIN}`)).not.toBeNull()
   })
 })
 

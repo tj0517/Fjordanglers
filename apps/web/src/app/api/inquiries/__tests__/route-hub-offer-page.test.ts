@@ -28,6 +28,7 @@ vi.mock('@/lib/rate-limit/inquiries', async (orig) => ({
 }))
 
 import { suggestionBody } from '@/components/landing/sections/suggestion-form'
+import { NO_PHONE } from '@/lib/forms/phone'
 
 const db = createServiceClient()
 const tag = randomUUID().slice(0, 8)
@@ -69,7 +70,7 @@ async function suggest(pageSlug: string, over: Record<string, unknown> = {}) {
     body: JSON.stringify({
       ...suggestionBody({
         when: 'July', days: '4-7', experience: 'Some experience', wading: null, wadingNote: '', species: [], speciesAny: true,
-        anglers: '2', name: 'Suggest Tester', email, phone: '+49 151 000 000', country: 'DE',
+        anglers: '2', name: 'Suggest Tester', email, ...NO_PHONE, phone: '+49 151 000 000', country: 'DE', newsletter: false,
       }, pageSlug),
       trip_notes_extra: '', form_elapsed_ms: 9000, ...over,
     }),
