@@ -2,7 +2,7 @@
 id: FA-A.33
 title: Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
@@ -230,3 +230,7 @@ git diff --stat origin/main...HEAD
 - 2026-12-22, G3: `getLandingPageTitle` (podpowiedź dla AI) zna teraz wszystkie trzy adresy; stary panel zapytań
   (`pageSourceLabel`, `headerTripFacts`) wypisuje adres bez zmian; nowy panel i Numbers `page_slug` nie czytają. Zapytanie
   z formularza oferty ma `page_slug` = sam slug oferty, a z „Get my suggestion" na tej stronie `experiences/<slug>`.
+- 2026-12-22, weryfikacja po scaleniu `main` (z #305) i częściach E–G: typecheck, lint, knip bez błędów; testy: core 926, db 802,
+  admin 393, ui 11 zielone, web 2949 zielonych i 1 czerwony, w kolejnych przebiegach inny (`inquiry-ai.test.ts`, `admin-access.test.ts`),
+  każdy zielony w pozostałych: wiersze FA-A.05 i FA-7.19 w `deferred-tasks.md` (zegar PC). e2e panelu 51 z 52, czerwony
+  `inquiries.spec.ts:31`, tak samo na czystym `main`. Rozstrzyga CI.
