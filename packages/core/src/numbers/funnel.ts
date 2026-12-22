@@ -68,7 +68,7 @@ const TRIP_LENGTH_GROUPS: { key: TripLengthGroup; label: string }[] = [
 ]
 const UNKNOWN_LOCATION = 'Unknown'
 
-export interface ValueTotals {
+interface ValueTotals {
   offersEurCents:   number
   depositsEurCents: number
   /** Offers and deposits left out of the sums because no frozen rate is known. */

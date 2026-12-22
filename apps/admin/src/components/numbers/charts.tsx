@@ -27,7 +27,7 @@ const STROKE: Record<Ink, string> = {
 type Tone = 'up' | 'down' | 'bad' | 'flat'
 
 /** Better: green. Down by up to 20: orange. Down by more: red. No change, or nothing to compare with: grey. */
-export function toneOf(change: number | null): Tone {
+function toneOf(change: number | null): Tone {
   if (change == null || change === 0) return 'flat'
   if (change > 0) return 'up'
   return change >= -20 ? 'down' : 'bad'

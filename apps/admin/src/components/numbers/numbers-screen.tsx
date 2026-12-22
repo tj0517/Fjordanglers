@@ -12,7 +12,7 @@ import { Bars, ChangeBars, ChartCard, Columns, Delta, Heat, Lines, Spark, type B
 import { PeriodPicker } from './period-picker'
 
 export const NUMBERS_TABS = ['overview', 'funnel', 'location', 'length'] as const
-export type NumbersTab = (typeof NUMBERS_TABS)[number]
+type NumbersTab = (typeof NUMBERS_TABS)[number]
 
 const TABS: TabItem<NumbersTab>[] = [
   { key: 'overview', label: 'Overview' },

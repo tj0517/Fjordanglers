@@ -72,6 +72,6 @@ export function Tabs<Key extends string>({ items, active, path, keep, onPick }: 
 }
 
 /** The small number beside a tab or a title. */
-export function Count({ children }: { children: number }) {
+function Count({ children }: { children: number }) {
   return <span className="rounded-[4px] bg-line-soft px-1.5 py-px text-xs font-medium text-subtle">{children}</span>
 }
