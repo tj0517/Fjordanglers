@@ -39,6 +39,15 @@ export async function getSeasonPagePreview(grant?: PreviewGrant): Promise<Season
   return page != null && allowed(page.id) ? textsOf(page.texts) : null
 }
 
+/**
+ * The page's texts whether it is visible or not, for a caller that holds its own proof: a confirmation
+ * link still in its 7 days (FA-7.20, tj 2026-12-22). Null when the migration has not run.
+ */
+export async function getSeasonPageTexts(): Promise<SeasonPageTexts | null> {
+  const page = await getSeasonPageForPanel()
+  return page == null ? null : textsOf(page.texts)
+}
+
 /** The row as stored, for the panel's form. Null when the migration has not run. */
 export async function getSeasonPageForPanel(): Promise<{ id: string; visible: boolean; texts: Record<string, unknown> } | null> {
   const { data, error } = await createServiceClient().from('site_pages').select('id, visible, texts').eq('slug', SEASON_PAGE_SLUG).maybeSingle()
