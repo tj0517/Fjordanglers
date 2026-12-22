@@ -22,12 +22,16 @@ const db = createServiceClient()
 
 let links = 0
 const stripeCalls = { created: [] as string[], off: [] as string[] }
+type FakePrice = { unit_amount: number; currency: string }
+const prices = new Map<string, FakePrice>()
+const linkPrices = new Map<string, FakePrice>()
 const fakeStripe = {
   products:     { create: vi.fn(async () => ({ id: `prod_${++links}` })) },
-  prices:       { create: vi.fn(async () => ({ id: `price_${links}` })) },
+  prices:       { create: vi.fn(async ({ unit_amount, currency }: FakePrice) => { const id = `price_${prices.size + 1}`; prices.set(id, { unit_amount, currency }); return { id } }) },
   paymentLinks: {
-    create: vi.fn(async () => { const id = `plink_faa26_${links}_${Math.random().toString(36).slice(2, 8)}`; stripeCalls.created.push(id); return { id, url: `https://buy.stripe.test/${id}` } }),
+    create: vi.fn(async ({ line_items }: { line_items: { price: string }[] }) => { const id = `plink_faa26_${links}_${Math.random().toString(36).slice(2, 8)}`; stripeCalls.created.push(id); linkPrices.set(id, prices.get(line_items[0].price)!); return { id, url: `https://buy.stripe.test/${id}` } }),
     update: vi.fn(async (id: string) => { stripeCalls.off.push(id); return {} }),
+    listLineItems: vi.fn(async (id: string) => ({ data: [{ price: linkPrices.get(id) }] })),
   },
 }
 const stripe = fakeStripe as unknown as Stripe
@@ -258,6 +262,35 @@ describe('Create Link', () => {
     expect(stripeCalls.created.filter(l => l !== stored).sort()).toEqual([...stripeCalls.off].sort())
   })
 
+  // The moment the test above hits only now and then: the link is on the inquiry, its event is not written yet.
+  it.each(['new', 'offer_presented'])('RED: a second call between the first one\'s claim and its event keeps the link (from %s)', async from => {
+    const { id, offerId } = await offerFor(from)
+    const second: { result?: Awaited<ReturnType<typeof createCardLink>> } = {}
+    const first = await createCardLink(afterClaim(db, async () => {
+      expect(await events(id, ['payment.link_sent'])).toEqual([])
+      second.result = await createCardLink(db, { inquiryId: id, offerId, actor }, linkDeps)
+    }), { inquiryId: id, offerId, actor }, linkDeps)
+    expect(first).toMatchObject({ success: true })
+    expect(second.result).toMatchObject({ success: true, url: first.success ? first.url : '' })
+    expect(stripeCalls.created).toHaveLength(1)
+    expect(stripeCalls.off).toEqual([])
+    expect(await row(id)).toMatchObject({ status: 'awaiting_payment', deposit_payment_link_id: stripeCalls.created[0] })
+    expect(await events(id, ['payment.link_sent'])).toHaveLength(1)
+    // Each phase once, whichever call made the step.
+    const steps = (await events(id, ['status.changed'])).map(e => e.to_status)
+    expect(new Set(steps).size).toBe(steps.length)
+  })
+
+  it('a link with no event for another amount is switched off and replaced', async () => {
+    const { id, offerId } = await offerFor('offer_presented')
+    linkPrices.set('plink_faa26_noevent', { unit_amount: nzd(1), currency: 'nzd' })
+    await db.from('inquiries').update({ deposit_payment_link_id: 'plink_faa26_noevent', deposit_payment_link_url: 'https://buy.stripe.test/noevent' }).eq('id', id)
+    const result = await createCardLink(db, { inquiryId: id, offerId, actor }, linkDeps)
+    expect(result.success).toBe(true)
+    expect(stripeCalls.off).toEqual(['plink_faa26_noevent'])
+    expect((await row(id))?.deposit_payment_link_id).toBe(stripeCalls.created[0])
+  })
+
   it('a changed amount switches the old link off; the next click makes a new one', async () => {
     const { id, offerId } = await offerFor('offer_presented')
     const first = await createCardLink(db, { inquiryId: id, offerId, actor }, linkDeps)
@@ -322,6 +355,22 @@ function failingLinkSave(real: DbClient): DbClient {
       return (name: string, ...args: unknown[]) => {
         if (name === 'claim_inquiry_deposit_link') return Promise.resolve(failing)
         return (Reflect.get(target, key, receiver) as (n: string, ...a: unknown[]) => unknown)(name, ...args)
+      }
+    },
+  })
+}
+
+/** A client that runs `then` right after the link is claimed, before its caller goes on; everything else is real. */
+function afterClaim(real: DbClient, then: () => Promise<void>): DbClient {
+  return new Proxy(real, {
+    get(target, key) {
+      const value: unknown = Reflect.get(target, key, target)
+      if (typeof value !== 'function') return value
+      if (key !== 'rpc') return value.bind(target)
+      return async (name: string, ...args: unknown[]) => {
+        const result: unknown = await value.call(target, name, ...args)
+        if (name === 'claim_inquiry_deposit_link') await then()
+        return result
       }
     },
   })

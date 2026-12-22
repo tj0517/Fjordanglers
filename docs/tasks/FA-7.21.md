@@ -1,6 +1,6 @@
 ---
 id: FA-7.21
-title: Formularze zapytania — widoczny checkbox newslettera i pole telefonu z wyborem kraju (gotowa biblioteka)
+title: Formularze zapytania — widoczny checkbox newslettera i pole telefonu z wyborem kraju (gotowa biblioteka); poprawka podwójnego „Create Link”
 stage: 7
 status: todo
 difficulty: M
@@ -57,6 +57,7 @@ Propozycja z 22 XII 2026, do zatwierdzenia przez tj. Dotyczy trzech formularzy: 
 **Czego nie będzie:** zgody na SMS-y marketingowe, zaznaczonego z góry checkboxa, wysyłki newslettera.
 
 ## Zakres
+- [x] **Link do zaliczki** (zrobione w PR 313, tym samym, który dodał to zadanie): dwa wywołania „Create Link” w tej samej chwili dają jeden aktywny link i jedno `payment.link_sent`. `packages/core/src/stripe/deposit-link.ts`, bez migracji. Agent robiący formularze nic tu nie zmienia.
 - [ ] Odczyt bieżącego stanu: czy FA-7.20 jest w `main`, czy `newsletter_signups` i `site_pages` są na prod (SELECT z `information_schema`), oraz trzy formularze w kodzie. Bez FA-7.20 w `main` zatrzymaj się.
 - [ ] **Biblioteka:** `react-phone-number-input` (wersja sprawdzona: 3.4.18) w `apps/web`, użyta wewnątrz wspólnego `PhoneInput` w `components/forms/fields.tsx`, żeby wszystkie trzy formularze dostały ją naraz. Wygląd z `fields.module.css`, bez domyślnego CSS-a biblioteki. Kod pola ładowany dopiero, gdy formularz go potrzebuje (ok. 50 KB gzip).
 - [ ] **Prefiks „00”:** biblioteka go nie rozumie (sprawdzone: `0048600100200` przy US daje błędny `+10048600100200`), więc zamień wiodące `00` na `+` przed przekazaniem wartości.
@@ -73,6 +74,7 @@ Propozycja z 22 XII 2026, do zatwierdzenia przez tj. Dotyczy trzech formularzy: 
 - [ ] STOP — podgląd: działający serwer i adresy trzech formularzy dla tj, na telefonie i na komputerze.
 
 ## Gotowe, gdy
+- [x] Drugie wywołanie między zajęciem linku a zapisem jego zdarzenia zwraca ten sam link i niczego nie wyłącza — `card-offer.test.ts`, „RED: a second call between the first one's claim and its event keeps the link”; na starym kodzie pada.
 - [ ] W każdym z trzech formularzy checkbox jest w kroku Contact, odznaczony, z klikalnym całym wierszem i obsługą z klawiatury — test na każdy formularz + zrzuty 390 i 1440 px.
 - [ ] Bez zaznaczenia: zapytanie zapisane, zero wierszy w `newsletter_signups`, zero maili potwierdzających — test.
 - [ ] Z zaznaczeniem: jeden wiersz `news` z treścią zgody i `confirmed_at = NULL`, jeden mail; po kliknięciu przycisku z maila `confirmed_at` ustawione — przejście na lokalnym środowisku, wiersz wklejony.
@@ -109,3 +111,5 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build
 - **2026-12-22, tj:** zgoda newsletterowa w formularzu ma być widoczna i łatwa do kliknięcia; telefon na gotowej bibliotece, bo dziś wpisuje się go dziwnie.
 - **2026-12-22, decyzja techniczna:** `react-phone-number-input` · używa `libphonenumber-js`, które już mamy w `packages/core`, więc formularz i zapis do bazy sprawdzają numer tak samo; lista krajów to zwykły `<select>` · odrzucone: `react-international-phone` (ok. 10 KB zamiast 50 KB, ale bez sprawdzania poprawności numeru), `intl-tel-input` (nie sprawdzany).
 - **2026-12-22, decyzja techniczna:** zapis przez `newsletter_signups` z FA-7.20 zamiast nowej kolumny w `inquiries` · jedna lista i jedno potwierdzenie.
+- **2026-12-22, tj:** „popraw CI i wszystko daj w jednym tasku” — telefon, newsletter i poprawka linku do zaliczki zostają w FA-7.21.
+- **2026-12-22, przyczyna błędu linku:** link pojawiał się na zapytaniu, zanim powstało jego zdarzenie z kwotą. Drugie wywołanie w tej przerwie uznawało, że kwota się zmieniła, wyłączało działający link i robiło nowy. Zajęcie linku w bazie z #311 działało poprawnie, ale nie obejmowało tej przerwy. Teraz brak zdarzenia oznacza sprawdzenie kwoty w Stripe, a krok fazy zrobiony przez drugie wywołanie jest pomijany. Lokalnie 150 par wywołań z przesunięciem 0–49 ms: stary kod 81 błędów, nowy 0 (dwa przebiegi).
