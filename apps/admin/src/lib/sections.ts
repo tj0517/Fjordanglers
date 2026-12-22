@@ -3,6 +3,7 @@ import type { StaffRole } from '@fa/db/auth/guards'
 /** The panel's sections, in menu order (tj, 2026-12-16). The menu and the return-path allowlist read this list. */
 export const SECTIONS = [
   { label: 'Inquiries', href: '/inquiries', ownerOnly: false },
+  { label: 'Opieka', href: '/care', ownerOnly: false },
   { label: 'Guides', href: '/guides', ownerOnly: false },
   { label: 'Pages', href: '/pages', ownerOnly: false },
   { label: '2027 page', href: '/season-page', ownerOnly: false },

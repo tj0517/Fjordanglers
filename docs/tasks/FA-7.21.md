@@ -1,0 +1,115 @@
+---
+id: FA-7.21
+title: Formularze zapytania — widoczny checkbox newslettera i pole telefonu z wyborem kraju (gotowa biblioteka); poprawka podwójnego „Create Link”
+stage: 7
+status: todo
+difficulty: M
+model: sonnet
+model_approved:
+effort: high
+agent: fa-web
+branch: feat/fa-7.21-form-newsletter-phone
+depends_on: [FA-7.20]
+blocked_by_questions: []
+touches_db: true
+touches_prod: false
+estimate_h: 7
+owner: tj
+---
+
+# FA-7.21 — Formularze zapytania: newsletter i telefon
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md` — konwencje kodu
+- `docs/02-data-model.md`, sekcja „Added in FA-7.20” — `newsletter_signups`, potwierdzenie mailem
+- `docs/tasks/FA-7.20.md` — skąd wziął się zapis na newsletter i co zostawił otwarte
+- `packages/db/src/newsletter.ts`, `packages/db/src/season-page.ts`, `apps/web/src/app/api/newsletter/route.ts`, `apps/web/src/app/newsletter/confirm/[token]/page.tsx` — gotowy mechanizm zapisu; teksty maila i strony potwierdzenia leżą w tekstach `/2027`
+- `apps/web/src/app/api/inquiries/route.ts` — zapis zapytania, pułapka na boty, powtórki, maile
+- `apps/web/src/components/forms/fields.tsx` + `fields.module.css` — `PhoneInput`, `SmsConsentHint`, style `.checkRow` / `.check`
+- `apps/web/src/components/inquiry-wizard/` (`wizard-steps.tsx`, `wizard-fields.tsx`, `wizard-state.ts`, `inquiry-wizard.tsx`), `apps/web/src/components/landing/sections/plan-form.tsx`, `suggestion-form.tsx` — trzy formularze
+- `apps/web/src/lib/forms/form-steps.ts` — mapa pól na kroki
+- `packages/core/src/inquiries/create.ts` — `normalisePhoneForStorage` (`libphonenumber-js`)
+- `apps/web/src/app/legal/privacy-policy/page.tsx` — polityka prywatności
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Klient wysyłający zapytanie może jednym kliknięciem zapisać się na newsletter, a zgoda jest widoczna i dobrowolna. Dziś formularz pisze wprost „no newsletter” i nie daje takiej możliwości. Numer telefonu wpisuje się dziś w zwykłe pole tekstowe, bez kraju i formatowania, więc klient musi sam znać i wpisać kierunkowy. Po zadaniu wybiera kraj z listy (albo ma go już ustawiony), wpisuje numer tak, jak podaje go na co dzień, a do bazy trafia pełny numer międzynarodowy.
+
+## Jak to ma wyglądać
+Propozycja z 22 XII 2026, do zatwierdzenia przez tj. Dotyczy trzech formularzy: zapytania przy ofercie, „Plan your trip” i „Get my suggestion”.
+
+**Newsletter**
+- Ostatni krok (Contact), tuż nad przyciskiem wysyłki: osobny wiersz z checkboxem w stylu strony. Tekst w normalnym rozmiarze, nie drobny druk. Klika się w cały wiersz, nie tylko w kwadracik.
+- Tekst: „Send me FjordAnglers news by email: new trips, open dates and reports from the water. Unsubscribe anytime.” + link „Privacy policy”.
+- Na starcie odznaczony. Nie jest wymagany: bez zaznaczenia zapytanie wysyła się tak samo i nie ma żadnego komunikatu.
+- Po wysłaniu z zaznaczonym polem ekran z podziękowaniem dodaje zdanie: „One more thing: open the email we sent you to confirm the newsletter.” Klient dostaje osobny mail z przyciskiem potwierdzenia, ten sam co na `/2027`. Na liście jest dopiero po potwierdzeniu.
+- Znika zdanie „We answer you, not a list: no newsletter, no sharing your address with anyone but the guide who makes the offer.” Zostaje jego druga część: „We share your details only with the guide who makes the offer.”
+
+**Telefon**
+- Jedno pole: po lewej flaga z kierunkowym i strzałką, po prawej numer. Klik we flagę otwiera listę krajów (na telefonie systemową).
+- Kraj ustawia się sam: z „Travelling from”, jeśli klient już go wybrał, w innym razie Stany Zjednoczone. Ręcznie wybranego kraju ani wpisanego numeru nic później nie zmienia.
+- Numer formatuje się w trakcie pisania. Wklejony lub wpisany z „+48…” albo „0048…” sam przestawia flagę.
+- Zły numer: „Check the number: it looks too short or has a digit wrong.” Puste pole: komunikat jak dziś. Telefon dalej jest wymagany.
+- Tekst o SMS-ach pod polem zostaje bez zmian, słowo w słowo.
+
+**Czego nie będzie:** zgody na SMS-y marketingowe, zaznaczonego z góry checkboxa, wysyłki newslettera.
+
+## Zakres
+- [x] **Link do zaliczki** (zrobione w PR 313, tym samym, który dodał to zadanie): dwa wywołania „Create Link” w tej samej chwili dają jeden aktywny link i jedno `payment.link_sent`. `packages/core/src/stripe/deposit-link.ts`, bez migracji. Agent robiący formularze nic tu nie zmienia.
+- [ ] Odczyt bieżącego stanu: czy FA-7.20 jest w `main`, czy `newsletter_signups` i `site_pages` są na prod (SELECT z `information_schema`), oraz trzy formularze w kodzie. Bez FA-7.20 w `main` zatrzymaj się.
+- [ ] **Biblioteka:** `react-phone-number-input` (wersja sprawdzona: 3.4.18) w `apps/web`, użyta wewnątrz wspólnego `PhoneInput` w `components/forms/fields.tsx`, żeby wszystkie trzy formularze dostały ją naraz. Wygląd z `fields.module.css`, bez domyślnego CSS-a biblioteki. Kod pola ładowany dopiero, gdy formularz go potrzebuje (ok. 50 KB gzip).
+- [ ] **Prefiks „00”:** biblioteka go nie rozumie (sprawdzone: `0048600100200` przy US daje błędny `+10048600100200`), więc zamień wiodące `00` na `+` przed przekazaniem wartości.
+- [ ] **Kraj:** domyślny z odpowiedzi „Travelling from”, inaczej `US`; `ZZ` („somewhere else”) traktuj jak brak. Zmiana „Travelling from” ustawia kraj telefonu tylko, gdy numer jest pusty i klient nie wybrał kraju ręcznie.
+- [ ] **Walidacja:** wspólne `phoneError` w `wizard-state.ts` sprawdza numer przez `isValidPhoneNumber`; formularze wysyłają E.164 w `angler_phone` i kraj wybrany przy telefonie w `angler_phone_country`. API przyjmuje to co dziś i **nie** odrzuca zapytania przez numer telefonu.
+- [ ] Odpowiedzi zapamiętane w przeglądarce sprzed zmiany (numer bez „+”) nie wywracają pola ani formularza.
+- [ ] **Checkbox:** wspólny komponent na `.checkRow` / `.check`, w kroku Contact trzech formularzy; stan w odpowiedziach formularza, domyślnie `false`.
+- [ ] **API:** `POST /api/inquiries` przyjmuje opcjonalne `newsletter: boolean`; wartość innego typu znaczy „nie”, nigdy 400. Przy `true`, po zapisaniu zapytania: `requestSignup` z listą `news`, tekstem zgody ze wspólnej stałej po stronie serwera (nie z przeglądarki) i `source_path` strony, potem istniejący mail potwierdzający. Zapytanie podejrzane (pułapka, za szybkie) nie zapisuje i nie wysyła. Adres już potwierdzony nie dostaje drugiego maila. Limit prób z zakresu `newsletter` obowiązuje też tutaj.
+- [ ] Błąd zapisu na newsletter jest logowany i nie zmienia odpowiedzi 201 ani maili o zapytaniu.
+- [ ] **Niezależność od `/2027`:** mail i strona `/newsletter/confirm/[token]` działają także, gdy strona `/2027` jest ukryta w panelu (dziś `getSeasonPage()` zwraca wtedy `null`, a potwierdzenie daje 404). Teksty dalej edytowane w tym samym miejscu; sama `/2027` ukryta nadal daje 404.
+- [ ] Usuń martwy `hint` „no marketing” przy telefonie w `wizard-steps.tsx` (nie wyświetla się, a przeczy checkboxowi).
+- [ ] **Polityka prywatności:** akapit o newsletterze: co zapisujemy (adres, treść zgody, daty), podstawa (zgoda), jak się wypisać. Wykreśl z `docs/deferred-tasks.md` wiersze FA-7.20 o „no newsletter” i o polityce prywatności.
+- [ ] Testy: trzy formularze, API, pole telefonu.
+- [ ] STOP — podgląd: działający serwer i adresy trzech formularzy dla tj, na telefonie i na komputerze.
+
+## Gotowe, gdy
+- [x] Drugie wywołanie między zajęciem linku a zapisem jego zdarzenia zwraca ten sam link i niczego nie wyłącza — `card-offer.test.ts`, „RED: a second call between the first one's claim and its event keeps the link”; na starym kodzie pada.
+- [ ] W każdym z trzech formularzy checkbox jest w kroku Contact, odznaczony, z klikalnym całym wierszem i obsługą z klawiatury — test na każdy formularz + zrzuty 390 i 1440 px.
+- [ ] Bez zaznaczenia: zapytanie zapisane, zero wierszy w `newsletter_signups`, zero maili potwierdzających — test.
+- [ ] Z zaznaczeniem: jeden wiersz `news` z treścią zgody i `confirmed_at = NULL`, jeden mail; po kliknięciu przycisku z maila `confirmed_at` ustawione — przejście na lokalnym środowisku, wiersz wklejony.
+- [ ] To samo przejście działa z ukrytą stroną `/2027`; `/2027` daje wtedy 404 — wynik wklejony.
+- [ ] Red proof: zapis na newsletter rzuca błąd → odpowiedź nadal 201, zapytanie w bazie; zapytanie z wypełnioną pułapką i `newsletter: true` → zero wierszy i maili — testy.
+- [ ] Pole telefonu, każdy przypadek jako test (wejście → zapisany numer): US `9418754191` → `+19418754191`; PL `600100200` → `+48600100200`; wklejone `+48 600 100 200` przy US → `+48600100200` i flaga PL; `0048600100200` przy US → `+48600100200`; GB `07911123456` → `+447911123456`; numer wpisany przed zmianą kraju zostaje.
+- [ ] Red proof: `94187` przy US zatrzymuje formularz z komunikatem o złym numerze i fokusem w polu.
+- [ ] Tekst `SmsConsentHint` bez zmian — `git diff` nie dotyka jego treści.
+- [ ] `grep -rn "no newsletter\|no marketing" apps/web/src/components` nic nie zwraca.
+- [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` oraz `pnpm knip` zielone — wklejone.
+
+## Poza zakresem
+- Wysyłka newslettera i przenoszenie potwierdzonych adresów do Resend (deferred FA-7.20).
+- Zgoda marketingowa na SMS i WhatsApp.
+- Stary formularz `InquiryWidget` (szablon v1) — usuwa go FA-7.17.
+- Pola telefonu w panelach admina i przewodnika.
+- Poprawianie numerów już zapisanych w bazie.
+- Zmiana kolejności pól i kroków.
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- Bez nowej migracji: `newsletter_signups` z FA-7.20 wystarcza. Jeśli wyjdzie inaczej, STOP.
+- Merge dopiero, gdy migracja FA-7.20 jest na prod (`deploy-db.yml`, zatwierdza tj) — inaczej zaznaczone zgody przepadną.
+- `db push` na prod wyłącznie przez `deploy-db.yml` — agent go nie uruchamia.
+- Testy i podgląd tylko z `RESEND_DEV_FAKE=1`; żadnego maila przez prawdziwego dostawcę.
+- Stan bazy ustalasz bieżącym odczytem, nigdy z pamięci, notatek ani pliku typów.
+
+## Weryfikacja
+```
+pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build
+```
+
+## Notatki z realizacji
+- **2026-12-22, tj:** zgoda newsletterowa w formularzu ma być widoczna i łatwa do kliknięcia; telefon na gotowej bibliotece, bo dziś wpisuje się go dziwnie.
+- **2026-12-22, decyzja techniczna:** `react-phone-number-input` · używa `libphonenumber-js`, które już mamy w `packages/core`, więc formularz i zapis do bazy sprawdzają numer tak samo; lista krajów to zwykły `<select>` · odrzucone: `react-international-phone` (ok. 10 KB zamiast 50 KB, ale bez sprawdzania poprawności numeru), `intl-tel-input` (nie sprawdzany).
+- **2026-12-22, decyzja techniczna:** zapis przez `newsletter_signups` z FA-7.20 zamiast nowej kolumny w `inquiries` · jedna lista i jedno potwierdzenie.
+- **2026-12-22, tj:** „popraw CI i wszystko daj w jednym tasku” — telefon, newsletter i poprawka linku do zaliczki zostają w FA-7.21.
+- **2026-12-22, przyczyna błędu linku:** link pojawiał się na zapytaniu, zanim powstało jego zdarzenie z kwotą. Drugie wywołanie w tej przerwie uznawało, że kwota się zmieniła, wyłączało działający link i robiło nowy. Zajęcie linku w bazie z #311 działało poprawnie, ale nie obejmowało tej przerwy. Teraz brak zdarzenia oznacza sprawdzenie kwoty w Stripe, a krok fazy zrobiony przez drugie wywołanie jest pomijany. Lokalnie 150 par wywołań z przesunięciem 0–49 ms: stary kod 81 błędów, nowy 0 (dwa przebiegi).

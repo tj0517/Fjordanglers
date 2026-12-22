@@ -23,6 +23,10 @@
       "browser": null,
       "default": "./src/channels/*.ts"
     },
+    "./inquiries/care-board": {
+      "browser": null,
+      "default": "./src/inquiries/care-board.ts"
+    },
     "./inquiries/card": {
       "browser": null,
       "default": "./src/inquiries/card.ts"

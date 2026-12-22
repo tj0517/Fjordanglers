@@ -19,6 +19,10 @@
     {
       "path": "/api/cron/inquiry-ai",
       "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/cron/trip-completed",
+      "schedule": "30 3 * * *"
     }
   ],
   "git": {
