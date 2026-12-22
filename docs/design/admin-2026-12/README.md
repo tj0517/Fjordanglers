@@ -1,6 +1,6 @@
 # FA-A.32 — mockups of the new admin panel
 
-**Status: waiting for tj's approval** (round 3, 2026-12-22). No code in `apps/admin/src` before that.
+**Status: approved by tj, 2026-12-22** (round 3, the whole set with the tab list). Built in `apps/admin` after #305, #307 and FA-A.33 are merged.
 Canvas: https://claude.ai/artifact/PsprWTr2v2f3w8t38wGWyL (private to tj; Play makes the menu and tabs clickable).
 
 Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. Open any in a browser
@@ -37,7 +37,7 @@ Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. O
 ## Limits
 - Three things need data the panel does not get today, so a small read-only change in `packages/core`: the weekly numbers for the
   charts (`numbers/`), the next step in the list (`inquiries/list.ts`; the card already has it), the guide's photo in the
-  guide list (`guide-requests/choices.ts`, #307). Outside this task's scope until tj says where it goes.
+  guide list (`guide-requests/choices.ts`, #307). tj, 2026-12-22: done in this task.
 - Next step is written by the AI pass. Where it has written nothing, the row shows the last message; a guide without a photo
   shows initials.
 - The page editor and the shared sections are pictures of today's `@fa/ui` screens: only the frame around them changes.
@@ -52,3 +52,4 @@ tj, 2026-12-22:
 - Page titles in DM Sans.
 - Round 3, on the whole set: fine except Numbers (many more charts, colours for better and worse), Inquiries (next step instead
   of the last message), phases in colour, a guide list with photos in Guide request.
+- Approved 2026-12-22; the three reads in `packages/core` are part of this task.

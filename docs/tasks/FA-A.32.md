@@ -56,7 +56,9 @@ zatwierdzonych makiet w `apps/admin`.
 - **Guides:** karta z zakładkami.
 - **Kolor:** spokojne szarości + granat FA; salmon najwyżej raz na ekran.
 - **Stany:** pusty stan, błąd i brak dostępu wyglądają tak samo w każdej sekcji.
-- **Czego nie będzie:** nowych funkcji, trybu ciemnego, wykresów, zmian w starym `/admin` i w edytorze stron.
+- **Czego nie będzie:** nowych funkcji, trybu ciemnego, zmian w starym `/admin` i w edytorze stron.
+- **Doszło 2026-12-22 (tj, na makietach):** wykresy i kolory „lepiej/gorzej” na Numbers, next step od AI na liście
+  Inquiries, fazy w kolorach, lista przewodników ze zdjęciem w Guide request.
 - **Założenia (tj ich nie powiedział; rozstrzyga na makietach):** zakładki listy zapytań Active · Waiting on us ·
   Postponed · Closed; karty zapytania Conversation · Offer · Guide request · History; karty przewodnika Details ·
   Prices · Areas · App & files · Photos; wzór „admin/admin" = strona główna starego `fjordanglers.com/admin`;
@@ -98,8 +100,11 @@ zatwierdzonych makiet w `apps/admin`.
 ## Gotowe, gdy
 - [ ] `docs/design/admin-2026-12/` zawiera makietę każdego ekranu z listy fazy 1 (desktop + telefon) i `README.md`;
       w „Notatkach z realizacji" jest data i treść zatwierdzenia tj
-- [ ] `git diff --stat origin/main...HEAD` pokazuje zmiany wyłącznie w `apps/admin/**`, `docs/**` — zero plików w
-      `packages/**`, `apps/web/**`, `supabase/**`
+- [ ] `git diff --stat origin/main...HEAD` pokazuje zmiany wyłącznie w `apps/admin/**`, `docs/**` i w odczytach
+      `packages/core/src/{numbers,inquiries/list*,guide-requests/choices*}` (tj, 2026-12-22) — zero plików w
+      `packages/db/**`, `apps/web/**`, `supabase/**`
+- [ ] Numbers: liczby na wykresach zgadzają się z tabelami (test na dokładnych danych w `packages/core/src/numbers`);
+      lista Inquiries pokazuje next step tam, gdzie AI go zapisało, inaczej ostatnią wiadomość (test)
 - [ ] Zero nowych zależności w `apps/admin/package.json` (chyba że tj zgodzi się na konkretną paczkę — zapis w notatkach)
 - [ ] Każda zakładka ma własny adres: test (vitest) dla karty zapytania i karty przewodnika — `?tab=offer` renderuje
       ofertę, a nie wątek; `?tab=xyz` renderuje zakładkę domyślną
@@ -114,10 +119,11 @@ zatwierdzonych makiet w `apps/admin`.
 
 ## Poza zakresem
 - Zmiana tego, co panel robi: nowe pola, filtry, akcje, liczby, logika faz — każda taka myśl → `docs/deferred-tasks.md`
-- `packages/core`, `packages/db`, akcje w `apps/admin/src/actions/*`, migracje
+- `packages/db`, akcje w `apps/admin/src/actions/*`, migracje; w `packages/core` tylko trzy odczyty z „Gotowe, gdy”,
+  żadnych zapisów ani zmian reguł lejka
 - Wygląd edytora stron z `@fa/ui` (dzieli go stary `/admin`) — tylko rama wokół niego
 - Stary `/admin` w `apps/web` i strona publiczna
-- Tryb ciemny, przełącznik motywu, wykresy na Numbers (osobne zadanie)
+- Tryb ciemny, przełącznik motywu
 - Ekrany zadań, których jeszcze nie ma w `main` (FA-A.17, A.18, A.19) — dostaną nowy wygląd w swoich zadaniach,
   na klockach z tego PR
 Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
@@ -143,7 +149,8 @@ Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 pnpm --filter @fa/admin typecheck && pnpm --filter @fa/admin lint && pnpm --filter @fa/admin test
 pnpm --filter @fa/admin test:e2e
 pnpm --filter @fa/admin build          # PC/WSL2: free -g ≥ 8 GiB available, inaczej lane.sh down A
-git diff --stat origin/main...HEAD     # tylko apps/admin/** i docs/**
+git diff --stat origin/main...HEAD     # tylko apps/admin/**, docs/** i trzy odczyty w packages/core
+pnpm --filter @fa/core test -- numbers list
 git grep -nE "#[0-9A-Fa-f]{6}\b|rgba?\(" -- 'apps/admin/src/**/*.ts' 'apps/admin/src/**/*.tsx'   # 0 poza wyjątkami
 ```
 
@@ -155,6 +162,10 @@ git grep -nE "#[0-9A-Fa-f]{6}\b|rgba?\(" -- 'apps/admin/src/**/*.ts' 'apps/admin
 - 2026-12-21 · kryterium „mniej `style={{` niż na main" → „zero kolorów na sztywno w `apps/admin`" · na `main` są 3 `style={{` (kryterium prawie spełnione przed startem), kolorów na sztywno 16 · odrzucone: zostawić stare
 - 2026-12-21 · zakładki jako linki `?tab=…` renderowane na serwerze · link i odświeżenie otwierają tę samą zakładkę, trasy bez zmian · odrzucone: zakładki tylko w stanie klienta
 - 2026-12-21 · panel admina w podglądzie na porcie aplikacji pipeline'u + 1 · `wf-pipe` daje jeden port aplikacji · odrzucone: domyślny 3001 (wspólny dla wszystkich torów)
+
+- 2026-12-22 · wykresy rysowane własnym SVG na serwerze, kolory z tokenów w `globals.css` · zero nowych zależności, zgodne z kryterium · odrzucone: biblioteka wykresów (nowa paczka, kod po stronie klienta)
+- 2026-12-22 · słupki wykresów: dni do 31 dni okresu, tygodnie (po 7 dni od początku okresu) do 26 tygodni, dalej miesiące kalendarzowe · najwyżej ok. 30 słupków, poprzedni okres nakłada się słupek w słupek · odrzucone: zawsze tygodnie (365 słupków dla „All time”)
+- 2026-12-22 · odczyty do wykresów i next step w `packages/core` przed bramką merge'y, panel (`apps/admin/src`) po niej · #305 i #307 nie dotykają `numbers/` ani `inquiries/list.ts` (lista plików z `gh pr diff`) · odrzucone: czekanie z całością
 
 ## Notatki z realizacji
 2026-12-21 — zadanie dopisane na prośbę tj („Supabase-style dashboards", XL, front, tor A). Wzór: strona główna
@@ -180,3 +191,8 @@ zamiast ostatniej wiadomości. Fazy w kolorach. Guide request: ładna lista prze
 (runda 3). To zmienia „Czego nie będzie: wykresów" i wymaga odczytów w `packages/core` (dziś poza zakresem) — czeka na
 decyzję tj, gdzie to robimy. Odczyt produkcji 2026-12-22: 217 zapytań od 26 V, 117 w ostatnich 13 tygodniach; podsumowań AI
 z next step 0 (23 otwarte zapytania); zdjęcie ma 26 z 40 przewodników.
+
+2026-12-22 — tj zatwierdził makiety (runda 3, wszystkie ekrany z listą zakładek): „bardzo fajnie”, potem „Wszystko robimy
+w tym zadaniu. Jedziesz”. Wariant A: wykresy, next step i zdjęcia przewodników wchodzą tym PR razem z odczytami w
+`packages/core`. Bramka merge'y bez zmian — odczyt 2026-12-22: #305 OPEN (konflikt z main, `db` czerwone), #307 OPEN
+(konflikt z main, `db` czerwone), FA-A.33 bez PR i bez gałęzi na origin.
