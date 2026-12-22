@@ -5,7 +5,8 @@ import type { CardOfferView, OfferFacts } from '@fa/core/offers/card-offer'
 import { amountText, itemText, tripDatesText } from '@fa/core/offers/text'
 import { ALLOWED_DEPOSIT_CURRENCIES } from '@fa/core/inquiries/deposit'
 import { createLink, draftOffer, saveOffer } from '@/actions/offers'
-import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
+import { Button, CARD, ErrorText, INPUT, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
+import { Tile } from '@/components/ui/tile'
 import { useSave } from '@/lib/use-save'
 
 const TYPED = 'typed'
@@ -106,50 +107,52 @@ export function Offer({ inquiryId, view, trip }: Props) {
 
   const working = pending || busy != null
   return (
-    <section aria-label="Offer">
-      <div className="mt-8 mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-foreground text-lg font-bold f-display">Offer</h2>
-        {!view.readOnly && form == null && (
-          <Button onClick={() => void draft()} disabled={working}>{busy === 'draft' ? 'Reading the conversation…' : 'Draft offer'}</Button>
-        )}
-      </div>
-
-      {offer == null && form == null && <p className="text-sm f-body text-foreground/55">No offer yet.</p>}
-
-      {offer != null && form == null && (
-        <div className="text-sm f-body text-foreground">
-          <p className="break-words">
-            Guide: {offer.guideName ?? 'not chosen'} · {itemText(offer.label, offer.days, offer.entryDays)}
-            {offer.anglers != null && <> · {offer.anglers} {offer.anglers === 1 ? 'angler' : 'anglers'}</>}
-            {tripDatesText(offer.dateFrom, offer.dateTo) != null && <> · {tripDatesText(offer.dateFrom, offer.dateTo)}</>}
-          </p>
-          <p className="mt-1 break-words">
-            Client price <strong>{amountText(offer.clientCents, offer.currency)}</strong>
-            {offer.depositCents != null && <> · Deposit <strong>{amountText(offer.depositCents, offer.currency)}</strong></>}
-            {offer.guideCents != null && <> · To the guide <strong>{amountText(offer.guideCents, offer.currency)}</strong></>}
-          </p>
-          {view.readOnly ? (
-            <p className="mt-2 text-foreground/55">The deposit is paid: the offer is read-only.</p>
-          ) : (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <Button onClick={() => { setError(null); setNote(null); setForm(formOf(view, trip)) }} disabled={working}>Edit</Button>
-              <Button tone="primary" onClick={() => void makeLink()} disabled={working || view.linkBlock != null}
-                title={view.linkBlock ?? undefined}>{busy === 'link' ? 'Creating…' : 'Create Link'}</Button>
+    <section aria-label="Offer" className="flex flex-col gap-4 text-primary">
+      {form == null && (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          {offer == null ? <p className="text-muted">No offer yet.</p> : (
+            <p className="min-w-0 break-words">
+              <span className="text-muted">Guide:</span> <span className="font-semibold">{offer.guideName ?? 'not chosen'}</span> · {itemText(offer.label, offer.days, offer.entryDays)}
+              {offer.anglers != null && <> · {offer.anglers} {offer.anglers === 1 ? 'angler' : 'anglers'}</>}
+              {tripDatesText(offer.dateFrom, offer.dateTo) != null && <> · {tripDatesText(offer.dateFrom, offer.dateTo)}</>}
+            </p>
+          )}
+          {!view.readOnly && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={() => void draft()} disabled={working}>{busy === 'draft' ? 'Reading the conversation…' : 'Draft offer'}</Button>
+              {offer != null && (
+                <>
+                  <Button onClick={() => { setError(null); setNote(null); setForm(formOf(view, trip)) }} disabled={working}>Edit</Button>
+                  <Button tone="accent" onClick={() => void makeLink()} disabled={working || view.linkBlock != null}
+                    title={view.linkBlock ?? undefined}>{busy === 'link' ? 'Creating…' : 'Create Link'}</Button>
+                </>
+              )}
             </div>
           )}
+        </div>
+      )}
+
+      {offer != null && form == null && (
+        <>
+          {view.readOnly && <p className="text-muted">The deposit is paid: the offer is read-only.</p>}
           {!view.readOnly && view.linkBlock != null && offer.depositCents != null && (
-            <p className="mt-1 text-right text-foreground/55">{view.linkBlock}</p>
+            <p className="text-muted lg:text-right">{view.linkBlock}</p>
           )}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+            <Tile label="Client price" value={amountText(offer.clientCents, offer.currency)} />
+            {offer.depositCents != null && <Tile label="Deposit" value={amountText(offer.depositCents, offer.currency)} />}
+            {offer.guideCents != null && <Tile label="To the guide" value={amountText(offer.guideCents, offer.currency)} />}
+          </div>
           {shownLink != null && !view.readOnly && (
-            <div className="mt-3 flex items-center gap-2">
+            <div className="flex max-w-[760px] items-center gap-2">
               <input aria-label="Payment link" readOnly value={shownLink} className={INPUT} onFocus={e => e.target.select()} />
               <Button onClick={() => { void navigator.clipboard.writeText(shownLink).then(() => setCopied(true), () => setError('Copy failed. Select the link and copy it.')) }}>
                 {copied ? 'Copied' : 'Copy'}
               </Button>
             </div>
           )}
-          {link?.warning != null && <p className="mt-1 text-foreground/55">{link.warning}</p>}
-        </div>
+          {link?.warning != null && !view.readOnly && <p className="text-muted">{link.warning}</p>}
+        </>
       )}
 
       {form != null && (
@@ -165,8 +168,8 @@ export function Offer({ inquiryId, view, trip }: Props) {
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block min-w-0"><span className={SMALL_LABEL}>{label}</span>{children}</label>
+function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
+  return <label className={`block min-w-0 ${wide ? 'col-span-2' : ''}`}><span className={SMALL_LABEL}>{label}</span>{children}</label>
 }
 
 function OfferForm({ form, view, note, pending, onChange, onSave, onCancel }: {
@@ -177,9 +180,10 @@ function OfferForm({ form, view, note, pending, onChange, onSave, onCancel }: {
   const typed = form.entryId === TYPED
   const set = (patch: Partial<Form>) => onChange({ ...form, ...patch })
   return (
-    <form className="text-sm f-body text-foreground" onSubmit={e => { e.preventDefault(); onSave() }}>
-      {note != null && <p className="mb-3 rounded-xl border border-accent/40 bg-accent/5 px-3 py-2 break-words">{note}</p>}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <form className={`${CARD} flex max-w-[760px] flex-col gap-4 p-5 text-[13.5px]`} onSubmit={e => { e.preventDefault(); onSave() }}>
+      <h2 className={SECTION_TITLE}>Offer</h2>
+      {note != null && <p className="break-words rounded-control border border-control bg-wash px-3 py-2.5">{note}</p>}
+      <div className="grid grid-cols-2 items-end gap-4">
         <Field label="Guide">
           <select className={INPUT} required disabled={pending} value={form.guideId} onChange={e => set({ guideId: e.target.value, entryId: '' })}>
             <option value="">Choose a guide</option>
@@ -212,14 +216,14 @@ function OfferForm({ form, view, note, pending, onChange, onSave, onCancel }: {
             </Field>
           </>
         )}
-        <Field label="Client price (optional)">
+        <Field label="Client price (optional)" wide>
           <input className={INPUT} inputMode="decimal" disabled={pending} value={form.client} placeholder={view.offer != null ? amountText(view.offer.clientCents, view.offer.currency) : 'computed'}
             onChange={e => set({ client: e.target.value })} />
         </Field>
       </div>
-      {typed && <p className="mt-2 text-foreground/55">This price stays in this offer only; it is not added to the price list.</p>}
-      <div className="mt-3 flex gap-2">
-        <Button tone="primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
+      {typed && <p className="text-muted">This price stays in this offer only; it is not added to the price list.</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button tone="accent" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
         <Button disabled={pending} onClick={onCancel}>Cancel</Button>
       </div>
     </form>

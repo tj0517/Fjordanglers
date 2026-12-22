@@ -1,10 +1,12 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { ALLOWED_DEPOSIT_CURRENCIES } from '@fa/core/inquiries/deposit'
 import { LOST_REASON_CODE_KEYS, LOST_REASON_LABELS, type InquiryStatus } from '@fa/core/inquiries/state'
 import { changePhase, recordDeposit } from '@/actions/inquiries'
-import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
+import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
+import { PhaseBadge } from '@/components/ui/phase-badge'
 import { phaseText } from '@/lib/inquiry-list'
 import { useSave } from '@/lib/use-save'
 
@@ -29,6 +31,7 @@ export function PhaseControl({ inquiryId, status, phase, next, depositPaid, toda
   const [picked, setPicked] = useState<InquiryStatus | null>(null)
   const [values, setValues] = useState(EMPTY)
   const { run, error, setError, pending } = useSave()
+  const selectId = useId()
 
   const asks = (to: InquiryStatus) => to === 'lost' || to === 'postponed' || to === 'cancelled' || (to === 'paid' && !depositPaid)
   const set = (name: keyof typeof EMPTY) => (e: { target: { value: string } }) => setValues({ ...values, [name]: e.target.value })
@@ -58,21 +61,26 @@ export function PhaseControl({ inquiryId, status, phase, next, depositPaid, toda
     if (to != null && !asks(to)) save(to)
   }
 
-  if (next.length === 0) return <p className="text-sm f-body text-foreground">Phase: {phaseText(phase)}</p>
+  if (next.length === 0) return <p className="flex items-center gap-2 text-[13.5px] text-muted">Phase: <PhaseBadge phase={phase} /></p>
 
   const common = { disabled: pending, className: INPUT }
   return (
-    <div>
-      <label className="flex items-center gap-2 text-sm f-body text-foreground">
-        Phase:
-        <select {...common} value={picked ?? phase} onChange={e => pick(e.target.value)}>
-          <option value={phase}>{phaseText(phase)}</option>
-          {next.map(s => <option key={s} value={s}>{phaseText(s)}</option>)}
-        </select>
-      </label>
+    <div className="flex w-full flex-col gap-3 lg:items-end">
+      <div className="flex items-center gap-2">
+        <label htmlFor={selectId} className="text-[13.5px] text-muted">Phase:</label>
+        {/* A select cannot hold the badge: it lies over it, and the select's own text is not drawn. */}
+        <div className="relative min-w-[220px] flex-1 lg:w-[210px] lg:min-w-0 lg:flex-none">
+          <select {...common} id={selectId} className={`${INPUT} appearance-none text-transparent [&>option]:text-primary`} value={picked ?? phase} onChange={e => pick(e.target.value)}>
+            <option value={phase}>{phaseText(phase)}</option>
+            {next.map(s => <option key={s} value={s}>{phaseText(s)}</option>)}
+          </select>
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1.5 flex items-center"><PhaseBadge phase={picked ?? phase} /></span>
+          <ChevronDown aria-hidden size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+        </div>
+      </div>
 
       {picked != null && asks(picked) && (
-        <form className="mt-3 space-y-3" aria-label={phaseText(picked)} onSubmit={(e) => { e.preventDefault(); save(picked) }}>
+        <form className={`${CARD} w-full space-y-3 p-4`} aria-label={phaseText(picked)} onSubmit={(e) => { e.preventDefault(); save(picked) }}>
           {picked === 'lost' && (
             <>
               <Field label="Reason">
@@ -87,7 +95,7 @@ export function PhaseControl({ inquiryId, status, phase, next, depositPaid, toda
           {picked === 'postponed' && (
             <Field label="Return date"><input {...common} type="date" required min={today} value={values.postponedUntil} onChange={set('postponedUntil')} /></Field>
           )}
-          {picked === 'cancelled' && <p className="text-sm f-body text-foreground">Cancelled is final. It cannot be changed later.</p>}
+          {picked === 'cancelled' && <p className="text-[13.5px] text-primary">Cancelled is final. It cannot be changed later.</p>}
           {picked === 'paid' && (
             <>
               <div className="grid grid-cols-[1fr_6rem] gap-2">

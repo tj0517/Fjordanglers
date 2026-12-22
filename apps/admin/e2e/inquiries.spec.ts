@@ -28,37 +28,40 @@ test.beforeEach(async ({ page }, info) => {
 })
 test.afterEach(async () => { await inquiries.remove() })
 
-test('a new inquiry is first; postponed and closed ones are only in their sections', async ({ page }) => {
-  const row = (index: number) => page.locator(`[data-inquiry="${inquiries.ids[index]}"]`)
-  const main = page.getByRole('region', { name: 'Open inquiries' })
-  await expect(main.locator('[data-inquiry]').first()).toHaveAttribute('data-inquiry', inquiries.ids[1])
-  await expect(row(1)).toContainText('Client: “Is February ok?”')
-  await expect(main.locator(`[data-inquiry="${inquiries.ids[0]}"]`)).toBeVisible()
+/** A tab of the list or of the card (FA-A.32). */
+const tab = (page: Page, key: string) => page.locator(`[data-tab="${key}"]`)
 
-  for (const [index, section, text] of [[2, /^Postponed \(/, 'returns 1 Mar 2027'], [3, /^Closed \(/, 'Lost']] as const) {
-    await expect(main.locator(`[data-inquiry="${inquiries.ids[index]}"]`)).toHaveCount(0)
-    await expect(row(index)).toBeHidden()
-    await page.locator('summary').filter({ hasText: section }).click()
+test('a new inquiry is first; postponed and closed ones are only in their tabs', async ({ page }) => {
+  const row = (index: number) => page.locator(`[data-inquiry="${inquiries.ids[index]}"]`)
+  await expect(page.locator('[data-inquiry]').first()).toHaveAttribute('data-inquiry', inquiries.ids[1])
+  await expect(row(1)).toContainText('Client: “Is February ok?”')
+  await tab(page, 'active').click()
+  await expect(row(0)).toBeVisible()
+
+  for (const [index, key, text] of [[2, 'postponed', 'returns 1 Mar 2027'], [3, 'closed', 'Lost']] as const) {
+    await expect(row(index)).toHaveCount(0)
+    await tab(page, key).click()
     await expect(row(index)).toBeVisible()
     await expect(row(index)).toContainText(text)
+    await tab(page, 'active').click()
   }
 })
 
-test('search and filters narrow every section and stay in the address', async ({ page }) => {
+test('search and filters narrow every tab and stay in the address', async ({ page }) => {
   await page.getByLabel('Search by name or e-mail').fill(tag)
-  await expect(page.locator('[data-inquiry]')).toHaveCount(4)
-  await expect(page.getByText('Postponed (1)')).toBeVisible()
-  await expect(page.getByText('Closed (1)')).toBeVisible()
+  await expect(tab(page, 'active')).toHaveText('Active2')
+  await expect(tab(page, 'postponed')).toHaveText('Postponed1')
+  await expect(tab(page, 'closed')).toHaveText('Closed1')
 
-  await page.getByRole('button', { name: 'Waiting for us' }).click()
+  await tab(page, 'waiting').click()
   await expect(page.locator('[data-inquiry]')).toHaveCount(2)
   await page.getByLabel('Country').selectOption('Chile')
   await expect(page.locator('[data-inquiry]')).toHaveCount(1)
-  await expect(page.getByText('Closed (0)')).toBeVisible()
+  await expect(tab(page, 'closed')).toHaveText('Closed0')
 
   await page.reload()
   await expect(page.locator('[data-inquiry]')).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'Waiting for us' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(tab(page, 'waiting')).toHaveAttribute('aria-current', 'page')
   await page.getByLabel('Phase').selectOption('Lost')
   await expect(page.getByText('No inquiries')).toBeVisible()
 })
@@ -70,16 +73,16 @@ test.describe('the card', () => {
 
   test('a row opens the card, and both ways back keep the filters', async ({ page }) => {
     await page.getByLabel('Search by name or e-mail').fill(tag)
-    await page.getByRole('button', { name: 'Waiting for us' }).click()
+    await tab(page, 'waiting').click()
     await row(page, 0).click()
     await expect(page.getByRole('heading', { name: `${tag} Talking` })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Conversation' })).toContainText('We are three now')
 
-    for (const back of [() => page.getByRole('link', { name: '← Inquiries' }).click(), () => page.goBack()]) {
+    for (const back of [() => page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Inquiries' }).click(), () => page.goBack()]) {
       await back()
       // The development server may still be compiling for the other tests.
       await expect(page.getByLabel('Search by name or e-mail')).toHaveValue(tag, { timeout: 30_000 })
-      await expect(page.getByRole('button', { name: 'Waiting for us' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(tab(page, 'waiting')).toHaveAttribute('aria-current', 'page')
       await expect(page.locator('[data-inquiry]')).toHaveCount(2)
       await row(page, 0).click()
       await expect(page.getByRole('heading', { name: `${tag} Talking` })).toBeVisible()
@@ -87,6 +90,7 @@ test.describe('the card', () => {
   })
 
   test('a phase changed by hand: exactly the allowed moves, and status.changed with the person', async ({ page }) => {
+    await tab(page, 'active').click()
     await row(page, 0).click()
     const phase = page.getByLabel('Phase:')
     await expect(phase).toHaveValue('qualifying')
@@ -99,8 +103,8 @@ test.describe('the card', () => {
     await expect.poll(async () => (await createServiceClient().from('inquiry_events')
       .select('type, actor_kind, actor_id, from_status, to_status').eq('inquiry_id', inquiries.ids[0])).data,
     ).toEqual([{ type: 'status.changed', actor_kind: 'admin', actor_id: STAFF_ID, from_status: 'qualifying', to_status: 'waiting_guide' }])
-    await page.locator('summary').filter({ hasText: 'History' }).click()
-    await expect(page.getByRole('list', { name: 'History' })).toContainText('Phase: Collecting info →')
+    await tab(page, 'history').click()
+    await expect(page.getByRole('table', { name: 'History' })).toContainText('Phase: Collecting info →')
 
     await phase.selectOption('lost')
     const form = page.getByRole('form', { name: 'Lost' })
@@ -114,6 +118,7 @@ test.describe('the card', () => {
 
   test('the dot goes out when the card is opened; what arrives while it is open stays unread', async ({ page }) => {
     const unread = page.getByRole('button', { name: 'Unread' })
+    await tab(page, 'active').click()
     await page.getByLabel('Search by name or e-mail').fill(tag)
     // "New" is dated a minute ahead and "Talking" was written to just now; hovering a link opens nothing.
     await expect(dot(page, 0)).toBeVisible()
@@ -127,7 +132,7 @@ test.describe('the card', () => {
     await createServiceClient().from('messages').insert({
       inquiry_id: inquiries.ids[1], channel: 'email', direction: 'inbound', counterpart: 'angler', status: 'received', body: 'Later',
     })
-    await page.getByRole('link', { name: '← Inquiries' }).click()
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Inquiries' }).click()
     await expect(unread).toHaveAttribute('aria-pressed', 'true')
     await expect(row(page, 0)).toHaveCount(0)
     await expect(dot(page, 1)).toBeVisible()
@@ -140,7 +145,7 @@ test.describe('the card', () => {
     await createServiceClient().from('messages').insert({
       inquiry_id: inquiries.ids[0], channel: 'email', direction: 'inbound', counterpart: 'angler', status: 'received', body: 'While open',
     })
-    await page.goto(`/inquiries?q=${encodeURIComponent(tag)}`)
+    await page.goto(`/inquiries?tab=active&q=${encodeURIComponent(tag)}`)
     await expect(dot(page, 0)).toBeVisible()
   })
 

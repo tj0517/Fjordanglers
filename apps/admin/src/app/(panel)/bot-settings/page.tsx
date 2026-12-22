@@ -1,9 +1,16 @@
 import Link from 'next/link'
+import { CARD } from '@/components/ui/controls'
+import { PageBody, PageHeader } from '@/components/ui/page'
 import { staffPage } from '@/lib/panel-page'
 
 export default staffPage(() => (
-  <div className="px-4 py-6 lg:px-8 lg:py-8">
-    <h1 className="text-foreground text-3xl font-bold f-display">Bot settings</h1>
-    <Link href="/bot-settings/import" className="mt-6 inline-block text-sm f-body font-semibold text-primary underline underline-offset-4">Import conversations</Link>
-  </div>
+  <>
+    <PageHeader crumbs={[['Bot settings']]} label="FjordAnglers Admin" title="Bot settings" />
+    <PageBody>
+      <Link href="/bot-settings/import" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-[13.5px] hover:bg-wash ${CARD}`}>
+        <span className="font-semibold text-primary">Import conversations</span>
+        <span aria-hidden className="text-muted">→</span>
+      </Link>
+    </PageBody>
+  </>
 ))

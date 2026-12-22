@@ -125,7 +125,9 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
   beforeEach(() => signInAs(account))
 
   it('sees App, Files with the file, the proof row and Photos on the card', async () => {
-    const html = renderToStaticMarkup(await GuideCardPage({ params: Promise.resolve({ id: guide.id }) }))
+    const tabs = await Promise.all(['details', 'files', 'photos'].map(tab =>
+      GuideCardPage({ params: Promise.resolve({ id: guide.id }), searchParams: Promise.resolve({ tab }) })))
+    const html = tabs.map(page => renderToStaticMarkup(page)).join('')
     for (const text of ['aria-label="App"', 'aria-label="Files"', 'aria-label="Photos"', 'data-testid="agreement-proof"', 'plan.pdf', 'No account.']) {
       expect(html).toContain(text)
     }

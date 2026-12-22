@@ -7,7 +7,12 @@ import type { GuideListItem, ShownValue } from '@fa/db/guides/overview'
 import { countryCode } from '@fa/db/shared/countries'
 import { GUIDE_CARD_KEYS, GUIDE_FIELDS } from '@fa/db/shared/guides/fields'
 import { optionText } from '@/lib/guide-text'
-import { CARD, INPUT } from '@/components/ui/controls'
+import { INPUT } from '@/components/ui/controls'
+import { EmptyState } from '@/components/ui/states'
+import { ROWS } from '@/components/ui/table'
+
+/** The columns on a computer: the same for the head and for every row. */
+const COLUMNS = 'lg:grid-cols-[26fr_32fr_14fr_14fr_14fr]'
 
 interface ListFilters { q: string; country: string; status: string }
 
@@ -35,37 +40,53 @@ export function GuideList({ guides }: { guides: GuideListItem[] }) {
 
   return (
     <>
-      <div className="mt-6 grid gap-2 sm:grid-cols-[1fr_12rem_12rem]">
-        <input type="search" aria-label="Search by name" placeholder="Search by name" className={INPUT} value={filters.q} onChange={e => change({ q: e.target.value })} />
-        <select aria-label="Country" className={INPUT} value={filters.country} onChange={e => change({ country: e.target.value })}>
-          <option value="">All countries</option>
-          {countries.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select aria-label="Status" className={INPUT} value={filters.status} onChange={e => change({ status: e.target.value })}>
-          <option value="">All statuses</option>
-          {GUIDE_FIELDS.cooperation_status.options.map(s => <option key={s} value={s}>{optionText(s)}</option>)}
-        </select>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full lg:w-80">
+          <input type="search" aria-label="Search by name" placeholder="Search by name" className={INPUT} value={filters.q} onChange={e => change({ q: e.target.value })} />
+        </div>
+        <div className="min-w-0 flex-1 lg:w-[170px] lg:flex-none">
+          <select aria-label="Country" className={INPUT} value={filters.country} onChange={e => change({ country: e.target.value })}>
+            <option value="">All countries</option>
+            {countries.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="min-w-0 flex-1 lg:w-[170px] lg:flex-none">
+          <select aria-label="Status" className={INPUT} value={filters.status} onChange={e => change({ status: e.target.value })}>
+            <option value="">All statuses</option>
+            {GUIDE_FIELDS.cooperation_status.options.map(s => <option key={s} value={s}>{optionText(s)}</option>)}
+          </select>
+        </div>
       </div>
 
       {shown.length === 0 ? (
-        <p className="mt-6 text-sm f-body text-foreground/45">No guides match.</p>
+        <EmptyState title="No guides match." />
       ) : (
-        <ul className={`mt-4 divide-y divide-primary/8 overflow-hidden ${CARD}`}>
-          {shown.map(g => (
-            <li key={g.id}>
-              <Link
-                href={`/guides/${g.id}`} data-guide={g.id}
-                className="grid grid-cols-2 items-baseline gap-x-4 gap-y-1 px-4 py-3 text-sm f-body text-foreground transition-colors hover:bg-primary/4 lg:grid-cols-[1.4fr_1.8fr_7rem_6rem_8rem] lg:px-5"
-              >
-                <span className="col-span-2 min-w-0 font-semibold break-words lg:col-span-1">{g.name}</span>
-                <Place country={g.country} base={g.base} />
-                <span className="text-right text-foreground/55 lg:text-left">{g.status == null ? '—' : optionText(g.status)}</span>
-                <span className="text-foreground/55">{g.confirmed}/{GUIDE_CARD_KEYS.length} ✓</span>
-                <span className={`text-right ${g.waiting > 0 ? 'font-semibold' : 'text-foreground/45'}`}>{g.waiting} to confirm</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className={ROWS}>
+          <div aria-hidden className={`hidden h-[34px] items-center gap-x-4 bg-background px-4 text-xs font-medium text-muted lg:grid ${COLUMNS}`}>
+            <span>Name</span><span>Place</span><span>Status</span><span className="text-right">Confirmed</span><span className="text-right">To confirm</span>
+          </div>
+          <ul className="divide-y divide-line-soft">
+            {shown.map(g => (
+              <li key={g.id}>
+                <Link
+                  href={`/guides/${g.id}`} data-guide={g.id}
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-primary transition-colors hover:bg-wash lg:min-h-[41px] lg:gap-x-4 lg:py-2 ${COLUMNS}`}
+                >
+                  <span className="min-w-0 break-words font-semibold">{g.name}</span>
+                  <span className="col-start-1 row-start-2 min-w-0 break-words text-[12.5px] lg:col-start-auto lg:row-start-auto lg:text-[13.5px]"><Place country={g.country} base={g.base} /></span>
+                  <span className="col-start-2 row-start-2 justify-self-end text-[12.5px] text-muted lg:contents lg:text-[13.5px]">
+                    <span className="lg:justify-self-start">
+                      {g.status == null ? '—' : <span className="lg:inline-flex lg:h-[22px] lg:items-center lg:rounded-[4px] lg:border lg:border-control lg:bg-background lg:px-2 lg:text-xs lg:font-medium lg:text-primary">{optionText(g.status)}</span>}
+                    </span>
+                    <span className="lg:hidden"> · </span>
+                    <span className="lg:text-right lg:text-muted">{g.confirmed}/{GUIDE_CARD_KEYS.length} ✓</span>
+                  </span>
+                  <span className={`col-start-2 row-start-1 justify-self-end text-[12.5px] lg:col-start-auto lg:row-start-auto lg:text-[13.5px] ${g.waiting > 0 ? 'font-semibold' : 'text-muted'}`}>{g.waiting} to confirm</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </>
   )
@@ -74,14 +95,14 @@ export function GuideList({ guides }: { guides: GuideListItem[] }) {
 /** "NZ · Taupō"; what nobody confirmed yet is grey and says so. */
 function Place({ country, base }: { country: ShownValue | null; base: ShownValue | null }) {
   const open = [country?.confirmed === false ? 'country' : null, base?.confirmed === false ? 'base' : null].filter(Boolean)
-  const tone = (value: ShownValue) => (value.confirmed ? '' : 'text-foreground/35')
+  const tone = (value: ShownValue) => (value.confirmed ? '' : 'text-muted')
   return (
-    <span className="min-w-0 break-words">
+    <>
       {country == null && base == null && '—'}
       {country != null && <span className={tone(country)}>{country.values.map(c => countryCode(c) ?? c).join(' / ')}</span>}
       {country != null && base != null && ' · '}
       {base != null && <span className={tone(base)}>{base.values.join(' / ')}</span>}
-      {open.length > 0 && <span className="text-xs text-foreground/35"> ({open.length === 1 ? `${open[0]} ` : ''}unconfirmed)</span>}
-    </span>
+      {open.length > 0 && <span className="text-muted"> ({open.length === 1 ? `${open[0]} ` : ''}unconfirmed)</span>}
+    </>
   )
 }

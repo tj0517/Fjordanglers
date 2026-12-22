@@ -17,13 +17,13 @@ export async function PageControls({ page }: { page: AdminLandingPage }) {
   const { redirectsTo } = page
   const ofOffer = page.kind === 'experience'
   return (
-    <div className={`mb-10 grid gap-8 p-5 sm:grid-cols-2 ${CARD}`} data-testid="page-controls">
+    <div className={`mb-10 grid gap-6 p-4 sm:grid-cols-2 lg:p-5 ${CARD}`} data-testid="page-controls">
       <LocationField key={location.current} pageId={page.id} current={location.current} used={location.used} />
       {page.kind === 'page' && <PublishControl pageId={page.id} visible={page.visible} problems={problems} />}
       {ofOffer && redirectsTo == null && offer != null && <OfferVersionSwitch experienceId={offer.offer.id} visible={page.visible} problems={offer.problems} />}
-      {page.kind === 'page' && offer != null && <p className="text-sm f-body text-foreground/55">Linked experience: {offer.offer.name}</p>}
+      {page.kind === 'page' && offer != null && <p className="text-[13.5px] text-muted">Linked experience: {offer.offer.name}</p>}
       {redirectsTo != null && (
-        <p className="text-sm f-body text-foreground" data-testid="redirect-note">
+        <p className="text-[13.5px] text-primary" data-testid="redirect-note">
           This address now redirects to <Link href={`/pages/${redirectsTo.id}`} className="underline">{redirectsTo.path}</Link>.
         </p>
       )}

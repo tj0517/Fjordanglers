@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { SEASON_PAGE_GROUPS, type SeasonPageErrors, type SeasonPageKey } from '@fa/db/shared/season-page/texts'
 import { saveSeasonPageTexts, type SeasonPageSaveResult } from '@/actions/season-page'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
+import { Button, CARD, ErrorText, INPUT, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
 
 type Form = Record<SeasonPageKey, string>
 
@@ -29,11 +29,11 @@ export function SeasonPageEditor({ initial, initialVisible }: { initial: Form; i
   }
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       {SEASON_PAGE_GROUPS.map(group => (
         <fieldset key={group.title} className={`${CARD} grid gap-4 p-4 sm:grid-cols-2 lg:p-5`}>
           <legend className="sr-only">{group.title}</legend>
-          <h2 className="text-lg font-bold f-display text-foreground sm:col-span-2" aria-hidden="true">{group.title}</h2>
+          <h2 className={`${SECTION_TITLE} sm:col-span-2`} aria-hidden="true">{group.title}</h2>
           {group.fields.map(field => {
             const props = {
               className: INPUT, value: form[field.key], 'aria-invalid': errors[field.key] != null,
@@ -43,7 +43,7 @@ export function SeasonPageEditor({ initial, initialVisible }: { initial: Form; i
               <label key={field.key} className={`block ${'rows' in field && field.rows > 2 ? 'sm:col-span-2' : ''}`}>
                 <span className={SMALL_LABEL}>{field.label}</span>
                 {'rows' in field ? <textarea {...props} className={`${INPUT} resize-y`} rows={field.rows} /> : <input {...props} />}
-                {'hint' in field && <span className="mt-1 block text-xs f-body text-foreground/45">{field.hint}</span>}
+                {'hint' in field && <span className="mt-1.5 block text-[12.5px] text-muted">{field.hint}</span>}
                 <ErrorText>{errors[field.key] ?? null}</ErrorText>
               </label>
             )
@@ -51,13 +51,13 @@ export function SeasonPageEditor({ initial, initialVisible }: { initial: Form; i
         </fieldset>
       ))}
       <div className={`${CARD} sticky bottom-3 flex flex-wrap items-center gap-3 p-4`}>
-        <label className="flex items-center gap-2 text-sm f-body text-foreground">
-          <input type="checkbox" checked={visible} onChange={event => { setMessage(null); setVisible(event.target.checked) }} />
+        <label className="flex min-h-11 items-center gap-2 text-[13.5px] text-primary lg:min-h-0">
+          <input type="checkbox" className="accent-primary" checked={visible} onChange={event => { setMessage(null); setVisible(event.target.checked) }} />
           The page is on the site
         </label>
-        <Button tone="primary" disabled={saving || !dirty} onClick={save}>{saving ? 'Saving…' : 'Save'}</Button>
-        {dirty && !saving && <span className="text-xs f-body text-foreground/45">Not saved yet</span>}
-        {message?.tone === 'done' && <span role="status" className="text-xs f-body text-foreground/70">{message.text}</span>}
+        <Button tone="accent" disabled={saving || !dirty} onClick={save}>{saving ? 'Saving…' : 'Save'}</Button>
+        {dirty && !saving && <span className="text-[12.5px] text-muted">Not saved yet</span>}
+        {message?.tone === 'done' && <span role="status" className="text-[12.5px] text-subtle">{message.text}</span>}
         <ErrorText>{message?.tone === 'error' ? message.text : null}</ErrorText>
       </div>
     </div>

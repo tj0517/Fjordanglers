@@ -1,37 +1,52 @@
 import Link from 'next/link'
 import { listEmailTemplates } from '@fa/db/email-templates'
 import { EMAIL_TEMPLATE_INFO } from '@fa/db/shared/email-templates/templates'
+import { StateBadge } from '@/components/pages/state-badge'
 import { CARD } from '@/components/ui/controls'
+import { PageBody, PageHeader } from '@/components/ui/page'
 import { staffPage } from '@/lib/panel-page'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
+const COLUMNS = 'lg:grid-cols-[24fr_40fr_20fr_16fr]'
+
 export default staffPage(async () => {
   const templates = await listEmailTemplates()
   return (
-    <div className="max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
-      <h1 className="text-foreground text-3xl font-bold f-display">Emails</h1>
-      <p className="mt-1 text-sm f-body text-foreground/55">The texts of the e-mails clients get automatically. A saved change is in the next e-mail that goes out.</p>
-      <ul className={`mt-6 divide-y divide-primary/8 ${CARD}`}>
-        {templates.map(({ key, texts, updatedAt, updatedBy }) => {
-          const info = EMAIL_TEMPLATE_INFO[key]
-          return (
-            <li key={key}>
-              <Link href={`/emails/${key}`} className="block px-4 py-3.5 lg:px-5 hover:bg-primary/3">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold f-body text-foreground">{info.title}</span>
-                  {!info.sentNow && <span className="rounded-full border border-primary/12 px-2 py-0.5 text-[11px] f-body text-foreground/55">Not sent at the moment</span>}
-                  {texts == null && <span className="rounded-full border border-accent/35 bg-accent/5 px-2 py-0.5 text-[11px] f-body text-foreground/70">Using the built-in text</span>}
-                </span>
-                <span className="mt-0.5 block text-sm f-body text-foreground/55">{info.sentWhen}</span>
-                <span className="mt-0.5 block text-xs f-body text-foreground/45">
-                  {updatedBy != null && updatedAt != null ? `Changed ${day(updatedAt)}` : 'Not changed yet'}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+    <>
+      <PageHeader
+        crumbs={[['Emails']]} label="FjordAnglers Admin" title="Emails"
+        sub="The texts of the e-mails clients get automatically. A saved change is in the next e-mail that goes out."
+      />
+      <PageBody>
+        <div className={`overflow-hidden text-[13.5px] ${CARD}`}>
+          <div aria-hidden className={`hidden h-[34px] items-center border-b border-line bg-background text-xs font-medium text-muted lg:grid ${COLUMNS}`}>
+            <span className="px-4">E-mail</span><span className="px-4">When</span><span className="px-4">State</span><span className="px-4 text-right">Changed</span>
+          </div>
+          <ul className="divide-y divide-line-soft">
+            {templates.map(({ key, texts, updatedAt, updatedBy }) => {
+              const info = EMAIL_TEMPLATE_INFO[key]
+              return (
+                <li key={key}>
+                  <Link href={`/emails/${key}`} className={`grid gap-1 px-4 py-3 text-primary transition-colors hover:bg-wash lg:items-start lg:gap-0 lg:px-0 lg:py-2.5 ${COLUMNS}`}>
+                    <span className="font-semibold lg:px-4">{info.title}</span>
+                    <span className="text-muted lg:px-4">{info.sentWhen}</span>
+                    <span className="flex flex-wrap items-center gap-2 lg:contents">
+                      <span className="flex flex-wrap items-center gap-2 empty:hidden lg:px-4 lg:empty:block">
+                        {!info.sentNow && <StateBadge off>Not sent at the moment</StateBadge>}
+                        {texts == null && <StateBadge>Using the built-in text</StateBadge>}
+                      </span>
+                      <span className="text-[12.5px] text-muted lg:px-4 lg:text-right lg:text-[13.5px]">
+                        {updatedBy != null && updatedAt != null ? `Changed ${day(updatedAt)}` : 'Not changed yet'}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </PageBody>
+    </>
   )
 })

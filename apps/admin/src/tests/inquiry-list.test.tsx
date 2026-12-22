@@ -1,4 +1,4 @@
-/** Filters, section numbers and rows of the Inquiries list (FA-A.22), without a database. */
+/** Filters, tab numbers and rows of the Inquiries list (FA-A.22), without a database. */
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { InquiryListItem } from '@fa/core/inquiries/list'
@@ -24,97 +24,121 @@ const ITEMS = [
   item('fred', { phase: 'lost', section: 'closed' }),
   item('gina', { phase: 'paid', section: 'closed', country: 'Norway', unread: true }),
 ]
-const NONE: InquiryFilters = { q: '', phase: '', country: '', waiting: false, unread: false }
+const NONE: InquiryFilters = { tab: 'today', q: '', phase: '', country: '', unread: false }
 const render = (items: InquiryListItem[], query = '') => {
   address = new URLSearchParams(query)
   return renderToStaticMarkup(<InquiryList inquiries={items} now={NOW} />)
 }
-const rowOf = (html: string, id: string) => html.split('<li ').find(part => part.startsWith(`data-inquiry="${id}"`)) ?? ''
+const rowOf = (html: string, id: string) => html.split('<tr ').find(part => part.startsWith(`data-inquiry="${id}"`)) ?? ''
+/** The number on each tab. */
+const counts = (html: string) => [...html.matchAll(/data-tab="(\w+)"[^>]*>[^<]*<span[^>]*>(\d+)</g)].map(([, tab, n]) => `${tab} ${n}`)
+const shown = (html: string) => [...html.matchAll(/data-inquiry="(\w+)"/g)].map(([, id]) => id)
 
 describe('filters', () => {
-  it.each<[string, Partial<InquiryFilters>, [string[], string[], string[]]]>([
-    ['none', {}, [['anna', 'bert', 'cleo'], ['dora', 'emil'], ['fred', 'gina']]],
-    ['search by name', { q: ' NAME b' }, [['bert'], [], []]],
-    ['search by e-mail', { q: 'fred@EXAMPLE' }, [[], [], ['fred']]],
-    ['an open phase', { phase: 'new' }, [['anna'], [], []]],
-    ['a closed phase', { phase: 'lost' }, [[], [], ['fred']]],
-    ['country', { country: 'Norway' }, [['bert'], ['emil'], ['gina']]],
-    ['waiting for us', { waiting: true }, [['anna', 'bert'], [], []]],
-    ['waiting for us in one country', { waiting: true, country: 'Norway' }, [['bert'], [], []]],
-    ['unread', { unread: true }, [['bert', 'cleo'], [], ['gina']]],
-    ['unread and waiting for us', { unread: true, waiting: true }, [['bert'], [], []]],
-    ['unread in one country', { unread: true, country: 'Norway' }, [['bert'], [], ['gina']]],
-    ['search in one phase', { q: 'name', phase: 'paid' }, [[], [], ['gina']]],
+  // [active, waiting, postponed, closed]
+  it.each<[string, Partial<InquiryFilters>, [string[], string[], string[], string[]]]>([
+    ['none', {}, [['anna', 'bert', 'cleo'], ['anna', 'bert'], ['dora', 'emil'], ['fred', 'gina']]],
+    ['search by name', { q: ' NAME b' }, [['bert'], ['bert'], [], []]],
+    ['search by e-mail', { q: 'fred@EXAMPLE' }, [[], [], [], ['fred']]],
+    ['an open phase', { phase: 'new' }, [['anna'], ['anna'], [], []]],
+    ['a closed phase', { phase: 'lost' }, [[], [], [], ['fred']]],
+    ['country', { country: 'Norway' }, [['bert'], ['bert'], ['emil'], ['gina']]],
+    ['unread', { unread: true }, [['bert', 'cleo'], ['bert'], [], ['gina']]],
+    ['unread in one country', { unread: true, country: 'Norway' }, [['bert'], ['bert'], [], ['gina']]],
+    ['search in one phase', { q: 'name', phase: 'paid' }, [[], [], [], ['gina']]],
   ])('%s', (_name, filters, want) => {
-    const { open, postponed, closed } = filterInquiries(ITEMS, { ...NONE, ...filters })
-    expect([open, postponed, closed].map(list => list.map(i => i.id))).toEqual(want)
+    const { active, waiting, postponed, closed } = filterInquiries(ITEMS, { ...NONE, ...filters })
+    expect([active, waiting, postponed, closed].map(list => list.map(i => i.id))).toEqual(want)
   })
 
-  it('live in the address, and what the list does not know is no filter', () => {
-    const filters = { q: 'a b&c', phase: 'paid', country: 'New Zealand', waiting: true, unread: true }
+  it('live in the address with the tab, and what the list does not know is no filter', () => {
+    const filters: InquiryFilters = { tab: 'closed', q: 'a b&c', phase: 'paid', country: 'New Zealand', unread: true }
     const url = addressOf(filters)
-    expect(url).toBe('/inquiries?q=a+b%26c&phase=paid&country=New+Zealand&waiting=1&unread=1')
+    expect(url).toBe('/inquiries?tab=closed&q=a+b%26c&phase=paid&country=New+Zealand&unread=1')
     expect(readFilters(new URLSearchParams(url.split('?')[1]), ['New Zealand'])).toEqual(filters)
     expect(addressOf(NONE)).toBe('/inquiries')
-    // To a card and back, and nothing from the address of the card but filters.
+    // To a card and back: the list's tab travels as `list`, so the card's own `tab` does not touch it.
     const card = cardAddressOf('abc', filters)
-    expect(card).toBe('/inquiries/abc?q=a+b%26c&phase=paid&country=New+Zealand&waiting=1&unread=1')
-    expect(listAddressOf(Object.fromEntries(new URLSearchParams(card.split('?')[1])))).toBe(url)
-    expect(listAddressOf({ q: ['a', 'b'], next: 'https://evil.test', phase: 'x' })).toBe('/inquiries')
-    expect(readFilters(new URLSearchParams('phase=x&country=Narnia&waiting=yes&unread=yes'), ['Norway'])).toEqual(NONE)
+    expect(card).toBe('/inquiries/abc?list=closed&q=a+b%26c&phase=paid&country=New+Zealand&unread=1')
+    expect(listAddressOf({ ...Object.fromEntries(new URLSearchParams(card.split('?')[1])), tab: 'offer' })).toBe(url)
+    expect(cardAddressOf('abc', NONE)).toBe('/inquiries/abc')
+    expect(listAddressOf({ q: ['a', 'b'], next: 'https://evil.test', phase: 'x', list: 'x', tab: 'history' })).toBe('/inquiries')
+    expect(readFilters(new URLSearchParams('tab=x&phase=x&country=Narnia&unread=yes'), ['Norway'])).toEqual(NONE)
+  })
+
+  it('an old address with waiting=1 still opens "Waiting for us"', () => {
+    expect(readFilters(new URLSearchParams('waiting=1'), []).tab).toBe('waiting')
+    expect(shown(render(ITEMS, 'waiting=1'))).toEqual(['anna', 'bert'])
+    expect(listAddressOf({ waiting: '1' })).toBe('/inquiries?waiting=1')
+    expect(listAddressOf({ waiting: '1', q: 'a' })).toBe('/inquiries?q=a&waiting=1')
+    expect(readFilters(new URLSearchParams('waiting=yes'), []).tab).toBe('today')
   })
 })
 
 describe('the screen', () => {
-  it('section headers show how many match', () => {
-    expect(render(ITEMS)).toContain('Postponed (2)<span class="font-normal"> · client wrote</span>')
-    expect(render(ITEMS)).toContain('Closed (2)<span class="font-normal"> · unread</span>')
-    const norway = render(ITEMS, 'country=Norway')
-    expect(norway).toContain('Postponed (1)')
-    expect(norway).toContain('Closed (1)')
-    expect(norway).not.toContain('client wrote')
-    expect(render([item('dora', { phase: 'postponed', section: 'postponed', clientWrote: true, unread: true })])).toContain('</span><span class="font-normal"> · unread</span>')
+  it('each tab shows how many match, and only the open one is drawn', () => {
+    expect(counts(render(ITEMS))).toEqual(['today 0', 'active 3', 'waiting 2', 'postponed 2', 'closed 2'])
+    expect(counts(render(ITEMS, 'tab=closed&country=Norway'))).toEqual(['today 0', 'active 1', 'waiting 1', 'postponed 1', 'closed 1'])
+    expect(shown(render(ITEMS, 'tab=closed'))).toEqual(['fred', 'gina'])
+    expect(shown(render(ITEMS, 'tab=postponed'))).toEqual(['dora', 'emil'])
+    expect(shown(render(ITEMS, 'tab=xyz'))).toEqual([])
   })
 
-  it('sections are collapsed', () => {
-    expect(render(ITEMS).match(/<details/g)).toHaveLength(2)
-    expect(render(ITEMS)).not.toMatch(/<details[^>]* open/)
+  it('a tab link keeps the search and the filters', () => {
+    expect(render(ITEMS, 'q=name&unread=1')).toContain('href="/inquiries?tab=closed&amp;q=name&amp;unread=1"')
+  })
+
+  it('the next step, with the one line under it; the last message only where there is no next step', () => {
+    const next = rowOf(render([item('anna', { nextStep: 'Zapytać o termin', summary: 'Czeka na cenę' })], 'tab=active'), 'anna')
+    expect(next).toMatch(/<p class="[^"]*font-medium[^"]*">Zapytać o termin<\/p><p class="[^"]*text-muted[^"]*">Czeka na cenę<\/p>/)
+    expect(next).not.toContain('Hello')
+    const none = rowOf(render([item('anna', { summary: 'Czeka na cenę' })], 'tab=active'), 'anna')
+    expect(none).toContain('Client: “Hello”')
+    expect(none).toContain('aria-label="Email"')
+    expect(none).toContain('Czeka na cenę')
   })
 
   it('a full row, and the postponed extras', () => {
-    const html = render([item('anna', { summary: 'Czeka na cenę', country: 'New Zealand', lastMessage: { from: 'us', channel: 'whatsapp', text: 'Hi' } }), ...ITEMS.slice(3, 5)])
+    const html = render([item('anna', { summary: 'Czeka na cenę', country: 'New Zealand', lastMessage: { from: 'us', channel: 'whatsapp', text: 'Hi' } })], 'tab=active')
+    const postponed = render(ITEMS.slice(3, 5), 'tab=postponed')
     const row = rowOf(html, 'anna')
     for (const text of ['Name anna', 'NZ · 2 anglers · 3 days', 'Collecting info', '2h ago', 'aria-label="WhatsApp"', 'You: “Hi”', 'Czeka na cenę']) expect(row).toContain(text)
-    expect(row).toContain('href="/inquiries/anna"')
+    expect(row).toContain('href="/inquiries/anna?list=active"')
     expect(row).not.toContain('Unread')
-    expect(rowOf(render(ITEMS, 'unread=1'), 'bert')).toMatch(/href="\/inquiries\/bert\?unread=1".*aria-label="Unread"/)
-    expect(rowOf(html, 'dora')).toContain('returns 1 Mar 2027')
-    expect(rowOf(html, 'dora')).toContain('client wrote')
-    expect(rowOf(html, 'emil')).toContain('returns 31 Dec')
-    expect(rowOf(html, 'emil')).not.toContain('client wrote')
+    expect(rowOf(render(ITEMS, 'tab=active&unread=1'), 'bert')).toMatch(/href="\/inquiries\/bert\?list=active&amp;unread=1".*aria-label="Unread"/)
+    expect(rowOf(postponed, 'dora')).toContain('returns 1 Mar 2027')
+    expect(rowOf(postponed, 'dora')).toContain('client wrote')
+    expect(rowOf(postponed, 'emil')).toContain('returns 31 Dec')
+    expect(rowOf(postponed, 'emil')).not.toContain('client wrote')
+    // The quiet tabs say it beside their number, as the collapsed sections did (FA-A.32).
+    expect(render(ITEMS.slice(3, 5), '')).toMatch(/data-tab="postponed"[^>]*>Postponed.*?data-note="client wrote"/)
+    expect(render([ITEMS[4]], '')).not.toContain('data-note')
   })
 
   it.each([['client', 'Client'], ['us', 'You'], ['us-to-guide', 'You to guide'], ['guide', 'Guide']] as const)('a message from %s is signed "%s"', (from, author) => {
-    expect(rowOf(render([item('anna', { lastMessage: { from, channel: 'email', text: 'Hi' } })]), 'anna')).toContain(`>${author}: “Hi”<`)
+    expect(rowOf(render([item('anna', { lastMessage: { from, channel: 'email', text: 'Hi' } })], 'tab=active'), 'anna')).toContain(`>${author}: “Hi”<`)
   })
 
   it('what is unknown is left out: no label, separator or dash', () => {
-    const row = rowOf(render([item('anna', { country: null, tripLength: null, partySize: 1 })]), 'anna')
+    const row = rowOf(render([item('anna', { country: null, tripLength: null, partySize: 1 })], 'tab=active'), 'anna')
     expect(row).toContain('>1 angler<')
-    const bare = rowOf(render([item('anna', { country: null, tripLength: null, partySize: null, lastMessage: null })]), 'anna')
+    const bare = rowOf(render([item('anna', { country: null, tripLength: null, partySize: null, lastMessage: null })], 'tab=active'), 'anna')
     expect(bare.replace(/<[^>]*>/g, '|')).not.toMatch(/·|—|“|null|undefined|Client/)
     expect(bare).not.toContain('<p')
   })
 
   it('text is plain text, never HTML', () => {
-    const html = render([item('anna', { name: '<img src=x>', summary: '<b>x</b>', lastMessage: { from: 'client', channel: 'email', text: '<script>alert(1)</script>' } })])
+    const html = render([item('anna', { name: '<img src=x>', summary: '<b>x</b>', lastMessage: { from: 'client', channel: 'email', text: '<script>alert(1)</script>' } })], 'tab=active')
     expect(html).not.toMatch(/<img|<script|<b>/)
   })
 
   it('nothing to show', () => {
     expect(render([])).toContain('No inquiries')
-    expect(render(ITEMS, 'q=nobody')).toContain('No inquiries')
-    expect(render(ITEMS, 'q=fred')).not.toContain('No inquiries')
+    expect(render(ITEMS, 'tab=active&q=nobody')).toContain('No inquiries')
+    expect(render(ITEMS, 'tab=closed&q=fred')).not.toContain('No inquiries')
+    // A match in another tab: this one is empty, and the number says where to look.
+    expect(render(ITEMS, 'tab=active&q=fred')).toContain('No inquiries')
+    expect(counts(render(ITEMS, 'tab=active&q=fred'))).toContain('closed 1')
   })
 })
 
@@ -138,29 +162,30 @@ describe('"Do odezwania się dziś" (FA-A.25)', () => {
   ]
   const ALL = [...TODAY, ...ITEMS, item('lena', { silence: { client: 1, guide: null } })]
 
-  it('is its own part of the list, on top, with its number; the rows are not repeated below', () => {
-    const { today, open } = filterInquiries(ALL, NONE)
+  it('is the tab opened first, with its number; its rows are in "Active" too', () => {
+    const { today, active } = filterInquiries(ALL, NONE)
     expect(today.map(i => i.id)).toEqual(['hana', 'iris', 'jon', 'kai'])
-    expect(open.map(i => i.id)).toEqual(['anna', 'bert', 'cleo', 'lena'])
+    expect(active.map(i => i.id)).toEqual(['hana', 'iris', 'jon', 'kai', 'anna', 'bert', 'cleo', 'lena'])
     const html = render(ALL)
-    expect(html).toContain('<h2 id="follow-up-today" class="py-1 text-sm f-body font-semibold text-foreground">Do odezwania się dziś (4)</h2>')
-    expect(html.indexOf('Do odezwania się dziś')).toBeLessThan(html.indexOf('data-inquiry="anna"'))
-    expect(html.match(/data-inquiry="kai"/g)).toHaveLength(1)
+    expect(shown(html)).toEqual(['hana', 'iris', 'jon', 'kai'])
+    expect(html).toContain('aria-label="Do odezwania się dziś"')
+    expect(counts(html)[0]).toBe('today 4')
+    expect(html).toMatch(/aria-current="page"[^>]*>Dziś/)
   })
 
   it('the filters apply to it, and its number follows them', () => {
-    expect(render(ALL, 'country=Norway')).toContain('Do odezwania się dziś (1)')
-    expect(filterInquiries(ALL, { ...NONE, waiting: true }).today.map(i => i.id)).toEqual(['iris'])
+    expect(counts(render(ALL, 'country=Norway'))[0]).toBe('today 1')
+    expect(filterInquiries(ALL, NONE).waiting.map(i => i.id)).toEqual(['iris', 'anna', 'bert'])
   })
 
-  it('with nothing in it there is no section', () => {
-    expect(render(ITEMS)).not.toContain('Do odezwania')
-    expect(render(ALL, 'country=Iceland&phase=qualifying')).not.toContain('Do odezwania')
+  it('with nothing in it the tab says so', () => {
+    expect(render(ITEMS)).toContain('No inquiries')
+    expect(counts(render(ALL, 'country=Iceland&phase=qualifying'))[0]).toBe('today 0')
   })
 
   it('rows say why: back today on the client\'s date, and each silence counter', () => {
-    const html = render(ALL)
-    expect(rowOf(html, 'hana')).toContain('<span class="font-semibold whitespace-nowrap">klient prosił o kontakt dziś</span>')
+    const html = render(ALL, 'tab=active')
+    expect(rowOf(html, 'hana')).toMatch(/<span class="font-semibold whitespace-nowrap[^"]*">klient prosił o kontakt dziś<\/span>/)
     expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza klienta: 0 dni</span>')
     expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza przewodnika: 1 dzień</span>')
     expect(rowOf(html, 'kai')).toContain('cisza klienta: 4 dni')

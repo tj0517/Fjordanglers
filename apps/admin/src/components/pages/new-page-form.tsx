@@ -67,10 +67,10 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
   )
 
   return (
-    <form onSubmit={submit} className={`mt-6 flex max-w-2xl flex-col gap-6 p-5 ${CARD}`}>
+    <form onSubmit={submit} className={`flex max-w-[760px] flex-col gap-4 p-5 ${CARD}`}>
       <div role="radiogroup" aria-label="Start from" className="flex flex-wrap gap-2">
         {WAYS.map(([value, label]) => (
-          <Button key={value} role="radio" aria-checked={way === value} tone={way === value ? 'primary' : 'plain'} disabled={saving} onClick={() => pickWay(value)}>{label}</Button>
+          <Button key={value} role="radio" aria-checked={way === value} tone={way === value ? 'pressed' : 'plain'} disabled={saving} onClick={() => pickWay(value)}>{label}</Button>
         ))}
       </div>
 
@@ -88,7 +88,7 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
               ))}
             </select>
           </Field>
-          <fieldset className="flex flex-col gap-2 text-sm f-body text-foreground" disabled={saving}>
+          <fieldset className="flex flex-col text-[13.5px] text-primary" disabled={saving}>
             <legend className={SMALL_LABEL}>Linked experience</legend>
             <Choice value="same" link={link} pick={setLink} disabled={source?.offer?.here !== true}>
               The same experience{source?.offer != null && ` (${source.offer.name})`}
@@ -101,7 +101,7 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
       )}
 
       <Field id="slug" label="Address" error={error?.fields.slug} hint="It cannot be changed later.">
-        <span className="flex items-center gap-1 text-sm f-body text-foreground/55">
+        <span className="flex items-center gap-2 text-muted">
           /{hubSlug}/
           <input id="slug" className={INPUT} value={slug} maxLength={PAGE_SLUG_MAX} disabled={saving} required autoComplete="off" spellCheck={false} onChange={e => setSlug(e.target.value)} />
         </span>
@@ -114,8 +114,8 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
       )}
 
       <div>
-        <Button type="submit" tone="primary" disabled={saving}>{saving ? 'Creating…' : 'Create page'}</Button>
-        <p className="mt-2 text-xs f-body text-foreground/45">The page starts hidden.</p>
+        <Button type="submit" tone="accent" disabled={saving}>{saving ? 'Creating…' : 'Create page'}</Button>
+        <p className="mt-4 text-[12.5px] text-muted">The page starts hidden.</p>
         <ErrorText>{error?.message ?? null}</ErrorText>
       </div>
     </form>
@@ -127,7 +127,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
     <div>
       <label htmlFor={id} className={SMALL_LABEL}>{label}</label>
       {children}
-      {hint != null && <p className="mt-1 text-xs f-body text-foreground/45">{hint}</p>}
+      {hint != null && <p className="mt-1.5 text-[12.5px] text-muted">{hint}</p>}
       <ErrorText>{error ?? null}</ErrorText>
     </div>
   )
@@ -135,8 +135,8 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
 
 function Choice({ value, link, pick, disabled = false, children }: { value: Link; link: Link; pick: (link: Link) => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <label className={`flex items-center gap-2 ${disabled ? 'text-foreground/45' : ''}`}>
-      <input type="radio" name="link" value={value} checked={link === value} disabled={disabled} onChange={() => pick(value)} />
+    <label className={`flex min-h-11 items-center gap-2 lg:min-h-8 ${disabled ? 'text-muted' : ''}`}>
+      <input type="radio" className="accent-primary" name="link" value={value} checked={link === value} disabled={disabled} onChange={() => pick(value)} />
       <span>{children}</span>
     </label>
   )

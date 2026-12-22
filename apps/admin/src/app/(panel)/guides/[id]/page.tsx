@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { readIndexView } from '@fa/core/archive/indexing'
 import { calendarStatusByGuide, readGuideAccountSummary } from '@fa/db/guides/app-access'
@@ -15,7 +14,11 @@ import { FilesSection, ProofRow } from '@/components/guides/files-section'
 import { PhotosSection } from '@/components/guides/photos-section'
 import { PriceList } from '@/components/guides/price-list'
 import { SourcePanel } from '@/components/guides/source'
-import { CARD } from '@/components/ui/controls'
+import { SECTION_TITLE } from '@/components/ui/controls'
+import { PageBody, PageHeader } from '@/components/ui/page'
+import { EmptyState } from '@/components/ui/states'
+import { ROWS } from '@/components/ui/table'
+import { pickTab, Tabs } from '@/components/ui/tabs'
 import { GROUP_LABELS, momentText } from '@/lib/guide-text'
 import { archiveDeps } from '@/lib/core-deps'
 import { cardView } from '@/lib/guide-view'
@@ -24,47 +27,88 @@ import { staffPage } from '@/lib/panel-page'
 /** A run reads every group of fields, a few at a time (FA-A.15). */
 export const maxDuration = 300
 
-export default staffPage(async ({ params }: { params: Promise<{ id: string }> }) => {
+const TAB_KEYS = ['details', 'prices', 'areas', 'files', 'photos'] as const
+
+interface Props {
+  params:        Promise<{ id: string }>
+  searchParams?: Promise<{ tab?: string | string[] }>
+}
+
+export default staffPage(async ({ params, searchParams }: Props) => {
   const id = GuideIdSchema.safeParse((await params).id)
   if (!id.success) notFound()
+  const tab = pickTab((await searchParams)?.tab, TAB_KEYS)
+  // Each tab reads only what it draws; the card and the counter are the head of every tab.
   const [card, index, account, calendars, storedFiles, storedPhotos] = await Promise.all([
     readGuideCard(id.data), readIndexView(archiveDeps.embedder.model, id.data),
-    readGuideAccountSummary(id.data), calendarStatusByGuide([id.data]), listGuideFiles(id.data), listGuidePhotos(id.data),
+    tab === 'files' ? readGuideAccountSummary(id.data) : null,
+    tab === 'files' ? calendarStatusByGuide([id.data]) : null,
+    tab === 'files' || tab === 'details' ? listGuideFiles(id.data) : [],
+    tab === 'photos' ? listGuidePhotos(id.data) : [],
   ])
-  if (card == null || index == null || account == null) notFound()
+  if (card == null || index == null || (tab === 'files' && account == null)) notFound()
   const { fields, prices, areas, country, empty, lastRun } = cardView(card)
   // The card sends the browser only what it shows: no uploader ids, no account ids.
-  const files = storedFiles.map(({ id: fileId, name, size, path }) => ({ id: fileId, name, size, path }))
+  const files = storedFiles.map(({ id: fileId, name, size, path, createdAt }) => ({ id: fileId, name, size, path, added: momentText(createdAt) }))
   const photos = storedPhotos.map(({ id: photoId, url }) => ({ id: photoId, url }))
   const proof = card.fields.agreement_proof.confirmed
   const proofPath = typeof proof?.value === 'string' ? proof.value : null
   const proofDecided = proof == null ? null
     : [card.people[proof.decidedBy ?? ''], proof.decidedAt == null ? null : momentText(proof.decidedAt)].filter(Boolean).join(', ')
+  // How many values wait for a person, on the tab where they are decided.
+  const waitingFields = fields.reduce((sum, f) => sum + f.proposed.length, 0)
+  const waitingPrices = prices.filter(p => p.decided == null).length
 
   return (
     <SourcePanel guideId={card.id}>
-      <div className="max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
-        <Link href="/guides" className="text-sm f-body text-foreground/45 hover:text-foreground">← Guides</Link>
-        <h1 className="mt-1 text-foreground text-3xl font-bold f-display break-words">{card.name}</h1>
-        <IndexStatus view={index} className="mt-3" />
-        <ExtractButton guideId={card.id} lastRun={lastRun} />
-        {empty && <p className="mt-4 text-sm f-body text-foreground/45">No data yet. Waiting for the conversation import.</p>}
-
-        {(Object.keys(GROUP_LABELS) as FieldGroup[]).map(group => (
-          <section key={group} aria-label={GROUP_LABELS[group]}>
-            <h2 className="mt-8 mb-2 text-foreground text-lg font-bold f-display">{GROUP_LABELS[group]}</h2>
-            <div className={`divide-y divide-primary/8 ${CARD}`}>
-              {fields.filter(f => GUIDE_FIELDS[f.key].group === group).map(f => <FieldRow key={f.key} guideId={card.id} field={f} />)}
-              {group === 'agreement' && <ProofRow guideId={card.id} files={files} proofPath={proofPath} decided={proofDecided} />}
-            </div>
-          </section>
-        ))}
-        <Areas guideId={card.id} areas={areas} entries={prices} country={country} />
-        <PriceList guideId={card.id} entries={prices} areas={areas.map(({ id, name }) => ({ id, name }))} />
-        <AppSection guideId={card.id} account={account} calendar={calendars.get(card.id) ?? null} />
-        <FilesSection guideId={card.id} files={files} proofPath={proofPath} />
-        <PhotosSection guideId={card.id} photos={photos} />
-      </div>
+      <PageHeader
+        crumbs={[['Guides', '/guides'], [card.name]]} label="Guide"
+        title={<span className="break-words">{card.name}</span>}
+        sub={
+          <div className="flex flex-wrap gap-x-1.5 [&_p]:text-[13.5px] [&_p]:text-muted">
+            <IndexStatus view={index} />
+            <span>· {lastRun == null ? 'Never run' : `Last run ${lastRun}`}</span>
+          </div>
+        }
+        actions={<ExtractButton guideId={card.id} />}
+        tabs={
+          <Tabs
+            path={`/guides/${card.id}`} active={tab}
+            items={[
+              { key: 'details', label: 'Details', count: waitingFields || null },
+              { key: 'prices', label: 'Prices', count: waitingPrices || null },
+              { key: 'areas', label: 'Areas' },
+              { key: 'files', label: 'App & files' },
+              { key: 'photos', label: 'Photos' },
+            ]}
+          />
+        }
+      />
+      <PageBody>
+        {tab === 'details' && (
+          <>
+            {empty && <EmptyState title="No data yet. Waiting for the conversation import." />}
+            {(Object.keys(GROUP_LABELS) as FieldGroup[]).map(group => (
+              <section key={group} aria-label={GROUP_LABELS[group]} className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-6">
+                <h2 className={`${SECTION_TITLE} lg:pt-3`}>{GROUP_LABELS[group]}</h2>
+                <div className={ROWS}>
+                  {fields.filter(f => GUIDE_FIELDS[f.key].group === group).map(f => <FieldRow key={f.key} guideId={card.id} field={f} />)}
+                  {group === 'agreement' && <ProofRow guideId={card.id} files={files} proofPath={proofPath} decided={proofDecided} />}
+                </div>
+              </section>
+            ))}
+          </>
+        )}
+        {tab === 'prices' && <PriceList guideId={card.id} entries={prices} areas={areas.map(({ id: areaId, name }) => ({ id: areaId, name }))} />}
+        {tab === 'areas' && <Areas guideId={card.id} areas={areas} entries={prices} country={country} />}
+        {tab === 'files' && account != null && (
+          <>
+            <AppSection guideId={card.id} account={account} calendar={calendars?.get(card.id) ?? null} />
+            <FilesSection guideId={card.id} files={files} proofPath={proofPath} />
+          </>
+        )}
+        {tab === 'photos' && <PhotosSection guideId={card.id} photos={photos} />}
+      </PageBody>
     </SourcePanel>
   )
 })

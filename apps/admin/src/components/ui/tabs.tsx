@@ -5,6 +5,8 @@ export interface TabItem<Key extends string = string> {
   label:  string
   /** The number beside the name; null or undefined shows none. */
   count?: number | null
+  /** A dot after the number, with these words for it ("client wrote, unread"): something inside the tab waits for a look. */
+  note?:  string | null
   /** For a tab that is a route of its own (/pages/shared); otherwise the tab is `?tab=key` of `path`. */
   href?:  string
 }
@@ -39,7 +41,7 @@ interface TabsProps<Key extends string> {
 export function Tabs<Key extends string>({ items, active, path, keep }: TabsProps<Key>) {
   return (
     <nav aria-label="Tabs" className="-mx-4 flex gap-5 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:gap-6 lg:px-0">
-      {items.map(({ key, label, count, href }) => {
+      {items.map(({ key, label, count, note, href }) => {
         const on = key === active
         return (
           <Link
@@ -48,6 +50,7 @@ export function Tabs<Key extends string>({ items, active, path, keep }: TabsProp
           >
             {label}
             {count != null && <Count>{count}</Count>}
+            {note != null && note !== '' && <span role="img" aria-label={note} title={note} data-note={note} className="size-2 rounded-full bg-primary" />}
           </Link>
         )
       })}

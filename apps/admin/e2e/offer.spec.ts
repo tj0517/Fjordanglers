@@ -3,7 +3,7 @@
  * browser, the real panel and site, the local database; Stripe and the AI are the site's local fakes
  * (PROVIDERS_DEV_FAKE, playwright.config.ts).
  */
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { addPriceEntry } from '@fa/db/guides/price-list'
 import { createServiceClient } from '@fa/db/server'
 import { createTestGuide, type TestGuide } from '@fa/db/testing/guide-facts'
@@ -31,8 +31,15 @@ test.afterEach(async () => {
   await guide.remove()
 })
 
+/** The three amounts of the offer, each in its own tile. */
+async function expectAmounts(offer: Locator, client: string, deposit: string, guideAmount: string) {
+  for (const [label, amount] of [['Client price', client], ['Deposit', deposit], ['To the guide', guideAmount]]) {
+    await expect(offer.locator(`[data-tile="${label}"]`)).toContainText(amount)
+  }
+}
+
 test('draft, edit, Create Link, Copy', async ({ page }) => {
-  await page.goto(`/inquiries/${inquiries.ids[0]}`)
+  await page.goto(`/inquiries/${inquiries.ids[0]}?tab=offer`)
   const offer = page.getByRole('region', { name: 'Offer' })
   await expect(offer).toContainText('No offer yet.')
 
@@ -46,13 +53,13 @@ test('draft, edit, Create Link, Copy', async ({ page }) => {
   await offer.getByRole('textbox', { name: 'Last day', exact: true }).fill('2027-02-12')
   await offer.getByRole('button', { name: 'Save' }).click()
   await expect(offer).toContainText(`Guide: ${guide.name} · Full day × 3 days · 2 anglers · 10–12 Feb 2027`)
-  await expect(offer).toContainText('Client price 3,960 NZD · Deposit 990 NZD · To the guide 2,970 NZD')
+  await expectAmounts(offer, '3,960 NZD', '990 NZD', '2,970 NZD')
 
   // A lower client price: the guide keeps his amount, the deposit takes the difference.
   await offer.getByRole('button', { name: 'Edit' }).click()
   await offer.getByRole('textbox', { name: 'Client price (optional)', exact: true }).fill('3800')
   await offer.getByRole('button', { name: 'Save' }).click()
-  await expect(offer).toContainText('Client price 3,800 NZD · Deposit 830 NZD · To the guide 2,970 NZD')
+  await expectAmounts(offer, '3,800 NZD', '830 NZD', '2,970 NZD')
 
   await offer.getByRole('button', { name: 'Create Link' }).click()
   const link = offer.getByRole('textbox', { name: 'Payment link', exact: true })

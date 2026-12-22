@@ -14,13 +14,13 @@ const OpenSource = createContext<((messageId: string) => void) | null>(null)
 export function Source({ source }: { source: SourceView }) {
   const open = useContext(OpenSource)
   const words = <>{source.text}{source.quote != null && <> · «{source.quote}»</>}</>
-  if (source.messageId == null || open == null) return <p className="text-xs f-body text-foreground/45 break-words">{words}</p>
+  if (source.messageId == null || open == null) return <p className="break-words text-[12.5px] text-muted">{words}</p>
   const messageId = source.messageId
   return (
-    <p className="text-xs f-body text-foreground/45 break-words">
+    <p className="break-words text-[12.5px] text-muted">
       <button
         type="button" onClick={() => open(messageId)} data-source={messageId}
-        className="cursor-pointer text-left underline decoration-primary/20 underline-offset-2 hover:text-foreground hover:decoration-primary/50"
+        className="cursor-pointer text-left underline underline-offset-2 hover:text-primary"
       >
         {words}
       </button>
@@ -52,7 +52,7 @@ export function SourcePanel({ guideId, children }: { guideId: string; children: 
       {panel != null && (
         <dialog
           ref={dialog} aria-label="Conversation" onClose={() => setPanel(null)}
-          className="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full max-w-xl bg-white p-0 shadow-xl backdrop:bg-primary/25"
+          className="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full max-w-xl bg-surface p-0 text-primary shadow-pop backdrop:bg-scrim/50"
         >
           <Conversation panel={panel} onClose={() => dialog.current?.close()} />
         </dialog>
@@ -71,13 +71,13 @@ function Conversation({ panel, onClose }: { panel: Panel; onClose: () => void })
     : 'Conversation'
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-start justify-between gap-4 border-b border-primary/8 px-5 py-4">
-        <p className="text-sm font-semibold f-body text-foreground break-words">{header}</p>
-        <button type="button" aria-label="Close" onClick={onClose} className="cursor-pointer text-lg leading-none text-foreground/45 hover:text-foreground">×</button>
+      <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+        <p className="break-words text-sm font-semibold">{header}</p>
+        <button type="button" aria-label="Close" onClick={onClose} className="-m-3 flex size-11 shrink-0 cursor-pointer items-center justify-center text-lg leading-none text-muted hover:text-primary">×</button>
       </div>
-      {conversation === 'loading' && <p className="px-5 py-4 text-sm f-body text-foreground/45">Loading…</p>}
-      {conversation === 'failed' && <p role="alert" className="px-5 py-4 text-sm f-body text-[rgba(220,50,50,0.9)]">The conversation could not be loaded. Please try again.</p>}
-      {conversation === null && <p className="px-5 py-4 text-sm f-body text-foreground/45">This message is no longer in this guide’s conversations.</p>}
+      {conversation === 'loading' && <p className="px-5 py-4 text-sm text-muted">Loading…</p>}
+      {conversation === 'failed' && <p role="alert" className="px-5 py-4 text-sm text-danger">The conversation could not be loaded. Please try again.</p>}
+      {conversation === null && <p className="px-5 py-4 text-sm text-muted">This message is no longer in this guide’s conversations.</p>}
       {typeof conversation === 'object' && conversation != null && (
         <ol className="flex-1 overflow-y-auto px-3 py-3">
           {conversation.messages.map(m => {
@@ -85,11 +85,11 @@ function Conversation({ panel, onClose }: { panel: Panel; onClose: () => void })
             return (
               <li
                 key={m.id} ref={isQuoted ? quoted : undefined} data-quoted={isQuoted || undefined}
-                className={`grid grid-cols-[6.5rem_5rem_1fr] gap-x-3 rounded-lg px-2 py-1.5 text-sm f-body ${isQuoted ? 'border-l-4 border-accent bg-accent/10' : ''}`}
+                className={`grid grid-cols-[6.5rem_5rem_1fr] gap-x-3 rounded-control px-2 py-1.5 text-sm ${isQuoted ? 'border-l-4 border-primary bg-selected' : ''}`}
               >
-                <span className="text-xs text-foreground/45 tabular-nums">{messageTimeText(m.occurredAt)}</span>
-                <span className="min-w-0 truncate text-xs font-semibold text-foreground/70">{m.author}</span>
-                <span className="min-w-0 whitespace-pre-wrap break-words text-foreground">{m.body}</span>
+                <span className="text-xs text-muted">{messageTimeText(m.occurredAt)}</span>
+                <span className="min-w-0 truncate text-xs font-semibold text-subtle">{m.author}</span>
+                <span className="min-w-0 whitespace-pre-wrap break-words">{m.body}</span>
               </li>
             )
           })}

@@ -16,5 +16,5 @@ const CHANNELS: Record<InquiryListMessage['channel'], { label: string; icon: Rea
 
 export function ChannelIcon({ channel }: { channel: InquiryListMessage['channel'] }) {
   const { label, icon } = CHANNELS[channel]
-  return <span role="img" aria-label={label} title={label} className="flex h-5 flex-shrink-0 items-center text-foreground/45">{icon}</span>
+  return <span role="img" aria-label={label} title={label} className="flex h-5 flex-shrink-0 items-center text-muted">{icon}</span>
 }
