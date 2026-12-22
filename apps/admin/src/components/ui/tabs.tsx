@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react'
 import Link from 'next/link'
 
 export interface TabItem<Key extends string = string> {
@@ -35,10 +36,21 @@ interface TabsProps<Key extends string> {
   path:   string
   /** Parts of the address every tab keeps (a search, a period). */
   keep?:  Record<string, string | undefined>
+  /**
+   * For a screen that already holds every tab's rows in the browser: a plain click calls this and goes
+   * nowhere; the screen switches at once and writes the address itself. The links stay links (a reload,
+   * a new tab of the browser and a copied link work as without it).
+   */
+  onPick?: (key: Key) => void
 }
 
 /** Tabs as links, drawn on the server: a reload and a link sent to someone open the same tab. On a phone they scroll sideways. */
-export function Tabs<Key extends string>({ items, active, path, keep }: TabsProps<Key>) {
+export function Tabs<Key extends string>({ items, active, path, keep, onPick }: TabsProps<Key>) {
+  const pick = (key: Key) => (event: MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    onPick?.(key)
+  }
   return (
     <nav aria-label="Tabs" className="-mx-4 flex gap-5 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:gap-6 lg:px-0">
       {items.map(({ key, label, count, note, href }) => {
@@ -46,6 +58,7 @@ export function Tabs<Key extends string>({ items, active, path, keep }: TabsProp
         return (
           <Link
             key={key} href={href ?? tabHref(path, key, items[0].key, keep)} data-tab={key} aria-current={on ? 'page' : undefined} scroll={false}
+            onClick={onPick == null ? undefined : pick(key)}
             className={`flex h-11 items-center gap-2 whitespace-nowrap border-b-2 text-sm lg:h-10 ${on ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted hover:text-primary'}`}
           >
             {label}

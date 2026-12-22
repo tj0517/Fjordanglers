@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import type { InquiryListItem, InquiryListMessage } from '@fa/core/inquiries/list'
@@ -28,14 +28,33 @@ const NOTED: Partial<Record<(typeof LIST_TABS)[number], (rows: InquiryListItem[]
 export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; now: number }) {
   const countries = countriesOf(inquiries)
   const address = useSearchParams()
+  // What is open and typed lives here and is written to the address, so a reload and the way back from a card keep it.
   const [filters, setFilters] = useState(() => readFilters(address, countries))
-  // The tab is a link, so the address says which one is open; the filters are what was typed.
-  const { tab } = readFilters(address, countries)
+  const { tab } = filters
+
+  // A new page from the server (a link here from the menu or from a card) starts from its address again.
+  const [seen, setSeen] = useState(now)
+  if (seen !== now) {
+    setSeen(now)
+    setFilters(readFilters(address, countries))
+  }
+  // Back and Forward in the browser, between the tabs opened here.
+  useEffect(() => {
+    const back = () => setFilters(readFilters(new URLSearchParams(window.location.search), countries))
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  })
 
   function change(next: Partial<InquiryFilters>) {
-    const all = { ...filters, tab, ...next }
+    const all = { ...filters, ...next }
     setFilters(all)
     window.history.replaceState(null, '', addressOf(all))
+  }
+  /** A tab opens at once: every row is already here. Its own entry in the browser's history, like a link. */
+  function open(key: ListTab) {
+    const all = { ...filters, tab: key }
+    setFilters(all)
+    window.history.pushState(null, '', addressOf(all))
   }
 
   const tabs = filterInquiries(inquiries, filters)
@@ -45,7 +64,7 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
     <>
       <PageHeader
         crumbs={[['Inquiries']]} label="FjordAnglers Admin" title="Inquiries"
-        tabs={<Tabs path="/inquiries" active={tab} keep={keptOf(filters)} items={LIST_TABS.map(key => ({ key, label: TAB_LABELS[key], count: tabs[key].length, note: NOTED[key]?.(tabs[key]) }))} />}
+        tabs={<Tabs path="/inquiries" active={tab} keep={keptOf(filters)} onPick={open} items={LIST_TABS.map(key => ({ key, label: TAB_LABELS[key], count: tabs[key].length, note: NOTED[key]?.(tabs[key]) }))} />}
       />
       <PageBody>
         <div className="flex flex-wrap items-center gap-2">
