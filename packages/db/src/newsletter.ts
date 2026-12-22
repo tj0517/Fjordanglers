@@ -1,0 +1,87 @@
+/**
+ * Newsletter sign-ups (`newsletter_signups`, FA-7.20): asked for on the site, confirmed from the mail,
+ * listed in the panel. Only a confirmed address may be written to.
+ *
+ * SERVER-ONLY: the service-role client. The token in the link is the caller's proof; the database
+ * keeps only its hash.
+ */
+import { createHash, randomBytes } from 'node:crypto'
+import { createServiceClient } from './server'
+import type { NewsletterList } from './shared/newsletter'
+
+const LINK_DAYS = 7
+/** Season one is 2026. A deposit is a booking (docs/00-glossary.md). */
+const SEASON_ONE_END = '2027-01-01T00:00:00+01:00'
+const TOKEN = /^[A-Za-z0-9_-]{43}$/
+const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
+
+/**
+ * Keeps the request and returns the token for the confirmation link. Asking again replaces the link;
+ * an address that is already confirmed stays confirmed, with the consent it was confirmed under.
+ */
+export async function requestSignup(input: { email: string; list: NewsletterList; consentText: string; sourcePath: string }): Promise<string> {
+  const db = createServiceClient()
+  const email = input.email.trim().toLowerCase()
+  const token = randomBytes(32).toString('base64url')
+  const link = { token_hash: hashOf(token), token_expires_at: new Date(Date.now() + LINK_DAYS * 86_400_000).toISOString() }
+
+  const renewed = await db.from('newsletter_signups').update(link)
+    .eq('email', email).eq('list', input.list).not('confirmed_at', 'is', null).select('id')
+  if (renewed.error != null) throw new Error(`newsletter_signups renew failed: ${renewed.error.message}`)
+  if (renewed.data.length > 0) return token
+
+  const { error } = await db.from('newsletter_signups').upsert({
+    email, list: input.list, consent_text: input.consentText, source_path: input.sourcePath,
+    requested_at: new Date().toISOString(), ...link,
+  }, { onConflict: 'email,list' })
+  if (error != null) throw new Error(`newsletter_signups save failed: ${error.message}`)
+  return token
+}
+
+export type SignupState = 'pending' | 'confirmed' | 'invalid'
+
+/** What the link in the mail leads to. An unknown, malformed or old token are all the same: invalid. */
+export async function signupStateOf(token: string): Promise<SignupState> {
+  if (!TOKEN.test(token)) return 'invalid'
+  const { data, error } = await createServiceClient().from('newsletter_signups')
+    .select('confirmed_at, token_expires_at').eq('token_hash', hashOf(token)).maybeSingle()
+  if (error != null) throw new Error(`newsletter_signups read failed: ${error.message}`)
+  if (data == null) return 'invalid'
+  if (data.confirmed_at != null) return 'confirmed'
+  return new Date(data.token_expires_at).getTime() > Date.now() ? 'pending' : 'invalid'
+}
+
+/** Confirms the address behind a link that still works. Confirming twice keeps the first date. */
+export async function confirmSignup(token: string): Promise<void> {
+  if (!TOKEN.test(token)) return
+  const now = new Date().toISOString()
+  const { error } = await createServiceClient().from('newsletter_signups')
+    .update({ confirmed_at: now }).eq('token_hash', hashOf(token)).is('confirmed_at', null).gt('token_expires_at', now)
+  if (error != null) throw new Error(`newsletter_signups confirm failed: ${error.message}`)
+}
+
+export type PanelSignup = {
+  id: string
+  email: string
+  list: NewsletterList
+  requestedAt: string
+  confirmedAt: string | null
+  /** Paid a deposit in 2026 under this address: the condition of the season one offer. */
+  seasonOneBooking: boolean
+}
+
+/** The newest sign-ups first, each with whether its address has a season one booking. */
+export async function listSignups(limit = 500): Promise<PanelSignup[]> {
+  const db = createServiceClient()
+  const { data, error } = await db.from('newsletter_signups').select('id, email, list, requested_at, confirmed_at').order('requested_at', { ascending: false }).limit(limit)
+  if (error != null) throw new Error(`newsletter_signups read failed: ${error.message}`)
+  if (data.length === 0) return []
+  // Addresses in inquiries are stored as typed, so they are compared in lower case here.
+  const booked = await db.from('inquiries').select('angler_email').lt('deposit_paid_at', SEASON_ONE_END).limit(1000)
+  if (booked.error != null) throw new Error(`inquiries read failed: ${booked.error.message}`)
+  const paid = new Set(booked.data.map(row => row.angler_email?.trim().toLowerCase()))
+  return data.map(row => ({
+    id: row.id, email: row.email, list: row.list === 'season_one_crew' ? 'season_one_crew' : 'news',
+    requestedAt: row.requested_at, confirmedAt: row.confirmed_at, seasonOneBooking: paid.has(row.email),
+  }))
+}

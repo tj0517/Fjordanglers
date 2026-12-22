@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BarChart2, Bot, LayoutTemplate, Mail, Menu, MessageSquare, Users, X } from 'lucide-react'
+import { BarChart2, Bot, LayoutTemplate, Mail, Menu, MessageSquare, Ticket, Users, X } from 'lucide-react'
 import type { StaffRole } from '@fa/db/auth/guards'
 import { sectionsFor, type SECTIONS } from '@/lib/sections'
 import { LogoutButton } from './logout-button'
@@ -14,6 +14,7 @@ const ICONS: Record<(typeof SECTIONS)[number]['href'], typeof Users> = {
   '/inquiries': MessageSquare,
   '/guides': Users,
   '/pages': LayoutTemplate,
+  '/season-page': Ticket,
   '/emails': Mail,
   '/numbers': BarChart2,
   '/bot-settings': Bot,

@@ -3922,6 +3922,42 @@ export type Database = {
           },
         ]
       }
+      newsletter_signups: {
+        Row: {
+          confirmed_at: string | null
+          consent_text: string
+          email: string
+          id: string
+          list: string
+          requested_at: string
+          source_path: string
+          token_expires_at: string
+          token_hash: string
+        }
+        Insert: {
+          confirmed_at?: string | null
+          consent_text: string
+          email: string
+          id?: string
+          list: string
+          requested_at?: string
+          source_path: string
+          token_expires_at: string
+          token_hash: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          consent_text?: string
+          email?: string
+          id?: string
+          list?: string
+          requested_at?: string
+          source_path?: string
+          token_expires_at?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
       offer_options: {
         Row: {
           created_at: string
@@ -4402,6 +4438,33 @@ export type Database = {
             referencedColumns: ["inquiry_id"]
           },
         ]
+      }
+      site_pages: {
+        Row: {
+          id: string
+          slug: string
+          texts: Json
+          updated_at: string
+          updated_by: string | null
+          visible: boolean
+        }
+        Insert: {
+          id?: string
+          slug: string
+          texts: Json
+          updated_at?: string
+          updated_by?: string | null
+          visible?: boolean
+        }
+        Update: {
+          id?: string
+          slug?: string
+          texts?: Json
+          updated_at?: string
+          updated_by?: string | null
+          visible?: boolean
+        }
+        Relationships: []
       }
       spatial_ref_sys: {
         Row: {

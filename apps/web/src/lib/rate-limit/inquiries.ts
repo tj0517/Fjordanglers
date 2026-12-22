@@ -1,5 +1,5 @@
 /**
- * Rate limits for the public POST /api/inquiries (FA-1.41).
+ * Rate limits for the public POST /api/inquiries (FA-1.41) and POST /api/newsletter (FA-7.20).
  *
  * Counter keys are HMAC-SHA256(RATE_LIMIT_SALT, kind + value): the client IP and
  * the e-mail address never reach Redis or a log line in clear. The adapter
@@ -42,6 +42,9 @@ function warnInProduction(message: string): void {
   if (process.env.NODE_ENV === 'production') console.warn(`[rate-limit] ${message}`)
 }
 
+/** What is counted: each form has counters of its own, under the same thresholds. */
+type Scope = 'inquiries' | 'newsletter'
+
 /** The limiter plus its salt, or null when either is missing (never hash without a salt). */
 function activeLimiter(): { limiter: RateLimiter; salt: string } | null {
   const limiter = getRateLimiter()
@@ -57,6 +60,7 @@ async function check(
   kind: 'ip' | 'email',
   value: string,
   rule: RateLimitRule,
+  scope: Scope,
 ): Promise<RateLimitDecision> {
   const active = activeLimiter()
   if (active == null) return ALLOWED
@@ -64,7 +68,7 @@ async function check(
   const digest = createHmac('sha256', active.salt).update(`${kind}:${value}`).digest('hex')
 
   try {
-    const res = await active.limiter.limit(`inquiries:${kind}:${digest}`, rule)
+    const res = await active.limiter.limit(`${scope}:${kind}:${digest}`, rule)
     return res.allowed ? ALLOWED : { blocked: true, retryAfterSec: res.retryAfterSec }
   } catch (err) {
     console.error('[rate-limit] limiter unavailable, failing open:', err instanceof Error ? err.message : 'unknown error')
@@ -73,16 +77,16 @@ async function check(
 }
 
 /** `ip` null (header missing) skips only this check; the e-mail check still applies. */
-export async function checkIpLimit(ip: string | null): Promise<RateLimitDecision> {
+export async function checkIpLimit(ip: string | null, scope: Scope = 'inquiries'): Promise<RateLimitDecision> {
   if (ip == null) {
     if (activeLimiter() != null) {
       warnInProduction('cf-connecting-ip header missing, per-address limit skipped')
     }
     return ALLOWED
   }
-  return check('ip', ip, INQUIRY_LIMITS.ip)
+  return check('ip', ip, INQUIRY_LIMITS.ip, scope)
 }
 
-export async function checkEmailLimit(email: string): Promise<RateLimitDecision> {
-  return check('email', email.trim().toLowerCase(), INQUIRY_LIMITS.email)
+export async function checkEmailLimit(email: string, scope: Scope = 'inquiries'): Promise<RateLimitDecision> {
+  return check('email', email.trim().toLowerCase(), INQUIRY_LIMITS.email, scope)
 }

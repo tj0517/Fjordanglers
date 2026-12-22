@@ -23,6 +23,7 @@ import { recordAutomaticEmail } from '@fa/core/messages/automatic'
 import { loadEmailThread, NO_THREAD, type EmailThread } from '@fa/core/messages/email-thread'
 import { channelConfig } from '@/lib/core-deps'
 import { PASSWORD_RESET_SUBJECT, PasswordResetEmail, passwordResetText } from '@/emails/password-reset'
+import { NewsletterConfirmEmail, newsletterConfirmText, type NewsletterConfirmEmailProps } from '@/emails/newsletter-confirm'
 // FA inquiry flow emails
 import { InquiryReceivedFaEmail, inquiryReceivedFaSubject, inquiryReceivedFaText } from '@/emails/inquiry-received-fa'
 import { InquiryReceivedAnglerEmail, inquiryReceivedAnglerSubject, inquiryReceivedAnglerText } from '@/emails/inquiry-received-angler'
@@ -265,6 +266,17 @@ export async function sendPasswordResetEmail(
     subject: PASSWORD_RESET_SUBJECT,
     react: createElement(PasswordResetEmail, templateProps),
     text: passwordResetText(templateProps),
+  })
+}
+
+/** Sent to a person who signed up on /2027: the address counts only after the link in it (FA-7.20). */
+export async function sendNewsletterConfirmEmail(props: { to: string } & NewsletterConfirmEmailProps): Promise<void> {
+  const { to, ...templateProps } = props
+  await sendEmail({
+    to,
+    subject: templateProps.texts.mailSubject,
+    react: createElement(NewsletterConfirmEmail, templateProps),
+    text: newsletterConfirmText(templateProps),
   })
 }
 
