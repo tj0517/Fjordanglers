@@ -1,6 +1,6 @@
 # FA-A.32 — mockups of the new admin panel
 
-**Status: waiting for tj's approval** (round 2, 2026-12-22). No code in `apps/admin/src` before that.
+**Status: waiting for tj's approval** (round 3, 2026-12-22). No code in `apps/admin/src` before that.
 Canvas: https://claude.ai/artifact/PsprWTr2v2f3w8t38wGWyL (private to tj; Play makes the menu and tabs clickable).
 
 Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. Open any in a browser
@@ -10,12 +10,12 @@ Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. O
 |---|---|
 | The four choices (decided), shared parts | Choices, Parts |
 | Inquiries list | Inquiries (= Dziś), InquiriesActive, InquiriesWaiting, InquiriesPostponed, InquiriesClosed |
-| Inquiry card | InquiryConversation, InquiryOffer, InquiryOfferEdit, InquiryGuideRequest (#307), InquiryHistory |
+| Inquiry card | InquiryConversation, InquiryOffer, InquiryOfferEdit, InquiryGuideRequest and InquiryGuidePicker (#307), InquiryHistory |
 | Opieka (#305) | Care, CareTrips |
 | Guides | Guides, GuideDetails, GuidePrices, GuideAreas, GuideFiles, GuidePhotos |
 | Guides, new in FA-A.33 | GuideNew (`/guides/new`), GuideProfile (`/guides/[id]/profile`) |
 | Pages | Pages (country → pages, no locations: FA-A.33), PageNew, PagesShared, PageEditor |
-| Emails, Numbers, Bot settings | Emails, EmailEditor · Numbers, NumbersLocation, NumbersLength · BotSettings, Import, ImportUnmatched, ImportHistory |
+| Emails, Numbers, Bot settings | Emails, EmailEditor · Numbers (= Overview), NumbersFunnel, NumbersLocation, NumbersLength · BotSettings, Import, ImportUnmatched, ImportHistory |
 | Login, phone menu, states | Login, MenuOwnerPhone, MenuStaffPhone, StateEmpty, StateError, StateNoAccess |
 
 ## Drawn, to be approved
@@ -29,8 +29,17 @@ Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. O
   files for the full versions of the same typefaces, so the panel looks like the mockups.
 - "Waiting on us" replaces today's "Waiting for us" button and shows the same inquiries; they stay in Active too.
 - The tab names of Opieka, Numbers and Import are new.
+- Phases in colour, the same in lists, the card and the charts: New #257DE0, Collecting info #00B894, Waiting guide #F2A600,
+  Offer presented #6A4CE2, Awaiting payment #EE7FAC, Paid #008A17. This order passes the colour-blindness check; the name is
+  always next to the colour.
+- Better or worse (Numbers): green up, orange down by up to 20%, red down by more, grey no change; always with an arrow.
 
 ## Limits
+- Three things need data the panel does not get today, so a small read-only change in `packages/core`: the weekly numbers for the
+  charts (`numbers/`), the next step in the list (`inquiries/list.ts`; the card already has it), the guide's photo in the
+  guide list (`guide-requests/choices.ts`, #307). Outside this task's scope until tj says where it goes.
+- Next step is written by the AI pass. Where it has written nothing, the row shows the last message; a guide without a photo
+  shows initials.
 - The page editor and the shared sections are pictures of today's `@fa/ui` screens: only the frame around them changes.
   The editor has its own breadcrumb and title, so the breadcrumb shows twice. The Location box is cut out (FA-A.33 removes it).
 - The layout of GuideNew and GuideProfile follows the FA-A.33 task file; FA-A.33 settles what they do.
@@ -41,3 +50,5 @@ tj, 2026-12-22:
 - Search and filters stay in the open tab; the numbers on the tabs show where the other matches are.
 - The one salmon is the screen's main button.
 - Page titles in DM Sans.
+- Round 3, on the whole set: fine except Numbers (many more charts, colours for better and worse), Inquiries (next step instead
+  of the last message), phases in colour, a guide list with photos in Guide request.

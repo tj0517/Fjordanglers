@@ -173,3 +173,10 @@ w PR zadania (nie osobnym PR-em); obraz produktu zatwierdzony bez zmian.
 Waiting on us · Postponed · Closed); szukanie zostaje w otwartej zakładce, a liczby przy zakładkach pokazują trafienia
 gdzie indziej; łosoś = główny przycisk ekranu; tytuły w DM Sans. Naniesione na makiety (runda 2), całość czeka na
 zatwierdzenie.
+
+2026-12-22 — tj (runda 2): całość OK poza czterema rzeczami. Numbers: dużo więcej wykresów na prawdziwych danych i kolory
+stanu (lepiej — zielony, gorzej — pomarańczowy lub czerwony), także spoza kolorów marki. Lista Inquiries: next step od AI
+zamiast ostatniej wiadomości. Fazy w kolorach. Guide request: ładna lista przewodników z nazwą i zdjęciem. Naniesione
+(runda 3). To zmienia „Czego nie będzie: wykresów" i wymaga odczytów w `packages/core` (dziś poza zakresem) — czeka na
+decyzję tj, gdzie to robimy. Odczyt produkcji 2026-12-22: 217 zapytań od 26 V, 117 w ostatnich 13 tygodniach; podsumowań AI
+z next step 0 (23 otwarte zapytania); zdjęcie ma 26 z 40 przewodników.
