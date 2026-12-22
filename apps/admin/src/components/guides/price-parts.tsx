@@ -2,7 +2,7 @@ import { formatCents } from '@fa/db/shared/format-price'
 import { splitGuidePrice } from '@fa/db/shared/guides/price'
 import { validityText } from '@/lib/guide-text'
 import type { PriceView } from '@/lib/guide-view'
-import { INPUT, SMALL_LABEL } from './ui'
+import { INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 /** Pieces of a price-list entry, shared by the price list and the question about an area's prices. */
 

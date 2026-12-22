@@ -1,5 +1,5 @@
 import { UNASSIGNED_PAGE, type UnassignedConversation } from '@fa/db/archive/screen'
-import { CARD } from '@/components/guides/ui'
+import { CARD } from '@/components/ui/controls'
 import { channelText, counted, mediaText } from '@/lib/archive-text'
 import { momentText } from '@/lib/guide-text'
 import { AssignControl } from './assign-control'

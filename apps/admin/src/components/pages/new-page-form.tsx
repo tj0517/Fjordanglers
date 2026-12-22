@@ -6,7 +6,7 @@ import { useLockedAction } from '@fa/ui/use-locked-action'
 import type { NewPageChoices } from '@fa/db/hub-page-admin'
 import { PAGE_SLUG_MAX, pageSlugFrom } from '@fa/db/shared/landing/new-page'
 import { createBlankPage, createPageFromOffer, duplicatePage } from '@/actions/pages'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 const WAYS = [['offer', 'From an experience'], ['blank', 'Blank'], ['copy', 'Duplicate']] as const
 type Way = (typeof WAYS)[number][0]

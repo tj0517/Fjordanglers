@@ -7,7 +7,7 @@ import { deleteArea } from '@/actions/guides'
 import type { PriceView } from '@/lib/guide-view'
 import { useSave } from '@/lib/use-save'
 import { Dates, EntryText, rangeOf, redated, type DateRange } from './price-parts'
-import { Button, ErrorText, SMALL_LABEL } from './ui'
+import { Button, ErrorText, SMALL_LABEL } from '@/components/ui/controls'
 
 type Choice = 'all_areas' | 'history'
 

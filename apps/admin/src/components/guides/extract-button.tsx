@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { extractFromConversations } from '@/actions/guides'
-import { Button, ErrorText } from './ui'
+import { Button, ErrorText } from '@/components/ui/controls'
 
 /** The card's run for one guide (FA-A.15); the action refreshes the card, with new proposals and the date. */
 export function ExtractButton({ guideId, lastRun }: { guideId: string; lastRun: string | null }) {

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLockedAction } from '@fa/ui/use-locked-action'
 import { deletePage, setPagePublic } from '@/actions/pages'
-import { Button, ErrorText, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, ErrorText, SMALL_LABEL } from '@/components/ui/controls'
 
 type Refused = { error: string; problems?: string[] }
 

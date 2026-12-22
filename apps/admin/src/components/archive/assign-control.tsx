@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, ErrorText } from '@/components/guides/ui'
+import { Button, ErrorText } from '@/components/ui/controls'
 import { useSave } from '@/lib/use-save'
 import { AssignForm, type AssignProps } from './assign-form'
 

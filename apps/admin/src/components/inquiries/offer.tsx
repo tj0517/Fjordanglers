@@ -5,7 +5,7 @@ import type { CardOfferView, OfferFacts } from '@fa/core/offers/card-offer'
 import { amountText, itemText, tripDatesText } from '@fa/core/offers/text'
 import { ALLOWED_DEPOSIT_CURRENCIES } from '@fa/core/inquiries/deposit'
 import { createLink, draftOffer, saveOffer } from '@/actions/offers'
-import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 import { useSave } from '@/lib/use-save'
 
 const TYPED = 'typed'

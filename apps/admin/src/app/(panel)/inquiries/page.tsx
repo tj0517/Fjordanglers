@@ -1,5 +1,5 @@
 import { listInquiries, type InquiryListItem } from '@fa/core/inquiries/list'
-import { ErrorText } from '@/components/guides/ui'
+import { ErrorText } from '@/components/ui/controls'
 import { InquiryList } from '@/components/inquiries/inquiry-list'
 import { staffPage } from '@/lib/panel-page'
 

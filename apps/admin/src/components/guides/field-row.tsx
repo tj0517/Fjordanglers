@@ -9,7 +9,7 @@ import type { FieldView } from '@/lib/guide-view'
 import { STALE } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
 import { Source } from './source'
-import { Button, ErrorText, INPUT } from './ui'
+import { Button, ErrorText, INPUT } from '@/components/ui/controls'
 
 /**
  * `valueId`: the value being corrected, null = typed into an empty field. `warned`: the person was told

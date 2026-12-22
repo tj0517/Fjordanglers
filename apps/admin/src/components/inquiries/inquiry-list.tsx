@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import type { InquiryListItem, InquiryListMessage } from '@fa/core/inquiries/list'
 import { STATUS_LABELS, STATUSES } from '@fa/core/inquiries/state'
-import { CARD, INPUT, buttonClass } from '@/components/guides/ui'
+import { CARD, INPUT, buttonClass } from '@/components/ui/controls'
 import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, phaseText, readFilters, silenceTexts, tripText, type InquiryFilters } from '@/lib/inquiry-list'
 import { AUTHORS, ChannelIcon } from './message-meta'
 

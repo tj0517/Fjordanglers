@@ -1,5 +1,5 @@
 import type { CardMessage } from '@fa/core/inquiries/card'
-import { CARD } from '@/components/guides/ui'
+import { CARD } from '@/components/ui/controls'
 import { momentText } from '@/lib/inquiry-list'
 import { AUTHORS, ChannelIcon, FORM_LABEL } from './message-meta'
 import { MessageText } from './message-text'

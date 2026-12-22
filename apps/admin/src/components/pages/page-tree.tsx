@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { LandingPageListItem } from '@fa/db/landing-admin'
 import { getHubForSlug } from '@fa/db/shared/destinations'
 import { pageStateText, pageTree, type PageCountry } from '@fa/db/shared/landing/page-tree'
-import { buttonClass, CARD } from '@/components/guides/ui'
+import { buttonClass, CARD } from '@/components/ui/controls'
 
 const LINK = 'text-sm f-body text-foreground/55 underline hover:text-foreground'
 

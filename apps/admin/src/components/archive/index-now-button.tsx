@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { indexNow } from '@/actions/archive'
-import { Button, ErrorText } from '@/components/guides/ui'
+import { Button, ErrorText } from '@/components/ui/controls'
 import { useSave } from '@/lib/use-save'
 
 /** Indexes everything not yet indexed; the counter and any failure come back with the refreshed page. */

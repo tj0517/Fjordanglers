@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { CONVERSATIONS_PAGE, type ArchivedConversation, type ArchivedPerson, type ImportItem } from '@fa/db/archive/screen'
-import { CARD } from '@/components/guides/ui'
+import { CARD } from '@/components/ui/controls'
 import { channelText, counted } from '@/lib/archive-text'
 import { momentText } from '@/lib/guide-text'
 import { AssignControl } from './assign-control'

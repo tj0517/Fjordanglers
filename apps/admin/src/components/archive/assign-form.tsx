@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 import { assign, skip } from '@/actions/archive'
-import { Button, ErrorText, INPUT } from '@/components/guides/ui'
+import { Button, ErrorText, INPUT } from '@/components/ui/controls'
 import { counted } from '@/lib/archive-text'
 import type { useSave } from '@/lib/use-save'
 

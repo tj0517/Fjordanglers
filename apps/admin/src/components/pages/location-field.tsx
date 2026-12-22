@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLockedAction } from '@fa/ui/use-locked-action'
 import { setLandingPageLocation } from '@/actions/pages'
-import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 const NEW = 'new'
 

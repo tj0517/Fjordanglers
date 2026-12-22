@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { PERIOD_PRESETS, type PeriodKey } from '@fa/core/numbers/period'
-import { Button, INPUT } from '../guides/ui'
+import { Button, INPUT } from '@/components/ui/controls'
 
 /** The panel's input, sized to its content: the picker sits in one line beside the title. */
 const FIELD = INPUT.replace('w-full', 'w-auto')

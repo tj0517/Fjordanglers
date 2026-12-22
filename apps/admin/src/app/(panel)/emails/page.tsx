@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { listEmailTemplates } from '@fa/db/email-templates'
 import { EMAIL_TEMPLATE_INFO } from '@fa/db/shared/email-templates/templates'
-import { CARD } from '@/components/guides/ui'
+import { CARD } from '@/components/ui/controls'
 import { staffPage } from '@/lib/panel-page'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })

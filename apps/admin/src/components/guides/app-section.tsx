@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import type { CalendarStatus, GuideAccountSummary } from '@fa/db/guides/app-access'
 import { createCalendarLink, createInviteLink, type LinkResult } from '@/actions/guide-management'
 import { shortDayText } from '@/lib/guide-text'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from './ui'
+import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 /** A link shown once, right after it is made: only its hash is stored. Nothing is sent to the guide. */
 function OneTimeLink({ link, expiresAt }: { link: string; expiresAt: string }) {

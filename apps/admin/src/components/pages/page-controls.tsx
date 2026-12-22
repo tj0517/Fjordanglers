@@ -3,7 +3,7 @@ import { getPublishProblems } from '@fa/db/hub-page-admin'
 import { getPageLocationChoice, type AdminLandingPage } from '@fa/db/landing-admin'
 import { getExperienceCmsAdmin } from '@fa/db/landing-experience'
 import { OfferVersionSwitch } from '@fa/ui/cms/offer-version-switch'
-import { CARD } from '@/components/guides/ui'
+import { CARD } from '@/components/ui/controls'
 import { LocationField } from './location-field'
 import { DeletePage, PublishControl } from './publication'
 

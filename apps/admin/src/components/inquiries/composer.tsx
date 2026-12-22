@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { generateReplyDraft, sendReply } from '@/actions/reply'
-import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 import type { SmsOption } from '@/lib/reply-options'
 
 type Channel = 'email' | 'sms'

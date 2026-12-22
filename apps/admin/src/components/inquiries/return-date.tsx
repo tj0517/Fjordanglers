@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { changeReturnDate } from '@/actions/inquiries'
-import { Button, ErrorText, INPUT } from '@/components/guides/ui'
+import { Button, ErrorText, INPUT } from '@/components/ui/controls'
 import { useSave } from '@/lib/use-save'
 
 interface Props { inquiryId: string; until: string; text: string; clientWrote: boolean; today: string }

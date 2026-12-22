@@ -7,7 +7,7 @@ import type { GuideListItem, ShownValue } from '@fa/db/guides/overview'
 import { countryCode } from '@fa/db/shared/countries'
 import { GUIDE_CARD_KEYS, GUIDE_FIELDS } from '@fa/db/shared/guides/fields'
 import { optionText } from '@/lib/guide-text'
-import { CARD, INPUT } from './ui'
+import { CARD, INPUT } from '@/components/ui/controls'
 
 interface ListFilters { q: string; country: string; status: string }
 

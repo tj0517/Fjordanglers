@@ -10,7 +10,7 @@ import { useSave } from '@/lib/use-save'
 import type { DrawnShape } from './area-map'
 import { DeleteArea } from './delete-area'
 import { Labelled } from './price-parts'
-import { Button, CARD, ErrorText, INPUT } from './ui'
+import { Button, CARD, ErrorText, INPUT } from '@/components/ui/controls'
 
 const AreaMap = dynamic(() => import('./area-map'), {
   ssr: false,

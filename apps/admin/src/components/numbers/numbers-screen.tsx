@@ -2,7 +2,7 @@ import { warsawToday } from '@fa/core/inquiries/dates'
 import { FUNNEL_STAGES, type BreakdownRow, type FunnelRow, type ValueTotals } from '@fa/core/numbers/funnel'
 import type { Period } from '@fa/core/numbers/period'
 import type { Numbers } from '@fa/core/numbers/read'
-import { CARD } from '../guides/ui'
+import { CARD } from '@/components/ui/controls'
 import { PeriodPicker } from './period-picker'
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']

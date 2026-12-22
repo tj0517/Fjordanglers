@@ -6,7 +6,7 @@ import { EMAIL_SAMPLE_CASES, EMAIL_SAMPLE_LABELS, type EmailSampleCase } from '@
 import type { EmailTemplateForm, EmailTemplateFormErrors, EmailTemplateKey } from '@fa/db/shared/email-templates/templates'
 import type { EmailVariable } from '@fa/db/shared/email-templates/variables'
 import { previewEmail, saveEmailTexts, sendTestToMe, type EmailPreviewResult } from '@/actions/emails'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 const PREVIEW_DELAY_MS = 600
 const UNREACHABLE = { ok: false as const, message: 'No connection. Try again.', errors: {} }

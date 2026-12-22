@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { ALLOWED_DEPOSIT_CURRENCIES } from '@fa/core/inquiries/deposit'
 import { LOST_REASON_CODE_KEYS, LOST_REASON_LABELS, type InquiryStatus } from '@fa/core/inquiries/state'
 import { changePhase, recordDeposit } from '@/actions/inquiries'
-import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 import { phaseText } from '@/lib/inquiry-list'
 import { useSave } from '@/lib/use-save'
 

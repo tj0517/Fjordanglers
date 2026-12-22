@@ -1,7 +1,7 @@
 'use client'
 
 import { handOver } from '@/actions/inquiries'
-import { ErrorText } from '@/components/guides/ui'
+import { ErrorText } from '@/components/ui/controls'
 import { useSave } from '@/lib/use-save'
 
 /** The tick that contacts were exchanged. `done`: who and when; it cannot be undone. */

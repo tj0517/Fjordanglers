@@ -6,7 +6,7 @@ import { packExport } from '@fa/core/archive/pack'
 import { ArchiveFormatError } from '@fa/core/archive/types'
 import { uploadArchiveFile } from '@fa/db/archive/upload'
 import { cancelUpload, finishUpload, startUpload } from '@/actions/archive'
-import { CARD, ErrorText } from '@/components/guides/ui'
+import { CARD, ErrorText } from '@/components/ui/controls'
 import { FAILED, REFUSALS, counted } from '@/lib/archive-text'
 
 type Outcome = { ok: boolean; message: string }

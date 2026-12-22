@@ -5,7 +5,7 @@ import { uploadToGuideStorage } from '@fa/db/guide-files-upload'
 import { GUIDE_FILE_TYPES_TEXT, fileSizeText } from '@fa/db/shared/guides/files'
 import { chooseProofFile, deleteFile, finishFileUpload, prepareFileUpload, previewFile } from '@/actions/guide-management'
 import { useSave } from '@/lib/use-save'
-import { Button, CARD, ErrorText, SMALL_LABEL } from './ui'
+import { Button, CARD, ErrorText, SMALL_LABEL } from '@/components/ui/controls'
 
 export interface FileView { id: string; name: string; size: number; path: string }
 

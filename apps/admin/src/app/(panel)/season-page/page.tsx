@@ -1,7 +1,7 @@
 import { listSignups, type PanelSignup } from '@fa/db/newsletter'
 import { getSeasonPageForPanel } from '@fa/db/season-page'
 import { SEASON_PAGE_GROUPS, type SeasonPageKey } from '@fa/db/shared/season-page/texts'
-import { buttonClass, CARD } from '@/components/guides/ui'
+import { buttonClass, CARD } from '@/components/ui/controls'
 import { SeasonPageEditor } from '@/components/season-page/season-page-editor'
 import { staffPage } from '@/lib/panel-page'
 

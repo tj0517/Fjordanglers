@@ -8,7 +8,7 @@ import { STALE } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
 import { Dates, EntryText, Labelled, Preview, rangeOf, redated, type AreaName, type Content, type DateRange } from './price-parts'
 import { Source } from './source'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from './ui'
+import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 const EMPTY_FORM: PriceForm = { name: '', areaId: '', currency: '', days: '1', validFrom: '', validTo: '', prices: [{ anglers: '', price: '' }] }
 

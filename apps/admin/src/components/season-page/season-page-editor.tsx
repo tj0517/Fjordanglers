@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { SEASON_PAGE_GROUPS, type SeasonPageErrors, type SeasonPageKey } from '@fa/db/shared/season-page/texts'
 import { saveSeasonPageTexts, type SeasonPageSaveResult } from '@/actions/season-page'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 type Form = Record<SeasonPageKey, string>
 

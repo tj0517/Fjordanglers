@@ -6,7 +6,7 @@ import type { PhotoUse } from '@fa/db/guides/files'
 import { GUIDE_PHOTO_TYPES_TEXT } from '@fa/db/shared/guides/files'
 import { deletePhoto, finishPhotoUpload, photoUses, preparePhotoUpload } from '@/actions/guide-management'
 import { useSave } from '@/lib/use-save'
-import { Button, CARD, ErrorText } from './ui'
+import { Button, CARD, ErrorText } from '@/components/ui/controls'
 
 export interface PhotoView { id: string; url: string }
 
