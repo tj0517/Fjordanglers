@@ -5173,6 +5173,18 @@ export type Database = {
         Args: { p_actor: string; p_contact: string; p_inquiry_id: string }
         Returns: undefined
       }
+      claim_inquiry_deposit_link: {
+        Args: {
+          p_inquiry_id: string
+          p_link_id: string
+          p_link_url: string
+          p_previous?: string
+        }
+        Returns: {
+          active_url: string
+          won: boolean
+        }[]
+      }
       column_fill: {
         Args: { p_schema: string; p_table: string }
         Returns: {
