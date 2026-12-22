@@ -61,32 +61,32 @@ Zatwierdzone przez tj 22 XII 2026. Dotyczy trzech formularzy: zapytania przy ofe
 
 ## Zakres
 - [x] **Link do zaliczki** (zrobione w PR 313, tym samym, który dodał to zadanie): dwa wywołania „Create Link” w tej samej chwili dają jeden aktywny link i jedno `payment.link_sent`. `packages/core/src/stripe/deposit-link.ts`, bez migracji. Agent robiący formularze nic tu nie zmienia.
-- [ ] Odczyt bieżącego stanu: czy FA-7.20 jest w `main`, czy `newsletter_signups` i `site_pages` są na prod (SELECT z `information_schema`), oraz trzy formularze w kodzie. Bez FA-7.20 w `main` zatrzymaj się.
-- [ ] **Biblioteka:** `react-phone-number-input` (wersja sprawdzona: 3.4.18) w `apps/web`, użyta wewnątrz wspólnego `PhoneInput` w `components/forms/fields.tsx`, żeby wszystkie trzy formularze dostały ją naraz. Wygląd z `fields.module.css`, bez domyślnego CSS-a biblioteki. Kod pola ładowany dopiero, gdy formularz go potrzebuje (ok. 50 KB gzip).
-- [ ] **Prefiks „00”:** biblioteka go nie rozumie (sprawdzone: `0048600100200` przy US daje błędny `+10048600100200`), więc zamień wiodące `00` na `+` przed przekazaniem wartości.
-- [ ] **Kraj:** domyślny z odpowiedzi „Travelling from”, inaczej `US`; `ZZ` („somewhere else”) traktuj jak brak. Zmiana „Travelling from” ustawia kraj telefonu tylko, gdy numer jest pusty i klient nie wybrał kraju ręcznie.
-- [ ] **Walidacja:** wspólne `phoneError` w `wizard-state.ts` sprawdza numer przez `isValidPhoneNumber`; formularze wysyłają E.164 w `angler_phone` i kraj wybrany przy telefonie w `angler_phone_country`. API przyjmuje to co dziś i **nie** odrzuca zapytania przez numer telefonu.
-- [ ] Odpowiedzi zapamiętane w przeglądarce sprzed zmiany (numer bez „+”) nie wywracają pola ani formularza.
-- [ ] **Checkbox:** wspólny komponent na `.checkRow` / `.check`, w kroku Contact trzech formularzy; stan w odpowiedziach formularza, domyślnie `false`.
-- [ ] **API:** `POST /api/inquiries` przyjmuje opcjonalne `newsletter: boolean`; wartość innego typu znaczy „nie”, nigdy 400. Przy `true`, po zapisaniu zapytania: `requestSignup` z listą `news`, tekstem zgody ze wspólnej stałej po stronie serwera (nie z przeglądarki) i `source_path` strony, potem istniejący mail potwierdzający. Zapytanie podejrzane (pułapka, za szybkie) nie zapisuje i nie wysyła. Adres już potwierdzony nie dostaje drugiego maila. Limit prób z zakresu `newsletter` obowiązuje też tutaj.
-- [ ] Błąd zapisu na newsletter jest logowany i nie zmienia odpowiedzi 201 ani maili o zapytaniu.
-- [ ] **Niezależność od `/2027`:** mail i strona `/newsletter/confirm/[token]` działają także, gdy strona `/2027` jest ukryta w panelu (dziś `getSeasonPage()` zwraca wtedy `null`, a potwierdzenie daje 404). Teksty dalej edytowane w tym samym miejscu; sama `/2027` ukryta nadal daje 404.
-- [ ] Usuń martwy `hint` „no marketing” przy telefonie w `wizard-steps.tsx` (nie wyświetla się, a przeczy checkboxowi).
-- [ ] **Polityka prywatności:** akapit o newsletterze: co zapisujemy (adres, treść zgody, daty), podstawa (zgoda), jak się wypisać. Wykreśl z `docs/deferred-tasks.md` wiersze FA-7.20 o „no newsletter” i o polityce prywatności.
-- [ ] Testy: trzy formularze, API, pole telefonu.
+- [x] Odczyt bieżącego stanu: czy FA-7.20 jest w `main`, czy `newsletter_signups` i `site_pages` są na prod (SELECT z `information_schema`), oraz trzy formularze w kodzie. Bez FA-7.20 w `main` zatrzymaj się.
+- [x] **Biblioteka:** `react-phone-number-input` (wersja sprawdzona: 3.4.18) w `apps/web`, użyta wewnątrz wspólnego `PhoneInput` w `components/forms/fields.tsx`, żeby wszystkie trzy formularze dostały ją naraz. Wygląd z `fields.module.css`, bez domyślnego CSS-a biblioteki. Kod pola ładowany dopiero, gdy formularz go potrzebuje (ok. 50 KB gzip).
+- [x] **Prefiks „00”:** biblioteka go nie rozumie (sprawdzone: `0048600100200` przy US daje błędny `+10048600100200`), więc zamień wiodące `00` na `+` przed przekazaniem wartości.
+- [x] **Kraj:** domyślny z odpowiedzi „Travelling from”, inaczej `US`; `ZZ` („somewhere else”) traktuj jak brak. Zmiana „Travelling from” ustawia kraj telefonu tylko, gdy numer jest pusty i klient nie wybrał kraju ręcznie.
+- [x] **Walidacja:** wspólne `phoneError` w `wizard-state.ts` sprawdza numer przez `isValidPhoneNumber`; formularze wysyłają E.164 w `angler_phone` i kraj wybrany przy telefonie w `angler_phone_country`. API przyjmuje to co dziś i **nie** odrzuca zapytania przez numer telefonu.
+- [x] Odpowiedzi zapamiętane w przeglądarce sprzed zmiany (numer bez „+”) nie wywracają pola ani formularza.
+- [x] **Checkbox:** wspólny komponent na `.checkRow` / `.check`, w kroku Contact trzech formularzy; stan w odpowiedziach formularza, domyślnie `false`.
+- [x] **API:** `POST /api/inquiries` przyjmuje opcjonalne `newsletter: boolean`; wartość innego typu znaczy „nie”, nigdy 400. Przy `true`, po zapisaniu zapytania: `requestSignup` z listą `news`, tekstem zgody ze wspólnej stałej po stronie serwera (nie z przeglądarki) i `source_path` strony, potem istniejący mail potwierdzający. Zapytanie podejrzane (pułapka, za szybkie) nie zapisuje i nie wysyła. Adres już potwierdzony nie dostaje drugiego maila. Limit prób z zakresu `newsletter` obowiązuje też tutaj.
+- [x] Błąd zapisu na newsletter jest logowany i nie zmienia odpowiedzi 201 ani maili o zapytaniu.
+- [x] **Niezależność od `/2027`:** mail i strona `/newsletter/confirm/[token]` działają także, gdy strona `/2027` jest ukryta w panelu (dziś `getSeasonPage()` zwraca wtedy `null`, a potwierdzenie daje 404). Teksty dalej edytowane w tym samym miejscu; sama `/2027` ukryta nadal daje 404.
+- [x] Usuń martwy `hint` „no marketing” przy telefonie w `wizard-steps.tsx` (nie wyświetla się, a przeczy checkboxowi).
+- [x] **Polityka prywatności:** akapit o newsletterze: co zapisujemy (adres, treść zgody, daty), podstawa (zgoda), jak się wypisać. Wykreśl z `docs/deferred-tasks.md` wiersze FA-7.20 o „no newsletter” i o polityce prywatności.
+- [x] Testy: trzy formularze, API, pole telefonu.
 - [ ] STOP — podgląd: działający serwer i adresy trzech formularzy dla tj, na telefonie i na komputerze.
 
 ## Gotowe, gdy
 - [x] Drugie wywołanie między zajęciem linku a zapisem jego zdarzenia zwraca ten sam link i niczego nie wyłącza — `card-offer.test.ts`, „RED: a second call between the first one's claim and its event keeps the link”; na starym kodzie pada.
-- [ ] W każdym z trzech formularzy checkbox jest w kroku Contact, odznaczony, z klikalnym całym wierszem i obsługą z klawiatury — test na każdy formularz + zrzuty 390 i 1440 px.
-- [ ] Bez zaznaczenia: zapytanie zapisane, zero wierszy w `newsletter_signups`, zero maili potwierdzających — test.
-- [ ] Z zaznaczeniem: jeden wiersz `news` z treścią zgody i `confirmed_at = NULL`, jeden mail; po kliknięciu przycisku z maila `confirmed_at` ustawione — przejście na lokalnym środowisku, wiersz wklejony.
-- [ ] To samo przejście działa z ukrytą stroną `/2027`; `/2027` daje wtedy 404 — wynik wklejony.
-- [ ] Red proof: zapis na newsletter rzuca błąd → odpowiedź nadal 201, zapytanie w bazie; zapytanie z wypełnioną pułapką i `newsletter: true` → zero wierszy i maili — testy.
-- [ ] Pole telefonu, każdy przypadek jako test (wejście → zapisany numer): US `9418754191` → `+19418754191`; PL `600100200` → `+48600100200`; wklejone `+48 600 100 200` przy US → `+48600100200` i flaga PL; `0048600100200` przy US → `+48600100200`; GB `07911123456` → `+447911123456`; numer wpisany przed zmianą kraju zostaje.
-- [ ] Red proof: `94187` przy US zatrzymuje formularz z komunikatem o złym numerze i fokusem w polu.
-- [ ] Tekst `SmsConsentHint` bez zmian — `git diff` nie dotyka jego treści.
-- [ ] `grep -rn "no newsletter\|no marketing" apps/web/src/components` nic nie zwraca.
+- [x] W każdym z trzech formularzy checkbox jest w kroku Contact, odznaczony, z klikalnym całym wierszem i obsługą z klawiatury — test na każdy formularz + zrzuty 390 i 1440 px.
+- [x] Bez zaznaczenia: zapytanie zapisane, zero wierszy w `newsletter_signups`, zero maili potwierdzających — test.
+- [x] Z zaznaczeniem: jeden wiersz `news` z treścią zgody i `confirmed_at = NULL`, jeden mail; po kliknięciu przycisku z maila `confirmed_at` ustawione — przejście na lokalnym środowisku, wiersz wklejony.
+- [x] To samo przejście działa z ukrytą stroną `/2027`; `/2027` daje wtedy 404 — wynik wklejony.
+- [x] Red proof: zapis na newsletter rzuca błąd → odpowiedź nadal 201, zapytanie w bazie; zapytanie z wypełnioną pułapką i `newsletter: true` → zero wierszy i maili — testy.
+- [x] Pole telefonu, każdy przypadek jako test (wejście → zapisany numer): US `9418754191` → `+19418754191`; PL `600100200` → `+48600100200`; wklejone `+48 600 100 200` przy US → `+48600100200` i flaga PL; `0048600100200` przy US → `+48600100200`; GB `07911123456` → `+447911123456`; numer wpisany przed zmianą kraju zostaje.
+- [x] Red proof: `94187` przy US zatrzymuje formularz z komunikatem o złym numerze i fokusem w polu.
+- [x] Tekst `SmsConsentHint` bez zmian — `git diff` nie dotyka jego treści.
+- [x] `grep -rn "no newsletter\|no marketing" apps/web/src/components` nic nie zwraca.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` oraz `pnpm knip` zielone — wklejone.
 
 ## Poza zakresem
@@ -120,3 +120,15 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build
 - **2026-12-22, tj:** kolejność pól zostaje bez zmian, także tam, gdzie telefon jest przed „Travelling from”.
 - **2026-12-22, tj:** obraz z „Jak to ma wyglądać” zatwierdzony.
 - **2026-12-22, tj:** polityka prywatności: „next to the button” → „next to the button or checkbox”, nic więcej.
+
+## Decyzje techniczne
+Data · wybór · dlaczego · odrzucone. Wszystkie z 2026-12-22.
+- `phoneError` i stan pola w `lib/forms/phone.ts`, nie w `wizard-state.ts` · korzystają z nich trzy formularze i leniwe ładowanie pola · odrzucone: zostawienie w kreatorze, bo dwa pozostałe formularze ciągnęłyby jego stan.
+- Pole ładowane przy zbliżaniu się do niego lub fokusie; do tego czasu zwykłe pole, które sprawdza tylko długość · formularz nigdy nie czeka na bibliotekę ani na niej nie staje · odrzucone: blokowanie wysyłki do czasu załadowania.
+- Kraj pokazywany przy telefonie wyznacza nasz kod, a nie biblioteka · biblioteka przy „+44…” trzyma flagę USA do ostatniej cyfry, a ręcznie wybraną Wielką Brytanię zmienia na Guernsey (07911) · odrzucone: jej własny wybór.
+- Klawisz, który nie dodaje cyfry (spacja w „+48 600…”), nie trafia do biblioteki · bierze go za Backspace i kasuje numer · odrzucone: wyłączenie jej formatowania.
+- Flagi to 245 plików w `public/flags` (kopia z `country-flag-icons`, MIT) · pobierana jest tylko pokazywana, z naszej domeny · odrzucone: domyślny zewnętrzny adres biblioteki i flagi w paczce kodu.
+- Zapis na newsletter działa po odpowiedzi (`after()`) · nie opóźnia zapytania, nie zmienia 201 i z czasu odpowiedzi nie widać, czy adres jest na liście · odrzucone: zapis przed odpowiedzią.
+- Osobna funkcja `requestSignupUnlessConfirmed` · formularz `/2027` zachowuje się bez zmian · odrzucone: zmiana `requestSignup`.
+- `source_path` ustala serwer: podana strona, jeśli naprawdę ma ten formularz lub pokazuje tę ofertę, inaczej strona oferty · przeglądarce nie ufamy.
+- Ponowne zapytanie tej samej osoby też może zapisać na newsletter · to osobna zgoda, z własnym limitem prób · odrzucone: pomijanie powtórek.

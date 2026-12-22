@@ -7,10 +7,9 @@
 
 import { createHash } from 'node:crypto'
 import { NextRequest } from 'next/server'
-import { createClient as createSupabase } from '@supabase/supabase-js'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Database } from '@fa/db/database.types'
 import { confirmSignup, requestSignup } from '@fa/db/newsletter'
+import { createServiceClient } from '@fa/db/server'
 import { INQUIRY_NEWSLETTER_CONSENT } from '@fa/db/shared/newsletter'
 import { flushAfter, resetAfterQueue } from './after-queue'
 
@@ -53,9 +52,7 @@ vi.mock('@fa/db/newsletter', async (orig) => {
   }
 })
 
-const db = createSupabase<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  auth: { persistSession: false, autoRefreshToken: false },
-})
+const db = createServiceClient()
 
 const RUN = Date.now().toString(36)
 const DOMAIN = `fa721-${RUN}.seed.test`

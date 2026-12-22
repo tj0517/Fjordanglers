@@ -655,10 +655,10 @@ describe('the newsletter checkbox on the contact step (FA-7.21)', () => {
     expect(box().tabIndex).toBe(0)
   })
 
-  it('says who gets the details, and no longer "no newsletter"', () => {
+  it('says who gets the details, and drops the old promise of no list', () => {
     openContact()
     expect(screen.getByText('We share your details only with the guide who makes the offer.')).toBeTruthy()
-    expect(screen.queryByText(/no newsletter/i)).toBeNull()
+    expect(screen.queryByText(/We answer you, not a list/)).toBeNull()
   })
 
   it.each([[true, 1], [false, 0]])('ticked %s: sent as such, and the thank-you asks to confirm only then', async (ticked, lines) => {
