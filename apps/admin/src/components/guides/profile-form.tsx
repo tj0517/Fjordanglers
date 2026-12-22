@@ -161,13 +161,16 @@ export function ProfileForm({ guide, photos }: { guide: StoredProfile | null; ph
   )
 }
 
-/** One group of the form: its name on the left on a computer, above the card on a phone. */
+/**
+ * One group of the form: its name on the left on a computer, above the card on a phone.
+ * A heading only, no label of its own: "About" is also the name of a field inside.
+ */
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-6">
+    <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-6">
       <h2 className={`${SECTION_TITLE} lg:pt-3`}>{title}</h2>
       <div className={`min-w-0 p-4 lg:p-5 ${CARD}`}>{children}</div>
-    </section>
+    </div>
   )
 }
 
