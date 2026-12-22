@@ -87,7 +87,7 @@ const hubPages = async () => (await createServiceClient().from('landing_pages').
 const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
   createPageFromOffer:          () => actions.createPageFromOffer({ hubSlug: 'patagonia', slug: NEW_SLUG, offerId: offer.offerId }),
   createBlankPage:              () => actions.createBlankPage({ hubSlug: 'patagonia', slug: NEW_SLUG }),
-  duplicatePage:                () => actions.duplicatePage({ hubSlug: 'patagonia', slug: NEW_SLUG, sourceId: offer.pageId, link: { type: 'none' } }),
+  duplicatePage:                () => actions.duplicatePage({ hubSlug: 'patagonia', slug: NEW_SLUG, sourceId: offer.pageId }),
   changePageAddress:            () => actions.changePageAddress(hidden.id, 'never-written'),
   setPagePublic:                () => actions.setPagePublic(hidden.id, true),
   deletePage:                   () => actions.deletePage(hidden.id),
@@ -247,6 +247,8 @@ describe('staff', () => {
       throw new Error(made.error)
     }
     try {
+      // Linked to its offer, as pages were before FA-A.33.
+      await db.from('landing_pages').update({ experience_id: norway.offerId }).eq('id', made.pageId)
       expect(await actions.setPagePublic(made.pageId, true)).toMatchObject({ success: true, changed: true })
       // RED: the offer's address redirects now, so its version switch is refused and nothing is written.
       expect(await actions.setExperienceCmsLive(norway.offerId, true)).toEqual({

@@ -60,3 +60,62 @@ AssertionError: expected { ok: true, …(1) } to deeply equal { ok: false, refus
  FAIL  src/guides/profile-write.test.ts > RED: two people at once > two guides saved with the same address: one gets it, the other is told it is taken
 AssertionError: expected { ok: false, refusal: 'failed' } to deeply equal { ok: false, refusal: 'slug_taken' }
       Tests  2 failed | 2 skipped (4)
+
+# Parts E and F, tests before the change
+      Tests  10 failed | 36 passed (46)
+      Tests  2 failed | 41 passed | 2 skipped (45)
+      Tests  21 passed (21)
+     × RED: no form, an offer that is not active; a page without an offer needs neither 62ms
+     × an Iceland page under Patagonia: the same sections, photos and waters, no offer 8ms
+     × an offer with no page of its own: the default set, with a price list to fill in 24ms
+     × an offer’s page: its guides are written down, the offer is not (FA-A.33) 1ms
+     × copies the offer’s page, hidden, with the offer’s guides and no link to the offer (FA-A.33) 38ms
+     × from an offer’s page: its guides where nobody is chosen, and not the price that page never showed 7ms
+     × is saved as shared and added to another page 73ms
+     × keeps them when the offer has no guides at all 78ms
+     × prices stay as typed, the offer’s table becomes an empty list, pointers go, shared stays shared 5ms
+     × public, it leaves the offer’s address alone 130ms
+     × the exclusion list is the approved one (tj 2026-12-16; without `suggestion`, FA-A.33) 2ms
+     × two pages made from one offer are public at once, each with its own audit rows (FA-A.33) 78ms
+ FAIL  src/actions/__tests__/landing-shared-actions.test.ts > red proofs: types that cannot be shared > the exclusion list is the approved one (tj 2026-12-16; without `suggestion`, FA-A.33)
+ FAIL  src/actions/__tests__/landing-shared-actions.test.ts > the suggestion form (FA-A.33) > is saved as shared and added to another page
+ FAIL  src/app/api/inquiries/__tests__/route-linked-page.test.ts > from pages made in the panel (FA-A.33)
+ FAIL  src/cms/hub-page-write.test.ts > duplicate > an Iceland page under Patagonia: the same sections, photos and waters, no offer
+ FAIL  src/cms/hub-page-write.test.ts > duplicate > an offer’s page: its guides are written down, the offer is not (FA-A.33)
+ FAIL  src/cms/hub-page-write.test.ts > from an experience > an offer with no page of its own: the default set, with a price list to fill in
+ FAIL  src/cms/hub-page-write.test.ts > from an experience > copies the offer’s page, hidden, with the offer’s guides and no link to the offer (FA-A.33)
+ FAIL  src/cms/hub-page-write.test.ts > from an experience > keeps them when the offer has no guides at all
+ FAIL  src/cms/hub-page-write.test.ts > publish, hide, delete > RED: no form, an offer that is not active; a page without an offer needs neither
+ FAIL  src/cms/hub-page-write.test.ts > publish, hide, delete > two pages made from one offer are public at once, each with its own audit rows (FA-A.33)
+ FAIL  src/offer-address.test.ts > a page made from the offer in the panel (FA-A.33) > public, it leaves the offer’s address alone
+ FAIL  src/shared/landing/new-page.test.ts > copiedSections > from an offer’s page: its guides where nobody is chosen, and not the price that page never showed
+ FAIL  src/shared/landing/new-page.test.ts > copiedSections > prices stay as typed, the offer’s table becomes an empty list, pointers go, shared stays shared
+AssertionError: expected '/patagonia/t-one-6e8bf8d8' to be null
+AssertionError: expected [ 'hub_articles', 'hub_guides', …(6) ] to deeply equal [ 'hub_articles', 'hub_guides', …(5) ]
+AssertionError: expected [ 'offer_summary', …(3) ] to deeply equal [ 'offer_summary', …(3) ]
+AssertionError: expected [ { success: true, …(2) }, …(1) ] to match object [ …(2) ]
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+AssertionError: expected { success: false, …(1) } to match object { success: true, changed: true }
+AssertionError: expected { success: false, …(3) } to match object { success: false, problems: [ …(2) ] }
+AssertionError: expected { success: false, …(3) } to match object { success: true, changed: true }
+AssertionError: expected { …(22) } to match object { kind: 'page', visible: false, …(4) }
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+# Part G, before the change
+     × is filed with the page’s address, no offer, and the hub’s one country 476ms
+     × is filed under the offer, with the page’s address 6ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/app/api/inquiries/__tests__/route-hub-offer-page.test.ts > "Get my suggestion" on a country’s page > is filed with the page’s address, no offer, and the hub’s one country
+AssertionError: expected { status: 404, row: null } to deeply equal { status: 201, row: { …(3) } }
+ FAIL  src/app/api/inquiries/__tests__/route-hub-offer-page.test.ts > "Get my suggestion" on an offer’s page (here a shared section) > is filed under the offer, with the page’s address
+AssertionError: expected { status: 404, row: null } to deeply equal { status: 201, row: { …(3) } }
+      Tests  2 failed | 7 passed (9)
+
+# Part G, the refusals without the two conditions (page visible, form of that type visible)
+     × RED: a hidden page, a hidden form, another form’s type → refused, nothing written 32ms
+     × RED: a hidden page, a hidden form, another form’s type, an offer that is not active → refused, nothing written 39ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected { status: 201, row: { …(3) } } to deeply equal { status: 404, row: null }
+AssertionError: expected { status: 201, row: { …(3) } } to deeply equal { status: 404, row: null }
+      Tests  2 failed | 7 passed (9)

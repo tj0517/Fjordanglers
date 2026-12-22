@@ -63,7 +63,7 @@ async function create(page: Page): Promise<string> {
 const row = async (id: string) => (await db.from('landing_pages').select('*').eq('id', id).single()).data!
 const onSite = (page: Page) => page.getByTestId('publish')
 
-test('from a Patagonia offer: made, a guide added, published, redirected, hidden, deleted', async ({ page }) => {
+test('from a Patagonia offer: made with no link, a guide added, published; a linked page redirects; hidden, deleted', async ({ page }) => {
   const offer = await offerPage('Trout')
   await db.from('experience_pages').update({ region: 'Río Negro' }).eq('id', offer.offerId)
   const { data: guide } = await db.from('guides').select('id, full_name').eq('status', 'active').eq('is_hidden', false).neq('id', '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03').limit(1).single()
@@ -75,7 +75,7 @@ test('from a Patagonia offer: made, a guide added, published, redirected, hidden
   await page.getByLabel('Address').fill(slug)
   const id = await create(page)
   const path = `/patagonia/${slug}`
-  expect(await row(id)).toMatchObject({ visible: false, experience_id: offer.offerId, location: null })
+  expect(await row(id)).toMatchObject({ visible: false, experience_id: null, location: null })
   expect((await visit(path)).status).toBe(404)
   const before = await sitemap()
   expect(before).toContain(offer.path)
@@ -89,6 +89,18 @@ test('from a Patagonia offer: made, a guide added, published, redirected, hidden
   await expect(page.getByText('Saved. The public page shows the change now.')).toBeVisible()
 
   await page.goto(`/pages/${id}`)
+  await onSite(page).getByRole('button', { name: 'Publish' }).click()
+  await expect(onSite(page)).toContainText('Public')
+  expect((await visit(path)).status).toBe(200)
+  // The offer keeps its own address (FA-A.33).
+  expect((await visit(offer.path)).status).toBe(200)
+  expect(await sitemap()).toEqual(expect.arrayContaining([path, offer.path]))
+
+  // A page linked to its offer, as they were made before FA-A.33: the offer's address leads to it.
+  await onSite(page).getByRole('button', { name: 'Hide' }).click()
+  await expect(onSite(page)).toContainText('Hidden')
+  await db.from('landing_pages').update({ experience_id: offer.offerId }).eq('id', id)
+  await page.reload()
   await onSite(page).getByRole('button', { name: 'Publish' }).click()
   await expect(onSite(page)).toContainText('Public')
   const open = await visit(path)
@@ -174,47 +186,36 @@ test('blank: a page with its own price list and form, and no offer', async ({ pa
   expect(await row(id)).toMatchObject({ slug: `${slug}-new` })
 })
 
-test('an Iceland page duplicated under Patagonia: no offer, another offer; "the same" only for an offer of Patagonia', async ({ page }) => {
-  const offer = await offerPage('Linked')
+test('duplicates have no offer; two pages of one offer are public at once', async ({ page }) => {
+  const offer = await offerPage('Twice')
   const { data: iceland } = await db.from('landing_pages').select('id, h1').eq('hub_slug', 'iceland').eq('slug', 'day-trips').single()
   const types = async (id: string) => (await db.from('landing_sections').select('type').eq('page_id', id).order('position')).data!.map(s => s.type)
-  const original = await types(iceland!.id)
 
   await openNewPage(page, 'Patagonia', 'Duplicate')
+  await expect(page.getByText('Linked experience')).toHaveCount(0)
   await page.getByLabel('Page to duplicate').selectOption(iceland!.id)
-  await expect(page.getByRole('radio', { name: /The same experience/ })).toBeDisabled()
-  await page.getByLabel('Address').fill(newSlug('copy-none'))
+  await page.getByLabel('Address').fill(newSlug('copy'))
   const plain = await create(page)
   expect(await row(plain)).toMatchObject({ hub_slug: 'patagonia', visible: false, experience_id: null, h1: iceland!.h1 })
-  expect(await types(plain)).toEqual(original)
+  expect(await types(plain)).toEqual(await types(iceland!.id))
 
-  await openNewPage(page, 'Patagonia', 'Duplicate')
-  await page.getByLabel('Page to duplicate').selectOption(iceland!.id)
-  await page.getByRole('radio', { name: /Another experience/ }).click()
-  await page.getByLabel('Experience', { exact: true }).selectOption(offer.offerId)
-  await page.getByLabel('Address').fill(newSlug('copy-other'))
-  const linked = await create(page)
-  expect(await row(linked)).toMatchObject({ experience_id: offer.offerId, location: null })
-
-  // The same offer: two pages of one offer, and only one of them public.
-  await openNewPage(page, 'Patagonia', 'Duplicate')
-  await page.getByLabel('Page to duplicate').selectOption(linked)
-  await expect(page.getByRole('radio', { name: /The same experience/ })).toBeChecked()
-  await page.getByLabel('Address').fill(newSlug('copy-same'))
-  const twin = await create(page)
-  expect(await row(twin)).toMatchObject({ experience_id: offer.offerId })
-
-  await page.goto(`/pages/${linked}`)
-  await onSite(page).getByRole('button', { name: 'Publish' }).click()
-  await expect(onSite(page)).toContainText('Public')
-  await page.goto(`/pages/${twin}`)
-  await onSite(page).getByRole('button', { name: 'Publish' }).click()
-  await expect(onSite(page)).toContainText('This offer already has a public page')
-  await expect(onSite(page).getByRole('alert')).toContainText('cannot be published yet')
-  expect((await row(twin)).visible).toBe(false)
+  const paths: string[] = []
+  for (const way of ['From an experience', 'Duplicate'] as const) {
+    await openNewPage(page, 'Patagonia', way)
+    if (way === 'Duplicate') await page.getByLabel('Page to duplicate').selectOption(offer.pageId)
+    else await page.getByLabel('Experience').selectOption(offer.offerId)
+    const slug = newSlug('twin')
+    await page.getByLabel('Address').fill(slug)
+    const id = await create(page)
+    expect(await row(id)).toMatchObject({ experience_id: null })
+    await onSite(page).getByRole('button', { name: 'Publish' }).click()
+    await expect(onSite(page)).toContainText('Public')
+    paths.push(`/patagonia/${slug}`)
+  }
+  for (const path of [...paths, offer.path]) expect((await visit(path)).status, path).toBe(200)
 })
 
-test('RED: refusals: a taken address, an offer page with no form, a public page and a country’s page cannot be deleted', async ({ page }) => {
+test('RED: refusals: a taken address, a linked page with no form, a public page and a country’s page cannot be deleted', async ({ page }) => {
   const unready = await offerPage('unready', { ready: false })
   await openNewPage(page, 'Iceland', 'Blank')
   for (const [slug, text] of [['day-trips', 'There is already a page at /iceland/day-trips.'], ['preview', 'preview']] as const) {
@@ -227,6 +228,8 @@ test('RED: refusals: a taken address, an offer page with no form, a public page 
   await page.getByLabel('Experience').selectOption(unready.offerId)
   await page.getByLabel('Address').fill(newSlug('unready'))
   const id = await create(page)
+  await db.from('landing_pages').update({ experience_id: unready.offerId }).eq('id', id)
+  await page.reload()
   await onSite(page).getByRole('button', { name: 'Publish' }).click()
   await expect(onSite(page)).toContainText('no visible inquiry form')
   expect((await row(id)).visible).toBe(false)

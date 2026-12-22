@@ -12,7 +12,7 @@ branch: feat/fa-a.33-panel-fixes
 depends_on: [FA-A.16, FA-A.31]
 pipe: D
 blocked_by_questions: []
-touches_db: true
+touches_db: false
 touches_prod: false
 estimate_h: 12
 owner: tj
@@ -90,11 +90,14 @@ Public profile                            Not on the site   [Show on the site]
 **D. Adres strony (nieobowiązkowe, na końcu).** W nagłówku strony `/<kraj>/<strona>` można zmienić adres, dopóki
 strona nigdy nie była publiczna. Potem adres jest tylko do odczytu, z powodem.
 
-**E. Jedna oferta, wiele stron (dodane po review, 22 XII).** Uwaga „usunąć przypisywanie do lokalizacji i żeby nie było
-automatycznego przypisywania" dotyczyła przypisania strony do **oferty**. Część B zostaje.
-Oferta może mieć dowolnie wiele publicznych stron pod krajem. Dziś baza (`landing_pages_one_public_page_per_offer`) i
-panel (`publicPageOfOffer`) pozwalają na jedną; prod 2026-12-22: `patagonia-puerto-natales` ma 4 strony, publiczna jest
-tylko `/patagonia/chinook`, trzech pozostałych nie da się opublikować. Stary adres oferty prowadzi do jednej, zapisanej strony.
+**E. Strona pod krajem nie należy do oferty (dodane po review, 22 XII).** Uwaga „usunąć przypisywanie do lokalizacji i żeby
+nie było automatycznego przypisywania" dotyczyła przypisania strony do **oferty**. Część B zostaje. Zasada tj: wszystko jak na
+Islandii, czyli kraj → strony, każda z własnymi sekcjami, przewodnikami i cenami, bez oferty (`experience_id = NULL`).
+
+**F. „Get my suggestion" jako sekcja współdzielona** (prośba tj, 22 XII). Zmienia listę z FA-7.12.
+
+**G. „Get my suggestion" na stronie kraju i oferty** (tj, 22 XII). API odpowiadało 404 i zapytanie przepadało, bo znało tylko
+adresy `<kraj>/<strona>`.
 
 ## Zakres
 Kolejność A → B → C → D, osobne commity. D odpada bez pytania, jeśli wymagałoby migracji; wpisz to wtedy w raport.
@@ -105,7 +108,7 @@ Kolejność A → B → C → D, osobne commity. D odpada bez pytania, jeśli wy
 **A**
 - [ ] `experience-cms.ts`: niepusta lista w sekcji wygrywa, pusta → przewodnicy oferty
 - [ ] Strona z oferty i duplikat: najpierw przewodnicy zapisani na kopiowanej stronie oferty, potem przewodnicy
-      oferty. Duplikat z **inną** ofertą dalej startuje z przewodnikami tamtej oferty (tj 2026-12-19)
+      oferty. Duplikat z **inną** ofertą dalej startuje z przewodnikami tamtej oferty (tj 2026-12-19); od części E nie ma takiego duplikatu
 - [ ] Komunikat w edytorze przy włączonej sekcji, która nikogo nie pokaże
 - [ ] `_cms-tory.md`: nowa reguła w miejsce „zawsze z oferty, nigdy w sekcji"
 
@@ -130,19 +133,29 @@ Kolejność A → B → C → D, osobne commity. D odpada bez pytania, jeśli wy
 - [ ] Akcja z `requireStaff()`: tylko `kind = 'page'` z `first_published_at IS NULL`, reguły adresu jak przy tworzeniu,
       wiersz w `audit_log`; tekst „It cannot be changed later." poprawiony
 
-**E** (migracja: plan zatwierdza tj przed napisaniem; osobny PR od `main`, działa ze starym kodem)
-- [ ] E1. Dowolnie wiele publicznych stron `kind = 'page'` na ofertę; znika odmowa „already has a public page"
-- [ ] E2. „From an experience" pyta o przypisanie, nic nie zaznaczone z góry; bez przypisania ceny ręczne, jak w Duplicate → „No experience"
-- [ ] E3. Przypisanie da się zmienić albo zdjąć na istniejącej stronie; panel najpierw mówi, co się zmieni w cenach i zapytaniach
-- [ ] E4. `/experiences/<oferta>` prowadzi do jednej zapisanej strony; publikacja kolejnej tego nie zmienia
-      (`getOfferRedirect`, `getOfferAddresses`, `offerRedirectTarget`, `listLandingPagesForAdmin`)
-- [ ] E5. Zapytanie z każdej z tych stron zachowuje ofertę i `page_slug`
+**E** (bez migracji)
+- [x] E1. „From an experience" i „Duplicate" kopiują treść i zapisują `experience_id = NULL`; z formularza znika „Linked experience"
+- [x] E2. Kopia ma przewodników strony źródłowej, a gdy ona nikogo nie ma, przewodników oferty; tabela cen oferty → pusta lista
+      cen; `offer_id` w sekcjach puste
+- [x] E3. Usunięte warianty `same`/`other`, `publicPageOfOffer`, `takenBy` i ich testy
+- [x] E4. Bez zmian: indeks w bazie, przekierowania, strony `/experiences/…` (osobne zadanie)
+
+**F**
+- [x] F1. `suggestion` usunięte z `NON_SHAREABLE_SECTION_TYPES`; reszta listy bez zmian
+- [x] F2. Zapytanie ma `page_slug` strony, na której stoi formularz, nie sekcji
+- [x] F3. „Save as shared" i dodanie wspólnej sekcji do strony działa dla tego typu
+
+**G**
+- [x] G1. `getLandingInquiryTarget` zna też `<kraj>` i `experiences/<oferta>`; warunki bez zmian (strona i sekcja widoczne, oferta aktywna)
+- [x] G2. Ze strony kraju: bez oferty, kraj z huba o jednym kraju. Ze strony oferty: z tą ofertą. `page_slug` = adres strony
+- [x] G3. Czytelnicy `page_slug` sprawdzeni (wynik w notatkach)
 
 ## Gotowe, gdy
-- [ ] (E) Testy, najpierw czerwone: dwie publiczne strony jednej oferty; przekierowanie bez zmian po publikacji i po ukryciu
-      drugiej; ukrycie strony, do której prowadzi; zapytanie z obu stron; publiczna strona nie dostanie oferty nieaktywnej
-      ani z innego kraju
-- [ ] (E) Przed merge kodu i po wdrożeniu: odczyt prod, czy oferta z publiczną stroną nie ma znacznika na ukrytej albo na żadnej
+- [x] (E) Testy, najpierw czerwone: dwie strony z jednej oferty naraz publiczne; nowa strona i duplikat z `experience_id IS NULL`;
+      publikacja nie zmienia adresu `/experiences/<oferta>`; zapytanie z takiej strony ma jej `page_slug` i nie ma oferty
+- [x] (F) Test, najpierw czerwony: ta sama wspólna sekcja na dwóch stronach → dwa zapytania, każde z własnym `page_slug`
+- [x] (G) Testy, najpierw czerwone: zapytanie ze strony kraju i oferty; odmowa dla strony ukrytej, bez sekcji, z innym
+      `form_type`, z nieaktywną ofertą i dla nieznanego adresu
 - [ ] Test: strona oferty z wyborem w sekcji i ofertą bez przewodników rysuje wybranych, w kolejności z sekcji;
       **czerwony na kodzie z `main`** (wynik wklejony)
 - [ ] Test: pusta sekcja rysuje przewodników oferty; gdy oba są niepuste, wygrywa sekcja; nieaktywny albo ukryty się nie rysuje
@@ -167,7 +180,7 @@ Kolejność A → B → C → D, osobne commity. D odpada bez pytania, jeśli wy
 - Przypinanie przewodników do ofert i to, do kogo trafia zapytanie: bez zmian, dalej z oferty
 - Zmiana adresu strony, która była publiczna (przekierowanie 301 i migracja) → wiersz w `docs/deferred-tasks.md`
 - Usuwanie przewodnika, model rozliczenia i Stripe: zostają w starym panelu. Pola FA-A.10, aplikacja przewodników
-- Migracje inne niż część E. Pola sezonu i gatunków w ustawieniach kraju. Nowy wygląd panelu, rama, menu i zakładki → FA-A.32
+- Migracje. Przeniesienie stron `/experiences/…` Nowej Zelandii i Patagonii pod kraj → osobne zadanie. Pola sezonu i gatunków w ustawieniach kraju. Nowy wygląd panelu, rama, menu i zakładki → FA-A.32
 Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 
 ## Bramki STOP
@@ -207,3 +220,13 @@ git diff --stat origin/main...HEAD
 - 2026-12-22, e2e panelu na gałęzi: 50 z 52. Czerwone `inquiries.spec.ts:31` i `:71`; te same dwa, puszczone osobno na czystym
   `main` (`fe00d2e5`), padają tak samo (5 z 7 zielonych).
 - 2026-12-22, review: poprawki wód po zmianie adresu, stron wymienianych przy ukrywaniu i testy wyścigów; czerwone wyniki w `red.txt`.
+- 2026-12-22, część E, F i G: decyzje tj przekazane przez sesję review. Wcześniejszy plan z migracją (znacznik strony, funkcje SQL)
+  odrzucony. Odczyt prod: 4 strony Patagonii i 4 Islandii mają `experience_id = NULL`, żadna sekcja nie ma `offer_id`;
+  `/experiences/patagonia-puerto-natales` odpowiada 200 bez przekierowania.
+- 2026-12-22, E: strona bez oferty nie przechodzi kontroli z FA-A.31 (oferta aktywna, widoczny formularz), tak jak strony Islandii.
+  Strony przypisane wcześniej zachowują stare reguły; na prod nie ma żadnej. Cena zapisana w podsumowaniu strony oferty nie
+  przechodzi do kopii, bo tamta strona jej nie pokazywała.
+- 2026-12-22, F: zmienia decyzję z FA-7.12 (tj 2026-12-16), że formularza „suggestion" nie można współdzielić.
+- 2026-12-22, G3: `getLandingPageTitle` (podpowiedź dla AI) zna teraz wszystkie trzy adresy; stary panel zapytań
+  (`pageSourceLabel`, `headerTripFacts`) wypisuje adres bez zmian; nowy panel i Numbers `page_slug` nie czytają. Zapytanie
+  z formularza oferty ma `page_slug` = sam slug oferty, a z „Get my suggestion" na tej stronie `experiences/<slug>`.

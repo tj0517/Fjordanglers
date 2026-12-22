@@ -130,7 +130,8 @@ describe('RED: refused, and nothing is written', () => {
 
     it('a taken and a malformed address, for a new guide and an existing one', async () => {
       const before = row()
-      const guides = sql('select count(*) from public.guides')
+      const named = () => sql(`select count(*) from public.guides where full_name = '${PROFILE.full_name}'`)
+      const guides = named()
       const taken = sql("select slug from public.guides where slug is not null and status = 'active' limit 1")
       for (const [slug, text] of [[taken, 'Another guide already has this address.'], ['Daryl Test', expect.stringContaining('lowercase')], ['a--b', expect.stringContaining('lowercase')]] as const) {
         const answer = { ok: false, message: 'Not saved: some fields need fixing.', fields: { slug: text } }
@@ -138,7 +139,7 @@ describe('RED: refused, and nothing is written', () => {
         expect(await actions.createGuideProfile({ profile: PROFILE, slug })).toEqual(answer)
       }
       expect(row()).toBe(before)
-      expect(sql('select count(*) from public.guides')).toBe(guides)
+      expect(named()).toBe(guides)
     })
 
     it('the address of a public profile: neither changed nor emptied, also once hidden', async () => {
@@ -196,6 +197,12 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
     // The same again changes nothing and leaves no row.
     await save({ profile: { avatar_url: `https://example.test/${tag}.jpg` } })
     expect(audited()).toBe(Array(3).fill(`UPDATE ${account.id}`).join(','))
+  })
+
+  it('shows a guide who is active and hidden, as some on prod are', async () => {
+    sql(`update public.guides set status = 'active', is_hidden = true, slug = '${slugOf('hidden')}' where id = '${guide.id}'`)
+    expect(await actions.showGuideOnSite({ guideId: guide.id })).toEqual({ ok: true, guideId: guide.id })
+    expect(sql(`select status || ' ' || is_hidden from public.guides where id = '${guide.id}'`)).toBe('active false')
   })
 
   it('hiding lists the visible pages that show the guide and waits for a yes to exactly those', async () => {

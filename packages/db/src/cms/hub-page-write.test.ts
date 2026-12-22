@@ -58,9 +58,9 @@ afterAll(async () => {
 })
 
 describe('from an experience', () => {
-  it('copies the offer’s page, hidden, linked, with the offer’s guides', async () => {
+  it('copies the offer’s page, hidden, with the offer’s guides and no link to the offer (FA-A.33)', async () => {
     const id = await ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug('exp'), offerId: patagonia.offerId }))
-    expect(await page(id)).toMatchObject({ kind: 'page', visible: false, experience_id: patagonia.offerId, location: null, first_published_at: null, h1: `Offer one ${tag}` })
+    expect(await page(id)).toMatchObject({ kind: 'page', visible: false, experience_id: null, location: null, first_published_at: null, h1: `Offer one ${tag}` })
     const own = await sections(id)
     expect(own.map(s => s.type)).toEqual(['guide_portraits', 'inquiry_form'])
     expect(own[0]?.items).toEqual([{ guide_id: SEED_GUIDE }])
@@ -89,13 +89,7 @@ describe('from an experience', () => {
       await choose(offer.pageId, [OTHER_GUIDE])
       const id = await ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug('only-page'), offerId: offer.offerId }))
       expect(await guides(id)).toEqual([[OTHER_GUIDE]])
-      for (const [name, link] of [['copy-same', { type: 'same' }], ['copy-none', { type: 'none' }]] as const) {
-        expect(await guides(await ok(duplicatePage(by(), { hubSlug: 'patagonia', slug: slug(name), sourceId: offer.pageId, link })))).toEqual([[OTHER_GUIDE]])
-      }
-      // tj, 2026-12-19: a copy that gets another offer starts with that offer's guides.
-      const other = await ok(duplicatePage(by(), { hubSlug: 'patagonia', slug: slug('copy-other'), sourceId: offer.pageId, link: { type: 'other', offerId: patagonia.offerId } }))
-      expect(await guides(other)).toEqual([[SEED_GUIDE]])
-      await db.from('landing_pages').delete().in('id', made).eq('experience_id', offer.offerId)
+      expect(await guides(await ok(duplicatePage(by(), { hubSlug: 'patagonia', slug: slug('copy-guides'), sourceId: offer.pageId })))).toEqual([[OTHER_GUIDE]])
     } finally {
       await offer.remove()
     }
@@ -120,11 +114,11 @@ describe('from an experience', () => {
     }
   })
 
-  it('an offer with no page of its own: the default set', async () => {
+  it('an offer with no page of its own: the default set, with a price list to fill in', async () => {
     const { data: offer } = await db.from('experience_pages').select('id').eq('status', 'active').eq('country', 'Norway').neq('id', norway.offerId).limit(1).single()
     const id = await ok(createPageFromOffer(by(), { hubSlug: 'norway', slug: slug('default'), offerId: offer!.id }))
-    expect(await types(id)).toEqual(['offer_summary', 'guide_portraits', 'offer_prices', 'inquiry_form'])
-    expect(await page(id)).toMatchObject({ location: null, back_href: '/norway', cta_href: '#zapytanie' })
+    expect(await types(id)).toEqual(['offer_summary', 'guide_portraits', 'price_list', 'inquiry_form'])
+    expect(await page(id)).toMatchObject({ experience_id: null, location: null, back_href: '/norway', cta_href: '#zapytanie' })
   })
 
   it('RED: another country’s offer, an archived one, an unknown one', async () => {
@@ -157,39 +151,27 @@ describe('blank', () => {
 })
 
 describe('duplicate', () => {
-  const copy = async (name: string, link: Parameters<typeof duplicatePage>[1]['link'], hubSlug = 'patagonia', sourceId?: string) =>
-    duplicatePage(by(), { hubSlug, slug: slug(name), sourceId: sourceId ?? (await iceland()).id, link })
+  const copy = (name: string, sourceId: string) => duplicatePage(by(), { hubSlug: 'patagonia', slug: slug(name), sourceId })
 
-  it('an Iceland page under Patagonia with another offer', async () => {
+  it('an Iceland page under Patagonia: the same sections, photos and waters, no offer', async () => {
     const source = await iceland()
-    const id = await ok(copy('other', { type: 'other', offerId: patagonia.offerId }))
-    const copied = await types(id)
-    expect(await page(id)).toMatchObject({ h1: source.h1, experience_id: patagonia.offerId, season_calendar_id: null, location: null, visible: false })
-    expect(copied).not.toContain('price_list')
-    if ((await types(source.id)).includes('price_list')) expect(copied.filter(t => t === 'offer_prices')).toHaveLength(1)
-    for (const s of await sections(id)) expect(JSON.stringify(s.items)).not.toMatch(/"offer_id":\s*"/)
-  })
-
-  it('an Iceland page under Patagonia without an offer: the same sections, photos and waters', async () => {
-    const source = await iceland()
-    const id = await ok(copy('none', { type: 'none' }))
+    const id = await ok(copy('copy', source.id))
     expect(await types(id)).toEqual(await types(source.id))
-    expect((await page(id))?.experience_id).toBeNull()
+    expect(await page(id)).toMatchObject({ h1: source.h1, experience_id: null, season_calendar_id: null, location: null, visible: false })
     expect((await sections(id)).map(s => [s.photos, s.shared_section_id])).toEqual((await sections(source.id)).map(s => [s.photos, s.shared_section_id]))
+    for (const s of await sections(id)) expect(JSON.stringify(s.items)).not.toMatch(/"offer_id":\s*"/)
     const waters = async (p: string) => (await db.from('map_water_pages').select('water_id, position').eq('page_id', p).order('position')).data
     expect(await waters(id)).toEqual(await waters(source.id))
   })
 
-  it('the same offer: only in its own country; its guides are written down', async () => {
-    const id = await ok(copy('same', { type: 'same' }, 'patagonia', patagonia.pageId))
-    expect(await page(id)).toMatchObject({ experience_id: patagonia.offerId, location: null })
-    expect((await sections(id))[0]?.items).toEqual([{ guide_id: SEED_GUIDE }])
-    expect(await copy('same-no', { type: 'same' }, 'norway', patagonia.pageId)).toMatchObject({ success: false, error: 'This offer belongs to another country.' })
-    expect(await copy('same-none', { type: 'same' })).toMatchObject({ success: false, error: 'The page to copy has no offer.' })
+  it('an offer’s page: its guides are written down, the offer is not (FA-A.33)', async () => {
+    const id = await ok(copy('of-offer', patagonia.pageId))
+    expect(await page(id)).toMatchObject({ experience_id: null, location: null })
+    expect(await guides(id)).toEqual([[SEED_GUIDE]])
   })
 
   it('RED: an unknown page', async () => {
-    expect(await copy('unknown', { type: 'none' }, 'patagonia', randomUUID())).toMatchObject({ success: false })
+    expect(await copy('unknown', randomUUID())).toMatchObject({ success: false })
   })
 })
 
@@ -253,33 +235,23 @@ describe('the address of a page never public (FA-A.33)', () => {
 })
 
 describe('publish, hide, delete', () => {
-  it('one public page per offer, with a message that names the other', async () => {
+  it('two pages made from one offer are public at once, each with its own audit rows (FA-A.33)', async () => {
     const make = (name: string) => ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug(name), offerId: second.offerId }))
-    const [first, other] = [await make('pub-a'), await make('pub-b')]
-    expect(await setPagePublic(by(), first, true)).toMatchObject({ success: true, changed: true })
-    expect(await setPagePublic(by(), other, true)).toMatchObject({
-      success: false, problems: [`This offer already has a public page: “Offer two ${tag}” (/patagonia/${slug('pub-a')}). Hide that one first.`],
-    })
+    const ids = [await make('pub-a'), await make('pub-b')]
+    expect(await Promise.all(ids.map(id => setPagePublic(by(), id, true)))).toMatchObject([{ success: true, changed: true }, { success: true, changed: true }])
+    expect((await Promise.all(ids.map(page))).map(p => p?.visible)).toEqual([true, true])
+    const [first] = ids as [string, string]
     expect(await deletePage(by(), first)).toMatchObject({ success: false, error: 'This page is public. Hide it first.' })
-    expect(await setPagePublic(by(), first, false)).toMatchObject({ success: true, changed: true })
-    expect(await setPagePublic(by(), other, true)).toMatchObject({ success: true, changed: true })
+    for (const id of ids) expect(await setPagePublic(by(), id, false)).toMatchObject({ success: true, changed: true })
     expect((await audit(first)).slice(1).map(a => [a.old_data, a.new_data, a.changed_by])).toEqual([
       [{ visible: false }, { visible: true }, staff.id], [{ visible: true }, { visible: false }, staff.id],
     ])
-    await setPagePublic(by(), other, false)
-  })
-
-  it('two people publishing at once: one page is public, the other gets the same message', async () => {
-    const make = (name: string) => ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug(name), offerId: second.offerId }))
-    const ids = [await make('race-a'), await make('race-b')]
-    const results = await Promise.all(ids.map(id => setPagePublic(by(), id, true)))
-    expect(results.filter(r => r.success)).toHaveLength(1)
-    expect(results.find(r => !r.success)).toMatchObject({ problems: [expect.stringContaining('already has a public page')] })
-    for (const id of ids) await setPagePublic(by(), id, false)
   })
 
   it('RED: no form, an offer that is not active; a page without an offer needs neither', async () => {
     const id = await ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug('refused'), offerId: second.offerId }))
+    // A page linked to its offer, as they were made before FA-A.33.
+    await db.from('landing_pages').update({ experience_id: second.offerId }).eq('id', id)
     await db.from('landing_sections').update({ visible: false }).eq('page_id', id).eq('type', 'inquiry_form')
     await db.from('experience_pages').update({ status: 'draft' }).eq('id', second.offerId)
     expect(await setPagePublic(by(), id, true)).toMatchObject({ success: false, problems: [expect.stringContaining('not active'), expect.stringContaining('no visible inquiry form')] })
