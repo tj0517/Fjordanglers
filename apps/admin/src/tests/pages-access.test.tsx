@@ -22,7 +22,7 @@ vi.mock('@fa/db/landing-admin', async (original) => {
 })
 
 import { env } from '@fa/db/env'
-import { getLandingPageForAdmin, listLandingPagesForAdmin } from '@fa/db/landing-admin'
+import { getLandingPageForAdmin, listLandingPagesForAdmin, sectionsWithNoGuide } from '@fa/db/landing-admin'
 import { createServiceClient } from '@fa/db/server'
 import { verifyPreviewToken } from '@fa/db/cms/preview-link'
 import { cmsRefreshSchema } from '@fa/db/shared/cms/change'
@@ -186,6 +186,34 @@ describe('staff', () => {
     expect(await actions.setLandingPageLocation(offer.pageId, '   ')).toEqual({ success: true, changed: true })
     expect((await offer.row()).location).toBeNull()
     expect(await actions.setLandingPageLocation(offer.pageId, 'x'.repeat(201))).toMatchObject({ success: false })
+  })
+
+  it('knows a “Your guides” that shows visitors nobody, and says nothing about one that shows somebody (FA-A.33)', async () => {
+    const db = createServiceClient()
+    const JON = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
+    const hiddenGuide = { id: randomUUID(), full_name: 'Hidden Fixture', country: 'Argentina', is_hidden: true }
+    expect((await db.from('guides').insert(hiddenGuide)).error).toBeNull()
+    const [section] = await offer.sectionIds()
+    const choose = (...ids: string[]) => db.from('landing_sections').update({ items: ids.map(guide_id => ({ guide_id })) }).eq('id', section!)
+    const offerShows = (show_on_page: boolean) => db.from('experience_guides').update({ show_on_page }).eq('experience_id', offer.offerId)
+    const flagged = async () => sectionsWithNoGuide((await getLandingPageForAdmin(offer.pageId))!)
+    try {
+      expect(await flagged()).toEqual([])            // nobody chosen, the offer has Jon
+      await offerShows(false)
+      expect(await flagged()).toEqual([section])     // nobody chosen, the offer has nobody
+      await choose(hiddenGuide.id)
+      expect(await flagged()).toEqual([section])     // only a hidden guide
+      await choose(hiddenGuide.id, JON)
+      expect(await flagged()).toEqual([])
+      await choose(hiddenGuide.id)
+      await offerShows(true)
+      expect(await flagged()).toEqual([section])     // the choice wins, so the offer's Jon does not help
+      await db.from('landing_sections').update({ visible: false }).eq('id', section!)
+      expect(await flagged()).toEqual([])            // switched off: nothing to say
+    } finally {
+      await db.from('guides').delete().eq('id', hiddenGuide.id)
+      await db.from('audit_log').delete().eq('record_id', hiddenGuide.id)
+    }
   })
 
   it('publishes a ready offer page and switches it back', async () => {

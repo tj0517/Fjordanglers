@@ -8,12 +8,13 @@
  * here is ever written back to `landing_sections`:
  *   - `offer_summary`: the sidebar's "from" price = the hub card's (`offerFromPrice`); a stored price
  *     is overwritten, an offer with no price shows none;
- *   - `guide_portraits`: the offer's shown guides (`experience_guides`), in their order — on the offer's
- *     own page only; a page at /<hub>/<slug> keeps the guides chosen on it (FA-A.31);
+ *   - `guide_portraits`: the guides chosen in the section; where nobody is chosen, the offer's shown guides
+ *     (`experience_guides`), in their order (FA-A.33) — the latter on the offer's own page only: a page at
+ *     /<hub>/<slug> never takes them (FA-A.31);
  *   - `offer_prices`: the offer's current rows as totals (guide price + FA fee), fixed offers only.
  */
 import { money, offerFromPrice, type OfferFrom, type PriceRow } from '../pricing/experience-price'
-import { inquiryFormSchema } from './section-types'
+import { inquiryFormSchema, referencedIds } from './section-types'
 import type { LandingGuideRef, LandingOfferRef, LandingPage, LandingSection } from './page'
 import type { OfferPriceRow } from './types/experience'
 
@@ -74,7 +75,7 @@ function withOfferData(section: LandingSection, offer: CmsOffer, from: OfferFrom
       return { ...section, items: [summary] }
     }
     case 'guide_portraits':
-      return { ...section, items: offer.guides.map(g => ({ guide_id: g.id })) }
+      return referencedIds(section.items).guideIds.length > 0 ? section : { ...section, items: offer.guides.map(g => ({ guide_id: g.id })) }
     case 'offer_prices':
       return { ...section, items: rows }
     default:

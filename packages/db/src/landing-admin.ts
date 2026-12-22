@@ -10,8 +10,9 @@
 import { createServiceClient } from './server'
 import { env } from './env'
 import { requireStaff } from './auth/guards'
-import { offerRedirectTarget, type OfferRedirect } from './landing-experience'
+import { offerRedirectTarget, offerShownGuides, type OfferRedirect } from './landing-experience'
 import { landingPageAddressOf, landingPageFromRows, landingPagePath, type LandingPage, type LandingPageKind } from './shared/landing/page'
+import { referencedIds } from './shared/landing/section-types'
 import { guideFirstName } from './shared/guide-first-name'
 
 export type LandingPageListItem = {
@@ -110,6 +111,29 @@ export async function getLandingPageForAdmin(id: string): Promise<AdminLandingPa
     ...landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL, page.experience_pages?.slug ?? null),
     redirectsTo: page.kind === 'experience' && page.experience_id != null ? await offerRedirectTarget(db, page.experience_id) : null,
   }
+}
+
+/**
+ * The page's visible "Your guides" sections in which visitors see nobody (FA-A.33), by section id: nobody
+ * is chosen (and, on an offer's own page, the offer has no guide to show either), or everyone chosen is
+ * not active or is hidden. The same rules as `pageWithOffer` and the page's reads (landing-queries `withRefs`).
+ */
+export async function sectionsWithNoGuide(page: Pick<LandingPage, 'kind' | 'experienceId' | 'sections'>): Promise<string[]> {
+  await requireStaff()
+  const sections = page.sections.filter(s => s.visible && s.type === 'guide_portraits').map(s => ({ id: s.id, chosen: referencedIds(s.items).guideIds }))
+  if (sections.length === 0) return []
+  const db = createServiceClient()
+
+  const chosen = [...new Set(sections.flatMap(s => s.chosen))]
+  const shown = new Set<string>()
+  if (chosen.length > 0) {
+    const { data, error } = await db.from('guides').select('id').in('id', chosen).eq('status', 'active').eq('is_hidden', false)
+    if (error != null) throw new Error(`[sectionsWithNoGuide] ${error.message}`)
+    for (const g of data) shown.add(g.id)
+  }
+  const fromOffer = page.kind === 'experience' && page.experienceId != null && sections.some(s => s.chosen.length === 0)
+    && (await offerShownGuides(db, page.experienceId)).length > 0
+  return sections.filter(s => (s.chosen.length > 0 ? !s.chosen.some(id => shown.has(id)) : !fromOffer)).map(s => s.id)
 }
 
 /** An entry of the panel's guide / offer dropdowns (FA-7.04 D8). */

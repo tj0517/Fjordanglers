@@ -17,6 +17,7 @@ import { getHubForSlug, getHubSlugForCountry } from '../shared/destinations'
 import { H1_MAX, META_DESCRIPTION_MAX, META_TITLE_MAX, type FieldErrors } from '../shared/landing/editor'
 import { cmsGoLiveProblems } from '../shared/landing/experience-cms'
 import { landingPageAddressOf, landingPageFromRows, landingPagePath } from '../shared/landing/page'
+import { referencedIds } from '../shared/landing/section-types'
 import { blankStartingSections, clip, copiedSections, offerStartingSections, pageSlugProblem, titleFromSlug, type SectionContent } from '../shared/landing/new-page'
 import { LocationSchema } from './landing-write'
 import type { CmsWriter } from './writer'
@@ -106,16 +107,17 @@ async function readPageWithContent(db: Db, filter: { id: string } | { offerId: s
 
   const sections: SectionContent[] = own.data ?? []
   // For a copy that starts with other guides: a shared "Your guides" cannot hold them, so it becomes the
-  // copy's own section with the same words.
+  // copy's own section with the same words. `onlyEmpty`: one with people in it stays shared (FA-A.33).
   const words = new Map((resolved.data ?? []).map(s => [s.id, s]))
-  const sectionsWithOwnGuides = (own.data ?? []).map((s): SectionContent => {
+  const withOwnGuides = ({ onlyEmpty }: { onlyEmpty: boolean }) => (own.data ?? []).map((s): SectionContent => {
     const shown = s.shared_section_id != null ? words.get(s.id) : undefined
-    return shown == null ? s : {
+    if (shown == null || (onlyEmpty && referencedIds(shown.items).guideIds.length > 0)) return s
+    return {
       ...s, shared_section_id: null, eyebrow: shown.eyebrow, heading: shown.heading, subtitle: shown.subtitle,
       body: shown.body, items: shown.items ?? [], form_texts: shown.form_texts ?? {},
     }
   })
-  return { page, sections, sectionsWithOwnGuides, waters: waters.data ?? [] }
+  return { page, sections, withOwnGuides, waters: waters.data ?? [] }
 }
 type Source = NonNullable<Awaited<ReturnType<typeof readPageWithContent>>>
 
@@ -166,9 +168,9 @@ export async function createPageFromOffer(by: CmsWriter, input: NewPageFromOffer
     const offer = await offerToLink(db, offerId, hubSlug)
     const [source, guides] = await Promise.all([readPageWithContent(db, { offerId }), offerShownGuides(db, offerId)])
     const row = { hub_slug: hubSlug, slug, experience_id: offer.id, location: location === '' ? null : location }
-    const rules = { link: 'same', guideIds: guides.map(g => g.id) } as const
+    const rules = { link: 'same', guideIds: guides.map(g => g.id), keepChosen: true } as const
     if (source != null) {
-      return create(by, db, { ...copiedFields(source, hubSlug), ...row }, copiedSections(source.sectionsWithOwnGuides, rules), source)
+      return create(by, db, { ...copiedFields(source, hubSlug), ...row }, copiedSections(source.withOwnGuides({ onlyEmpty: true }), rules), source)
     }
     const hours = offer.response_sla_hours
     return create(by, db, {
@@ -216,14 +218,18 @@ export async function duplicatePage(by: CmsWriter, input: NewPageCopy): Promise<
     const wanted = link.type === 'same' ? sourceOffer : link.type === 'other' ? link.offerId : null
     const offer = wanted == null ? null : await offerToLink(db, wanted, hubSlug)
 
-    // An offer's own page stores no guides: it shows the offer's. Any other page has its own.
+    // Another offer brings its own guides (tj, 2026-12-19). A copy of an offer's page keeps the people chosen
+    // on it, and takes the offer's where nobody is chosen, as that page draws them. Any other page has its own.
+    const keepChosen = link.type !== 'other'
     const ofOffer = link.type === 'other' ? wanted : source.page.kind === 'experience' ? sourceOffer : null
     const guideIds = ofOffer == null ? null : (await offerShownGuides(db, ofOffer)).map(g => g.id)
     return create(by, db, {
       ...copiedFields(source, hubSlug),
       hub_slug: hubSlug, slug, experience_id: offer?.id ?? null,
       location: link.type === 'other' ? offer?.region.trim() || null : source.page.hub_slug === hubSlug ? source.page.location : null,
-    }, copiedSections(guideIds == null ? source.sections : source.sectionsWithOwnGuides, { link: offer != null && offer.id === sourceOffer ? 'same' : link.type, guideIds }), source)
+    }, copiedSections(guideIds == null ? source.sections : source.withOwnGuides({ onlyEmpty: keepChosen }), {
+      link: offer != null && offer.id === sourceOffer ? 'same' : link.type, guideIds, keepChosen,
+    }), source)
   })
 }
 

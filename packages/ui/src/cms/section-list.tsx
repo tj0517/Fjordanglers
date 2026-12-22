@@ -25,6 +25,8 @@ export type SectionRow = {
   visible: boolean
   /** False when the section's content fails its type's schema (or its type is unknown): the page skips it. */
   renders: boolean
+  /** A visible "Your guides" in which visitors see nobody (FA-A.33). */
+  noGuide?: boolean
   /** The shared section it draws (FA-7.12); null = its own content. */
   shared: { id: string; name: string } | null
   /** Its type may be shared ("Save as shared" is offered). */
@@ -97,7 +99,9 @@ export function LandingSectionList({
                     · Shared: <Link href={`${links.pages}/shared/${s.shared.id}`} className="underline font-semibold" style={{ color: '#B4532A' }}>{s.shared.name}</Link>
                   </span>
                 )}
-                {!s.renders && <span className="font-semibold" style={{ color: RED }}>· Not shown: its content does not fit its type — open it to fix</span>}
+                {s.noGuide === true
+                  ? <span className="font-semibold" style={{ color: RED }} data-testid="no-guide">· No guide is shown to visitors here: open the section and choose at least one guide who is on the site</span>
+                  : !s.renders && <span className="font-semibold" style={{ color: RED }}>· Not shown: its content does not fit its type — open it to fix</span>}
               </p>
             </div>
             <div className="flex gap-2 flex-wrap">

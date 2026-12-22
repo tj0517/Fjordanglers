@@ -209,7 +209,7 @@ export type GuidePortraitsData = z.output<typeof guidePortraitsSchema>
 
 /**
  * tj 2026-12-15 (from FA-7.15): an empty guide list is valid content and draws nothing, without an
- * error log — on an `experience` page the guide comes from the offer at render (FA-7.13). On a `page`
+ * error log — on an `experience` page it shows the offer's guides at render (FA-A.33). On a `page`
  * page the panel still asks for at least one guide: this is the schema `sectionSchema(type, 'page')`
  * gives the panel there.
  */
@@ -219,7 +219,8 @@ function guidePortraitItems(min: 0 | 1) {
   const items = z.array(z.object({ guide_id: guideRef }))
   return (min === 1 ? items.min(1, 'Add at least one guide') : items).max(8).meta({
     title: 'Guides',
-    description: 'First name, photo and base come from the guide’s profile; the waters line from the page’s waters (Waters on the map).',
+    description: 'First name, photo and base come from the guide’s profile; the waters line from the page’s waters (Waters on the map).'
+      + (min === 1 ? '' : ' On an offer’s page an empty list shows the offer’s guides.'),
   })
 }
 

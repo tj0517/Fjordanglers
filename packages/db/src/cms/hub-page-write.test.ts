@@ -12,6 +12,7 @@ import { createBlankPage, createPageFromOffer, deletePage, duplicatePage, publis
 
 const db = createServiceClient()
 const SEED_GUIDE = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
+const OTHER_GUIDE = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04'
 const made: string[] = []
 const heard: CmsChange[] = []
 const tag = randomUUID().slice(0, 8)
@@ -31,6 +32,11 @@ async function ok(result: Promise<HubPageResult>): Promise<string> {
 }
 const page = async (id: string) => (await db.from('landing_pages').select('*').eq('id', id).maybeSingle()).data
 const sections = async (id: string) => (await db.from('landing_sections').select('*').eq('page_id', id).order('position')).data ?? []
+const guides = async (id: string) => (await sections(id)).filter(s => s.type === 'guide_portraits').map(s => (s.items as { guide_id: string }[]).map(i => i.guide_id))
+const choose = async (pageId: string, ids: string[]) => {
+  const { error } = await db.from('landing_sections').update({ items: ids.map(guide_id => ({ guide_id })) }).eq('page_id', pageId).eq('type', 'guide_portraits')
+  if (error != null) throw new Error(error.message)
+}
 const types = async (id: string) => (await sections(id)).map(s => s.type)
 const audit = async (id: string) => (await db.from('audit_log').select('*').eq('record_id', id).order('changed_at')).data ?? []
 const iceland = async () => (await db.from('landing_pages').select('id, h1').eq('hub_slug', 'iceland').eq('slug', 'day-trips').single()).data!
@@ -60,6 +66,57 @@ describe('from an experience', () => {
     const [row] = await audit(id)
     expect(row).toMatchObject({ operation: 'INSERT', changed_by: staff.id, new_data: { copied_from: patagonia.pageId, sections: ['guide_portraits', 'inquiry_form'] } })
     expect(heard.at(-1)).toEqual({ type: 'pages', pages: [{ id, path: `/patagonia/${slug('exp')}` }] })
+  })
+
+  it('keeps the guides chosen on the offer’s page, in their order; a section with nobody chosen gets the offer’s (FA-A.33)', async () => {
+    await choose(patagonia.pageId, [OTHER_GUIDE, SEED_GUIDE])
+    const { error } = await db.from('landing_sections').insert({ page_id: patagonia.pageId, type: 'guide_portraits', position: 9, visible: true, background: 'cream', items: [] })
+    expect(error).toBeNull()
+    try {
+      const id = await ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug('kept'), offerId: patagonia.offerId, location: '' }))
+      expect(await guides(id)).toEqual([[OTHER_GUIDE, SEED_GUIDE], [SEED_GUIDE]])
+    } finally {
+      await db.from('landing_sections').delete().eq('page_id', patagonia.pageId).eq('position', 9)
+      await choose(patagonia.pageId, [])
+    }
+  })
+
+  it('keeps them when the offer has no guides at all', async () => {
+    const offer = await createTestOfferPage({ title: `No guides ${tag}` })
+    try {
+      await db.from('experience_guides').delete().eq('experience_id', offer.offerId)
+      await choose(offer.pageId, [OTHER_GUIDE])
+      const id = await ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug('only-page'), offerId: offer.offerId, location: '' }))
+      expect(await guides(id)).toEqual([[OTHER_GUIDE]])
+      for (const [name, link] of [['copy-same', { type: 'same' }], ['copy-none', { type: 'none' }]] as const) {
+        expect(await guides(await ok(duplicatePage(by(), { hubSlug: 'patagonia', slug: slug(name), sourceId: offer.pageId, link })))).toEqual([[OTHER_GUIDE]])
+      }
+      // tj, 2026-12-19: a copy that gets another offer starts with that offer's guides.
+      const other = await ok(duplicatePage(by(), { hubSlug: 'patagonia', slug: slug('copy-other'), sourceId: offer.pageId, link: { type: 'other', offerId: patagonia.offerId } }))
+      expect(await guides(other)).toEqual([[SEED_GUIDE]])
+      await db.from('landing_pages').delete().in('id', made).eq('experience_id', offer.offerId)
+    } finally {
+      await offer.remove()
+    }
+  })
+
+  it('a shared “Your guides” with people in it stays shared; an empty one becomes the copy’s own, with the offer’s guides', async () => {
+    const shared = randomUUID()
+    const { error } = await db.from('landing_shared_sections').insert({ id: shared, name: `Guides ${tag}`, type: 'guide_portraits', heading: 'Shared words', items: [{ guide_id: OTHER_GUIDE }] })
+    expect(error).toBeNull()
+    const own = db.from('landing_sections')
+    try {
+      await own.update({ shared_section_id: shared }).eq('page_id', patagonia.pageId).eq('type', 'guide_portraits')
+      const kept = await ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug('shared'), offerId: patagonia.offerId, location: '' }))
+      expect((await sections(kept))[0]).toMatchObject({ shared_section_id: shared, items: [] })
+      await db.from('landing_shared_sections').update({ items: [] }).eq('id', shared)
+      const filled = await ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug('unshared'), offerId: patagonia.offerId, location: '' }))
+      expect((await sections(filled))[0]).toMatchObject({ shared_section_id: null, heading: 'Shared words', items: [{ guide_id: SEED_GUIDE }] })
+      await db.from('landing_pages').delete().eq('id', kept)
+    } finally {
+      await db.from('landing_sections').update({ shared_section_id: null }).eq('page_id', patagonia.pageId).eq('type', 'guide_portraits')
+      await db.from('landing_shared_sections').delete().eq('id', shared)
+    }
   })
 
   it('an offer with no page of its own: the default set', async () => {
