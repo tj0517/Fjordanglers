@@ -18,8 +18,10 @@ import type { Bounds } from '@/lib/country-bounds'
 /** One drawn outline, closed: the first point again at the end. */
 export interface DrawnShape { key: number; ring: Position[] }
 
-const STYLE = { color: '#0A2E4D', weight: 2, fillColor: '#0A2E4D', fillOpacity: 0.12 }
-const DRAWN = { color: '#E67E50', weight: 2, fillColor: '#E67E50', fillOpacity: 0.18 }
+/** Leaflet writes these into the SVG, where the panel's tokens work as they do in CSS. */
+const STYLE = { color: 'var(--color-primary)', weight: 2, fillColor: 'var(--color-primary)', fillOpacity: 0.14 }
+/** What is being drawn or edited: the same navy, dashed, so it stands apart from a saved area (salmon is the button's). */
+const DRAWN = { ...STYLE, dashArray: '6 4', fillOpacity: 0.22 }
 // One more world to each side, so that New Zealand, next to the 180th meridian, can stand in the middle.
 const WORLDS: Bounds = [[-90, -540], [90, 540]]
 
@@ -74,7 +76,7 @@ export default function AreaMap({ areas, initial, draft }: Props) {
       boundsOptions={FIT}
       maxBounds={WORLDS} minZoom={1} scrollWheelZoom={false}
       // A click or a tap on a shape focuses it; the browser's frame around it is for the keyboard only.
-      className="isolate h-72 w-full rounded-2xl border border-primary/8 lg:h-[26rem] [&_path:focus:not(:focus-visible)]:outline-none"
+      className="isolate h-[260px] w-full rounded-card border border-line lg:h-[420px] [&_path:focus:not(:focus-visible)]:outline-none"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'

@@ -1,32 +1,39 @@
 import type { CardEvent } from '@fa/core/inquiries/card'
+import { Table, TH } from '@/components/ui/table'
 import { eventText, eventWho } from '@/lib/inquiry-history'
 import { momentText } from '@/lib/inquiry-list'
 
-/** Everything the event log holds about the inquiry (tj, 2026-12-20): what, who, when. Collapsed. */
+/** On a desktop a cell of the table, on a phone a part of the row. */
+const CELL = 'block min-w-0 text-left lg:table-cell lg:border-b lg:border-line-soft lg:px-4 lg:py-2.5 lg:align-top'
+const QUIET = 'text-[12.5px] text-muted lg:text-[13.5px]'
+
+/** Everything the event log holds about the inquiry (tj, 2026-12-20): what, who, when. */
 export function History({ events, now }: { events: CardEvent[]; now: number }) {
   return (
-    <details className="group mt-8">
-      <summary className="cursor-pointer list-none py-1 text-sm f-body font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-        History
-        <span aria-hidden className="ml-1.5 inline-block text-foreground/45 transition-transform group-open:rotate-90">▸</span>
-      </summary>
-      <ol aria-label="History" className="mt-2 space-y-2 text-sm f-body text-foreground">
+    <Table aria-label="History" className="block lg:table">
+      <thead className="hidden lg:table-header-group">
+        <tr>
+          <th scope="col" className={`${TH} w-[60%]`}>What</th>
+          <th scope="col" className={`${TH} w-[22%]`}>Who</th>
+          <th scope="col" className={`${TH} w-[18%] text-right`}>When</th>
+        </tr>
+      </thead>
+      <tbody className="block lg:table-row-group">
         {events.map((event) => {
           const { what, details } = eventText(event, now)
           const who = eventWho(event)
           return (
-            <li key={event.id} data-event={event.type} className="grid gap-x-4 sm:grid-cols-[1fr_auto]">
-              <span className="min-w-0 break-words">
+            <tr key={event.id} data-event={event.type} className="flex flex-wrap gap-x-1 gap-y-1 border-b border-line-soft px-4 py-3 last:border-b-0 lg:table-row lg:border-0 lg:p-0">
+              <th scope="row" className={`${CELL} w-full break-words font-normal lg:w-auto`}>
                 {what}
-                {details != null && <span className="text-foreground/55"> · {details}</span>}
-              </span>
-              <span className="text-foreground/55 sm:text-right">
-                {who != null && <>{who} · </>}<time dateTime={event.at}>{momentText(event.at, now)}</time>
-              </span>
-            </li>
+                {details != null && <span className="text-muted"> · {details}</span>}
+              </th>
+              <td className={`${CELL} ${QUIET} ${who == null ? 'hidden' : "after:content-['_·'] lg:after:content-none"}`}>{who}</td>
+              <td className={`${CELL} ${QUIET} whitespace-nowrap lg:text-right`}><time dateTime={event.at}>{momentText(event.at, now)}</time></td>
+            </tr>
           )
         })}
-      </ol>
-    </details>
+      </tbody>
+    </Table>
   )
 }

@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }, info) => {
 })
 test.afterEach(async () => { await guide.remove() })
 
-const openCard = (page: Page) => page.goto(`/guides/${guide.id}`)
+const openCard = (page: Page, tab = 'details') => page.goto(`/guides/${guide.id}?tab=${tab}`)
 const field = (page: Page, key: string) => page.locator(`[data-field="${key}"]`)
 const button = (within: Locator, name: string) => within.getByRole('button', { name, exact: true })
 const confirmedPrices = async () => (await guide.prices()).filter(p => p.state === 'confirmed')
@@ -42,7 +42,7 @@ test('confirming a proposal: confirmed, audited, one less to confirm', async ({ 
   await button(base, 'Confirm').click()
   await expect(base).toContainText('✓ confirmed (Stefan Seed (staff), ')
 
-  await page.getByRole('link', { name: '← Guides' }).click()
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Guides' }).click()
   await expect(row).toContainText('1 to confirm')
   await expect(row).toContainText('1/43 ✓')
   await expect(row).toContainText('(country unconfirmed)')
@@ -54,6 +54,7 @@ test('confirming a proposal: confirmed, audited, one less to confirm', async ({ 
 test('a price entry for 2 and 3 anglers is saved, and the preview is splitGuidePrice', async ({ page }) => {
   await openCard(page)
   await expect(page.getByText('No data yet. Waiting for the conversation import.')).toBeVisible()
+  await openCard(page, 'prices')
   const list = page.getByRole('region', { name: 'Price list' })
   await button(list, 'Add entry').click()
   const entry = list.locator('[data-price-entry]')
@@ -85,7 +86,7 @@ test.describe('confirming a clashing price', () => {
   test.beforeEach(async ({ page }) => {
     await guide.confirmPrice(await guide.proposePrice(OLD), STAFF_ID)
     await guide.proposePrice(NEW)
-    await openCard(page)
+    await openCard(page, 'prices')
     await button(page.getByRole('region', { name: 'Price list' }), 'Confirm').click()
     const question = page.getByRole('group', { name: 'Two prices for the same thing' })
     await expect(question).toContainText('NZ$1,100')
@@ -121,7 +122,7 @@ test.describe('confirming a clashing price', () => {
 
 test('a price typed in by hand that clashes gets the same question', async ({ page }) => {
   await guide.confirmPrice(await guide.proposePrice(OLD), STAFF_ID)
-  await openCard(page)
+  await openCard(page, 'prices')
   await page.getByRole('button', { name: 'Add entry' }).click()
   const entry = page.locator('[data-price-entry]').filter({ has: page.getByLabel('Name') })
   await entry.getByLabel('Name').fill('full DAY')

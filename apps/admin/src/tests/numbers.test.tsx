@@ -155,13 +155,56 @@ describe('Numbers on seeded events: March 2020 vs 30 I – 29 II 2020', () => {
     expect(numbers.byLength.map(r => r.counts)).toEqual([[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]])
   })
 
+  const screen = async (query: Record<string, string>) => renderToStaticMarkup(await NumbersPage({ searchParams: Promise.resolve(query) }))
+
   it('the screen shows them', async () => {
-    const html = renderToStaticMarkup(await NumbersPage({ searchParams: Promise.resolve(MARCH) }))
+    const html = await screen(MARCH)
     expect(html).toContain('1 III 2020 – 31 III 2020')
     expect(html).toContain('30 I 2020 – 29 II 2020')
-    expect(html).toMatch(/data-stage="paid"><td[^>]*>Paid<\/td><td[^>]*>2<\/td>/)
-    expect(html).toContain('<b data-value="offers">3 333 €</b>')
+    expect(html).toContain('<span data-value="offers">3 333 €</span>')
     expect(html).toContain('1 without a frozen rate, not in the sum')
-    expect(html).toContain('<b data-value="deposits">367 €</b>')
+    expect(html).toContain('<span data-value="deposits">367 €</span>')
+    // FA-A.32: the funnel table sits in its own tab.
+    expect(await screen({ ...MARCH, tab: 'funnel' })).toMatch(/data-stage="paid"><td[^>]*>.*?Paid<\/span><\/td><td[^>]*>2<\/td>/)
+  })
+
+  it('a tab has its own address, keeps the period, and an unknown one is the overview (FA-A.32)', async () => {
+    const overview = await screen(MARCH)
+    const location = await screen({ ...MARCH, tab: 'location' })
+    expect(location).toContain('data-table="Per location"')
+    expect(location).not.toContain('data-chart="How far they got"')
+    expect(overview).toContain('data-chart="How far they got"')
+    expect(overview).not.toContain('data-table="Per location"')
+    expect(await screen({ ...MARCH, tab: 'xyz' })).toContain('data-chart="How far they got"')
+    expect(overview).toContain('href="/numbers?tab=length&amp;from=2020-03-01&amp;to=2020-03-31"')
+    expect(overview).toMatch(/<a data-tab="overview" aria-current="page"[^>]*href="\/numbers\?from=2020-03-01&amp;to=2020-03-31"/)
+    expect(location).toContain('<input type="hidden" name="tab" value="location"/>')
+  })
+
+  it('the charts draw the numbers of the tables (FA-A.32)', async () => {
+    const numbers = await readNumbers(MARCH)
+    const overview = await screen(MARCH)
+    // One bucket per day of March; together they are the funnel's New, and the paid ones its Paid.
+    expect(numbers.series.bucket).toBe('day')
+    expect(numbers.series.points.reduce((sum, p) => sum + p.counts[0], 0)).toBe(numbers.funnel[0].count)
+    expect(overview.match(/ · Paid: 1<\/title>/g)).toHaveLength(2 * numbers.funnel[5].count)   // drawn twice: wide and phone
+    // A location's bar is split into parts that add up to its New.
+    const iceland = numbers.byLocation.find(r => r.label === 'Iceland')!
+    const bar = /data-bar="Iceland">.*?<\/div>/.exec(overview)![0]
+    const parts = [...bar.matchAll(/title="(?:No offer yet|Offer presented|Paid): (\d+)"/g)].map(m => Number(m[1]))
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(iceland.counts[0])
+    // Better is green, worse is orange or red, by the sign of the change.
+    const funnel = await screen({ ...MARCH, tab: 'funnel' })
+    for (const row of numbers.funnel) {
+      const tone = row.changePct == null || row.changePct === 0 ? 'flat' : row.changePct > 0 ? 'up' : row.changePct >= -20 ? 'down' : 'bad'
+      expect(funnel).toMatch(new RegExp(`data-change="${row.key}">.*?data-delta="${tone}"`))
+    }
+  })
+
+  it('All time has nothing to compare with: no change marks, no previous column (FA-A.32)', async () => {
+    const html = await screen({ period: 'all_time', tab: 'funnel' })
+    expect(html).not.toContain('data-delta')
+    expect(html).not.toContain('Change by phase')
+    expect(html).toContain('data-table="funnel"')
   })
 })

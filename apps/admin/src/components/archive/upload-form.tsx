@@ -6,7 +6,7 @@ import { packExport } from '@fa/core/archive/pack'
 import { ArchiveFormatError } from '@fa/core/archive/types'
 import { uploadArchiveFile } from '@fa/db/archive/upload'
 import { cancelUpload, finishUpload, startUpload } from '@/actions/archive'
-import { CARD, ErrorText } from '@/components/guides/ui'
+import { CARD, ErrorText, SECTION_TITLE } from '@/components/ui/controls'
 import { FAILED, REFUSALS, counted } from '@/lib/archive-text'
 
 type Outcome = { ok: boolean; message: string }
@@ -55,21 +55,21 @@ export function UploadForm() {
   }
 
   return (
-    <section aria-label="Upload" className={`mt-6 p-4 ${CARD}`}>
-      <label className="block text-sm f-body font-semibold text-primary">
+    <section aria-label="Upload" className={`max-w-[760px] p-5 ${CARD}`}>
+      <label className={`block ${SECTION_TITLE}`}>
         Upload a file
         <input
           type="file" disabled={pending} accept=".txt,.zip,.json,.mbox,.eml,.md"
-          className="mt-2 block w-full text-sm font-normal f-body text-primary/70 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-primary file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-white disabled:opacity-60"
+          className="mt-3 block w-full text-sm font-normal text-muted file:mr-2 file:h-11 file:cursor-pointer file:rounded-control file:border file:border-accent file:bg-accent file:px-3.5 file:text-[13px] file:font-semibold file:text-primary disabled:opacity-60 lg:file:h-[34px]"
           onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }}
         />
       </label>
-      <p className="mt-2 text-xs f-body text-foreground/45">
+      <p className="mt-3 text-[12.5px] text-muted">
         WhatsApp (.txt or .zip), Instagram and Messenger (.zip or JSON), mailbox (.mbox, or .zip of .eml), iMessage (file from the Mac script), guide profile (.md).
       </p>
-      {pending && <p role="status" className="mt-3 text-sm f-body text-primary/70">{step} Keep this page open.</p>}
+      {pending && <p role="status" className="mt-3 text-[13.5px] text-subtle">{step} Keep this page open.</p>}
       {!pending && outcome != null && (outcome.ok
-        ? <p role="status" className="mt-3 text-sm f-body text-primary">{outcome.message}</p>
+        ? <p role="status" className="mt-3 text-[13.5px] text-primary">{outcome.message}</p>
         : <ErrorText>{outcome.message}</ErrorText>)}
     </section>
   )

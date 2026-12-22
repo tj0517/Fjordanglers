@@ -1,17 +1,18 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { readInquiryCard, type InquiryCard } from '@fa/core/inquiries/card'
 import { readCardOffer, type CardOfferView } from '@fa/core/offers/card-offer'
 import { InquiryIdSchema } from '@fa/core/inquiries/screen-input'
-import { ErrorText } from '@/components/guides/ui'
 import { CardHeader } from '@/components/inquiries/card-header'
+import { CARD_TABS, CardTabs } from '@/components/inquiries/card-tabs'
 import { Composer } from '@/components/inquiries/composer'
 import { History } from '@/components/inquiries/history'
 import { MarkRead } from '@/components/inquiries/mark-read'
 import { Offer } from '@/components/inquiries/offer'
-import { Summary } from '@/components/inquiries/summary'
 import { Thread } from '@/components/inquiries/thread'
-import { listAddressOf } from '@/lib/inquiry-list'
+import { PageBody, PageHeader } from '@/components/ui/page'
+import { ErrorBox } from '@/components/ui/states'
+import { pickTab } from '@/components/ui/tabs'
+import { carriedOf, listAddressOf } from '@/lib/inquiry-list'
 import { smsOptionOf } from '@/lib/reply-options'
 import { staffPage } from '@/lib/panel-page'
 
@@ -23,29 +24,47 @@ interface Props {
 export default staffPage(async ({ params, searchParams }: Props) => {
   const id = InquiryIdSchema.safeParse((await params).id)
   if (!id.success) notFound()
-  const [card, offer, sms] = await Promise.all([read(id.data), readOffer(id.data), smsOptionOf(id.data)])
+  const query = await searchParams
+  const tab = pickTab(query.tab, CARD_TABS)
+  // What only one tab draws is read only for that tab.
+  const [card, offer, sms] = await Promise.all([
+    read(id.data),
+    tab === 'offer' ? readOffer(id.data) : null,
+    tab === 'conversation' ? smsOptionOf(id.data) : null,
+  ])
   if (card === null) notFound()
-  const now = Date.now()
+  const back = listAddressOf(query)
 
+  if (card === 'failed') {
+    return (
+      <>
+        <PageHeader crumbs={[['Inquiries', back], ['Inquiry']]} label="Inquiry" title="Inquiry" />
+        <PageBody><ErrorBox>This inquiry could not be loaded. Please reload the page.</ErrorBox></PageBody>
+      </>
+    )
+  }
+
+  const now = Date.now()
   return (
-    <div className="max-w-5xl px-4 py-6 lg:px-8 lg:py-8">
-      <Link href={listAddressOf(await searchParams)} className="text-sm f-body text-foreground/45 hover:text-foreground">← Inquiries</Link>
-      {card === 'failed'
-        ? <ErrorText>This inquiry could not be loaded. Please reload the page.</ErrorText>
-        : (
+    <>
+      <CardHeader card={card} now={now} back={back}
+        tabs={<CardTabs id={card.id} active={tab} messages={card.thread.length} keep={carriedOf(query)} />} />
+      <PageBody>
+        {tab === 'conversation' && sms != null && (
           <>
-            <CardHeader card={card} now={now} />
-            {card.summary != null && <Summary summary={card.summary} />}
-            {offer == null
-              ? <ErrorText>The offer could not be loaded. Please reload the page.</ErrorText>
-              : <Offer inquiryId={card.id} view={offer} trip={{ anglers: card.partySize, days: daysOf(card.tripLength) }} />}
-            <Thread messages={card.thread} now={now} />
-            <Composer inquiryId={card.id} sms={sms} />
-            <History events={card.history} now={now} />
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-6">
+              <div className="min-w-0"><Thread messages={card.thread} now={now} /></div>
+              <Composer inquiryId={card.id} sms={sms} />
+            </div>
             <MarkRead inquiryId={card.id} seenThrough={card.seenThrough} />
           </>
         )}
-    </div>
+        {tab === 'offer' && (offer == null
+          ? <ErrorBox>The offer could not be loaded. Please reload the page.</ErrorBox>
+          : <Offer inquiryId={card.id} view={offer} trip={{ anglers: card.partySize, days: daysOf(card.tripLength) }} />)}
+        {tab === 'history' && <History events={card.history} now={now} />}
+      </PageBody>
+    </>
   )
 })
 

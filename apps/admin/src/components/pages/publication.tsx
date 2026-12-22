@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLockedAction } from '@fa/ui/use-locked-action'
 import { deletePage, setPagePublic } from '@/actions/pages'
-import { Button, ErrorText, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, ErrorText, SMALL_LABEL } from '@/components/ui/controls'
 
 type Refused = { error: string; problems?: string[] }
 
@@ -28,12 +28,12 @@ export function PublishControl({ pageId, visible, problems }: { pageId: string; 
   return (
     <div data-testid="publish">
       <span className={SMALL_LABEL}>On the site</span>
-      <div className="flex flex-wrap items-center gap-3 text-sm f-body text-foreground">
+      <div className="flex flex-wrap items-center gap-3 text-[13.5px] text-primary">
         <span>{visible ? 'Public' : 'Hidden'}</span>
         <Button tone={visible ? 'plain' : 'primary'} disabled={saving} onClick={change}>{visible ? 'Hide' : 'Publish'}</Button>
       </div>
       {!visible && problems.length > 0 && (
-        <div className="mt-3 text-sm f-body text-[#92400E]">
+        <div className="mt-3 text-[13.5px] text-down">
           <p className="font-semibold">Not ready to publish:</p>
           <ul className="list-disc pl-5">{problems.map(p => <li key={p}>{p}</li>)}</ul>
         </div>
@@ -62,7 +62,7 @@ export function DeletePage({ pageId, title, offerVersion, redirects }: { pageId:
 
   return (
     <div>
-      <Button disabled={deleting} onClick={remove}>{deleting ? 'Deleting…' : offerVersion ? 'Delete the new version' : 'Delete page'}</Button>
+      <Button tone="danger" disabled={deleting} onClick={remove}>{deleting ? 'Deleting…' : offerVersion ? 'Delete the new version' : 'Delete page'}</Button>
       <ErrorText>{error}</ErrorText>
     </div>
   )

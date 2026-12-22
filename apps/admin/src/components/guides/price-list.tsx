@@ -1,14 +1,15 @@
 'use client'
 
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import { entriesClash, parsePrice, priceToText, readPriceForm, type PriceForm } from '@fa/db/shared/guides/price-form'
 import { addPrice, decidePrice } from '@/actions/guides'
 import type { PriceView } from '@/lib/guide-view'
 import { STALE } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
-import { Dates, EntryText, Labelled, Preview, rangeOf, redated, type AreaName, type Content, type DateRange } from './price-parts'
+import { Dates, EntryHead, EntryText, Labelled, PriceLines, Preview, rangeOf, redated, type AreaName, type Content, type DateRange } from './price-parts'
 import { Source } from './source'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from './ui'
+import { Button, CARD, ErrorText, INPUT, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
 
 const EMPTY_FORM: PriceForm = { name: '', areaId: '', currency: '', days: '1', validFrom: '', validTo: '', prices: [{ anglers: '', price: '' }] }
 
@@ -30,13 +31,15 @@ export function PriceList({ guideId, entries, areas }: { guideId: string; entrie
   const ids = [...entries.map(e => e.id), ...held.filter(id => !entries.some(e => e.id === id))]
 
   return (
-    <section aria-label="Price list">
-      <div className="mt-8 mb-2 flex items-center justify-between gap-4">
-        <h2 className="text-foreground text-lg font-bold f-display">Price list</h2>
-        <Button onClick={() => { hold(`new-${added}`, true); setAdded(added + 1) }}>Add entry</Button>
+    <section aria-label="Price list" className="flex flex-col gap-4 lg:gap-5">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className={SECTION_TITLE}>Price list</h2>
+        <Button tone="accent" onClick={() => { hold(`new-${added}`, true); setAdded(added + 1) }}>
+          <Plus size={16} aria-hidden />Add entry
+        </Button>
       </div>
-      {ids.length === 0 && <p className="text-sm f-body text-foreground/30">—</p>}
-      <div className="grid gap-3">
+      {ids.length === 0 && <p className="text-muted">—</p>}
+      <div className="grid gap-4">
         {ids.map(id => (
           <Entry key={id} id={id} isNew={id.startsWith('new-')} guideId={guideId} entries={entries} areas={areas} onHold={hold} />
         ))}
@@ -96,29 +99,34 @@ function Entry({ id, isNew, guideId, entries, areas, onHold }: EntryProps) {
   const others = clash && own != null ? entries.filter(e => e.id !== id && e.decided != null && entriesClash(e, own)) : []
 
   return (
-    <div data-price-entry className={`${CARD} px-4 py-4 lg:px-5 ${entry != null && entry.decided == null ? 'border-accent/35' : ''}`}>
+    <div data-price-entry className={`${CARD} px-4 py-3.5`}>
       {entry != null && (
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="min-w-0">
-            <EntryText entry={entry} areas={areas} />
-            <Source source={entry.source} />
-            <p className="text-xs f-body text-foreground/45">{entry.decided == null ? 'proposed' : `✓ confirmed (${entry.decided})`}</p>
+        <>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            <div className="min-w-0">
+              <EntryHead entry={entry} areas={areas} />
+              <div className="text-[12.5px] text-muted [&>p]:inline">
+                <Source source={entry.source} />
+                <p> · {entry.decided == null ? 'proposed' : `✓ confirmed (${entry.decided})`}</p>
+              </div>
+            </div>
+            {form == null && <div className="flex flex-wrap gap-2">
+              {entry.decided == null && <Button size="sm" tone="primary" disabled={pending} onClick={() => save(null)}>Confirm</Button>}
+              <Button size="sm" disabled={pending} onClick={() => open(formOf(entry))}>Correct</Button>
+              <Button size="sm" disabled={pending} onClick={() => open({ ...formOf(entry), prices: [...formOf(entry).prices, { anglers: '', price: '' }] })}>
+                Add number of anglers
+              </Button>
+              {entry.decided == null
+                ? <Button size="sm" disabled={pending} onClick={() => decide('reject')}>Reject</Button>
+                : <Button size="sm" disabled={pending} onClick={() => decide('withdraw')}>Withdraw</Button>}
+            </div>}
           </div>
-          {form == null && <div className="flex flex-wrap gap-2">
-            {entry.decided == null && <Button tone="primary" disabled={pending} onClick={() => save(null)}>Confirm</Button>}
-            <Button disabled={pending} onClick={() => open(formOf(entry))}>Correct</Button>
-            <Button disabled={pending} onClick={() => open({ ...formOf(entry), prices: [...formOf(entry).prices, { anglers: '', price: '' }] })}>
-              Add number of anglers
-            </Button>
-            {entry.decided == null
-              ? <Button disabled={pending} onClick={() => decide('reject')}>Reject</Button>
-              : <Button disabled={pending} onClick={() => decide('withdraw')}>Withdraw</Button>}
-          </div>}
-        </div>
+          <div className="mt-3"><PriceLines entry={entry} /></div>
+        </>
       )}
 
       {form != null && (
-        <form className={entry != null ? 'mt-4 border-t border-primary/8 pt-4' : ''} onSubmit={(e) => { e.preventDefault(); save(form) }}>
+        <form className={entry != null ? 'mt-4 border-t border-line pt-4' : ''} onSubmit={(e) => { e.preventDefault(); save(form) }}>
           <EntryForm form={form} areas={areas} disabled={pending} onChange={(next) => { setClash(false); setForm(next) }} />
           <div className="mt-3 flex gap-2">
             <Button tone="primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
@@ -171,11 +179,11 @@ function EntryForm({ form, areas, disabled, onChange }: {
           const cents = parsePrice(row.price)
           return (
             // Rows have no id of their own and are only added at the end or removed.
-            <div key={i} data-price-row className="grid grid-cols-[5rem_1fr_auto] items-end gap-2">
+            <div key={i} data-price-row className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-end gap-2">
               <Labelled label="Anglers"><input className={INPUT} inputMode="numeric" disabled={disabled} value={row.anglers} onChange={e => setRow(i, { anglers: e.target.value })} /></Labelled>
               <Labelled label="Price for the group"><input className={INPUT} inputMode="decimal" disabled={disabled} value={row.price} onChange={e => setRow(i, { price: e.target.value })} /></Labelled>
               <Button disabled={disabled || form.prices.length === 1} onClick={() => onChange({ ...form, prices: form.prices.filter((_, j) => j !== i) })}>Remove</Button>
-              {cents != null && <div className="col-span-3 f-body"><Preview cents={cents} currency={form.currency.trim().toUpperCase()} /></div>}
+              {cents != null && <div className="col-span-3"><Preview cents={cents} currency={form.currency.trim().toUpperCase()} /></div>}
             </div>
           )
         })}
@@ -199,7 +207,7 @@ function Clash({ own, others, areas, disabled, onReplace, onKeepBoth }: ClashPro
   const one = others.length === 1
 
   return (
-    <div role="group" aria-label="Two prices for the same thing" className="mt-3 rounded-xl border border-accent/35 bg-accent/5 px-3 py-3 lg:px-4">
+    <div role="group" aria-label="Two prices for the same thing" className="mt-3 rounded-control border border-control bg-wash px-3 py-3 lg:px-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="min-w-0">
           <p className={SMALL_LABEL}>New</p>

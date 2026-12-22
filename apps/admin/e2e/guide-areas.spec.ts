@@ -28,6 +28,11 @@ const button = (within: Page | Locator, name: string) => within.getByRole('butto
 const section = (page: Page) => page.getByRole('region', { name: 'Areas' })
 const map = (page: Page) => section(page).locator('.leaflet-container')
 const prices = (page: Page) => page.getByRole('region', { name: 'Price list' })
+/** The price list and the map are two tabs of the card. */
+const openTab = async (page: Page, name: 'Prices' | 'Areas') => {
+  await page.getByRole('navigation', { name: 'Tabs' }).getByRole('link', { name }).click()
+  await expect(page.getByRole('region', { name: name === 'Areas' ? 'Areas' : 'Price list' })).toBeVisible()
+}
 const outlines = (page: Page) => map(page).locator('path.leaflet-interactive, .leaflet-overlay-pane path')
 const names = (page: Page) => map(page).locator('.leaflet-tooltip')
 /** The one name on the map; Leaflet fades the one before it out for 200 ms. */
@@ -43,7 +48,7 @@ const pin = (areaId: string | null, priceCents = 110_000, name = 'Full day') =>
 /** Without areas the map opens on the guide's country, also while it is only proposed. */
 async function openCard(page: Page) {
   if ((await guide.fields()).country.proposed.length === 0) await guide.propose('country', 'New Zealand')
-  await page.goto(`/guides/${guide.id}`)
+  await page.goto(`/guides/${guide.id}?tab=areas`)
   await expect(map(page)).toBeVisible()
   await map(page).scrollIntoViewIfNeeded()
 }
@@ -102,6 +107,7 @@ test('an area with two separate shapes, a name and a pinned price are there afte
   const row = section(page).locator('[data-area]')
   await expect(row).toContainText('Two lakes · 0 prices')
 
+  await openTab(page, 'Prices')
   await button(prices(page), 'Add entry').click()
   const entry = prices(page).locator('[data-price-entry]')
   await entry.getByLabel('Name').fill('Full day')
@@ -113,6 +119,7 @@ test('an area with two separate shapes, a name and a pinned price are there afte
   await button(entry, 'Save').click()
   await expect(entry).toContainText('✓ confirmed')
 
+  await openTab(page, 'Areas')
   await page.reload()
   await expect(row).toContainText('Two lakes · 1 price')
   await expect(outlines(page)).toHaveCount(2)
@@ -124,6 +131,7 @@ test('an area with two separate shapes, a name and a pinned price are there afte
     await page.mouse.move(0, 0)
     await expect(names(page)).toHaveCount(0)
   }
+  await openTab(page, 'Prices')
   await expect(entry).toContainText('· Two lakes ·')
   const [area] = await areas()
   expect(area.shape.coordinates).toHaveLength(2)
@@ -328,6 +336,7 @@ test.describe('deleting an area', () => {
     await expect(dialog).toContainText('Half day')
     await button(dialog, 'Move to all areas').click()
     await expect(dialog).toHaveCount(0)
+    await openTab(page, 'Prices')
     await expect(prices(page).locator('[data-price-entry]')).toHaveCount(2)
     await expect(prices(page)).not.toContainText('Lake Taupō')
     expect(await areas()).toEqual([])
@@ -340,6 +349,7 @@ test.describe('deleting an area', () => {
     const dialog = await openDialog(page)
     await button(dialog, 'Move to history').click()
     await expect(dialog).toHaveCount(0)
+    await openTab(page, 'Prices')
     await expect(prices(page).locator('[data-price-entry]')).toHaveCount(0)
     expect(await areas()).toEqual([])
     expect(await guide.prices()).toMatchObject([{ state: 'superseded', areaId: id }])
@@ -392,10 +402,13 @@ test.describe('on a phone', () => {
     await expect(button(section(page), 'Edit shape')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
+    await openTab(page, 'Prices')
     const entry = prices(page).locator('[data-price-entry]')
     await button(entry, 'Correct').click()
     await entry.getByLabel('Area').selectOption('Lake Taupō')
     await button(entry, 'Save').click()
+    await expect(entry).toContainText('· Lake Taupō ·')
+    await openTab(page, 'Areas')
     await expect(row).toContainText('Lake Taupō · 1 price')
     expect(await current()).toMatchObject([{ areaId: id, correctsId: price }])
 
@@ -403,6 +416,7 @@ test.describe('on a phone', () => {
     await row.getByLabel('New name').fill('Taupō')
     await button(row, 'Save').click()
     await expect(row).toContainText('Taupō · 1 price')
+    await openTab(page, 'Prices')
     await expect(entry).toContainText('· Taupō ·')
   })
 })

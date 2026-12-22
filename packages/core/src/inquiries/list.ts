@@ -39,6 +39,8 @@ export interface InquiryListItem extends TripFacts {
   lastMessage:    InquiryListMessage | null
   /** The AI's one line, in Polish. */
   summary:        string | null
+  /** What the AI says to do next, in Polish; null until it has written one. */
+  nextStep:       string | null
   waitingForUs:   boolean
   /** 'YYYY-MM-DD', only while postponed. */
   postponedUntil: string | null
@@ -63,7 +65,7 @@ const COLUMNS = `
   id, angler_name, angler_email, status, message, created_at, postponed_until, postponed_client_wrote_at,
   trip_country, party_size, trip_length, brief, trip_id, experience_page_id,
   details:inquiry_trip_details(confirmed_party_size),
-  ai:inquiry_ai_summaries(headline, trip_location, trip_party_size, trip_days),
+  ai:inquiry_ai_summaries(headline, next_step:details->>next_step, trip_location, trip_party_size, trip_days),
   last:messages!messages_inquiry_id_fkey(body, channel, direction, counterpart, occurred_at),
   last_with_client:messages!messages_inquiry_id_fkey(direction, occurred_at),
   last_with_guide:messages!messages_inquiry_id_fkey(direction, occurred_at),
@@ -143,6 +145,7 @@ function toItem(row: Row, experienceCountry: string | null, since: string, today
     lastActivityAt: last?.occurred_at ?? row.created_at,
     lastMessage,
     summary:        row.ai?.headline ?? null,
+    nextStep:       row.ai?.next_step?.trim() || null,
     waitingForUs:   open && (withClient != null ? withClient.direction === 'inbound' : phase === 'new'),
     postponedUntil: row.postponed_until,
     clientWrote:    row.postponed_client_wrote_at != null,

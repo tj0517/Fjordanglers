@@ -163,13 +163,15 @@ it('phases: handed_over is Paid, sections, postponed facts, the summary; only fi
   const { of } = await listed(
     { row: { status: 'handed_over' } },
     { row: { status: 'postponed', postponed_from: 'new', postponed_until: '2027-03-01', postponed_client_wrote_at: at(4) } },
-    { row: { status: 'awaiting_payment', fa_notes: 'private', angler_phone: '+4712345678' }, ai: { headline: 'Czeka na link' } },
+    { row: { status: 'awaiting_payment', fa_notes: 'private', angler_phone: '+4712345678' }, ai: { headline: 'Czeka na link', details: { next_step: ' Wysłać link do wpłaty. ', agreed: [] } } },
+    { row: { status: 'qualifying' }, ai: { headline: 'Pyta o termin', details: { next_step: '' } } },
   )
   expect(of(0)).toMatchObject({ phase: 'paid', section: 'closed' })
   expect(of(1)).toMatchObject({ phase: 'postponed', section: 'postponed', postponedUntil: '2027-03-01', clientWrote: true })
-  expect(of(2)).toMatchObject({ section: 'open', summary: 'Czeka na link', clientWrote: false })
+  expect(of(2)).toMatchObject({ section: 'open', summary: 'Czeka na link', nextStep: 'Wysłać link do wpłaty.', clientWrote: false })
+  expect([of(0).nextStep, of(3).nextStep]).toEqual([null, null])   // nothing written by the AI; an empty next step
   expect(Object.keys(of(2)).sort()).toEqual([
-    'clientWrote', 'country', 'email', 'followUp', 'id', 'lastActivityAt', 'lastMessage', 'name', 'partySize', 'phase',
+    'clientWrote', 'country', 'email', 'followUp', 'id', 'lastActivityAt', 'lastMessage', 'name', 'nextStep', 'partySize', 'phase',
     'postponedUntil', 'section', 'silence', 'summary', 'tripLength', 'unread', 'waitingForUs',
   ])
 })

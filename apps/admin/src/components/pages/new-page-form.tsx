@@ -6,7 +6,7 @@ import { useLockedAction } from '@fa/ui/use-locked-action'
 import type { NewPageChoices } from '@fa/db/hub-page-admin'
 import { PAGE_SLUG_MAX, pageSlugFrom } from '@fa/db/shared/landing/new-page'
 import { createBlankPage, createPageFromOffer, duplicatePage } from '@/actions/pages'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
+import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 const WAYS = [['offer', 'From an experience'], ['blank', 'Blank'], ['copy', 'Duplicate']] as const
 type Way = (typeof WAYS)[number][0]
@@ -47,10 +47,10 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
   }
 
   return (
-    <form onSubmit={submit} className={`mt-6 flex max-w-2xl flex-col gap-6 p-5 ${CARD}`}>
+    <form onSubmit={submit} className={`flex max-w-[760px] flex-col gap-4 p-5 ${CARD}`}>
       <div role="radiogroup" aria-label="Start from" className="flex flex-wrap gap-2">
         {WAYS.map(([value, label]) => (
-          <Button key={value} role="radio" aria-checked={way === value} tone={way === value ? 'primary' : 'plain'} disabled={saving} onClick={() => pickWay(value)}>{label}</Button>
+          <Button key={value} role="radio" aria-checked={way === value} tone={way === value ? 'pressed' : 'plain'} disabled={saving} onClick={() => pickWay(value)}>{label}</Button>
         ))}
       </div>
 
@@ -77,15 +77,15 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
       )}
 
       <Field id="slug" label="Address" error={error?.fields.slug} hint="It can be changed until the page is public for the first time.">
-        <span className="flex items-center gap-1 text-sm f-body text-foreground/55">
+        <span className="flex items-center gap-2 text-muted">
           /{hubSlug}/
           <input id="slug" className={INPUT} value={slug} maxLength={PAGE_SLUG_MAX} disabled={saving} required autoComplete="off" spellCheck={false} onChange={e => setSlug(e.target.value)} />
         </span>
       </Field>
 
       <div>
-        <Button type="submit" tone="primary" disabled={saving}>{saving ? 'Creating…' : 'Create page'}</Button>
-        <p className="mt-2 text-xs f-body text-foreground/45">The page starts hidden.</p>
+        <Button type="submit" tone="accent" disabled={saving}>{saving ? 'Creating…' : 'Create page'}</Button>
+        <p className="mt-4 text-[12.5px] text-muted">The page starts hidden.</p>
         <ErrorText>{error?.message ?? null}</ErrorText>
       </div>
     </form>
@@ -97,7 +97,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
     <div>
       <label htmlFor={id} className={SMALL_LABEL}>{label}</label>
       {children}
-      {hint != null && <p className="mt-1 text-xs f-body text-foreground/45">{hint}</p>}
+      {hint != null && <p className="mt-1.5 text-[12.5px] text-muted">{hint}</p>}
       <ErrorText>{error ?? null}</ErrorText>
     </div>
   )

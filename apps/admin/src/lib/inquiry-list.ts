@@ -1,60 +1,92 @@
-/** What the Inquiries list does in the browser (FA-A.22): filters, section numbers, texts; the card shares the texts. */
+/** What the Inquiries list does in the browser (FA-A.22): tabs, filters, texts; the card shares the texts. */
 import type { Silence } from '@fa/core/inquiries/follow-up'
 import type { InquiryListItem } from '@fa/core/inquiries/list'
 import type { TripFacts } from '@fa/core/inquiries/screen-facts'
 import { isInquiryStatus, STATUS_LABELS } from '@fa/core/inquiries/state'
 import { countryCode } from '@fa/db/shared/countries'
+import { pickTab, tabHref } from '@/components/ui/tabs'
+
+/** The tabs of the list; the first one is the bare address. */
+export const LIST_TABS = ['today', 'active', 'waiting', 'postponed', 'closed'] as const
+export type ListTab = (typeof LIST_TABS)[number]
 
 export interface InquiryFilters {
+  tab:     ListTab
   q:       string
   phase:   string
   country: string
-  waiting: boolean
   unread:  boolean
 }
 
-/** Filters from the address; a phase or a country the list does not know is no filter. */
-export function readFilters(address: { get(name: string): string | null } | null, countries: string[]): InquiryFilters {
+type Address = { get(name: string): string | null } | null
+
+/**
+ * Tab and filters from the address; a tab, a phase or a country the list does not know is none.
+ * `waiting=1` is the address of the former "Waiting for us" button.
+ */
+export function readFilters(address: Address, countries: string[]): InquiryFilters {
   const read = (name: string) => address?.get(name) ?? ''
   return {
+    tab:     pickTab(read('tab') || (read('waiting') === '1' ? 'waiting' : ''), LIST_TABS),
     q:       read('q'),
     phase:   isInquiryStatus(read('phase')) ? read('phase') : '',
     country: countries.includes(read('country')) ? read('country') : '',
-    waiting: read('waiting') === '1',
     unread:  read('unread') === '1',
   }
 }
 
-export function addressOf({ q, phase, country, waiting, unread }: InquiryFilters): string {
-  const set = Object.entries({ q, phase, country, waiting: waiting ? '1' : '', unread: unread ? '1' : '' }).filter(([, value]) => value !== '')
-  return set.length === 0 ? '/inquiries' : `/inquiries?${new URLSearchParams(set)}`
+/** What every tab of the list keeps in its address. */
+export const keptOf = ({ q, phase, country, unread }: InquiryFilters) => ({ q, phase, country, unread: unread ? '1' : '' })
+
+export const addressOf = (filters: InquiryFilters) => tabHref('/inquiries', filters.tab, LIST_TABS[0], keptOf(filters))
+
+/**
+ * The card carries the tab and the filters of the list it was opened from, so the way back has them too.
+ * The list's tab travels as `list`: on the card `tab` is the card's own.
+ */
+export function cardAddressOf(id: string, filters: InquiryFilters): string {
+  const query = new URLSearchParams(Object.entries({ list: filters.tab === LIST_TABS[0] ? '' : filters.tab, ...keptOf(filters) }).filter(([, value]) => value !== ''))
+  return query.size === 0 ? `/inquiries/${id}` : `/inquiries/${id}?${query}`
 }
 
-/** The card carries the filters of the list it was opened from, so the way back has them too. */
-export const cardAddressOf = (id: string, filters: InquiryFilters) => addressOf(filters).replace('/inquiries', `/inquiries/${id}`)
+type Query = Record<string, string | string[] | undefined>
+const CARRIED = ['list', 'q', 'phase', 'country', 'unread', 'waiting']
 
-/** The list with the filters that the address of a card carries. */
-export function listAddressOf(query: Record<string, string | string[] | undefined>): string {
-  const address = new URLSearchParams(Object.entries(query).flatMap(([name, value]) => (typeof value === 'string' ? [[name, value]] : [])))
-  return addressOf(readFilters(address, [address.get('country') ?? '']))
+/** The part of a card's address that the card's own tabs have to keep. */
+export function carriedOf(query: Query): Record<string, string> {
+  return Object.fromEntries(CARRIED.flatMap(name => (typeof query[name] === 'string' ? [[name, query[name]]] : [])))
+}
+
+/** The list with the tab and filters that the address of a card carries. */
+export function listAddressOf(query: Query): string {
+  const { list = '', ...rest } = carriedOf(query)
+  // A card address from before the tabs: its way back stays as it was, and opens "Waiting for us".
+  if (list === '' && rest.waiting === '1') {
+    const address = addressOf({ ...readFilters(new URLSearchParams(rest), [rest.country ?? '']), tab: LIST_TABS[0] })
+    return `${address}${address.includes('?') ? '&' : '?'}waiting=1`
+  }
+  return addressOf(readFilters(new URLSearchParams({ ...rest, tab: list }), [rest.country ?? '']))
 }
 
 export function countriesOf(items: InquiryListItem[]): string[] {
   return [...new Set(items.flatMap(i => i.country ?? []))].sort()
 }
 
-/** What matches every filter, split into "Do odezwania się dziś", the main list and the two sections; the order stays. */
-export function filterInquiries(items: InquiryListItem[], filters: InquiryFilters) {
+/**
+ * What matches the filters, tab by tab; the order stays. "Active" is every open one, those of "Dziś" too;
+ * "Waiting for us" takes them from anywhere.
+ */
+export function filterInquiries(items: InquiryListItem[], filters: InquiryFilters): Record<ListTab, InquiryListItem[]> {
   const q = filters.q.trim().toLowerCase()
   const matching = items.filter(i =>
     (i.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q))
     && (filters.phase === '' || i.phase === filters.phase)
     && (filters.country === '' || i.country === filters.country)
-    && (!filters.waiting || i.waitingForUs)
     && (!filters.unread || i.unread))
   return {
     today:     matching.filter(i => i.section === 'today'),
-    open:      matching.filter(i => i.section === 'open'),
+    active:    matching.filter(i => i.section === 'today' || i.section === 'open'),
+    waiting:   matching.filter(i => i.waitingForUs),
     postponed: matching.filter(i => i.section === 'postponed'),
     closed:    matching.filter(i => i.section === 'closed'),
   }

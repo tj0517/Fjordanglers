@@ -16,11 +16,19 @@ const dmSans = localFont({
   weight: '100 900',
 })
 
+// DM Sans comes in two files: the Latin one and the one with ą, ę, ł, ō (Latin Extended). The browser takes each letter from the first that has it.
+const dmSansExt = localFont({
+  src: './fonts/DMSans-Variable-LatinExt.woff2',
+  variable: '--font-dm-sans-ext',
+  display: 'swap',
+  weight: '100 1000',
+})
+
 export const metadata: Metadata = { title: 'FjordAnglers Admin' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${dmSans.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${dmSans.variable} ${dmSansExt.variable}`}>
       <body>{children}</body>
     </html>
   )

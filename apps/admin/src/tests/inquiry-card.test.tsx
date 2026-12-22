@@ -16,7 +16,7 @@ const CARD: InquiryCard = {
   depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null,
   summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null },
 }
-const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} />)
+const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
 const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', ...over })
 const thread = (...messages: CardMessage[]) => renderToStaticMarkup(<Thread messages={messages} now={NOW} />)
 const event = (type: string, over: Partial<CardEvent> = {}): CardEvent => ({
@@ -32,12 +32,12 @@ describe('the header', () => {
   })
 
   it('what is unknown leaves no label, dash or separator', () => {
-    expect(header().replace(/<select.*<\/select>/, '').replace(/<[^>]*>/g, '|')).not.toMatch(/·|—|null|undefined|returns/)
+    expect(header().replace(/<select.*<\/select>/, '').replace(/<nav.*?<\/nav>/, '').replace(/<[^>]*>/g, '|')).not.toMatch(/·|—|null|undefined|returns/)
   })
 
   it('a final phase has no select', () => {
     const html = header({ phase: 'cancelled', status: 'cancelled', next: [] })
-    expect(html).toContain('Phase: Cancelled')
+    expect(html.replace(/<[^>]*>/g, '')).toContain('Phase: Cancelled')
     expect(html).not.toContain('<select')
   })
 
@@ -50,7 +50,8 @@ describe('the header', () => {
   })
 
   it('silence counters (FA-A.25): each side that has one, none without', () => {
-    expect(header({ silence: { client: 4, guide: 1 } })).toContain('<p class="mt-1 text-foreground/55">cisza klienta: 4 dni · cisza przewodnika: 1 dzień</p>')
+    expect(header({ silence: { client: 4, guide: 1 } })).toContain('<p>cisza klienta: 4 dni · cisza przewodnika: 1 dzień</p>')
+    expect(header({ country: 'Norway', silence: { client: 4, guide: null } })).toContain('<p>NO · cisza klienta: 4 dni</p>')
     expect(header({ silence: { client: 0, guide: null } })).toContain('>cisza klienta: 0 dni</p>')
     expect(header({ silence: { client: null, guide: 2 } })).toContain('>cisza przewodnika: 2 dni</p>')
     expect(header()).not.toContain('cisza')
@@ -109,10 +110,10 @@ describe('the history', () => {
     [event('guide.request_opened', { actor: 'guide' }), ['Guide request opened', null, 'Guide']],
   ])('%o', (e, want) => { expect(said(e)).toEqual(want) })
 
-  it('shows every event, collapsed, and a text in it is never HTML', () => {
+  it('shows every event, and a text in it is never HTML', () => {
     const html = renderToStaticMarkup(<History now={NOW} events={[event('message.sent'), event('agent.auto_send_decided', { payload: { reasons: ['<img src=x>'] } }), event('some.new_type')]} />)
-    expect(html.match(/<li/g)).toHaveLength(3)
-    expect(html).not.toMatch(/<details[^>]* open|<img/)
+    expect(html.match(/data-event=/g)).toHaveLength(3)
+    expect(html).not.toMatch(/<img/)
     expect(html).toContain('Some new type')
   })
 })

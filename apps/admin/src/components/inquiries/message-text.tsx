@@ -10,9 +10,9 @@ export function MessageText({ text, collapsible }: { text: string; collapsible: 
   const collapses = collapsible && isLong(text)
   return (
     <>
-      <p className={`mt-1 whitespace-pre-wrap break-words ${collapses && !open ? 'line-clamp-6' : ''}`}>{text}</p>
+      <p className={`whitespace-pre-wrap break-words leading-[1.55] ${collapses && !open ? 'line-clamp-6' : ''}`}>{text}</p>
       {collapses && (
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1 cursor-pointer font-semibold text-foreground/55 hover:text-foreground">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 cursor-pointer self-start font-semibold text-muted hover:text-primary lg:min-h-0">
           {open ? 'Show less' : 'Show more'}
         </button>
       )}

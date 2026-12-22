@@ -4,7 +4,8 @@ import { useState, useTransition } from 'react'
 import type { CalendarStatus, GuideAccountSummary } from '@fa/db/guides/app-access'
 import { createCalendarLink, createInviteLink, type LinkResult } from '@/actions/guide-management'
 import { shortDayText } from '@/lib/guide-text'
-import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from './ui'
+import { Button, ErrorText, INPUT, SECTION_TITLE } from '@/components/ui/controls'
+import { ROWS } from '@/components/ui/table'
 
 /** A link shown once, right after it is made: only its hash is stored. Nothing is sent to the guide. */
 function OneTimeLink({ link, expiresAt }: { link: string; expiresAt: string }) {
@@ -18,17 +19,20 @@ function OneTimeLink({ link, expiresAt }: { link: string; expiresAt: string }) {
     }
   }
   return (
-    <div className="mt-2 rounded-xl bg-primary/4 px-3 py-2 text-xs f-body text-primary/70" data-testid="one-time-link">
-      <p className="break-all font-mono text-primary select-all">{link}</p>
+    <div className="mt-2 rounded-control bg-wash px-3 py-2 text-[12.5px] text-subtle" data-testid="one-time-link">
+      <p className="select-all break-all font-mono text-primary">{link}</p>
       <p className="mt-1">
         Shown once — copy it now and send it yourself.{expiresAt === '' ? '' : ` Works until ${shortDayText(expiresAt)}.`}{' '}
-        <button type="button" onClick={copy} className="font-semibold underline cursor-pointer">Copy</button>
+        <button type="button" onClick={copy} className="cursor-pointer font-semibold underline">Copy</button>
         {copied === true && ' · copied'}
         {copied === false && ' · copy failed — select the link and copy it by hand'}
       </p>
     </div>
   )
 }
+
+/** The small name of a line of the card. */
+const LABEL = 'block text-[12.5px] text-muted'
 
 function useLink(make: () => Promise<LinkResult>) {
   const [result, setResult] = useState<LinkResult | null>(null)
@@ -51,24 +55,26 @@ export function AppSection({ guideId, account, calendar }: {
   const linked = account.account
 
   return (
-    <section aria-label="App">
-      <h2 className="mt-8 mb-2 text-foreground text-lg font-bold f-display">App</h2>
-      <div className={`divide-y divide-primary/8 ${CARD}`}>
-        <div className="px-4 py-3 text-sm f-body text-primary" data-testid="app-account">
-          <span className={SMALL_LABEL}>Account</span>
+    <section aria-label="App" className="flex flex-col gap-2.5">
+      <h2 className={SECTION_TITLE}>App</h2>
+      <div className={ROWS}>
+        <div className="px-4 py-3" data-testid="app-account">
+          <span className={LABEL}>Account</span>
           {linked != null ? (
-            <p>Linked to {linked.email ?? 'an account'}{linked.linkedAt == null ? '' : ` · since ${shortDayText(linked.linkedAt)}`}</p>
+            <p className="break-words">Linked to {linked.email ?? 'an account'}{linked.linkedAt == null ? '' : ` · since ${shortDayText(linked.linkedAt)}`}</p>
           ) : (
             <>
-              <p className="text-primary/60">
-                No account.
-                {account.invite?.state === 'open' && ` Invite open for ${account.invite.email} until ${shortDayText(account.invite.expiresAt)}.`}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <input
-                  type="email" aria-label="Invite e-mail" placeholder="guide@example.com" value={email}
-                  onChange={e => setEmail(e.target.value)} className={`${INPUT} max-w-xs`}
-                />
+              <div className="flex flex-col items-start gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+                <p>
+                  No account.
+                  {account.invite?.state === 'open' && ` Invite open for ${account.invite.email} until ${shortDayText(account.invite.expiresAt)}.`}
+                </p>
+                <div className="w-full lg:w-[260px]">
+                  <input
+                    type="email" aria-label="Invite e-mail" placeholder="guide@example.com" value={email}
+                    onChange={e => setEmail(e.target.value)} className={INPUT}
+                  />
+                </div>
                 <Button tone="primary" onClick={invite.run} disabled={invite.pending}>Create invite link</Button>
               </div>
               {invite.result?.ok === true && <OneTimeLink link={invite.result.link} expiresAt={invite.result.expiresAt} />}
@@ -76,18 +82,20 @@ export function AppSection({ guideId, account, calendar }: {
             </>
           )}
         </div>
-        <div className="px-4 py-3 text-sm f-body text-primary" data-testid="app-push">
-          <span className={SMALL_LABEL}>Push</span>
+        <div className="flex items-center justify-between gap-3 px-4 py-3" data-testid="app-push">
+          <span className={LABEL}>Push</span>
           <p>{account.pushOn ? 'on' : 'off'}</p>
         </div>
-        <div className="px-4 py-3 text-sm f-body text-primary" data-testid="app-calendar">
-          <span className={SMALL_LABEL}>Calendar</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="flex-1">
-              {calendar == null
-                ? 'not connected'
-                : `${CALENDAR_PROVIDER[calendar.provider]} · ${CALENDAR_STATE[calendar.status]} ${shortDayText(calendar.connectedAt)}`}
-            </p>
+        <div className="px-4 py-3" data-testid="app-calendar">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className={LABEL}>Calendar</span>
+              <p>
+                {calendar == null
+                  ? 'not connected'
+                  : `${CALENDAR_PROVIDER[calendar.provider]} · ${CALENDAR_STATE[calendar.status]} ${shortDayText(calendar.connectedAt)}`}
+              </p>
+            </div>
             <Button onClick={calendarLink.run} disabled={calendarLink.pending}>New calendar link</Button>
           </div>
           {calendarLink.result?.ok === true && <OneTimeLink link={calendarLink.result.link} expiresAt={calendarLink.result.expiresAt} />}
