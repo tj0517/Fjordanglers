@@ -196,3 +196,8 @@ z next step 0 (23 otwarte zapytania); zdjęcie ma 26 z 40 przewodników.
 w tym zadaniu. Jedziesz”. Wariant A: wykresy, next step i zdjęcia przewodników wchodzą tym PR razem z odczytami w
 `packages/core`. Bramka merge'y bez zmian — odczyt 2026-12-22: #305 OPEN (konflikt z main, `db` czerwone), #307 OPEN
 (konflikt z main, `db` czerwone), FA-A.33 bez PR i bez gałęzi na origin.
+
+2026-12-22 — tj: bramka merge'y przed fazą 2 zdjęta. Panel budowany od razu w torze A, na wersji plików z `main`.
+Gdy wejdą #305, #307 albo FA-A.33: merge `origin/main` do gałęzi i przeniesienie ich ekranów i kontrolek na nowy wygląd
+(Care w menu, guide request w zakładce „Guide request” karty zapytania, nowe ekrany Pages i profilu przewodnika).
+FA-A.32 wchodzi do `main` jako ostatnie.
