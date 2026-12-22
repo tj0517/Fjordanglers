@@ -97,7 +97,7 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
         </>
       )}
 
-      <Field id="slug" label="Address" error={error?.fields.slug} hint="It cannot be changed later.">
+      <Field id="slug" label="Address" error={error?.fields.slug} hint="It can be changed until the page is public for the first time.">
         <span className="flex items-center gap-1 text-sm f-body text-foreground/55">
           /{hubSlug}/
           <input id="slug" className={INPUT} value={slug} maxLength={PAGE_SLUG_MAX} disabled={saving} required autoComplete="off" spellCheck={false} onChange={e => setSlug(e.target.value)} />

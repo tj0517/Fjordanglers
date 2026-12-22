@@ -4,7 +4,8 @@
  *
  * The page, its sections, its waters and the audit row are one transaction in the database
  * (`landing_page_create` / `landing_page_delete`), so nothing is ever half made. Offers and source pages
- * come as ids and are looked up here. A new page is always hidden, and its address never changes.
+ * come as ids and are looked up here. A new page is always hidden; its address may change until the page is
+ * public for the first time (FA-A.33), and never after: visitors and Google would lose it.
  *
  * Photos are not copied: a copy points at the same files, and deleting a page deletes no file.
  */
@@ -65,10 +66,22 @@ async function answer(label: string, fault: string, work: () => Promise<HubPageR
 
 // ─── Create ──────────────────────────────────────────────────────────────────
 
+function checkSlug(slug: string): void {
+  const problem = pageSlugProblem(slug)
+  if (problem != null) refuse('Some fields need fixing.', { slug: problem })
+}
+
 function checkAddress(address: z.output<typeof AddressSchema>): void {
   if (getHubForSlug(address.hubSlug) == null) refuse('Unknown country')
-  const problem = pageSlugProblem(address.slug)
-  if (problem != null) refuse('Some fields need fixing.', { slug: problem })
+  checkSlug(address.slug)
+}
+
+/** The database's refusal of an address another page has, as the field's message; any other error is a fault. */
+function addressTaken(error: { code?: string; message: string }, path: string, label: string): never {
+  if (error.code === '23505' && error.message.includes('landing_pages_hub_slug_key')) {
+    throw new Refusal('Some fields need fixing.', { slug: `There is already a page at ${path}.` })
+  }
+  throw new Error(`${label}: ${error.message}`)
 }
 
 const OFFER = 'id, slug, experience_name, country, region, status, meta_title, meta_description, offer_mode, currency, response_sla_hours'
@@ -145,12 +158,7 @@ async function create(by: CmsWriter, db: Db, row: { [column: string]: Json | und
     p_copied_from: source?.page.id,
   })
   const path = `/${row.hub_slug}/${row.slug}`
-  if (error != null) {
-    if (error.code === '23505' && error.message.includes('landing_pages_hub_slug_key')) {
-      refuse('Some fields need fixing.', { slug: `There is already a page at ${path}.` })
-    }
-    throw new Error(`create: ${error.message}`)
-  }
+  if (error != null) addressTaken(error, path, 'create')
   await by.changed({ type: 'pages', pages: [{ id: pageId, path }] })
   return { success: true, changed: true, pageId }
 }
@@ -228,6 +236,42 @@ export async function duplicatePage(by: CmsWriter, input: NewPageCopy): Promise<
     }, copiedSections(guideIds == null ? source.sections : source.withOwnGuides({ onlyEmpty: keepChosen }), {
       link: offer != null && offer.id === sourceOffer ? 'same' : link.type, guideIds, keepChosen,
     }), source)
+  })
+}
+
+// ─── Change the address ──────────────────────────────────────────────────────
+
+const ONCE_PUBLIC = 'This page has been public, so its address cannot be changed.'
+
+/** The address of a page under a country, only while it has never been public (`first_published_at`). */
+export async function changePageAddress(by: CmsWriter, pageId: string, slug: string): Promise<HubPageResult> {
+  const parsed = z.object({ pageId: z.uuid(), slug: AddressSchema.shape.slug }).safeParse({ pageId, slug })
+  if (!parsed.success) return invalid()
+  const next = parsed.data.slug
+  return answer('changePageAddress', `The address could not be changed. ${AGAIN}`, async () => {
+    checkSlug(next)
+    const db = createServiceClient()
+    const { data: page, error } = await db.from('landing_pages').select('kind, hub_slug, slug, first_published_at').eq('id', pageId).maybeSingle()
+    if (error != null) throw new Error(error.message)
+    if (page == null) return refuse('The page was not found. Reload and try again.')
+    if (page.kind !== 'page') return refuse('Only the address of a page under a country can be changed.')
+    if (page.first_published_at != null) return refuse(ONCE_PUBLIC)
+    if (page.slug === next) return { success: true, changed: false, pageId }
+
+    const path = `/${page.hub_slug}/${next}`
+    // The condition is in the write too: a publication between the two leaves no row to change.
+    const { data: rows, error: failed } = await db.from('landing_pages').update({ slug: next })
+      .eq('id', pageId).eq('kind', 'page').is('first_published_at', null).select('id')
+    if (failed != null) return addressTaken(failed, path, 'address')
+    if (rows.length === 0) return refuse(ONCE_PUBLIC)
+
+    const { error: auditError } = await db.from('audit_log').insert({
+      table_name: 'landing_pages', operation: 'UPDATE', record_id: pageId,
+      old_data: { slug: page.slug }, new_data: { slug: next }, changed_by: by.userId,
+    })
+    if (auditError != null) console.error('[changePageAddress audit] insert failed:', auditError.message)
+    await by.changed({ type: 'pages', pages: [{ id: pageId, path }] })
+    return { success: true, changed: true, pageId }
   })
 }
 

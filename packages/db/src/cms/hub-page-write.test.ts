@@ -2,13 +2,14 @@
  * FA-A.31 — pages at /<hub>/<slug>: create, publish, hide, delete, against the local stack. Who may call
  * is tested where the actions are (apps/admin/src/tests/pages-access.test.tsx).
  */
+import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createServiceClient } from '../server'
 import type { CmsChange } from '../shared/cms/change'
 import { createTestOfferPage, type TestOfferPage } from '../testing/offer-page'
 import { createRoleTestUser, type RoleTestUser } from '../testing/role-user'
-import { createBlankPage, createPageFromOffer, deletePage, duplicatePage, publishProblems, setPagePublic, type HubPageResult } from './hub-page-write'
+import { changePageAddress, createBlankPage, createPageFromOffer, deletePage, duplicatePage, publishProblems, setPagePublic, type HubPageResult } from './hub-page-write'
 
 const db = createServiceClient()
 const SEED_GUIDE = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
@@ -189,6 +190,65 @@ describe('duplicate', () => {
 
   it('RED: an unknown page', async () => {
     expect(await copy('unknown', { type: 'none' }, 'patagonia', randomUUID())).toMatchObject({ success: false })
+  })
+})
+
+describe('the address of a page never public (FA-A.33)', () => {
+  const taken = (at: string) => ({ success: false, fieldErrors: { slug: `There is already a page at /patagonia/${at}.` } })
+
+  it('changes, is audited with the person, and the site hears of the new one; the same again writes nothing', async () => {
+    const id = await ok(createBlankPage(by(), { hubSlug: 'patagonia', slug: slug('addr') }))
+    heard.length = 0
+    expect(await changePageAddress(by(), id, ` ${slug('addr-new')} `)).toEqual({ success: true, changed: true, pageId: id })
+    expect(await page(id)).toMatchObject({ slug: slug('addr-new'), visible: false, h1: expect.any(String) })
+    expect((await audit(id)).at(-1)).toMatchObject({ operation: 'UPDATE', changed_by: staff.id, old_data: { slug: slug('addr') }, new_data: { slug: slug('addr-new') } })
+    expect(heard).toEqual([{ type: 'pages', pages: [{ id, path: `/patagonia/${slug('addr-new')}` }] }])
+    expect(await changePageAddress(by(), id, slug('addr-new'))).toMatchObject({ success: true, changed: false })
+    expect(heard).toHaveLength(1)
+  })
+
+  it('RED: a page that was public once, also when hidden again; a country’s and an offer’s page; an unknown one', async () => {
+    const id = await ok(createBlankPage(by(), { hubSlug: 'patagonia', slug: slug('once') }))
+    await ok(setPagePublic(by(), id, true))
+    const once = { success: false, error: expect.stringContaining('has been public') }
+    expect(await changePageAddress(by(), id, slug('once-new'))).toMatchObject(once)
+    await ok(setPagePublic(by(), id, false))
+    expect(await changePageAddress(by(), id, slug('once-new'))).toMatchObject(once)
+    expect((await page(id))?.slug).toBe(slug('once'))
+
+    const { data: hub } = await db.from('landing_pages').select('id, slug').eq('kind', 'hub').eq('hub_slug', 'sweden').single()
+    for (const other of [hub!.id, patagonia.pageId]) {
+      const before = await page(other)
+      expect(await changePageAddress(by(), other, slug('other'))).toMatchObject({ success: false, error: expect.stringContaining('Only the address of a page under a country') })
+      expect(await page(other)).toEqual(before)
+    }
+    expect(await changePageAddress(by(), randomUUID(), slug('other'))).toMatchObject({ success: false, error: expect.stringContaining('not found') })
+  })
+
+  it('RED: a taken, a reserved and a malformed address', async () => {
+    const id = await ok(createBlankPage(by(), { hubSlug: 'patagonia', slug: slug('red') }))
+    await ok(createBlankPage(by(), { hubSlug: 'patagonia', slug: slug('red-taken') }))
+    expect(await changePageAddress(by(), id, slug('red-taken'))).toMatchObject(taken(slug('red-taken')))
+    for (const bad of ['preview', 'Trout Week', 'a--b', '', 'x'.repeat(61)]) {
+      expect(await changePageAddress(by(), id, bad), bad).toMatchObject({ success: false, fieldErrors: { slug: expect.any(String) } })
+    }
+    expect((await page(id))?.slug).toBe(slug('red'))
+    expect(await audit(id)).toHaveLength(1)
+  })
+
+  it('RED: the page is published while its address is being changed', async () => {
+    const id = await ok(createBlankPage(by(), { hubSlug: 'patagonia', slug: slug('race') }))
+    // A publication that is written but not committed: the change reads the page as never public, then waits.
+    const url = process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54422/postgres'
+    const publishing = spawn('psql', [url, '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1'])
+    const closed = new Promise<number | null>(resolve => { publishing.on('close', resolve) })
+    const written = new Promise<void>(resolve => { publishing.stdout.once('data', () => resolve()) })
+    publishing.stdin.end(`begin; update public.landing_pages set visible = true where id = '${id}' returning 'written'; select pg_sleep(1.5); commit;`)
+    await written
+    expect((await page(id))?.first_published_at).toBeNull()
+    expect(await changePageAddress(by(), id, slug('race-new'))).toMatchObject({ success: false, error: expect.stringContaining('has been public') })
+    expect(await closed).toBe(0)
+    expect(await page(id)).toMatchObject({ slug: slug('race'), visible: true })
   })
 })
 

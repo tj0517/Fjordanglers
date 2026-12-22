@@ -33,6 +33,11 @@ export async function duplicatePage(...args: ActionArgs<typeof hubPage.duplicate
   return hubPage.duplicatePage(panelWriter(userId), ...args)
 }
 
+export async function changePageAddress(...args: ActionArgs<typeof hubPage.changePageAddress>) {
+  const { userId } = await requireStaff()
+  return hubPage.changePageAddress(panelWriter(userId), ...args)
+}
+
 export async function setPagePublic(...args: ActionArgs<typeof hubPage.setPagePublic>) {
   const { userId } = await requireStaff()
   return hubPage.setPagePublic(panelWriter(userId), ...args)

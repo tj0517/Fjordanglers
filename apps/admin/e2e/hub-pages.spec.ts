@@ -161,6 +161,16 @@ test('blank: a page with its own price list and form, and no offer', async ({ pa
   expect(await row(id)).toMatchObject({ visible: false, experience_id: null })
   const { data } = await db.from('landing_sections').select('type').eq('page_id', id).order('position')
   expect(data!.map(s => s.type)).toEqual(['offer_summary', 'guide_portraits', 'price_list', 'inquiry_form'])
+
+  // Never public: its address can still change; a reserved one is refused (FA-A.33).
+  const address = page.getByTestId('page-address')
+  await address.getByLabel('Address').fill('preview')
+  await address.getByRole('button', { name: 'Change' }).click()
+  await expect(address.getByRole('alert')).toContainText('used by the site itself')
+  await address.getByLabel('Address').fill(`${slug}-new`)
+  await address.getByRole('button', { name: 'Change' }).click()
+  await expect(address.getByRole('button', { name: 'Change' })).toBeDisabled()
+  expect(await row(id)).toMatchObject({ slug: `${slug}-new` })
 })
 
 test('an Iceland page duplicated under Patagonia: no offer, another offer; "the same" only for an offer of Patagonia', async ({ page }) => {

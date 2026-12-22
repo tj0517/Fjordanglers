@@ -4,6 +4,7 @@ import type { AdminLandingPage } from '@fa/db/landing-admin'
 import { getExperienceCmsAdmin } from '@fa/db/landing-experience'
 import { OfferVersionSwitch } from '@fa/ui/cms/offer-version-switch'
 import { CARD } from '@/components/guides/ui'
+import { PageAddress } from './page-address'
 import { DeletePage, PublishControl } from './publication'
 
 /** In the page's header: what visitors see, and deleting it while they do not. A country's own page has neither. */
@@ -18,6 +19,7 @@ export async function PageControls({ page }: { page: AdminLandingPage }) {
   return (
     <div className={`mb-10 grid gap-8 p-5 sm:grid-cols-2 ${CARD}`} data-testid="page-controls">
       {page.kind === 'page' && <PublishControl pageId={page.id} visible={page.visible} problems={problems} />}
+      {page.kind === 'page' && page.slug != null && <PageAddress key={page.slug} pageId={page.id} hubSlug={page.hubSlug} slug={page.slug} locked={page.oncePublic} />}
       {ofOffer && redirectsTo == null && offer != null && <OfferVersionSwitch experienceId={offer.offer.id} visible={page.visible} problems={offer.problems} />}
       {page.kind === 'page' && offer != null && <p className="text-sm f-body text-foreground/55">Linked experience: {offer.offer.name}</p>}
       {redirectsTo != null && (

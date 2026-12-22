@@ -88,6 +88,7 @@ const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
   createPageFromOffer:          () => actions.createPageFromOffer({ hubSlug: 'patagonia', slug: NEW_SLUG, offerId: offer.offerId }),
   createBlankPage:              () => actions.createBlankPage({ hubSlug: 'patagonia', slug: NEW_SLUG }),
   duplicatePage:                () => actions.duplicatePage({ hubSlug: 'patagonia', slug: NEW_SLUG, sourceId: offer.pageId, link: { type: 'none' } }),
+  changePageAddress:            () => actions.changePageAddress(hidden.id, 'never-written'),
   setPagePublic:                () => actions.setPagePublic(hidden.id, true),
   deletePage:                   () => actions.deletePage(hidden.id),
   saveLandingPage:              () => actions.saveLandingPage(offer.pageId, NOTHING),

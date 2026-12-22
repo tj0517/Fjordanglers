@@ -71,7 +71,10 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
   })
 }
 
-export type AdminLandingPage = LandingPage & Pick<LandingPageListItem, 'redirectsTo'>
+export type AdminLandingPage = LandingPage & Pick<LandingPageListItem, 'redirectsTo'> & {
+  /** The page has been public at least once, so its address stays (FA-A.33). */
+  oncePublic: boolean
+}
 
 /** One page with all its sections (hidden ones included), or null for an unknown id. */
 export async function getLandingPageForAdmin(id: string): Promise<AdminLandingPage | null> {
@@ -94,6 +97,7 @@ export async function getLandingPageForAdmin(id: string): Promise<AdminLandingPa
 
   return {
     ...landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL, page.experience_pages?.slug ?? null),
+    oncePublic: page.first_published_at != null,
     redirectsTo: page.kind === 'experience' && page.experience_id != null ? await offerRedirectTarget(db, page.experience_id) : null,
   }
 }
