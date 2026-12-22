@@ -60,6 +60,7 @@ vi.mock('@fa/db/server', async importOriginal => {
 
 import { addWaterToPage, moveWaterOnPage, removeWaterFromPage, saveMapWater, searchWaterCatalog } from '@/actions/map-waters'
 import { UnauthorizedError } from '@fa/db/auth/guards'
+import { changePageAddress } from '@fa/db/cms/hub-page-write'
 import { createServiceClient } from '@fa/db/server'
 
 const HUB = 'iceland'
@@ -214,6 +215,21 @@ describe('edit', () => {
     const { data: row } = await svc().from('map_waters').select('name, description, photos, guide_ids').eq('id', water()).single()
     expect(row).toEqual({ name: payload.name, description: payload.description, photos: payload.photos, guide_ids: [JON] })
     expect(await saveMapWater(pageId, water(), payload)).toEqual({ success: true, changed: false, waterId: water() })
+  })
+
+  it('after the page’s address changed: its photos from the old folder still save, a new foreign one does not (FA-A.33)', async () => {
+    const by = { userId: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01', changed: () => {} }
+    const kept = { name: 'Tungufljót (upper)', description: '', photos: [photo(`${HUB}/${SLUG}`, 'tungu')], guideIds: [JON] }
+    expect(await saveMapWater(pageId, water(), kept)).toMatchObject({ success: true })
+    expect(await changePageAddress(by, pageId, `${SLUG}-moved`)).toMatchObject({ success: true, changed: true })
+    try {
+      expect(await saveMapWater(pageId, water(), { ...kept, name: 'Tungufljót renamed' })).toMatchObject({ success: true, changed: true })
+      const added = { ...kept, photos: [...kept.photos, photo(`${HUB}/${SLUG}`, 'never-on-the-water')] }
+      expect(await saveMapWater(pageId, water(), added)).toMatchObject({ success: false, fieldErrors: { 'photos.1': expect.any(String) } })
+    } finally {
+      await changePageAddress(by, pageId, SLUG)
+      await svc().from('audit_log').delete().eq('table_name', 'landing_pages').eq('record_id', pageId)
+    }
   })
 
   it('a guide that does not exist, and a photo from another page’s folder, are refused at their fields (red proof)', async () => {

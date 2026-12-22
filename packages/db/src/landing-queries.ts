@@ -570,8 +570,10 @@ export interface PageWithGuides {
   page: GuideLandingPage
   /** Lower-case ids, as stored: a guide who is not on the site is still here. */
   guideIds: Set<string>
-  /** The page's offer when its "Your guides" names nobody, so the offer's guides are drawn (FA-A.33). */
+  /** An offer's page whose "Your guides" names nobody: that offer's guides are drawn (FA-A.33). */
   offerGuidesOf: string | null
+  /** A page whose hub guides section names nobody: the guides of the hub's active offers are drawn. */
+  hubGuidesOf: string | null
 }
 
 /** Every visible page whose address can be built, in hub/slug order. Throws on a failed read. */
@@ -608,6 +610,7 @@ export async function readPagesWithGuides(db: SupabaseClient<Database>): Promise
   const guidesByPage = new Map<string, Set<string>>(pageIds.map(id => [id, new Set<string>()]))
   const withPortraits = new Set<string>()
   const emptyPortraits = new Set<string>()
+  const emptyHubGuides = new Set<string>()
   for (const s of sectionsRes.data ?? []) {
     const pageId = s.page_id
     if (pageId == null) continue
@@ -616,6 +619,7 @@ export async function readPagesWithGuides(db: SupabaseClient<Database>): Promise
       withPortraits.add(pageId)
       if (guideIds.length === 0) emptyPortraits.add(pageId)
     }
+    if (s.type === 'hub_guides' && guideIds.length === 0) emptyHubGuides.add(pageId)
     guideIds.forEach(id => guidesByPage.get(pageId)?.add(id))
   }
   for (const link of watersRes.data ?? []) {
@@ -623,7 +627,10 @@ export async function readPagesWithGuides(db: SupabaseClient<Database>): Promise
     for (const id of link.map_waters?.guide_ids ?? []) guidesByPage.get(link.page_id)?.add(id.toLowerCase())
   }
   return live.map(({ id, offerId, page }) => ({
-    id, page, guideIds: guidesByPage.get(id) ?? new Set(), offerGuidesOf: emptyPortraits.has(id) ? offerId : null,
+    id, page, guideIds: guidesByPage.get(id) ?? new Set(),
+    // A page under a country draws only who is chosen on it, also when it is linked to an offer.
+    offerGuidesOf: page.kind === 'experience' && emptyPortraits.has(id) ? offerId : null,
+    hubGuidesOf: emptyHubGuides.has(id) ? page.hubSlug : null,
   }))
 }
 

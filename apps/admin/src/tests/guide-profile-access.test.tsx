@@ -202,6 +202,8 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
     await save()
     await actions.showGuideOnSite({ guideId: guide.id })
     offer = await createTestOfferPage({ title: `FA-A.33 hide ${tag}`, visible: true })
+    // The country's page draws the guides of its offers by itself.
+    const country = { id: sql("select id from public.landing_pages where kind = 'hub' and hub_slug = 'patagonia'"), path: '/patagonia', title: expect.any(String) }
     const listed = { id: offer.pageId, path: offer.path, title: `FA-A.33 hide ${tag}` }
 
     // Chosen in the section, then only through the offer with nobody chosen.
@@ -215,10 +217,10 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
     expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [] })).toMatchObject({ ok: true })
     await actions.showGuideOnSite({ guideId: guide.id })
     sql(`update public.experience_guides set guide_id = '${guide.id}' where experience_id = '${offer.offerId}'`)
-    expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [randomUUID()] })).toEqual({ ok: false, confirm: [listed] })
+    expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [randomUUID()] })).toEqual({ ok: false, confirm: [country, listed] })
     expect(sql(`select is_hidden from public.guides where id = '${guide.id}'`)).toBe('f')
 
-    expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [listed.id] })).toMatchObject({ ok: true })
+    expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [country.id, listed.id] })).toMatchObject({ ok: true })
     expect(sql(`select is_hidden from public.guides where id = '${guide.id}'`)).toBe('t')
   })
 

@@ -2,7 +2,7 @@
 id: FA-A.33
 title: Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu
 stage: A
-status: review
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -12,7 +12,7 @@ branch: feat/fa-a.33-panel-fixes
 depends_on: [FA-A.16, FA-A.31]
 pipe: D
 blocked_by_questions: []
-touches_db: false
+touches_db: true
 touches_prod: false
 estimate_h: 12
 owner: tj
@@ -90,6 +90,12 @@ Public profile                            Not on the site   [Show on the site]
 **D. Adres strony (nieobowiązkowe, na końcu).** W nagłówku strony `/<kraj>/<strona>` można zmienić adres, dopóki
 strona nigdy nie była publiczna. Potem adres jest tylko do odczytu, z powodem.
 
+**E. Jedna oferta, wiele stron (dodane po review, 22 XII).** Uwaga „usunąć przypisywanie do lokalizacji i żeby nie było
+automatycznego przypisywania" dotyczyła przypisania strony do **oferty**. Część B zostaje.
+Oferta może mieć dowolnie wiele publicznych stron pod krajem. Dziś baza (`landing_pages_one_public_page_per_offer`) i
+panel (`publicPageOfOffer`) pozwalają na jedną; prod 2026-12-22: `patagonia-puerto-natales` ma 4 strony, publiczna jest
+tylko `/patagonia/chinook`, trzech pozostałych nie da się opublikować. Stary adres oferty prowadzi do jednej, zapisanej strony.
+
 ## Zakres
 Kolejność A → B → C → D, osobne commity. D odpada bez pytania, jeśli wymagałoby migracji; wpisz to wtedy w raport.
 
@@ -124,7 +130,19 @@ Kolejność A → B → C → D, osobne commity. D odpada bez pytania, jeśli wy
 - [ ] Akcja z `requireStaff()`: tylko `kind = 'page'` z `first_published_at IS NULL`, reguły adresu jak przy tworzeniu,
       wiersz w `audit_log`; tekst „It cannot be changed later." poprawiony
 
+**E** (migracja: plan zatwierdza tj przed napisaniem; osobny PR od `main`, działa ze starym kodem)
+- [ ] E1. Dowolnie wiele publicznych stron `kind = 'page'` na ofertę; znika odmowa „already has a public page"
+- [ ] E2. „From an experience" pyta o przypisanie, nic nie zaznaczone z góry; bez przypisania ceny ręczne, jak w Duplicate → „No experience"
+- [ ] E3. Przypisanie da się zmienić albo zdjąć na istniejącej stronie; panel najpierw mówi, co się zmieni w cenach i zapytaniach
+- [ ] E4. `/experiences/<oferta>` prowadzi do jednej zapisanej strony; publikacja kolejnej tego nie zmienia
+      (`getOfferRedirect`, `getOfferAddresses`, `offerRedirectTarget`, `listLandingPagesForAdmin`)
+- [ ] E5. Zapytanie z każdej z tych stron zachowuje ofertę i `page_slug`
+
 ## Gotowe, gdy
+- [ ] (E) Testy, najpierw czerwone: dwie publiczne strony jednej oferty; przekierowanie bez zmian po publikacji i po ukryciu
+      drugiej; ukrycie strony, do której prowadzi; zapytanie z obu stron; publiczna strona nie dostanie oferty nieaktywnej
+      ani z innego kraju
+- [ ] (E) Przed merge kodu i po wdrożeniu: odczyt prod, czy oferta z publiczną stroną nie ma znacznika na ukrytej albo na żadnej
 - [ ] Test: strona oferty z wyborem w sekcji i ofertą bez przewodników rysuje wybranych, w kolejności z sekcji;
       **czerwony na kodzie z `main`** (wynik wklejony)
 - [ ] Test: pusta sekcja rysuje przewodników oferty; gdy oba są niepuste, wygrywa sekcja; nieaktywny albo ukryty się nie rysuje
@@ -149,7 +167,7 @@ Kolejność A → B → C → D, osobne commity. D odpada bez pytania, jeśli wy
 - Przypinanie przewodników do ofert i to, do kogo trafia zapytanie: bez zmian, dalej z oferty
 - Zmiana adresu strony, która była publiczna (przekierowanie 301 i migracja) → wiersz w `docs/deferred-tasks.md`
 - Usuwanie przewodnika, model rozliczenia i Stripe: zostają w starym panelu. Pola FA-A.10, aplikacja przewodników
-- Migracje. Pola sezonu i gatunków w ustawieniach kraju. Nowy wygląd panelu, rama, menu i zakładki → FA-A.32
+- Migracje inne niż część E. Pola sezonu i gatunków w ustawieniach kraju. Nowy wygląd panelu, rama, menu i zakładki → FA-A.32
 Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 
 ## Bramki STOP
@@ -181,3 +199,11 @@ git diff --stat origin/main...HEAD
   `docs/proofs/FA-A.33/red.txt`; zrzuty 1440 i 390 px w tym samym katalogu.
 - 2026-12-22, kolizja: przed ekranami panelu tor A nie miał zmian w `apps/admin/src`; o 13:24 doszedł commit `b5de9ac9`
   (54 pliki, m.in. usuwa `components/guides/ui.tsx`, z którego korzystają ekrany profilu). Kolejność rozstrzyga tj.
+- 2026-12-22, odczyt prod z pierwszego punktu zakresu (SELECT, `curl`): wybrani w sekcji / przewodnicy oferty na 6 stronach NZ:
+  `1` 1/0, `adventure-days` 2/0, `half-and-full-day-trips` 2/0, `multi-day-trips` 2/0 (i druga, pusta sekcja), `north-island` 2/0,
+  `saltwater-fly-fishing` 2/0; w HTML żadnej z nich nie ma `guide_portraits`. `guides`: 29 aktywnych widocznych, 4 aktywnych
+  ukrytych, 6 `pending` ukrytych bez adresu, 1 `suspended` ukryty bez adresu. `guides_active_requires_slug`: aktywny musi mieć
+  niepusty adres; `audit_guides`: AFTER INSERT/UPDATE/DELETE, `audit_trigger_fn()`.
+- 2026-12-22, e2e panelu na gałęzi: 50 z 52. Czerwone `inquiries.spec.ts:31` i `:71`; te same dwa, puszczone osobno na czystym
+  `main` (`fe00d2e5`), padają tak samo (5 z 7 zielonych).
+- 2026-12-22, review: poprawki wód po zmianie adresu, stron wymienianych przy ukrywaniu i testy wyścigów; czerwone wyniki w `red.txt`.

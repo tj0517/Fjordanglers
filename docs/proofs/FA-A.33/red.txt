@@ -35,3 +35,28 @@ AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
  FAIL  src/cms/hub-page-write.test.ts > the address of a page never public (FA-A.33) > RED: the page is published while its address is being changed
 AssertionError: expected { success: true, changed: true, …(1) } to match object { success: false, …(1) }
       Tests  1 failed | 23 skipped (24)
+
+# Review fixes, tests before the fix
+     × after the page’s address changed: its photos from the old folder still save, a new foreign one does not (FA-A.33) 263ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/actions/__tests__/map-waters-actions.test.ts > edit > after the page’s address changed: its photos from the old folder still save, a new foreign one does not (FA-A.33)
+AssertionError: expected { success: false, …(2) } to match object { success: true, changed: true }
+      Tests  1 failed | 14 passed (15)
+     × the country’s page, while it draws the guides of its offers by itself 90ms
+     × not a page under a country with nobody chosen: it draws nobody, whatever its offer 16ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/guides/profile-write.test.ts > the pages hiding a guide names > the country’s page, while it draws the guides of its offers by itself
+AssertionError: expected [ '/norway/t-linked-63970588' ] to include '/norway'
+ FAIL  src/guides/profile-write.test.ts > the pages hiding a guide names > not a page under a country with nobody chosen: it draws nobody, whatever its offer
+AssertionError: expected [ '/norway/t-linked-63970588' ] to not include '/norway/t-linked-63970588'
+      Tests  2 failed | 2 passed (4)
+
+# The two races, without the status condition and without the 23505 mapping
+     × the address is not changed when the profile is shown on the site in the meantime 1650ms
+     × two guides saved with the same address: one gets it, the other is told it is taken 1557ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/guides/profile-write.test.ts > RED: two people at once > the address is not changed when the profile is shown on the site in the meantime
+AssertionError: expected { ok: true, …(1) } to deeply equal { ok: false, refusal: 'changed' }
+ FAIL  src/guides/profile-write.test.ts > RED: two people at once > two guides saved with the same address: one gets it, the other is told it is taken
+AssertionError: expected { ok: false, refusal: 'failed' } to deeply equal { ok: false, refusal: 'slug_taken' }
+      Tests  2 failed | 2 skipped (4)
