@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { SEASON_PAGE_GROUPS, type SeasonPageErrors, type SeasonPageKey } from '@fa/db/shared/season-page/texts'
 import { saveSeasonPageTexts, type SeasonPageSaveResult } from '@/actions/season-page'
 import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/guides/ui'
@@ -10,7 +9,6 @@ type Form = Record<SeasonPageKey, string>
 
 /** Every text of /2027 in the order of the page, and the switch that puts it on the site. */
 export function SeasonPageEditor({ initial, initialVisible }: { initial: Form; initialVisible: boolean }) {
-  const router = useRouter()
   const [form, setForm] = useState(initial)
   const [visible, setVisible] = useState(initialVisible)
   const [saved, setSaved] = useState(JSON.stringify([initial, initialVisible]))
@@ -27,7 +25,6 @@ export function SeasonPageEditor({ initial, initialVisible }: { initial: Form; i
       if (!result.ok) return setMessage({ tone: 'error', text: result.message })
       setSaved(JSON.stringify([form, visible]))
       setMessage({ tone: 'done', text: visible ? 'Saved. The page shows it now.' : 'Saved. The page is off.' })
-      router.refresh()
     })
   }
 

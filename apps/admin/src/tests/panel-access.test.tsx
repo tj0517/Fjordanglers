@@ -221,7 +221,7 @@ describe('signed in', () => {
     const { page, screen } = await open('/numbers')
     expect(page).toContain('>No access</h1>')
     expect(page).not.toContain('Numbers')
-    expect(menuOf(screen)).toHaveLength(5)
+    expect(menuOf(screen)).toHaveLength(6)
     expect(renderOf('/numbers')).not.toHaveBeenCalled()
   })
 
