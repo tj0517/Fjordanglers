@@ -54,6 +54,8 @@ const EMITTED_EVENT_TYPES = [
   'inquiry.return_date_changed', // a person changes the date of a postponed inquiry in place (FA-A.23, changeReturnDate); payload: from, to ('YYYY-MM-DD'); phase unchanged
   'inquiry.lost',             // transition('lost') with a lost_reason_code
   'trip.completed',           // trip finished
+  'trip.dates_confirmed',     // a person confirms the trip dates on "Opieka" (FA-A.29, care_confirm_dates, same transaction); payload: trip_start, trip_end ('YYYY-MM-DD')
+  'trip.care_contact_done',   // a person ticks a care contact on "Opieka" (FA-A.29, care_mark_done, same transaction); payload: contact (cared|before_30|before_7|after_trip); phase unchanged
   'agent.auto_send_decided',  // hybrid auto-send decision: score, send, reasons (FA-1.27)
   'deposit.amount_set',       // admin sets deposit amount (FA-1.28); payload: amount_cents, currency, eur_rate, eur_rate_at
   'inquiry.history_corrected', // admin corrects a past fact by hand (FA-1.38, correctReceivedDate); payload: field, from, to
