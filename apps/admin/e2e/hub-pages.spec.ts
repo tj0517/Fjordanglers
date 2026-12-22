@@ -167,6 +167,7 @@ test('blank: a page with its own price list and form, and no offer', async ({ pa
   await address.getByLabel('Address').fill('preview')
   await address.getByRole('button', { name: 'Change' }).click()
   await expect(address.getByRole('alert')).toContainText('used by the site itself')
+  slugs.push(`${slug}-new`)
   await address.getByLabel('Address').fill(`${slug}-new`)
   await address.getByRole('button', { name: 'Change' }).click()
   await expect(address.getByRole('button', { name: 'Change' })).toBeDisabled()

@@ -1,0 +1,37 @@
+# FA-A.33 A: the new tests against the code of main (before the fix)
+
+## apps/web offer-page-guides.test.tsx
+     × the offer has no guides: the chosen ones are drawn, in the section’s order 111ms
+     × both have guides: the section wins 87ms
+     ✓ nobody chosen: the offer’s guides 57ms
+     × RED: a chosen guide who is not active or is hidden is not drawn 56ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/tests/data-layer/offer-page-guides.test.tsx > “Your guides” on an offer’s page > the offer has no guides: the chosen ones are drawn, in the section’s order
+AssertionError: expected null to deeply equal [ 'Bruno', 'Astrid' ]
+ FAIL  src/tests/data-layer/offer-page-guides.test.tsx > “Your guides” on an offer’s page > both have guides: the section wins
+AssertionError: expected [ 'Jon' ] to deeply equal [ 'Astrid' ]
+ FAIL  src/tests/data-layer/offer-page-guides.test.tsx > “Your guides” on an offer’s page > RED: a chosen guide who is not active or is hidden is not drawn
+AssertionError: expected [ 'Jon' ] to deeply equal [ 'Astrid' ]
+      Tests  3 failed | 1 passed (4)
+
+## packages/db
+     × guide_portraits: the guides chosen in the section win over the offer’s, each section on its own (FA-A.33) 11ms
+     × keeps the guides chosen on the offer’s page, in their order; a section with nobody chosen gets the offer’s (FA-A.33) 55ms
+     × keeps them when the offer has no guides at all 88ms
+     × a shared “Your guides” with people in it stays shared; an empty one becomes the copy’s own, with the offer’s guides 48ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/cms/hub-page-write.test.ts > from an experience > keeps the guides chosen on the offer’s page, in their order; a section with nobody chosen gets the offer’s (FA-A.33)
+AssertionError: expected [ …(2) ] to deeply equal [ [ …(2) ], …(1) ]
+ FAIL  src/cms/hub-page-write.test.ts > from an experience > keeps them when the offer has no guides at all
+ FAIL  src/cms/hub-page-write.test.ts > from an experience > a shared “Your guides” with people in it stays shared; an empty one becomes the copy’s own, with the offer’s guides
+AssertionError: expected { …(16) } to match object { …(2) }
+ FAIL  src/shared/landing/experience-cms.test.ts > pageWithOffer — the offer’s numbers, never the section’s > guide_portraits: the guides chosen in the section win over the offer’s, each section on its own (FA-A.33)
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+      Tests  4 failed | 33 passed (37)
+
+# D: the address change without the condition in the write (publication in the meantime)
+     × RED: the page is published while its address is being changed 1565ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/cms/hub-page-write.test.ts > the address of a page never public (FA-A.33) > RED: the page is published while its address is being changed
+AssertionError: expected { success: true, changed: true, …(1) } to match object { success: false, …(1) }
+      Tests  1 failed | 23 skipped (24)

@@ -177,3 +177,7 @@ git diff --stat origin/main...HEAD
 - 2026-12-22, tj: jedno zadanie zamiast trzech.
 - 2026-12-22, założenia, których tj jeszcze nie potwierdził (rozstrzyga na podglądzie): „strona tytułowa (na zdjęciu)" =
   strona kraju i ramka faktów na jej zdjęciu; układ ekranu profilu; profil niezależny od pól wewnętrznych.
+- 2026-12-22, realizacja: część D zrobiona bez migracji. Czerwone wyniki (A na kodzie z `main`, D bez warunku w zapisie):
+  `docs/proofs/FA-A.33/red.txt`; zrzuty 1440 i 390 px w tym samym katalogu.
+- 2026-12-22, kolizja: przed ekranami panelu tor A nie miał zmian w `apps/admin/src`; o 13:24 doszedł commit `b5de9ac9`
+  (54 pliki, m.in. usuwa `components/guides/ui.tsx`, z którego korzystają ekrany profilu). Kolejność rozstrzyga tj.
