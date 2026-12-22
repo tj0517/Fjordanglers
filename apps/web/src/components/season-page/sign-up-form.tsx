@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
+import { PREVIEW_PARAM } from '@fa/db/shared/cms/preview'
 import type { NewsletterList } from '@fa/db/shared/newsletter'
 import s from './season-page.module.css'
 
@@ -36,10 +37,12 @@ export function SignUpForm({ list, label, button, buttonClass, consent, done }: 
     if (!/^\S+@\S+\.\S+$/.test(email)) return refuse(NOT_AN_EMAIL)
     setError(null)
     setState('sending')
+    // In /2027/preview the panel's signed link is passed on; the server checks it (an admin needs none).
+    const link = new URLSearchParams(window.location.search).get(PREVIEW_PARAM)
     const response = await fetch('/api/newsletter', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, list, website: data.get('website') }),
+      body: JSON.stringify({ email, list, website: data.get('website'), ...(link != null && { [PREVIEW_PARAM]: link }) }),
     }).catch(() => null)
     if (response?.ok) return setState('done')
     refuse(response?.status === 400 ? NOT_AN_EMAIL : response?.status === 429 ? TOO_MANY : FAILED)
