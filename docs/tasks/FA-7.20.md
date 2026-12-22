@@ -60,3 +60,17 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ## Notatki z realizacji
 - Kolejność jest dowolna: nowy kod bez migracji daje 404 na `/2027`, migracja bez kodu niczego nie zmienia.
 - Zdjęcie na górze i linia rzutu są w kodzie, bo linia jest narysowana pod to jedno zdjęcie.
+- 2026-12-22, poprawki po review #312 (gałąź `fix/fa-7.20-acceptance`), decyzje tj:
+  - Retencja danych newslettera (AskUserQuestion): „Until they leave” — dane zapisu, także niepotwierdzonego, trzymamy, dopóki osoba jest na liście; usuwamy na prośbę o wypisanie.
+  - Szerokość sekcji na `/2027`: blok „Pick your month” ma krawędzie bloku 10% i biletu na każdej szerokości, z wewnętrznym odstępem; zdjęcie na górze zostaje na całą szerokość, reszta wyglądu bez zmian. Jedyny wyjątek od „wygląd /2027 się nie zmienia”.
+  - Zapis z podglądu: przy wyłączonej stronie formularze w `/2027/preview` działają jak na stronie publicznej dla admina albo z ważnym podpisanym linkiem z panelu; serwer sprawdza ten sam dostęp co `/2027/preview`. Bez ważnego dostępu nadal 410 i nic się nie zapisuje. Jedyny wyjątek od „przy ukrytej stronie nowe zapisy dostają 410”.
+  - Link w mailu działa swoje 7 dni także wtedy, gdy stronę wyłączono w międzyczasie; `/2027` zostaje 404.
+
+## Decyzje techniczne
+- 2026-12-22 · Przy wyłączonej stronie strona potwierdzenia pokazuje się tylko dla linku w jego 7 dniach (`signupStateOf` zwraca `current`); potwierdzony link starszy niż 7 dni daje wtedy 404 · ściślej z dwóch opcji, nic nie zdradza po terminie · odrzucone: pokazywać „You are on the list” bez końca, jak przy włączonej stronie.
+- 2026-12-22 · Teksty dla ważnego linku przy wyłączonej stronie czyta nowa `getSeasonPageTexts()` (service role) · token jest dowodem, jak przy przycisku · odrzucone: otwarcie odczytu ukrytej strony w RLS (zmiana schematu).
+- 2026-12-22 · Formularz przekazuje parametr `link` z adresu podglądu do `POST /api/newsletter`; serwer woła `previewAccess()` i `getSeasonPagePreview()` — te same funkcje co `/2027/preview` · jedno miejsce prawdy o dostępie · odrzucone: osobny znacznik „preview” w ciele żądania.
+- 2026-12-22 · Zapis z podglądu ma `source_path` `/2027` · token podglądu nie może trafić do bazy, a w panelu wiersz ma wyglądać jak każdy inny · odrzucone: `/2027/preview`.
+- 2026-12-22 · „Season one booking” liczy depozyty od 1 I 2026 do 31 XII 2026 (dodana dolna granica) · definicja tj „deposit paid in 2026”; na prod 0 depozytów sprzed 2026, więc dziś bez zmiany wyniku · odrzucone: zostawić bez dolnej granicy.
+- 2026-12-22 · Testy przełączające stronę są w dwóch plikach, które nigdy nie biegną naraz (`packages/db/src/season-page-access.test.ts`, potem `apps/admin/src/tests/season-page-save.test.tsx`); test strony potwierdzenia w `apps/web` podmienia tylko `getSeasonPage` · pliki jednego pakietu biegną równolegle, a `apps/web` i `apps/admin` też · odrzucone: blokada w bazie.
+- 2026-12-22 · Blok miesięcy: `.year` ma szerokość `.wrap` (`min(1200px, 100% - 40px)`), treść w nim `margin-inline: clamp(20px, 4.5vw, 64px)` · te same krawędzie co blok 10% i bilet · odrzucone: przeniesienie sekcji do `.wrap` w JSX (zmiana struktury bez potrzeby).
