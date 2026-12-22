@@ -7,7 +7,7 @@ import { deleteArea } from '@/actions/guides'
 import type { PriceView } from '@/lib/guide-view'
 import { useSave } from '@/lib/use-save'
 import { Dates, EntryText, rangeOf, redated, type DateRange } from './price-parts'
-import { Button, ErrorText, SMALL_LABEL } from './ui'
+import { Button, ErrorText, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
 
 type Choice = 'all_areas' | 'history'
 
@@ -62,21 +62,21 @@ export function DeleteArea({ guideId, area, areas, entries, onStale, onClose }: 
   return (
     <dialog
       ref={dialog} aria-label={`Delete ${area.name}`}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-primary/8 bg-white px-4 py-5 backdrop:bg-primary/40 lg:px-6"
+      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-card border border-line bg-surface px-4 py-5 text-primary shadow-pop backdrop:bg-scrim/50 lg:px-6"
       onCancel={(e) => { e.preventDefault(); if (!pending) onClose() }}
     >
-      <h3 className="text-foreground text-lg font-bold f-display break-words">Delete <span className="f-body">“{area.name}”</span>?</h3>
+      <h3 className={`${SECTION_TITLE} break-words`}>Delete “{area.name}”?</h3>
 
       {pinned.length > 0 && groups.length === 0 && (
         <>
-          <p className="mt-2 text-sm f-body text-foreground/55">
+          <p className="mt-2 text-[13.5px] text-muted">
             {pinned.length === 1 ? 'This price is' : `These ${pinned.length} prices are`} pinned to it. What happens to {pinned.length === 1 ? 'it' : 'them'}?
           </p>
           <ul className="mt-3 grid gap-3">
             {pinned.map(entry => (
               <li key={entry.id}>
                 <EntryText entry={entry} areas={areas} />
-                <p className="text-xs f-body text-foreground/45">{entry.decided == null ? 'proposed' : `✓ confirmed (${entry.decided})`}</p>
+                <p className="text-[12.5px] text-muted">{entry.decided == null ? 'proposed' : `✓ confirmed (${entry.decided})`}</p>
               </li>
             ))}
           </ul>
@@ -107,13 +107,13 @@ export function DeleteArea({ guideId, area, areas, entries, onStale, onClose }: 
           </div>
         )
         const option = (label: string, next: Settled) => (
-          <label className="flex items-center gap-2 text-sm f-body text-foreground">
+          <label className="flex min-h-11 items-center gap-2 text-[13.5px] lg:min-h-7">
             <input type="radio" name={`clash-${key}`} disabled={pending} checked={answer?.keep === next.keep} onChange={() => settle(next)} />
             {label}
           </label>
         )
         return (
-          <div key={key} role="group" aria-label="Two prices for the same thing" className="mt-3 rounded-xl border border-accent/35 bg-accent/5 px-3 py-3 lg:px-4">
+          <div key={key} role="group" aria-label="Two prices for the same thing" className="mt-3 rounded-control border border-control bg-wash px-3 py-3 lg:px-4">
             <div className="grid gap-4 sm:grid-cols-2">
               {side(`From ${area.name}`, group.moved)}
               {side('Already valid for all areas', group.current)}

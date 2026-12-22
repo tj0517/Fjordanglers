@@ -8,8 +8,9 @@ import { FIELD_LABELS, MONTHS, optionText, valueText } from '@/lib/guide-text'
 import type { FieldView } from '@/lib/guide-view'
 import { STALE } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
+import { FIELD_GRID } from './field-grid'
 import { Source } from './source'
-import { Button, ErrorText, INPUT } from './ui'
+import { Button, ErrorText, INPUT } from '@/components/ui/controls'
 
 /**
  * `valueId`: the value being corrected, null = typed into an empty field. `warned`: the person was told
@@ -52,56 +53,56 @@ export function FieldRow({ guideId, field }: { guideId: string; field: FieldView
   const empty = confirmed == null && proposed.length === 0
 
   return (
-    <div data-field={key} className="px-4 py-3 lg:grid lg:grid-cols-[12rem_1fr] lg:gap-6 lg:px-5">
-      <p className="text-sm f-body text-foreground/55">{label}</p>
-      <div className="mt-1 min-w-0 lg:mt-0">
+    <div data-field={key} className={FIELD_GRID}>
+      <p className="min-w-0 text-[12.5px] text-muted lg:text-[13.5px]">{label}</p>
+      <div className={`col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 ${empty && editing == null && error == null ? 'max-lg:hidden' : ''}`}>
         {confirmed != null && (
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <div className="min-w-0">
-              <p className="text-sm f-body text-foreground whitespace-pre-wrap break-words">{valueText(key, confirmed.value)}</p>
-              <p className="text-xs f-body text-foreground/45">✓ confirmed ({confirmed.decided})</p>
-            </div>
-            <div className="flex gap-2">
-              <Button disabled={pending || editing != null} onClick={() => edit(confirmed.id, fieldValueToText(confirmed.value))}>Correct</Button>
-              <Button disabled={pending} onClick={() => decide(confirmed.id, { kind: 'withdraw' })}>Withdraw</Button>
-            </div>
-          </div>
+          <>
+            <p className="whitespace-pre-wrap break-words">{valueText(key, confirmed.value)}</p>
+            <p className="text-[12.5px] text-muted">✓ confirmed ({confirmed.decided})</p>
+          </>
         )}
 
         {proposed.length > 0 && (
           <div className={`grid gap-2 ${confirmed != null ? 'mt-3' : ''} ${proposed.length > 1 ? 'sm:grid-cols-2' : ''}`}>
             {proposed.map(p => (
-              <div key={p.id} data-proposal className="min-w-0 rounded-xl border border-accent/35 bg-accent/5 px-3 py-2.5">
-                <p className="text-sm f-body text-foreground whitespace-pre-wrap break-words">{valueText(key, p.value)}</p>
+              <div key={p.id} data-proposal className="min-w-0 rounded-control border border-control bg-wash px-3 py-2.5">
+                <p className="whitespace-pre-wrap break-words font-semibold">{valueText(key, p.value)}</p>
                 <Source source={p.source} />
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button tone="primary" disabled={pending} onClick={() => decide(p.id, { kind: 'confirm' })}>Confirm</Button>
-                  <Button disabled={pending || editing != null} onClick={() => edit(p.id, fieldValueToText(p.value))}>Correct</Button>
-                  <Button disabled={pending} onClick={() => decide(p.id, { kind: 'reject' })}>Reject</Button>
+                  <Button size="sm" tone="primary" disabled={pending} onClick={() => decide(p.id, { kind: 'confirm' })}>Confirm</Button>
+                  <Button size="sm" disabled={pending || editing != null} onClick={() => edit(p.id, fieldValueToText(p.value))}>Correct</Button>
+                  <Button size="sm" disabled={pending} onClick={() => decide(p.id, { kind: 'reject' })}>Reject</Button>
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        {empty && editing == null && (
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-sm f-body text-foreground/30">—</span>
-            <Button disabled={pending} onClick={() => edit(null, '')}>Add</Button>
-          </div>
-        )}
+        {empty && editing == null && <span className="text-muted max-lg:hidden">—</span>}
 
         {editing != null && (
           <form className={empty ? '' : 'mt-3'} onSubmit={(e) => { e.preventDefault(); save(editing) }}>
             <Editor fieldKey={key} label={label} text={editing.text} disabled={pending} onChange={text => setEditing({ ...editing, text })} />
             <div className="mt-2 flex gap-2">
-              <Button tone="primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
-              <Button disabled={pending} onClick={() => { setError(null); setEditing(null) }}>Cancel</Button>
+              <Button size="sm" tone="primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
+              <Button size="sm" disabled={pending} onClick={() => { setError(null); setEditing(null) }}>Cancel</Button>
             </div>
           </form>
         )}
         <ErrorText>{error}</ErrorText>
       </div>
+      {confirmed != null && (
+        <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">
+          <Button size="sm" disabled={pending || editing != null} onClick={() => edit(confirmed.id, fieldValueToText(confirmed.value))}>Correct</Button>
+          <Button size="sm" disabled={pending} onClick={() => decide(confirmed.id, { kind: 'withdraw' })}>Withdraw</Button>
+        </div>
+      )}
+      {empty && editing == null && (
+        <div className="col-start-2 row-start-1 lg:col-start-3">
+          <Button size="sm" disabled={pending} onClick={() => edit(null, '')}>Add</Button>
+        </div>
+      )}
     </div>
   )
 }

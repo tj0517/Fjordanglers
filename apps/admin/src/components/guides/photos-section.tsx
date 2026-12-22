@@ -1,12 +1,14 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
+import { Plus } from 'lucide-react'
 import { uploadToGuideStorage } from '@fa/db/guide-files-upload'
 import type { PhotoUse } from '@fa/db/guides/files'
 import { GUIDE_PHOTO_TYPES_TEXT } from '@fa/db/shared/guides/files'
 import { deletePhoto, finishPhotoUpload, photoUses, preparePhotoUpload } from '@/actions/guide-management'
 import { useSave } from '@/lib/use-save'
-import { Button, CARD, ErrorText } from './ui'
+import { Button, CARD, ErrorText, SECTION_TITLE } from '@/components/ui/controls'
+import { EmptyState } from '@/components/ui/states'
 
 export interface PhotoView { id: string; url: string }
 
@@ -61,33 +63,38 @@ export function PhotosSection({ guideId, photos }: { guideId: string; photos: Ph
   }
 
   return (
-    <section aria-label="Photos">
-      <h2 className="mt-8 mb-2 text-foreground text-lg font-bold f-display">Photos</h2>
-      <div className={`${CARD} px-4 py-3 text-sm f-body text-primary`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={input} type="file" aria-label="Photo to add" className="sr-only" data-testid="photo-input"
-            accept=".jpg,.jpeg,.png,.webp"
-            onChange={e => { const f = e.target.files?.[0]; if (f != null) add(f) }}
-          />
-          <Button tone="primary" onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Working…' : 'Add'}</Button>
-          <span className="text-xs text-primary/45">{GUIDE_PHOTO_TYPES_TEXT}</span>
+    <section aria-label="Photos" className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className={SECTION_TITLE}>Photos</h2>
+          <p className="text-[12.5px] text-muted">{GUIDE_PHOTO_TYPES_TEXT}</p>
         </div>
-        <ErrorText>{error ?? save.error}</ErrorText>
-        {photos.length === 0
-          ? <p className="mt-3 text-primary/45">No photos yet.</p>
-          : (
-            <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5" aria-label="Guide photos">
-              {photos.map((p, i) => (
-                <li key={p.id} className="flex flex-col gap-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a thumbnail from the public bucket, any host */}
-                  <img src={p.url} alt={`Photo ${i + 1}`} className="aspect-square w-full rounded-xl object-cover bg-primary/4" loading="lazy" />
-                  <Button onClick={() => remove(p.id)} disabled={busy || save.pending}>delete</Button>
-                </li>
-              ))}
-            </ul>
-          )}
+        <input
+          ref={input} type="file" aria-label="Photo to add" className="sr-only" data-testid="photo-input"
+          accept=".jpg,.jpeg,.png,.webp"
+          onChange={e => { const f = e.target.files?.[0]; if (f != null) add(f) }}
+        />
+        <Button tone="accent" onClick={() => input.current?.click()} disabled={busy}>
+          <Plus size={16} aria-hidden />{busy ? 'Working…' : 'Add'}
+        </Button>
       </div>
+      <ErrorText>{error ?? save.error}</ErrorText>
+      {photos.length === 0
+        ? <EmptyState title="No photos yet." />
+        : (
+          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="Guide photos">
+            {photos.map((p, i) => (
+              <li key={p.id} className={`flex min-w-0 flex-col overflow-hidden ${CARD}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a thumbnail from the public bucket, any host */}
+                <img src={p.url} alt={`Photo ${i + 1}`} className="h-[120px] w-full bg-wash object-cover lg:h-[180px]" loading="lazy" />
+                <div className="flex items-center justify-between gap-2 px-3 py-2">
+                  <span aria-hidden className="text-[12.5px] text-muted">Photo {i + 1}</span>
+                  <Button size="sm" onClick={() => remove(p.id)} disabled={busy || save.pending}>Delete</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
     </section>
   )
 }

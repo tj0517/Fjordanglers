@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
     ],
   },
   poweredByHeader: false,
+  // Development only: Next's own badge sits in a corner; bottom-left it covered the menu's "Collapse" button.
+  devIndicators: { position: 'bottom-right' },
   // The panel is never indexed: every response, the sign-in page and static files included.
   async headers() {
     return [{ source: '/:path*', headers: [NOINDEX] }]

@@ -1,18 +1,18 @@
 import { listInquiries, type InquiryListItem } from '@fa/core/inquiries/list'
-import { ErrorText } from '@/components/guides/ui'
 import { InquiryList } from '@/components/inquiries/inquiry-list'
+import { PageBody, PageHeader } from '@/components/ui/page'
+import { ErrorBox } from '@/components/ui/states'
 import { staffPage } from '@/lib/panel-page'
 
 export default staffPage(async (_props, { userId }) => {
   const now = Date.now()
   const inquiries = await read(userId, now)
+  if (inquiries != null) return <InquiryList inquiries={inquiries} now={now} />
   return (
-    <div className="px-4 py-6 lg:px-8 lg:py-8">
-      <h1 className="text-foreground text-3xl font-bold f-display">Inquiries</h1>
-      {inquiries == null
-        ? <ErrorText>Inquiries could not be loaded. Please reload the page.</ErrorText>
-        : <InquiryList inquiries={inquiries} now={now} />}
-    </div>
+    <>
+      <PageHeader crumbs={[['Inquiries']]} label="FjordAnglers Admin" title="Inquiries" />
+      <PageBody><ErrorBox>Inquiries could not be loaded. Please reload the page.</ErrorBox></PageBody>
+    </>
   )
 })
 

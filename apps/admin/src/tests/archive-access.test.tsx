@@ -129,10 +129,10 @@ describe('staff', () => {
     const { importId, result } = await importText(`WhatsApp Chat with ${name}.txt`, chat('a secret'))
     expect(result).toEqual({ ok: true, channel: 'whatsapp', conversations: 1, messages: 2, newMessages: 2, failures: [] })
     const [saved] = await fx.conversationsOf(importId)
-    expect(await html()).toContain(`>${name}</p>`)
+    expect(await html({ tab: 'unmatched' })).toContain(`>${name}</p>`)
 
     expect(await actions.assign({ conversationId: saved.id, person: { kind: 'guide', id: guide } })).toEqual({ ok: true })
-    expect(await html({ import: importId })).toContain('Archive Test Guide (guide)')
+    expect(await html({ tab: 'imports', import: importId })).toContain('Archive Test Guide (guide)')
     jar.clear()
     await signInAs(ADMIN)
     expect(await actions.assign({ conversationId: saved.id, person: { kind: 'client', id: client } })).toEqual({ ok: true })
@@ -149,14 +149,14 @@ describe('staff', () => {
     const [saved] = await fx.conversationsOf(importId)
     expect(await actions.skip({ conversationId: saved.id })).toEqual({ ok: true })
     expect(sql(`select count(*) from archive_messages where conversation_id = '${saved.id}'`)).toBe('0')
-    expect(await html()).not.toContain(`>${name}</p>`)
+    expect(await html({ tab: 'unmatched' })).not.toContain(`>${name}</p>`)
     expect(await actions.skip({ conversationId: saved.id })).toMatchObject({ ok: false, reason: 'stale' })
     sql(`delete from audit_log where record_id = '${saved.id}'`)
   })
 
   it('imported text is text, never HTML', async () => {
     await importText(`WhatsApp Chat with ${name}.txt`, chat('<img src=x onerror=alert(1)>'))
-    const page = await html()
+    const page = await html({ tab: 'unmatched' })
     expect(page).toContain('&lt;img src=x')
     expect(page).not.toMatch(/<img|<script/)
   })
@@ -219,7 +219,7 @@ describe('e-mails copied from inquiries', () => {
   /** The conversation as the page draws it, with its control open: the piece from its title to the next one. */
   async function drawn(search: Record<string, string>, section: string) {
     controls.opened = true
-    const page = (await html(search)).split(`<section aria-label="${section}"`)[1].split('</section>')[0]
+    const page = (await html({ tab: section === IMPORTS ? 'imports' : 'unmatched', ...search })).split(`<section aria-label="${section}"`)[1].split('</section>')[0]
     return page.slice(page.indexOf(`>${name}</p>`)).split('>Cancel</button>')[0]
   }
   const IMPORTS = 'Imports'

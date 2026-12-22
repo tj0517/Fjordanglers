@@ -1,6 +1,5 @@
 import type { InquiryCard } from '@fa/core/inquiries/card'
-
-const H2 = 'mt-8 mb-2 text-foreground text-lg font-bold f-display'
+import { EYEBROW } from '@/components/ui/controls'
 
 /** What the AI wrote, in Polish; a part it left empty is not shown. */
 export function Summary({ summary }: { summary: NonNullable<InquiryCard['summary']> }) {
@@ -11,15 +10,20 @@ export function Summary({ summary }: { summary: NonNullable<InquiryCard['summary
   ].filter(part => part.items.length > 0)
 
   return (
-    <section aria-label="Summary">
-      <h2 className={H2}>Summary</h2>
-      <p className="text-sm f-body text-foreground break-words">{summary.headline}</p>
+    <section aria-label="Summary" className="flex flex-col gap-3 rounded-card border border-line bg-background p-3.5 text-primary lg:p-4">
+      <div>
+        <h2 className={EYEBROW}>Summary</h2>
+        <p className="mt-1 break-words font-medium">{summary.headline}</p>
+      </div>
       {parts.length > 0 && (
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm f-body text-foreground">
+        <dl className="grid gap-2 text-[13.5px] lg:grid-cols-3 lg:gap-6">
           {parts.map(({ label, items }) => (
-            <li key={label} className="break-words"><span className="text-foreground/55">{label}:</span> {items.join('; ')}</li>
+            <div key={label} className="min-w-0">
+              <dt className="text-muted">{label}</dt>
+              <dd className="break-words">{items.join('; ')}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       )}
     </section>
   )

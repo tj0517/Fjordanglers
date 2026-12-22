@@ -31,6 +31,10 @@ test.afterEach(async () => {
   await guide.remove()
 })
 
+/** Files and the app are one tab of the card, the agreement proof is on Details. */
+const openTab = (page: Page, name: 'Details' | 'App & files') =>
+  page.getByRole('navigation', { name: 'Tabs' }).getByRole('link', { name }).click()
+
 const sql = (query: string) => {
   const r = localPsql(query)
   if (!r.ok) throw new Error(r.err)
@@ -44,7 +48,7 @@ async function upload(page: Page, file: typeof PDF) {
 }
 
 test('a file uploaded by staff lands in the guide\'s private folder, becomes the agreement proof, audited with the person', async ({ page }) => {
-  await page.goto(`/guides/${guide.id}`)
+  await page.goto(`/guides/${guide.id}?tab=files`)
   await expect(page.getByRole('region', { name: 'Files' })).toContainText('No files yet.')
   await upload(page, PDF)
 
@@ -56,6 +60,7 @@ test('a file uploaded by staff lands in the guide\'s private folder, becomes the
   expect(sql(`select name || ' ' || mime_type || ' ' || uploaded_by from public.guide_files where path = '${path}'`))
     .toBe(`umowa_jan.pdf application/pdf ${STAFF_ID}`)
 
+  await openTab(page, 'Details')
   const proof = page.getByTestId('agreement-proof')
   await expect(proof).toContainText('—')
   await proof.getByRole('button', { name: 'choose from files' }).click()
@@ -74,6 +79,7 @@ test('a file uploaded by staff lands in the guide\'s private folder, becomes the
   // Preview: a signed link to the private object, valid a few minutes.
   // (Headless Chromium downloads a PDF instead of showing it, so the request is checked, not the page.)
   const signed = page.context().waitForEvent('request', r => /\/storage\/v1\/object\/sign\/guide-files\/.*token=/.test(r.url()))
+  await openTab(page, 'App & files')
   await page.getByRole('region', { name: 'Files' }).getByRole('button', { name: 'preview' }).click()
   const request = await signed
   expect(new URL(request.url()).pathname).toBe(`/storage/v1/object/sign/guide-files/${path}`)
@@ -82,16 +88,19 @@ test('a file uploaded by staff lands in the guide\'s private folder, becomes the
 })
 
 test('deleting the file that is the agreement proof empties the proof', async ({ page }) => {
-  await page.goto(`/guides/${guide.id}`)
+  await page.goto(`/guides/${guide.id}?tab=files`)
   await upload(page, PDF)
+  await openTab(page, 'Details')
   const proof = page.getByTestId('agreement-proof')
   await proof.getByRole('button', { name: 'choose from files' }).click()
   await proof.getByRole('list', { name: 'Choose the proof' }).getByRole('button', { name: 'umowa_jan.pdf' }).click()
   await expect(proof.getByRole('button', { name: 'preview' })).toBeVisible()
 
+  await openTab(page, 'App & files')
   page.once('dialog', d => { expect(d.message()).toContain('It is the agreement proof'); void d.accept() })
   await page.getByRole('region', { name: 'Files' }).getByRole('button', { name: 'delete' }).click()
   await expect(page.getByRole('region', { name: 'Files' })).toContainText('No files yet.')
+  await openTab(page, 'Details')
   await expect(proof).toContainText('—')
 
   const fields = await guide.fields()
@@ -100,7 +109,7 @@ test('deleting the file that is the agreement proof empties the proof', async ({
 })
 
 test('RED: a file of a type outside the list is refused before anything is stored', async ({ page }) => {
-  await page.goto(`/guides/${guide.id}`)
+  await page.goto(`/guides/${guide.id}?tab=files`)
   await page.getByRole('region', { name: 'Files' }).getByTestId('file-input')
     .setInputFiles({ name: 'run.html', mimeType: 'text/html', buffer: Buffer.from('<p>') })
   await expect(page.getByRole('region', { name: 'Files' }).getByRole('alert')).toContainText('This type of file is not accepted')
@@ -108,7 +117,7 @@ test('RED: a file of a type outside the list is refused before anything is store
 })
 
 test('a photo is added to the public gallery and deleted after the warning', async ({ page }) => {
-  await page.goto(`/guides/${guide.id}`)
+  await page.goto(`/guides/${guide.id}?tab=photos`)
   const photos = page.getByRole('region', { name: 'Photos' })
   await expect(photos).toContainText('No photos yet.')
   await photos.getByTestId('photo-input').setInputFiles(JPG)
@@ -128,7 +137,7 @@ test('a photo is added to the public gallery and deleted after the warning', asy
 })
 
 test('the invite and calendar links are shown once to copy, and the account line follows the guide', async ({ page }) => {
-  await page.goto(`/guides/${guide.id}`)
+  await page.goto(`/guides/${guide.id}?tab=files`)
   const app = page.getByRole('region', { name: 'App' })
   await expect(app.getByTestId('app-account')).toContainText('No account.')
   await expect(app.getByTestId('app-push')).toContainText('off')

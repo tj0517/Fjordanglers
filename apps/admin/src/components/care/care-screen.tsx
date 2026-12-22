@@ -1,8 +1,14 @@
 import Link from 'next/link'
 import { CARE_CONTACTS, CARE_DUE_LABELS, CARE_TICK_LABELS, type TripDates } from '@fa/core/inquiries/care'
 import type { CareBoard, CareTrip } from '@fa/core/inquiries/care-board'
-import { CARD } from '../guides/ui'
+import { PageBody, PageHeader } from '@/components/ui/page'
+import { EmptyState } from '@/components/ui/states'
+import { ROW, ROWS, ROW_HEAD, TD, TH, Table } from '@/components/ui/table'
+import { Tabs } from '@/components/ui/tabs'
 import { ConfirmDates, MarkDone } from './care-actions'
+
+export const CARE_TABS = ['today', 'trips'] as const
+export type CareTab = (typeof CARE_TABS)[number]
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
 
@@ -18,76 +24,95 @@ function datesText(trip: CareTrip, thisYear: string): string {
   return trip.prefill == null ? 'no dates' : `${show(trip.prefill)} (client, not confirmed)`
 }
 
-const TH = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-primary/40'
+/** "Opieka" (FA-A.29): what is due today, and every paid trip with its four ticks, each in its tab (FA-A.32). */
+export function CareScreen({ board, tab = CARE_TABS[0] }: { board: CareBoard; tab?: CareTab }) {
+  return (
+    <>
+      <PageHeader
+        crumbs={[['Opieka']]} label="FjordAnglers Admin" title="Opieka"
+        tabs={(
+          <Tabs
+            path="/care" active={tab}
+            items={[{ key: 'today', label: 'Na dziś', count: board.due.length }, { key: 'trips', label: 'Wyjazdy', count: board.trips.length }]}
+          />
+        )}
+      />
+      <PageBody>
+        {tab === 'today' ? <Due board={board} /> : <Trips board={board} />}
+      </PageBody>
+    </>
+  )
+}
 
-/** "Opieka" (FA-A.29): what is due today, then every paid trip with its four ticks. */
-export function CareScreen({ board }: { board: CareBoard }) {
+function Due({ board }: { board: CareBoard }) {
   const year = board.today.slice(0, 4)
   return (
-    <div className="px-4 py-6 lg:px-8 lg:py-8">
-      <h1 className="text-foreground text-3xl font-bold f-display">Opieka</h1>
-
-      <section className={`mt-6 ${CARD}`} data-section="today">
-        {/* f-body: the panel's Fraunces file has no "ś". */}
-        <h2 className="px-4 pt-4 text-lg font-semibold f-body text-foreground">Na dziś ({board.due.length})</h2>
-        {board.due.length === 0
-          ? <p className="px-4 pt-2 pb-4 text-sm f-body text-foreground/55">Nic na dziś</p>
-          : (
-            <ul className="mt-2 divide-y divide-primary/8">
-              {board.due.map(({ trip, kind }) => (
-                <li key={`${trip.id}-${kind}`} data-due={kind} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 py-3 text-sm f-body text-foreground">
-                  <div className="min-w-0">
-                    <p className="font-semibold">{CARE_DUE_LABELS[kind]}</p>
-                    <p className="text-foreground/70">
-                      <Link href={`/inquiries/${trip.id}`} className="underline-offset-2 hover:underline">{trip.client}</Link>
-                      {' · '}{trip.guide ?? 'no guide'}{' · '}{datesText(trip, year)}
-                    </p>
-                  </div>
-                  {kind === 'confirm_dates'
-                    ? <ConfirmDates inquiryId={trip.id} prefill={trip.prefill} />
-                    : <MarkDone inquiryId={trip.id} contact={kind} />}
-                </li>
-              ))}
-            </ul>
-          )}
-      </section>
-
-      <section className={`mt-6 overflow-x-auto ${CARD}`} data-section="trips">
-        <table className="w-full text-sm f-body text-foreground">
-          <thead>
-            <tr className="border-b border-primary/8">
-              <th className={TH}>Trip</th>
-              <th className={TH}>Dates</th>
-              {CARE_CONTACTS.map(c => <th key={c} className={TH}>{CARE_TICK_LABELS[c]}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {board.trips.map(trip => (
-              <tr key={trip.id} data-trip={trip.id} className="relative border-b border-primary/8 last:border-0 hover:bg-primary/4">
-                <td className="px-3 py-2">
-                  {/* The link covers the whole row: a click anywhere opens the card. */}
-                  <Link href={`/inquiries/${trip.id}`} className="after:absolute after:inset-0">
-                    <span className="font-semibold">{trip.client}</span>
-                  </Link>
-                  <span className="block text-xs text-foreground/55">{trip.guide ?? 'no guide'}{trip.phase === 'completed' ? ' · Completed' : ''}</span>
-                </td>
-                <td className="px-3 py-2 tabular-nums">{datesText(trip, year)}</td>
-                {CARE_CONTACTS.map(c => {
-                  const tick = trip.ticks[c]
-                  return (
-                    <td key={c} className="px-3 py-2 tabular-nums" data-tick={c}>
-                      {tick == null
-                        ? <span className="text-foreground/30">—</span>
-                        : <span>✓ {tick.by} · {day(tick.at, year)}</span>}
-                    </td>
-                  )
-                })}
-              </tr>
+    <section data-section="today">
+      <h2 className="sr-only">Na dziś ({board.due.length})</h2>
+      {board.due.length === 0
+        ? <EmptyState title="Nic na dziś" />
+        : (
+          <ul className={ROWS}>
+            {board.due.map(({ trip, kind }) => (
+              <li key={`${trip.id}-${kind}`} data-due={kind} className={`${ROW} flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6`}>
+                <div className="min-w-0">
+                  <p className="font-medium">{CARE_DUE_LABELS[kind]}</p>
+                  <p className="text-muted">
+                    <Link href={`/inquiries/${trip.id}`} className="underline-offset-2 hover:underline">{trip.client}</Link>
+                    {' · '}{trip.guide ?? 'no guide'}{' · '}{datesText(trip, year)}
+                  </p>
+                </div>
+                {kind === 'confirm_dates'
+                  ? <ConfirmDates inquiryId={trip.id} prefill={trip.prefill} />
+                  : <MarkDone inquiryId={trip.id} contact={kind} />}
+              </li>
             ))}
-          </tbody>
-        </table>
-        {board.trips.length === 0 && <p className="px-4 py-4 text-sm f-body text-foreground/55">No paid trips.</p>}
-      </section>
-    </div>
+          </ul>
+        )}
+    </section>
+  )
+}
+
+function Trips({ board }: { board: CareBoard }) {
+  const year = board.today.slice(0, 4)
+  if (board.trips.length === 0) return <section data-section="trips"><EmptyState title="No paid trips." /></section>
+  return (
+    <section data-section="trips">
+      {/* One markup: a table on a wide screen, a list of rows on a phone. */}
+      <Table className="block lg:table">
+        <thead className="hidden lg:table-header-group">
+          <tr>
+            <th scope="col" className={TH}>Trip</th>
+            <th scope="col" className={TH}>Dates</th>
+            {CARE_CONTACTS.map(c => <th key={c} scope="col" className={TH}>{CARE_TICK_LABELS[c]}</th>)}
+          </tr>
+        </thead>
+        <tbody className="block lg:table-row-group">
+          {board.trips.map(trip => (
+            <tr key={trip.id} data-trip={trip.id} className="relative grid grid-cols-2 gap-x-3 gap-y-1 border-b border-line-soft px-3.5 py-3 last:border-0 hover:bg-wash lg:table-row lg:p-0">
+              <td className={`col-span-2 block lg:table-cell ${ROW_HEAD} max-lg:p-0`}>
+                {/* The link covers the whole row: a click anywhere opens the card. */}
+                <Link href={`/inquiries/${trip.id}`} className="after:absolute after:inset-0">
+                  <span className="font-medium">{trip.client}</span>
+                </Link>
+                <span className="block text-[12.5px] font-normal text-muted">{trip.guide ?? 'no guide'}{trip.phase === 'completed' ? ' · Completed' : ''}</span>
+              </td>
+              <td className={`col-span-2 block tabular-nums lg:table-cell ${TD} max-lg:p-0`}>{datesText(trip, year)}</td>
+              {CARE_CONTACTS.map(c => {
+                const tick = trip.ticks[c]
+                return (
+                  <td key={c} className={`block tabular-nums lg:table-cell ${TD} max-lg:p-0 max-lg:text-[12.5px]`} data-tick={c}>
+                    <span className="text-muted lg:hidden">{CARE_TICK_LABELS[c]} </span>
+                    {tick == null
+                      ? <span className="text-faint">—</span>
+                      : <span>✓ {tick.by} · {day(tick.at, year)}</span>}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </section>
   )
 }
