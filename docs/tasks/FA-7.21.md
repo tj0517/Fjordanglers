@@ -2,7 +2,7 @@
 id: FA-7.21
 title: Formularze zapytania — widoczny checkbox newslettera i pole telefonu z wyborem kraju (gotowa biblioteka); poprawka podwójnego „Create Link”
 stage: 7
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
@@ -38,21 +38,24 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 Klient wysyłający zapytanie może jednym kliknięciem zapisać się na newsletter, a zgoda jest widoczna i dobrowolna. Dziś formularz pisze wprost „no newsletter” i nie daje takiej możliwości. Numer telefonu wpisuje się dziś w zwykłe pole tekstowe, bez kraju i formatowania, więc klient musi sam znać i wpisać kierunkowy. Po zadaniu wybiera kraj z listy (albo ma go już ustawiony), wpisuje numer tak, jak podaje go na co dzień, a do bazy trafia pełny numer międzynarodowy.
 
 ## Jak to ma wyglądać
-Propozycja z 22 XII 2026, do zatwierdzenia przez tj. Dotyczy trzech formularzy: zapytania przy ofercie, „Plan your trip” i „Get my suggestion”.
+Zatwierdzone przez tj 22 XII 2026. Dotyczy trzech formularzy: zapytania przy ofercie, „Plan your trip” i „Get my suggestion”.
 
 **Newsletter**
 - Ostatni krok (Contact), tuż nad przyciskiem wysyłki: osobny wiersz z checkboxem w stylu strony. Tekst w normalnym rozmiarze, nie drobny druk. Klika się w cały wiersz, nie tylko w kwadracik.
 - Tekst: „Send me FjordAnglers news by email: new trips, open dates and reports from the water. Unsubscribe anytime.” + link „Privacy policy”.
 - Na starcie odznaczony. Nie jest wymagany: bez zaznaczenia zapytanie wysyła się tak samo i nie ma żadnego komunikatu.
-- Po wysłaniu z zaznaczonym polem ekran z podziękowaniem dodaje zdanie: „One more thing: open the email we sent you to confirm the newsletter.” Klient dostaje osobny mail z przyciskiem potwierdzenia, ten sam co na `/2027`. Na liście jest dopiero po potwierdzeniu.
-- Znika zdanie „We answer you, not a list: no newsletter, no sharing your address with anyone but the guide who makes the offer.” Zostaje jego druga część: „We share your details only with the guide who makes the offer.”
+- Po wysłaniu z zaznaczonym polem ekran z podziękowaniem dodaje zawsze to samo zdanie: „One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.” Klient dostaje osobny mail z przyciskiem potwierdzenia, ten sam co na `/2027`. Na liście jest dopiero po potwierdzeniu. Adres już potwierdzony nie dostaje drugiego maila.
+- W formularzu przy ofercie znika zdanie „We answer you, not a list: no newsletter, no sharing your address with anyone but the guide who makes the offer.” Zostaje jego druga część: „We share your details only with the guide who makes the offer.” Dwa pozostałe formularze tego zdania nie dostają.
 
 **Telefon**
 - Jedno pole: po lewej flaga z kierunkowym i strzałką, po prawej numer. Klik we flagę otwiera listę krajów (na telefonie systemową).
 - Kraj ustawia się sam: z „Travelling from”, jeśli klient już go wybrał, w innym razie Stany Zjednoczone. Ręcznie wybranego kraju ani wpisanego numeru nic później nie zmienia.
+- Kolejność pól zostaje w każdym formularzu taka jak dziś, także tam, gdzie telefon jest przed „Travelling from”.
 - Numer formatuje się w trakcie pisania. Wklejony lub wpisany z „+48…” albo „0048…” sam przestawia flagę.
 - Zły numer: „Check the number: it looks too short or has a digit wrong.” Puste pole: komunikat jak dziś. Telefon dalej jest wymagany.
 - Tekst o SMS-ach pod polem zostaje bez zmian, słowo w słowo.
+
+**Polityka prywatności:** w akapicie o newsletterze „next to the button” zmienia się na „next to the button or checkbox”. Reszta akapitu bez zmian.
 
 **Czego nie będzie:** zgody na SMS-y marketingowe, zaznaczonego z góry checkboxa, wysyłki newslettera.
 
@@ -113,3 +116,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build
 - **2026-12-22, decyzja techniczna:** zapis przez `newsletter_signups` z FA-7.20 zamiast nowej kolumny w `inquiries` · jedna lista i jedno potwierdzenie.
 - **2026-12-22, tj:** „popraw CI i wszystko daj w jednym tasku” — telefon, newsletter i poprawka linku do zaliczki zostają w FA-7.21.
 - **2026-12-22, przyczyna błędu linku:** link pojawiał się na zapytaniu, zanim powstało jego zdarzenie z kwotą. Drugie wywołanie w tej przerwie uznawało, że kwota się zmieniła, wyłączało działający link i robiło nowy. Zajęcie linku w bazie z #311 działało poprawnie, ale nie obejmowało tej przerwy. Teraz brak zdarzenia oznacza sprawdzenie kwoty w Stripe, a krok fazy zrobiony przez drugie wywołanie jest pomijany. Lokalnie 150 par wywołań z przesunięciem 0–49 ms: stary kod 81 błędów, nowy 0 (dwa przebiegi).
+- **2026-12-22, tj:** zdanie po wysłaniu jest warunkowe i zawsze takie samo: „One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.”
+- **2026-12-22, tj:** kolejność pól zostaje bez zmian, także tam, gdzie telefon jest przed „Travelling from”.
+- **2026-12-22, tj:** obraz z „Jak to ma wyglądać” zatwierdzony.
+- **2026-12-22, tj:** polityka prywatności: „next to the button” → „next to the button or checkbox”, nic więcej.
