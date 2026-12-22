@@ -20,7 +20,6 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
   const [sourceId, setSourceId] = useState('')
   const [link, setLink] = useState<Link>('none')
   const [slug, setSlug] = useState('')
-  const [location, setLocation] = useState('')
   const [error, setError] = useState<{ message: string; fields: Record<string, string> } | null>(null)
   const [saving, run] = useLockedAction()
   const source = sources.find(s => s.id === sourceId)
@@ -30,14 +29,12 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
     setError(null)
     setOfferId('')
     setSlug('')
-    setLocation('')
   }
   function pickOffer(id: string) {
     setOfferId(id)
     const offer = offers.find(o => o.id === id)
     if (way !== 'offer' || offer == null) return
     setSlug(pageSlugFrom(offer.slug))
-    setLocation(offer.region)
   }
   function pickSource(id: string) {
     setSourceId(id)
@@ -49,7 +46,7 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
     setError(null)
     run(async () => {
       const address = { hubSlug, slug }
-      const result = way === 'offer' ? await createPageFromOffer({ ...address, offerId, location })
+      const result = way === 'offer' ? await createPageFromOffer({ ...address, offerId })
         : way === 'blank' ? await createBlankPage(address)
         : await duplicatePage({ ...address, sourceId, link: link === 'other' ? { type: link, offerId } : { type: link } })
       if (result.success) router.push(`/pages/${result.pageId}`)
@@ -106,12 +103,6 @@ export function NewPageForm({ choices: { hubSlug, country, offers, sources } }: 
           <input id="slug" className={INPUT} value={slug} maxLength={PAGE_SLUG_MAX} disabled={saving} required autoComplete="off" spellCheck={false} onChange={e => setSlug(e.target.value)} />
         </span>
       </Field>
-
-      {way === 'offer' && (
-        <Field id="location" label="Location">
-          <input id="location" className={INPUT} value={location} maxLength={200} disabled={saving} onChange={e => setLocation(e.target.value)} />
-        </Field>
-      )}
 
       <div>
         <Button type="submit" tone="primary" disabled={saving}>{saving ? 'Creating…' : 'Create page'}</Button>

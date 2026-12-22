@@ -28,19 +28,19 @@ export async function getNewPageChoices(hubSlug: string): Promise<NewPageChoices
   const db = createServiceClient()
   const [offers, pages] = await Promise.all([
     db.from('experience_pages').select('id, experience_name, slug, region, status').in('country', getHubCountries(hub)).neq('status', 'archived').order('experience_name'),
-    db.from('landing_pages').select('id, kind, hub_slug, slug, experience_id, h1, location, experience_pages(slug, experience_name)'),
+    db.from('landing_pages').select('id, kind, hub_slug, slug, experience_id, h1, experience_pages(slug, experience_name)'),
   ])
   if (offers.error != null) throw new Error(`[getNewPageChoices] offers: ${offers.error.message}`)
   if (pages.error != null) throw new Error(`[getNewPageChoices] pages: ${pages.error.message}`)
 
   const here = new Set(offers.data.map(o => o.id))
-  // In the order of the list the person knows: by country, then by title.
+  // In the order of the list the person knows.
   const countries = pageTree(pages.data.map(p => ({ ...p, ...landingPageAddressOf(p) })))
   return {
     hubSlug,
     country: countries.find(c => c.slug === hubSlug)?.name ?? hubSlug,
     offers: offers.data.map(o => ({ id: o.id, name: o.experience_name, slug: o.slug, region: o.region, draft: o.status !== 'active' })),
-    sources: countries.flatMap(c => [...c.hubPages, ...c.locations.flatMap(l => l.pages)].sort((a, b) => a.h1.localeCompare(b.h1, 'en')).map(p => ({
+    sources: countries.flatMap(c => c.pages.map(p => ({
       id: p.id,
       h1: p.h1,
       path: landingPagePath({ ...p, experienceSlug: p.experience_pages?.slug ?? null }) ?? '',

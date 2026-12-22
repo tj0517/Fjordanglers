@@ -19,7 +19,6 @@ import { cmsGoLiveProblems } from '../shared/landing/experience-cms'
 import { landingPageAddressOf, landingPageFromRows, landingPagePath } from '../shared/landing/page'
 import { referencedIds } from '../shared/landing/section-types'
 import { blankStartingSections, clip, copiedSections, offerStartingSections, pageSlugProblem, titleFromSlug, type SectionContent } from '../shared/landing/new-page'
-import { LocationSchema } from './landing-write'
 import type { CmsWriter } from './writer'
 
 export type HubPageResult =
@@ -32,7 +31,7 @@ const NOT_CREATED = `The page could not be created. ${AGAIN}`
 const FORM_LINK = '#zapytanie'
 
 const AddressSchema = z.object({ hubSlug: z.string().max(60), slug: z.string().max(200).trim() })
-const FromOfferSchema = AddressSchema.extend({ offerId: z.uuid(), location: LocationSchema })
+const FromOfferSchema = AddressSchema.extend({ offerId: z.uuid() })
 const DuplicateSchema = AddressSchema.extend({
   sourceId: z.uuid(),
   link: z.discriminatedUnion('type', [
@@ -161,13 +160,13 @@ const invalid = (): HubPageResult => ({ success: false, error: 'Some fields need
 export async function createPageFromOffer(by: CmsWriter, input: NewPageFromOffer): Promise<HubPageResult> {
   const parsed = FromOfferSchema.safeParse(input)
   if (!parsed.success) return invalid()
-  const { hubSlug, slug, offerId, location } = parsed.data
+  const { hubSlug, slug, offerId } = parsed.data
   return answer('createPageFromOffer', NOT_CREATED, async () => {
     checkAddress(parsed.data)
     const db = createServiceClient()
     const offer = await offerToLink(db, offerId, hubSlug)
     const [source, guides] = await Promise.all([readPageWithContent(db, { offerId }), offerShownGuides(db, offerId)])
-    const row = { hub_slug: hubSlug, slug, experience_id: offer.id, location: location === '' ? null : location }
+    const row = { hub_slug: hubSlug, slug, experience_id: offer.id }
     const rules = { link: 'same', guideIds: guides.map(g => g.id), keepChosen: true } as const
     if (source != null) {
       return create(by, db, { ...copiedFields(source, hubSlug), ...row }, copiedSections(source.withOwnGuides({ onlyEmpty: true }), rules), source)
@@ -226,7 +225,6 @@ export async function duplicatePage(by: CmsWriter, input: NewPageCopy): Promise<
     return create(by, db, {
       ...copiedFields(source, hubSlug),
       hub_slug: hubSlug, slug, experience_id: offer?.id ?? null,
-      location: link.type === 'other' ? offer?.region.trim() || null : source.page.hub_slug === hubSlug ? source.page.location : null,
     }, copiedSections(guideIds == null ? source.sections : source.withOwnGuides({ onlyEmpty: keepChosen }), {
       link: offer != null && offer.id === sourceOffer ? 'same' : link.type, guideIds, keepChosen,
     }), source)

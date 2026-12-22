@@ -1240,9 +1240,7 @@ type HubGuide = {
 export type DestinationHubData = {
   hub:        DestinationHub
   offers:     HubOffer[]
-  /** Distinct guides shown on the hub's active offers. */
-  guideCount: number
-  /** The same guides, minus the ones whose profile does not render (inactive or hidden — it 404s). */
+  /** The guides shown on the hub's active offers, minus the ones whose profile does not render (inactive or hidden — it 404s). */
   guides:     HubGuide[]
   /** The hero's "from" — null when the hub has no priced offer in its dominant currency. */
   priceFrom:  { cents: number; currency: string; text: string } | null
@@ -1518,7 +1516,6 @@ export async function getDestinationHub(slug: string): Promise<DestinationHubDat
 
       return {
         offers,
-        guideCount: new Set(shown.map(row => row.guide!.id)).size,
         guides:     [...guides.values()],
         priceFrom:  hubPriceFrom(priced),
         reviews:    reviewCards(reviewsResult?.data ?? []),

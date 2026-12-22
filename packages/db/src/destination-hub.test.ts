@@ -8,7 +8,6 @@
  * afterwards. Nothing is added to DESTINATION_HUBS: every entry there is a public page.
  *
  * What it pins down:
- *   guideCount — distinct guides that are active and `show_on_page`, on active pages only
  *   priceFrom  — lowest priced offer in the dominant currency; on-request offers and other
  *                currencies do not count (tj D3, decisions 1 and 3b, 2026-10-23)
  *   card price — a v2 page prices off experience_prices + fee, exactly as its page does; a
@@ -164,11 +163,6 @@ describe('getDestinationHub (local stack)', () => {
     expect(hub.offers.map(o => o.guides.map(g => g.name))).toEqual([
       ['Gunnar Testguide', 'Freja Testguide'], ['Gunnar Testguide'], [], [], ['Hidden Testguide'], [], [],
     ])
-  })
-
-  it('FA-1.65: guideCount — distinct active + show_on_page guides of active offers', async () => {
-    // 3, not 2: it still counts the hidden guide (FA-1.82 left it alone; logged in deferred-tasks).
-    expect((await getDestinationHub(h.hub.slug))!.guideCount).toBe(3)
   })
 
   it('FA-1.82: guides — distinct, in the offers\' order, with slug and tagline', async () => {

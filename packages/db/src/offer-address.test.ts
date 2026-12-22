@@ -37,7 +37,7 @@ beforeAll(async () => {
   offer = await createTestOfferPage({ title: `Address ${tag}` })
   const { error } = await db.from('experience_slug_aliases').insert({ slug: alias, experience_id: offer.offerId })
   if (error != null) throw new Error(error.message)
-  const made = await createPageFromOffer(by(), { hubSlug: 'patagonia', slug, offerId: offer.offerId, location: '' })
+  const made = await createPageFromOffer(by(), { hubSlug: 'patagonia', slug, offerId: offer.offerId })
   if (!made.success) throw new Error(made.error)
   pageId = made.pageId
 })

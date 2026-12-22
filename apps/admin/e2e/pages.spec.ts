@@ -38,8 +38,8 @@ async function visitor<T>(browser: Browser, open: (page: Page) => Promise<T>): P
   try { return await open(await context.newPage()) } finally { await context.close() }
 }
 
-test('a Patagonia offer page: set its location, see it move, edit its guides section, and the site has it at once', async ({ page }) => {
-  const offer = await offerPage('Limay', { visible: true, location: `Old place ${Date.now()}` })
+test('a Patagonia offer page: listed under its country, its guides section edited, and the site has it at once', async ({ page }) => {
+  const offer = await offerPage('Limay', { visible: true })
   const heading = `Your guides ${Date.now()}`
   expect((await siteHtml(offer.path)).status).toBe(200)
 
@@ -55,17 +55,7 @@ test('a Patagonia offer page: set its location, see it move, edit its guides sec
   await expect(row).toContainText(offer.path)
   await expect(row).toContainText('New version on the site')
   await row.click()
-
-  const place = `Río Negro ${Date.now()}`
-  await page.getByLabel('Location', { exact: true }).selectOption('New location…')
-  await page.getByLabel('New location').fill(place)
-  await page.getByRole('button', { name: 'Save location' }).click()
-  await expect(page.getByLabel('Location', { exact: true }).locator('option:checked')).toHaveText(place)
-  await page.goto('/pages')
-  await expect(patagonia.getByRole('group', { name: place }).locator(`[data-page="${offer.pageId}"]`)).toBeVisible()
-  expect((await offer.audit()).at(-1)).toMatchObject({ changed_by: STAFF_ID, new_data: { location: place } })
-
-  await row.click()
+  await page.waitForURL(`**/pages/${offer.pageId}`)
   await page.goto(`/pages/${offer.pageId}/sections/${section}`)
   await page.getByLabel('Heading (H2)').fill(heading)
   await page.getByRole('button', { name: 'Save section' }).click()
@@ -130,8 +120,7 @@ test('a country’s settings saved by staff are stored, audited and on the site 
   const settings = async () => (await db.from('destination_hubs').select('h1, peak_months').eq('slug', 'sweden').single()).data!
   const before = await settings()
   const name = `Sweden ${Date.now()}`
-  // Sweden has no best months in the seed, so its page has no such line yet.
-  expect((await siteHtml('/sweden')).html).not.toContain('Best months')
+  expect((await siteHtml('/sweden')).html).not.toContain(name)
   try {
     await page.goto('/pages')
     await page.getByRole('region', { name: 'Sweden' }).getByRole('link', { name: 'Country settings' }).click()
@@ -140,7 +129,7 @@ test('a country’s settings saved by staff are stored, audited and on the site 
     await page.getByTestId('peak-months').getByRole('button', { name: 'Best months: Jul' }).click()
     await page.getByRole('button', { name: /Save/ }).click()
     await expect(page.getByText(/^Saved\./)).toBeVisible()
-    expect((await siteHtml('/sweden')).html).toContain('Best months')
+    expect((await siteHtml('/sweden')).html).toContain(name)
     expect(await settings()).toEqual({ h1: name, peak_months: [7] })
     const { data: audit } = await db.from('audit_log').select('changed_by, new_data').eq('table_name', 'destination_hubs').order('changed_at', { ascending: false }).limit(1).single()
     expect(audit?.changed_by).toBe(STAFF_ID)

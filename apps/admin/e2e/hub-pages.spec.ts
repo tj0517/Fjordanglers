@@ -71,12 +71,11 @@ test('from a Patagonia offer: made, a guide added, published, redirected, hidden
   await openNewPage(page, 'Patagonia', 'From an experience')
   await page.getByLabel('Experience').selectOption(offer.offerId)
   await expect(page.getByLabel('Address')).toHaveValue(offer.slug)
-  await expect(page.getByLabel('Location')).toHaveValue('Río Negro')
   const slug = newSlug('trout')
   await page.getByLabel('Address').fill(slug)
   const id = await create(page)
   const path = `/patagonia/${slug}`
-  expect(await row(id)).toMatchObject({ visible: false, experience_id: offer.offerId, location: 'Río Negro' })
+  expect(await row(id)).toMatchObject({ visible: false, experience_id: offer.offerId, location: null })
   expect((await visit(path)).status).toBe(404)
   const before = await sitemap()
   expect(before).toContain(offer.path)
@@ -184,7 +183,7 @@ test('an Iceland page duplicated under Patagonia: no offer, another offer; "the 
   await page.getByLabel('Experience', { exact: true }).selectOption(offer.offerId)
   await page.getByLabel('Address').fill(newSlug('copy-other'))
   const linked = await create(page)
-  expect(await row(linked)).toMatchObject({ experience_id: offer.offerId, location: 'Test region' })
+  expect(await row(linked)).toMatchObject({ experience_id: offer.offerId, location: null })
 
   // The same offer: two pages of one offer, and only one of them public.
   await openNewPage(page, 'Patagonia', 'Duplicate')
@@ -225,7 +224,7 @@ test('RED: refusals: a taken address, an offer page with no form, a public page 
   const { data: open } = await db.from('landing_pages').select('id').eq('hub_slug', 'iceland').eq('slug', 'example').single()
   for (const pageId of [hub!.id, open!.id]) {
     await page.goto(`/pages/${pageId}`)
-    await expect(page.getByTestId('page-controls')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sections' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Delete (page|the new version)/ })).toHaveCount(0)
   }
 })
