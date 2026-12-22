@@ -11,6 +11,7 @@ import type { NewsletterList } from './shared/newsletter'
 
 const LINK_DAYS = 7
 /** Season one is 2026. A deposit is a booking (docs/00-glossary.md). */
+const SEASON_ONE_START = '2026-01-01T00:00:00+01:00'
 const SEASON_ONE_END = '2027-01-01T00:00:00+01:00'
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
@@ -38,17 +39,21 @@ export async function requestSignup(input: { email: string; list: NewsletterList
   return token
 }
 
-export type SignupState = 'pending' | 'confirmed' | 'invalid'
+type SignupState = 'pending' | 'confirmed' | 'invalid'
+/** `current`: the link is still in its 7 days, the only time it opens the page while the page is off. */
+export type SignupLink = { state: SignupState; current: boolean }
 
 /** What the link in the mail leads to. An unknown, malformed or old token are all the same: invalid. */
-export async function signupStateOf(token: string): Promise<SignupState> {
-  if (!TOKEN.test(token)) return 'invalid'
+export async function signupStateOf(token: string): Promise<SignupLink> {
+  const invalid: SignupLink = { state: 'invalid', current: false }
+  if (!TOKEN.test(token)) return invalid
   const { data, error } = await createServiceClient().from('newsletter_signups')
     .select('confirmed_at, token_expires_at').eq('token_hash', hashOf(token)).maybeSingle()
   if (error != null) throw new Error(`newsletter_signups read failed: ${error.message}`)
-  if (data == null) return 'invalid'
-  if (data.confirmed_at != null) return 'confirmed'
-  return new Date(data.token_expires_at).getTime() > Date.now() ? 'pending' : 'invalid'
+  if (data == null) return invalid
+  const current = new Date(data.token_expires_at).getTime() > Date.now()
+  if (data.confirmed_at != null) return { state: 'confirmed', current }
+  return current ? { state: 'pending', current } : invalid
 }
 
 /** Confirms the address behind a link that still works. Confirming twice keeps the first date. */
@@ -77,7 +82,7 @@ export async function listSignups(limit = 500): Promise<PanelSignup[]> {
   if (error != null) throw new Error(`newsletter_signups read failed: ${error.message}`)
   if (data.length === 0) return []
   // Addresses in inquiries are stored as typed, so they are compared in lower case here.
-  const booked = await db.from('inquiries').select('angler_email').lt('deposit_paid_at', SEASON_ONE_END).limit(1000)
+  const booked = await db.from('inquiries').select('angler_email').gte('deposit_paid_at', SEASON_ONE_START).lt('deposit_paid_at', SEASON_ONE_END).limit(1000)
   if (booked.error != null) throw new Error(`inquiries read failed: ${booked.error.message}`)
   const paid = new Set(booked.data.map(row => row.angler_email?.trim().toLowerCase()))
   return data.map(row => ({
