@@ -244,6 +244,29 @@ export type LandingInquiryTarget = {
   experienceId: string | null
 }
 
+/** The page at an inquiry's `page_slug`: `iceland`, `iceland/multi-day` or `experiences/<offer slug>`, visible or not. */
+async function pageAtAddress(db: SupabaseClient<Database>, pageSlug: string) {
+  const [first = '', second, ...rest] = pageSlug.split('/')
+  if (rest.length > 0) return null
+  const pages = () => db.from('landing_pages').select('id, h1, hub_slug, experience_id, visible')
+  let read
+  if (second == null) {
+    if (getHubForSlug(first) == null) return null
+    read = pages().eq('kind', 'hub').eq('hub_slug', first)
+  } else if (first === 'experiences') {
+    const offer = await db.from('experience_pages').select('id').eq('slug', second).maybeSingle()
+    if (offer.error != null) throw new Error(`[pageAtAddress] offer: ${offer.error.message}`)
+    if (offer.data == null) return null
+    read = pages().eq('kind', 'experience').eq('experience_id', offer.data.id)
+  } else {
+    if (!isPageAddress(first, second)) return null
+    read = pages().eq('kind', 'page').eq('hub_slug', first).eq('slug', second)
+  }
+  const { data, error } = await read.maybeSingle()
+  if (error != null) throw new Error(`[pageAtAddress] ${error.message}`)
+  return data
+}
+
 /**
  * FA-7.08 (tj, 2026-12-08, option A): the one case where the inquiry API takes an inquiry with no
  * offer. `pageSlug` (`iceland/multi-day`) must name a page that is visible AND carries a visible
@@ -256,26 +279,15 @@ export type LandingInquiryTarget = {
  * cannot be borrowed from another form.
  * The service role reads it, server-side only.
  *
+ * FA-A.33: a country's page (`new-zealand`) and an offer's page (`experiences/<slug>`) count the same.
+ * An offer's page returns its offer, which the route then requires to be active.
+ *
  * The country comes from the page's hub, never from the request (the rule of route.ts for offers).
  * Null when the slug names no such page; throws on a failed read (the route answers 500).
  */
 export async function getLandingInquiryTarget(db: SupabaseClient<Database>, pageSlug: string, formType: NoOfferFormType): Promise<LandingInquiryTarget | null> {
-  const cut = pageSlug.indexOf('/')
-  if (cut < 0) return null
-  const hubSlug = pageSlug.slice(0, cut)
-  const slug = pageSlug.slice(cut + 1)
-  if (!isPageAddress(hubSlug, slug)) return null
-
-  const { data: page, error } = await db
-    .from('landing_pages')
-    .select('id, h1, experience_id')
-    .eq('kind', 'page')
-    .eq('hub_slug', hubSlug)
-    .eq('slug', slug)
-    .eq('visible', true)
-    .maybeSingle()
-  if (error != null) throw new Error(`[getLandingInquiryTarget] ${error.message}`)
-  if (page == null) return null
+  const page = await pageAtAddress(db, pageSlug)
+  if (page?.visible !== true) return null
 
   const { data: forms, error: formError } = await db
     .from('landing_sections_resolved')
@@ -287,7 +299,7 @@ export async function getLandingInquiryTarget(db: SupabaseClient<Database>, page
   if (formError != null) throw new Error(`[getLandingInquiryTarget] sections: ${formError.message}`)
   if ((forms ?? []).length === 0) return null
 
-  const hub = getHubForSlug(hubSlug)
+  const hub = getHubForSlug(page.hub_slug)
   const countries = hub == null ? [] : getHubCountries(hub)
   return { title: page.h1, country: countries.length === 1 ? countries[0]! : null, experienceId: page.experience_id }
 }
@@ -323,21 +335,7 @@ export async function isPublicPageOfOffer(db: SupabaseClient<Database>, pageSlug
  * when the slug names no page. A failed read throws; the caller decides what a missing title costs.
  */
 export async function getLandingPageTitle(db: SupabaseClient<Database>, pageSlug: string): Promise<string | null> {
-  const cut = pageSlug.indexOf('/')
-  if (cut < 0) return null
-  const hubSlug = pageSlug.slice(0, cut)
-  const slug = pageSlug.slice(cut + 1)
-  if (!isPageAddress(hubSlug, slug)) return null
-
-  const { data, error } = await db
-    .from('landing_pages')
-    .select('h1')
-    .eq('kind', 'page')
-    .eq('hub_slug', hubSlug)
-    .eq('slug', slug)
-    .maybeSingle()
-  if (error != null) throw new Error(`[getLandingPageTitle] ${error.message}`)
-  return data?.h1 ?? null
+  return (await pageAtAddress(db, pageSlug))?.h1 ?? null
 }
 
 /**
