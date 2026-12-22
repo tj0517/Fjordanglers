@@ -31,9 +31,9 @@ export function ProfilePhoto({ guideId, label, hint, value, photos, disabled, on
     <div role="group" aria-label={label} className="min-w-0 text-[13.5px] text-primary">
       <span className={SMALL_LABEL}>{label}</span>
       {value == null
-        ? <div className="flex aspect-[4/3] items-center justify-center rounded-control border border-dashed border-control bg-wash text-[12.5px] text-muted">No photo</div>
+        ? <div className="flex aspect-[4/3] max-w-60 items-center justify-center rounded-control border border-dashed border-control bg-wash text-[12.5px] text-muted">No photo</div>
         // eslint-disable-next-line @next/next/no-img-element -- a thumbnail from the public bucket, any host
-        : <img src={value} alt={`${label} now`} className="aspect-[4/3] w-full rounded-control bg-wash object-cover" />}
+        : <img src={value} alt={`${label} now`} className="aspect-[4/3] w-full max-w-60 rounded-control bg-wash object-cover" />}
       <p className="mt-1.5 text-[12.5px] text-muted">{hint}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button size="sm" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Choose'}</Button>
