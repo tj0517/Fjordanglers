@@ -2,7 +2,7 @@
 id: FA-A.32
 title: Supabase-style dashboards — nowy wygląd całego nowego panelu, zakładki w sekcjach (najpierw makiety, potem kod)
 stage: A
-status: in_progress
+status: review
 difficulty: XL
 model: fable
 model_approved: fable by tj 2026-12-21
@@ -215,3 +215,23 @@ w tym zadaniu. Jedziesz”. Wariant A: wykresy, next step i zdjęcia przewodnik�
 Gdy wejdą #305, #307 albo FA-A.33: merge `origin/main` do gałęzi i przeniesienie ich ekranów i kontrolek na nowy wygląd
 (Care w menu, guide request w zakładce „Guide request” karty zapytania, nowe ekrany Pages i profilu przewodnika).
 FA-A.32 wchodzi do `main` jako ostatnie.
+
+2026-12-22 — faza 2 zbudowana w torze A na `main` z tego dnia. Wszystkie ekrany nowego panelu stoją na wspólnych częściach
+(`apps/admin/src/components/ui/`, tokeny kolorów w `globals.css`): Inquiries (Dziś · Active · Waiting for us · Postponed ·
+Closed, kolumna Next step), karta zapytania (Conversation · Offer · History), Opieka (Na dziś · Wyjazdy), Guides i karta
+przewodnika (Details · Prices · Areas · App & files · Photos), Pages (Pages · Shared sections and season calendars), 2027 page,
+Emails, Numbers z wykresami (Overview · Funnel · Per location · Per trip length), Bot settings, Import (Upload · Without a
+person · Imports), Login, stany (pusto, błąd, brak dostępu, nie znaleziono). W trakcie do `main` weszły #305 (Opieka) i #313;
+oba wmerge'owane, Opieka przeniesiona na nowy wygląd.
+
+Nie zbudowane, bo nie ma tego jeszcze na `main` (odczyt 2026-12-22): zakładka „Guide request” z listą przewodników ze
+zdjęciem — #307 otwarty; „New guide”, „Public profile” i Pages bez lokalizacji — FA-A.33 bez PR. Po ich wejściu: merge
+`main` i przeniesienie na nowe części (wpisy w `docs/deferred-tasks.md`).
+
+Odstępstwa od makiet, każde opisane w „Decyzje techniczne”: „Waiting for us” zamiast „Waiting on us”; „Conversion from
+previous stage” w Overview, „Change by phase” w Funnel; kropka przy Postponed i Closed; historia zapytania od najstarszego
+(jak na `main`). Wyjątek od „łosoś raz na ekran”: ekrany edytora stron `@fa/ui` (gwiazdki pól wymaganych) — wygląd edytora
+jest poza zakresem. Wyjątków od „zero kolorów na sztywno” nie ma: mapa (Leaflet) bierze kolor z tokenu.
+
+Dwa błędy znalezione przez e2e i naprawione w tym zadaniu (opis w „Decyzje techniczne”): tekst wpisany tuż po kliknięciu
+zakładki listy cofał ją na „Dziś”; w trybie deweloperskim powrót z karty do listy potrafił się cofnąć na kartę.
