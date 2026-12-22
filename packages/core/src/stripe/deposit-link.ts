@@ -118,6 +118,8 @@ export async function createDepositLink(
   // If a link already exists, check the amount/currency it was created for.
   // The payload of the latest payment.link_sent event for that link_id carries
   // { amount_cents, currency, link_id } — no new column needed.
+  // The event is written after the link is claimed and the phase walked, so another call at the same
+  // moment can see the link before its event. A missing event says nothing about the amount: Stripe does.
   if (inq.deposit_payment_link_id != null) {
     const { data: evtRow } = await svc
       .from('inquiry_events')
@@ -129,11 +131,20 @@ export async function createDepositLink(
       .maybeSingle()
 
     const evt = evtRow?.payload as { link_id?: string; amount_cents?: number; currency?: string } | null
-    if (
-      evt?.link_id    === inq.deposit_payment_link_id &&
-      evt?.amount_cents === amountCents &&
-      evt?.currency    === currency
-    ) {
+    let madeFor: { amountCents?: number | null; currency?: string }
+    if (evt?.link_id === inq.deposit_payment_link_id) {
+      madeFor = { amountCents: evt.amount_cents, currency: evt.currency }
+    } else {
+      try {
+        const items = await deps.stripe.paymentLinks.listLineItems(inq.deposit_payment_link_id, { limit: 1 })
+        const price = items.data[0]?.price
+        madeFor = { amountCents: price?.unit_amount, currency: price?.currency.toUpperCase() }
+      } catch (err) {
+        console.error('[createPaymentLink] Could not read the current link:', err)
+        return { success: false, error: 'Could not read the current payment link in Stripe. Please try again.' }
+      }
+    }
+    if (madeFor.amountCents === amountCents && madeFor.currency === currency) {
       // Same amount and currency — re-use the existing Stripe link. The phase follows it too.
       const walked = await walk?.()
       if (walked != null) return { success: false, error: walked }
@@ -338,7 +349,10 @@ export async function createDepositLink(
   return { success: true, url: paymentLink.url, draftId, draftError }
 }
 
-/** Each step from the phase before it. A message for a person, or null when every step was made. */
+/**
+ * Each step from the phase before it. A message for a person, or null when every step was made. Another
+ * call for the same link may walk the same path at the same moment: a step it has made is skipped.
+ */
 async function walkPhases(
   svc: DbClient,
   inquiryId: string,
@@ -346,18 +360,31 @@ async function walkPhases(
   actor: EventActor,
   funnel: FunnelDeps | undefined,
 ): Promise<string | null> {
-  const { data } = await svc.from('inquiries').select('status').eq('id', inquiryId).maybeSingle()
-  let from = data?.status ?? null
-  for (const to of path) {
-    if (from === to) continue
+  const readStatus = async () => (await svc.from('inquiries').select('status').eq('id', inquiryId).maybeSingle()).data?.status ?? null
+  /** Where on the path a phase is; -1 when it is not on it. */
+  const placeOf = (status: string | null) => path.findIndex(step => step === status)
+
+  let from = await readStatus()
+  let next = placeOf(from) + 1
+  while (next < path.length) {
+    const to = path[next]
     try {
       await transition(svc, inquiryId, to, { actor, reason: 'Payment link created', funnel, ...(from != null ? { expectedFrom: from } : {}) })
       from = to
+      next += 1
     } catch (err) {
+      const stale = err instanceof TransitionError && err.stale
+      if (stale) {
+        const now = await readStatus()
+        // Further along the same path: go on from there. Anywhere else is someone's own change.
+        if (placeOf(now) >= next) {
+          from = now
+          next = placeOf(now) + 1
+          continue
+        }
+      }
       console.error('[createPaymentLink] the phase did not follow the link:', err instanceof Error ? err.message : err)
-      return err instanceof TransitionError && err.stale
-        ? 'The inquiry changed in the meantime.'
-        : `The phase could not be moved to ${to}.`
+      return stale ? 'The inquiry changed in the meantime.' : `The phase could not be moved to ${to}.`
     }
   }
   return null
