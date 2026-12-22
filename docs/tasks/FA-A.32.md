@@ -263,3 +263,10 @@ pole adresu strony w jej ustawieniach, formularz nowej strony bez lokalizacji i 
 `location-field.tsx` zostaje usunięty. Testy FA-A.33 (`guide-profile-access`, `pages-access`, e2e `guide-profile`,
 `hub-pages`, `pages`) są bajt w bajt z `main`. Zakładka „Guide request” nadal czeka na #307.
 
+2026-12-22 — tj obejrzał na żywo listę Guides, kartę przewodnika, „New guide”, „Public profile” i Pages (po mergu #315):
+bez uwag. Decyzje tj:
+
+1. Blok „On the site” zostaje nad formularzem w „Public profile”, nie w nagłówku.
+2. Języki i gatunki zostają przełącznikami, jak w FA-A.33.
+3. Wybrane zdjęcie zachowuje granatową ramkę; „Show on the site” i „Hide anyway” nie są łososiowe; łosoś należy tylko
+   do „Save”.
