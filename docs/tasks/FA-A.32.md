@@ -181,6 +181,10 @@ git grep -nE "#[0-9A-Fa-f]{6}\b|rgba?\(" -- 'apps/admin/src/**/*.ts' 'apps/admin
 - 2026-12-22 · zakładki listy Inquiries przełączają się od razu w przeglądarce (lista ma już wszystkie wiersze), adres dostaje własny wpis w historii; linki zostają linkami, a odświeżenie i skopiowany link otwierają tę samą zakładkę · e2e pokazało, że wpisanie tekstu tuż po kliknięciu zakładki cofało listę na „Dziś” (adres jeszcze się nie zmienił) · odrzucone: czekanie w teście na przeładowanie
 - 2026-12-22 · „oznacz jako przeczytane” z karty zapytania idzie raz na kartę i najnowszą wiadomość (`mark-read.tsx`) · w trybie deweloperskim React uruchamia efekt dwa razy, a druga odpowiedź wracała po kliknięciu „Inquiries” i cofała przeglądarkę na kartę (ślad sieci z e2e: dwa POST-y, potem ponowne pobranie karty); na produkcji wysyłka była i jest jedna · odrzucone: zostawienie potknięcia w e2e
 - 2026-12-22 · Opieka (#305, weszła do `main` w trakcie fazy 2): zakładki „Na dziś” (domyślna) i „Wyjazdy”, nagłówek „Na dziś (n)” zostaje w treści dla czytników ekranu · test `care-access.test.tsx` szuka „Na dziś (” na domyślnym adresie · odrzucone: zmiana asercji
+- 2026-12-22 · ekrany „New guide” i „Public profile” (FA-A.33): nagłówek rysuje sam formularz, a „Save” / „Create guide” stoi w nagłówku i wysyła formularz przez atrybut `form` · tak jest w makiecie i w edytorze maili; komunikat „Saved” i błąd są pod tytułem · odrzucone: przycisk na dole formularza (drugi układ w tym samym panelu)
+- 2026-12-22 · „On the site / Not on the site” z przyciskiem zostaje jednym blokiem nad formularzem, nie w nagłówku jak w makiecie · e2e FA-A.33 szuka statusu, adresu, błędu i przycisku w jednym regionie „On the site”, a lista stron przy ukrywaniu nie mieści się w nagłówku · odrzucone: rozdzielenie na znaczek w nagłówku i blok w treści
+- 2026-12-22 · wybrane zdjęcie w „Public profile” ma granatową ramkę, a „Show on the site” i „Hide anyway” nie są łososiowe (zwykły i ostrzegawczy) · łosoś raz na ekran należy do „Save” · odrzucone: łososiowa ramka z FA-A.33
+- 2026-12-22 · języki i gatunki w „Public profile” zostają przełącznikami z FA-A.33, nie polami tekstowymi z makiety · makieta powstała przed FA-A.33; obowiązuje jego zachowanie · odrzucone: pola tekstowe
 
 ## Notatki z realizacji
 2026-12-21 — zadanie dopisane na prośbę tj („Supabase-style dashboards", XL, front, tor A). Wzór: strona główna
@@ -250,3 +254,12 @@ Poprawka do raportu: FA-A.33 ma już PR (#315, otwarty; odczyt 2026-12-22). Poza
 do `main`: zakładka „Guide request” ze zdjęciami przewodników (po #307) i ekrany FA-A.33 (po #315).
 
 2026-12-22 — accepted by tj after live preview; PR #316. Proven: diff scope (apps/admin, docs, the three core reads), zero new dependencies, zero hard-coded colours (16 on main), tab tests including ?tab=xyz, access tests with unchanged assertions, CI check/db/knip/secrets green on ab8b8389. Seen by tj: look, 390 px, salmon (editor stars excepted). Declared by the agent: e2e 50/50 locally.
+
+2026-12-22 — po akceptacji do `main` wszedł #315 (FA-A.33); PR #316 miał konflikt w 7 plikach. `main` wmerge'owany
+(bez rebase), zasada tj: zachowanie z FA-A.33, wygląd z FA-A.32. Na nowych częściach stoją: „New guide” jako jedyny
+łososiowy przycisk listy Guides, link „Public profile” w nagłówku karty przewodnika, ekrany „New guide” i „Public
+profile” (Basics · Photos · About · Links, „Save” / „Create guide” w nagłówku), Pages bez lokalizacji (kraj → strony),
+pole adresu strony w jej ustawieniach, formularz nowej strony bez lokalizacji i bez wyboru oferty przy kopii.
+`location-field.tsx` zostaje usunięty. Testy FA-A.33 (`guide-profile-access`, `pages-access`, e2e `guide-profile`,
+`hub-pages`, `pages`) są bajt w bajt z `main`. Zakładka „Guide request” nadal czeka na #307.
+
