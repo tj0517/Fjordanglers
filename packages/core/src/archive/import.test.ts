@@ -215,14 +215,18 @@ describe('skipping', () => {
     const text = wa([['10:00', torvald, secret], ['10:01', 'Me', 'ok']])
     const { path, importId } = await send(file, text)
     const [chat] = await fx.conversationsOf(importId)
-    const holding = () => {
+    // `ownModel`: of the vector store, only this file's chunks. Another file's import or index run indexes
+    // every conversation still pending for its own model, this one included, at any moment (CI, 2026-12-21).
+    const holding = ({ ownModel }: { ownModel: boolean }) => {
       const tables = sql(`select string_agg(table_name, ',') from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'spatial_ref_sys'`).split(',')
-      return sql(tables.map(t => `select '${t}' from public.${t} x where x::text ilike '%${secret}%' or x::text ilike '%${torvald}%'`).join(' union all ')).split('\n').filter(Boolean).sort()
+      const only = (t: string) => ownModel && t === 'archive_chunks' ? ` and x.model = '${MODEL}'` : ''
+      return sql(tables.map(t => `select '${t}' from public.${t} x where (x::text ilike '%${secret}%' or x::text ilike '%${torvald}%')${only(t)}`).join(' union all ')).split('\n').filter(Boolean).sort()
     }
     // The chunks of the vector store hold the text too (FA-A.14), and go with the conversation.
-    expect(holding()).toEqual(['archive_chunks', 'archive_conversations', 'archive_messages'])
+    expect(holding({ ownModel: true })).toEqual(['archive_chunks', 'archive_conversations', 'archive_messages'])
     expect(await skipConversation(chat.id, STAFF)).toBe(2)
-    expect(holding()).toEqual([])
+    // Afterwards nothing at all, whatever model indexed it.
+    expect(holding({ ownModel: false })).toEqual([])
     expect(await storedFiles()).not.toContain(path)
     expect(sql(`select operation, new_data, changed_by from audit_log where record_id = '${chat.id}'`)).toBe(`SKIP|{"channel": "whatsapp", "messages": 2}|${STAFF}`)
     sql(`delete from audit_log where record_id = '${chat.id}'`)
