@@ -35,7 +35,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { INK, MUTED, NAVY, PAGE_BG, SALMON } from '@/components/site/ui'
-import { phoneError } from '@/components/inquiry-wizard/wizard-state'
+import { NO_PHONE, phoneError, phoneFields, type PhoneAnswer } from '@/lib/forms/phone'
+import { NewsletterCheck, NewsletterNextStep } from '@/components/forms/newsletter'
 import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, phoneDescribedBy } from '@/components/forms/fields'
 import { FormSteps, navOffset } from '@/components/forms/form-steps'
 import { X } from 'lucide-react'
@@ -61,7 +62,7 @@ export const SUGGESTION_ANCHOR = 'suggest'
 
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
 
-export type SuggestionValues = {
+export type SuggestionValues = PhoneAnswer & {
   when: string
   days: string
   experience: string
@@ -74,8 +75,9 @@ export type SuggestionValues = {
   anglers: string
   name: string
   email: string
-  phone: string
   country: string
+  /** The newsletter checkbox (FA-7.21): never required. */
+  newsletter: boolean
 }
 
 type Errors = Partial<Record<keyof SuggestionValues, string>>
@@ -88,7 +90,7 @@ const NO_DATES: DatesValue = { mode: 'flexible', dateFrom: '', days: 1, dates: [
 
 const EMPTY: SuggestionValues = {
   when: '', days: '', experience: '', wading: null, wadingNote: '', species: [], speciesAny: false,
-  anglers: '', name: '', email: '', phone: '', country: '',
+  anglers: '', name: '', email: '', ...NO_PHONE, country: '', newsletter: false,
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_ANGLERS = 20
@@ -138,9 +140,8 @@ export function suggestionBody(v: SuggestionValues, pageSlug: string) {
     angler_name: v.name.trim(),
     angler_email: v.email.trim(),
     angler_country: v.country === '' ? null : v.country,
-    angler_phone: v.phone.trim() === '' ? null : v.phone.trim(),
-    // 'ZZ' is "somewhere else" — not a dialling region.
-    angler_phone_country: v.country === '' || v.country === 'ZZ' ? null : v.country,
+    ...phoneFields(v, v.country),
+    newsletter: v.newsletter,
     party_size: wholeNumber(v.anglers) ?? 0,
     trip_length: tripLength(v.days),
     requested_dates: [] as string[],
@@ -153,7 +154,7 @@ export function suggestionBody(v: SuggestionValues, pageSlug: string) {
 /** The field of the step map's key, focused when it is the first with an error. */
 function focusField(key: string) {
   const host = document.querySelector(`[data-testid="suggestion-form"] [data-field="${key}"]`)
-  host?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
+  host?.querySelector<HTMLElement>(key === 'phone' ? 'input' : 'input:not([type=hidden]), select, textarea')?.focus()
 }
 
 function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
@@ -173,6 +174,8 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
   const trapRef = useRef<HTMLInputElement | null>(null)
   const shownAt = useRef<number | null>(null)
   const sending = useRef(false)
+  // The answers are cleared once sent; the thank-you still has to know.
+  const [newsletterAsked, setNewsletterAsked] = useState(false)
   const landing = useLandingMeasure()
 
   // Shown = opened: the minimum fill time counts from here, not from the page load.
@@ -207,6 +210,7 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
         }),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      setNewsletterAsked(values.newsletter)
       setState('done')
       // Same Ads/GA call as the other forms; the trip name is the page — never a guide's name.
       // Not on the admin preview (landing-measure): its test sends are not leads.
@@ -245,6 +249,7 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
       <div role="status" className="b3d f-body flex flex-col gap-2 rounded-[20px] p-6" style={{ background: PAGE_BG, color: NAVY }} data-testid="suggestion-done">
         <p className="f-display m-0 text-[22px] font-bold">Thank you — your answers are in.</p>
         <p className="m-0 text-[15.5px]" style={{ color: MUTED }}>We will write back by e-mail with one trip that fits. Nothing to pay until a guide confirms your date.</p>
+        {newsletterAsked && <p className="m-0 text-[15.5px]" style={{ color: MUTED }}><NewsletterNextStep /></p>}
       </div>
     )
   }
@@ -308,7 +313,7 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
     email: <Field id="suggest-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
     phone: (
       <Field id="suggest-phone" field="phone" label="Phone" required error={errors.phone} hint={<SmsConsentHint />}>
-        <PhoneInput id="suggest-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} describedBy={phoneDescribedBy('suggest-phone', errors.phone != null)} />
+        <PhoneInput id="suggest-phone" name="phone" answer={values} travellingFrom={values.country} onAnswer={patch => setValues(v => ({ ...v, ...patch }))} invalid={errors.phone != null} describedBy={phoneDescribedBy('suggest-phone', errors.phone != null)} />
       </Field>
     ),
     country: (
@@ -316,6 +321,7 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
         <SelectField id="suggest-country" name="country" value={values.country} onChange={setValue('country')} options={ANGLER_COUNTRIES.map(c => ({ value: c.code, label: c.name }))} autoComplete="country" />
       </Field>
     ),
+    newsletter: <NewsletterCheck checked={values.newsletter} onChange={newsletter => setValues(v => ({ ...v, newsletter }))} />,
   }
 
   return (
@@ -344,7 +350,7 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
       renderStep={i => (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {stepFields('suggestion', i).map(key => (
-            <div key={key} className={key === 'days' || key === 'when' || key === 'wading' || key === 'species' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
+            <div key={key} className={key === 'days' || key === 'when' || key === 'wading' || key === 'species' || key === 'newsletter' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
           ))}
         </div>
       )}

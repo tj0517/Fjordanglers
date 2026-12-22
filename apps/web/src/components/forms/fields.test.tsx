@@ -7,6 +7,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
 import { useState } from 'react'
 import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, fieldCss, listPlace, phoneDescribedBy } from './fields'
+import { NO_PHONE } from '@/lib/forms/phone'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -91,7 +92,7 @@ describe('SmsConsentHint', () => {
   it('says what the number is used for, how to stop, and links the privacy policy', () => {
     render(
       <Field id="p" label="Phone" hint={<SmsConsentHint />}>
-        <PhoneInput id="p" describedBy={phoneDescribedBy('p', false)} />
+        <PhoneInput id="p" answer={NO_PHONE} travellingFrom="" onAnswer={() => {}} describedBy={phoneDescribedBy('p', false)} />
       </Field>,
     )
     const hint = document.getElementById('p-hint')

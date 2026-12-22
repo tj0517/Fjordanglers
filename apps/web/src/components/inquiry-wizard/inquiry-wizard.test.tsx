@@ -15,7 +15,7 @@
  * a person clicking through actually gets.
  */
 
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi, beforeAll } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import {
   InquiryInline,
@@ -24,6 +24,10 @@ import {
 } from './inquiry-wizard'
 import { storageKey } from './wizard-state'
 import { ExperienceFunnelProvider } from '@/components/analytics/experience-funnel'
+import { loadPhoneField } from '@/lib/forms/phone'
+
+// The phone field is fetched on demand; here it is loaded before the forms are drawn (its plain stand-in: phone-field.test.tsx).
+beforeAll(() => loadPhoneField())
 
 const PAGE_ID = '550e8400-e29b-41d4-a716-446655440000'
 
@@ -224,7 +228,7 @@ describe('the submit', () => {
       skill_level: 3,
       wading:      'some',
     })
-    expect(body.angler_phone).toBe('+48 600 100 200')
+    expect(body).toMatchObject({ angler_phone: '+48600100200', angler_phone_country: 'PL', newsletter: false })
   })
 
   it('sends the trap field and an elapsed time, exactly as the v1 widget does', async () => {
@@ -565,6 +569,19 @@ describe('scroll and focus on the first error (FA-1.61)', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it.each(['94187', '+48 600'])('RED step 3: the wrong number %s stops the form, says so, and the number field has the focus', number => {
+    openStepThree()
+    completeStepThree()
+    fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'US' } })
+    fill(/^Phone/, '')
+    fill(/^Phone/, number)
+    fireEvent.click(screen.getByTestId('wizard-next'))
+
+    expect(screen.getByText('Check the number: it looks too short or has a digit wrong.')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Phone/))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('step 2: a group taller than the scroll area is aligned to its top, so the question stays readable', () => {
     // jsdom has no layout: say the scroll area is 500 px high with more inside, and the group 600 px.
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500)
@@ -605,6 +622,63 @@ describe('scroll and focus on the first error (FA-1.61)', () => {
     expect(screen.getByText('Pick a month.')).toBeTruthy()
     expect(scrollIntoView).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(before)
+  })
+})
+
+describe('the newsletter checkbox on the contact step (FA-7.21)', () => {
+  const box = () => screen.getByRole('checkbox', { name: /^Send me FjordAnglers news by email/ }) as HTMLInputElement
+  function openContact() {
+    renderForm()
+    completeStepOne()
+    fireEvent.click(screen.getByText(/Continue →/))
+    completeStepTwo()
+    fireEvent.click(screen.getByTestId('wizard-next'))
+  }
+
+  it('is last on the step, unticked and not required; the whole row toggles it, the policy link does not', () => {
+    openContact()
+    expect(box().checked).toBe(false)
+    expect(box().required).toBe(false)
+    const row = box().closest('label')!
+    expect(screen.getByTestId('wizard-step-3').lastElementChild).toBe(row)
+    expect(row.textContent).toBe('Send me FjordAnglers news by email: new trips, open dates and reports from the water. Unsubscribe anytime. Privacy policy')
+
+    fireEvent.click(within(row).getByText(/new trips, open dates/))
+    expect(box().checked).toBe(true)
+    const link = within(row).getByRole('link', { name: 'Privacy policy' })
+    expect(link.getAttribute('href')).toBe('/legal/privacy-policy')
+    fireEvent.click(link)
+    expect(box().checked).toBe(true)
+    // A native checkbox in the tab order: Tab reaches it and Space toggles it (the walk presses the keys).
+    box().focus()
+    expect(document.activeElement).toBe(box())
+    expect(box().tabIndex).toBe(0)
+  })
+
+  it('says who gets the details, and no longer "no newsletter"', () => {
+    openContact()
+    expect(screen.getByText('We share your details only with the guide who makes the offer.')).toBeTruthy()
+    expect(screen.queryByText(/no newsletter/i)).toBeNull()
+  })
+
+  it.each([[true, 1], [false, 0]])('ticked %s: sent as such, and the thank-you asks to confirm only then', async (ticked, lines) => {
+    openContact()
+    completeStepThree()
+    if (ticked) fireEvent.click(box())
+    fireEvent.click(screen.getByTestId('wizard-next'))
+    await screen.findByTestId('inquiry-thank-you')
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toHaveProperty('newsletter', ticked)
+    expect(within(screen.getByTestId('inquiry-thank-you')).queryAllByText('One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.')).toHaveLength(lines)
+  })
+
+  it.each([[undefined, false], ['yes', false], [1, false], [null, false], [true, true]])('answers kept from before with newsletter %j read as %s, and an old number without "+" is shown and sent whole', async (stored, ticked) => {
+    window.sessionStorage.setItem(storageKey(PAGE_ID), JSON.stringify({ phone: '600 100 200', country: 'PL', firstName: 'Anna', email: 'anna@angler.test', newsletter: stored }))
+    openContact()
+    expect(box().checked).toBe(ticked)
+    expect((screen.getByLabelText(/^Phone/) as HTMLInputElement).value).toBe('600 100 200')
+    fireEvent.click(screen.getByTestId('wizard-next'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toMatchObject({ angler_phone: '+48600100200', angler_phone_country: 'PL', newsletter: ticked })
   })
 })
 

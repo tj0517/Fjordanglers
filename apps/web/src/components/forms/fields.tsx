@@ -27,7 +27,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Phone } from 'lucide-react'
+import { loadPhoneField, usePhoneField, type PhoneAnswer } from '@/lib/forms/phone'
 import css from './fields.module.css'
 
 export { css as fieldCss }
@@ -104,12 +104,58 @@ export function TextArea({ invalid = false, describedBy, className = '', ...prop
   return <textarea {...props} aria-invalid={invalid || undefined} aria-describedby={describedBy} className={`${css.control} ${className}`} />
 }
 
-/** The phone / WhatsApp number: a tel input with a phone mark in front. */
-export function PhoneInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'aria-invalid' | 'type'> & ControlProps) {
+/**
+ * The phone number with its country (FA-7.21): phone-field.tsx, fetched when the field comes on screen or
+ * is focused. Until it is here a plain input of the same shape stands in — what is typed there is kept,
+ * and so is the focus.
+ */
+export function PhoneInput({ id, name, answer, travellingFrom, onAnswer, invalid = false, describedBy, dataField }: {
+  id: string
+  name?: string
+  answer: PhoneAnswer
+  /** The form's "Travelling from" answer: the country until a number is typed or a country is picked. */
+  travellingFrom: string
+  onAnswer: (patch: Partial<PhoneAnswer>) => void
+  invalid?: boolean
+  describedBy?: string
+  dataField?: string
+}) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [focused, setFocused] = useState(false)
+  const loaded = usePhoneField()
+
+  useEffect(() => {
+    const box = boxRef.current
+    if (box == null) return
+    if (typeof IntersectionObserver === 'undefined') { void loadPhoneField(); return }
+    const observer = new IntersectionObserver(seen => { if (seen.some(entry => entry.isIntersecting)) void loadPhoneField() })
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [])
+
+  const control = {
+    id,
+    name,
+    type: 'tel',
+    inputMode: 'tel',
+    autoComplete: 'tel',
+    'aria-invalid': invalid || undefined,
+    'aria-describedby': describedBy,
+    'data-field': dataField,
+  } as const
+
+  if (loaded != null) return <loaded.PhoneField {...control} answer={answer} travellingFrom={travellingFrom} onAnswer={onAnswer} takeFocus={focused} />
   return (
-    <div className={css.withIcon}>
-      <Phone aria-hidden="true" size={16} strokeWidth={2.2} className={css.icon} />
-      <TextInput type="tel" inputMode="tel" autoComplete="tel" {...props} />
+    <div ref={boxRef} className={css.phone}>
+      <span className={css.phoneCountry} aria-hidden="true" />
+      <input
+        {...control}
+        className={css.phoneNumber}
+        value={answer.phone}
+        onChange={event => onAnswer({ phone: event.target.value })}
+        onFocus={() => { setFocused(true); void loadPhoneField() }}
+        onBlur={() => setFocused(false)}
+      />
     </div>
   )
 }
