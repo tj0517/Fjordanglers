@@ -241,7 +241,7 @@ describe('signed in', () => {
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
       expect(page).toContain(`>${label}</h1>`)
-      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', Emails: 'Inquiry received', 'Bot settings': 'Import conversations', Numbers: 'Conversion from previous stage' }[label as string])
+      expect(page).toContain({ Inquiries: 'Waiting for us', Guides: 'Search by name', Pages: 'Country settings', '2027 page': 'Pick your month', Emails: 'Inquiry received', 'Bot settings': 'Import conversations', Numbers: 'Conversion from previous stage' }[label as string])
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }
