@@ -1,0 +1,31 @@
+/**
+ * Behind the link in the confirmation mail (FA-7.20). Opening it changes nothing: mail scanners open
+ * links on their own, so the address is confirmed by the button. The address carries a token, so the
+ * route is on THIRD_PARTY_FREE_ROUTES.
+ */
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { signupStateOf } from '@fa/db/newsletter'
+import { getSeasonPage } from '@fa/db/season-page'
+import { SignupMessage } from '@/components/season-page/season-page-view'
+import s from '@/components/season-page/season-page.module.css'
+import { confirmNewsletterSignup } from '@/actions/newsletter'
+
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { title: 'Confirm your email', robots: { index: false, follow: false }, referrer: 'no-referrer' }
+
+export default async function ConfirmSignupPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params
+  const [state, texts] = await Promise.all([signupStateOf(token), getSeasonPage()])
+  if (texts == null) notFound()
+
+  if (state === 'confirmed') return <SignupMessage heading={texts.confirmedHeading} text={texts.confirmedText} />
+  if (state === 'invalid') return <SignupMessage heading={texts.expiredHeading} text={texts.expiredText} />
+  return (
+    <SignupMessage heading={texts.confirmHeading} text={texts.confirmText}>
+      <form action={confirmNewsletterSignup.bind(null, token)} style={{ display: 'block' }}>
+        <button type="submit" className={`${s.btn} b3d`}>{texts.confirmButton}</button>
+      </form>
+    </SignupMessage>
+  )
+}

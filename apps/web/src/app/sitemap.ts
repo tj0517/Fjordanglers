@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next'
+import { getSeasonPage } from '@fa/db/season-page'
 import { createServiceClient } from '@fa/db/server'
+import { SEASON_PAGE_PATH } from '@fa/db/shared/season-page/texts'
 import { getBlogPosts, getOfferAddresses } from '@fa/db/queries'
 import { getGuideLandingPages, getVisibleLandingPages } from '@fa/db/landing-queries'
 import { landingPagePath } from '@fa/db/shared/landing/page'
@@ -69,6 +71,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] landing pages unavailable:', err instanceof Error ? err.message : err)
   }
 
+  // ── The season page (FA-7.20), while it is switched on ──
+  let seasonPage: MetadataRoute.Sitemap = []
+  try {
+    if (await getSeasonPage() != null) seasonPage = [{ url: `${SITE_URL}${SEASON_PAGE_PATH}`, changeFrequency: 'weekly', priority: 0.8 }]
+  } catch (err) {
+    console.error('[sitemap] season page unavailable:', err instanceof Error ? err.message : err)
+  }
+
   // ── Guides a visible page shows (FA-7.09): they count as "has an offer" below ──
   let guidesOnPages = new Set<string>()
   try {
@@ -129,6 +139,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter(m => listed.has(`${SITE_URL}${pageMoveTargetPath(m.to)}`))
     .map(m => `${SITE_URL}${m.from}`))
 
-  return [...staticPages, ...destinationHubPages, ...landingPages, ...blogPages, ...experiencePages, ...guidePages]
+  return [...staticPages, ...destinationHubPages, ...seasonPage, ...landingPages, ...blogPages, ...experiencePages, ...guidePages]
     .filter(entry => !moved.has(entry.url))
 }

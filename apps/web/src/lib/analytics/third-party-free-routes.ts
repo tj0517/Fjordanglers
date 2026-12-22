@@ -14,6 +14,7 @@
  * `/login` — exact path: an invited guide is sent to `/login?next=/invite/<code>` (FA-1.96, tj (b));
  * `/connect-calendar/` — guide calendar connect link (FA-M.09);
  * `/auth/reset/confirm` — exact path: password-reset landing page, `?token_hash=` in the query (FA-M.15).
+ * `/newsletter/confirm/` — the link in the newsletter confirmation mail (FA-7.20).
  * `/dashboard` and `/dashboard/` — the guide panel: a signed-in work tool, not a marketing page, so
  * no cookie banner (it covered the first-login terms gate) and no tags (tj, 2026-11-29).
  */
@@ -26,6 +27,7 @@ export const THIRD_PARTY_FREE_ROUTES: readonly string[] = [
   '/login',
   '/connect-calendar/',
   '/auth/reset/confirm',
+  '/newsletter/confirm/',
   '/dashboard',
   '/dashboard/',
 ]

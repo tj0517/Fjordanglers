@@ -1,0 +1,62 @@
+---
+id: FA-7.20
+title: Strona „Season two” pod /2027 + dwa zapisy na newsletter z potwierdzeniem mailem
+stage: 7
+status: review
+difficulty: L
+model: opus
+model_approved:
+effort:
+agent: fa-web
+branch: feat/fa-7.20-season-page
+depends_on: [FA-7.19]
+blocked_by_questions: []
+touches_db: true
+touches_prod: false
+estimate_h: 10
+owner: tj
+---
+
+# FA-7.20 — Strona „Season two” (/2027) + zapisy na newsletter
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md` — konwencje kodu i migracji
+- `docs/05-agent-operations.md` §3 — kolejność migracja → kod
+- `docs/02-data-model.md`, sekcja „Added in FA-7.20”
+
+## Cel
+Jedna strona z planami na 2027, do której prowadzi link z maili świątecznych, z zapisem na newsletter.
+
+Decyzje tj z 22 XII 2026: wygląd zaakceptowany w projekcie; menu i stopka takie jak na całej stronie; tabela
+„Pick your month” podana przez tj; „the world” zamiast Europy, bez nazw nowych krajów; 10% dla klientów
+pierwszego sezonu jako osobny baner z własnym zapisem; zapis ogólny bez zniżki.
+
+## Zakres
+- [x] Strona `/2027` i podgląd `/2027/preview`; wszystkie teksty w `site_pages`, edytowane w panelu („2027 page”)
+- [x] Dwa zapisy (`news`, `season_one_crew`) przez `POST /api/newsletter`: limit prób, pułapka na boty, zgoda zapisana słowo w słowo
+- [x] Mail z linkiem i strona potwierdzenia z przyciskiem (samo otwarcie linku przez skaner poczty niczego nie zmienia)
+- [x] Panel: teksty, włącznik strony, lista zapisów z informacją o rezerwacji z pierwszego sezonu
+
+## Gotowe, gdy
+- [x] Strona ukryta albo bez migracji daje 404; włączona w panelu jest widoczna od razu
+- [x] Odpowiedź na poprawny zapis jest zawsze taka sama, niezależnie od tego, czy adres jest w bazie
+- [x] Baner 10% i jego zapis znikają po dniu ustawionym w panelu
+- [x] Uprawnienia i constrainty pokazane na czerwono
+
+## Poza zakresem
+- Wysyłka newslettera i przenoszenie potwierdzonych adresów do Resend
+- Automatyczne naliczanie 10% w ofercie
+
+## Bramki STOP
+- Migracja na prod wyłącznie przez `deploy-db.yml` (`workflow_dispatch`, zatwierdza tj)
+- Włączenie strony w panelu: tj
+
+## Weryfikacja
+```
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+## Notatki z realizacji
+- Kolejność jest dowolna: nowy kod bez migracji daje 404 na `/2027`, migracja bez kodu niczego nie zmienia.
+- Zdjęcie na górze i linia rzutu są w kodzie, bo linia jest narysowana pod to jedno zdjęcie.
