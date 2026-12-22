@@ -130,6 +130,8 @@ Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
   dopiero, gdy w `main` są: #305 (FA-A.29, tor B: `panel-nav.tsx`, `sections.ts`, `/care`), #306 + #307 (FA-A.27,
   tor C: `inquiries/[id]/page.tsx`, `history.tsx`, `ask-guide.tsx`, `inquiry-history.ts`) i #308 (FA-A.16:
   `guides/[id]/page.tsx`, sekcje karty przewodnika). Sprawdź: `gh pr view 305 306 307 308 --json state`.
+  Od 2026-12-22 także FA-A.33 (tor D: strony bez lokalizacji, `/guides/new`, `/guides/[id]/profile`): czekamy na
+  merge, potem rebase.
   Nie zmieniaj plików z otwartych PR-ów innych torów (`lanes-out-of-lane-edits`: przepisanie cudzego pliku = STOP).
 - **Koordynacja z kolejnymi zadaniami panelu.** Dopóki ten PR jest otwarty, nowe zadania na torach B/C w `apps/admin`
   (FA-A.17, A.18, A.19 i inne) nie ruszają ramy (`layout.tsx`, `panel-nav.tsx`, `globals.css`) — kto merguje drugi,
@@ -146,6 +148,10 @@ git grep -nE "#[0-9A-Fa-f]{6}\b|rgba?\(" -- 'apps/admin/src/**/*.ts' 'apps/admin
 ```
 
 ## Decyzje techniczne
+- 2026-12-22 · makiety pisze jeden `docs/design/admin-2026-12/build.mjs` · rama i części wspólne są identyczne na 76 plikach, poprawka w jednym miejscu · odrzucone: ręczne kopie ramy w każdym pliku
+- 2026-12-22 · dane do zrzutów z `docs/proof/FA-A.32/fixture.sql` (tylko baza toru) · „przed" i „po" pokazują to samo · odrzucone: sam seed (prawie puste ekrany)
+- 2026-12-22 · w fazie 2 pliki Fraunces i DM Sans w `apps/admin` podmienione na pełne wersje tych samych krojów · dzisiejsze nie mają polskich liter ani „ō" (fc-query) · odrzucone: omijanie Fraunces w polskich tytułach
+- 2026-12-22 · serie zrzutów robi `@playwright/test` z `apps/admin`, Playwright MCP tylko do oglądania · MCP nie czyta skryptów spoza głównego repo · odrzucone: ręczne zrzuty po kolei
 - 2026-12-21 · kryterium „mniej `style={{` niż na main" → „zero kolorów na sztywno w `apps/admin`" · na `main` są 3 `style={{` (kryterium prawie spełnione przed startem), kolorów na sztywno 16 · odrzucone: zostawić stare
 - 2026-12-21 · zakładki jako linki `?tab=…` renderowane na serwerze · link i odświeżenie otwierają tę samą zakładkę, trasy bez zmian · odrzucone: zakładki tylko w stanie klienta
 - 2026-12-21 · panel admina w podglądzie na porcie aplikacji pipeline'u + 1 · `wf-pipe` daje jeden port aplikacji · odrzucone: domyślny 3001 (wspólny dla wszystkich torów)
@@ -157,3 +163,8 @@ starego `/admin`. W chwili zapisu: tor B = FA-A.29 (#305), tor C = FA-A.27 (#306
 
 2026-12-21 — decyzje tj (/wf-task): pipeline B, gdy się zwolni (merge #305); model Fable; plik zadania wchodzi
 w PR zadania (nie osobnym PR-em); obraz produktu zatwierdzony bez zmian.
+
+2026-12-22 — tj: FA-A.33 idzie równolegle w torze D i wchodzi do `main` przed fazą 2. Makiety: Pages bez lokalizacji
+(kraj → strony) i nowe ekrany `/guides/new` oraz `/guides/[id]/profile`. Faza 2 czeka na merge FA-A.33, potem rebase.
+
+2026-12-22 — makiety, runda 1: https://claude.ai/artifact/PsprWTr2v2f3w8t38wGWyL (prywatne tj). Czeka na zatwierdzenie.
