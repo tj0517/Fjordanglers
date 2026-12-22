@@ -2,7 +2,7 @@
 id: FA-A.32
 title: Supabase-style dashboards — nowy wygląd całego nowego panelu, zakładki w sekcjach (najpierw makiety, potem kod)
 stage: A
-status: todo
+status: in_progress
 difficulty: XL
 model: fable
 model_approved: fable by tj 2026-12-21
@@ -10,7 +10,7 @@ effort: max
 agent: fa-admin
 branch: feat/fa-a.32-supabase-style-panel
 depends_on: []           # makiety od razu; kod dopiero po bramce „merge #305–#308" niżej
-pipe: B
+pipe: A
 conflicts_with: []       # kolizje z A.16/A.27/A.29 pilnuje bramka STOP przed fazą 2, nie blokada całego zadania
 blocked_by_questions: []
 touches_db: false
