@@ -16,6 +16,7 @@ vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 
 import { getExperienceCmsPage } from '@fa/db/landing-experience'
+import { hideGuide, showGuide } from '@fa/db/guides/profile-write'
 import { createServiceClient } from '@fa/db/server'
 import { createTestOfferPage, type TestOfferPage } from '@fa/db/testing/offer-page'
 import LandingPageView from '@/components/landing/landing-page-view'
@@ -89,5 +90,16 @@ describe('“Your guides” on an offer’s page', () => {
     expect(await drawn()).toEqual(['Astrid'])
     await choose(HIDDEN, PENDING)
     expect(await drawn()).toBeNull()
+  })
+
+  it('hiding a guide in the panel names the page and takes them off it; showing them puts them back', async () => {
+    const by = { userId: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03', changed: () => {} }
+    await choose(BRUNO, ASTRID)
+    expect(await hideGuide(by, BRUNO.id, [])).toMatchObject({ refusal: 'confirm', pages: [{ id: offer.pageId, path: offer.path }] })
+    expect(await drawn()).toEqual(['Bruno', 'Astrid'])
+    expect(await hideGuide(by, BRUNO.id, [offer.pageId])).toMatchObject({ ok: true })
+    expect(await drawn()).toEqual(['Astrid'])
+    expect(await showGuide(by, BRUNO.id)).toMatchObject({ ok: true })
+    expect(await drawn()).toEqual(['Bruno', 'Astrid'])
   })
 })

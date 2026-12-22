@@ -564,6 +564,69 @@ export async function getLandingPageCard(hubSlug: string, slug: string): Promise
  */
 export type GuideLandingPage = { kind?: LandingPageKind; hubSlug: string; slug: string | null; experienceSlug?: string | null; title: string }
 
+/** A visible page with the guides its sections and waters name. */
+export interface PageWithGuides {
+  id: string
+  page: GuideLandingPage
+  /** Lower-case ids, as stored: a guide who is not on the site is still here. */
+  guideIds: Set<string>
+  /** The page's offer when its "Your guides" names nobody, so the offer's guides are drawn (FA-A.33). */
+  offerGuidesOf: string | null
+}
+
+/** Every visible page whose address can be built, in hub/slug order. Throws on a failed read. */
+export async function readPagesWithGuides(db: SupabaseClient<Database>): Promise<PageWithGuides[]> {
+  const { data: pages, error } = await db
+    .from('landing_pages')
+    .select('id, kind, hub_slug, slug, experience_id, h1, experience_pages(slug)')
+    .eq('visible', true)
+    .order('hub_slug')
+    .order('slug')
+  if (error != null) throw new Error(`[readPagesWithGuides] ${error.message}`)
+  // FA-7.11: every kind; a page whose address cannot be built is not listed.
+  const live = (pages ?? []).flatMap(p => {
+    if (getHubForSlug(p.hub_slug) == null) return []
+    const page: GuideLandingPage = {
+      kind: landingPageAddressOf(p).kind,
+      hubSlug: p.hub_slug,
+      slug: p.slug,
+      experienceSlug: p.experience_pages?.slug ?? null,
+      title: p.h1,
+    }
+    return landingPagePath(page) == null ? [] : [{ id: p.id, offerId: p.experience_id, page }]
+  })
+  if (live.length === 0) return []
+
+  const pageIds = live.map(p => p.id)
+  const [sectionsRes, watersRes] = await Promise.all([
+    db.from('landing_sections_resolved').select('page_id, type, items').in('page_id', pageIds).eq('visible', true),
+    db.from('map_water_pages').select('page_id, map_waters(guide_ids)').in('page_id', pageIds),
+  ])
+  if (sectionsRes.error != null) throw new Error(`[readPagesWithGuides] sections: ${sectionsRes.error.message}`)
+  if (watersRes.error != null) throw new Error(`[readPagesWithGuides] waters: ${watersRes.error.message}`)
+
+  const guidesByPage = new Map<string, Set<string>>(pageIds.map(id => [id, new Set<string>()]))
+  const withPortraits = new Set<string>()
+  const emptyPortraits = new Set<string>()
+  for (const s of sectionsRes.data ?? []) {
+    const pageId = s.page_id
+    if (pageId == null) continue
+    const { guideIds } = referencedIds(s.items)
+    if (s.type === 'guide_portraits') {
+      withPortraits.add(pageId)
+      if (guideIds.length === 0) emptyPortraits.add(pageId)
+    }
+    guideIds.forEach(id => guidesByPage.get(pageId)?.add(id))
+  }
+  for (const link of watersRes.data ?? []) {
+    if (!withPortraits.has(link.page_id)) continue
+    for (const id of link.map_waters?.guide_ids ?? []) guidesByPage.get(link.page_id)?.add(id.toLowerCase())
+  }
+  return live.map(({ id, offerId, page }) => ({
+    id, page, guideIds: guidesByPage.get(id) ?? new Set(), offerGuidesOf: emptyPortraits.has(id) ? offerId : null,
+  }))
+}
+
 /**
  * For every guide a visible page points at, the visible pages that show them (FA-7.09, tj
  * 2026-12-14): such a guide counts as "has an offer" for the profile's noindex rule and the sitemap.
@@ -575,52 +638,9 @@ export type GuideLandingPage = { kind?: LandingPageKind; hubSlug: string; slug: 
 export async function getGuideLandingPages(): Promise<Record<string, GuideLandingPage[]>> {
   return unstable_cache(
     async (): Promise<Record<string, GuideLandingPage[]>> => {
-      const db = createPublicClient()
-      const { data: pages, error } = await db
-        .from('landing_pages')
-        .select('id, kind, hub_slug, slug, experience_id, h1, experience_pages(slug)')
-        .eq('visible', true)
-        .order('hub_slug')
-        .order('slug')
-      if (error != null) throw new Error(`[getGuideLandingPages] ${error.message}`)
-      // FA-7.11: every kind; a page whose address cannot be built is not listed.
-      const live = (pages ?? []).flatMap(p => {
-        if (getHubForSlug(p.hub_slug) == null) return []
-        const page: GuideLandingPage = {
-          kind: landingPageAddressOf(p).kind,
-          hubSlug: p.hub_slug,
-          slug: p.slug,
-          experienceSlug: p.experience_pages?.slug ?? null,
-          title: p.h1,
-        }
-        return landingPagePath(page) == null ? [] : [{ id: p.id, page }]
-      })
-      if (live.length === 0) return {}
-
-      const pageIds = live.map(p => p.id)
-      const [sectionsRes, watersRes] = await Promise.all([
-        db.from('landing_sections_resolved').select('page_id, type, items').in('page_id', pageIds).eq('visible', true),
-        db.from('map_water_pages').select('page_id, map_waters(guide_ids)').in('page_id', pageIds),
-      ])
-      if (sectionsRes.error != null) throw new Error(`[getGuideLandingPages] sections: ${sectionsRes.error.message}`)
-      if (watersRes.error != null) throw new Error(`[getGuideLandingPages] waters: ${watersRes.error.message}`)
-
-      const guidesByPage = new Map<string, Set<string>>(pageIds.map(id => [id, new Set<string>()]))
-      const withPortraits = new Set<string>()
-      for (const s of sectionsRes.data ?? []) {
-        const pageId = s.page_id
-        if (pageId == null) continue
-        if (s.type === 'guide_portraits') withPortraits.add(pageId)
-        referencedIds(s.items).guideIds.forEach(id => guidesByPage.get(pageId)?.add(id))
-      }
-      for (const link of watersRes.data ?? []) {
-        if (!withPortraits.has(link.page_id)) continue
-        for (const id of link.map_waters?.guide_ids ?? []) guidesByPage.get(link.page_id)?.add(id.toLowerCase())
-      }
-
       const out: Record<string, GuideLandingPage[]> = {}
-      for (const { id, page } of live) {
-        for (const guideId of guidesByPage.get(id) ?? []) (out[guideId] ??= []).push(page)
+      for (const { page, guideIds } of await readPagesWithGuides(createPublicClient())) {
+        for (const guideId of guideIds) (out[guideId] ??= []).push(page)
       }
       return out
     },

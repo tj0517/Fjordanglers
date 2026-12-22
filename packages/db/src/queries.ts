@@ -49,7 +49,7 @@ import { CACHE_TAG_LANDING } from './shared/landing/cache'
 
 // Cache tag constants — used here and revalidated from Server Actions.
 export const CACHE_TAG_EXPERIENCES = 'experiences'
-const CACHE_TAG_GUIDES      = 'guides'
+export const CACHE_TAG_GUIDES      = 'guides'
 export const CACHE_TAG_BLOG        = 'blog'
 export const CACHE_TAG_HUBS        = 'hubs'
 

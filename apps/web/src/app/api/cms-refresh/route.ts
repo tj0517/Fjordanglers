@@ -3,20 +3,21 @@
  * public pages showing it are drawn anew on their next visit (FA-A.30).
  *
  * `Authorization: Bearer <PANEL_SITE_SECRET>`, compared in constant time; no secret configured = every
- * call is refused. The body is a closed set (`cmsRefreshSchema`): page ids and the kind of change, or
- * "hubs". The addresses are looked up here from the ids, so no caller can expire a path it chose, and
+ * call is refused. The body is a closed set (`cmsRefreshSchema`): page ids and the kind of change, a
+ * guide's id (FA-A.33), or "hubs". The addresses are looked up here from the ids, so no caller can expire a path it chose, and
  * what is expired is exactly what the old panel's own actions expire (`changedPaths`).
  *
  * `{ expire: 0 }`, not a cache-life profile: the next visitor waits for the new page instead of being
  * served the old one once more. (`updateTag` works only in a server action.)
  */
 import { revalidatePath, revalidateTag } from 'next/cache'
-import { landingPagePathsByIds } from '@fa/db/cms/page-paths'
+import { guidePathById, landingPagePathsByIds } from '@fa/db/cms/page-paths'
 import { panelSiteSecret, sameSecret } from '@fa/db/cms/shared-secret'
 import { CACHE_TAG_HUBS } from '@fa/db/queries'
 import { changedPaths, cmsRefreshSchema } from '@fa/db/shared/cms/change'
 import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 import { CACHE_TAG_LANDING } from '@fa/db/shared/landing/cache'
+import { expireGuide } from '@/lib/cms/expire-guide'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,20 @@ export async function POST(req: Request): Promise<Response> {
     revalidateTag(CACHE_TAG_HUBS, { expire: 0 })
     for (const hub of DESTINATION_HUBS) revalidatePath(`/${hub.slug}`)
     return answer(200, { ok: true, paths: DESTINATION_HUBS.length })
+  }
+
+  if (parsed.data.type === 'guide') {
+    let path: string | null = null
+    let failed = false
+    try {
+      path = await guidePathById(parsed.data.guideId)
+    } catch (err) {
+      console.error('[cms-refresh]', err instanceof Error ? err.message : err)
+      failed = true
+    }
+    // The tags reach the profile too, so they expire even when its address could not be read.
+    const expired = expireGuide(path)
+    return failed ? answer(500, { error: 'The address could not be read' }) : answer(200, { ok: true, paths: expired.length })
   }
 
   // The tag first: it alone reaches every page built from sections, even if the addresses cannot be read.

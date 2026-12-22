@@ -120,7 +120,9 @@ test('a country’s settings saved by staff are stored, audited and on the site 
   const settings = async () => (await db.from('destination_hubs').select('h1, peak_months').eq('slug', 'sweden').single()).data!
   const before = await settings()
   const name = `Sweden ${Date.now()}`
-  expect((await siteHtml('/sweden')).html).not.toContain(name)
+  // Sweden has no best months in the seed, so no month of its season section is one yet.
+  const best = 'data-month-state="peak"'
+  expect((await siteHtml('/sweden')).html).not.toContain(best)
   try {
     await page.goto('/pages')
     await page.getByRole('region', { name: 'Sweden' }).getByRole('link', { name: 'Country settings' }).click()
@@ -129,7 +131,7 @@ test('a country’s settings saved by staff are stored, audited and on the site 
     await page.getByTestId('peak-months').getByRole('button', { name: 'Best months: Jul' }).click()
     await page.getByRole('button', { name: /Save/ }).click()
     await expect(page.getByText(/^Saved\./)).toBeVisible()
-    expect((await siteHtml('/sweden')).html).toContain(name)
+    expect((await siteHtml('/sweden')).html).toContain(best)
     expect(await settings()).toEqual({ h1: name, peak_months: [7] })
     const { data: audit } = await db.from('audit_log').select('changed_by, new_data').eq('table_name', 'destination_hubs').order('changed_at', { ascending: false }).limit(1).single()
     expect(audit?.changed_by).toBe(STAFF_ID)
