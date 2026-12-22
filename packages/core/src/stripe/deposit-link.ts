@@ -191,30 +191,35 @@ export async function createDepositLink(
     return { success: false, error: err instanceof Error ? err.message : 'Stripe error' }
   }
 
-  // Persist link id and URL on the inquiry row, only over the link we read: two calls at once make one
-  // active link. The one that comes second switches its own link off and returns the first one's.
+  // Persist link id and URL on the inquiry row atomically: two concurrent calls make one active
+  // link. The PostgREST-based .is() filter on UPDATE is unreliable under load (the WHERE IS NULL
+  // clause can be silently dropped), so we use a PL/pgSQL function that holds the row lock while
+  // evaluating the condition. The loser gets won=false and the winner's URL to return.
   const previous = inq.deposit_payment_link_id
-  const claim = svc
-    .from('inquiries')
-    .update({ deposit_payment_link_id: paymentLink.id, deposit_payment_link_url: paymentLink.url })
-    .eq('id', inquiryId)
-  const { data: claimed, error: claimError } = await (previous == null
-    ? claim.is('deposit_payment_link_id', null)
-    : claim.eq('deposit_payment_link_id', previous)).select('id').maybeSingle()
-  if (claimError != null || claimed == null) {
+  const { data: claimRows, error: claimError } = await svc.rpc('claim_inquiry_deposit_link', {
+    p_inquiry_id: inquiryId,
+    p_link_id:    paymentLink.id,
+    p_link_url:   paymentLink.url,
+    ...(previous != null ? { p_previous: previous } : {}),
+  })
+  if (claimError != null || claimRows == null || claimRows.length === 0) {
+    console.error('[createPaymentLink] saving the link failed:', claimError?.message)
     const off = await deactivateDepositLink(deps.stripe, paymentLink.id).then(() => true, (err: unknown) => {
       console.error('[createPaymentLink] a link that was not saved could not be switched off:', paymentLink.id, err)
       return false
     })
-    if (claimError != null) {
-      console.error('[createPaymentLink] saving the link failed:', claimError.message)
-      return { success: false, error: off
-        ? 'The link could not be saved on the inquiry, so it was switched off. Please try again.'
-        : `The link could not be saved on the inquiry and could not be switched off in Stripe (${paymentLink.id}).` }
-    }
-    const { data: now } = await svc.from('inquiries').select('deposit_payment_link_url').eq('id', inquiryId).maybeSingle()
-    if (now?.deposit_payment_link_url == null) return { success: false, error: 'The inquiry changed in the meantime. Please try again.' }
-    return { success: true, url: now.deposit_payment_link_url }
+    return { success: false, error: off
+      ? 'The link could not be saved on the inquiry, so it was switched off. Please try again.'
+      : `The link could not be saved on the inquiry and could not be switched off in Stripe (${paymentLink.id}).` }
+  }
+  const { won, active_url: activeUrl } = claimRows[0]
+  if (!won) {
+    await deactivateDepositLink(deps.stripe, paymentLink.id).catch((err: unknown) => {
+      console.error('[createPaymentLink] a link that was not saved could not be switched off:', paymentLink.id, err)
+    })
+    // active_url can be null at runtime (column is nullable in DB) even though typed as string
+    if (!activeUrl) return { success: false, error: 'The inquiry changed in the meantime. Please try again.' }
+    return { success: true, url: activeUrl }
   }
 
   if (walk != null) {

@@ -316,21 +316,12 @@ describe('Create Link', () => {
 /** A client whose write of a link on the inquiry fails, as a lost connection would; everything else is real. */
 function failingLinkSave(real: DbClient): DbClient {
   const failing = { data: null, error: { message: 'connection lost', code: '08006' } }
-  const chain: Record<string, unknown> = {}
-  for (const m of ['eq', 'is', 'select']) chain[m] = () => chain
-  chain.maybeSingle = async () => failing
   return new Proxy(real, {
     get(target, key, receiver) {
-      if (key !== 'from') return Reflect.get(target, key, receiver)
-      return (table: string) => {
-        const builder = target.from(table as 'inquiries')
-        if (table !== 'inquiries') return builder
-        return new Proxy(builder, {
-          get(b, k, r) {
-            if (k !== 'update') return Reflect.get(b, k, r)
-            return (patch: Record<string, unknown>) => (typeof patch.deposit_payment_link_id === 'string' ? chain : b.update(patch))
-          },
-        })
+      if (key !== 'rpc') return Reflect.get(target, key, receiver)
+      return (name: string, ...args: unknown[]) => {
+        if (name === 'claim_inquiry_deposit_link') return Promise.resolve(failing)
+        return (Reflect.get(target, key, receiver) as (n: string, ...a: unknown[]) => unknown)(name, ...args)
       }
     },
   })
