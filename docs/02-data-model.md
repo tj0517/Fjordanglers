@@ -401,6 +401,31 @@ size}`; WhatsApp inbound keeps `{type, id}`). Bucket `message-attachments`: priv
 HEIC / WEBP / DOCX / XLSX only, RESTRICTIVE policy against the browser roles — files move only through signed URLs
 the server issues after its own check.
 
+### Added in FA-7.20 — the season page and the newsletter sign-ups
+
+Migration `20261222180000_fa_7_20_season_page.sql`.
+
+```
+site_pages         (id PK, slug UNIQUE, visible, texts jsonb, updated_at, updated_by)
+newsletter_signups (id PK, email, list, consent_text, source_path, requested_at, token_hash UNIQUE,
+                    token_expires_at, confirmed_at; UNIQUE (email, list))
+```
+
+**`site_pages`** — pages of the site that sit under no country hub; today one row, `2027`. The layout is in
+code, `texts` is a flat object of strings whose keys and limits are in
+`packages/db/src/shared/season-page/texts.ts`. It also holds the words of the confirmation mail.
+**`newsletter_signups`** — one row per address and form: `news` (the ticket, no discount) or `season_one_crew`
+(the 10% block). **Only a row with `confirmed_at` may be written to.** The site never says whether an address is a
+client's; the panel shows it, computed from a deposit paid in 2026 (`listSignups()`), not stored.
+
+| Rule | Enforced by |
+|---|---|
+| The public reads a page only while it is visible, and never who changed it | RLS policy + column grants on `site_pages` |
+| Every change of a text or of `visible` is in `audit_log` | `site_pages_audit` (AFTER UPDATE) |
+| `anon` neither reads nor writes a sign-up; `admin` and `staff` read all but the token; only the server writes | grants + policy on `newsletter_signups` |
+| The token in the link is not in the database, only its SHA-256 | `newsletter_signups_token_hash_shape` |
+| An address is stored in lower case, with the consent text the person saw | CHECK constraints |
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),

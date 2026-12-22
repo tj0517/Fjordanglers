@@ -187,6 +187,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.17 | Koniec szablonów v1 i v2 — usunięcie starych stron i starego edytora treści | M | sonnet | todo | FA-7.16 |
 | FA-7.18 | Agent mailowy odpowiada na zapytania ze stron /iceland/* (bez oferty); telefon wymagany w ich formularzach | M | sonnet | review | FA-7.13 |
 | FA-7.19 | Nowy branding maili (krem, logo, grain, karta-bilet, sygnet w stopce listu) + teksty maili do klienta w nowym panelu (`email_templates`) + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce z panelu | XL | fable (zatwierdzony) | review (PR #292, #293) | FA-A.04 |
+| FA-7.20 | Strona „Season two” pod /2027 (teksty w nowym panelu) + dwa zapisy na newsletter z potwierdzeniem mailem: ogólny i „Season one crew” (10%) | L | opus | review | FA-7.19 |
 
 Tory równoległe FA-1.67, FA-7.11–7.17 (kto, gdzie, które pliki, kolejność merge): [`_cms-tory.md`](_cms-tory.md).
 
@@ -249,7 +250,7 @@ Oferty (pierwsze dla Krzycha, przed A.13–A.19; tj 19 XII 2026):
 |---|---|---|---|---|---|
 | FA-A.30 | Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian | L | opus | done | FA-A.04 |
 | FA-A.31 | Nowa strona pod hubem — z experience, pusta albo duplikat; 301 ze starego adresu oferty | L | opus | done | FA-A.30 |
-| FA-A.33 | Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu (**priorytet**) | L | opus | todo | FA-A.16, FA-A.31 |
+| FA-A.33 | Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu (**priorytet**) | L | opus | review | FA-A.16, FA-A.31 |
 
 Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 

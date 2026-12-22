@@ -2,7 +2,7 @@
 id: FA-A.33
 title: Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu
 stage: A
-status: todo
+status: review
 difficulty: L
 model: opus
 model_approved:
