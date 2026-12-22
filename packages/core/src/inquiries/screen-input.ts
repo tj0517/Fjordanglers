@@ -1,5 +1,6 @@
 /** What the inquiry card may send to the server (FA-A.23) — the shape only; the engine checks the rest. */
 import { z } from 'zod'
+import { CARE_CONTACTS } from './care'
 import { ALLOWED_DEPOSIT_CURRENCIES } from './deposit'
 import { LOST_REASON_CODE_KEYS, STATUSES } from './state'
 
@@ -24,6 +25,10 @@ export const RecordDepositInput = z.object({
 export const ChangeReturnDateInput = z.object({ inquiryId, from: z.iso.date(), to: z.iso.date() })
 
 export const HandOverInput = z.object({ inquiryId })
+
+/** "Opieka" (FA-A.29): the trip dates a person confirms, and one care contact done. */
+export const ConfirmTripDatesInput = z.object({ inquiryId, start: z.iso.date(), end: z.iso.date() })
+export const MarkCareDoneInput = z.object({ inquiryId, contact: z.enum(CARE_CONTACTS) })
 
 export const MarkReadInput = z.object({ inquiryId, seenThrough: z.iso.datetime({ offset: true }) })
 
