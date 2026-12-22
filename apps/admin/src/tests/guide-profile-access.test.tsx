@@ -224,7 +224,7 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
     expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [] })).toMatchObject({ ok: true })
     await actions.showGuideOnSite({ guideId: guide.id })
     sql(`update public.experience_guides set guide_id = '${guide.id}' where experience_id = '${offer.offerId}'`)
-    expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [randomUUID()] })).toEqual({ ok: false, confirm: [country, listed] })
+    expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [randomUUID()] })).toEqual({ ok: false, confirm: [listed, country] })
     expect(sql(`select is_hidden from public.guides where id = '${guide.id}'`)).toBe('f')
 
     expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [country.id, listed.id] })).toMatchObject({ ok: true })

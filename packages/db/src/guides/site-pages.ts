@@ -27,4 +27,5 @@ export async function sitePagesOfGuide(guideId: string): Promise<PageWithGuide[]
       || (p.offerGuidesOf != null && (byOffer.get(p.offerGuidesOf) ?? []).includes(guideId))
       || (p.hubGuidesOf != null && hubs.has(p.hubGuidesOf)))
     .map(p => ({ id: p.id, path: landingPagePath(p.page) ?? '', title: p.page.title }))
+    .sort((a, b) => a.path.localeCompare(b.path))
 }
