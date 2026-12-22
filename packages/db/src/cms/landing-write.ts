@@ -22,7 +22,6 @@
  *   detachSharedSection         "Detach": the page gets its own copy, photos included, and lives on alone
  *   saveSharedSectionPlacement  a reference's own background and visibility
  *   requestSharedSectionUploadUrl  a signed upload URL into shared/<id>/
- *   setLandingPageLocation      where the new panel lists the page within its country (FA-A.30)
  *   setLandingPageSeasonCalendar   the page's season calendar (one of its hub's), or the hub's default
  * A shared section's photos live under shared/<id>/ of the `landing` bucket; "Save as shared" copies a
  * page's photos there and "Detach" copies them back into the page's folder, so no page ever draws a
@@ -926,41 +925,6 @@ export async function setLandingPageSeasonCalendar(by: CmsWriter, pageId: string
   await writeAudit({
     table_name: 'landing_pages', operation: 'UPDATE', record_id: pageId,
     old_data: { season_calendar_id: current.season_calendar_id }, new_data: { season_calendar_id: calendarId }, changed_by: by.userId,
-  })
-  await refresh(by, current)
-  return { success: true, changed: true }
-}
-
-/** Longer than any offer's region today; the column itself has no limit. */
-export const LocationSchema = z.string().trim().max(200, 'A location is at most 200 characters')
-
-/**
- * The page's location in its country (FA-A.30): how the new panel groups pages, word for word as typed.
- * Blank or null = no location (the column refuses a blank one). Visitors never see it.
- */
-export async function setLandingPageLocation(by: CmsWriter, pageId: string, location: string | null): Promise<LandingActionResult> {
-  if (!IdSchema.safeParse(pageId).success) return fail('Unknown page')
-  const parsed = LocationSchema.nullable().safeParse(location)
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'The location is not valid.')
-  const next = parsed.data == null || parsed.data === '' ? null : parsed.data
-
-  const db = createServiceClient()
-  const { data: current, error: readError } = await db.from('landing_pages').select(`${PAGE_REF}, location`).eq('id', pageId).maybeSingle()
-  if (readError != null) {
-    console.error('[setLandingPageLocation read]', readError.message)
-    return fail(`The location could not be saved. ${AGAIN}`)
-  }
-  if (current == null) return fail('The page was not found. Reload and try again.')
-  if (current.location === next) return { success: true, changed: false }
-
-  const { error } = await db.from('landing_pages').update({ location: next }).eq('id', pageId)
-  if (error != null) {
-    console.error('[setLandingPageLocation update]', error.message)
-    return fail(`The location could not be saved. ${AGAIN}`)
-  }
-  await writeAudit({
-    table_name: 'landing_pages', operation: 'UPDATE', record_id: pageId,
-    old_data: { location: current.location }, new_data: { location: next }, changed_by: by.userId,
   })
   await refresh(by, current)
   return { success: true, changed: true }

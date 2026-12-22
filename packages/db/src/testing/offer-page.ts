@@ -13,8 +13,8 @@ const must = (what: string, { error }: { error: { message: string } | null }) =>
 }
 
 /** `ready: false` leaves out the inquiry form, so the page may not go live. */
-export async function createTestOfferPage(options: { title: string; country?: string; hubSlug?: string; location?: string | null; visible?: boolean; ready?: boolean }) {
-  const { title, country = 'Argentina', hubSlug = 'patagonia', location = null, visible = false, ready = true } = options
+export async function createTestOfferPage(options: { title: string; country?: string; hubSlug?: string; visible?: boolean; ready?: boolean }) {
+  const { title, country = 'Argentina', hubSlug = 'patagonia', visible = false, ready = true } = options
   const db = createServiceClient()
   const offerId = randomUUID()
   const pageId = randomUUID()
@@ -27,7 +27,7 @@ export async function createTestOfferPage(options: { title: string; country?: st
   }))
   must('guide', await db.from('experience_guides').insert({ experience_id: offerId, guide_id: SEED_GUIDE, role: 'primary', status: 'active', show_on_page: true }))
   must('page', await db.from('landing_pages').insert({
-    id: pageId, kind: 'experience', hub_slug: hubSlug, experience_id: offerId, location, visible,
+    id: pageId, kind: 'experience', hub_slug: hubSlug, experience_id: offerId, visible,
     meta_title: title, meta_description: title, h1: title,
   }))
   const section = (type: string, position: number) => ({ page_id: pageId, type, position, visible: true, background: 'cream', items: [] })
@@ -39,7 +39,7 @@ export async function createTestOfferPage(options: { title: string; country?: st
     slug,
     path: `/experiences/${slug}`,
     row: async () => {
-      const { data, error } = await db.from('landing_pages').select('location, visible').eq('id', pageId).single()
+      const { data, error } = await db.from('landing_pages').select('visible').eq('id', pageId).single()
       if (error != null) throw new Error(error.message)
       return data
     },

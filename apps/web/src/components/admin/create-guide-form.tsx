@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createBetaGuide, type BetaGuidePayload, type GuideGalleryImage } from '@/actions/admin'
-import { suggestGuideSlug, validateGuideSlug } from '@/lib/guide-slug'
+import { suggestGuideSlug, validateGuideSlug } from '@fa/db/shared/guides/slug'
 import ImageUpload from '@/components/admin/image-upload'
 import MultiImageUpload from '@/components/admin/multi-image-upload'
 import { Check, ExternalLink, Info, Loader2, Plus } from 'lucide-react'
@@ -12,8 +12,8 @@ import { Check, ExternalLink, Info, Loader2, Plus } from 'lucide-react'
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 import { COUNTRIES } from '@fa/db/shared/countries'
-import { FISH_ALL } from '@/lib/fish'
-import { GUIDE_LANGUAGES } from '@/lib/languages'
+import { FISH_ALL } from '@fa/db/shared/fish'
+import { GUIDE_LANGUAGES } from '@fa/db/shared/guides/languages'
 import { LANDSCAPE_LIBRARY } from '@/lib/landscapes'
 
 const ALL_FISH = [...FISH_ALL]

@@ -37,9 +37,12 @@ beforeAll(async () => {
   offer = await createTestOfferPage({ title: `Address ${tag}` })
   const { error } = await db.from('experience_slug_aliases').insert({ slug: alias, experience_id: offer.offerId })
   if (error != null) throw new Error(error.message)
-  const made = await createPageFromOffer(by(), { hubSlug: 'patagonia', slug, offerId: offer.offerId, location: '' })
+  const made = await createPageFromOffer(by(), { hubSlug: 'patagonia', slug, offerId: offer.offerId })
   if (!made.success) throw new Error(made.error)
   pageId = made.pageId
+  // The panel links no page to an offer (FA-A.33); a page linked before still behaves as below.
+  const linked = await db.from('landing_pages').update({ experience_id: offer.offerId }).eq('id', pageId)
+  if (linked.error != null) throw new Error(linked.error.message)
 })
 afterAll(async () => {
   await db.from('landing_pages').delete().like('slug', `%${tag}`)
@@ -83,6 +86,25 @@ describe('the offer’s address', () => {
   it('an unknown slug, and one that is a property of every object', async () => {
     expect(await getOfferRedirect(anon, `no-such-${tag}`)).toBeNull()
     expect(offerPath('constructor', {})).toBe('/experiences/constructor')
+  })
+})
+
+describe('a page made from the offer in the panel (FA-A.33)', () => {
+  it('public, it leaves the offer’s address alone', async () => {
+    const other = await createTestOfferPage({ title: `Unlinked ${tag}` })
+    try {
+      for (const name of ['one', 'two']) {
+        const made = await createPageFromOffer(by(), { hubSlug: 'patagonia', slug: `t-${name}-${tag}`, offerId: other.offerId })
+        if (!made.success) throw new Error(made.error)
+        expect(await setPagePublic(by(), made.pageId, true)).toMatchObject({ success: true, changed: true })
+        expect(await getLandingPage('patagonia', `t-${name}-${tag}`)).not.toBeNull()
+        expect(await getOfferRedirect(anon, other.slug)).toBeNull()
+        expect(offerPath(other.slug, await getOfferAddresses())).toBe(other.path)
+      }
+    } finally {
+      await db.from('landing_pages').delete().in('slug', [`t-one-${tag}`, `t-two-${tag}`])
+      await other.remove()
+    }
   })
 })
 

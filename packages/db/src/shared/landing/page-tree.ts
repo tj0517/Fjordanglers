@@ -1,21 +1,18 @@
 /**
- * The new panel's list of pages (FA-A.30): country (hub) → location → pages. Client-safe, no I/O.
+ * The new panel's list of pages (FA-A.30): country (hub) → pages. Client-safe, no I/O.
  *
  * Every country of the site is there, also one without pages (its settings are reached from it); its own
- * hub page stands on top; pages with no location come last. A location is compared word for word.
+ * hub page stands on top, the rest go by title.
  */
 import { DESTINATION_HUBS } from '../destinations'
 import type { LandingPageKind } from './page'
 
-type Listed = { kind: LandingPageKind; hubSlug: string; h1: string; location: string | null }
+type Listed = { kind: LandingPageKind; hubSlug: string; h1: string }
 
 export type PageCountry<P> = {
   slug: string
   name: string
-  hubPages: P[]
-  /** `name` null: the pages without a location, always last. */
-  locations: { name: string | null; pages: P[] }[]
-  count: number
+  pages: P[]
 }
 
 const byText = (a: string, b: string) => a.localeCompare(b, 'en')
@@ -25,15 +22,12 @@ export function pageTree<P extends Listed>(pages: readonly P[]): PageCountry<P>[
   // A page of a hub the code does not know is still shown: nobody could find it otherwise.
   const unknown = [...new Set(pages.map(p => p.hubSlug))].filter(slug => !hubs.some(h => h.slug === slug)).sort(byText)
 
-  return [...hubs, ...unknown.map(slug => ({ slug, name: slug }))].map(({ slug, name }) => {
-    const own = pages.filter(p => p.hubSlug === slug).sort((a, b) => byText(a.h1, b.h1))
-    const rest = own.filter(p => p.kind !== 'hub')
-    const named = [...new Set(rest.flatMap(p => p.location ?? []))].sort(byText)
-    const locations = [...named, null]
-      .map(location => ({ name: location, pages: rest.filter(p => p.location === location) }))
-      .filter(l => l.pages.length > 0)
-    return { slug, name, hubPages: own.filter(p => p.kind === 'hub'), locations, count: own.length }
-  })
+  return [...hubs, ...unknown.map(slug => ({ slug, name: slug }))].map(({ slug, name }) => ({
+    slug,
+    name,
+    pages: pages.filter(p => p.hubSlug === slug)
+      .sort((a, b) => Number(b.kind === 'hub') - Number(a.kind === 'hub') || byText(a.h1, b.h1)),
+  }))
 }
 
 /** What the panel says about an offer's page while the offer has a public page under a hub (FA-A.31). */

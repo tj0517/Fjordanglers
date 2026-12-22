@@ -22,7 +22,7 @@ import { createServiceClient } from '../server'
 import { invalidLandingReferences } from '../landing-admin'
 import type { Json } from '../database.types'
 import { landingPageAddressOf, landingPagePath, landingPhotoFolder } from '../shared/landing/page'
-import { auditDiff, fieldErrorsOf, type FieldErrors } from '../shared/landing/editor'
+import { auditDiff, fieldErrorsOf, photosIn, type FieldErrors } from '../shared/landing/editor'
 import { catalogEntry, searchCatalog, type CatalogHit } from './map-catalog'
 import { OSM_REF, PAGE_WATERS_MAX, mapWaterPayloadSchema, type MapWaterPayload } from '../shared/map/water'
 
@@ -270,10 +270,22 @@ export async function saveMapWater(by: CmsWriter, pageId: string, waterId: strin
   if (pages === 'error') return fail(`The water could not be saved. ${AGAIN}`)
   if (!pages.some(p => p.id === pageId)) return fail('The water is no longer on this page. Reload and try again.')
 
+  const db = createServiceClient()
+  const { data: current, error: readError } = await db
+    .from('map_waters').select('name, description, photos, guide_ids').eq('id', waterId).maybeSingle()
+  if (readError != null) {
+    console.error('[saveMapWater read]', readError.message)
+    return fail(`The water could not be saved. ${AGAIN}`)
+  }
+  if (current == null) return fail('The water was not found. Reload and try again.')
+
+  // A photo already on the water stays good when its page's address, and so the folder, changed (FA-A.33):
+  // no file is ever deleted. The same rule as the page's own photos (landing-write.ts).
   const folders = pages.flatMap(p => landingPhotoFolder(landingPageAddressOf(p)) ?? [])
+  const onWater = new Set(photosIn(current.photos).map(p => p.path))
   const foreign: FieldErrors = {}
   parsed.data.photos.forEach((p, i) => {
-    if (!folders.some(f => p.path.startsWith(f))) foreign[`photos.${i}`] = 'This photo is not in this page’s library — use “Replace” to upload it here.'
+    if (!onWater.has(p.path) && !folders.some(f => p.path.startsWith(f))) foreign[`photos.${i}`] = 'This photo is not in this page’s library — use “Replace” to upload it here.'
   })
   if (Object.keys(foreign).length > 0) return fail('Some fields need fixing.', foreign)
 
@@ -286,15 +298,6 @@ export async function saveMapWater(by: CmsWriter, pageId: string, waterId: strin
     return fail(`The water could not be saved. ${AGAIN}`)
   }
   if (Object.keys(badGuides).length > 0) return fail('Some fields need fixing.', badGuides)
-
-  const db = createServiceClient()
-  const { data: current, error: readError } = await db
-    .from('map_waters').select('name, description, photos, guide_ids').eq('id', waterId).maybeSingle()
-  if (readError != null) {
-    console.error('[saveMapWater read]', readError.message)
-    return fail(`The water could not be saved. ${AGAIN}`)
-  }
-  if (current == null) return fail('The water was not found. Reload and try again.')
 
   const columns = {
     name: parsed.data.name,

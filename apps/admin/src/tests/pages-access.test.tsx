@@ -22,7 +22,7 @@ vi.mock('@fa/db/landing-admin', async (original) => {
 })
 
 import { env } from '@fa/db/env'
-import { getLandingPageForAdmin, listLandingPagesForAdmin } from '@fa/db/landing-admin'
+import { getLandingPageForAdmin, listLandingPagesForAdmin, sectionsWithNoGuide } from '@fa/db/landing-admin'
 import { createServiceClient } from '@fa/db/server'
 import { verifyPreviewToken } from '@fa/db/cms/preview-link'
 import { cmsRefreshSchema } from '@fa/db/shared/cms/change'
@@ -56,7 +56,7 @@ beforeEach(async () => {
     String(input).startsWith('http://localhost:3999') ? h.site(String(input), init) : realFetch(input, init))
   env.PANEL_SITE_SECRET = SECRET
   env.PUBLIC_SITE_URL = 'http://localhost:3999'
-  offer = await createTestOfferPage({ title: 'FA-A.30 access page', location: 'Chubut' })
+  offer = await createTestOfferPage({ title: 'FA-A.30 access page' })
 })
 afterEach(async () => { await offer.remove() })
 beforeAll(async () => {
@@ -85,9 +85,10 @@ const hidden = { id: randomUUID(), slug: `a31-hidden-${randomUUID().slice(0, 8)}
 const hubPages = async () => (await createServiceClient().from('landing_pages').select('id, slug, visible').in('slug', [NEW_SLUG, hidden.slug])).data
 /** A call of every action the module exports; a new action without a line here fails the type check. */
 const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
-  createPageFromOffer:          () => actions.createPageFromOffer({ hubSlug: 'patagonia', slug: NEW_SLUG, offerId: offer.offerId, location: '' }),
+  createPageFromOffer:          () => actions.createPageFromOffer({ hubSlug: 'patagonia', slug: NEW_SLUG, offerId: offer.offerId }),
   createBlankPage:              () => actions.createBlankPage({ hubSlug: 'patagonia', slug: NEW_SLUG }),
-  duplicatePage:                () => actions.duplicatePage({ hubSlug: 'patagonia', slug: NEW_SLUG, sourceId: offer.pageId, link: { type: 'none' } }),
+  duplicatePage:                () => actions.duplicatePage({ hubSlug: 'patagonia', slug: NEW_SLUG, sourceId: offer.pageId }),
+  changePageAddress:            () => actions.changePageAddress(hidden.id, 'never-written'),
   setPagePublic:                () => actions.setPagePublic(hidden.id, true),
   deletePage:                   () => actions.deletePage(hidden.id),
   saveLandingPage:              () => actions.saveLandingPage(offer.pageId, NOTHING),
@@ -103,7 +104,6 @@ const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
   detachSharedSection:          async () => actions.detachSharedSection((await offer.sectionIds())[0]!),
   saveSharedSectionPlacement:   async () => actions.saveSharedSectionPlacement((await offer.sectionIds())[0]!, { background: 'grain', visible: false }),
   setLandingPageSeasonCalendar: () => actions.setLandingPageSeasonCalendar(offer.pageId, null),
-  setLandingPageLocation:       () => actions.setLandingPageLocation(offer.pageId, 'Elsewhere'),
   requestLandingUploadUrl:      () => actions.requestLandingUploadUrl(offer.pageId, { contentType: 'image/jpeg', size: 1000 }),
   requestHubCalendarUploadUrl:  () => actions.requestHubCalendarUploadUrl('patagonia', { contentType: 'image/jpeg', size: 1000 }),
   requestSharedSectionUploadUrl: () => actions.requestSharedSectionUploadUrl(ID, { contentType: 'image/jpeg', size: 1000 }),
@@ -174,18 +174,43 @@ describe('RED: an account that is neither admin nor staff', () => {
 describe('staff', () => {
   beforeEach(() => signInAs(STAFF))
 
-  it('moves a page to a location: word for word, audited as that person, the site told by page id', async () => {
-    expect(await actions.setLandingPageLocation(offer.pageId, '  Río Negro, Patagonia Norte ')).toEqual({ success: true, changed: true })
-    expect(await offer.row()).toMatchObject({ location: 'Río Negro, Patagonia Norte' })
-    expect((await offer.audit()).at(-1)).toEqual({ changed_by: STAFF.id, old_data: { location: 'Chubut' }, new_data: { location: 'Río Negro, Patagonia Norte' } })
+  it('changes a section: audited as that person, the site told by page id', async () => {
+    const [section] = await offer.sectionIds()
+    expect(await actions.setLandingSectionVisible(section!, false)).toMatchObject({ success: true, changed: true })
+    const { data: audit } = await createServiceClient().from('audit_log').select('changed_by, new_data').eq('record_id', section!)
+    expect(audit).toEqual([{ changed_by: STAFF.id, new_data: expect.objectContaining({ visible: false }) }])
     const [address, init] = h.site.mock.calls[0]!
     expect(address).toBe('http://localhost:3999/api/cms-refresh')
     expect(init).toMatchObject({ method: 'POST', redirect: 'manual', headers: { authorization: `Bearer ${SECRET}` } })
     expect(told()).toEqual([{ type: 'pages', pageIds: [offer.pageId] }])
+  })
 
-    expect(await actions.setLandingPageLocation(offer.pageId, '   ')).toEqual({ success: true, changed: true })
-    expect((await offer.row()).location).toBeNull()
-    expect(await actions.setLandingPageLocation(offer.pageId, 'x'.repeat(201))).toMatchObject({ success: false })
+  it('knows a “Your guides” that shows visitors nobody, and says nothing about one that shows somebody (FA-A.33)', async () => {
+    const db = createServiceClient()
+    const JON = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
+    const hiddenGuide = { id: randomUUID(), full_name: 'Hidden Fixture', country: 'Argentina', is_hidden: true }
+    expect((await db.from('guides').insert(hiddenGuide)).error).toBeNull()
+    const [section] = await offer.sectionIds()
+    const choose = (...ids: string[]) => db.from('landing_sections').update({ items: ids.map(guide_id => ({ guide_id })) }).eq('id', section!)
+    const offerShows = (show_on_page: boolean) => db.from('experience_guides').update({ show_on_page }).eq('experience_id', offer.offerId)
+    const flagged = async () => sectionsWithNoGuide((await getLandingPageForAdmin(offer.pageId))!)
+    try {
+      expect(await flagged()).toEqual([])            // nobody chosen, the offer has Jon
+      await offerShows(false)
+      expect(await flagged()).toEqual([section])     // nobody chosen, the offer has nobody
+      await choose(hiddenGuide.id)
+      expect(await flagged()).toEqual([section])     // only a hidden guide
+      await choose(hiddenGuide.id, JON)
+      expect(await flagged()).toEqual([])
+      await choose(hiddenGuide.id)
+      await offerShows(true)
+      expect(await flagged()).toEqual([section])     // the choice wins, so the offer's Jon does not help
+      await db.from('landing_sections').update({ visible: false }).eq('id', section!)
+      expect(await flagged()).toEqual([])            // switched off: nothing to say
+    } finally {
+      await db.from('guides').delete().eq('id', hiddenGuide.id)
+      await db.from('audit_log').delete().eq('record_id', hiddenGuide.id)
+    }
   })
 
   it('publishes a ready offer page and switches it back', async () => {
@@ -216,12 +241,14 @@ describe('staff', () => {
     // Norway: the web suite runs beside this one and names every page of Patagonia.
     const slug = `a31-staff-${randomUUID().slice(0, 8)}`
     const norway = await createTestOfferPage({ title: 'FA-A.31 made by staff', country: 'Norway', hubSlug: 'norway' })
-    const made = await actions.createPageFromOffer({ hubSlug: 'norway', slug, offerId: norway.offerId, location: '' })
+    const made = await actions.createPageFromOffer({ hubSlug: 'norway', slug, offerId: norway.offerId })
     if (!made.success) {
       await norway.remove()
       throw new Error(made.error)
     }
     try {
+      // Linked to its offer, as pages were before FA-A.33.
+      await db.from('landing_pages').update({ experience_id: norway.offerId }).eq('id', made.pageId)
       expect(await actions.setPagePublic(made.pageId, true)).toMatchObject({ success: true, changed: true })
       // RED: the offer's address redirects now, so its version switch is refused and nothing is written.
       expect(await actions.setExperienceCmsLive(norway.offerId, true)).toEqual({
@@ -269,8 +296,9 @@ describe('staff', () => {
   ])('when %s, the save stands and the failure is logged, without the secret', async (_name, breakSite) => {
     breakSite()
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(await actions.setLandingPageLocation(offer.pageId, 'Saved anyway')).toEqual({ success: true, changed: true })
-    expect((await offer.row()).location).toBe('Saved anyway')
+    const [section] = await offer.sectionIds()
+    expect(await actions.setLandingSectionVisible(section!, false)).toMatchObject({ success: true, changed: true })
+    expect((await getLandingPageForAdmin(offer.pageId))!.sections.find(s => s.id === section)!.visible).toBe(false)
     expect(log).toHaveBeenCalledTimes(1)
     expect(log.mock.calls.flat().join(' ')).toContain('the public site was not refreshed')
     expect(log.mock.calls.flat().join(' ')).not.toContain(SECRET)
@@ -278,7 +306,8 @@ describe('staff', () => {
   })
 
   it('every message the panel sends is one the site accepts', async () => {
-    await actions.setLandingPageLocation(offer.pageId, 'Anywhere')
+    await actions.setLandingSectionVisible((await offer.sectionIds())[0]!, false)
+    expect(told()).toHaveLength(1)
     for (const message of told()) expect(cmsRefreshSchema.safeParse(message).success).toBe(true)
   })
 

@@ -4,7 +4,11 @@
  *
  * The page, its sections, its waters and the audit row are one transaction in the database
  * (`landing_page_create` / `landing_page_delete`), so nothing is ever half made. Offers and source pages
- * come as ids and are looked up here. A new page is always hidden, and its address never changes.
+ * come as ids and are looked up here. A new page is always hidden; its address may change until the page is
+ * public for the first time (FA-A.33), and never after: visitors and Google would lose it.
+ *
+ * No page here is linked to an offer (tj, 2026-12-22, FA-A.33): "From an experience" copies its content.
+ * Pages linked before that keep their rules: the offer's address leads to them, and it must be active.
  *
  * Photos are not copied: a copy points at the same files, and deleting a page deletes no file.
  */
@@ -17,8 +21,8 @@ import { getHubForSlug, getHubSlugForCountry } from '../shared/destinations'
 import { H1_MAX, META_DESCRIPTION_MAX, META_TITLE_MAX, type FieldErrors } from '../shared/landing/editor'
 import { cmsGoLiveProblems } from '../shared/landing/experience-cms'
 import { landingPageAddressOf, landingPageFromRows, landingPagePath } from '../shared/landing/page'
+import { referencedIds } from '../shared/landing/section-types'
 import { blankStartingSections, clip, copiedSections, offerStartingSections, pageSlugProblem, titleFromSlug, type SectionContent } from '../shared/landing/new-page'
-import { LocationSchema } from './landing-write'
 import type { CmsWriter } from './writer'
 
 export type HubPageResult =
@@ -31,15 +35,8 @@ const NOT_CREATED = `The page could not be created. ${AGAIN}`
 const FORM_LINK = '#zapytanie'
 
 const AddressSchema = z.object({ hubSlug: z.string().max(60), slug: z.string().max(200).trim() })
-const FromOfferSchema = AddressSchema.extend({ offerId: z.uuid(), location: LocationSchema })
-const DuplicateSchema = AddressSchema.extend({
-  sourceId: z.uuid(),
-  link: z.discriminatedUnion('type', [
-    z.strictObject({ type: z.literal('same') }),
-    z.strictObject({ type: z.literal('other'), offerId: z.uuid() }),
-    z.strictObject({ type: z.literal('none') }),
-  ]),
-})
+const FromOfferSchema = AddressSchema.extend({ offerId: z.uuid() })
+const DuplicateSchema = AddressSchema.extend({ sourceId: z.uuid() })
 export type NewPageFromOffer = z.input<typeof FromOfferSchema>
 export type NewBlankPage = z.input<typeof AddressSchema>
 export type NewPageCopy = z.input<typeof DuplicateSchema>
@@ -65,10 +62,22 @@ async function answer(label: string, fault: string, work: () => Promise<HubPageR
 
 // ─── Create ──────────────────────────────────────────────────────────────────
 
+function checkSlug(slug: string): void {
+  const problem = pageSlugProblem(slug)
+  if (problem != null) refuse('Some fields need fixing.', { slug: problem })
+}
+
 function checkAddress(address: z.output<typeof AddressSchema>): void {
   if (getHubForSlug(address.hubSlug) == null) refuse('Unknown country')
-  const problem = pageSlugProblem(address.slug)
-  if (problem != null) refuse('Some fields need fixing.', { slug: problem })
+  checkSlug(address.slug)
+}
+
+/** The database's refusal of an address another page has, as the field's message; any other error is a fault. */
+function addressTaken(error: { code?: string; message: string }, path: string, label: string): never {
+  if (error.code === '23505' && error.message.includes('landing_pages_hub_slug_key')) {
+    throw new Refusal('Some fields need fixing.', { slug: `There is already a page at ${path}.` })
+  }
+  throw new Error(`${label}: ${error.message}`)
 }
 
 const OFFER = 'id, slug, experience_name, country, region, status, meta_title, meta_description, offer_mode, currency, response_sla_hours'
@@ -79,8 +88,8 @@ async function readOffer(db: Db, id: string) {
   return data
 }
 
-/** The offer a new page is linked to: of the page's country, and not archived. */
-async function offerToLink(db: Db, id: string, hubSlug: string) {
+/** The offer a new page is made from: of the page's country, and not archived. */
+async function offerToCopy(db: Db, id: string, hubSlug: string) {
   const offer = await readOffer(db, id)
   if (offer == null) throw new Refusal('This offer does not exist. Reload and try again.', { offerId: 'Pick an offer from the list.' })
   if (getHubSlugForCountry(offer.country) !== hubSlug) throw new Refusal('This offer belongs to another country.', { offerId: 'Pick an offer of this country.' })
@@ -105,17 +114,18 @@ async function readPageWithContent(db: Db, filter: { id: string } | { offerId: s
   for (const read of [own, resolved, waters]) if (read.error != null) throw new Error(`page content: ${read.error.message}`)
 
   const sections: SectionContent[] = own.data ?? []
-  // For a copy that starts with other guides: a shared "Your guides" cannot hold them, so it becomes the
-  // copy's own section with the same words.
+  // Where a shared "Your guides" has nobody in it, it becomes the copy's own section with the same words, so
+  // that it can hold the offer's guides; one with people in it stays shared (FA-A.33).
   const words = new Map((resolved.data ?? []).map(s => [s.id, s]))
-  const sectionsWithOwnGuides = (own.data ?? []).map((s): SectionContent => {
+  const withOwnGuides = () => (own.data ?? []).map((s): SectionContent => {
     const shown = s.shared_section_id != null ? words.get(s.id) : undefined
-    return shown == null ? s : {
+    if (shown == null || referencedIds(shown.items).guideIds.length > 0) return s
+    return {
       ...s, shared_section_id: null, eyebrow: shown.eyebrow, heading: shown.heading, subtitle: shown.subtitle,
       body: shown.body, items: shown.items ?? [], form_texts: shown.form_texts ?? {},
     }
   })
-  return { page, sections, sectionsWithOwnGuides, waters: waters.data ?? [] }
+  return { page, sections, withOwnGuides, waters: waters.data ?? [] }
 }
 type Source = NonNullable<Awaited<ReturnType<typeof readPageWithContent>>>
 
@@ -144,12 +154,7 @@ async function create(by: CmsWriter, db: Db, row: { [column: string]: Json | und
     p_copied_from: source?.page.id,
   })
   const path = `/${row.hub_slug}/${row.slug}`
-  if (error != null) {
-    if (error.code === '23505' && error.message.includes('landing_pages_hub_slug_key')) {
-      refuse('Some fields need fixing.', { slug: `There is already a page at ${path}.` })
-    }
-    throw new Error(`create: ${error.message}`)
-  }
+  if (error != null) addressTaken(error, path, 'create')
   await by.changed({ type: 'pages', pages: [{ id: pageId, path }] })
   return { success: true, changed: true, pageId }
 }
@@ -159,16 +164,16 @@ const invalid = (): HubPageResult => ({ success: false, error: 'Some fields need
 export async function createPageFromOffer(by: CmsWriter, input: NewPageFromOffer): Promise<HubPageResult> {
   const parsed = FromOfferSchema.safeParse(input)
   if (!parsed.success) return invalid()
-  const { hubSlug, slug, offerId, location } = parsed.data
+  const { hubSlug, slug, offerId } = parsed.data
   return answer('createPageFromOffer', NOT_CREATED, async () => {
     checkAddress(parsed.data)
     const db = createServiceClient()
-    const offer = await offerToLink(db, offerId, hubSlug)
+    const offer = await offerToCopy(db, offerId, hubSlug)
     const [source, guides] = await Promise.all([readPageWithContent(db, { offerId }), offerShownGuides(db, offerId)])
-    const row = { hub_slug: hubSlug, slug, experience_id: offer.id, location: location === '' ? null : location }
-    const rules = { link: 'same', guideIds: guides.map(g => g.id) } as const
+    const guideIds = guides.map(g => g.id)
+    const row = { hub_slug: hubSlug, slug }
     if (source != null) {
-      return create(by, db, { ...copiedFields(source, hubSlug), ...row }, copiedSections(source.sectionsWithOwnGuides, rules), source)
+      return create(by, db, { ...copiedFields(source, hubSlug), ...row }, copiedSections(source.withOwnGuides(), guideIds), source)
     }
     const hours = offer.response_sla_hours
     return create(by, db, {
@@ -183,7 +188,7 @@ export async function createPageFromOffer(by: CmsWriter, input: NewPageFromOffer
       cta_label: offer.offer_mode === 'custom' ? 'Plan your trip' : 'Check availability',
       cta_href: FORM_LINK,
       back_href: `/${hubSlug}`,
-    }, copiedSections(offerStartingSections({ currency: offer.currency, responseSlaHours: hours }), rules), null)
+    }, copiedSections(offerStartingSections({ currency: offer.currency, responseSlaHours: hours }), guideIds), null)
   })
 }
 
@@ -205,25 +210,53 @@ export async function createBlankPage(by: CmsWriter, input: NewBlankPage): Promi
 export async function duplicatePage(by: CmsWriter, input: NewPageCopy): Promise<HubPageResult> {
   const parsed = DuplicateSchema.safeParse(input)
   if (!parsed.success) return invalid()
-  const { hubSlug, slug, sourceId, link } = parsed.data
+  const { hubSlug, slug, sourceId } = parsed.data
   return answer('duplicatePage', NOT_CREATED, async () => {
     checkAddress(parsed.data)
     const db = createServiceClient()
     const source = await readPageWithContent(db, { id: sourceId })
     if (source == null) return refuse('The page to copy was not found. Reload and try again.')
-    const sourceOffer = source.page.experience_id
-    if (link.type === 'same' && sourceOffer == null) return refuse('The page to copy has no offer.')
-    const wanted = link.type === 'same' ? sourceOffer : link.type === 'other' ? link.offerId : null
-    const offer = wanted == null ? null : await offerToLink(db, wanted, hubSlug)
+    // A copy of an offer's page keeps the people chosen on it, and takes the offer's where nobody is.
+    const { kind, experience_id: offerId } = source.page
+    const guideIds = kind !== 'experience' || offerId == null ? null : (await offerShownGuides(db, offerId)).map(g => g.id)
+    return create(by, db, { ...copiedFields(source, hubSlug), hub_slug: hubSlug, slug },
+      copiedSections(guideIds == null ? source.sections : source.withOwnGuides(), guideIds), source)
+  })
+}
 
-    // An offer's own page stores no guides: it shows the offer's. Any other page has its own.
-    const ofOffer = link.type === 'other' ? wanted : source.page.kind === 'experience' ? sourceOffer : null
-    const guideIds = ofOffer == null ? null : (await offerShownGuides(db, ofOffer)).map(g => g.id)
-    return create(by, db, {
-      ...copiedFields(source, hubSlug),
-      hub_slug: hubSlug, slug, experience_id: offer?.id ?? null,
-      location: link.type === 'other' ? offer?.region.trim() || null : source.page.hub_slug === hubSlug ? source.page.location : null,
-    }, copiedSections(guideIds == null ? source.sections : source.sectionsWithOwnGuides, { link: offer != null && offer.id === sourceOffer ? 'same' : link.type, guideIds }), source)
+// ─── Change the address ──────────────────────────────────────────────────────
+
+const ONCE_PUBLIC = 'This page has been public, so its address cannot be changed.'
+
+/** The address of a page under a country, only while it has never been public (`first_published_at`). */
+export async function changePageAddress(by: CmsWriter, pageId: string, slug: string): Promise<HubPageResult> {
+  const parsed = z.object({ pageId: z.uuid(), slug: AddressSchema.shape.slug }).safeParse({ pageId, slug })
+  if (!parsed.success) return invalid()
+  const next = parsed.data.slug
+  return answer('changePageAddress', `The address could not be changed. ${AGAIN}`, async () => {
+    checkSlug(next)
+    const db = createServiceClient()
+    const { data: page, error } = await db.from('landing_pages').select('kind, hub_slug, slug, first_published_at').eq('id', pageId).maybeSingle()
+    if (error != null) throw new Error(error.message)
+    if (page == null) return refuse('The page was not found. Reload and try again.')
+    if (page.kind !== 'page') return refuse('Only the address of a page under a country can be changed.')
+    if (page.first_published_at != null) return refuse(ONCE_PUBLIC)
+    if (page.slug === next) return { success: true, changed: false, pageId }
+
+    const path = `/${page.hub_slug}/${next}`
+    // The condition is in the write too: a publication between the two leaves no row to change.
+    const { data: rows, error: failed } = await db.from('landing_pages').update({ slug: next })
+      .eq('id', pageId).eq('kind', 'page').is('first_published_at', null).select('id')
+    if (failed != null) return addressTaken(failed, path, 'address')
+    if (rows.length === 0) return refuse(ONCE_PUBLIC)
+
+    const { error: auditError } = await db.from('audit_log').insert({
+      table_name: 'landing_pages', operation: 'UPDATE', record_id: pageId,
+      old_data: { slug: page.slug }, new_data: { slug: next }, changed_by: by.userId,
+    })
+    if (auditError != null) console.error('[changePageAddress audit] insert failed:', auditError.message)
+    await by.changed({ type: 'pages', pages: [{ id: pageId, path }] })
+    return { success: true, changed: true, pageId }
   })
 }
 
@@ -231,29 +264,15 @@ export async function duplicatePage(by: CmsWriter, input: NewPageCopy): Promise<
 
 const PAGE = '*, experience_pages(slug, status)'
 
-/** The page of the offer that is public now, as the refusal names it; null when there is none. */
-async function publicPageOfOffer(db: Db, offerId: string, except: string): Promise<{ id: string; h1: string; path: string } | null> {
-  const { data, error } = await db.from('landing_pages').select('id, h1, hub_slug, slug')
-    .eq('kind', 'page').eq('experience_id', offerId).eq('visible', true).neq('id', except).maybeSingle()
-  if (error != null) throw new Error(`public page of the offer: ${error.message}`)
-  return data == null ? null : { id: data.id, h1: data.h1, path: `/${data.hub_slug}/${data.slug}` }
-}
-
-const takenBy = (page: { h1: string; path: string }) => `This offer already has a public page: “${page.h1}” (${page.path}). Hide that one first.`
-
 /** Why this page may not be published now; empty = it may. The panel lists the same reasons ahead of time. */
 export async function publishProblems(db: Db, pageId: string): Promise<string[]> {
   const { data: page, error } = await db.from('landing_pages').select(PAGE).eq('id', pageId).maybeSingle()
   if (error != null) throw new Error(`page: ${error.message}`)
   if (page?.kind !== 'page' || page.experience_id == null) return []
-  const [sections, taken] = await Promise.all([
-    db.from('landing_sections_resolved').select('*').eq('page_id', pageId).order('position'),
-    publicPageOfOffer(db, page.experience_id, pageId),
-  ])
+  const sections = await db.from('landing_sections_resolved').select('*').eq('page_id', pageId).order('position')
   if (sections.error != null) throw new Error(`sections: ${sections.error.message}`)
   const read = landingPageFromRows(page, sections.data ?? [], env.NEXT_PUBLIC_SUPABASE_URL)
-  const problems = cmsGoLiveProblems({ offerStatus: page.experience_pages?.status ?? null, h1: read.h1, sections: read.sections })
-  return taken == null ? problems : [...problems, takenBy(taken)]
+  return cmsGoLiveProblems({ offerStatus: page.experience_pages?.status ?? null, h1: read.h1, sections: read.sections })
 }
 
 /** The only write that makes a page at /<hub>/<slug> public or hides it in the new panel. */
@@ -273,12 +292,7 @@ export async function setPagePublic(by: CmsWriter, pageId: string, visible: bool
       if (problems.length > 0) throw new Refusal('The page cannot be published yet.', undefined, problems)
     }
     const { data: rows, error: failed } = await db.from('landing_pages').update({ visible }).eq('id', pageId).eq('kind', 'page').select('id')
-    if (failed != null) {
-      // Someone published the offer's other page in the meantime: the database holds the rule.
-      const taken = failed.code === '23505' && page.experience_id != null ? await publicPageOfOffer(db, page.experience_id, pageId) : null
-      if (taken != null) throw new Refusal('The page cannot be published yet.', undefined, [takenBy(taken)])
-      throw new Error(failed.message)
-    }
+    if (failed != null) throw new Error(failed.message)
     if (rows.length === 0) return refuse('The page was not found. Reload and try again.')
 
     const { error: auditError } = await db.from('audit_log').insert({

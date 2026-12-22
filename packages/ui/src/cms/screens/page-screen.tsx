@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ExternalLink } from 'lucide-react'
 import { env } from '@fa/db/env'
-import { getLandingPageForAdmin, type AdminLandingPage } from '@fa/db/landing-admin'
+import { getLandingPageForAdmin, sectionsWithNoGuide, type AdminLandingPage } from '@fa/db/landing-admin'
 import { getPageCalendarChoice, listSharedSectionOptions } from '@fa/db/landing-shared'
 import { sharingRefusal } from '@fa/db/shared/landing/shared-section-types'
 import { landingPagePath, type LandingSection } from '@fa/db/shared/landing/page'
@@ -43,7 +43,7 @@ export async function PageScreen({ links, id, state, controls }: {
   const path = landingPagePath(page)
   const label = path ?? page.h1
   const preview = previewHref(links, { id: page.id, path })
-  const [sharedOptions, calendars] = await Promise.all([listSharedSectionOptions(), getPageCalendarChoice(page)])
+  const [sharedOptions, calendars, noGuide] = await Promise.all([listSharedSectionOptions(), getPageCalendarChoice(page), sectionsWithNoGuide(page)])
   const sharedName = new Map(sharedOptions.map(o => [o.id, o.name]))
 
   return (
@@ -94,6 +94,7 @@ export async function PageScreen({ links, id, state, controls }: {
                 background: s.background,
                 visible: s.visible,
                 renders: renders(s, page.kind),
+                noGuide: noGuide.includes(s.id),
                 shared: s.sharedSectionId != null ? { id: s.sharedSectionId, name: sharedName.get(s.sharedSectionId) ?? 'Shared section' } : null,
                 shareable: sharingRefusal(s.type) == null,
               }))}

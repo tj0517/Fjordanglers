@@ -5,8 +5,8 @@
  *
  * Hero: H1, intro and photo from the page (edited in /admin/pages; the photo is the first of the
  * page's hero gallery, else the newest offer's, else the default — tj D1 2026-12-16); the breadcrumb
- * and the facts box (season, best months, species, guides, "trips from") read live, like before. The
- * site's nav sits on the hero photo here, which is why the hub draws it rather than the (public) layout.
+ * reads live. No facts on the photo (tj, 2026-12-22). The site's nav sits on the hero photo here, which
+ * is why the hub draws it rather than the (public) layout.
  *
  * Sections: the hub's own types (`hub_*`) draw their own frame; the FAQ keeps the hub's photo
  * background and the funnel's `data-section="faq"`; any other type gets the plain hub frame, or grain /
@@ -26,9 +26,7 @@ import { FaqList } from '@/components/site/faq'
 import { PhotoHero, PHOTO_HERO_H1, PHOTO_HERO_LEAD, HUB_HERO } from '@/components/site/photo-hero'
 import s from '@/components/site/grain.module.css'
 import { resolveSections, type ResolvedSection } from '@/components/landing/section-registry'
-import { formatCents } from '@fa/db/shared/format-price'
 import { env } from '@/lib/env'
-import { monthRange } from '@/lib/hubs/months'
 import type { LandingPage, LandingSection } from '@fa/db/shared/landing/page'
 import { faqSchema } from '@fa/db/shared/landing/section-types'
 import { HubHeading } from './hub-heading'
@@ -49,17 +47,6 @@ function Chevron() {
 }
 
 function HubHero({ page, data, place, hasTrips }: { page: LandingPage; data: DestinationHubData; place: string; hasTrips: boolean }) {
-  const { hub } = data
-  const facts: { label: string; value: string; big?: boolean }[] = []
-  const season = monthRange(hub.seasonMonths)
-  const peak   = monthRange(hub.peakMonths)
-  if (season != null) facts.push({ label: 'Season', value: season })
-  if (peak != null) facts.push({ label: 'Best months', value: peak })
-  if (data.species.length > 0) facts.push({ label: 'Species', value: data.species.join(', ') })
-  if (data.guideCount > 0) facts.push({ label: 'Guides', value: String(data.guideCount) })
-  if (data.priceFrom != null) {
-    facts.push({ label: 'Trips from', value: formatCents(data.priceFrom.cents, data.priceFrom.currency), big: true })
-  }
   const photo = page.heroGallery[0] ?? null
 
   return (
@@ -79,33 +66,14 @@ function HubHero({ page, data, place, hasTrips }: { page: LandingPage; data: Des
           <Chevron />
           <span aria-current="page" style={{ color: '#FFFFFF' }}>{place}</span>
         </nav>
-        <div className="flex flex-wrap items-end justify-between gap-8">
-          <div className="flex max-w-[660px] flex-[1_1_420px] flex-col gap-5">
-            <h1 className="f-display" style={PHOTO_HERO_H1}>{page.h1}</h1>
-            {page.heroDescription != null && <p className="f-body m-0 text-[18px]" style={PHOTO_HERO_LEAD}>{page.heroDescription}</p>}
-            {(page.cta != null || hasTrips) && (
-              <div className="flex flex-wrap gap-3">
-                {page.cta != null && <PrimaryButton href={page.cta.href} dark>{page.cta.label}</PrimaryButton>}
-                {hasTrips && <GhostButton href="#trips">Browse trips</GhostButton>}
-              </div>
-            )}
-          </div>
-          {facts.length > 0 && (
-            <dl className="m-0 flex flex-[0_1_320px] flex-col gap-[10px]" data-testid="hub-facts">
-              {facts.map(fact => (
-                <div key={fact.label} className={`${s.fq} flex flex-col gap-[3px]`} style={{ padding: '13px 18px' }}>
-                  <dt className="f-body text-[11.5px] font-bold uppercase" style={{ letterSpacing: '.1em', color: SALMON }}>{fact.label}</dt>
-                  <dd
-                    className={fact.big ? 'f-display' : 'f-body'}
-                    style={fact.big
-                      ? { margin: 0, fontWeight: 700, fontSize: 26, color: '#FFFFFF' }
-                      : { margin: 0, fontSize: '15.5px', fontWeight: 600, lineHeight: 1.35, color: '#FFFFFF' }}
-                  >
-                    {fact.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+        <div className="flex max-w-[660px] flex-col gap-5">
+          <h1 className="f-display" style={PHOTO_HERO_H1}>{page.h1}</h1>
+          {page.heroDescription != null && <p className="f-body m-0 text-[18px]" style={PHOTO_HERO_LEAD}>{page.heroDescription}</p>}
+          {(page.cta != null || hasTrips) && (
+            <div className="flex flex-wrap gap-3">
+              {page.cta != null && <PrimaryButton href={page.cta.href} dark>{page.cta.label}</PrimaryButton>}
+              {hasTrips && <GhostButton href="#trips">Browse trips</GhostButton>}
+            </div>
           )}
         </div>
       </div>
