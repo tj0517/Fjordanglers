@@ -2,7 +2,7 @@
 id: FA-7.20
 title: Strona „Season two” pod /2027 + dwa zapisy na newsletter z potwierdzeniem mailem
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -65,11 +65,12 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
   - Szerokość sekcji na `/2027`: blok „Pick your month” ma krawędzie bloku 10% i biletu na każdej szerokości, z wewnętrznym odstępem; zdjęcie na górze zostaje na całą szerokość, reszta wyglądu bez zmian. Jedyny wyjątek od „wygląd /2027 się nie zmienia”.
   - Zapis z podglądu: przy wyłączonej stronie formularze w `/2027/preview` działają jak na stronie publicznej dla admina albo z ważnym podpisanym linkiem z panelu; serwer sprawdza ten sam dostęp co `/2027/preview`. Bez ważnego dostępu nadal 410 i nic się nie zapisuje. Jedyny wyjątek od „przy ukrytej stronie nowe zapisy dostają 410”.
   - Link w mailu działa swoje 7 dni także wtedy, gdy stronę wyłączono w międzyczasie; `/2027` zostaje 404.
-  - PR #314 zamyka z review #312: testy zapisu i potwierdzenia na prawdziwej bazie (`packages/db/src/newsletter.test.ts`), testy dostępu do `site_pages` i `newsletter_signups` (`packages/db/src/season-page-access.test.ts`), test zapisu w panelu (`apps/admin/src/tests/season-page-save.test.tsx`), link potwierdzenia przy wyłączonej stronie, akapit o newsletterze w polityce prywatności (czeka na akceptację tj), oraz dwa dodatki z 22 XII: szerokość bloku miesięcy i zapis z podglądu.
+  - PR #314 zamyka z review #312: testy zapisu i potwierdzenia na prawdziwej bazie (`packages/db/src/newsletter.test.ts`), testy dostępu do `site_pages` i `newsletter_signups` (`packages/db/src/season-page-access.test.ts`), test zapisu w panelu (`apps/admin/src/tests/season-page-save.test.tsx`), link potwierdzenia przy wyłączonej stronie, akapit o newsletterze w polityce prywatności (zaakceptowany przez tj 2026-12-22), oraz dwa dodatki z 22 XII: szerokość bloku miesięcy i zapis z podglądu.
 - 2026-12-22, review #314, decyzje tj:
   - Nazwa miesiąca w „Pick your month” nigdy nie dotyka tabeli (co najmniej 24 px) i ma ten sam rozmiar dla wszystkich miesięcy; rozmiar wyznacza najdłuższa nazwa (September), więc jest mniejsza niż dotąd.
   - „Season one booking” zostaje w panelu przy każdym zapisie, nie tylko na liście crew; polityka prywatności mówi to zdaniem: „We check your address against our bookings to see whether you booked a trip with us in 2026, so that we know who can use the season one crew offer.” Reszta akapitu i data zaakceptowane — STOP o treści polityki zamknięty.
   - Panelu (przełącznik, lista zapisów) tj sprawdza sam na produkcji; agent nie uruchamia `apps/admin`.
+- 2026-12-22, odbiór (PR #312 i #314): przyjęte przez tj po obejrzeniu podglądu. Udowodnione: zapis i potwierdzenie na prawdziwej bazie, zapis z podglądu przy wyłączonej stronie i odmowa 410 bez dostępu, link z maila ważny 7 dni po wyłączeniu strony, dostęp do obu tabel z red proofs, równe krawędzie sekcji, nazwy 12 miesięcy bez nachodzenia na tabelę (pomiar 390–1920 px), treść polityki prywatności. Niesprawdzone przed merge'em, sprawdza tj na produkcji: prawdziwa wysyłka maila przez Resend, przełącznik strony i lista zapisów w panelu. Strona /2027 zostaje wyłączona, dopóki tj jej nie włączy.
 
 ## Decyzje techniczne
 - 2026-12-22 · Przy wyłączonej stronie strona potwierdzenia pokazuje się tylko dla linku w jego 7 dniach (`signupStateOf` zwraca `current`); potwierdzony link starszy niż 7 dni daje wtedy 404 · ściślej z dwóch opcji, nic nie zdradza po terminie · odrzucone: pokazywać „You are on the list” bez końca, jak przy włączonej stronie.
