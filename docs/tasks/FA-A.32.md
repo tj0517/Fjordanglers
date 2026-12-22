@@ -148,7 +148,7 @@ git grep -nE "#[0-9A-Fa-f]{6}\b|rgba?\(" -- 'apps/admin/src/**/*.ts' 'apps/admin
 ```
 
 ## Decyzje techniczne
-- 2026-12-22 · makiety pisze jeden `docs/design/admin-2026-12/build.mjs` · rama i części wspólne są identyczne na 76 plikach, poprawka w jednym miejscu · odrzucone: ręczne kopie ramy w każdym pliku
+- 2026-12-22 · makiety pisze jeden `docs/design/admin-2026-12/build.mjs` · rama i części wspólne są identyczne na wszystkich ekranach, poprawka w jednym miejscu · odrzucone: ręczne kopie ramy w każdym pliku
 - 2026-12-22 · dane do zrzutów z `docs/proof/FA-A.32/fixture.sql` (tylko baza toru) · „przed" i „po" pokazują to samo · odrzucone: sam seed (prawie puste ekrany)
 - 2026-12-22 · w fazie 2 pliki Fraunces i DM Sans w `apps/admin` podmienione na pełne wersje tych samych krojów · dzisiejsze nie mają polskich liter ani „ō" (fc-query) · odrzucone: omijanie Fraunces w polskich tytułach
 - 2026-12-22 · serie zrzutów robi `@playwright/test` z `apps/admin`, Playwright MCP tylko do oglądania · MCP nie czyta skryptów spoza głównego repo · odrzucone: ręczne zrzuty po kolei
@@ -168,3 +168,8 @@ w PR zadania (nie osobnym PR-em); obraz produktu zatwierdzony bez zmian.
 (kraj → strony) i nowe ekrany `/guides/new` oraz `/guides/[id]/profile`. Faza 2 czeka na merge FA-A.33, potem rebase.
 
 2026-12-22 — makiety, runda 1: https://claude.ai/artifact/PsprWTr2v2f3w8t38wGWyL (prywatne tj). Czeka na zatwierdzenie.
+
+2026-12-22 — tj (runda 1): „Do odezwania się dziś" to osobna zakładka „Dziś", otwierana jako pierwsza (Dziś · Active ·
+Waiting on us · Postponed · Closed); szukanie zostaje w otwartej zakładce, a liczby przy zakładkach pokazują trafienia
+gdzie indziej; łosoś = główny przycisk ekranu; tytuły w DM Sans. Naniesione na makiety (runda 2), całość czeka na
+zatwierdzenie.

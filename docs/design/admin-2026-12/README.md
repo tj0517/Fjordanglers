@@ -1,6 +1,6 @@
 # FA-A.32 — mockups of the new admin panel
 
-**Status: waiting for tj's approval** (round 1, 2026-12-22). No code in `apps/admin/src` before that.
+**Status: waiting for tj's approval** (round 2, 2026-12-22). No code in `apps/admin/src` before that.
 Canvas: https://claude.ai/artifact/PsprWTr2v2f3w8t38wGWyL (private to tj; Play makes the menu and tabs clickable).
 
 Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. Open any in a browser
@@ -8,8 +8,8 @@ Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. O
 
 | Section | Files |
 |---|---|
-| Choices for tj, shared parts | Choices, Parts |
-| Inquiries list | Inquiries, InquiriesWaiting, InquiriesPostponed, InquiriesClosed |
+| The four choices (decided), shared parts | Choices, Parts |
+| Inquiries list | Inquiries (= Dziś), InquiriesActive, InquiriesWaiting, InquiriesPostponed, InquiriesClosed |
 | Inquiry card | InquiryConversation, InquiryOffer, InquiryOfferEdit, InquiryGuideRequest (#307), InquiryHistory |
 | Opieka (#305) | Care, CareTrips |
 | Guides | Guides, GuideDetails, GuidePrices, GuideAreas, GuideFiles, GuidePhotos |
@@ -24,11 +24,11 @@ Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. O
 - Tabs with a number show how many rows (Inquiries, Opieka) or how many values wait for confirmation (guide card).
 - Salmon: only the screen's main button, text on it in navy (white on salmon is 2.9:1, too weak to read).
   A screen with no such button has none. Unread dots, open menu item and proposals become navy or grey. The logo keeps its own salmon.
-- Page titles in Fraunces, everything else DM Sans. Neither font file in `apps/admin/src/app/fonts` has the Polish letters
+- DM Sans everywhere, page titles too. Neither font file in `apps/admin/src/app/fonts` has the Polish letters
   (only "ó") or "ō", so today "wędkarzy" and "Taupō" mix two typefaces. The mockups use the full fonts; phase 2 swaps the two
   files for the full versions of the same typefaces, so the panel looks like the mockups.
 - "Waiting on us" replaces today's "Waiting for us" button and shows the same inquiries; they stay in Active too.
-- The word "Pozostałe" and the tab names of Opieka, Numbers and Import are new.
+- The tab names of Opieka, Numbers and Import are new.
 
 ## Limits
 - The page editor and the shared sections are pictures of today's `@fa/ui` screens: only the frame around them changes.
@@ -36,4 +36,8 @@ Each `.dc.html` is one screen: `X` = desktop 1440 px, `XPhone` = phone 390 px. O
 - The layout of GuideNew and GuideProfile follows the FA-A.33 task file; FA-A.33 settles what they do.
 
 ## Decisions
-None yet.
+tj, 2026-12-22:
+- "Do odezwania się dziś" is its own tab, "Dziś", opened first: Dziś · Active · Waiting on us · Postponed · Closed.
+- Search and filters stay in the open tab; the numbers on the tabs show where the other matches are.
+- The one salmon is the screen's main button.
+- Page titles in DM Sans.

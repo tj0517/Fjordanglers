@@ -33,8 +33,8 @@ a{color:inherit;text-decoration:none}a:hover{color:#0A2E4D}
 .head{background:#fff;border-bottom:1px solid #E3E9EE;padding:24px 32px 0;display:flex;flex-direction:column;gap:20px}
 .headrow{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5B6B7A}
-.title{font:700 26px/1.25 'Fraunces',serif;color:#0A2E4D}
-.sans .title,.title.dm{font:600 24px/1.3 'DM Sans',sans-serif;letter-spacing:-.01em}
+.title{font:600 24px/1.3 'DM Sans',sans-serif;letter-spacing:-.01em;color:#0A2E4D}
+.fr .title{font:700 26px/1.25 'Fraunces',serif;letter-spacing:0}
 .sub{color:#5B6B7A;font-size:13.5px}
 .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tabs{display:flex;gap:24px;overflow-x:auto;scrollbar-width:none}
@@ -90,7 +90,7 @@ a{color:inherit;text-decoration:none}a:hover{color:#0A2E4D}
 .phone .tabs{gap:20px;margin:0 -16px;padding:0 16px}.phone .tabs a{height:44px}
 .phone .body{padding:16px 16px 32px;gap:16px}
 .phone .b{height:44px}.phone .b.sm{height:36px}.phone .in{min-height:44px;font-size:16px}
-.phone .title{font-size:23px}
+.phone .title{font-size:22px}
 .phone .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 `
 
@@ -177,12 +177,13 @@ const inqRows = (keys, phone) => {
 const inqFilters = (phone, q) => phone
   ? `<div class="bar">${inp(q ?? 'Search by name or e-mail', !q, 'width:100%')}${sel('All phases', 'flex:1')}${sel('All countries', 'flex:1')}${btn('Unread')}</div>`
   : `<div class="bar">${inp(q ?? 'Search by name or e-mail', !q, 'width:320px')}${sel('All phases', 'width:170px')}${sel('All countries', 'width:170px')}${btn('Unread')}</div>`
-const inqTabs = (on, n = [6, 2, 1, 3]) => ['Active', 'Waiting on us', 'Postponed', 'Closed'].map((l, i) => [l, ['Inquiries', 'InquiriesWaiting', 'InquiriesPostponed', 'InquiriesClosed'][i], n[i], i === on])
+const inqTabs = (on, n = [3, 6, 2, 1, 3]) => ['Dziś', 'Active', 'Waiting on us', 'Postponed', 'Closed'].map((l, i) => [l, ['Inquiries', 'InquiriesActive', 'InquiriesWaiting', 'InquiriesPostponed', 'InquiriesClosed'][i], n[i], i === on])
 const inqList = (name, title, on, body, n) => screen({ name, title, nav: 'inquiries', group: 'inquiries', crumbs: [['Inquiries']], label: 'FjordAnglers Admin', h1: 'Inquiries', tab: inqTabs(on, n), body })
-inqList('Inquiries', 'Inquiries — Active', 0, p => `${inqFilters(p)}${sec('Do odezwania się dziś (3)', inqRows(['maria', 'john', 'eve'], p))}${sec('Pozostałe (3)', inqRows(['peter', 'frida', 'otto'], p))}`)
-inqList('InquiriesWaiting', 'Inquiries — Waiting on us', 1, p => inqFilters(p) + inqRows(['maria', 'peter'], p))
-inqList('InquiriesPostponed', 'Inquiries — Postponed', 2, p => inqFilters(p) + inqRows(['anna'], p))
-inqList('InquiriesClosed', 'Inquiries — Closed', 3, p => inqFilters(p) + inqRows(['liam', 'kari', 'dave'], p))
+inqList('Inquiries', 'Inquiries — Dziś', 0, p => inqFilters(p) + inqRows(['maria', 'john', 'eve'], p))
+inqList('InquiriesActive', 'Inquiries — Active', 1, p => inqFilters(p) + inqRows(['maria', 'peter', 'frida', 'otto', 'john', 'eve'], p))
+inqList('InquiriesWaiting', 'Inquiries — Waiting on us', 2, p => inqFilters(p) + inqRows(['maria', 'peter'], p))
+inqList('InquiriesPostponed', 'Inquiries — Postponed', 3, p => inqFilters(p) + inqRows(['anna'], p))
+inqList('InquiriesClosed', 'Inquiries — Closed', 4, p => inqFilters(p) + inqRows(['liam', 'kari', 'dave'], p))
 
 // ── Inquiries: card ───────────────────────────────────────────────────────────
 const summary = phone => `<div class="card" style="background:#F8FAFB;padding:${phone ? '14px' : '16px'};display:flex;flex-direction:column;gap:12px"><div><span class="eyebrow">Summary</span><p style="margin-top:4px;font-weight:500">Dwóch wędkarzy, 3 dni na Tongariro w lutym; oferta wysłana, czekamy na decyzję.</p></div><div style="display:grid;grid-template-columns:${phone ? '1fr' : 'repeat(3,minmax(0,1fr))'};gap:${phone ? '8px' : '24px'};font-size:13.5px"><div><span class="m">Agreed</span><p>10–12 lutego 2027; baza w Taupō; przewodnik Josh ma wolne terminy</p></div><div><span class="m">Missing</span><p>kto kupuje licencję; rozmiary butów</p></div><div><span class="m">Next step</span><p>Zapytać, czy oferta pasuje i czy wysłać link do wpłaty.</p></div></div></div>`
@@ -313,8 +314,8 @@ for (const phone of [false, true]) file('Login' + (phone ? 'Phone' : ''), 'Login
 for (const [name, title, items, who] of [['MenuOwnerPhone', 'Phone menu — owner', NAV, 'Adam Seed'], ['MenuStaffPhone', 'Phone menu — staff (no Numbers)', NAV.filter(n => n[0] !== 'numbers'), 'Stefan Seed']])
   file(name, title, 390, `<div class="app" style="width:390px;min-height:844px;background:#7C8B99"><aside class="side" style="width:272px"><div class="brand" style="height:56px;justify-content:space-between;padding-right:4px"><img src="./logo-white.png" alt="FjordAnglers" style="height:26px;width:133px"><button type="button" aria-label="Close navigation" style="width:44px;height:44px;border:0;background:none;color:#fff">${icon('x', 20)}</button></div><nav class="nav" aria-label="Sections">${items.map(([id, l, ic, f]) => `<a style="height:44px" href="${f}Phone.dc.html" class="${id === 'inquiries' ? 'on' : ''}">${icon(ic)}${l}</a>`).join('')}</nav><div style="border-top:1px solid #1F4160;padding:12px 20px"><p>${who}</p><button type="button" class="out" style="color:#B9C6D2;min-height:44px">${icon('log-out', 14)}Log out</button></div></aside></div>`, 'menu')
 const EMPTY = (h, s, b = '') => `<div class="empty"><p class="w">${h}</p>${s ? `<p class="m">${s}</p>` : ''}${b}</div>`
-inqList('StateEmpty', 'State — empty', 0, p => inqFilters(p, 'dave') + EMPTY('No inquiries'), [0, 0, 0, 1])
-inqList('StateError', 'State — error', 0, () => '<div class="box" role="alert">Inquiries could not be loaded. Please reload the page.</div>', [null, null, null, null])
+inqList('StateEmpty', 'State — empty (search for a closed inquiry)', 0, p => inqFilters(p, 'dave') + EMPTY('No inquiries'), [0, 0, 0, 0, 1])
+inqList('StateError', 'State — error', 0, () => '<div class="box" role="alert">Inquiries could not be loaded. Please reload the page.</div>', [null, null, null, null, null])
 screen({ name: 'StateNoAccess', title: 'State — no access', nav: '', group: 'states', crumbs: [['Numbers']], noHead: true, body: () => EMPTY('No access', '') })
 
 // ── Parts and choices ─────────────────────────────────────────────────────────
@@ -324,19 +325,19 @@ ${box('Colours', `<div style="display:grid;grid-template-columns:repeat(4,minmax
 ${box('Buttons and fields', `<div class="acts">${btn('Send', 'salmon')}${btn('Confirm', 'navy')}${btn('Edit')}${btn('Add', 'sm')}${btn('Unread', 'on')}</div><div class="acts">${inp('Search by name', 1, 'width:220px')}${sel('All phases', 'width:170px')}</div><p class="err s">Not sent. Please try again.</p>`)}
 ${box('Phase badges', `<div class="acts">${Object.entries(PH).map(([l, k]) => badge(l, k)).join('')}</div><p class="m s">Light: our move or still talking · tinted: waiting for someone · navy: paid · dashed: closed or postponed</p>`)}
 ${box('Stat tile', '<div class="tiles"><div class="tile"><span class="m s">Client price</span><b>3,960 NZD</b></div><div class="tile"><span class="m s">Deposits</span><b>1,030 €</b><span class="m s">EUR, rate frozen at the event</span></div></div>')}
-${box('Tabs', tabs([['Active', 'Inquiries', 6, 1], ['Waiting on us', 'InquiriesWaiting', 2], ['Postponed', 'InquiriesPostponed', 1], ['Closed', 'InquiriesClosed', 3]]))}
+${box('Tabs', tabs([['Dziś', 'Inquiries', 3, 1], ['Active', 'InquiriesActive', 6], ['Waiting on us', 'InquiriesWaiting', 2], ['Postponed', 'InquiriesPostponed', 1], ['Closed', 'InquiriesClosed', 3]]))}
 ${box('Empty and error', `${EMPTY('No inquiries', '')}<div class="box">Inquiries could not be loaded. Please reload the page.</div>`)}
 </div></div>`, 'parts')
 const mock = (h1, cls, tabCls, action, n) => `<div class="card ${cls}" style="overflow:hidden"><div class="head" style="padding:20px 20px 0;gap:14px;border-bottom:0"><div class="headrow"><div><span class="eyebrow">Inquiry</span><p class="title">${h1}</p></div>${action}</div><nav class="tabs ${tabCls}"><a class="on">Offer</a><a>Conversation${n}</a><a>History</a></nav></div></div>`
-const opt = (l, t, inner) => `<div class="sec"><p><b>${l}.</b> ${t}</p>${inner}</div>`
+const opt = (l, t, inner, picked) => `<div class="sec"><p class="bar"><b>${l}.</b> ${t} ${picked ? badge('wybrane', 'done') : ''}</p>${inner}</div>`
 const mini = (tabsHtml, inner) => `<div class="card" style="overflow:hidden"><div style="padding:0 16px;border-bottom:1px solid #E3E9EE">${tabsHtml}</div><div style="padding:16px;display:flex;flex-direction:column;gap:12px">${inner}</div></div>`
 const T = items => `<nav class="tabs" style="gap:18px">${items.map(([l, n, on]) => `<a class="${on ? 'on' : ''}">${l}<span class="n">${n}</span></a>`).join('')}</nav>`
 const row = (a, b) => `<div class="lr"><span class="w">${a}</span><span class="m s">${b}</span></div>`
 const grid = (n, inner) => `<div style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:24px;align-items:start">${inner}</div>`
-file('Choices', 'Do decyzji', 1440, `<div class="app" style="width:1440px;flex-direction:column;padding:48px;gap:44px"><h1 class="title dm">Do decyzji</h1>
-<section class="sec" style="gap:16px"><h2>1. Gdzie jest „Do odezwania się dziś”?</h2>${grid(2, opt('A', 'Pierwsza grupa w zakładce Active', mini(T([['Active', 6, 1], ['Waiting on us', 2], ['Postponed', 1], ['Closed', 3]]), `<p class="w">Do odezwania się dziś (3)</p>${row('Maria Example', 'New')}${row('John Smith', 'cisza klienta: 4 dni')}${row('Eve Seed', 'cisza przewodnika: 5 dni')}<p class="w">Pozostałe (3)</p>${row('Peter Sample', '3h ago')}`)) + opt('B', 'Własna zakładka, otwierana jako pierwsza', mini(T([['Dziś', 3, 1], ['Active', 6], ['Waiting on us', 2], ['Postponed', 1], ['Closed', 3]]), `${row('Maria Example', 'New')}${row('John Smith', 'cisza klienta: 4 dni')}${row('Eve Seed', 'cisza przewodnika: 5 dni')}`)))}</section>
-<section class="sec" style="gap:16px"><h2>2. Szukasz „dave”, a to zapytanie jest zamknięte</h2>${grid(2, opt('A', 'Zostajesz w zakładce; liczby przy zakładkach pokazują, gdzie są trafienia', mini(T([['Active', 0, 1], ['Waiting on us', 0], ['Postponed', 0], ['Closed', 1]]), `<div class="in">dave</div>${EMPTY('No inquiries', '')}`)) + opt('B', 'Wyniki ze wszystkich zakładek na jednej liście', mini(T([['Active', 0], ['Waiting on us', 0], ['Postponed', 0], ['Closed', 1]]), `<div class="in">dave</div>${row('Dave Seed', 'Lost · 15 May')}`)))}</section>
-<section class="sec" style="gap:16px"><h2>3. Gdzie jest łosoś?</h2>${grid(3, opt('A', 'Główny przycisk ekranu', mock('John Smith', '', '', btn('Create Link', 'salmon'), '<span class="n">6</span>')) + opt('B', 'Kreska pod otwartą zakładką', mock('John Smith', '', 'salmon', btn('Create Link', 'navy'), '<span class="n">6</span>')) + opt('C', 'Licznik tego, co czeka na nas', mock('John Smith', '', '', btn('Create Link', 'navy'), '<span class="n hot">1</span>')))}</section>
-<section class="sec" style="gap:16px"><h2>4. Krój tytułów</h2>${grid(2, opt('A', 'Fraunces', mock('John Smith', '', '', btn('Create Link', 'navy'), '')) + opt('B', 'DM Sans', mock('John Smith', 'sans', '', btn('Create Link', 'navy'), '')))}</section></div>`, 'choices')
+file('Choices', 'Rozstrzygnięte 22 XII', 1440, `<div class="app" style="width:1440px;flex-direction:column;padding:48px;gap:44px"><h1 class="title">Rozstrzygnięte przez tj, 22 XII</h1>
+<section class="sec" style="gap:16px"><h2>1. Gdzie jest „Do odezwania się dziś”?</h2>${grid(2, opt('A', 'Pierwsza grupa w zakładce Active', mini(T([['Active', 6, 1], ['Waiting on us', 2], ['Postponed', 1], ['Closed', 3]]), `<p class="w">Do odezwania się dziś (3)</p>${row('Maria Example', 'New')}${row('John Smith', 'cisza klienta: 4 dni')}${row('Eve Seed', 'cisza przewodnika: 5 dni')}<p class="w">Pozostałe (3)</p>${row('Peter Sample', '3h ago')}`)) + opt('B', 'Własna zakładka, otwierana jako pierwsza', mini(T([['Dziś', 3, 1], ['Active', 6], ['Waiting on us', 2], ['Postponed', 1], ['Closed', 3]]), `${row('Maria Example', 'New')}${row('John Smith', 'cisza klienta: 4 dni')}${row('Eve Seed', 'cisza przewodnika: 5 dni')}`), 1))}</section>
+<section class="sec" style="gap:16px"><h2>2. Szukasz „dave”, a to zapytanie jest zamknięte</h2>${grid(2, opt('A', 'Zostajesz w zakładce; liczby przy zakładkach pokazują, gdzie są trafienia', mini(T([['Active', 0, 1], ['Waiting on us', 0], ['Postponed', 0], ['Closed', 1]]), `<div class="in">dave</div>${EMPTY('No inquiries', '')}`), 1) + opt('B', 'Wyniki ze wszystkich zakładek na jednej liście', mini(T([['Active', 0], ['Waiting on us', 0], ['Postponed', 0], ['Closed', 1]]), `<div class="in">dave</div>${row('Dave Seed', 'Lost · 15 May')}`)))}</section>
+<section class="sec" style="gap:16px"><h2>3. Gdzie jest łosoś?</h2>${grid(3, opt('A', 'Główny przycisk ekranu', mock('John Smith', '', '', btn('Create Link', 'salmon'), '<span class="n">6</span>'), 1) + opt('B', 'Kreska pod otwartą zakładką', mock('John Smith', '', 'salmon', btn('Create Link', 'navy'), '<span class="n">6</span>')) + opt('C', 'Licznik tego, co czeka na nas', mock('John Smith', '', '', btn('Create Link', 'navy'), '<span class="n hot">1</span>')))}</section>
+<section class="sec" style="gap:16px"><h2>4. Krój tytułów</h2>${grid(2, opt('A', 'Fraunces', mock('John Smith', 'fr', '', btn('Create Link', 'navy'), '')) + opt('B', 'DM Sans', mock('John Smith', '', '', btn('Create Link', 'navy'), ''), 1))}</section></div>`, 'choices')
 
 console.log(JSON.stringify(out))
