@@ -21,7 +21,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Loader2, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
-import { FISH_ALL } from '@/lib/fish'
+import { FISH_ALL } from '@fa/db/shared/fish'
 import { COUNTRIES } from '@fa/db/shared/countries'
 import {
   createExperiencePage,

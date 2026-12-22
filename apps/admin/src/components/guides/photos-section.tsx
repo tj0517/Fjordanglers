@@ -17,6 +17,7 @@ const USE_TEXT: Record<PhotoUse['kind'], string> = {
   experience_gallery: 'gallery of the experience page',
   guide_avatar:       'profile photo of',
   guide_cover:        'cover photo of',
+  guide_background:   'background photo of',
 }
 
 /** The words of the confirmation: where the site shows the photo now (tj, 2026-12-21: warn, then remove). */

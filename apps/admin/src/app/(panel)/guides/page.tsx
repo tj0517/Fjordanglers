@@ -1,6 +1,9 @@
+import Link from 'next/link'
+import { Plus } from 'lucide-react'
 import { listGuides } from '@fa/db/guides/overview'
 import { ExtractAllButton } from '@/components/guides/extract-button'
 import { GuideList } from '@/components/guides/guide-list'
+import { buttonClass } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { staffPage } from '@/lib/panel-page'
 
@@ -13,7 +16,10 @@ export default staffPage(async () => {
     <>
       <PageHeader
         crumbs={[['Guides']]} label="FjordAnglers Admin" title="Guides"
-        actions={<ExtractAllButton guideIds={guides.map(g => g.id)} />}
+        actions={<>
+          <ExtractAllButton guideIds={guides.map(g => g.id)} />
+          <Link href="/guides/new" className={buttonClass('accent')}><Plus size={15} aria-hidden />New guide</Link>
+        </>}
       />
       <PageBody>
         <GuideList guides={guides} />

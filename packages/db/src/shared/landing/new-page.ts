@@ -3,6 +3,7 @@
  * page's sections becomes. Client-safe, no I/O; the write is packages/db/src/cms/hub-page-write.ts.
  */
 import type { Json } from '../../database.types'
+import { referencedIds } from './section-types'
 
 export const PAGE_SLUG_MAX = 60
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -100,13 +101,6 @@ export function blankStartingSections(): SectionContent[] {
   ]
 }
 
-export type CopyRules = {
-  /** `same`: the copy keeps the source's offer. `other`: it gets another one. `none`: it has no offer. */
-  link: 'same' | 'other' | 'none'
-  /** Who "Your guides" starts with; null = the guides stored in the source's section. */
-  guideIds: readonly string[] | null
-}
-
 /** Offer pointers emptied, wherever they are: another page's offers must not collect this page's inquiries. */
 function withoutOffers(value: Json): Json {
   if (Array.isArray(value)) return value.map(withoutOffers)
@@ -114,7 +108,7 @@ function withoutOffers(value: Json): Json {
   return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, key === 'offer_id' ? null : withoutOffers(v ?? null)]))
 }
 
-/** A price stored in the summary: the offer's is read at render, never copied. */
+/** An offer's page shows the offer's price, never one stored in its summary, so a copy does not bring that out. */
 function withoutStoredPrice(items: Json): Json {
   return Array.isArray(items)
     ? items.map(i => (i != null && typeof i === 'object' && !Array.isArray(i) ? { ...i, price_from_cents: null } : i))
@@ -122,30 +116,23 @@ function withoutStoredPrice(items: Json): Json {
 }
 
 /**
- * The sections of a copy, in the source's order. A shared section stays shared. tj, 2026-12-19:
- *   - a copy that gets another offer loses the hand-written price list; the offer's table takes its place;
- *   - a copy without an offer gets an empty hand-written list where the offer's table was.
+ * The sections of a copy, in the source's order (FA-A.33: a page under a country has no offer). A shared
+ * section stays shared; the offer's price table becomes an empty list to fill in by hand (tj, 2026-12-19).
+ * `offerGuides`: when an offer's page is copied, the offer's guides. They fill a "Your guides" nobody was
+ * chosen in, as that page draws them; a shared one passed here has its people in the shared row.
  */
-export function copiedSections(source: readonly SectionContent[], { link, guideIds }: CopyRules): SectionContent[] {
-  const sorted = [...source].sort((a, b) => a.position - b.position)
-  let hasTable = sorted.some(s => s.type === 'offer_prices')
-
-  return sorted
-    .flatMap((s): SectionContent[] => {
-      if (link === 'other' && s.type === 'price_list') {
-        if (hasTable) return []
-        hasTable = true
-        return [section('offer_prices', 0, { visible: s.visible, background: s.background, ...PRICE_HEADING })]
+export function copiedSections(source: readonly SectionContent[], offerGuides: readonly string[] | null): SectionContent[] {
+  return [...source]
+    .sort((a, b) => a.position - b.position)
+    .map((s, position): SectionContent => {
+      if (s.type === 'offer_prices') {
+        return section('price_list', position, { visible: s.visible, background: s.background, eyebrow: s.eyebrow, heading: s.heading })
       }
-      if (link === 'none' && s.type === 'offer_prices') {
-        return [section('price_list', 0, { visible: s.visible, background: s.background, eyebrow: s.eyebrow, heading: s.heading })]
+      if (s.shared_section_id != null) return { ...s, position }
+      if (s.type === 'guide_portraits' && offerGuides != null && referencedIds(s.items).guideIds.length === 0) {
+        return { ...s, position, items: offerGuides.map(guide_id => ({ guide_id })) }
       }
-      if (s.type === 'guide_portraits' && guideIds != null) {
-        return [{ ...s, items: guideIds.map(guide_id => ({ guide_id })) }]
-      }
-      if (s.shared_section_id != null) return [s]
-      const items = link === 'same' ? s.items : withoutOffers(s.items)
-      return [{ ...s, items: s.type === 'offer_summary' && link !== 'none' ? withoutStoredPrice(items) : items }]
+      const items = withoutOffers(s.items)
+      return { ...s, position, items: s.type === 'offer_summary' && offerGuides != null ? withoutStoredPrice(items) : items }
     })
-    .map((s, position) => ({ ...s, position }))
 }

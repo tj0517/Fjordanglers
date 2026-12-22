@@ -10,8 +10,9 @@
 import { createServiceClient } from './server'
 import { env } from './env'
 import { requireStaff } from './auth/guards'
-import { offerRedirectTarget, type OfferRedirect } from './landing-experience'
+import { offerRedirectTarget, offerShownGuides, type OfferRedirect } from './landing-experience'
 import { landingPageAddressOf, landingPageFromRows, landingPagePath, type LandingPage, type LandingPageKind } from './shared/landing/page'
+import { referencedIds } from './shared/landing/section-types'
 import { guideFirstName } from './shared/guide-first-name'
 
 export type LandingPageListItem = {
@@ -23,8 +24,6 @@ export type LandingPageListItem = {
   /** The public address (`landingPagePath`); null when it cannot be built. */
   path: string | null
   h1: string
-  /** Where the new panel lists the page within its country (FA-A.30). */
-  location: string | null
   visible: boolean
   /** An offer's page whose address now leads to the offer's public page under a hub (FA-A.31). */
   redirectsTo: OfferRedirect | null
@@ -40,7 +39,7 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
 
   const { data: pages, error } = await db
     .from('landing_pages')
-    .select('id, kind, hub_slug, slug, experience_id, h1, location, visible, updated_at, experience_pages(slug, status)')
+    .select('id, kind, hub_slug, slug, experience_id, h1, visible, updated_at, experience_pages(slug, status)')
     .order('hub_slug')
     .order('slug')
   if (error != null) throw new Error(`[listLandingPagesForAdmin] ${error.message}`)
@@ -64,7 +63,6 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
       slug: p.slug,
       path: landingPagePath({ ...address, experienceSlug: p.experience_pages?.slug ?? null }),
       h1: p.h1,
-      location: p.location,
       visible: p.visible,
       redirectsTo: address.kind === 'experience' ? moved.get(p.experience_id) ?? null : null,
       sectionCount: own.length,
@@ -73,19 +71,10 @@ export async function listLandingPagesForAdmin(): Promise<LandingPageListItem[]>
   })
 }
 
-/** A page's location and the ones already used in its country, for the choice in its header (FA-A.30). */
-export async function getPageLocationChoice(page: { id: string; hubSlug: string }): Promise<{ current: string | null; used: string[] }> {
-  await requireStaff()
-  const { data, error } = await createServiceClient().from('landing_pages').select('id, location').eq('hub_slug', page.hubSlug)
-  if (error != null) throw new Error(`[getPageLocationChoice] ${error.message}`)
-  const rows = data ?? []
-  return {
-    current: rows.find(r => r.id === page.id)?.location ?? null,
-    used: [...new Set(rows.flatMap(r => r.location ?? []))].sort((a, b) => a.localeCompare(b, 'en')),
-  }
+export type AdminLandingPage = LandingPage & Pick<LandingPageListItem, 'redirectsTo'> & {
+  /** The page has been public at least once, so its address stays (FA-A.33). */
+  oncePublic: boolean
 }
-
-export type AdminLandingPage = LandingPage & Pick<LandingPageListItem, 'redirectsTo'>
 
 /** One page with all its sections (hidden ones included), or null for an unknown id. */
 export async function getLandingPageForAdmin(id: string): Promise<AdminLandingPage | null> {
@@ -108,8 +97,32 @@ export async function getLandingPageForAdmin(id: string): Promise<AdminLandingPa
 
   return {
     ...landingPageFromRows(page, sections ?? [], env.NEXT_PUBLIC_SUPABASE_URL, page.experience_pages?.slug ?? null),
+    oncePublic: page.first_published_at != null,
     redirectsTo: page.kind === 'experience' && page.experience_id != null ? await offerRedirectTarget(db, page.experience_id) : null,
   }
+}
+
+/**
+ * The page's visible "Your guides" sections in which visitors see nobody (FA-A.33), by section id: nobody
+ * is chosen (and, on an offer's own page, the offer has no guide to show either), or everyone chosen is
+ * not active or is hidden. The same rules as `pageWithOffer` and the page's reads (landing-queries `withRefs`).
+ */
+export async function sectionsWithNoGuide(page: Pick<LandingPage, 'kind' | 'experienceId' | 'sections'>): Promise<string[]> {
+  await requireStaff()
+  const sections = page.sections.filter(s => s.visible && s.type === 'guide_portraits').map(s => ({ id: s.id, chosen: referencedIds(s.items).guideIds }))
+  if (sections.length === 0) return []
+  const db = createServiceClient()
+
+  const chosen = [...new Set(sections.flatMap(s => s.chosen))]
+  const shown = new Set<string>()
+  if (chosen.length > 0) {
+    const { data, error } = await db.from('guides').select('id').in('id', chosen).eq('status', 'active').eq('is_hidden', false)
+    if (error != null) throw new Error(`[sectionsWithNoGuide] ${error.message}`)
+    for (const g of data) shown.add(g.id)
+  }
+  const fromOffer = page.kind === 'experience' && page.experienceId != null && sections.some(s => s.chosen.length === 0)
+    && (await offerShownGuides(db, page.experienceId)).length > 0
+  return sections.filter(s => (s.chosen.length > 0 ? !s.chosen.some(id => shown.has(id)) : !fromOffer)).map(s => s.id)
 }
 
 /** An entry of the panel's guide / offer dropdowns (FA-7.04 D8). */

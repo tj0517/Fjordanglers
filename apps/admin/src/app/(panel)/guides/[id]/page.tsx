@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { readIndexView } from '@fa/core/archive/indexing'
 import { calendarStatusByGuide, readGuideAccountSummary } from '@fa/db/guides/app-access'
@@ -14,7 +15,7 @@ import { FilesSection, ProofRow } from '@/components/guides/files-section'
 import { PhotosSection } from '@/components/guides/photos-section'
 import { PriceList } from '@/components/guides/price-list'
 import { SourcePanel } from '@/components/guides/source'
-import { SECTION_TITLE } from '@/components/ui/controls'
+import { buttonClass, SECTION_TITLE } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { EmptyState } from '@/components/ui/states'
 import { ROWS } from '@/components/ui/table'
@@ -70,7 +71,10 @@ export default staffPage(async ({ params, searchParams }: Props) => {
             <span>· {lastRun == null ? 'Never run' : `Last run ${lastRun}`}</span>
           </div>
         }
-        actions={<ExtractButton guideId={card.id} />}
+        actions={<>
+          <Link href={`/guides/${card.id}/profile`} className={buttonClass('plain')}>Public profile</Link>
+          <ExtractButton guideId={card.id} />
+        </>}
         tabs={
           <Tabs
             path={`/guides/${card.id}`} active={tab}

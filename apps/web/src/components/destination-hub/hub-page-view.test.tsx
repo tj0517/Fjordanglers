@@ -133,10 +133,13 @@ describe('HubPageView — a complete hub', () => {
     expect(root.querySelector('[data-block="plan"]')?.className).toMatch(/fjord/)
   })
 
-  it('the hero facts are computed from the hub data, each only when known', async () => {
-    const root = await view(completeHub())
-    const facts = [...root.querySelectorAll('[data-testid="hub-facts"] > div')].map(d => `${d.querySelector('dt')?.textContent}=${d.querySelector('dd')?.textContent}`)
-    expect(facts).toEqual(['Season=October to April', 'Best months=December to February', 'Species=Rainbow Trout, Brown Trout, Kingfish', 'Guides=3', 'Trips from=NZ$1,320'])
+  it('the hero holds the breadcrumb, the title, the intro and the buttons — no facts (FA-A.33)', async () => {
+    const hero = (await view(completeHub())).querySelector('#page-hero')
+    expect(hero?.querySelector('nav[aria-label="Breadcrumb"]')).not.toBeNull()
+    expect(hero?.querySelector('h1')?.textContent).toBe('New Zealand Fly Fishing Trips')
+    expect([...(hero?.querySelectorAll('a') ?? [])].map(a => a.textContent)).toContain('Browse trips')
+    expect(hero?.querySelector('dl')).toBeNull()
+    expect(hero?.textContent).not.toMatch(/Best months|Species|Trips from/)
   })
 
   it('a card shows its price and links to its offer page', async () => {
@@ -206,11 +209,6 @@ describe('HubPageView — empty live data (red proof: no empty heading)', () => 
     const root = await view(emptyHub(), { sections: hubSections().filter(s => s.type !== 'faq') })
     expect(order(root)).toEqual(['hero', 'trips', 'step_cards', 'destinations', 'plan'])
     expect(headings(root)).toEqual(['Guided fishing trips in New Zealand', 'How it works', 'More destinations', 'Tell us your dates for New Zealand'])
-  })
-
-  it('the hero shows only the facts it knows; none at all without guides and price', async () => {
-    expect((await view(emptyHub())).querySelector('[data-testid="hub-facts"]')?.textContent).toBe('Guides2')
-    expect((await view({ ...emptyHub(), guideCount: 0 })).querySelector('[data-testid="hub-facts"]')).toBeNull()
   })
 
   it('a hub section with no live data leaves no empty item in the column', async () => {

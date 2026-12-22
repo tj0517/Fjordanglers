@@ -7,17 +7,17 @@ import { StateBadge } from './state-badge'
 
 const COLUMNS = 'lg:grid-cols-[48fr_36fr_16fr]'
 
-/** Country → location → pages. */
+/** Country → its pages. */
 export function PageTree({ pages }: { pages: LandingPageListItem[] }) {
   return pageTree(pages).map(country => <Country key={country.slug} country={country} />)
 }
 
 function Country({ country }: { country: PageCountry<LandingPageListItem> }) {
   return (
-    <section aria-label={country.name} data-country={country.slug} data-count={country.count} className="flex flex-col gap-2.5">
+    <section aria-label={country.name} data-country={country.slug} data-count={country.pages.length} className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className={SECTION_TITLE}>
-          {country.name} <span className="font-normal text-muted">({country.count})</span>
+          {country.name} <span className="font-normal text-muted">({country.pages.length})</span>
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/pages/countries/${country.slug}`} className={buttonClass('plain', 'sm')}>Country settings</Link>
@@ -25,20 +25,12 @@ function Country({ country }: { country: PageCountry<LandingPageListItem> }) {
           {getHubForSlug(country.slug) != null && <Link href={`/pages/countries/${country.slug}/new`} className={buttonClass('plain', 'sm')}>New page</Link>}
         </div>
       </div>
-      {country.count === 0 && <p className="text-[13.5px] text-muted">No pages yet.</p>}
-      {country.count > 0 && (
+      {country.pages.length === 0 ? <p className="text-[13.5px] text-muted">No pages yet.</p> : (
         <div className={`overflow-hidden text-[13.5px] ${CARD}`}>
           <div aria-hidden className={`hidden h-[34px] items-center border-b border-line bg-background text-xs font-medium text-muted lg:grid ${COLUMNS}`}>
             <span className="px-4">Page</span><span className="px-4">Address</span><span className="px-4">State</span>
           </div>
-          {country.hubPages.length > 0 && <Rows pages={country.hubPages} />}
-          {country.locations.map(({ name, pages }) => (
-            <div key={name ?? ''} role="group" aria-label={name ?? 'No location'} className="border-t border-line-soft first:border-t-0">
-              {/* As typed, never in capitals: names that differ only in case must look different here. */}
-              <h3 className="border-b border-line-soft bg-wash px-4 py-1.5 text-[12.5px] font-semibold text-muted">{name ?? 'No location'}</h3>
-              <Rows pages={pages} />
-            </div>
-          ))}
+          <Rows pages={country.pages} />
         </div>
       )}
     </section>

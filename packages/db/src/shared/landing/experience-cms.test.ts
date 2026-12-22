@@ -3,8 +3,9 @@
  *
  *   ‣ `offerFromPrice`: the hub card's three cases (v2 fixed: lowest total; v2 custom: lower bound, no
  *     fee; v1: legacy price_from, none on request).
- *   ‣ `pageWithOffer`: the summary's price, the guides and the price rows come from the offer — a price
- *     stored in the section is overwritten, an offer without a price shows none; other sections untouched.
+ *   ‣ `pageWithOffer`: the summary's price and the price rows come from the offer — a price stored in the
+ *     section is overwritten, an offer without a price shows none; the guides are the section's, else the
+ *     offer's (FA-A.33); other sections untouched.
  *   ‣ `cmsGoLiveProblems`: red cases — offer not active, no H1, no visible/valid inquiry form.
  */
 import { describe, expect, it } from 'vitest'
@@ -88,11 +89,19 @@ describe('pageWithOffer — the offer’s numbers, never the section’s', () =>
     expect(offerSummarySchema.parse({ photos: [], items: out.sections[0]!.items }).items[0]!.price_from_cents).toBe(78_000)
   })
 
-  it('guide_portraits: the offer’s shown guides, in order, resolved in refs (first name, base)', () => {
-    const out = pageWithOffer(page([section('guide_portraits', [{ guide_id: '00000000-0000-4000-8000-000000000000' }])]), fixed)
+  it('guide_portraits with nobody chosen: the offer’s shown guides, in order, resolved in refs (first name, base)', () => {
+    const out = pageWithOffer(page([section('guide_portraits', [])]), fixed)
     expect(out.sections[0]!.items).toEqual(fixed.guides.map(g => ({ guide_id: g.id })))
     expect(out.refs.guides[fixed.guides[1]!.id]).toEqual({ id: fixed.guides[1]!.id, firstName: 'Hana', base: 'Queenstown', photo: null })
     expect(out.refs.offers[fixed.id]).toMatchObject({ guideFirstName: 'Hana', minDays: 1, maxDays: 3, maxAnglersPerGuide: 2 })
+  })
+
+  it('guide_portraits: the guides chosen in the section win over the offer’s, each section on its own (FA-A.33)', () => {
+    const chosen = [{ guide_id: '00000000-0000-4000-8000-000000000002' }, { guide_id: '00000000-0000-4000-8000-000000000001' }]
+    const out = pageWithOffer(page([section('guide_portraits', chosen), section('guide_portraits', [])]), fixed)
+    expect(out.sections[0]!.items).toEqual(chosen)
+    expect(out.sections[1]!.items).toEqual(fixed.guides.map(g => ({ guide_id: g.id })))
+    expect(pageWithOffer(page([section('guide_portraits', chosen)]), { ...fixed, guides: [] }).sections[0]!.items).toEqual(chosen)
   })
 
   it('offer_prices: the current rows as totals (fixed only), valid for the renderer', () => {

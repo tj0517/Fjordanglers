@@ -1,8 +1,8 @@
 /**
- * What a save in the Pages editor changed on the public site (FA-A.30). One vocabulary for both apps:
+ * What a save in the Pages editor, or of a guide's profile (FA-A.33), changed on the public site (FA-A.30). One vocabulary for both apps:
  *
  *   CmsChange    what a shared write (packages/db/src/cms) reports to the app that called it
- *   CmsRefresh   the same as a message from the panel to apps/web — page ids only, never an address:
+ *   CmsRefresh   the same as a message from the panel to apps/web — ids only, never an address:
  *                the site looks the addresses up itself, so a caller cannot expire a path of its choice
  *
  * Client-safe: zod only.
@@ -22,6 +22,8 @@ export type CmsChange =
   | { type: 'shared-list' }
   /** A country's settings: its name is on every hub page and in the offers' breadcrumbs. */
   | { type: 'hubs' }
+  /** A guide's public profile, or whether it is public: the profile, the guide lists, every page that shows them. */
+  | { type: 'guide'; guideId: string; path: string | null }
 
 /** Pages in one message. A hub or a shared section reaches all its pages at once; the whole CMS holds a few dozen. */
 const REFRESH_PAGES_MAX = 500
@@ -29,6 +31,7 @@ const REFRESH_PAGES_MAX = 500
 export const cmsRefreshSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(PAGE_CHANGES), pageIds: z.array(z.uuid()).max(REFRESH_PAGES_MAX) }),
   z.strictObject({ type: z.literal('hubs') }),
+  z.strictObject({ type: z.literal('guide'), guideId: z.uuid() }),
 ])
 export type CmsRefresh = z.infer<typeof cmsRefreshSchema>
 
@@ -36,6 +39,7 @@ export type CmsRefresh = z.infer<typeof cmsRefreshSchema>
 export function cmsRefreshOf(change: CmsChange): CmsRefresh | null {
   if (change.type === 'shared-list') return null
   if (change.type === 'hubs') return { type: 'hubs' }
+  if (change.type === 'guide') return { type: 'guide', guideId: change.guideId }
   return { type: change.type, pageIds: change.pages.map(p => p.id) }
 }
 

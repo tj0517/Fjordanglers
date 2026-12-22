@@ -51,33 +51,21 @@ describe('copiedSections', () => {
     s('faq', 40, { shared_section_id: GUIDE }),
   ]
 
-  it('another offer: its price table in place of the list, its guides, no pointer and no price left', () => {
-    const copy = copiedSections(source, { link: 'other', guideIds: [OFFER] })
-    expect(types(copy)).toEqual(['offer_summary', 'guide_portraits', 'offer_prices', 'inquiry_form', 'faq'])
-    expect(copy.map(x => x.position)).toEqual([0, 1, 2, 3, 4])
-    expect(copy[0]?.items).toEqual([{ price_from_cents: null, currency: 'ISK' }])
-    expect(copy[1]).toMatchObject({ heading: 'Guides', items: [{ guide_id: OFFER }] })
-    expect(copy[2]).toMatchObject({ heading: 'Price', background: 'grain', items: [] })
-    expect(copy[3]?.items).toEqual([{ label: 'Classic', offer_id: null }])
-    expect(copy[4]?.shared_section_id).toBe(GUIDE)
-  })
-
-  it('another offer, when the source has the table already: the list goes, one table stays', () => {
-    expect(types(copiedSections([s('offer_prices', 0), s('price_list', 1)], { link: 'other', guideIds: null }))).toEqual(['offer_prices'])
-  })
-
-  it('no offer: prices stay as typed, the offer’s table becomes an empty list, pointers go', () => {
-    const copy = copiedSections([...source, s('offer_prices', 50, { heading: 'Price' })], { link: 'none', guideIds: null })
+  it('prices stay as typed, the offer’s table becomes an empty list, pointers go, shared stays shared', () => {
+    const copy = copiedSections([...source, s('offer_prices', 50, { heading: 'Price' })], null)
+    expect(types(copy)).toEqual(['offer_summary', 'guide_portraits', 'price_list', 'inquiry_form', 'faq', 'price_list'])
+    expect(copy.map(x => x.position)).toEqual([0, 1, 2, 3, 4, 5])
     expect(copy[0]?.items).toEqual([{ price_from_cents: 9000, currency: 'ISK' }])
     expect(copy[1]?.items).toEqual([{ guide_id: GUIDE }])
-    expect(copy[2]).toMatchObject({ type: 'price_list', heading: 'Iceland prices', items: [{ label: 'Day', amount_cents: 1 }] })
+    expect(copy[2]).toMatchObject({ heading: 'Iceland prices', items: [{ label: 'Day', amount_cents: 1 }] })
     expect(copy[3]?.items).toEqual([{ label: 'Classic', offer_id: null }])
-    expect(copy[5]).toMatchObject({ type: 'price_list', heading: 'Price', items: [] })
+    expect(copy[4]?.shared_section_id).toBe(GUIDE)
+    expect(copy[5]).toMatchObject({ heading: 'Price', items: [] })
   })
 
-  it('the same offer: everything as it was', () => {
-    const copy = copiedSections(source, { link: 'same', guideIds: null })
-    expect(types(copy)).toEqual(types(source))
-    expect(copy[3]?.items).toEqual([{ label: 'Classic', offer_id: OFFER }])
+  it('from an offer’s page: its guides where nobody is chosen, and not the price that page never showed', () => {
+    const copy = copiedSections([...source, s('guide_portraits', 60)], [OFFER])
+    expect(copy[0]?.items).toEqual([{ price_from_cents: null, currency: 'ISK' }])
+    expect(copy.filter(x => x.type === 'guide_portraits').map(x => x.items)).toEqual([[{ guide_id: GUIDE }], [{ guide_id: OFFER }]])
   })
 })

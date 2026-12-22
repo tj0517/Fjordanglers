@@ -198,12 +198,12 @@ export async function finishGuidePhotoUpload(input: { guideId: string; path: str
 }
 
 export interface PhotoUse {
-  kind: 'experience_hero' | 'experience_gallery' | 'guide_avatar' | 'guide_cover'
+  kind: 'experience_hero' | 'experience_gallery' | 'guide_avatar' | 'guide_cover' | 'guide_background'
   /** The experience page's slug, or the guide's name. */
   label: string
 }
 
-/** Where the site shows this photo now: experience pages (hero, gallery) and guide profiles (avatar, cover). */
+/** Where the site shows this photo now: experience pages (hero, gallery) and guide profiles (avatar, cover, background). */
 export async function guidePhotoUses(input: { guideId: string; photoId: string }): Promise<PhotoUse[] | null> {
   const svc = createServiceClient()
   const { data: photo, error } = await svc.from('guide_photos').select('url')
@@ -211,18 +211,20 @@ export async function guidePhotoUses(input: { guideId: string; photoId: string }
   if (error != null) throw factError(error)
   if (photo == null) return null
 
-  const [hero, gallery, avatar, cover] = await Promise.all([
+  const [hero, gallery, avatar, cover, background] = await Promise.all([
     svc.from('experience_pages').select('slug').eq('hero_image_url', photo.url),
     svc.from('experience_pages').select('slug').contains('gallery_image_urls', [photo.url]),
     svc.from('guides').select('full_name').eq('avatar_url', photo.url),
     svc.from('guides').select('full_name').eq('cover_url', photo.url),
+    svc.from('guides').select('full_name').eq('landscape_url', photo.url),
   ])
-  for (const r of [hero, gallery, avatar, cover]) if (r.error != null) throw factError(r.error)
+  for (const r of [hero, gallery, avatar, cover, background]) if (r.error != null) throw factError(r.error)
   return [
     ...(hero.data ?? []).map(p => ({ kind: 'experience_hero' as const, label: p.slug })),
     ...(gallery.data ?? []).map(p => ({ kind: 'experience_gallery' as const, label: p.slug })),
     ...(avatar.data ?? []).map(g => ({ kind: 'guide_avatar' as const, label: g.full_name })),
     ...(cover.data ?? []).map(g => ({ kind: 'guide_cover' as const, label: g.full_name })),
+    ...(background.data ?? []).map(g => ({ kind: 'guide_background' as const, label: g.full_name })),
   ]
 }
 
