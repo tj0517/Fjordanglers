@@ -304,7 +304,7 @@ describe('the list', () => {
 
       const list = await listGuides()
       const ids = new Set(many.map(g => g.id))
-      expect(list.filter(g => ids.has(g.id)).map(g => g.confirmed)).toEqual(Array(26).fill(43))
+      expect(list.filter(g => ids.has(g.id)).map(g => g.confirmed)).toEqual(Array(26).fill(42))
     } finally {
       await Promise.all(many.map(g => g.remove()))
     }

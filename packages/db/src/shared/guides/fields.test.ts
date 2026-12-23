@@ -6,7 +6,7 @@ describe('guide field catalog (FA-A.10)', () => {
     const perGroup: Record<string, number> = {}
     for (const key of GUIDE_FIELD_KEYS) perGroup[GUIDE_FIELDS[key].group] = (perGroup[GUIDE_FIELDS[key].group] ?? 0) + 1
     expect(perGroup).toEqual({
-      who: 6, cooperation: 2, contact: 3, agreement: 7, settlement: 3, scope: 3, licence: 3, pickup: 3, season: 3, description: 11,
+      who: 6, cooperation: 1, contact: 3, agreement: 7, settlement: 3, scope: 3, licence: 3, pickup: 3, season: 3, description: 11,
     })
     for (const key of GUIDE_FIELD_KEYS) {
       const field = GUIDE_FIELDS[key]

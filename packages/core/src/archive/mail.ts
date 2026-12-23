@@ -119,6 +119,18 @@ export async function parseMail(sources: Iterable<Uint8Array>, own: OwnIdentity)
   }
 }
 
+/** A mail without the older mails quoted under it: from the first sign of quoted history on, nothing is the sender's. */
+export function withoutQuotedMail(text: string): string {
+  const lines = text.split('\n')
+  const quoted = lines.findIndex((line, i) =>
+    /^\s*>/.test(line)
+    || /^\s*-{4,}|^\s*_{4,}/.test(line)
+    // "On … wrote:", which a long address breaks into two lines.
+    || /^\s*(On|W dniu|Dnia|El|Am)\b.{5,}/.test(line) && [line, `${line} ${lines[i + 1] ?? ''}`].some(l => /(wrote|napisał\(?a?\)?|escribió|schrieb)[^:]*:\s*$/.test(l))
+    || i > 0 && /^\s*(From|Od|Sent|Wysłano): /.test(line))
+  return (quoted === -1 ? lines : lines.slice(0, quoted)).join('\n')
+}
+
 /**
  * What a mail says for itself, for comparing it with the copy in `messages`: without the subject our
  * webhook puts on top, without the quoted history, letters and digits only.
@@ -127,14 +139,7 @@ export function mailCore(body: string, subject: string | null): string {
   const text = plainSpaces(body).replace(/\r\n/g, '\n').trimStart()
   const top = subject != null && text.startsWith(`**${subject}**`) ? text.slice(subject.length + 4)
     : /^\*\*[^\n]+\*\*\n\n/.test(text) ? text.replace(/^\*\*[^\n]+\*\*\n\n/, '') : text
-  const lines = top.split('\n')
-  const quoted = lines.findIndex((line, i) =>
-    /^\s*>/.test(line)
-    || /^\s*-{4,}|^\s*_{4,}/.test(line)
-    // "On … wrote:", which a long address breaks into two lines.
-    || /^\s*(On|W dniu|Dnia|El|Am)\b.{5,}/.test(line) && [line, `${line} ${lines[i + 1] ?? ''}`].some(l => /(wrote|napisał\(?a?\)?|escribió|schrieb)[^:]*:\s*$/.test(l))
-    || i > 0 && /^\s*(From|Od|Sent|Wysłano): /.test(line))
   const letters = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
-  const own = letters((quoted === -1 ? lines : lines.slice(0, quoted)).join('\n'))
+  const own = letters(withoutQuotedMail(top))
   return own === '' ? letters(top) : own
 }
