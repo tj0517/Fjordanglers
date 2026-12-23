@@ -42,7 +42,8 @@ const DRAFT: NewsletterDraft = {
 const FOOTER = { footerReason: 'Changed by a stranger', footerUnsubscribe: 'Unsubscribe', footerCompany: 'X\nY' }
 
 const db = createServiceClient()
-const count = async () => (await db.from('newsletters').select('id', { count: 'exact', head: true })).count
+/** Newsletters by anyone but the staff account: the website's tests write theirs beside this file, as staff. */
+const count = async () => (await db.from('newsletters').select('id', { count: 'exact', head: true }).or(`created_by.is.null,created_by.neq.${STAFF.id}`)).count
 const footerRow = async () => (await db.from('site_pages').select('*').eq('slug', 'newsletter').single()).data!
 const realFetch = globalThis.fetch
 let guide: RoleTestUser
@@ -220,14 +221,19 @@ describe('staff at work', () => {
   })
 
   it('the footer: saved by staff, never without a reason, link words or address', async () => {
+    // The same words again: the website's tests send newsletters with this footer at the same time.
     const before = await footerRow()
+    const texts = await store.getNewsletterFooter()
     try {
-      expect(await actions.saveFooter({ footerReason: 'New reason.', footerUnsubscribe: 'Leave', footerCompany: 'A\nB' })).toEqual({ ok: true })
-      expect(await store.getNewsletterFooter()).toMatchObject({ footerReason: 'New reason.' })
+      expect(await actions.saveFooter(texts)).toEqual({ ok: true })
+      const after = await footerRow()
+      expect(after).toMatchObject({ texts: before.texts, updated_by: STAFF.id })
+      expect(after.updated_at).not.toBe(before.updated_at)
       for (const wrong of [{ footerReason: '' }, { footerUnsubscribe: ' ' }, { footerCompany: 'Only a name' }]) {
-        expect(await actions.saveFooter({ footerReason: 'R', footerUnsubscribe: 'U', footerCompany: 'A\nB', ...wrong })).toMatchObject({ ok: false })
+        expect(await actions.saveFooter({ ...texts, ...wrong })).toMatchObject({ ok: false })
       }
-    } finally { await db.from('site_pages').update({ texts: before.texts, updated_by: before.updated_by, updated_at: before.updated_at }).eq('slug', 'newsletter') }
+      expect(await footerRow()).toEqual(after)
+    } finally { await db.from('site_pages').update({ updated_by: before.updated_by, updated_at: before.updated_at }).eq('slug', 'newsletter') }
   })
 })
 

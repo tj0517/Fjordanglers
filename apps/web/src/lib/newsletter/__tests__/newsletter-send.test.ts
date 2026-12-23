@@ -295,30 +295,31 @@ describe('only what was tested', () => {
 })
 
 describe('the schedule', () => {
-  const later = () => new Date(Date.now() + 3_600_000).toISOString()
+  /** Does something as if it were `minutes` ago, so the cron runs at the real time and touches no other test's rows. */
+  async function ago<T>(minutes: number, act: () => Promise<T>): Promise<T> {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() - minutes * 60_000 })
+    try { return await act() } finally { vi.useRealTimers() }
+  }
+  const scheduled = async (id: string, minutesFromThen = 60) =>
+    expect((await ask({ op: 'schedule', id, at: new Date(Date.now() + minutesFromThen * 60_000).toISOString() })).body).toEqual({ ok: true })
 
   it('goes out when its time comes, after a fresh copy of the list; before that, and when cancelled, it does not', async () => {
-    const [id, cancelled] = [await testedDraft(), await testedDraft()]
-    for (const one of [id, cancelled]) expect((await ask({ op: 'schedule', id: one, at: later() })).body).toEqual({ ok: true })
+    const [due, notYet, cancelled] = [await testedDraft(), await testedDraft(), await testedDraft()]
+    await scheduled(notYet)
+    await ago(120, async () => { await scheduled(due); await scheduled(cancelled) })
     await store.cancelSchedule(cancelled, STAFF)
-    await cron()
-    expect(campaignCalls()).toBe(0)
     await signUp(at('late'), 'news') // confirmed after it was scheduled
-    const { sendDueNewsletters } = await import('../send')
-    const inTwoHours = new Date(Date.now() + 7_200_000)
-    await Promise.all([sendDueNewsletters(inTwoHours), sendDueNewsletters(inTwoHours)])
+    await Promise.all([cron(), cron()])
     expect(campaignCalls()).toBe(1)
     expect(mine(resend.campaigns[0].to)).toEqual([at('anna'), at('bo'), at('late')])
-    expect((await rowOf(id)).status).toBe('sent')
-    expect((await rowOf(cancelled)).status).toBe('draft')
+    expect([(await rowOf(due)).status, (await rowOf(notYet)).status, (await rowOf(cancelled)).status]).toEqual(['sent', 'scheduled', 'draft'])
   })
 
   it('a list that cannot be copied: failed with the reason, nothing sent, and it can be opened again', async () => {
     const id = await testedDraft()
-    await ask({ op: 'schedule', id, at: later() })
+    await ago(120, () => scheduled(id))
     trouble = request => (request.startsWith('GET /segments') ? new Response('{}', { status: 403 }) : null)
-    const { sendDueNewsletters } = await import('../send')
-    expect(await sendDueNewsletters(new Date(Date.now() + 7_200_000))).toMatchObject({ sent: 0, failed: 1 })
+    expect(await cron()).toMatchObject({ status: 500, body: { sent: 0, failed: 1 } })
     expect(await rowOf(id)).toMatchObject({ status: 'failed', failure: expect.stringContaining('Nothing was sent') })
     expect(campaignCalls()).toBe(0)
     expect(await store.reopenNewsletter(id, 'failed', STAFF)).not.toBeNull()
@@ -329,14 +330,15 @@ describe('the schedule', () => {
     expect((await ask({ op: 'schedule', id, at: new Date(Date.now() - 60_000).toISOString() })).body).toMatchObject({ ok: false })
   })
 
-  it('one that was interrupted while being sent is closed, not sent again', async () => {
-    const [before, after] = [await testedDraft(), await testedDraft()]
-    for (const id of [before, after]) await store.claimDraft(id, (await rowOf(id)).updatedAt, STAFF)
-    await store.markCampaignRequested(after)
-    const { sendDueNewsletters } = await import('../send')
-    await sendDueNewsletters(new Date(Date.now() + 16 * 60_000))
+  it('one that was interrupted while being sent is closed, not sent again; one being sent now is left alone', async () => {
+    const [before, after, now] = [await testedDraft(), await testedDraft(), await testedDraft()]
+    const claim = async (id: string) => store.claimDraft(id, (await rowOf(id)).updatedAt, STAFF)
+    await ago(16, async () => { await claim(before); await claim(after); await store.markCampaignRequested(after) })
+    await claim(now)
+    await cron()
     expect(await rowOf(before)).toMatchObject({ status: 'failed', failure: expect.stringContaining('Nothing was sent') })
     expect(await rowOf(after)).toMatchObject({ status: 'failed', failure: expect.stringContaining('may have gone out') })
+    expect((await rowOf(now)).status).toBe('sending')
     expect(campaignCalls()).toBe(0)
   })
 
