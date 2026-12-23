@@ -14,6 +14,7 @@ import { Table, TH } from '@/components/ui/table'
 import { Tabs } from '@/components/ui/tabs'
 import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, keptOf, LIST_TABS, readFilters, silenceTexts, tripText, type InquiryFilters, type ListTab } from '@/lib/inquiry-list'
 import { AUTHORS, ChannelIcon } from './message-meta'
+import { MissingMarks } from './missing-marks'
 
 const TAB_LABELS: Record<ListTab, string> = { today: 'Dziś', active: 'Active', waiting: 'Waiting for us', postponed: 'Postponed', closed: 'Closed' }
 /** The name of the open tab's content, for a screen reader. */
@@ -120,6 +121,7 @@ function Row({ item, now, address }: { item: InquiryListItem; now: number; addre
       </th>
       <td className={`${CELL} order-3 w-full text-[12.5px] text-muted empty:hidden lg:w-auto lg:text-[13.5px] lg:empty:table-cell`}>{trip === '' ? null : trip}</td>
       <td className={`${CELL} order-4 w-full empty:hidden lg:w-auto lg:empty:table-cell`}>
+        {item.missing.length > 0 && <div className="mb-2 last:mb-0"><MissingMarks inquiryId={item.id} missing={item.missing} /></div>}
         {item.nextStep == null && item.lastMessage == null && item.summary == null ? null : (
           <div className="min-w-0 lg:max-w-[440px]">
             {item.nextStep != null

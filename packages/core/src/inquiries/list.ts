@@ -12,6 +12,7 @@ import {
   arrivalOf, authorOf, latestOf, REACHED, tripFacts, type MessageAuthor, type MessageChannel, type TripFacts,
 } from './screen-facts'
 import { canonicalStatus } from './state'
+import { missingFor, READY_COLUMNS, type MissingItem } from './client-ready'
 
 /**
  * Where a row stands on the screen: "Do odezwania się dziś" on top (FA-A.25; open ones a person should get
@@ -52,6 +53,8 @@ export interface InquiryListItem extends TripFacts {
   silence:        Silence
   /** Why it is in "Do odezwania się dziś"; null when it is not. */
   followUp:       FollowUpReason | null
+  /** What a paid client still needs before their guide may see them (FA-A.34); empty for everyone else. */
+  missing:        MissingItem[]
 }
 
 const CLOSED = ['paid', 'completed', 'lost', 'cancelled']
@@ -62,7 +65,7 @@ const SNIPPET = 240
  * the number of messages never matters: reading `messages` itself would stop at 1000 rows.
  */
 const COLUMNS = `
-  id, angler_name, angler_email, status, message, created_at, postponed_until, postponed_client_wrote_at,
+  id, angler_name, angler_email, message, ${READY_COLUMNS}, created_at, postponed_until, postponed_client_wrote_at,
   trip_country, party_size, trip_length, brief, trip_id, experience_page_id,
   details:inquiry_trip_details(confirmed_party_size),
   ai:inquiry_ai_summaries(headline, next_step:details->>next_step, trip_location, trip_party_size, trip_days),
@@ -152,6 +155,7 @@ function toItem(row: Row, experienceCountry: string | null, since: string, today
     unread:         Date.parse(news) > Date.parse(readThrough),
     silence,
     followUp,
+    missing:        missingFor(row),
   }
 }
 

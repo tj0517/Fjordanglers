@@ -30,6 +30,18 @@ export const HandOverInput = z.object({ inquiryId })
 export const ConfirmTripDatesInput = z.object({ inquiryId, start: z.iso.date(), end: z.iso.date() })
 export const MarkCareDoneInput = z.object({ inquiryId, contact: z.enum(CARE_CONTACTS) })
 
+/** "Guide sees this client" (FA-A.34). `assignmentNo`: the assignment the person saw. */
+const assignmentNo = z.number().int().min(0).max(1_000_000)
+export const ChooseGuideInput = z.object({ inquiryId, guideId: z.uuid(), assignmentNo })
+export const AllowNoDatesInput = z.object({ inquiryId })
+/** Amounts as typed: readGuideAmount() reads them into cents. */
+export const GuideAmountInput = z.object({
+  inquiryId, assignmentNo,
+  amount:   z.string().max(40),
+  currency: z.enum(ALLOWED_DEPOSIT_CURRENCIES),
+  lines:    z.array(z.object({ name: z.string().max(120), amount: z.string().max(40) })).max(20),
+})
+
 export const MarkReadInput = z.object({ inquiryId, seenThrough: z.iso.datetime({ offset: true }) })
 
 /** The panel → the site: switch off this link of this inquiry (apps/web/src/app/api/deposit-link-off). */

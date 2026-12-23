@@ -2887,6 +2887,7 @@ export type Database = {
           first_touch_at: string | null
           gclid: string | null
           guide_acceptance: string | null
+          guide_assignment_no: number
           guide_decline_reason: string | null
           guide_id: string | null
           guide_offer_eta: string | null
@@ -2978,6 +2979,7 @@ export type Database = {
           first_touch_at?: string | null
           gclid?: string | null
           guide_acceptance?: string | null
+          guide_assignment_no?: number
           guide_decline_reason?: string | null
           guide_id?: string | null
           guide_offer_eta?: string | null
@@ -3069,6 +3071,7 @@ export type Database = {
           first_touch_at?: string | null
           gclid?: string | null
           guide_acceptance?: string | null
+          guide_assignment_no?: number
           guide_decline_reason?: string | null
           guide_id?: string | null
           guide_offer_eta?: string | null
@@ -3363,6 +3366,60 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "messages"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      inquiry_guide_terms: {
+        Row: {
+          amount_assignment_no: number | null
+          amount_cents: number | null
+          amount_confirmed_at: string | null
+          amount_confirmed_by: string | null
+          created_at: string
+          currency: string | null
+          inquiry_id: string
+          lines: Json
+          no_dates_at: string | null
+          no_dates_by: string | null
+        }
+        Insert: {
+          amount_assignment_no?: number | null
+          amount_cents?: number | null
+          amount_confirmed_at?: string | null
+          amount_confirmed_by?: string | null
+          created_at?: string
+          currency?: string | null
+          inquiry_id: string
+          lines?: Json
+          no_dates_at?: string | null
+          no_dates_by?: string | null
+        }
+        Update: {
+          amount_assignment_no?: number | null
+          amount_cents?: number | null
+          amount_confirmed_at?: string | null
+          amount_confirmed_by?: string | null
+          created_at?: string
+          currency?: string | null
+          inquiry_id?: string
+          lines?: Json
+          no_dates_at?: string | null
+          no_dates_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inquiry_guide_terms_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inquiry_guide_terms_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
           },
         ]
       }
@@ -5326,6 +5383,10 @@ export type Database = {
             }
             Returns: string
           }
+      allow_no_dates: {
+        Args: { p_actor: string; p_inquiry_id: string }
+        Returns: undefined
+      }
       answer_guide_request: {
         Args: {
           p_alt_dates: string[]
@@ -5487,6 +5548,15 @@ export type Database = {
           title: string
           total: number
         }[]
+      }
+      assign_guide: {
+        Args: {
+          p_actor: string
+          p_assignment_no: number
+          p_guide_id: string
+          p_inquiry_id: string
+        }
+        Returns: undefined
       }
       begin_google_calendar_connect: {
         Args: {
@@ -5771,6 +5841,10 @@ export type Database = {
         }[]
       }
       gettransactionid: { Args: never; Returns: unknown }
+      guide_amount_lines_ok: {
+        Args: { p_amount_cents: number; p_lines: Json }
+        Returns: boolean
+      }
       guide_area_create: {
         Args: {
           p_actor: string
@@ -6248,6 +6322,107 @@ export type Database = {
       }
       location_require_actor: { Args: { p_actor: string }; Returns: undefined }
       location_require_visible: { Args: { p_id: string }; Returns: undefined }
+      lock_ready_trip: {
+        Args: { p_actor: string; p_inquiry_id: string }
+        Returns: {
+          agent_round: number
+          agent_status: string | null
+          angler_country: string | null
+          angler_email: string
+          angler_name: string
+          angler_phone: string | null
+          assigned_at: string | null
+          assigned_guide_id: string | null
+          brief: Json | null
+          created_at: string
+          deal_currency: string
+          deposit_amount: number | null
+          deposit_amount_cents: number | null
+          deposit_currency: string | null
+          deposit_eur_rate: number | null
+          deposit_eur_rate_at: string | null
+          deposit_paid_at: string | null
+          deposit_payment_link_id: string | null
+          deposit_payment_link_url: string | null
+          deposit_stripe_session_id: string | null
+          email_thread_message_id: string | null
+          email_thread_subject: string | null
+          experience_page_id: string | null
+          external_offer_sent: boolean
+          fa_notes: string | null
+          first_referrer_host: string | null
+          first_touch_at: string | null
+          gclid: string | null
+          guide_acceptance: string | null
+          guide_assignment_no: number
+          guide_decline_reason: string | null
+          guide_id: string | null
+          guide_offer_eta: string | null
+          guide_responded_at: string | null
+          handed_over_at: string | null
+          handed_over_by: string | null
+          id: string
+          internal_commission_eur: number | null
+          internal_deal_total_eur: number | null
+          internal_notes: string | null
+          landing_path: string | null
+          last_contact_at: string | null
+          lost_reason: string | null
+          lost_reason_code: string | null
+          message: string | null
+          next_action: string | null
+          offer_answers: Json
+          offer_deposit_eur: number | null
+          offer_inclusions: Json
+          offer_license_heading: string | null
+          offer_license_info: string | null
+          offer_location: string | null
+          offer_location_geojson: Json | null
+          offer_location_lat: number | null
+          offer_location_lng: number | null
+          offer_location_zoom: number | null
+          offer_notes: string | null
+          offer_options: Json | null
+          offer_photos: Json
+          offer_questions: Json
+          offer_refund_reason: string | null
+          offer_schedule: Json
+          offer_sent_at: string | null
+          offer_token: string | null
+          offer_token_expires_at: string | null
+          offer_total_eur: number | null
+          offer_trip_plan: string | null
+          offer_what_to_bring: Json
+          page_slug: string | null
+          page_version: number | null
+          party_size: number
+          postponed_client_wrote_at: string | null
+          postponed_from: string | null
+          postponed_until: string | null
+          priority: string | null
+          qualified: string
+          qualified_set_at: string | null
+          qualified_set_by: string | null
+          requested_dates: string[] | null
+          selected_option: string | null
+          selected_option_id: string | null
+          source: string | null
+          stage_reached: string
+          status: string
+          trip_country: string | null
+          trip_id: string | null
+          trip_length: string | null
+          trip_type: string | null
+          updated_at: string
+          utm: Json | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "inquiries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       longtransactionsenabled: { Args: never; Returns: boolean }
       newsletter_content_hash: {
         Args: {
@@ -6423,6 +6598,17 @@ export type Database = {
           trip_id: string
           trip_title: string
         }[]
+      }
+      set_guide_amount: {
+        Args: {
+          p_actor: string
+          p_amount_cents: number
+          p_assignment_no: number
+          p_currency: string
+          p_inquiry_id: string
+          p_lines: Json
+        }
+        Returns: undefined
       }
       set_inquiry_requested_dates: {
         Args: { p_admin_id: string; p_dates: string[]; p_inquiry_id: string }

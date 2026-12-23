@@ -9,6 +9,7 @@ import {
   CARE_CONTACTS, compareTrips, dueToday, initialsOf, isOnCarePage, prefillDates,
   type CareContact, type CareDue, type TripDates,
 } from './care'
+import { confirmedDates, hasNoDatesException } from './client-ready'
 import { warsawToday } from './dates'
 import { canonicalStatus } from './state'
 
@@ -17,11 +18,14 @@ interface CareTick { by: string; at: string }
 export interface CareTrip {
   id:      string
   client:  string
+  /** The assigned guide, not the guide of the page the inquiry came from (FA-A.34). */
   guide:   string | null
   /** Through canonicalStatus(): paid or completed. */
   phase:   string
   /** Confirmed by a person; null until then. */
   dates:   TripDates | null
+  /** Allowed without dates: a voucher (FA-A.34). */
+  noDates: boolean
   /** From the client's dates, for the two fields of "Potwierdź daty wyjazdu". */
   prefill: TripDates | null
   due:     CareDue[]
@@ -39,7 +43,8 @@ export interface CareBoard {
 const STATUSES = ['paid', 'handed_over', 'completed']
 
 const COLUMNS = `
-  id, angler_name, status, requested_dates, guide_id,
+  id, angler_name, status, requested_dates, assigned_guide_id, guide_assignment_no,
+  terms:inquiry_guide_terms(no_dates_at, amount_cents, currency, lines, amount_assignment_no),
   care:inquiry_care(trip_start, trip_end, predates_care,
     cared_at, cared_by, before_30_at, before_30_by, before_7_at, before_7_by, after_trip_at, after_trip_by)
 ` as const
@@ -57,7 +62,7 @@ export async function readCareBoard(today: string = warsawToday()): Promise<Care
     done:         { cared: false, before_30: false, before_7: false, after_trip: row.care?.after_trip_at != null },
   }))
 
-  const guideIds = [...new Set(onPage.map(r => r.guide_id).filter(id => id != null))]
+  const guideIds = [...new Set(onPage.map(r => r.assigned_guide_id).filter(id => id != null))]
   const people = [...new Set(onPage.flatMap(r => CARE_CONTACTS.map(c => r.care?.[`${c}_by`]).filter(id => id != null)))]
   const [guides, names] = await Promise.all([
     guideIds.length === 0 ? Promise.resolve([]) : db.from('guides').select('id, full_name').in('id', guideIds).then(({ data, error }) => {
@@ -70,7 +75,8 @@ export async function readCareBoard(today: string = warsawToday()): Promise<Care
 
   const trips = onPage.map((row): CareTrip => {
     const care = row.care
-    const dates = care?.trip_start != null && care.trip_end != null ? { start: care.trip_start, end: care.trip_end } : null
+    const dates = confirmedDates(row)
+    const noDates = hasNoDatesException(row)
     const ticks = Object.fromEntries(CARE_CONTACTS.map(c => {
       const at = care?.[`${c}_at`]
       const by = care?.[`${c}_by`]
@@ -79,12 +85,13 @@ export async function readCareBoard(today: string = warsawToday()): Promise<Care
     return {
       id:      row.id,
       client:  row.angler_name,
-      guide:   row.guide_id == null ? null : guideName.get(row.guide_id) ?? null,
+      guide:   row.assigned_guide_id == null ? null : guideName.get(row.assigned_guide_id) ?? null,
       phase:   canonicalStatus(row.status),
       dates,
+      noDates,
       prefill: prefillDates(row.requested_dates),
       due:     dueToday({
-        status: row.status, predatesCare: care?.predates_care ?? false, dates,
+        status: row.status, predatesCare: care?.predates_care ?? false, dates, noDates,
         done: Object.fromEntries(CARE_CONTACTS.map(c => [c, ticks[c] != null])) as Record<CareContact, boolean>,
       }, today),
       ticks,

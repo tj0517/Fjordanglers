@@ -46,6 +46,7 @@ vi.mock('@fa/db/server', async () => {
 import { disconnectCalendar, startAppleCalendarConnect } from '@/actions/calendar'
 import { respondToAssignment } from '@/actions/inquiries'
 import GuideRequestsPage from '@/app/dashboard/trips/page'
+import TripPage from '@/app/dashboard/trips/[id]/page'
 import CalendarPage from '@/app/dashboard/calendar/page'
 import { UnauthorizedError } from '@fa/db/auth/guards'
 import { answerGuideRequest } from '@/lib/guide-requests/requests'
@@ -66,8 +67,10 @@ const INQ_MOVED       = 'f13a0000-0000-4000-8000-0000000000a2'  // request to A 
 const INQ_A_NEW       = 'f13a0000-0000-4000-8000-0000000000a3'  // request to A, waiting
 const INQ_A_LEGACY    = 'f13a0000-0000-4000-8000-0000000000a4'  // assigned to A before FA-M.03, no request
 const INQ_A_CANCELLED = 'f13a0000-0000-4000-8000-0000000000a5'  // assigned to A, trip cancelled
+const INQ_A_PAID      = 'f13a0000-0000-4000-8000-0000000000a6'  // assigned to A, deposit paid
+const INQ_A_DONE      = 'f13a0000-0000-4000-8000-0000000000a7'  // request to A, trip completed since
 const INQ_B           = 'f13a0000-0000-4000-8000-0000000000b1'  // request to B
-const INQUIRIES = [INQ_A_LINK, INQ_MOVED, INQ_A_NEW, INQ_A_LEGACY, INQ_A_CANCELLED, INQ_B]
+const INQUIRIES = [INQ_A_LINK, INQ_MOVED, INQ_A_NEW, INQ_A_LEGACY, INQ_A_CANCELLED, INQ_A_PAID, INQ_A_DONE, INQ_B]
 
 let ADMIN_ID = ''
 let USER_A = ''
@@ -173,6 +176,9 @@ beforeAll(async () => {
       assigned_guide_id: GUIDE_A, assigned_at: '2026-10-01T09:00:00Z', guide_acceptance: 'accepted' },
     { ...base, id: INQ_A_CANCELLED, angler_name: 'Fam13 Cancelled', status: 'cancelled',
       assigned_guide_id: GUIDE_A, assigned_at: '2026-10-02T09:00:00Z' },
+    { ...base, id: INQ_A_PAID,      angler_name: 'Fam13 Paid',      status: 'waiting_guide',
+      assigned_guide_id: GUIDE_A, assigned_at: '2026-10-03T09:00:00Z' },
+    { ...base, id: INQ_A_DONE,      angler_name: 'Fam13 Done',      status: 'waiting_guide' },
     { ...base, id: INQ_B,           angler_name: 'Fam13 Bjorn Only', status: 'waiting_guide' },
   ])
   if (ins.error != null) throw new Error(ins.error.message)
@@ -187,6 +193,11 @@ beforeAll(async () => {
   expect(await withdrawGuideRequest(s, { requestId: movedA.requestId, adminId: ADMIN_ID })).toBe('withdrawn')
   requestIds.movedB = (await send(INQ_MOVED, GUIDE_B)).requestId
   requestIds.b = (await send(INQ_B, GUIDE_B)).requestId
+  await send(INQ_A_DONE, GUIDE_A)
+  for (const [id, status, stage_reached] of [[INQ_A_PAID, 'paid', 'deposit_paid'], [INQ_A_DONE, 'completed', 'completed']]) {
+    const { error } = await s.from('inquiries').update({ status, stage_reached, deposit_paid_at: '2026-10-05T09:00:00Z' }).eq('id', id)
+    if (error != null) throw new Error(error.message)
+  }
 
   // A answers INQ_A_LINK through the link (FA-M.04 path).
   const answered = await answerGuideRequest(s, linkTokenA, { answer: 'accepted' })
@@ -254,6 +265,23 @@ describe('guide-panel requests list (decision B)', () => {
     expect(html).toContain(`href="/dashboard/trips/${INQ_A_NEW}"`)
     expect(html).not.toContain(`href="/dashboard/trips/${INQ_MOVED}"`)
     expect(html).toContain('data-status="withdrawn"')
+  })
+})
+
+describe('paid and completed trips leave "My Trips" (FA-A.34)', () => {
+  const open = (id: string) => TripPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) })
+
+  it('RED: a paid and a completed one are not in the list, and their page is not found; an unpaid request is there', async () => {
+    await signIn(EMAIL_A)
+    const listed = (await guideRequestList(await sessionGuideId())).map(r => r.inquiryId)
+    expect(listed).toContain(INQ_A_NEW)
+    expect(listed).not.toContain(INQ_A_PAID)
+    expect(listed).not.toContain(INQ_A_DONE)
+    const html = renderToStaticMarkup(await GuideRequestsPage())
+    for (const name of ['Fam13 Paid', 'Fam13 Done']) expect(html).not.toContain(name)
+
+    for (const id of [INQ_A_PAID, INQ_A_DONE]) await expect(open(id)).rejects.toThrow('notFound')
+    await expect(open(INQ_A_NEW)).resolves.toBeTruthy()
   })
 })
 

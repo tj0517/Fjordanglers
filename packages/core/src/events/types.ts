@@ -56,6 +56,9 @@ const EMITTED_EVENT_TYPES = [
   'trip.completed',           // trip finished
   'trip.dates_confirmed',     // a person confirms the trip dates on "Opieka" (FA-A.29, care_confirm_dates, same transaction); payload: trip_start, trip_end ('YYYY-MM-DD')
   'trip.care_contact_done',   // a person ticks a care contact on "Opieka" (FA-A.29, care_mark_done, same transaction); payload: contact (cared|before_30|before_7|after_trip); phase unchanged
+  'trip.no_dates_allowed',    // a person allows showing a paid client to the guide without dates (FA-A.34, allow_no_dates, same transaction); payload: reason ('voucher')
+  'guide.assigned',           // a person assigns or changes the guide of a paid trip on the card (FA-A.34, assign_guide, same transaction); nothing is sent; payload: guide_id, previous_guide_id
+  'guide.amount_set',         // a person confirms what the guide will receive (FA-A.34, set_guide_amount, same transaction); payload: guide_id, amount_cents, currency, lines ([{name, cents}])
   'agent.auto_send_decided',  // hybrid auto-send decision: score, send, reasons (FA-1.27)
   'deposit.amount_set',       // admin sets deposit amount (FA-1.28); payload: amount_cents, currency, eur_rate, eur_rate_at
   'inquiry.history_corrected', // admin corrects a past fact by hand (FA-1.38, correctReceivedDate); payload: field, from, to
@@ -90,7 +93,6 @@ const RESERVED_EVENT_TYPES = [
   'agent.round_completed',   // stage 1 — FA-1.14 (agent in the thread)
   'offer.viewed',            // stage 1 — FA-1.12 (offers table)
   'inquiry.brief_completed', // stage 4 — brief replaces inquiry_trip_details
-  'guide.assigned',          // stage 4
   'guide.accepted',          // not emitted — FA-M.03 D1 (a): guide.request_answered carries the answer
   'guide.declined',          // not emitted — FA-M.03 D1 (a): guide.request_answered carries the answer
   'incident.opened',         // stage 6 — /quality (M16)

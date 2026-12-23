@@ -1,5 +1,6 @@
 /** How the history on the inquiry card words an event (FA-A.23). */
 import type { CardEvent } from '@fa/core/inquiries/card'
+import { guideAmountText } from '@fa/core/inquiries/client-ready'
 import { formatDepositAmount } from '@fa/core/inquiries/deposit'
 import { isLostReasonCode, LOST_REASON_LABELS } from '@fa/core/inquiries/state'
 import { dayMonth, shortDates } from '@fa/core/guide-requests/text'
@@ -14,6 +15,7 @@ const LABELS: Record<string, string> = {
   'guide.offer_received':                 'Offer received from the guide',
   'guide.notified_paid':                  'Guide told about the deposit',
   'guide.unassigned':                     'Guide detached',
+  'trip.no_dates_allowed':                'No dates allowed: voucher',
   'guide.request_push_sent':              'Guide notified about the request',
   'guide.request_reminded':               'Guide reminded about the request',
   'offer.presented':                      'Offer presented to the client',
@@ -65,6 +67,15 @@ function answerText(guide: string, answer: string | null, payload: Record<string
   }
 }
 
+/** "EUR 2 000 (Guiding, 4 days EUR 1 600; Boat EUR 400)". */
+function guideAmountDetails({ amount_cents: cents, currency, lines }: Record<string, unknown>): string | null {
+  if (typeof cents !== 'number' || typeof currency !== 'string') return null
+  const parts = (Array.isArray(lines) ? lines : []).flatMap((line: unknown) =>
+    (line != null && typeof line === 'object' && 'name' in line && 'cents' in line && typeof line.name === 'string' && typeof line.cents === 'number'
+      ? [`${line.name} ${guideAmountText(line.cents, currency)}`] : []))
+  return `${guideAmountText(cents, currency)}${parts.length === 0 ? '' : ` (${parts.join('; ')})`}`
+}
+
 export function eventText(
   { type, fromStatus, toStatus, payload, guideName }: CardEvent,
   now: number,
@@ -99,6 +110,10 @@ export function eventText(
     case 'payment.received':   return { what: 'Deposit received', details: amount }
     case 'payment.link_sent':  return { what: 'Payment link created', details: amount }
     case 'deposit.amount_set': return { what: 'Deposit amount set', details: amount }
+    case 'guide.assigned':
+      return { what: `${payload.previous_guide_id == null ? 'Guide assigned' : 'Guide changed'}${guideName == null ? '' : `: ${guideName}`}`, details: null }
+    case 'guide.amount_set':
+      return { what: 'Guide amount set', details: guideAmountDetails(payload) }
     case 'guide.request_sent': {
       const id = text(payload.request_id)
       const open = id != null && context.closedRequests != null && !context.closedRequests.has(id)
