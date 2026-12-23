@@ -65,6 +65,7 @@ Notes     Good for · Bad weather plan · Pitfalls
 - [ ] Lista, karta, nowa lokalizacja, ukrywanie, wybór przewodników, cena wyliczana z cenników.
 - [ ] Ask guide i karta przewodnika na nowych danych; stare pole `first_choice_locations` znika.
 - [ ] Przebieg AI dla jednej lokalizacji, przez stronę jak w FA-A.15.
+- [ ] Dodane przez tj 2026-12-23: klik w dowolne miejsce wiersza na Inquiries i w Opiece otwiera zapytanie z tego wiersza, także w Safari (na produkcji każdy klik otwierał tę samą kartę). Osobny commit w PR z kodem.
 
 ## Gotowe, gdy
 Jak FA-A.11 i FA-A.15, dla lokalizacji. Rozpisane w prompcie tj z 2026-12-23: ograniczenia bazy i dostęp z red proofs; decyzje na wartościach z osobą w `audit_log`; dziedziczenie z kraju; ceny bez mieszania pozycji, walut, liczby osób i długości; kolejność w Ask guide; przebieg AI z atrapą modelu (zmyślony cytat, nasza wiadomość, nieznany autor, rozmowa klienta, inne miejsce → 0 propozycji); `git grep first_choice_locations -- apps packages` pusty; e2e jako `staff`.
@@ -89,8 +90,11 @@ pnpm turbo run typecheck lint test build
 Wszystkie z 2026-12-23.
 - Wspólne sprawdzanie wartości: `checkFactValue` / `factValueFromText` biorą definicję pola, a katalogi przewodników i lokalizacji są osobne · jedna reguła, dwa zestawy pól · odrzucone: kopia dla lokalizacji.
 - Wspólny wiersz pola (`FactRow`), panel rozmowy i przycisk przebiegu dla obu kart · ten sam wygląd i te same komunikaty · odrzucone: osobne komponenty.
-- **Reguła „ten fragment jest o tej lokalizacji"** (`isAboutLocation`): cytat musi zawierać nazwę lokalizacji jako całe słowa (bez wielkości liter i akcentów, dłuższa nazwa wygrywa) i żadnej innej znanej FA (także ukrytej) ani innego kraju; miejsce może stać obok swojego kraju. Nazwa powtórzona w dwóch krajach liczy się tylko z krajem obok · sprawdza ją kod, nie model · odrzucone: ocena modelu, sąsiednie wiadomości, baza przewodnika. Skutek: fakt powiedziany bez nazwy miejsca nie trafi do propozycji.
-- Wiadomości do przeczytania znajdowane po nazwie lokalizacji, najnowsze 600, po 100 na jedno wywołanie · skoro cytat musi zawierać nazwę, wyszukiwanie po znaczeniu nic nie dodaje, a kosztuje · odrzucone: indeks Voyage jak w FA-A.15.
+- **Reguła „ten fragment jest o tej lokalizacji"** (`isAboutLocation`; nowa po decyzji tj z 2026-12-23, runda 1): cytat nie nazywa żadnej innej lokalizacji znanej FA i albo sam nazywa tę, albo padła ona wcześniej w tej samej rozmowie lub w cytowanej wiadomości, kogokolwiek, a do tego miejsca żadna inna tam nie padła. Znane są też ukryte lokalizacje i wszystkie kraje; miejsce może stać obok swojego kraju; cytat, który nazywa tylko kraj, jest o kraju, nie o miejscu. Nazwa powtórzona w dwóch krajach potrzebuje swojego kraju w cytacie albo w tej części rozmowy. Całe słowa, bez wielkości liter i akcentów, dłuższa nazwa wygrywa · sprawdza kod, nie model · odrzucone: ocena modelu, baza przewodnika.
+- W regule liczy się też temat maila. Lokalizacja nazwana tylko w cytowanej historii pod mailem nie wystarcza, ale inna nazwana tam już przeszkadza · w razie wątpliwości bez propozycji.
+- Model dostaje przy każdej wiadomości znacznik, czy rozmowa dotąd mówi tylko o tej lokalizacji; strona liczy go sama z bazy · odrzucone: przysyłanie znacznika z panelu, dokładanie do promptu naszych wiadomości.
+- Rozmowy znajdowane po nazwie w treści lub temacie; czytane są wiadomości przewodników od miejsca, w którym lokalizacja padła: najnowsze 600, po 100 na jedno wywołanie. Gdy jest ich więcej, karta mówi „older messages were not read" · odrzucone: indeks Voyage jak w FA-A.15.
+- Klik w wiersz (Inquiries, Opieka): wiersz przekazuje kliknięcie swojemu linkowi (`components/ui/row-link.tsx`); Ctrl/Cmd i środkowy przycisk otwierają nową kartę · nie zależy od `position` na `<tr>` · odrzucone: link w każdej komórce (martwe odstępy na telefonie, pięć linków w wierszu), siatka zamiast tabeli (inny wygląd). Skutek: zanim skrypt strony się wczyta, działa tylko klik w nazwisko.
 - Z maila przewodnika liczy się tylko część nad cytowaną historią (`withoutQuotedMail`, wydzielone z `mailCore`) · pod spodem często stoją nasze słowa · odrzucone: samo `direction = 'inbound'`.
 - Osobna trasa strony `/api/location-facts-read` · inne dane wejściowe i inny zakres wiadomości niż trasa przewodnika · odrzucone: rozszerzenie `/api/guide-facts-read`.
 - Linia ceny = nazwa pozycji (bez wielkości liter), obszar, długość, waluta, liczba osób · odrzucone: łączenie podobnych nazw.
@@ -104,3 +108,7 @@ Wszystkie z 2026-12-23.
 - 2026-12-23, tj: pierwszy wybór i zapasowych ustawia się tylko na lokalizacji; pole tekstowe na karcie przewodnika znika.
 - 2026-12-23, tj: cena przypięta do obszaru przewodnika też jest na karcie, w osobnej linii z nazwą obszaru.
 - 2026-12-23, tj: w Ask guide grupa kraju to przewodnicy przypisani do kraju, a po nich przewodnicy ze wszystkich jego miejsc.
+- 2026-12-23, tj (runda 1): wygląd ekranów Locations i migracja przyjęte. Kod jeszcze nie.
+- 2026-12-23, tj (runda 1): lokalizacja może paść w rozmowie, nie tylko w cytacie; karta ma mówić, gdy starsze wiadomości nie zostały przeczytane.
+- 2026-12-23, tj (runda 1): naprawa kliknięć na liście zapytań i w Opiece wchodzi do tego zadania.
+- 2026-12-23: przyczyna kliknięć potwierdzona w WebKit 26.0: na szerokim ekranie każdy wiersz otwierał ostatni, bez żadnych zmian w stronie; Chromium działał dobrze.
