@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { env } from '@fa/db/env'
 import * as store from '@fa/db/newsletters'
 import { createServiceClient } from '@fa/db/server'
+import { storageUp } from '@fa/db/testing/archive-storage'
 import { EMPTY_HERO, type NewsletterDraft } from '@fa/db/shared/newsletter/content'
 import { localPsql } from '@fa/db/testing/guide-facts'
 import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
@@ -176,6 +177,9 @@ describe('staff at work', () => {
     for (const file of [{ name: 'a.svg', size: 10, use: 'mail' }, { name: 'a.webp', size: 10, use: 'own' }, { name: 'a.jpg', size: 5 * 1024 * 1024 + 1, use: 'mail' }]) {
       expect(await actions.openNewsletterUpload(file), file.name).toMatchObject({ ok: false })
     }
+  })
+
+  it.skipIf(!storageUp)('a photo gets an address for one upload, under a name the server makes', async () => {
     expect(await actions.openNewsletterUpload({ name: 'a.jpg', size: 10, use: 'mail' })).toMatchObject({ ok: true, path: expect.stringMatching(/^upload\/[0-9a-f-]{36}\.jpg$/) })
   })
 

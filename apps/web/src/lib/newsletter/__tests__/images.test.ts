@@ -1,10 +1,25 @@
-/** Pictures of a newsletter (FA-7.22): what a mail can carry, made from what people upload. Local storage. */
+/** Pictures of a newsletter (FA-7.22): what a mail can carry, made from what people upload. Local
+ * storage; on CI, whose stack has none, the files stay in memory and the rest is the real thing. */
 import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
-import { afterAll, expect, it } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 import { imageExists, readImage, removeUpload, storeImage } from '@fa/db/newsletter-images'
 import type { ImageUse } from '@fa/db/shared/newsletter/images'
 import { EMPTY_HERO } from '@fa/db/shared/newsletter/content'
+
+vi.mock('@fa/db/newsletter-images', async original => {
+  const [real, { storageUp }] = [await original<typeof import('@fa/db/newsletter-images')>(), await import('@fa/db/testing/archive-storage')]
+  if (storageUp) return real
+  const files = new Map<string, Buffer>()
+  return {
+    ...real,
+    storeImage: async (path: string, bytes: Buffer) => { files.set(path, bytes) },
+    readImage: async (path: string) => files.get(path) ?? null,
+    imageExists: async (path: string) => files.has(path),
+    removeUpload: async (path: string) => { files.delete(path) },
+  }
+})
+
 import { graphicOf } from '../graphic'
 import { ImageRefused, keepUpload } from '../images'
 
