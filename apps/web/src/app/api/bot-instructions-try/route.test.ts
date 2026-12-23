@@ -34,6 +34,8 @@ const ANGLER = '9b9b9b9b-9b9b-4b9b-8b9b-9b9b9b9b9b02'
 const db = createServiceClient()
 
 type SeedEntry = { id: string; body: string; updated_at: string; updated_by: string | null }
+// Row as it was before beforeAll modified it — restored in afterAll to leave the lane DB clean.
+let originalInstrEntry: SeedEntry
 let instrEntry: SeedEntry
 let made: Awaited<ReturnType<typeof createTestInquiries>>
 let startedAt = ''
@@ -54,18 +56,18 @@ function restoreEntry(e: SeedEntry) {
 }
 
 /** Full snapshot of rows that the try path must not touch. */
-async function snapState() {
+async function snapState(inquiryId = made.ids[0]) {
   const [msgs, knowledge, events] = await Promise.all([
     db.from('messages')
-      .select('id, body, status')
-      .eq('inquiry_id', made.ids[0])
+      .select('*')
+      .eq('inquiry_id', inquiryId)
       .order('id'),
     db.from('agent_knowledge')
-      .select('id, body, updated_at')
+      .select('*')
       .order('id'),
     db.from('inquiry_events')
-      .select('id, type')
-      .eq('inquiry_id', made.ids[0])
+      .select('*')
+      .eq('inquiry_id', inquiryId)
       .order('id'),
   ])
   return { msgs: msgs.data, knowledge: knowledge.data, events: events.data }
@@ -77,6 +79,17 @@ async function snapState() {
 const INSTRUX_SEED_BODY = 'SEED-INSTRUX-FOR-ROUTE-TESTS-H5R2'
 
 beforeAll(async () => {
+  // Read the ORIGINAL row before beforeAll modifies it, so afterAll can restore it.
+  const { data: orig } = await db
+    .from('agent_knowledge')
+    .select('id, body, updated_at, updated_by')
+    .eq('kind', 'instructions')
+    .eq('active', true)
+    .limit(1)
+    .single()
+  if (orig == null) throw new Error('no active instructions entry in the local seed')
+  originalInstrEntry = orig
+
   // Reset to a stable known body before capturing instrEntry, so afterEach restores
   // to this value and subsequent runs always start from the same state.
   const reset = localPsql(`begin;
@@ -102,11 +115,16 @@ beforeAll(async () => {
       row:      {},
       messages: [{ who: 'client', body: 'Hello, I want to book a fishing trip.', at: new Date().toISOString() }],
     },
+    // Second inquiry — no existing agent draft, used in the "no-draft case" test.
+    {
+      row:      {},
+      messages: [{ who: 'client', body: 'Second inquiry — no agent draft yet.', at: new Date().toISOString() }],
+    },
   ])
 
-  // Add an existing agent draft so that an accidental draftReply() call in the try
-  // path would OVERWRITE it (body changes without row count changing) — a full-row
-  // comparison catches this; a count comparison would not.
+  // Add an existing agent draft to made.ids[0] so that an accidental draftReply() call
+  // in the try path would OVERWRITE it (body changes without row count changing) —
+  // a full-row comparison catches this; a count comparison would not.
   const { error: draftErr } = await db.from('messages').insert({
     inquiry_id:  made.ids[0],
     channel:     'email',
@@ -119,7 +137,11 @@ beforeAll(async () => {
   if (draftErr != null) throw new Error(`could not insert existing draft: ${draftErr.message}`)
 })
 
-afterAll(async () => { await made.remove() })
+afterAll(async () => {
+  await made.remove()
+  // Restore the original row so the lane DB is left as it was before this test run.
+  restoreEntry(originalInstrEntry)
+})
 
 afterEach(() => {
   restoreEntry(instrEntry)
@@ -178,12 +200,12 @@ describe('RED: refused before anything is read or written', () => {
 // ─── Try stores nothing and passes the unsaved body ──────────────────────────
 
 describe('try stores nothing and passes the unsaved body', () => {
-  it('instructions try: unsaved body in prompt; stored instructions NOT; tone from DB IS; nothing written', async () => {
+  it('instructions try: unsaved body in prompt; stored instructions NOT; tone from DB IS; nothing written (inquiry with existing draft)', async () => {
     const unsavedInstructions = 'UNSAVED-INSTRUX-ROUTE-TEST-XKG7'
 
     // Full-row snapshot before: an accidental draftReply() call would UPDATE the
     // existing draft body (count unchanged, but rows differ) — toEqual catches it.
-    const before = await snapState()
+    const before = await snapState(made.ids[0])
 
     const res = await call({ actorId: STAFF, inquiryId: made.ids[0], kind: 'instructions', body: unsavedInstructions })
     expect(res.status).toBe(200)
@@ -207,7 +229,7 @@ describe('try stores nothing and passes the unsaved body', () => {
     expect(prompt).toContain(tone!.body.slice(0, 30))
 
     // Full-row snapshot after: nothing written to messages, knowledge, or events
-    const after = await snapState()
+    const after = await snapState(made.ids[0])
     expect(after.msgs).toEqual(before.msgs)
     expect(after.knowledge).toEqual(before.knowledge)
     expect(after.events).toEqual(before.events)
@@ -219,6 +241,22 @@ describe('try stores nothing and passes the unsaved body', () => {
     expect(auditCount).toBe(0)
   })
 
+  it('instructions try: nothing written (inquiry without an existing draft — no row added)', async () => {
+    const unsavedInstructions = 'UNSAVED-INSTRUX-NODRAFT-ROUTE-TEST-M4K9'
+
+    // made.ids[1] has no agent draft; an accidental draftReply() would INSERT a new row
+    // — the toEqual comparison catches that too.
+    const before = await snapState(made.ids[1])
+
+    const res = await call({ actorId: STAFF, inquiryId: made.ids[1], kind: 'instructions', body: unsavedInstructions })
+    expect(res.status).toBe(200)
+
+    const after = await snapState(made.ids[1])
+    expect(after.msgs).toEqual(before.msgs)
+    expect(after.knowledge).toEqual(before.knowledge)
+    expect(after.events).toEqual(before.events)
+  })
+
   it('tone try: unsaved tone in prompt; stored tone NOT; instructions from DB IS; nothing written', async () => {
     const unsavedTone = 'UNSAVED-TONE-ROUTE-TEST-ZWP3'
 
@@ -228,7 +266,7 @@ describe('try stores nothing and passes the unsaved body', () => {
       .eq('kind', 'tone').eq('active', true).limit(1).single()
     expect(storedTone?.body).toBeTruthy()
 
-    const before = await snapState()
+    const before = await snapState(made.ids[0])
 
     const res = await call({ actorId: STAFF, inquiryId: made.ids[0], kind: 'tone', body: unsavedTone })
     expect(res.status).toBe(200)
@@ -247,7 +285,7 @@ describe('try stores nothing and passes the unsaved body', () => {
     expect(prompt).toContain(instrEntry.body.slice(0, 40))
 
     // Full-row snapshot after: nothing written
-    const after = await snapState()
+    const after = await snapState(made.ids[0])
     expect(after.msgs).toEqual(before.msgs)
     expect(after.knowledge).toEqual(before.knowledge)
     expect(after.events).toEqual(before.events)

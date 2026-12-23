@@ -211,15 +211,36 @@ test('Instructions history does not appear in Tone history', async ({ page }) =>
   await page.locator('[data-tab=tone]').click()
   await expect(page).toHaveURL(/[?&]tab=tone/)
 
-  // Open Tone history — the Instructions marker must NOT appear in any entry
+  // Open Tone history — the Instructions marker must NOT appear in any entry.
+  // Wait for history to settle without an arbitrary timeout.
   await page.getByRole('button', { name: /Change history/ }).click()
-  await page.waitForTimeout(500)
-  await expect(page.getByText(marker, { exact: false })).not.toBeVisible()
+  const noEntriesMsg = page.getByText('No changes recorded yet.')
+  const firstToneViewBtn = page.getByRole('button', { name: 'View' }).first()
+  await expect(noEntriesMsg.or(firstToneViewBtn)).toBeVisible({ timeout: 10_000 })
+
+  if (await noEntriesMsg.isVisible()) {
+    // No Tone history entries — the marker cannot be there
+  } else {
+    const viewBtns = page.getByRole('button', { name: 'View' })
+    const count = await viewBtns.count()
+    for (let i = 0; i < count; i++) {
+      await viewBtns.nth(i).click()
+      await expect(page.getByText('Historical version')).toBeVisible()
+      await expect(page.locator('pre')).not.toContainText(marker)
+      await page.getByRole('button', { name: 'Close \u2715' }).click()
+      await expect(page.getByText('Historical version')).not.toBeVisible()
+    }
+  }
 })
 
 test('tabs do nothing while a save is running', async ({ page }) => {
+  const savedText = 'Body for tab-lock-during-save test.'
   await page.goto('/bot-settings/instructions')
-  await page.locator('textarea#bot-body').fill('Body for tab-lock-during-save test.')
+  await page.locator('textarea#bot-body').fill(savedText)
+
+  // Count any discard dialogs (the guard must not open one while saving)
+  let dialogCount = 0
+  page.on('dialog', dialog => { dialogCount++; dialog.accept() })
 
   // Delay every server action POST so the save stays in-flight
   await page.route('**/bot-settings/instructions', async route => {
@@ -233,13 +254,88 @@ test('tabs do nothing while a save is running', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Save' }).click()
 
-  // While saving (saving=true → busy=true), switchKind returns immediately.
+  // While saving (saving=true → busy=true), switchKind returns immediately
   await page.locator('[data-tab=tone]').click()
   await expect(page).not.toHaveURL(/[?&]tab=tone/)
 
-  // Let the save complete
+  // Let the save complete; then verify the guard held
   await expect(page.getByRole('status')).toContainText('Saved.', { timeout: 10_000 })
   await page.unroute('**/bot-settings/instructions')
+  expect(dialogCount).toBe(0)
+  await expect(page).not.toHaveURL(/[?&]tab=tone/)
+  await expect(page.locator('[data-tab=instructions]')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('textarea#bot-body')).toHaveValue(savedText)
+})
+
+test('tabs do nothing while a try is running', async ({ page }) => {
+  await page.goto('/bot-settings/instructions')
+  // Wait for inquiries to load so the Try button becomes enabled
+  await expect(page.getByRole('button', { name: 'Try' })).toBeEnabled({ timeout: 10_000 })
+
+  let dialogCount = 0
+  page.on('dialog', dialog => { dialogCount++; dialog.accept() })
+
+  // Delay ONLY the try POST; the tab-switch POST is undelayed.
+  // With the fix (trying=true in switchKind), the tab never switches.
+  // Without the fix, the undelayed tab switch completes → URL changes → test fails.
+  await page.route('**/api/bot-instructions-try', async route => {
+    await new Promise<void>(r => setTimeout(r, 1500))
+    await route.continue()
+  })
+
+  await page.getByRole('button', { name: 'Try' }).click()
+
+  // While trying (trying=true → busy=true), switchKind returns immediately
+  await page.locator('[data-tab=tone]').click()
+  await expect(page).not.toHaveURL(/[?&]tab=tone/)
+
+  // Let the try complete; then verify the guard held
+  await expect(page.getByText('Draft the bot would write')).toBeVisible({ timeout: 10_000 })
+  await page.unroute('**/api/bot-instructions-try')
+  expect(dialogCount).toBe(0)
+  await expect(page).not.toHaveURL(/[?&]tab=tone/)
+  await expect(page.locator('[data-tab=instructions]')).toHaveAttribute('aria-current', 'page')
+})
+
+test('tabs do nothing while a restore is running', async ({ page }) => {
+  await page.goto('/bot-settings/instructions')
+
+  // Save once so the history panel has a Restore button
+  await page.locator('textarea#bot-body').fill('Body for restore-tab-lock test.')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('status')).toContainText('Saved.')
+
+  // Open history — Restore button enabled, body is now clean (no discard dialog)
+  await page.getByRole('button', { name: /Change history/ }).click()
+  const restoreBtn = page.getByRole('button', { name: 'Restore' }).first()
+  await expect(restoreBtn).toBeVisible({ timeout: 10_000 })
+  await expect(restoreBtn).toBeEnabled()
+
+  let dialogCount = 0
+  page.on('dialog', dialog => { dialogCount++; dialog.accept() })
+
+  // Delay every server action POST so the restore stays in-flight
+  await page.route('**/bot-settings/instructions', async route => {
+    if (route.request().method() === 'POST') {
+      await new Promise<void>(r => setTimeout(r, 1500))
+      await route.continue()
+    } else {
+      await route.continue()
+    }
+  })
+
+  await restoreBtn.click()
+
+  // While restoring (restoring=true → busy=true), switchKind returns immediately
+  await page.locator('[data-tab=tone]').click()
+  await expect(page).not.toHaveURL(/[?&]tab=tone/)
+
+  // Let the restore complete; then verify the guard held
+  await expect(page.getByRole('status')).toContainText('Restored.', { timeout: 10_000 })
+  await page.unroute('**/bot-settings/instructions')
+  expect(dialogCount).toBe(0)
+  await expect(page).not.toHaveURL(/[?&]tab=tone/)
+  await expect(page.locator('[data-tab=instructions]')).toHaveAttribute('aria-current', 'page')
 })
 
 test('Restore is disabled while a tab is loading', async ({ page }) => {
@@ -250,7 +346,7 @@ test('Restore is disabled while a tab is loading', async ({ page }) => {
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('status')).toContainText('Saved.')
 
-  // Open history panel \u2192 Restore button enabled
+  // Open history panel → Restore button enabled
   await page.getByRole('button', { name: /Change history/ }).click()
   const restoreBtn = page.getByRole('button', { name: 'Restore' }).first()
   await expect(restoreBtn).toBeVisible({ timeout: 10_000 })
@@ -266,7 +362,7 @@ test('Restore is disabled while a tab is loading', async ({ page }) => {
     }
   })
 
-  // Click Tone — setSwitching(true) fires synchronously \u2192 busy=true \u2192 Restore disabled
+  // Click Tone — setSwitching(true) fires synchronously → busy=true → Restore disabled
   await page.locator('[data-tab=tone]').click()
   await expect(restoreBtn).toBeDisabled()
 
@@ -306,12 +402,30 @@ test('failed tab load shows "Connection error." not no-entry message, Retry relo
   await expect(page.locator('p[role="alert"]')).toContainText('Connection error.', { timeout: 10_000 })
   await expect(page.getByText(/no single active/)).not.toBeVisible()
 
-  // Retry (third POST) succeeds \u2192 editor loads; error panel gone
+  // Retry (third POST) succeeds → editor loads; error panel gone; Tone is active
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.locator('textarea#bot-body')).toBeVisible({ timeout: 10_000 })
   await expect(page.locator('p[role="alert"]')).not.toBeVisible()
+  await expect(page).toHaveURL(/[?&]tab=tone/)
+  await expect(page.locator('[data-tab=tone]')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('textarea#bot-body')).not.toBeEmpty()
 
   await page.unroute('**/bot-settings/instructions')
+})
+
+test('failed first load shows Connection error. and Retry, not no-entry message', async ({ page }) => {
+  // Rename the body column so the SSR SELECT fails → loadBotInstruction catches and
+  // returns { ok: false, noEntry: false, message: 'Connection error.' }.
+  // The finally block restores the column before afterEach runs.
+  sql(`ALTER TABLE public.agent_knowledge RENAME COLUMN body TO body_bak_test`)
+  try {
+    await page.goto('/bot-settings/instructions')
+    await expect(page.locator('p[role="alert"]')).toContainText('Connection error.', { timeout: 10_000 })
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
+    await expect(page.getByText(/no single active/)).not.toBeVisible()
+  } finally {
+    sql(`ALTER TABLE public.agent_knowledge RENAME COLUMN body_bak_test TO body`)
+  }
 })
 
 test('disclaimer mentions fixed rules example', async ({ page }) => {
