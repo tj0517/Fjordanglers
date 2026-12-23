@@ -8,7 +8,7 @@ import { createTestInquiries } from '@fa/db/testing/inquiries'
 import { TEST_STAFF, removeLocations } from '@fa/db/testing/locations'
 
 const guides: TestGuide[] = []
-let countryIds: string[] = []
+const countryIds: string[] = []
 let inquiries: Awaited<ReturnType<typeof createTestInquiries>> | null = null
 
 // One test at a time: a country can be on the list once.
