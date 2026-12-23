@@ -643,6 +643,9 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `trip.completed` | admin / system | app | data zakończenia | M14–M16 |
 | `trip.dates_confirmed` | admin | app | trip_start, trip_end (FA-A.29, „Opieka”) | M14–M16 |
 | `trip.care_contact_done` | admin | app | contact: cared / before_30 / before_7 / after_trip (FA-A.29, „Opieka”) | — |
+| `trip.no_dates_allowed` | admin | app | FA pozwala pokazać opłaconego klienta przewodnikowi bez dat (FA-A.34, funkcja DB `allow_no_dates`); `payload.reason` = voucher | — |
+| `guide.assigned` | admin | app | osoba przypisuje albo zmienia przewodnika opłaconego wyjazdu na karcie; niczego nie wysyła (FA-A.34, funkcja DB `assign_guide`); `payload.guide_id`, `payload.previous_guide_id` | — |
+| `guide.amount_set` | admin | app | osoba potwierdza kwotę, którą dostanie przewodnik (FA-A.34, funkcja DB `set_guide_amount`); `payload.guide_id`, `payload.amount_cents`, `payload.currency`, `payload.lines` (nazwa, centy) | — |
 | `agent.auto_send_decided` | agent | email | `autoSendReply()` po każdej próbie auto-wysyłki (FA-1.27); `payload.sent`, `payload.score`, `payload.reasons`, `payload.draft_message_id` | M11 (nie liczy się jako ręczne dotknięcie) |
 | `deposit.amount_set` | admin | app | admin ustawia kwotę depozytu na karcie zapytania (FA-1.28); `payload.amount_cents`, `payload.currency`, `payload.eur_rate`, `payload.eur_rate_at` | M1, M3 |
 | `inquiry.history_corrected` | admin | app | admin koryguje `inquiries.created_at` na wcześniejszą datę (FA-1.38, `correctReceivedDate()`, zawsze `source='backfill'`); `payload.field='created_at'`, `payload.from`, `payload.to` | M5, M7, M9b (baza kohorty po `created_at`) |
@@ -657,7 +660,7 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `guide.request_push_sent` | system | app | push do przewodnika po wysłaniu zlecenia (FA-M.12, `notifyGuideOfNewRequest`, po odpowiedzi); tylko gdy push był próbowany — klucze VAPID są i login przewodnika ma ≥ 1 subskrypcję (tj D3 A); `payload.request_id`, `payload.guide_id`, `payload.sent`, `payload.failed` (w tym gone), `payload.removed` (usunięte 404/410). Bez tokenu, linku i endpointu | oś czasu zlecenia; odsetek zleceń, które dotarły pushem |
 
 Zarezerwowane, bez emisji w etapie 1 (w `types.ts` z komentarzem `// stage N`):
-`agent.round_completed`, `inquiry.brief_completed`, `guide.assigned`,
+`agent.round_completed`, `inquiry.brief_completed`,
 `guide.accepted`/`declined` (FA-M.03 D1 a: nie emitowane — odpowiedź niesie `guide.request_answered`), `offer.viewed`,
 `incident.opened`/`resolved`.
 

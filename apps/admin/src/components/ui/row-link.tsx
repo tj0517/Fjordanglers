@@ -10,8 +10,8 @@ import type { ComponentProps, MouseEvent } from 'react'
  */
 export function RowLink({ className = '', ...props }: ComponentProps<'tr'>) {
   const linkFor = (event: MouseEvent<HTMLElement>) =>
-    // What can be clicked itself (the link too) answers for itself; marking text is not a click.
-    (event.target as Element).closest('a, button, input, select, label') != null || window.getSelection()?.type === 'Range'
+    // What can be clicked itself (the link too) answers for itself, and so does an open form; marking text is not a click.
+    (event.target as Element).closest('a, button, input, select, label, form') != null || window.getSelection()?.type === 'Range'
       ? null
       : event.currentTarget.querySelector('a')
 

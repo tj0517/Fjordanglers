@@ -3,7 +3,7 @@
  *
  * A paid trip owes five things, each done once by a person (tj 2026-12-21):
  *   confirm_dates — the trip dates, prefilled from the client's dates; due as soon as the trip is paid
- *                   (and on a Completed trip that has none);
+ *                   (and on a Completed trip that has none); not while a voucher is allowed without dates;
  *   cared         — "zaopiekowane"; due as soon as the trip is paid (not the handover tick of FA-A.20);
  *   before_30     — from 30 days before the confirmed start;
  *   before_7      — from 7 days before it;
@@ -45,6 +45,8 @@ export interface CareState {
   predatesCare: boolean
   /** Confirmed by a person; null until then. */
   dates:        TripDates | null
+  /** We allowed it without dates: a voucher (FA-A.34). Counts only while there are no confirmed dates. */
+  noDates:      boolean
   /** Which contacts are ticked. */
   done:         Record<CareContact, boolean>
 }
@@ -97,7 +99,7 @@ export function dueToday(state: CareState, today: string): CareDue[] {
   const due: CareDue[] = []
   // Also a trip a person moved to Completed by hand before its dates were confirmed: without dates it
   // would never reach "po wyjeździe" and never leave the page.
-  if (state.dates == null) due.push('confirm_dates')
+  if (state.dates == null && !state.noDates) due.push('confirm_dates')
   for (const contact of CARE_CONTACTS) {
     if (state.done[contact]) continue
     if (contact === 'cared') { due.push(contact); continue }

@@ -6,6 +6,8 @@ import { activityText, addressOf, cardAddressOf, dateText, filterInquiries, list
 
 let address = new URLSearchParams()
 vi.mock('next/navigation', () => ({ useSearchParams: () => address }))
+vi.mock('@/actions/care', () => ({}))
+vi.mock('@/actions/client-ready', () => ({}))
 import { InquiryList } from '@/components/inquiries/inquiry-list'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
@@ -13,7 +15,7 @@ const item = (id: string, over: Partial<InquiryListItem> = {}): InquiryListItem 
   id, name: `Name ${id}`, email: `${id}@example.test`, phase: 'qualifying', section: 'open', country: 'Iceland', partySize: 2,
   tripLength: '3 days', lastActivityAt: '2026-12-20T10:00:00Z', lastMessage: { from: 'client', channel: 'email', text: 'Hello' }, nextStep: null,
   summary: null, waitingForUs: false, postponedUntil: null, clientWrote: false, unread: false,
-  silence: { client: null, guide: null }, followUp: null, ...over,
+  silence: { client: null, guide: null }, followUp: null, missing: [], ...over,
 })
 const ITEMS = [
   item('anna', { phase: 'new', waitingForUs: true }),
@@ -193,4 +195,13 @@ describe('"Do odezwania się dziś" (FA-A.25)', () => {
     for (const id of ['hana', 'iris', 'anna']) expect(rowOf(html, id)).not.toContain('cisza')
     expect(rowOf(html, 'kai')).not.toContain('kontakt dziś')
   })
+})
+
+it('a paid client shows every missing thing on its own red line; the others none (FA-A.34)', () => {
+  const html = render([item('paid', { phase: 'paid', section: 'closed', missing: ['guide', 'dates', 'amount'] }), item('done', { phase: 'paid', section: 'closed' })], 'tab=closed')
+  const row = rowOf(html, 'paid')
+  expect([...row.matchAll(/data-mark="(\w+)"/g)].map(m => m[1])).toEqual(['guide', 'dates', 'amount'])
+  for (const text of ['No guide assigned', 'Confirm dates', 'Set guide amount', 'Choose guide', 'Set dates', 'No dates: voucher', 'Set amount']) expect(row).toContain(text)
+  expect(rowOf(html, 'done')).not.toContain('data-mark')
+  expect(counts(html)).toContain('closed 2')
 })

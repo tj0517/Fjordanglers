@@ -121,7 +121,8 @@ export interface CardOfferView {
 const LIVE = ['draft', 'presented', 'accepted']
 const AFTER_PAYMENT = new Set(['paid', 'completed'])
 
-async function currentOffer(svc: DbClient, inquiryId: string) {
+/** The inquiry's one current offer with the option that counts: the accepted one, else the first. */
+export async function currentOffer(svc: DbClient, inquiryId: string) {
   const { data, error } = await svc.from('offers')
     .select('id, status, guide_id, location, offer_options(id, label, price_cents, currency, party_size, date_from, date_to, guide_price_cents, deposit_cents, trip_days, price_entry_id, is_accepted, created_at, entry:guide_price_entries(days))')
     .eq('inquiry_id', inquiryId).in('status', LIVE)

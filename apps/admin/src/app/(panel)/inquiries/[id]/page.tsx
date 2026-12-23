@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { readInquiryCard, type InquiryCard } from '@fa/core/inquiries/card'
+import { readClientReady, type ClientReady } from '@fa/core/inquiries/client-ready-read'
 import { readCardOffer, type CardOfferView } from '@fa/core/offers/card-offer'
 import { readGuideRequestChoices, type GuideRequestChoices } from '@fa/core/guide-requests/choices'
 import { createServiceClient } from '@fa/db/server'
@@ -9,6 +10,7 @@ import { AskGuide } from '@/components/inquiries/ask-guide'
 import { CardHeader } from '@/components/inquiries/card-header'
 import { CARD_TABS, CardTabs } from '@/components/inquiries/card-tabs'
 import { Composer } from '@/components/inquiries/composer'
+import { GuideSees } from '@/components/inquiries/guide-sees'
 import { History } from '@/components/inquiries/history'
 import { MarkRead } from '@/components/inquiries/mark-read'
 import { Offer } from '@/components/inquiries/offer'
@@ -31,11 +33,12 @@ export default staffPage(async ({ params, searchParams }: Props) => {
   const query = await searchParams
   const tab = pickTab(query.tab, CARD_TABS)
   // What only one tab draws is read only for that tab.
-  const [card, offer, sms, choices] = await Promise.all([
+  const [card, offer, sms, choices, ready] = await Promise.all([
     read(id.data),
     tab === 'offer' ? readOffer(id.data) : null,
     tab === 'conversation' ? smsOptionOf(id.data) : null,
     tab === 'offer' ? readChoices(id.data) : null,
+    tab === 'offer' ? readReady(id.data) : null,
   ])
   if (card === null) notFound()
   const back = listAddressOf(query)
@@ -64,6 +67,9 @@ export default staffPage(async ({ params, searchParams }: Props) => {
             <MarkRead inquiryId={card.id} seenThrough={card.seenThrough} />
           </>
         )}
+        {tab === 'offer' && (ready === 'failed'
+          ? <ErrorBox>What the guide sees could not be loaded. Please reload the page.</ErrorBox>
+          : ready != null && <GuideSees ready={ready} choices={choices} />)}
         {tab === 'offer' && (offer == null
           ? <ErrorBox>The offer could not be loaded. Please reload the page.</ErrorBox>
           : <>
@@ -105,6 +111,16 @@ async function readChoices(id: string): Promise<GuideRequestChoices | null> {
   } catch (error) {
     console.error('[inquiries] the guides could not be read:', error instanceof Error ? error.message : 'unknown error')
     return null
+  }
+}
+
+/** What the guide sees (FA-A.34); null for a client this is not about, and the card has no such section. */
+async function readReady(id: string): Promise<ClientReady | null | 'failed'> {
+  try {
+    return await readClientReady(id)
+  } catch (error) {
+    console.error('[inquiries] what the guide sees could not be read:', error instanceof Error ? error.message : 'unknown error')
+    return 'failed'
   }
 }
 

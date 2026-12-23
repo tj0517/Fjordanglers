@@ -25,17 +25,20 @@ const RPC_ERRORS: Record<string, (message: string) => CareError> = {
   FA409: m => new CareError(sentence(m), true),
   '55000': m => new CareError(sentence(m)),
   '22023': m => new CareError(sentence(m)),
+  // A constraint of the database: the form checks the same first, so this is a backstop.
+  '23514': () => new CareError('Not saved: this value is not valid.'),
   P0002: () => new CareError('This trip no longer exists.'),
 }
 
-function personOf(actor: EventActor): string {
+export function personOf(actor: EventActor): string {
   if (actor.kind !== 'admin' || actor.id == null || actor.id === '') {
     throw new CareError('A change needs the person who made it.')
   }
   return actor.id
 }
 
-async function call(run: () => PromiseLike<{ error: { code: string; message: string } | null }>): Promise<void> {
+/** Runs one database write of a paid trip; its refusals come out as CareError. */
+export async function call(run: () => PromiseLike<{ error: { code: string; message: string } | null }>): Promise<void> {
   const { error } = await run()
   if (error == null) return
   const known = RPC_ERRORS[error.code]

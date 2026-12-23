@@ -3,7 +3,7 @@ import { addDays, compareTrips, dueToday, initialsOf, isOnCarePage, isTripOver, 
 
 const TODAY = '2027-03-10'
 const NONE = { cared: false, before_30: false, before_7: false, after_trip: false }
-const paid = (over: Partial<CareState> = {}): CareState => ({ status: 'paid', predatesCare: false, dates: null, done: NONE, ...over })
+const paid = (over: Partial<CareState> = {}): CareState => ({ status: 'paid', predatesCare: false, dates: null, noDates: false, done: NONE, ...over })
 const dated = (start: string, end = start) => ({ start, end })
 
 describe('prefillDates', () => {
