@@ -1747,24 +1747,23 @@ export async function isLandingPageVisible(
  * so one bad second is not served as "no articles" for five minutes.
  */
 export async function getBlogPosts(): Promise<BlogPostSummary[]> {
-  return unstable_cache(
-    async () => {
-      const { data, error } = await createPublicClient()
-        .from('blog_posts')
-        .select('*')
-        .eq('status', 'published')
-        .order('published_at', { ascending: false })
+  return unstable_cache(readBlogPosts, ['blog-posts'], { revalidate: 300, tags: [CACHE_TAG_BLOG] })()
+}
 
-      if (error) throw new Error(`[getBlogPosts] ${error.message}`)
+/** `getBlogPosts` as it is this moment: the panel must show a post published a minute ago. */
+export async function readBlogPosts(): Promise<BlogPostSummary[]> {
+  const { data, error } = await createPublicClient()
+    .from('blog_posts')
+    .select('*')
+    .eq('status', 'published')
+    .order('published_at', { ascending: false })
 
-      return (data ?? []).flatMap(row => {
-        const post = toBlogPost(row)
-        return post == null ? [] : [toBlogPostSummary(post)]
-      })
-    },
-    ['blog-posts'],
-    { revalidate: 300, tags: [CACHE_TAG_BLOG] },
-  )()
+  if (error) throw new Error(`[getBlogPosts] ${error.message}`)
+
+  return (data ?? []).flatMap(row => {
+    const post = toBlogPost(row)
+    return post == null ? [] : [toBlogPostSummary(post)]
+  })
 }
 
 /**
@@ -1775,21 +1774,21 @@ export async function getBlogPosts(): Promise<BlogPostSummary[]> {
 export async function getBlogPost(slug: string): Promise<BlogPost | null> {
   if (!isValidBlogSlug(slug)) return null
 
-  return unstable_cache(
-    async () => {
-      const { data, error } = await createPublicClient()
-        .from('blog_posts')
-        .select('*')
-        .eq('slug', slug)
-        .eq('status', 'published')
-        .maybeSingle()
+  return unstable_cache(() => readBlogPost(slug), ['blog-post', slug], { revalidate: 300, tags: [CACHE_TAG_BLOG] })()
+}
 
-      if (error) throw new Error(`[getBlogPost] ${error.message}`)
-      return data == null ? null : toBlogPost(data)
-    },
-    ['blog-post', slug],
-    { revalidate: 300, tags: [CACHE_TAG_BLOG] },
-  )()
+/** `getBlogPost` as it is this moment. */
+export async function readBlogPost(slug: string): Promise<BlogPost | null> {
+  if (!isValidBlogSlug(slug)) return null
+  const { data, error } = await createPublicClient()
+    .from('blog_posts')
+    .select('*')
+    .eq('slug', slug)
+    .eq('status', 'published')
+    .maybeSingle()
+
+  if (error) throw new Error(`[getBlogPost] ${error.message}`)
+  return data == null ? null : toBlogPost(data)
 }
 
 // ─── Internal links around the blog (FA-1.90) ─────────────────────────────────

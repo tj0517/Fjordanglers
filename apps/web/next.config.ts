@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   // FA-7.05: the OSM waters catalog is read from disk by the admin's water actions (@fa/db/cms/map-catalog).
   outputFileTracingIncludes: {
     '/admin/pages/**': ['../../packages/db/data/map/iceland-catalog.json'],
+    // FA-7.22: the letters and the logo on a newsletter's top graphic (lib/newsletter/graphic.ts).
+    '/api/panel-newsletter': ['./src/lib/newsletter/fonts/*.ttf', './public/brand/white-logo.png'],
   },
   async redirects() {
     return [
