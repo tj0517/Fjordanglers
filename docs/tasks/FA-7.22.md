@@ -2,13 +2,14 @@
 id: FA-7.22
 title: Newsletter w nowym panelu — mail składany z wpisów na blogu i własnych grafik, podgląd, test, wysyłka do potwierdzonych zapisów
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-admin
 branch: db/fa-7.22-newsletter (PR 1, sama migracja), feat/fa-7.22-newsletter (PR 2)
+pr: [324, 326]
 depends_on: [FA-7.19, FA-7.20, FA-7.21, FA-A.32]
 blocked_by_questions: []
 touches_db: true
