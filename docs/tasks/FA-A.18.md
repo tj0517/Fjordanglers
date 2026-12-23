@@ -2,7 +2,7 @@
 id: FA-A.18
 title: Strona instrukcji bota
 stage: A
-status: in_progress
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -15,7 +15,7 @@ touches_db: true
 touches_prod: true
 estimate_h: 8
 owner: tj
-pr:
+pr: 320, 322
 ---
 
 # FA-A.18 — Strona instrukcji bota
@@ -72,28 +72,28 @@ Try it on an inquiry
 
 ## Zakres
 
-- [ ] Odczyt aktualnego stanu: pliki powyżej na branchu; prod zapytaniem — ostatnia migracja, triggery na `agent_knowledge`, liczba aktywnych wpisów per kind.
-- [ ] Aktualizacja pliku zadania w pierwszym commicie: sekcja jak wyżej, `difficulty: M`, `effort: high`, `blocked_by_questions: []`, zakres i kryteria.
+- [x] Odczyt aktualnego stanu: pliki powyżej na branchu; prod zapytaniem — ostatnia migracja, triggery na `agent_knowledge`, liczba aktywnych wpisów per kind.
+- [x] Aktualizacja pliku zadania w pierwszym commicie: sekcja jak wyżej, `difficulty: M`, `effort: high`, `blocked_by_questions: []`, zakres i kryteria.
   W `docs/04-open-questions.md`: O-64 resolved (tj, 2026-12-23), przy O-22 notka. Aktualizacja wiersza INDEX.
-- [ ] Migracja, w osobnym db PR: baza sama zapisuje każdą zmianę tekstu wpisu `instructions` lub `tone` z obu paneli, z tekstem przed, tekstem po, osobą i datą. Preferowane: audit trigger piszący do `audit_log`. Wersja sprzed pierwszej zmiany musi być przywracalna. Osoba z `updated_by`. RLS i granty na `agent_knowledge` bez zmian. Regeneracja `database.types.ts` gdy się zmienia.
-- [ ] STOP — przed merge db PR: PR z zielonym CI, opis co się dzieje i czy można cofnąć.
-- [ ] Warstwa danych w `@fa/db` / `@fa/core`: odczyt aktywnego wpisu per kind, zapis z opt. lockiem, lista historii per kind, przywracanie wersji.
-- [ ] Gdy kind nie ma dokładnie jednego aktywnego wpisu — zakładka pokazuje komunikat o sortowaniu w starym panelu.
-- [ ] Try-out: podział `draftReply()` tak, że budowanie + pytanie modelu jest osobne od zapisu draftu. Try-out używa tej pierwszej części z niezapisanym tekstem w miejsce zapisanego. Reszta promptu (drugi tekst, wiedza o krajach i przewodnikach) pochodzi z bazy. Wszystko inne w prompcie identyczne z "Generate draft". Działa przez serwis za panelowym sekretem i sprawdzeniem team-member, jak `/api/inquiry-reply`.
-- [ ] Strona i jej server actions, każda action wywołuje `requireStaff()` jako pierwsze; link na "Bot settings".
-- [ ] STOP — live preview, przed prośbą o review.
+- [x] Migracja, w osobnym db PR: baza sama zapisuje każdą zmianę tekstu wpisu `instructions` lub `tone` z obu paneli, z tekstem przed, tekstem po, osobą i datą. Preferowane: audit trigger piszący do `audit_log`. Wersja sprzed pierwszej zmiany musi być przywracalna. Osoba z `updated_by`. RLS i granty na `agent_knowledge` bez zmian. Regeneracja `database.types.ts` gdy się zmienia.
+- [x] STOP — przed merge db PR: PR z zielonym CI, opis co się dzieje i czy można cofnąć.
+- [x] Warstwa danych w `@fa/db` / `@fa/core`: odczyt aktywnego wpisu per kind, zapis z opt. lockiem, lista historii per kind, przywracanie wersji.
+- [x] Gdy kind nie ma dokładnie jednego aktywnego wpisu — zakładka pokazuje komunikat o sortowaniu w starym panelu.
+- [x] Try-out: podział `draftReply()` tak, że budowanie + pytanie modelu jest osobne od zapisu draftu. Try-out używa tej pierwszej części z niezapisanym tekstem w miejsce zapisanego. Reszta promptu (drugi tekst, wiedza o krajach i przewodnikach) pochodzi z bazy. Wszystko inne w prompcie identyczne z "Generate draft". Działa przez serwis za panelowym sekretem i sprawdzeniem team-member, jak `/api/inquiry-reply`.
+- [x] Strona i jej server actions, każda action wywołuje `requireStaff()` jako pierwsze; link na "Bot settings".
+- [x] STOP — live preview, przed prośbą o review.
 
 ## Gotowe, gdy
 
-- [ ] Test: zapis przez konto `staff` zmienia tekst w prompcie, który buduje draft-builder (asercja na prompcie przekazanym do stand-inu `complete`, nie tylko na wierszu).
-- [ ] Test: przywrócenie wcześniejszej wersji zapisuje dokładnie ten tekst i dodaje wiersz historii z przywracającą osobą. Obejmuje przywrócenie wersji sprzed pierwszej zmiany.
-- [ ] Test: try wstawia niezapisany tekst do promptu, a wiersz `agent_knowledge`, wiersze `messages` (w tym istniejący draft) i `inquiry_events` zostają bez zmian. Raz dla Instructions, raz dla Tone.
-- [ ] Red proof: przy celowo zostawionym zapisie draftu na ścieżce try — test nie przechodzi. Wklejony failure.
-- [ ] Red proof: `angler` i niezalogowany są odmówieni przez każdą nową action, a site route odmawia wywołania bez panelowego sekretu i z osobą spoza teamu.
-- [ ] Red proof: zapis bazujący na nieaktualnej wersji jest odmówiony z ostrzeżeniem, tekst drugiej osoby pozostaje.
-- [ ] Red proof: przy celowo usuniętym lokalnie triggerze migracji — test historii nie przechodzi. Zmiana przez action starego panelu pojawia się w historii z właściwą osobą.
-- [ ] Istniejące testy dla `draftReply`, `auto-send`, `card-reply` i `staff-role` przechodzą bez osłabionych asercji.
-- [ ] `pnpm turbo run typecheck lint test build` zielone, CI PR-ów (`check`, `knip`, `db`, `secrets`) zielone.
+- [x] Test: zapis przez konto `staff` zmienia tekst w prompcie, który buduje draft-builder (asercja na prompcie przekazanym do stand-inu `complete`, nie tylko na wierszu).
+- [x] Test: przywrócenie wcześniejszej wersji zapisuje dokładnie ten tekst i dodaje wiersz historii z przywracającą osobą. Obejmuje przywrócenie wersji sprzed pierwszej zmiany.
+- [x] Test: try wstawia niezapisany tekst do promptu, a wiersz `agent_knowledge`, wiersze `messages` (w tym istniejący draft) i `inquiry_events` zostają bez zmian. Raz dla Instructions, raz dla Tone.
+- [x] Red proof: przy celowo zostawionym zapisie draftu na ścieżce try — test nie przechodzi. Wklejony failure.
+- [x] Red proof: `angler` i niezalogowany są odmówieni przez każdą nową action, a site route odmawia wywołania bez panelowego sekretu i z osobą spoza teamu.
+- [x] Red proof: zapis bazujący na nieaktualnej wersji jest odmówiony z ostrzeżeniem, tekst drugiej osoby pozostaje.
+- [x] Red proof: przy celowo usuniętym lokalnie triggerze migracji — test historii nie przechodzi. Zmiana przez action starego panelu pojawia się w historii z właściwą osobą.
+- [x] Istniejące testy dla `draftReply`, `auto-send`, `card-reply` i `staff-role` przechodzą bez osłabionych asercji.
+- [x] `pnpm turbo run typecheck lint test build` zielone, CI PR-ów (`check`, `knip`, `db`, `secrets`) zielone.
 
 ## Poza zakresem
 - Wiedza o krajach i przewodnikach, fakty z potwierdzonych danych → FA-A.19.
@@ -134,3 +134,4 @@ E2E w `apps/admin/e2e`: edit → Try → Save → View → Restore, z `PROVIDERS
   Historia: trigger audit_log; wersja sprzed pierwszej zmiany przywracalna przez old_data pierwszego wiersza historii.
   Try: zawsze e-mail do klienta, nigdy nie zapisany, lista 20 najnowszych inquiries.
   Dwa PR: migracja osobno (db PR), kod po merge db PR.
+- 2026-12-23, odbiór tj: PR #320 i #322; migracja 20261223170000 na produkcji sprawdzona odczytem, CI zielone na d29fe048, strona przyjęta na żywym podglądzie bez zmian.
