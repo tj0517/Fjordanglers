@@ -2,7 +2,7 @@
 id: FA-M.23
 title: Zakładka Clients w aplikacji przewodnika — lista i karta klienta z kontaktem i kwotą
 stage: M
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
@@ -83,18 +83,18 @@ Doprecyzowane w prompcie do zadania, 2026-12-23:
 - Ładowanie i błąd wyglądają jak dziś na innych zakładkach; bez nowego ekranu błędu.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: `/dashboard` (układ, nawigacja, lista i karta zlecenia), makiety, funkcje z FA-A.34.
-- [ ] Lista `/dashboard/clients` z trzema grupami i pustym stanem.
-- [ ] Karta `/dashboard/clients/[id]` z kontaktem, kwotą i opcjonalnymi liniami.
-- [ ] Pozycja w nawigacji na telefonie i na komputerze; ładowanie i błąd jak na innych ekranach.
-- [ ] Testy i zrzuty w 390 px oraz na szerokim ekranie.
+- [x] Odczyt bieżącego stanu: `/dashboard` (układ, nawigacja, lista i karta zlecenia), makiety, funkcje z FA-A.34.
+- [x] Lista `/dashboard/clients` z trzema grupami i pustym stanem.
+- [x] Karta `/dashboard/clients/[id]` z kontaktem, kwotą i opcjonalnymi liniami.
+- [x] Pozycja w nawigacji na telefonie i na komputerze; ładowanie i błąd jak na innych ekranach.
+- [x] Testy i zrzuty w 390 px oraz na szerokim ekranie.
 
 ## Gotowe, gdy
-- [ ] Red proof na dwóch kontach: przewodnik B nie ma klienta przewodnika A na liście, a jego adres daje „nie znaleziono”; bez logowania strona kieruje do logowania.
-- [ ] Red proof: klient z niepotwierdzonymi datami nie pojawia się nigdzie; po potwierdzeniu dat jest na liście, po przepisaniu do innego przewodnika znika.
-- [ ] Test: strona i dane przesłane do przeglądarki nie zawierają ceny klienta, prowizji ani zaliczki.
-- [ ] Test: kwota z rozbiciem pokazuje linie, bez rozbicia samą sumę.
-- [ ] Test: sortowanie i granica „miniony” liczone w `Europe/Warsaw`, jak na „Opiece”.
+- [x] Red proof na dwóch kontach: przewodnik B nie ma klienta przewodnika A na liście, a jego adres daje „nie znaleziono”; bez logowania strona kieruje do logowania.
+- [x] Red proof: klient z niepotwierdzonymi datami nie pojawia się nigdzie; po potwierdzeniu dat jest na liście, po przepisaniu do innego przewodnika znika.
+- [x] Test: strona i dane przesłane do przeglądarki nie zawierają ceny klienta, prowizji ani zaliczki.
+- [x] Test: kwota z rozbiciem pokazuje linie, bez rozbicia samą sumę.
+- [x] Test: sortowanie i granica „miniony” liczone w `Europe/Warsaw`, jak na „Opiece”.
 - [ ] Komendy z „Weryfikacji” i CI zielone.
 
 ## Poza zakresem
@@ -123,6 +123,7 @@ Do raportu: wyjście każdej komendy, wklejony błąd z każdego red proof i zrz
 - 2026-12-23 · „Past” to zwykłe `<details>` · działa bez JavaScriptu i nie wysyła klientów do komponentu przeglądarkowego · odrzucone: stan w Reakcie.
 - 2026-12-23 · Numer dostaje linki, gdy ma 5–15 cyfr; „00” i „(0)” są czytane jak w zapisie międzynarodowym · do linku wchodzą same cyfry · odrzucone: `libphonenumber`, bo odrzuca numery bez kierunkowego.
 - 2026-12-23 · Pełną odpowiedź serwera sprawdza test w `apps/admin/e2e`, na produkcyjnym buildzie strony · w trybie deweloperskim React dokleja do danych propsy komponentów serwera · odrzucone: test na `next dev`.
+- 2026-12-23 · Limit testów w `guide-clients-pages.test.ts` to 30 s zamiast 5 s · jeden test przygotowuje kilku klientów, każdego kilkoma zapisami, a na zajętej maszynie trwało to ponad 5 s; asercje bez zmian · odrzucone: dłuższy limit dla całego pakietu.
 - 2026-12-23 · Tytuł karty to „Client — Guide Dashboard”, bez nazwiska.
 
 ## Notatki z realizacji
@@ -132,3 +133,6 @@ Do raportu: wyjście każdej komendy, wklejony błąd z każdego red proof i zrz
 - 2026-12-23, tj: tekst (i) przy tytule listy jak w „Jak to ma wyglądać”.
 - 2026-12-23, tj: na karcie klienta z voucherem liczba osób stoi na końcu linii: „Dates not set · Voucher · 2 anglers”; gdy jej nie znamy, zostaje „Dates not set · Voucher”.
 - 2026-12-23, tj: serwer MCP `github` nie był zalogowany; zgoda na pracę przez `gh`.
+- 2026-12-23, tj: ekrany obejrzane na żywym podglądzie (lista, karta Johna Smitha, otwarte „Past”, menu na telefonie) i przyjęte bez zmian.
+- 2026-12-23, tj: nagłówek Clients zostaje sam: tytuł i (i), bez „Guide Dashboard” nad nim i bez szarego zdania pod nim.
+- 2026-12-23, tj: strona „not found” zostaje jak dziś (biała, bez menu), taka sama jak na Assignments.
