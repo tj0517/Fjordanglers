@@ -28,6 +28,7 @@ vi.mock('@fa/db/locations/read', async (original) => {
 })
 
 import { listLocations, readLocationCard } from '@fa/db/locations/read'
+import { LOCATION_MESSAGES_PER_RUN, finishLocationRun, startLocationRun } from '@fa/db/locations/fact-runs'
 import { addLocationField, proposeLocationField, setLocationGuides } from '@fa/db/locations/write'
 import { signIn } from '@/actions/auth'
 import * as actions from '@/actions/locations'
@@ -117,7 +118,7 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
     await signInAs(account)
     expect(await calls.addLocation()).toEqual({ ok: true, locationId: expect.any(String) })
     for (const name of ['addLocationValue', 'decideLocationValue', 'saveLocationGuides'] as const) expect(await calls[name](), name).toEqual({ ok: true })
-    expect(await calls.extractForLocation()).toEqual({ ok: true, complete: true, note: 'Nothing found: no guide names this location in the conversations.' })
+    expect(await calls.extractForLocation()).toEqual({ ok: true, complete: true, note: 'Nothing found about this location in conversations with guides.' })
     expect(await calls.readLocationConversation()).toBeNull()
 
     const { locations, values, guides, runs } = await mine()
@@ -165,6 +166,16 @@ describe('the screens, as staff', () => {
     expect(other).toContain('No data yet.')
     expect(other).toContain('Never run')
     expect(other).not.toContain('<b>Empty')
+  })
+
+  it('a run that found more than it reads: the card says that older messages were not read', async () => {
+    const run = async (messagesFound: number) => {
+      const id = await startLocationRun(placeId, STAFF.id)
+      await finishLocationRun(id, { status: 'done', model: null, messagesFound, messagesRead: Math.min(messagesFound, LOCATION_MESSAGES_PER_RUN), proposalsWritten: 0, proposalsDropped: 0, inputTokens: 0, outputTokens: 0, costMicros: 0 })
+      return html(card(placeId))
+    }
+    expect(await run(LOCATION_MESSAGES_PER_RUN + 1)).toMatch(/Last run \d\d\.\d\d · older messages were not read/)
+    expect(await run(LOCATION_MESSAGES_PER_RUN)).not.toContain('older messages')
   })
 
   it('the guide card says where the guide is the first choice, and nothing else sets it there', async () => {

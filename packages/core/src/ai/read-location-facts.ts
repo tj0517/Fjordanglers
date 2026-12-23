@@ -39,20 +39,27 @@ The user message names the location, lists what to look for, then gives the mess
 
 Rules:
 - Only facts about this very location. A fact about another place, or one that does not say which place it is about, is left out, also when the guide works in this location.
+- "conversation_is_about_it": true means that the conversation, up to this message, has named this location and no other. A fact in such a message is about this location even when its words do not repeat the name. It is not when they speak of another place, one you do not know included, or of the guide's work in general. In every other message the quote itself has to name the location.
 - Propose a fact only when a message states it. Never guess, infer from tone, or fill in from general knowledge. When nothing says it, leave it out: an empty list is a good answer.
-- For every fact, "quote" is a passage of one message copied exactly, character for character, as short as it can be while it holds both the name of the location and the words that state the fact, and "message_id" is the id of that very message. When no single passage holds both, or the passage also names another place, leave the fact out.
+- For every fact, "quote" is a passage of one message copied exactly, character for character, as short as it can be while it holds the words that state the fact and, where the rule above asks for it, the name of the location. "message_id" is the id of that very message. When the passage also names another place, or names only the country of a place, leave the fact out.
 - Never write down a guide's own price for a trip.
 - When messages disagree, give the most recent one. Give a value in the form the list asks for.`
 
-export interface LocationMessage { id: string; at: string; text: string }
+export interface LocationMessage {
+  id:   string
+  at:   string
+  text: string
+  /** The conversation so far named this location and no other (../locations/talks.ts). */
+  conversation_is_about_it?: boolean
+}
 
-/**
- * What the guides themselves wrote: messages marked as received (ours and those of an unknown author are
- * left out), and of an e-mail only the part above the older mails quoted in it, which may be ours.
- */
+/** Of an e-mail only the part above the older mails quoted in it, which may be somebody else's. */
+export const ownWords = (m: { channel: string; body: string }) => (m.channel === 'email' ? withoutQuotedMail(m.body) : m.body)
+
+/** What the guides themselves wrote: messages marked as received; ours and those of an unknown author are left out. */
 export function writtenByGuides(messages: GuideMessage[]): LocationMessage[] {
   return messages.filter(m => m.direction === 'inbound')
-    .map(m => ({ id: m.id, at: m.occurredAt, text: m.channel === 'email' ? withoutQuotedMail(m.body) : m.body }))
+    .map(m => ({ id: m.id, at: m.occurredAt, text: ownWords(m) }))
 }
 
 /** The raw call: the site passes Claude, tests and PROVIDERS_DEV_FAKE pass their own. */

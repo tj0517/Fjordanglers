@@ -5,9 +5,9 @@
  * model's proposals and the tokens it used. Nothing is written here: the panel checks every proposal.
  */
 import { z } from 'zod'
-import { ANY_GUIDE, readGuideMessages } from '@fa/db/archive/guide-messages'
 import { readLocationNames } from '@fa/db/locations/read'
-import { LOCATION_MESSAGES_PER_CALL, claudeLocationFacts, readLocationFacts, writtenByGuides } from '@fa/core/ai/read-location-facts'
+import { LOCATION_MESSAGES_PER_CALL, claudeLocationFacts, readLocationFacts } from '@fa/core/ai/read-location-facts'
+import { messagesForModel } from '@fa/core/locations/talks'
 import { aiConfig } from '@/lib/core-deps'
 import { fromPanel, isTeamMember, panelAnswer } from '@/lib/panel-request'
 import { areProvidersFaked, fakeLocationFacts } from '@/lib/provider-fake'
@@ -33,7 +33,7 @@ export async function POST(req: Request): Promise<Response> {
     if (names == null) return panelAnswer(404, { error: 'No such location' })
     const reply = await readLocationFacts(
       names.location,
-      writtenByGuides(await readGuideMessages(ANY_GUIDE, messageIds)),
+      await messagesForModel(messageIds, names),
       areProvidersFaked() ? fakeLocationFacts : claudeLocationFacts(aiConfig.anthropicApiKey),
     )
     return panelAnswer(200, reply)

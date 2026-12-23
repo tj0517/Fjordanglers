@@ -25,10 +25,10 @@ let fx: Awaited<ReturnType<typeof createLocationFixtures>>
 let locationId = ''
 let messageIds: string[] = []
 
-async function chat(guideId: string | null, inquiryId: string | null, lines: ['inbound' | 'outbound' | null, string][]) {
+async function chat(guideId: string | null, inquiryId: string | null, lines: ['inbound' | 'outbound' | null, string][], more = '') {
   const { importId } = await uploadForTest('route.zip', new Blob(['PK'], { type: 'application/zip' }), TEST_STAFF)
   archive.imports.push(importId)
-  const key = `location-route-${guideId}-${inquiryId}`
+  const key = `location-route-${guideId}-${inquiryId}${more}`
   const saved = await saveConversation({
     importId, conversationId: null, channel: 'whatsapp', matchKey: key, title: key, isGroup: false, participants: [], guideId, inquiryId,
     matchedBy: 'name', inFile: lines.length, document: null, known: [],
@@ -46,7 +46,8 @@ beforeAll(async () => {
   locationId = await fx.place('Route lake')
   const [guideId, inquiryId] = [await archive.guide('Jon Seed location route'), await archive.client('Client', 'location-route@client.test')]
   messageIds = [
-    ...await chat(guideId, null, [['inbound', 'Route lake opens in May'], ['outbound', 'Our own words'], [null, 'Words of who knows whom']]),
+    ...await chat(guideId, null, [['inbound', 'Route lake opens in May'], ['outbound', 'Our own words'], [null, 'Words of who knows whom'], ['inbound', 'It closes in June']]),
+    ...await chat(guideId, null, [['inbound', 'Hello from elsewhere']], 'other'),
     ...await chat(null, inquiryId, [['inbound', 'Private words of a client']]),
   ]
 })
@@ -83,7 +84,10 @@ it('the model gets the location and only what a guide wrote', async () => {
   expect(await answer.json()).toEqual({ answer: { items: [] }, usage: { inputTokens: 10, outputTokens: 2 }, model: 'claude-sonnet-5-5' })
   const [, prompt] = h.ask.mock.calls[0] as [string, string]
   expect(prompt).toContain(JSON.stringify({ place: 'Route lake', country: fx.country.name }))
-  expect(prompt).toContain('Route lake opens in May')
+  const line = (text: string) => prompt.split('\n').find(l => l.includes(text)) ?? ''
+  // Which messages may leave the name out: the site reads their conversations itself.
+  for (const text of ['Route lake opens in May', 'It closes in June']) expect(line(text)).toContain('"conversation_is_about_it":true')
+  expect(line('Hello from elsewhere')).toContain('"conversation_is_about_it":false')
   for (const words of ['Our own words', 'Words of who knows whom', 'Private words']) expect(prompt).not.toContain(words)
 })
 

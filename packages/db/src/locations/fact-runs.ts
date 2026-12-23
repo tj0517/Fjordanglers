@@ -6,6 +6,14 @@ import type { LastFactRun } from '../guides/fact-runs'
 import { factError } from '../guides/facts-shared'
 import { createServiceClient } from '../server'
 
+/** A run reads the newest ones, so that it stays within a page's time limit. */
+export const LOCATION_MESSAGES_PER_RUN = 600
+
+export interface LastLocationRun extends LastFactRun {
+  /** It found more than a run reads: the older ones were left out. */
+  olderNotRead: boolean
+}
+
 export async function startLocationRun(locationId: string, actorId: string): Promise<string> {
   const { data, error } = await createServiceClient().rpc('location_fact_run_start', { p_location_id: locationId, p_actor: actorId })
   if (error != null) throw factError(error)
@@ -40,10 +48,13 @@ export async function finishLocationRun(runId: string, outcome: LocationRunOutco
 }
 
 /** The latest run of a location, whatever it found; null when none ran. */
-export async function lastLocationRun(locationId: string): Promise<LastFactRun | null> {
+export async function lastLocationRun(locationId: string): Promise<LastLocationRun | null> {
   const { data, error } = await createServiceClient().from('location_fact_runs')
-    .select('started_at, finished_at, status').eq('location_id', locationId)
+    .select('started_at, finished_at, status, messages_found').eq('location_id', locationId)
     .order('started_at', { ascending: false }).limit(1).maybeSingle()
   if (error != null) throw factError(error)
-  return data == null ? null : { startedAt: data.started_at, finishedAt: data.finished_at, status: data.status as LastFactRun['status'] }
+  return data == null ? null : {
+    startedAt: data.started_at, finishedAt: data.finished_at, status: data.status as LastFactRun['status'],
+    olderNotRead: data.messages_found > LOCATION_MESSAGES_PER_RUN,
+  }
 }

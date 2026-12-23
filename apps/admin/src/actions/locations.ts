@@ -99,7 +99,7 @@ export async function extractForLocation(input: unknown): Promise<ExtractLocatio
     const run = await extractLocationFacts({ locationId, actorId: userId }, locationFactsDeps(locationId, userId))
     result = {
       ok: true, complete: run.status === 'done',
-      note: run.messagesFound === 0 ? 'Nothing found: no guide names this location in the conversations.'
+      note: run.messagesFound === 0 ? 'Nothing found about this location in conversations with guides.'
         : run.proposalsWritten === 0 ? 'Nothing new found in the conversations.' : null,
     }
   })

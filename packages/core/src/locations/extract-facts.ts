@@ -2,25 +2,24 @@
  * A run that reads conversations with guides for one location and proposes values for its fields
  * (FA-A.17). SERVER-ONLY; the caller has checked who is asking (`requireStaff()`) and passes that id.
  *
- * Messages guides wrote that name the location are found by its name → the model reads them (`deps.ask`,
- * on the site) → every proposal is checked here against the database: the message is a guide's own, the
- * quote stands in it word for word, the passage names this location and no other (`isAboutLocation`), the
- * field can hold the value → what passes is proposed, never confirmed. The database keeps a confirmed
+ * Conversations that name the location are found by its name → the model reads what guides wrote there about
+ * it (`deps.ask`, on the site) → every proposal is checked here against the database: the message is a
+ * guide's own, the quote stands in it word for word, the passage or the conversation up to it says that it
+ * is about this location and no other (`isAboutLocation`), the field can hold the value → what passes is proposed, never confirmed. The database keeps a confirmed
  * value as it is and never brings back a value already decided from the same quote.
  */
-import { ANY_GUIDE, findGuideWords, readGuideMessages } from '@fa/db/archive/guide-messages'
+import { ANY_GUIDE, findTalksWith, readGuideMessages } from '@fa/db/archive/guide-messages'
 import { GuideFactError } from '@fa/db/guides/facts-shared'
-import { finishLocationRun, startLocationRun } from '@fa/db/locations/fact-runs'
+import { LOCATION_MESSAGES_PER_RUN, finishLocationRun, startLocationRun } from '@fa/db/locations/fact-runs'
 import { readLocationNames } from '@fa/db/locations/read'
 import { proposeLocationField } from '@fa/db/locations/write'
 import { checkLocationValue, isLocationFieldKey } from '@fa/db/shared/locations/fields'
-import { isAboutLocation, namesLocation, spellingsOf, type LocationName } from '@fa/db/shared/locations/naming'
+import { NOTHING_NAMED, isAboutLocation, namesFor, spellingsOf, standsTwice, type Named } from '@fa/db/shared/locations/naming'
 import { costMicros, type FieldItem, type GuideFactsReply } from '../ai/read-guide-facts'
 import { LOCATION_MESSAGES_PER_CALL, parseLocationFacts, writtenByGuides, type LocationMessage } from '../ai/read-location-facts'
 import { inTurns, quoteStandsIn } from '../guides/extract-facts'
+import { readTalksAbout } from './talks'
 
-/** The newest ones are read; a run stays within a page's time limit. */
-const MESSAGES_PER_RUN = 600
 const CALLS_AT_ONCE = 3
 
 export interface LocationExtractionDeps {
@@ -37,12 +36,15 @@ export interface LocationRunSummary {
   proposalsDropped: number
 }
 
+/** Is this quote of this message about the location? */
+type IsAbout = (quote: string, messageId: string) => boolean
+
 /** Why an answer is not proposed; null = it stands. */
-function objection(item: FieldItem, message: LocationMessage | undefined, about: { location: LocationName; known: LocationName[] }): string | null {
+function objection(item: FieldItem, message: LocationMessage | undefined, isAbout: IsAbout): string | null {
   if (!isLocationFieldKey(item.field)) return 'not a field of a location'
   if (message == null) return 'not a message a guide wrote'
   if (!quoteStandsIn(item.quote, message.text)) return 'quote not in the message'
-  if (!isAboutLocation(item.quote, about.location, about.known)) return 'passage not about this location only'
+  if (!isAbout(item.quote, message.id)) return 'passage not about this location only'
   return checkLocationValue(item.field, item.value).ok ? null : 'value not valid for the field'
 }
 
@@ -51,7 +53,7 @@ interface CallResult { read: number; written: number; dropped: number; inputToke
 const NOTHING: CallResult = { read: 0, written: 0, dropped: 0, inputTokens: 0, outputTokens: 0, cost: 0, model: null, failure: null }
 const nameOfError = (error: unknown) => (error instanceof Error ? error.name : 'error')
 
-async function readSome(locationId: string, about: { location: LocationName; known: LocationName[] }, messageIds: string[], deps: LocationExtractionDeps): Promise<CallResult> {
+async function readSome(locationId: string, isAbout: IsAbout, messageIds: string[], deps: LocationExtractionDeps): Promise<CallResult> {
   const reply = await deps.ask(messageIds)
   const result: CallResult = {
     ...NOTHING, read: messageIds.length, ...reply.usage, cost: costMicros(reply.model, reply.usage), model: reply.model,
@@ -67,7 +69,7 @@ async function readSome(locationId: string, about: { location: LocationName; kno
     console.info('[location-facts] proposal dropped', JSON.stringify({ locationId, why }))
   }
   for (const item of items) {
-    const why = objection(item, messages.get(item.message_id), about)
+    const why = objection(item, messages.get(item.message_id), isAbout)
     if (why != null || !isLocationFieldKey(item.field)) { drop(why ?? 'not a field of a location'); continue }
     try {
       const source = { ref: item.message_id, quote: item.quote.trim() }
@@ -91,12 +93,16 @@ export async function extractLocationFacts(
   let found: string[] = []
   let results: CallResult[] = []
   try {
-    found = (await findGuideWords(spellingsOf(about.location))).filter(m => namesLocation(m.body, about.location)).map(m => m.id)
-    const toRead = found.slice(0, MESSAGES_PER_RUN)
+    const talks = await readTalksAbout(await findTalksWith(spellingsOf(about.location)), about)
+    found = talks.filter(m => m.worthReading).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || a.id.localeCompare(b.id)).map(m => m.id)
+    const soFar = new Map<string, Named>(talks.map(m => [m.id, m.soFar]))
+    const [read, twice] = [namesFor(about.location, about.known), standsTwice(about.location, about.known)]
+    const isAbout: IsAbout = (quote, messageId) => isAboutLocation(read(quote), soFar.get(messageId) ?? NOTHING_NAMED, twice)
+    const toRead = found.slice(0, LOCATION_MESSAGES_PER_RUN)
     const calls = Array.from({ length: Math.ceil(toRead.length / LOCATION_MESSAGES_PER_CALL) },
       (_, i) => toRead.slice(i * LOCATION_MESSAGES_PER_CALL, (i + 1) * LOCATION_MESSAGES_PER_CALL))
     results = await inTurns(calls, CALLS_AT_ONCE, ids =>
-      readSome(locationId, about, ids, deps).catch((error: unknown): CallResult => ({ ...NOTHING, failure: nameOfError(error) })))
+      readSome(locationId, isAbout, ids, deps).catch((error: unknown): CallResult => ({ ...NOTHING, failure: nameOfError(error) })))
   } catch (error) {
     results = [{ ...NOTHING, failure: `search: ${nameOfError(error)}` }]
   }

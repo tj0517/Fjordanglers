@@ -14,9 +14,9 @@ import { SECTION_TITLE } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { EmptyState } from '@/components/ui/states'
 import { ROWS } from '@/components/ui/table'
-import { shortDayText, valueText } from '@/lib/guide-text'
+import { valueText } from '@/lib/guide-text'
 import { fieldView } from '@/lib/guide-view'
-import { LOCATION_GROUP_LABELS } from '@/lib/location-text'
+import { LOCATION_GROUP_LABELS, lastRunText } from '@/lib/location-text'
 import { staffPage } from '@/lib/panel-page'
 
 /** A run reads up to 600 messages, a few requests at a time. */
@@ -28,7 +28,7 @@ export default staffPage(async ({ params }: { params: Promise<{ id: string }> })
   const [card, allGuides] = await Promise.all([readLocationCard(id.data), listGuideNames()])
   if (card == null) notFound()
 
-  const { country, lastRun } = card
+  const { country } = card
   const inherited = (key: LocationFieldKey) => {
     const value = card.inherited[key]
     return value == null || country == null ? null : { text: valueText(LOCATION_FIELDS[key], value.value), from: country.name }
@@ -48,7 +48,7 @@ export default staffPage(async ({ params }: { params: Promise<{ id: string }> })
       <PageHeader
         crumbs={[['Guides', '/guides'], ['Locations', '/guides/locations'], [card.name]]} label="Location"
         title={<span className="break-words">{country == null ? card.name : `${card.name} · ${country.name}`}</span>}
-        sub={lastRun == null ? 'Never run' : `Last run ${shortDayText(lastRun.finishedAt ?? lastRun.startedAt)}`}
+        sub={lastRunText(card.lastRun)}
         actions={<>
           <HideButton locationId={card.id} name={card.name} places={card.places} />
           <ExtractLocationButton locationId={card.id} />

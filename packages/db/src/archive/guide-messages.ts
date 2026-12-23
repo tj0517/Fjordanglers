@@ -45,6 +45,10 @@ const message = (r: Row): GuideMessage => ({
   direction: r.direction as GuideMessage['direction'], occurredAt: r.occurred_at, body: r.body,
 })
 
+/** The order of a conversation: by time, then by the place in the file for messages of the same minute. */
+const inOrder = (a: { id: string; occurred_at: string; position: number }, b: typeof a) =>
+  a.occurred_at.localeCompare(b.occurred_at) || a.position - b.position || a.id.localeCompare(b.id)
+
 /** Those of `ids` that are messages of this guide's conversations, oldest first. Unknown and foreign ids are left out. */
 export async function readGuideMessages(guide: GuideScope, ids: string[]): Promise<GuideMessage[]> {
   const unique = [...new Set(ids)].filter(id => UUID.test(id))
@@ -63,20 +67,30 @@ export async function readGuideMessages(guide: GuideScope, ids: string[]): Promi
   return out.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.id.localeCompare(b.id))
 }
 
-/**
- * What guides themselves wrote (`direction = 'inbound'`) in conversations assigned to a guide, where the
- * text holds one of these words; case is ignored, accents are not. Newest first (FA-A.17).
- */
-export async function findGuideWords(words: string[]): Promise<{ id: string; occurredAt: string; body: string }[]> {
+/** Conversations with guides where a message, whoever wrote it, or its subject holds one of these words; case is ignored, accents are not (FA-A.17). */
+export async function findTalksWith(words: string[]): Promise<string[]> {
   const patterns = words.map(word => `%${word.replace(/[\\%_]/g, '\\$&')}%`)
   const db = createServiceClient()
-  const rows = await readAll(after => db.from('archive_messages')
-    .select('id, occurred_at, body, archive_conversations!inner(guide_id)')
-    .eq('direction', 'inbound').not('archive_conversations.guide_id', 'is', null)
-    .ilikeAnyOf('body', patterns).gt('id', after).order('id').limit(PAGE), failed)
-  return rows
-    .map(r => ({ id: r.id, occurredAt: r.occurred_at, body: r.body }))
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || a.id.localeCompare(b.id))
+  const holding = (column: 'body' | 'subject') => readAll(after => db.from('archive_messages')
+    .select('id, conversation_id, archive_conversations!inner(guide_id)').not('archive_conversations.guide_id', 'is', null)
+    .ilikeAnyOf(column, patterns).gt('id', after).order('id').limit(PAGE), failed)
+  const rows = await Promise.all([holding('body'), holding('subject')])
+  return [...new Set(rows.flat().map(r => r.conversation_id))]
+}
+
+export interface TalkMessage extends GuideMessage { subject: string | null }
+
+/** Every message of these conversations, each conversation in its order; only those assigned to a guide now. */
+export async function readTalks(conversationIds: string[]): Promise<TalkMessage[]> {
+  const db = createServiceClient()
+  const rows = []
+  for (let i = 0; i < conversationIds.length; i += IDS_PER_READ) {
+    rows.push(...await readAll(after => db.from('archive_messages')
+      .select('id, conversation_id, author, direction, occurred_at, position, subject, body, archive_conversations!inner(channel, guide_id)')
+      .in('conversation_id', conversationIds.slice(i, i + IDS_PER_READ)).not('archive_conversations.guide_id', 'is', null)
+      .gt('id', after).order('id').limit(PAGE), failed))
+  }
+  return rows.sort((a, b) => a.conversation_id.localeCompare(b.conversation_id) || inOrder(a, b)).map(r => ({ ...message(r), subject: r.subject }))
 }
 
 export interface MessageSource { channel: string; occurredAt: string }
@@ -108,7 +122,7 @@ export async function readGuideConversation(guide: GuideScope, messageId: string
   const rows = await readAll(after => db.from('archive_messages')
     .select('id, author, direction, occurred_at, position, body')
     .eq('conversation_id', conversation.id).gt('id', after).order('id').limit(PAGE), failed)
-  rows.sort((a, b) => a.occurred_at.localeCompare(b.occurred_at) || a.position - b.position || a.id.localeCompare(b.id))
+  rows.sort(inOrder)
   return {
     id: conversation.id, channel: conversation.channel, title: conversation.title, importedAt: conversation.created_at,
     messages: rows.map(r => ({

@@ -1,13 +1,19 @@
 /** FA-A.17 — the pure rules of locations: which text is about which location, and what a client pays there. */
 import { describe, expect, it } from 'vitest'
 import { LOCATION_FIELD_KEYS } from './fields'
-import { isAboutLocation, namesLocation, readLocationName, spellingsOf, type LocationName } from './naming'
+import { isAboutLocation, namesFor, readLocationName, spellingsOf, standsTwice, type LocationName } from './naming'
 import { clientPriceLines, type PricedEntry } from './price-lines'
 
 const taupo: LocationName = { name: 'Taupō', country: 'New Zealand' }
 const nz: LocationName = { name: 'New Zealand', country: null }
 const south: LocationName = { name: 'South Iceland', country: 'Iceland' }
 const known: LocationName[] = [taupo, nz, south, { name: 'Lumsden', country: 'New Zealand' }, { name: 'Lake Taupō North', country: 'New Zealand' }]
+
+/** Is the passage about the location, after a conversation that said `soFar`? The passage's own message is a part of it. */
+const about = (passage: string, location: LocationName, soFar = '', all = known) => {
+  const read = namesFor(location, all)
+  return isAboutLocation(read(passage), read(`${soFar} ${passage}`), standsTwice(location, all))
+}
 
 it('a location has 16 fields', () => { expect(LOCATION_FIELD_KEYS).toHaveLength(16) })
 
@@ -18,7 +24,7 @@ describe('a passage is about one location', () => {
     ['the licence for New Zealand costs 80', nz],
     ['the NZ licence costs 80', nz],
     ['South Iceland is best in May', south],
-  ])('%s', (passage, location) => { expect(isAboutLocation(passage, location, known)).toBe(true) })
+  ])('%s', (passage, location) => { expect(about(passage, location)).toBe(true) })
 
   it.each<[string, string, LocationName]>([
     ['another place', 'Lumsden opens 1 November', taupo],
@@ -30,20 +36,37 @@ describe('a passage is about one location', () => {
     ['a place of the country, for the country', 'Taupō in New Zealand opens 1 October', nz],
     ['the longer name, for the country in it', 'South Iceland is best in May', { name: 'Iceland', country: null }],
     ['a currency, for the country', 'a licence is NZ$80, or 80 NZ dollars', nz],
-  ])('RED, no: %s', (_name, passage, location) => { expect(isAboutLocation(passage, location, known)).toBe(false) })
+  ])('RED, no: %s', (_name, passage, location) => { expect(about(passage, location)).toBe(false) })
 
-  it('a name that stands under two countries needs its country beside it', () => {
+  it.each<[string, string, string, LocationName]>([
+    ['named earlier', 'Taupō is great.', 'Season opens 1 October', taupo],
+    ['named earlier beside its own country', 'How is Taupo in New Zealand?', 'we open 1 October', taupo],
+    ['a country', 'What about NZ?', 'the licence costs 80', nz],
+  ])('the conversation says which one: %s', (_name, soFar, passage, location) => { expect(about(passage, location, soFar)).toBe(true) })
+
+  it.each<[string, string, string, LocationName]>([
+    ['only the country was named, for the place', 'How is New Zealand?', 'we open 1 October', taupo],
+    ['a place was named, for its country', 'Taupō in New Zealand is great.', 'we open 1 October', nz],
+    ['another place was named too', 'Taupō and Lumsden are great.', 'we open 1 October', taupo],
+    ['another country was named too', 'Taupō is not like Norway.', 'we open 1 October', taupo],
+    ['the passage names another place', 'Taupō is great.', 'Lumsden opens 1 November', taupo],
+    ['the passage is about the whole country', 'Taupō is great.', 'the licence for New Zealand costs 80', taupo],
+  ])('RED, the conversation does not: %s', (_name, soFar, passage, location) => { expect(about(passage, location, soFar)).toBe(false) })
+
+  it('a name that stands under two countries needs its country, in the passage or in the conversation so far', () => {
     const lake = { name: 'Big Lake', country: 'Norway' }
     const both = [lake, { name: 'Big Lake', country: 'Sweden' }]
-    expect(isAboutLocation('Big Lake opens in June', lake, both)).toBe(false)
-    expect(isAboutLocation('Big Lake in Norway opens in June', lake, both)).toBe(true)
-    expect(isAboutLocation('Big Lake in Sweden opens in June', lake, both)).toBe(false)
+    const inNorway = (passage: string, soFar = '') => about(passage, lake, soFar, both)
+    expect(inNorway('Big Lake opens in June')).toBe(false)
+    expect(inNorway('Big Lake in Norway opens in June')).toBe(true)
+    expect(inNorway('Big Lake in Sweden opens in June')).toBe(false)
+    expect(inNorway('Big Lake opens in June', 'We guide in Norway.')).toBe(true)
+    expect(inNorway('it opens in June', 'Big Lake in Norway is great.')).toBe(true)
+    expect(inNorway('it opens in June', 'Big Lake is great.')).toBe(false)
+    expect(inNorway('Big Lake opens in June', 'We guide in Norway and Sweden.')).toBe(false)
   })
 
-  it('which messages are worth reading, and what to search them for', () => {
-    expect(namesLocation('Taupo and Lumsden are both open', taupo)).toBe(true)
-    expect(namesLocation('South Iceland only', { name: 'Iceland', country: null })).toBe(true)
-    expect(namesLocation('we open 1 November', taupo)).toBe(false)
+  it('what to search the messages for', () => {
     expect(spellingsOf(taupo)).toEqual(expect.arrayContaining(['Taupō', 'taupo']))
     expect(spellingsOf(nz)).toContain('nz')
   })

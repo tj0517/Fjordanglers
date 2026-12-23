@@ -4,7 +4,6 @@
  */
 import { ANY_GUIDE, readGuideConversation, readMessageSources, type ConversationView, type MessageSource } from '../archive/guide-messages'
 import { namesOf } from '../auth/names'
-import type { LastFactRun } from '../guides/fact-runs'
 import { factError, fieldStates, type FieldState, type StoredFieldValue } from '../guides/facts-shared'
 import { listGuideNames } from '../guides/names'
 import { PAGE, readAll } from '../read-all'
@@ -12,7 +11,7 @@ import { createServiceClient } from '../server'
 import { LOCATION_FIELD_KEYS, type LocationFieldKey } from '../shared/locations/fields'
 import type { LocationName } from '../shared/locations/naming'
 import { clientPriceLines, type PriceLine } from '../shared/locations/price-lines'
-import { lastLocationRun } from './fact-runs'
+import { lastLocationRun, type LastLocationRun } from './fact-runs'
 
 export interface LocationRow { id: string; name: string; countryId: string | null }
 
@@ -101,7 +100,7 @@ export interface LocationCard {
   people:  Record<string, string>
   /** Channel and date of each quoted message that is still in a guide's conversation, by message id. */
   sources: Record<string, MessageSource>
-  lastRun: LastFactRun | null
+  lastRun: LastLocationRun | null
 }
 
 async function readFields(locationId: string): Promise<Record<LocationFieldKey, FieldState>> {
