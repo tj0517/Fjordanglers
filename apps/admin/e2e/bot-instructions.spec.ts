@@ -12,6 +12,10 @@ import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import { localPsql } from '@fa/db/testing/guide-facts'
 
+// All tests share one instructions entry in the DB; run them serially so a save
+// in one test cannot race with another test's optimistic-lock check.
+test.describe.configure({ mode: 'serial' })
+
 const db = createServiceClient()
 
 function sql(statement: string): void {
@@ -127,17 +131,15 @@ test('edit → Try (fake AI) → Save → Save again (idempotent) → history �
   await page.getByRole('button', { name: /Change history/ }).click()
   await expect(page.getByRole('button', { name: 'Restore' }).first()).toBeVisible({ timeout: 10_000 })
 
-  // ── 8. View original version
-  const originalVersionRow = page.locator('text=Original version')
-  await expect(originalVersionRow).toBeVisible()
-  const viewBtn = originalVersionRow.locator('xpath=following-sibling::*//*[text()="View"]').first()
-  await viewBtn.click()
+  // ── 8. View original version (always the last entry in the list)
+  const origViewBtn = page.getByRole('button', { name: 'View' }).last()
+  await origViewBtn.click()
   await expect(page.getByText('Historical version')).toBeVisible()
-  await page.getByRole('button', { name: 'Close ✕' }).click()
+  await page.getByRole('button', { name: /Close/ }).click()
   await expect(page.getByText('Historical version')).not.toBeVisible()
 
   // ── 9. Restore original
-  const restoreBtn = originalVersionRow.locator('xpath=following-sibling::*//*[text()="Restore"]').first()
+  const restoreBtn = page.getByRole('button', { name: 'Restore' }).last()
   await restoreBtn.click()
   await expect(page.getByRole('status')).toContainText('Restored.')
   await expect(page.locator('textarea#bot-body')).toHaveValue(instrEntry!.body)
@@ -179,7 +181,7 @@ test('unsaved-changes guard: Restore with dirty body shows confirm', async ({ pa
   page.once('dialog', dialog => dialog.dismiss())
   await page.getByRole('button', { name: 'Restore' }).first().click()
   // After dismiss: no "Restored." message
-  await expect(page.getByRole('status')).not.toContainText('Restored.')
+  await expect(page.getByText('Restored.')).not.toBeVisible()
   // Textarea still has unsaved changes
   await expect(textarea).toHaveValue('Unsaved changes now.')
 })
@@ -193,17 +195,123 @@ test('Instructions history does not appear in Tone history', async ({ page }) =>
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('status')).toContainText('Saved.')
 
-  // Instructions history shows the saved entry (marker appears in body preview)
+  // The history list shows only date + person; the body is revealed only after
+  // clicking View.  Open the first entry and verify the marker is in the
+  // "Historical version" overlay.
   await page.getByRole('button', { name: /Change history/ }).click()
-  await expect(page.getByText(marker, { exact: false })).toBeVisible({ timeout: 10_000 })
+  const firstViewBtn = page.getByRole('button', { name: 'View' }).first()
+  await expect(firstViewBtn).toBeVisible({ timeout: 10_000 })
+  await firstViewBtn.click()
+  await expect(page.getByText('Historical version')).toBeVisible()
+  await expect(page.locator('pre').filter({ hasText: marker })).toBeVisible()
+  await page.getByRole('button', { name: 'Close \u2715' }).click()
+  await expect(page.getByText('Historical version')).not.toBeVisible()
 
   // Switch to Tone tab (body is clean — no confirm dialog)
   await page.locator('[data-tab=tone]').click()
   await expect(page).toHaveURL(/[?&]tab=tone/)
 
-  // Open Tone history — the Instructions marker must NOT appear
+  // Open Tone history — the Instructions marker must NOT appear in any entry
   await page.getByRole('button', { name: /Change history/ }).click()
+  await page.waitForTimeout(500)
   await expect(page.getByText(marker, { exact: false })).not.toBeVisible()
+})
+
+test('tabs do nothing while a save is running', async ({ page }) => {
+  await page.goto('/bot-settings/instructions')
+  await page.locator('textarea#bot-body').fill('Body for tab-lock-during-save test.')
+
+  // Delay every server action POST so the save stays in-flight
+  await page.route('**/bot-settings/instructions', async route => {
+    if (route.request().method() === 'POST') {
+      await new Promise<void>(r => setTimeout(r, 1500))
+      await route.continue()
+    } else {
+      await route.continue()
+    }
+  })
+
+  await page.getByRole('button', { name: 'Save' }).click()
+
+  // While saving (saving=true → busy=true), switchKind returns immediately.
+  await page.locator('[data-tab=tone]').click()
+  await expect(page).not.toHaveURL(/[?&]tab=tone/)
+
+  // Let the save complete
+  await expect(page.getByRole('status')).toContainText('Saved.', { timeout: 10_000 })
+  await page.unroute('**/bot-settings/instructions')
+})
+
+test('Restore is disabled while a tab is loading', async ({ page }) => {
+  await page.goto('/bot-settings/instructions')
+
+  // Save once so the history panel has a Restore button
+  await page.locator('textarea#bot-body').fill('Body for Restore-disabled-during-load test.')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('status')).toContainText('Saved.')
+
+  // Open history panel \u2192 Restore button enabled
+  await page.getByRole('button', { name: /Change history/ }).click()
+  const restoreBtn = page.getByRole('button', { name: 'Restore' }).first()
+  await expect(restoreBtn).toBeVisible({ timeout: 10_000 })
+  await expect(restoreBtn).toBeEnabled()
+
+  // Delay the tab-switch action so switching=true (and busy=true) stays long enough to assert
+  await page.route('**/bot-settings/instructions', async route => {
+    if (route.request().method() === 'POST') {
+      await new Promise<void>(r => setTimeout(r, 1500))
+      await route.continue()
+    } else {
+      await route.continue()
+    }
+  })
+
+  // Click Tone — setSwitching(true) fires synchronously \u2192 busy=true \u2192 Restore disabled
+  await page.locator('[data-tab=tone]').click()
+  await expect(restoreBtn).toBeDisabled()
+
+  // Let the switch complete
+  await expect(page).toHaveURL(/[?&]tab=tone/, { timeout: 10_000 })
+  await page.unroute('**/bot-settings/instructions')
+})
+
+test('failed tab load shows "Connection error." not no-entry message, Retry reloads', async ({ page }) => {
+  await page.goto('/bot-settings/instructions')
+
+  // Fail the tab-switch action by returning HTTP 200 with an unparseable body.
+  // Next.js 16 retries server actions on non-2xx / abort responses before the
+  // caller's .catch() fires; it retries once after a 200+invalid parse failure.
+  // We therefore block the first two POSTs (original + one internal retry) so the
+  // error finally reaches switchKind's .catch(), which sets loadError.
+  // The third POST (Retry button click) goes through normally.
+  let postsSeen = 0
+  await page.route('**/bot-settings/instructions', async route => {
+    if (route.request().method() === 'POST') {
+      postsSeen++
+      if (postsSeen <= 2) {
+        await route.fulfill({ status: 200, contentType: 'text/plain', body: 'parse-error-bait' })
+      } else {
+        await route.continue()
+      }
+    } else {
+      await route.continue()
+    }
+  })
+
+  // Switch to Tone — both attempts fail → .catch() sets loadError → error panel
+  await page.locator('[data-tab=tone]').click()
+
+  // Error panel: <p role="alert"> (not the Next.js route-announcer <div role="alert">)
+  // The locator targets the paragraph specifically so there is no strict-mode violation.
+  await expect(page.locator('p[role="alert"]')).toContainText('Connection error.', { timeout: 10_000 })
+  await expect(page.getByText(/no single active/)).not.toBeVisible()
+
+  // Retry (third POST) succeeds \u2192 editor loads; error panel gone
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.locator('textarea#bot-body')).toBeVisible({ timeout: 10_000 })
+  await expect(page.locator('p[role="alert"]')).not.toBeVisible()
+
+  await page.unroute('**/bot-settings/instructions')
 })
 
 test('disclaimer mentions fixed rules example', async ({ page }) => {

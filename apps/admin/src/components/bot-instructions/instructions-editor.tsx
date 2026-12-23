@@ -255,8 +255,12 @@ export function InstructionsEditor({
 
     setSwitching(false)
     applyKindResult(next, result)
-    // B13: use ?tab= (consistent with Tabs component and pickTab())
-    router.replace(`/bot-settings/instructions${next === 'tone' ? '?tab=tone' : ''}`, { scroll: false })
+    // B13: use ?tab= (consistent with Tabs component and pickTab()).
+    // Only update the URL when the content actually loaded; on error the error panel
+    // must stay visible and router.replace would remount the component, clearing it.
+    if (result.ok || result.noEntry) {
+      router.replace(`/bot-settings/instructions${next === 'tone' ? '?tab=tone' : ''}`, { scroll: false })
+    }
   }
 
   // B3: Retry on load error — load the current tab directly (no double-switch closure).
@@ -271,6 +275,10 @@ export function InstructionsEditor({
       if (gen !== switchGenRef.current) return
       setSwitching(false)
       applyKindResult(kind, result)
+      // B13: sync URL after a successful retry (the error path skipped router.replace).
+      if (result.ok || result.noEntry) {
+        router.replace(`/bot-settings/instructions${kind === 'tone' ? '?tab=tone' : ''}`, { scroll: false })
+      }
     })()
   }
 
