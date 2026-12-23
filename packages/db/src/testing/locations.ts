@@ -4,7 +4,7 @@
  */
 import { COUNTRIES } from '../shared/countries'
 import { createServiceClient } from '../server'
-import { sql } from './archive'
+import { sql } from './guide-facts'
 
 /** The team member of the seed; written down as the person behind each change. */
 export const TEST_STAFF = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
@@ -42,18 +42,22 @@ export async function createLocationFixtures() {
       return sql(`select operation || ' ' || coalesce(changed_by::text, '-') from public.audit_log where record_id = '${recordId}' order by changed_at, id`)
         .split('\n').filter(Boolean)
     },
-    remove() {
-      const ids = countries.map(c => `'${c.id}'`).join(',')
-      const mine = `(select id from public.locations where id in (${ids}) or parent_id in (${ids}))`
-      sql(`
-        delete from public.audit_log where record_id in ${mine}
-          or record_id in (select id from public.location_field_values where location_id in ${mine})
-          or record_id in (select id from public.location_fact_runs where location_id in ${mine});
-        delete from public.location_fact_runs where location_id in ${mine};
-        delete from public.location_field_values where location_id in ${mine};
-        delete from public.location_guides where location_id in ${mine};
-        delete from public.locations where parent_id in (${ids});
-        delete from public.locations where id in (${ids})`)
-    },
+    remove: () => removeLocations(countries.map(c => c.id)),
   }
+}
+
+/** Countries with everything under them, and what was written down about it. */
+export function removeLocations(countryIds: string[]): void {
+  if (countryIds.length === 0) return
+  const ids = countryIds.map(id => `'${id}'`).join(',')
+  const mine = `(select id from public.locations where id in (${ids}) or parent_id in (${ids}))`
+  sql(`
+    delete from public.audit_log where record_id in ${mine}
+      or record_id in (select id from public.location_field_values where location_id in ${mine})
+      or record_id in (select id from public.location_fact_runs where location_id in ${mine});
+    delete from public.location_fact_runs where location_id in ${mine};
+    delete from public.location_field_values where location_id in ${mine};
+    delete from public.location_guides where location_id in ${mine};
+    delete from public.locations where parent_id in (${ids});
+    delete from public.locations where id in (${ids})`)
 }

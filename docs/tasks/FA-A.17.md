@@ -86,6 +86,16 @@ pnpm turbo run typecheck lint test build
 ```
 
 ## Decyzje techniczne
+Wszystkie z 2026-12-23.
+- Wspólne sprawdzanie wartości: `checkFactValue` / `factValueFromText` biorą definicję pola, a katalogi przewodników i lokalizacji są osobne · jedna reguła, dwa zestawy pól · odrzucone: kopia dla lokalizacji.
+- Wspólny wiersz pola (`FactRow`), panel rozmowy i przycisk przebiegu dla obu kart · ten sam wygląd i te same komunikaty · odrzucone: osobne komponenty.
+- **Reguła „ten fragment jest o tej lokalizacji"** (`isAboutLocation`): cytat musi zawierać nazwę lokalizacji jako całe słowa (bez wielkości liter i akcentów, dłuższa nazwa wygrywa) i żadnej innej znanej FA (także ukrytej) ani innego kraju; miejsce może stać obok swojego kraju. Nazwa powtórzona w dwóch krajach liczy się tylko z krajem obok · sprawdza ją kod, nie model · odrzucone: ocena modelu, sąsiednie wiadomości, baza przewodnika. Skutek: fakt powiedziany bez nazwy miejsca nie trafi do propozycji.
+- Wiadomości do przeczytania znajdowane po nazwie lokalizacji, najnowsze 600, po 100 na jedno wywołanie · skoro cytat musi zawierać nazwę, wyszukiwanie po znaczeniu nic nie dodaje, a kosztuje · odrzucone: indeks Voyage jak w FA-A.15.
+- Z maila przewodnika liczy się tylko część nad cytowaną historią (`withoutQuotedMail`, wydzielone z `mailCore`) · pod spodem często stoją nasze słowa · odrzucone: samo `direction = 'inbound'`.
+- Osobna trasa strony `/api/location-facts-read` · inne dane wejściowe i inny zakres wiadomości niż trasa przewodnika · odrzucone: rozszerzenie `/api/guide-facts-read`.
+- Linia ceny = nazwa pozycji (bez wielkości liter), obszar, długość, waluta, liczba osób · odrzucone: łączenie podobnych nazw.
+- Ask guide: miejsce pasuje, gdy nazwa zawiera się w tym, co podaje zapytanie, i zgadza się kraj; sama nazwa kraju nie wskazuje miejsca („Iceland" to nie „South Iceland").
+- Lista przewodników i ukrycie kraju niosą stan, który widziała osoba; inny stan w bazie = odmowa zamiast nadpisania.
 
 ## Notatki z realizacji
 - 2026-12-16, tj: lokalizacje idą tym samym torem, jako druga zakładka w Guides.

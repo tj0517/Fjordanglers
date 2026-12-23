@@ -33,7 +33,7 @@ test('confirming a proposal: confirmed, audited, one less to confirm', async ({ 
   await page.goto('/guides')
   const row = page.locator(`[data-guide="${guide.id}"]`)
   await expect(row).toContainText('NZ · Taupō (unconfirmed)')
-  await expect(row).toContainText('0/43 ✓')
+  await expect(row).toContainText('0/42 ✓')
   await expect(row).toContainText('2 to confirm')
 
   await row.click()
@@ -44,7 +44,7 @@ test('confirming a proposal: confirmed, audited, one less to confirm', async ({ 
 
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Guides' }).click()
   await expect(row).toContainText('1 to confirm')
-  await expect(row).toContainText('1/43 ✓')
+  await expect(row).toContainText('1/42 ✓')
   await expect(row).toContainText('(country unconfirmed)')
 
   expect((await guide.fields()).base.confirmed).toMatchObject({ id, decidedBy: STAFF_ID })
