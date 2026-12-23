@@ -6,7 +6,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { confirmSignup, listSignups, requestSignup, requestSignupUnlessConfirmed, signupStateOf } from './newsletter'
+import { confirmSignup, listSignups, requestSignup, requestSignupUnlessConfirmed, signupStateOf, unconfirmSignup } from './newsletter'
 import { createTestInquiries } from './testing/inquiries'
 import { localPsql } from './testing/guide-facts'
 
@@ -103,13 +103,13 @@ describe('requestSignupUnlessConfirmed', () => {
 describe('confirmSignup and the link', () => {
   it('confirming sets confirmed_at; confirming twice keeps the first date', async () => {
     const token = await signUp('twice')
-    await confirmSignup(token)
+    expect(await confirmSignup(token)).toBe(`twice${DOMAIN}`)
     const first = row(`twice${DOMAIN}`).confirmed_at
     expect(first).not.toBeNull()
     expect(await signupStateOf(token)).toEqual({ state: 'confirmed', current: true, list: 'news' })
 
     await new Promise(resolve => setTimeout(resolve, 20))
-    await confirmSignup(token)
+    expect(await confirmSignup(token)).toBeNull()
     expect(row(`twice${DOMAIN}`).confirmed_at).toBe(first)
   })
 
@@ -118,8 +118,17 @@ describe('confirmSignup and the link', () => {
     sql(`update public.newsletter_signups set token_expires_at = now() - interval '1 second' where email = 'expired${DOMAIN}'`)
 
     expect(await signupStateOf(token)).toEqual({ state: 'invalid', current: false, list: null })
-    await confirmSignup(token)
+    expect(await confirmSignup(token)).toBeNull()
     expect(row(`expired${DOMAIN}`).confirmed_at).toBeNull()
+  })
+
+  it('back to unconfirmed: that list only, and the next link confirms it again', async () => {
+    await confirmSignup(await signUp('again'))
+    await confirmSignup(await signUp('again', 'crew words', 'season_one_crew'))
+    await unconfirmSignup(` Again${DOMAIN}`, 'news')
+    expect(row(`again${DOMAIN}`).confirmed_at).toBeNull()
+    expect(row(`again${DOMAIN}`, 'season_one_crew').confirmed_at).not.toBeNull()
+    expect(await confirmSignup(await signUp('again'))).toBe(`again${DOMAIN}`)
   })
 
   it('RED: an unknown or malformed token confirms nothing and reads as invalid', async () => {

@@ -20,6 +20,7 @@ import { crewOfferOpen, SEASON_PAGE_PATH, type SeasonPageTexts } from '@fa/db/sh
 import { getAppUrl } from '@/lib/app-url'
 import { previewAccess } from '@/lib/cms/preview-access'
 import { sendNewsletterConfirmEmail } from '@/lib/email'
+import { askAgainIfOptedOut } from '@/lib/newsletter/consent'
 import { checkEmailLimit, checkIpLimit, clientIpFromHeaders, type RateLimitDecision } from '@/lib/rate-limit/inquiries'
 
 export const runtime = 'nodejs'
@@ -63,6 +64,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Hidden page without preview access, or an offer that has ended: there is no form to have come from.
     if (texts == null || (list === 'season_one_crew' && !crewOfferOpen(texts))) return NextResponse.json({ error: 'Closed' }, { status: 410 })
     const consentText = list === 'season_one_crew' ? texts.crewConsent : texts.signConsent
+    // For every address alike, so the time of the answer tells nothing either.
+    await askAgainIfOptedOut(email, list)
     const token = await requestSignup({ email, list, consentText, sourcePath: SEASON_PAGE_PATH })
     await sendNewsletterConfirmEmail({ to: email, texts, confirmUrl: `${await getAppUrl()}/newsletter/confirm/${token}` })
     return ok()

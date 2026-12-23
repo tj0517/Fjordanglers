@@ -16,6 +16,7 @@ import type { NoOfferFormType } from '@fa/db/shared/landing/form-rules'
 import { INQUIRY_NEWSLETTER_CONSENT } from '@fa/db/shared/newsletter'
 import { sendNewsletterConfirmEmail } from '@/lib/email'
 import { env } from '@/lib/env'
+import { askAgainIfOptedOut } from '@/lib/newsletter/consent'
 import { checkEmailLimit, checkIpLimit } from '@/lib/rate-limit/inquiries'
 
 type Db = ReturnType<typeof createServiceClient>
@@ -53,6 +54,7 @@ export async function signUpFromInquiry(db: Db, { email, ip, page }: { email: st
     // Without the mail's words nobody could confirm, so nothing is kept either.
     if (sourcePath == null || texts == null) throw new Error(sourcePath == null ? 'the page is unknown' : 'no texts for the mail')
 
+    await askAgainIfOptedOut(email, 'news')
     const token = await requestSignupUnlessConfirmed({ email, list: 'news', consentText: INQUIRY_NEWSLETTER_CONSENT, sourcePath })
     if (token == null) return
     await sendNewsletterConfirmEmail({ to: email.trim(), texts, confirmUrl: `${env.NEXT_PUBLIC_APP_URL}/newsletter/confirm/${token}` })

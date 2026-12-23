@@ -2,7 +2,7 @@
 id: FA-A.27
 title: Prośba do przewodnika o day trip z karty zapytania
 stage: A
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -72,3 +72,4 @@ pnpm turbo run typecheck lint test build
 - 2026-12-21, tj: Dates are editable in the dialog; a change updates the inquiry.
 - 2026-12-21, tj: Start when a pipeline frees up.
 - 2026-12-21, tj (review 1): podgląd przyjęty bez uwag; daty i ich zdarzenie mają być jedną transakcją — nowa funkcja w migracji #306; flaky `card-offer.test.ts` naprawiam osobnym PR, tylko jeśli znów będzie czerwony; dopisać wyjście `wf-pipe` do raportu.
+- 2026-12-23: zamknięte (tj). PR #307 na produkcji od 2026-12-22, podgląd przyjęty 21.12.

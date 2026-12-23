@@ -1,7 +1,8 @@
 /**
  * FA-7.21 — the newsletter checkbox of the inquiry forms: `newsletter: true` beside an inquiry asks for
  * a sign-up. Integration test against the LOCAL database: the real route, the real sign-up functions and
- * the real texts of /2027, which is hidden there. Mocked: the e-mails, the AI calls, the rate limiter
+ * the real texts of /2027, which is hidden there. Mocked: the e-mails, what Resend
+ * knows about an address, the AI calls, the rate limiter
  * (switchable) and `after()` (a queue the test flushes).
  */
 
@@ -27,6 +28,12 @@ vi.mock('@/lib/env', async (orig) => {
 const mail = vi.hoisted(() => ({ fa: vi.fn(), angler: vi.fn(), confirm: vi.fn() }))
 vi.mock('@/lib/email', () => ({
   sendInquiryReceivedFaEmail: mail.fa, sendInquiryReceivedAnglerEmail: mail.angler, sendNewsletterConfirmEmail: mail.confirm,
+}))
+
+const optedOut = vi.hoisted(() => new Set<string>())
+vi.mock('@/lib/newsletter/resend', async (orig) => ({
+  ...(await orig<typeof import('@/lib/newsletter/resend')>()),
+  readContact: async (email: string) => (optedOut.has(email) ? { email, unsubscribed: true } : null),
 }))
 
 const limit = vi.hoisted(() => ({ ip: false, email: false }))
@@ -174,6 +181,17 @@ describe('POST /api/inquiries with the newsletter checkbox', () => {
     const shape = (a: typeof known) => ({ ...a, body: { ...a.body, id: 'id' } })
     expect(shape(known)).toEqual(shape(fresh))
     expect(shape(known)).toEqual(shape(unticked))
+  })
+
+  it('confirmed once, unsubscribed since, and ticks the box again: a new link, and only it puts them back on the list', async () => {
+    const email = `returns@${DOMAIN}`
+    await confirmSignup(await requestSignup({ email, list: 'news', consentText: 'The first words.', sourcePath: '/2027' }))
+    optedOut.add(email)
+    await post(noOffer(email, { newsletter: true }))
+    expect(await signupsOf(email)).toMatchObject([{ confirmed_at: null, consent_text: INQUIRY_NEWSLETTER_CONSENT }])
+    const { confirmUrl } = mail.confirm.mock.calls[0]![0] as { confirmUrl: string }
+    expect(await confirmSignup(confirmUrl.split('/').pop()!)).toBe(email)
+    expect((await signupsOf(email))[0]!.confirmed_at).not.toBeNull()
   })
 
   it('RED: the sign-up throws → still 201, the inquiry in the database, its mails sent; the log names no address or token', async () => {

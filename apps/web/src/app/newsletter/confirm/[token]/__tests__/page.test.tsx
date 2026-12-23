@@ -13,9 +13,11 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { requestSignup } from '@fa/db/newsletter'
 import { createServiceClient } from '@fa/db/server'
 
-const live = vi.hoisted(() => ({ page: vi.fn() }))
+const live = vi.hoisted(() => ({ page: vi.fn(), consent: vi.fn() }))
 vi.mock('@fa/db/season-page', async original => ({ ...(await original<typeof import('@fa/db/season-page')>()), getSeasonPage: live.page }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('next/server', async original => ({ ...(await original<typeof import('next/server')>()), after: (work: () => unknown) => work() }))
+vi.mock('@/lib/newsletter/consent', () => ({ recordConsent: live.consent }))
 
 import { confirmNewsletterSignup } from '@/actions/newsletter'
 import SeasonPage from '@/app/2027/page'
@@ -41,6 +43,7 @@ const visible = async () => {
 
 beforeEach(async () => {
   live.page.mockReset()
+  live.consent.mockReset()
   await db.from('newsletter_signups').delete().like('email', `%${DOMAIN}`)
 })
 afterAll(async () => { await db.from('newsletter_signups').delete().like('email', `%${DOMAIN}`) })
@@ -57,6 +60,7 @@ describe('the confirmation link while the page is off', () => {
 
     await confirmNewsletterSignup(token)
     expect(await confirmedAt('switched')).not.toBeNull()
+    expect(live.consent).toHaveBeenCalledExactlyOnceWith(`switched${DOMAIN}`)
     expect((await open(token)).props.heading).toBe(TEXTS.confirmedHeading)
     await expect(SeasonPage()).rejects.toMatchObject(NOT_FOUND)
   })
@@ -71,6 +75,7 @@ describe('the confirmation link while the page is off', () => {
       await confirmNewsletterSignup(other)
     }
     expect(await confirmedAt('expired')).toBeNull()
+    expect(live.consent).not.toHaveBeenCalled()
   })
 
   it('RED: a confirmed link past its 7 days is a 404 while the page is off', async () => {

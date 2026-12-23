@@ -8,6 +8,7 @@ vi.mock('@/lib/rate-limit/factory', () => ({ getRateLimiter: mocks.limiter }))
 vi.mock('@/lib/cms/preview-access', () => ({ previewAccess: async () => null }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'https://site.test' }))
 vi.mock('@/lib/email', () => ({ sendNewsletterConfirmEmail: mocks.send }))
+vi.mock('@/lib/newsletter/consent', () => ({ askAgainIfOptedOut: vi.fn() }))
 vi.mock('@fa/db/newsletter', () => ({ requestSignup: mocks.request }))
 vi.mock('@fa/db/season-page', () => ({ getSeasonPage: async () => ({ crewLastDay: '2999-01-01', crewConsent: 'crew words', signConsent: 'news words' }), getSeasonPagePreview: vi.fn() }))
 
