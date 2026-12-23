@@ -147,3 +147,21 @@ describe('the history', () => {
     expect(html).toContain('Some new type')
   })
 })
+
+it('history: the guide, the voucher and the amount of a paid client (FA-A.34)', () => {
+  const said = (e: CardEvent) => { const { what, details } = eventText(e, NOW); return [what, details?.replaceAll('\u00a0', ' ') ?? null] }
+  const amount = { amount_cents: 200000, currency: 'EUR' }
+  expect([
+    event('guide.assigned', { guideName: 'Kari Nordmann', payload: { previous_guide_id: null } }),
+    event('guide.assigned', { guideName: 'Kari Nordmann', payload: { previous_guide_id: 'x' } }),
+    event('trip.no_dates_allowed', { payload: { reason: 'voucher' } }),
+    event('guide.amount_set', { payload: { ...amount, lines: [] } }),
+    event('guide.amount_set', { payload: { ...amount, lines: [{ name: 'Guiding, 4 days', cents: 160000 }, { name: 'Boat', cents: 40000 }] } }),
+  ].map(said)).toEqual([
+    ['Guide assigned: Kari Nordmann', null],
+    ['Guide changed: Kari Nordmann', null],
+    ['No dates allowed: voucher', null],
+    ['Guide amount set', 'EUR 2 000'],
+    ['Guide amount set', 'EUR 2 000 (Guiding, 4 days EUR 1 600; Boat EUR 400)'],
+  ])
+})

@@ -22,6 +22,7 @@ function day(value: string, thisYear: string): string {
 function datesText(trip: CareTrip, thisYear: string): string {
   const show = ({ start, end }: TripDates) => (start === end ? day(start, thisYear) : `${day(start, thisYear)} – ${day(end, thisYear)}`)
   if (trip.dates != null) return show(trip.dates)
+  if (trip.noDates) return 'No dates · voucher'
   return trip.prefill == null ? 'no dates' : `${show(trip.prefill)} (client, not confirmed)`
 }
 

@@ -240,8 +240,13 @@ export interface GuideRequestListItem {
   canOpen:          boolean
 }
 
-/** Trips FA cancelled or lost are not shown to the guide (as on the page before FA-M.13). */
-const HIDDEN_INQUIRY_STATUSES = '("cancelled","lost")'
+/**
+ * "My Trips" is for accepting and declining (tj 2026-12-23): once the client has paid, the trip leaves
+ * the list and its page. A guide's clients are read through @fa/core/inquiries/guide-clients (FA-A.34).
+ */
+export const PAID_INQUIRY_STATUSES = '("paid","handed_over","completed")'
+/** Nor are trips FA cancelled or lost shown in the list (as on the page before FA-M.13). */
+const HIDDEN_INQUIRY_STATUSES = '("cancelled","lost","paid","handed_over","completed")'
 
 /**
  * The signed-in guide's requests, newest first (tj 2026-11-18, decision B): every request record sent

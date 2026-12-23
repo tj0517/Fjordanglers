@@ -24,6 +24,7 @@ async function save(inquiryId: string, write: () => Promise<void>): Promise<Save
     }
   }
   revalidatePath('/care')
+  revalidatePath('/inquiries')
   revalidatePath(`/inquiries/${inquiryId}`)
   return result
 }

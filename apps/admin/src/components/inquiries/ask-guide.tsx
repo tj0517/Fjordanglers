@@ -3,13 +3,11 @@
 import { useState } from 'react'
 import type { GuideRequestChoices } from '@fa/core/guide-requests/choices'
 import { askGuide, type AskGuideAnswer } from '@/actions/guide-requests'
-import { rankText } from '@/lib/location-text'
 import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
+import { GuideOptions } from './guide-options'
 
 type Via = 'app' | 'whatsapp'
 type Sent = Extract<AskGuideAnswer, { ok: true }>
-
-const GROUPS = [['place', 'Guides for this place'], ['country', 'Guides for this country'], ['other', 'Other guides']] as const
 
 interface Props {
   inquiryId: string
@@ -34,7 +32,6 @@ export function AskGuide({ inquiryId, choices }: Props) {
 
   const guide = choices.guides.find(g => g.id === guideId) ?? null
   const whatsApp = guide?.hasWhatsApp === true
-  const groups = GROUPS.map(([key, label]) => ({ key, label, guides: choices.guides.filter(g => g.group === key) })).filter(g => g.guides.length > 0)
 
   function start() {
     setOpen(true); setSent(null); setError(null); setCopied(false)
@@ -69,14 +66,7 @@ export function AskGuide({ inquiryId, choices }: Props) {
               <span className={SMALL_LABEL}>Guide</span>
               <select className={INPUT} required disabled={busy} value={guideId}
                 onChange={e => { setGuideId(e.target.value); setVia('app') }}>
-                <option value="">Choose a guide</option>
-                {groups.map(({ key, label, guides }) => (
-                  <optgroup key={key} label={groups.length === 1 && key === 'other' ? 'Guides' : label}>
-                    {guides.map(g => (
-                      <option key={g.id} value={g.id}>{g.at == null ? g.name : `${g.name} — ${g.at.location}, ${rankText(g.at.rank)}`}</option>
-                    ))}
-                  </optgroup>
-                ))}
+                <GuideOptions guides={choices.guides} />
               </select>
             </label>
 

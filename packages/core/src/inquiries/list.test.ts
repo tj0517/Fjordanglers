@@ -171,7 +171,7 @@ it('phases: handed_over is Paid, sections, postponed facts, the summary; only fi
   expect(of(2)).toMatchObject({ section: 'open', summary: 'Czeka na link', nextStep: 'Wysłać link do wpłaty.', clientWrote: false })
   expect([of(0).nextStep, of(3).nextStep]).toEqual([null, null])   // nothing written by the AI; an empty next step
   expect(Object.keys(of(2)).sort()).toEqual([
-    'clientWrote', 'country', 'email', 'followUp', 'id', 'lastActivityAt', 'lastMessage', 'name', 'nextStep', 'partySize', 'phase',
+    'clientWrote', 'country', 'email', 'followUp', 'id', 'lastActivityAt', 'lastMessage', 'missing', 'name', 'nextStep', 'partySize', 'phase',
     'postponedUntil', 'section', 'silence', 'summary', 'tripLength', 'unread', 'waitingForUs',
   ])
 })

@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createClient, createServiceClient } from '@fa/db/server'
+import { PAID_INQUIRY_STATUSES } from '@/lib/guide-requests/requests'
 import { TripAcceptancePanel } from './TripAcceptancePanel'
 import { PageInfo } from '@/components/dashboard/page-info'
 import { PAGE_INFO } from '@/components/dashboard/page-info-texts'
@@ -46,13 +47,14 @@ export default async function GuideTripDetailPage({
   // The layout shows the no-listing notice before this page renders; this is a fallback.
   if (guide == null) notFound()
 
-  // Fetch inquiry — only if assigned to this guide (ownership check)
+  // Fetch inquiry — only if assigned to this guide (ownership check) and not paid yet (FA-A.34)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: rawInquiry } = await (svc as any)
     .from('inquiries')
     .select('id, angler_name, angler_country, party_size, requested_dates, message, guide_acceptance, guide_decline_reason')
     .eq('id', id)
     .eq('assigned_guide_id', guide.id)
+    .not('status', 'in', PAID_INQUIRY_STATUSES)
     .single()
 
   if (rawInquiry == null) notFound()
