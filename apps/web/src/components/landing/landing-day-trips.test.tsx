@@ -20,7 +20,7 @@
  * no inquiry — is proven against the local database (.fa-proofs/FA-7.04/form-walk.txt): the API's
  * mocked unit tests cannot prove a status filter.
  */
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach, beforeAll } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import grainCss from '@/components/site/grain.module.css'
 import type { LandingPage, LandingRefs, LandingSection } from '@fa/db/shared/landing/page'
@@ -31,6 +31,10 @@ vi.mock('@/lib/gtag', async importOriginal => ({ ...(await importOriginal<typeof
 
 import LandingPageView from './landing-page-view'
 import { trackSubmitLeadForm } from '@/lib/gtag'
+import { loadPhoneField } from '@/lib/forms/phone'
+
+// The phone field is fetched on demand; here it is loaded before the forms are drawn (its plain stand-in: phone-field.test.tsx).
+beforeAll(() => loadPhoneField())
 
 const CLASSIC = 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e202'
 const BIG_FISH = 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101'

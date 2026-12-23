@@ -87,10 +87,10 @@ function body(email: string, withBrief = false) {
   }
 }
 
-async function post(email: string, ip: string | null, withBrief = false): Promise<Response> {
+async function post(email: string, ip: string | null, withBrief = false, extra: Record<string, string> = {}): Promise<Response> {
   const { POST } = await import('@/app/api/inquiries/route')
-  const headers: Record<string, string> = { 'content-type': 'application/json' }
-  if (ip != null) headers['cf-connecting-ip'] = ip
+  const headers: Record<string, string> = { 'content-type': 'application/json', ...extra }
+  if (ip != null) headers['x-vercel-forwarded-for'] = ip
   return POST(new NextRequest('http://localhost/api/inquiries', {
     method: 'POST',
     headers,
@@ -166,6 +166,12 @@ describe('POST /api/inquiries — rate limit per IP', () => {
     const json = await res.json()
     expect(Object.keys(json)).toEqual(['error'])
     expectNothingHappened()
+  })
+
+  it('RED: a cf-connecting-ip sent by the client changes nothing: a new one on every request, the 6th still gets 429', async () => {
+    const forged = (n: number) => ({ 'cf-connecting-ip': `198.51.100.${n}` })
+    for (let i = 1; i <= 5; i++) expect((await post(`angler${i}@example.com`, '203.0.113.7', false, forged(i))).status).toBe(201)
+    expect((await post('angler6@example.com', '203.0.113.7', false, forged(6))).status).toBe(429)
   })
 
   it('another IP is not affected by the first one being blocked', async () => {

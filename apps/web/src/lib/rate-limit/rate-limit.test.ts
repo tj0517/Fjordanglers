@@ -76,23 +76,24 @@ describe('createMemoryLimiter', () => {
 })
 
 describe('clientIpFromHeaders', () => {
-  it('reads cf-connecting-ip and trims it', () => {
-    expect(clientIpFromHeaders(new Headers({ 'cf-connecting-ip': ' 203.0.113.9 ' }))).toBe('203.0.113.9')
+  it('reads x-vercel-forwarded-for and trims it', () => {
+    expect(clientIpFromHeaders(new Headers({ 'x-vercel-forwarded-for': ' 203.0.113.9 ' }))).toBe('203.0.113.9')
   })
 
   it('lowercases IPv6', () => {
-    expect(clientIpFromHeaders(new Headers({ 'cf-connecting-ip': '2001:DB8::1' }))).toBe('2001:db8::1')
+    expect(clientIpFromHeaders(new Headers({ 'x-vercel-forwarded-for': '2001:DB8::1' }))).toBe('2001:db8::1')
   })
 
-  it('ignores x-forwarded-for and x-real-ip (they carry the Cloudflare edge IP)', () => {
-    const h = new Headers({ 'x-forwarded-for': '198.51.100.1', 'x-real-ip': '198.51.100.2' })
-    expect(clientIpFromHeaders(h)).toBeNull()
+  it('RED: ignores every other address header, a forged cf-connecting-ip included — alone and beside the real one', () => {
+    const others = { 'cf-connecting-ip': '198.51.100.3', 'x-forwarded-for': '198.51.100.1', 'x-real-ip': '198.51.100.2' }
+    expect(clientIpFromHeaders(new Headers(others))).toBeNull()
+    expect(clientIpFromHeaders(new Headers({ ...others, 'x-vercel-forwarded-for': '203.0.113.9' }))).toBe('203.0.113.9')
   })
 
   it('returns null when the header is missing or not an IP address', () => {
     expect(clientIpFromHeaders(new Headers())).toBeNull()
-    expect(clientIpFromHeaders(new Headers({ 'cf-connecting-ip': 'not-an-ip' }))).toBeNull()
-    expect(clientIpFromHeaders(new Headers({ 'cf-connecting-ip': '1.2.3.4, 5.6.7.8' }))).toBeNull()
+    expect(clientIpFromHeaders(new Headers({ 'x-vercel-forwarded-for': 'not-an-ip' }))).toBeNull()
+    expect(clientIpFromHeaders(new Headers({ 'x-vercel-forwarded-for': '1.2.3.4, 5.6.7.8' }))).toBeNull()
   })
 })
 
@@ -194,7 +195,7 @@ describe('checkIpLimit — missing client IP (decision 2, fail-open for the IP d
     expect(await checkIpLimit(null)).toEqual({ blocked: false })
     expect(limit).not.toHaveBeenCalled()
     expect(warn).toHaveBeenCalledTimes(1)
-    expect(String(warn.mock.calls[0][0])).toMatch(/cf-connecting-ip/i)
+    expect(String(warn.mock.calls[0][0])).toMatch(/x-vercel-forwarded-for/i)
   })
 
   it('with the header present there is no warning even in production', async () => {

@@ -33,8 +33,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { CREAM, INK, PAGE_BG, MUTED, NAVY } from '@/components/site/ui'
-import { phoneError } from '@/components/inquiry-wizard/wizard-state'
-import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, phoneDescribedBy } from '@/components/forms/fields'
+import { NO_PHONE, phoneError, phoneFields, type PhoneAnswer } from '@/lib/forms/phone'
+import { NewsletterCheck, NewsletterNextStep } from '@/components/forms/newsletter'
+import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
 import { FormSteps } from '@/components/forms/form-steps'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
@@ -56,7 +57,7 @@ import type { FormTexts, WadingLevel } from '@fa/db/shared/forms/form-texts'
 const EXPERIENCE_OPTIONS = ['New to fly fishing', 'Some experience', 'Experienced'] as const
 const STAY_OPTIONS = ['Lodge, arranged by the guide', 'Own base (hotel, campervan)', 'Not sure yet'] as const
 
-export type PlanFormValues = {
+export type PlanFormValues = PhoneAnswer & {
   name: string
   email: string
   country: string
@@ -73,11 +74,12 @@ export type PlanFormValues = {
   species: string[]
   speciesAny: boolean
   stay: string
-  phone: string
+  /** The newsletter checkbox (FA-7.21): never required. */
+  newsletter: boolean
 }
 
-/** The answers typed as text (the fields `text` / `choose` draw). */
-type TextKey = { [K in keyof PlanFormValues]: PlanFormValues[K] extends string ? K : never }[keyof PlanFormValues]
+/** The answers typed as text, each a field of its own (the fields `text` / `choose` draw). */
+type TextKey = { [K in StepField<'plan_form'>]: PlanFormValues[K] extends string ? K : never }[StepField<'plan_form'>]
 
 type Errors = Partial<Record<keyof PlanFormValues, string>>
 
@@ -86,7 +88,7 @@ const NO_DATES: DatesValue = { mode: 'flexible', dateFrom: '', days: 1, dates: [
 
 const EMPTY: PlanFormValues = {
   name: '', email: '', country: '', dateWindow: '', days: '', anglers: '', nonAnglers: '', experience: '',
-  wading: null, wadingNote: '', species: [], speciesAny: false, stay: '', phone: '',
+  wading: null, wadingNote: '', species: [], speciesAny: false, stay: '', ...NO_PHONE, newsletter: false,
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_PEOPLE = 20
@@ -141,9 +143,8 @@ export function planFormBody(v: PlanFormValues, plan: { title: string; guideFirs
     angler_name: v.name.trim(),
     angler_email: v.email.trim(),
     angler_country: v.country === '' ? null : v.country,
-    angler_phone: v.phone.trim() === '' ? null : v.phone.trim(),
-    // 'ZZ' is "somewhere else" — not a dialling region.
-    angler_phone_country: v.country === '' || v.country === 'ZZ' ? null : v.country,
+    ...phoneFields(v, v.country),
+    newsletter: v.newsletter,
     party_size: wholeNumber(v.anglers) ?? 1,
     requested_dates: [] as string[],
     message: planFormMessage(v, plan),
@@ -156,7 +157,7 @@ export function planFormBody(v: PlanFormValues, plan: { title: string; guideFirs
 /** The field of the step map's key, focused when it is the first with an error. */
 function focusField(form: string, key: string) {
   const host = document.querySelector(`[data-testid="${form}"] [data-field="${key}"]`)
-  host?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
+  host?.querySelector<HTMLElement>(key === 'phone' ? 'input' : 'input:not([type=hidden]), select, textarea')?.focus()
 }
 
 const PEOPLE_HINT = `1–${MAX_PEOPLE}`
@@ -179,11 +180,19 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
   const trapRef = useRef<HTMLInputElement | null>(null)
   const shownAt = useRef<number | null>(null)
   const sending = useRef(false)
+  // The answers are cleared once sent; the thank-you still has to know.
+  const [newsletterAsked, setNewsletterAsked] = useState(false)
   const landing = useLandingMeasure()
 
   useEffect(() => { shownAt.current = performance.now() }, [])
 
-  const setValue = (key: TextKey) => (value: string) => setValues(v => ({ ...v, [key]: value }))
+  /** An edited field's error goes at once, not at the next "Continue" (as in the offer's form). */
+  const clearError = (field: StepField<'plan_form'>) => setErrors(e => (e[field] == null ? e : { ...e, [field]: undefined }))
+  const edit = (field: StepField<'plan_form'>, patch: Partial<PlanFormValues>) => {
+    setValues(v => ({ ...v, ...patch }))
+    clearError(field)
+  }
+  const setValue = (key: TextKey) => (value: string) => edit(key, { [key]: value })
 
   async function send() {
     if (sending.current) return
@@ -213,6 +222,7 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
         }),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      setNewsletterAsked(values.newsletter)
       setState('done')
       // Same Ads/GA call as the v2 form; the trip name is the plan's title or the page — never a guide's name.
       // Not on the admin preview (landing-measure): its test sends are not leads.
@@ -252,6 +262,7 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
       <div role="status" className="b3d f-body flex flex-col gap-2 rounded-[20px] p-6" style={{ background: PAGE_BG, color: NAVY }} data-testid="plan-form-done">
         <p className="f-display m-0 text-[22px] font-bold">Thank you — your inquiry is in.</p>
         <p className="m-0 text-[15.5px]" style={{ color: MUTED }}>We will write back by e-mail, usually within a working day. Nothing to pay until your guide confirms the dates.</p>
+        {newsletterAsked && <p className="m-0 text-[15.5px]" style={{ color: MUTED }}><NewsletterNextStep /></p>}
       </div>
     )
   }
@@ -297,8 +308,8 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
         texts={texts}
         value={values.wading}
         note={values.wadingNote}
-        onChange={wading => setValues(v => ({ ...v, wading }))}
-        onNote={wadingNote => setValues(v => ({ ...v, wadingNote }))}
+        onChange={wading => edit('wading', { wading })}
+        onNote={wadingNote => edit('wading', { wadingNote })}
       />
     ),
     species: (
@@ -308,15 +319,15 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
         texts={texts}
         species={species}
         value={{ species: values.species, any: values.speciesAny }}
-        onChange={next => setValues(v => ({ ...v, species: [...next.species], speciesAny: next.any }))}
+        onChange={next => edit('species', { species: [...next.species], speciesAny: next.any })}
       />
     ),
     stay: <Field id="plan-stay" field="stay" label="Where to stay" optional error={errors.stay}>{choose('stay', STAY_OPTIONS)}</Field>,
     name: <Field id="plan-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="plan-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
     phone: (
-      <Field id="plan-phone" field="phone" label="Phone" required error={errors.phone} hint={<SmsConsentHint />}>
-        <PhoneInput id="plan-phone" name="phone" value={values.phone} onChange={e => setValue('phone')(e.target.value)} placeholder="+1 …" {...err('phone')} describedBy={phoneDescribedBy('plan-phone', errors.phone != null)} />
+      <Field id="plan-phone" field="phone" label="Phone" optional error={errors.phone}>
+        <PhoneInput id="plan-phone" name="phone" answer={values} travellingFrom={values.country} onAnswer={patch => setValues(v => ({ ...v, ...patch }))} onEdit={() => clearError('phone')} {...err('phone')} />
       </Field>
     ),
     country: (
@@ -324,6 +335,7 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
         <SelectField id="plan-country" name="country" value={values.country} onChange={setValue('country')} options={ANGLER_COUNTRIES.map(c => ({ value: c.code, label: c.name }))} autoComplete="country" />
       </Field>
     ),
+    newsletter: <NewsletterCheck checked={values.newsletter} onChange={newsletter => edit('newsletter', { newsletter })} />,
   }
 
   return (
@@ -352,7 +364,7 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
       renderStep={i => (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {stepFields('plan_form', i).map(key => (
-            <div key={key} className={key === 'days' || key === 'dateWindow' || key === 'wading' || key === 'species' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
+            <div key={key} className={key === 'days' || key === 'dateWindow' || key === 'wading' || key === 'species' || key === 'newsletter' ? 'sm:col-span-2' : ''}>{FIELDS[key]}</div>
           ))}
         </div>
       )}

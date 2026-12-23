@@ -16,11 +16,13 @@ const SEASON_ONE_END = '2027-01-01T00:00:00+01:00'
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
 
+type SignupRequest = { email: string; list: NewsletterList; consentText: string; sourcePath: string }
+
 /**
  * Keeps the request and returns the token for the confirmation link. Asking again replaces the link;
  * an address that is already confirmed stays confirmed, with the consent it was confirmed under.
  */
-export async function requestSignup(input: { email: string; list: NewsletterList; consentText: string; sourcePath: string }): Promise<string> {
+export async function requestSignup(input: SignupRequest): Promise<string> {
   const db = createServiceClient()
   const email = input.email.trim().toLowerCase()
   const token = randomBytes(32).toString('base64url')
@@ -37,6 +39,17 @@ export async function requestSignup(input: { email: string; list: NewsletterList
   }, { onConflict: 'email,list' })
   if (error != null) throw new Error(`newsletter_signups save failed: ${error.message}`)
   return token
+}
+
+/**
+ * `requestSignup` for a form that has another purpose (an inquiry, FA-7.21): an address already on the
+ * list is left exactly as it is and there is no link to send, so null.
+ */
+export async function requestSignupUnlessConfirmed(input: SignupRequest): Promise<string | null> {
+  const { data, error } = await createServiceClient().from('newsletter_signups').select('id')
+    .eq('email', input.email.trim().toLowerCase()).eq('list', input.list).not('confirmed_at', 'is', null).maybeSingle()
+  if (error != null) throw new Error(`newsletter_signups read failed: ${error.message}`)
+  return data != null ? null : requestSignup(input)
 }
 
 type SignupState = 'pending' | 'confirmed' | 'invalid'

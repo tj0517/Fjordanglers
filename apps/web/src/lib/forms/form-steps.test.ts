@@ -38,15 +38,16 @@ describe('the step map', () => {
       for (const key of errors) expect(keysOf(step).has(key), `${key} on step ${step}`).toBe(true)
     }
     expect(Object.keys(validateStep(1, empty, rules)).sort()).toEqual(['anglers', 'flexMonth'])
-    // tj 2026-12-13: only the skill is required on Details; the phone on Contact, the last name not.
+    // tj 2026-12-13: only the skill is required on Details; tj 2026-12-23: the phone and the last name on Contact are not.
     expect(Object.keys(validateStep(2, empty, rules)).sort()).toEqual(['skillLevel'])
-    expect(Object.keys(validateStep(3, empty, rules)).sort()).toEqual(['country', 'email', 'firstName', 'phone'])
+    expect(Object.keys(validateStep(3, empty, rules)).sort()).toEqual(['country', 'email', 'firstName'])
   })
 
-  it('red: a phone with too few digits fails; a real one with spaces, a plus and dashes passes', () => {
+  it('red: a phone with too few digits fails; none, or a real one with spaces, a plus and dashes passes', () => {
     const rules: WizardPageRules = { minDays: 1, maxDays: null, pickDays: false }
     const filled: WizardAnswers = { ...initialAnswers(rules), firstName: 'Jo', email: 'jo@example.com', country: 'US' }
     expect(validateStep(3, { ...filled, phone: '12 34' }, rules).phone).toBeDefined()
+    expect(validateStep(3, { ...filled, phone: '' }, rules)).toEqual({})
     expect(validateStep(3, { ...filled, phone: '+1 (415) 555-0134' }, rules)).toEqual({})
   })
 })
