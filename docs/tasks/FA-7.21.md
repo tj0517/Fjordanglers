@@ -120,6 +120,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build
 - **2026-12-22, tj:** kolejność pól zostaje bez zmian, także tam, gdzie telefon jest przed „Travelling from”.
 - **2026-12-22, tj:** obraz z „Jak to ma wyglądać” zatwierdzony.
 - **2026-12-22, tj:** polityka prywatności: „next to the button” → „next to the button or checkbox”, nic więcej.
+- **2026-12-23:** po wiadomości z podglądem (adresy, miejsca do obejrzenia, pytanie „co zmienić, czy mogę wypchnąć gałąź i otworzyć PR?”) tj odpisał „continue”, bez uwag do wyglądu. PR otwarty na tej podstawie. Wyraźnej akceptacji wyglądu nie ma, więc punkt „STOP — podgląd” zostaje otwarty.
 
 ## Decyzje techniczne
 Data · wybór · dlaczego · odrzucone. Wszystkie z 2026-12-22.
