@@ -9,6 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.17-locations
+pr: 325
 depends_on: [FA-A.15]
 blocked_by_questions: []
 touches_db: true
@@ -112,3 +113,5 @@ Wszystkie z 2026-12-23.
 - 2026-12-23, tj (runda 1): lokalizacja może paść w rozmowie, nie tylko w cytacie; karta ma mówić, gdy starsze wiadomości nie zostały przeczytane.
 - 2026-12-23, tj (runda 1): naprawa kliknięć na liście zapytań i w Opiece wchodzi do tego zadania.
 - 2026-12-23: przyczyna kliknięć potwierdzona w WebKit 26.0: na szerokim ekranie każdy wiersz otwierał ostatni, bez żadnych zmian w stronie; Chromium działał dobrze.
+- 2026-12-23, tj: #321 zmergowany, `deploy-db.yml` puszczony; odczyt produkcji: migracja `20261223150000` jest, 4 tabele z RLS bez praw dla `anon` i `authenticated`, 15 funkcji tylko dla `service_role`.
+- 2026-12-23, tj: poprawki rundy 1 przyjęte (klik w wiersz, reguła rozmowy, informacja o starszych wiadomościach).
