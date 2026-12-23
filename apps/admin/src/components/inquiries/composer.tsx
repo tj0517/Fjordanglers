@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { startTransition, useState } from 'react'
 import { OFFER_CHANGED_TEXT } from '@fa/db/shared/client-offer'
 import { generateReplyDraft, sendReply } from '@/actions/reply'
 import { Button, CARD, ErrorText, INPUT, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
@@ -43,21 +43,23 @@ export function Composer({ inquiryId, sms, offer }: Props) {
     }
   }
 
-  async function send() {
+  function send() {
     if (draft == null) return
     setError(null); setBusy('send')
-    try {
+    startTransition(async () => {
       const result = await sendReply({ inquiryId, channel: draft.channel, draftId: draft.id, body: text, ...files.toSend }).catch(() => null)
-      if (result == null) setError('It is not known whether this was sent. Reload the page before sending again.')
-      else if (result.ok) { setDraft(null); setText(''); setHint(''); files.clear() }
-      else {
-        setError(result.message)
-        if (result.message === OFFER_CHANGED_TEXT) files.detachOffer()
-        if (result.draftId != null) setDraft({ id: result.draftId, channel: draft.channel })
-      }
-    } finally {
-      setBusy(null)
-    }
+      // Together with the refreshed card: "Attach offer" must not offer the file that was just refused.
+      startTransition(() => {
+        setBusy(null)
+        if (result == null) setError('It is not known whether this was sent. Reload the page before sending again.')
+        else if (result.ok) { setDraft(null); setText(''); setHint(''); files.clear() }
+        else {
+          setError(result.message)
+          if (result.message === OFFER_CHANGED_TEXT) files.detachOffer()
+          if (result.draftId != null) setDraft({ id: result.draftId, channel: draft.channel })
+        }
+      })
+    })
   }
 
   const working = busy != null
@@ -93,7 +95,7 @@ export function Composer({ inquiryId, sms, offer }: Props) {
             <input type="radio" name="reply-channel" className="accent-primary" checked={channel === 'sms'} disabled={!sms.ok} onChange={() => setChannel('sms')} /> SMS (USA/Canada only)
           </label>
         </div>
-        <Button tone="accent" onClick={() => void send()} disabled={working || draft == null || stale || misplaced || files.uploading || text.trim() === ''}>
+        <Button tone="accent" onClick={send} disabled={working || draft == null || stale || misplaced || files.uploading || text.trim() === ''}>
           {busy === 'send' ? 'Sending…' : 'Send'}
         </Button>
       </fieldset>

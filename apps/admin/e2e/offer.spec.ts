@@ -40,7 +40,7 @@ async function expectAmounts(offer: Locator, client: string, deposit: string, gu
 
 test('draft, edit, Create Link, Copy', async ({ page }) => {
   await page.goto(`/inquiries/${inquiries.ids[0]}?tab=offer`)
-  const offer = page.getByRole('region', { name: 'Offer' })
+  const offer = page.getByRole('region', { name: 'Offer', exact: true })
   await expect(offer).toContainText('No offer yet.')
 
   // The AI found nothing it was sure of: the form opens for a person to fill.
