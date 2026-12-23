@@ -2,7 +2,7 @@
 id: FA-M.11
 title: Zgłoszenia zewnętrzne (robi tj) — klucze VAPID do push + env (szablon Mety odpada, część Google zrobiona)
 stage: M
-status: todo
+status: done
 difficulty: S
 model: —
 model_approved:
@@ -53,3 +53,4 @@ Zrzuty / daty w Notatkach.
 ## Notatki z realizacji
 - **2026-11-10, tj (wf-plan):** O-51 → (a) szablon Mety z linkiem; kalendarz Google przez logowanie (przycisk „Connect with Google”).
 - **2026-11-23, tj:** zakres zawężony do kluczy VAPID + env (FA-M.12). Szablon Mety odpada — FA nie ma WhatsApp Business API, zlecenia idą z osobistego WhatsAppa przez `wa.me` (FA-M.05 wariant A, O-51 → c). Część Google zrobiona (wg tj; daty złożenia wniosku nie ma w tym pliku — do dopisania przez tj).
+- 2026-12-23: zamknięte (tj). W Vercelu (production, od 2026-11-27): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Nikt jeszcze nie włączył powiadomień (0 zapisanych urządzeń), więc pierwsza prawdziwa wysyłka jest dalej do sprawdzenia: `docs/deferred-tasks.md`, wiersz FA-M.12.

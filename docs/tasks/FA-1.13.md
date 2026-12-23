@@ -2,7 +2,7 @@
 id: FA-1.13
 title: WhatsApp w obie strony (Meta Cloud API, szablony 24 h) + adapter Instagram bez kluczy
 stage: 1
-status: blocked
+status: dropped
 blocked_by_questions: [O-16]
 difficulty: L
 model: opus
@@ -171,3 +171,4 @@ Kolumna na produkcji była pusta, więc nic nie wyciekło. Decyzja tj: numer do 
   `src/lib/guide-contacts.ts`.
 - Red proof: `src/lib/__tests__/guideContactsRls.test.ts` (anon vs `service_role` na lokalnym stacku).
 - `db push` migracji `20261004000000` na produkcję: **otwarty STOP** — robi tj.
+- 2026-12-23: zdjęte z tablicy (tj). FA nie ma WhatsApp Business API; wiadomości do przewodników idą linkiem `wa.me` (decyzja tj 2026-11-23, FA-M.05 wariant A).

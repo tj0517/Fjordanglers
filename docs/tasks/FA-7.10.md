@@ -2,7 +2,7 @@
 id: FA-7.10
 title: Pomiar i gclid na stronach /iceland/* (przed startem kampanii IS – Landingi 2027)
 stage: 7
-status: review
+status: done
 difficulty: M
 model: opus
 model_approved:
@@ -85,3 +85,4 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 - `web_events_step_fields_check` wiąże `step` ze zdarzeniami kroków; `form_type` bez `step` przechodzi — schemat bez zmian. Nieaktualny COMMENT kolumny → deferred.
 - Błąd znaleziony testami: `sendWebEvent` wołał `navigator.sendBeacon` bez sprawdzenia; wyjątek z telemetrii w `try` formularza zamieniał przyjęte zapytanie w „error". Zdarzenia formularza idą teraz tylko beaconem (jak `form_step_*`) i nie rzucają.
 - Logi Vercela (24 h): brak błędów HTTP dla day-trips / multi-day; przyczyna wcześniejszego błędu przy zewnętrznym fetchu nieustalona. Apex: `redirectStatusCode: null` (domyślne 307).
+- 2026-12-23: zamknięte (tj). Prod: `page_view`, `form_open` i `form_submit` są dla wszystkich 4 stron, 7 z 7 zapytań z `/iceland/*` ma gclid, od 15.12 brak zdarzeń z `/preview`. Niesprawdzone przy zamknięciu: tag konwersji i Rich Results.

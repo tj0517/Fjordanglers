@@ -2,7 +2,7 @@
 id: FA-1.98
 title: Edytor bloga — „Wstaw zdjęcie” w treści (upload do `guide-photos/blog/<slug>/`), alt obowiązkowy przy publikacji, ściągawka nowych bloków, autor i „Last checked” per wpis
 stage: 1
-status: todo
+status: dropped
 difficulty: M
 model: opus
 model_approved:
@@ -68,3 +68,4 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 
 ## Notatki z realizacji
 - **2026-11-23, tj:** zdjęcia w treści wgrywane z edytora do `guide-photos/blog/<slug>/` (zamiast ręcznie do bucketu); `last_checked_at` jako osobna kolumna, nie `updated_at`; autor per wpis, z `Organization` jako zapasem; „Report an outdated rule” = `mailto:`.
+- 2026-12-23: zdjęte z tablicy (tj): blog działa na produkcji. Nie powstały: przycisk „Wstaw zdjęcie”, autor i „Last checked”.
