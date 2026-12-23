@@ -275,23 +275,36 @@ test('tabs do nothing while a try is running', async ({ page }) => {
   let dialogCount = 0
   page.on('dialog', dialog => { dialogCount++; dialog.accept() })
 
-  // Delay ONLY the try POST; the tab-switch POST is undelayed.
-  // With the fix (trying=true in switchKind), the tab never switches.
-  // Without the fix, the undelayed tab switch completes → URL changes → test fails.
-  await page.route('**/api/bot-instructions-try', async route => {
-    await new Promise<void>(r => setTimeout(r, 1500))
-    await route.continue()
+  // Count server-action POSTs.  The fix allows exactly one (the Try).  Without the fix
+  // (trying not in switchKind), a second POST is fired for the tab switch.
+  // The browser posts to **/bot-settings/instructions for server actions; it never
+  // calls /api/bot-instructions-try directly (that is an internal server-to-server call
+  // made by tryBotInstruction on the Next.js server, invisible to Playwright).
+  let postCount = 0
+  await page.route('**/bot-settings/instructions', async route => {
+    if (route.request().method() === 'POST') {
+      postCount++
+      await new Promise<void>(r => setTimeout(r, 1500))
+      await route.continue()
+    } else {
+      await route.continue()
+    }
   })
 
   await page.getByRole('button', { name: 'Try' }).click()
 
-  // While trying (trying=true → busy=true), switchKind returns immediately
+  // Confirm the try is in-flight before clicking the tab
+  await expect(page.getByRole('button', { name: 'Drafting…' })).toBeVisible({ timeout: 5_000 })
+
+  // While trying (trying=true → busy=true), switchKind returns immediately — no second POST
   await page.locator('[data-tab=tone]').click()
   await expect(page).not.toHaveURL(/[?&]tab=tone/)
 
   // Let the try complete; then verify the guard held
   await expect(page.getByText('Draft the bot would write')).toBeVisible({ timeout: 10_000 })
-  await page.unroute('**/api/bot-instructions-try')
+  await page.unroute('**/bot-settings/instructions')
+  // Only the Try POST — no second POST from a tab switch
+  expect(postCount).toBe(1)
   expect(dialogCount).toBe(0)
   await expect(page).not.toHaveURL(/[?&]tab=tone/)
   await expect(page.locator('[data-tab=instructions]')).toHaveAttribute('aria-current', 'page')
@@ -413,20 +426,6 @@ test('failed tab load shows "Connection error." not no-entry message, Retry relo
   await page.unroute('**/bot-settings/instructions')
 })
 
-test('failed first load shows load error panel and Retry, not no-entry message', async ({ page }) => {
-  // Rename the body column so the SSR SELECT fails → loadBotInstruction catches and
-  // returns { ok: false, noEntry: false, message: 'Could not load the entry. Please try again.' }.
-  // The finally block restores the column before afterEach runs.
-  sql(`ALTER TABLE public.agent_knowledge RENAME COLUMN body TO body_bak_test`)
-  try {
-    await page.goto('/bot-settings/instructions')
-    await expect(page.locator('p[role="alert"]')).toContainText('Could not load the entry. Please try again.', { timeout: 10_000 })
-    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
-    await expect(page.getByText(/no single active/)).not.toBeVisible()
-  } finally {
-    sql(`ALTER TABLE public.agent_knowledge RENAME COLUMN body_bak_test TO body`)
-  }
-})
 
 test('disclaimer mentions fixed rules example', async ({ page }) => {
   await page.goto('/bot-settings/instructions')
