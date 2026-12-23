@@ -1,4 +1,6 @@
-/** What guide fields and the price list have in common (FA-A.10): states, sources, errors. */
+/** What guide fields, the price list (FA-A.10) and the fields of locations (FA-A.17) have in common: states, sources, errors. */
+import type { Json } from '../database.types'
+import type { FactValue } from '../shared/facts/field'
 
 type FactState = 'proposed' | 'confirmed' | 'superseded' | 'rejected'
 
@@ -48,6 +50,40 @@ export function factRecord(row: FactRow): FactRecord {
   }
 }
 
+export interface StoredFieldValue extends FactRecord {
+  value: FactValue
+}
+
+export interface FieldState {
+  confirmed: StoredFieldValue | null
+  /** Waiting for a person, oldest first; more than one = they disagree. */
+  proposed:  StoredFieldValue[]
+  /** Superseded and rejected values, oldest first. */
+  history:   StoredFieldValue[]
+}
+
+/** Every field of a catalogue, known or not, from its rows oldest first. Rows of a key no longer in it are left out. */
+export function fieldStates<Key extends string>(keys: readonly Key[], rows: (FactRow & { field_key: string; value: Json })[]): Record<Key, FieldState> {
+  const fields = Object.fromEntries(
+    keys.map((key): [Key, FieldState] => [key, { confirmed: null, proposed: [], history: [] }]),
+  ) as Record<Key, FieldState>
+  for (const row of rows) {
+    const key = keys.find(k => k === row.field_key)
+    if (key == null) continue
+    const stored = { ...factRecord(row), value: row.value as FactValue }
+    if (stored.state === 'confirmed') fields[key].confirmed = stored
+    else if (stored.state === 'proposed') fields[key].proposed.push(stored)
+    else fields[key].history.push(stored)
+  }
+  return fields
+}
+
+export type FieldDecision =
+  | { kind: 'confirm' }
+  | { kind: 'correct'; value: FactValue }
+  | { kind: 'reject' }
+  | { kind: 'withdraw' }
+
 export function sourceArgs(source: FactSource) {
   return {
     p_source_kind:  source.kind,
@@ -58,8 +94,8 @@ export function sourceArgs(source: FactSource) {
 
 /**
  * `not_found`: no such row; `already_decided`: someone decided about it first; `clash`: a confirmed
- * price-list entry already covers the same thing on the same days; `name_taken`, `bad_shape`: about an
- * area; `in_use`: prices are pinned to the area and nobody said what happens to them; `invalid`: the
+ * price-list entry already covers the same thing on the same days; `name_taken`: about an area or a
+ * location; `bad_shape`: about an area; `in_use`: prices are pinned to the area and nobody said what happens to them; `invalid`: the
  * value or a reference is wrong; `failed`: anything else. Nothing was written in any of these cases.
  */
 type GuideFactErrorCode =
@@ -77,7 +113,7 @@ export function factError(error: { code: string; message: string }): GuideFactEr
   if (error.code === '55000') return new GuideFactError('already_decided', error.message)
   if (error.code === '23P01') return new GuideFactError('clash', error.message)
   if (error.code === '55006') return new GuideFactError('in_use', error.message)
-  if (error.message.includes('guide_areas_one_name')) return new GuideFactError('name_taken', error.message)
+  if (/guide_areas_one_name|locations_one_(country|place)/.test(error.message)) return new GuideFactError('name_taken', error.message)
   if (error.message.includes('guide_areas_shape_')) return new GuideFactError('bad_shape', error.message)
   if (error.code.startsWith('22') || error.code.startsWith('23')) return new GuideFactError('invalid', error.message)
   return new GuideFactError('failed', error.message)

@@ -8,6 +8,7 @@ import type { ArchiveIndexDeps } from '@fa/core/archive/indexing'
 import { fetchEurRateOn } from '@fa/core/eur-rate'
 import { env } from '@fa/db/env'
 import type { ExtractionDeps } from '@fa/core/guides/extract-facts'
+import type { LocationExtractionDeps } from '@fa/core/locations/extract-facts'
 import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
 import type { OfferDeps } from '@fa/core/offers/card-offer'
@@ -44,4 +45,10 @@ export const guideFactsDeps = (guideId: string, actorId: string): ExtractionDeps
   ...archiveDeps,
   ask: async ({ task, messageIds }) =>
     GuideFactsReplySchema.parse(await askSite('/api/guide-facts-read', { guideId, actorId, task, messageIds }, 110_000)),
+})
+
+/** A run for one location (FA-A.17): the messages are found here, by name; the site reads them with the model. */
+export const locationFactsDeps = (locationId: string, actorId: string): LocationExtractionDeps => ({
+  ask: async messageIds =>
+    GuideFactsReplySchema.parse(await askSite('/api/location-facts-read', { locationId, actorId, messageIds }, 110_000)),
 })

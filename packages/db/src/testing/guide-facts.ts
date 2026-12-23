@@ -25,9 +25,11 @@ export function squares(...corners: [number, number][]) {
   }
 }
 
-function mustRun(sql: string): void {
-  const r = localPsql(sql)
+/** What the statement prints; throws when it is refused. */
+export function sql(query: string): string {
+  const r = localPsql(query)
   if (!r.ok) throw new Error(r.err)
+  return r.out
 }
 
 export async function createTestGuide(name: string) {
@@ -56,7 +58,7 @@ export async function createTestGuide(name: string) {
     },
     fields: () => readGuideFields(guideId),
     prices: () => readPriceList(guideId),
-    remove: async () => mustRun(`
+    remove: async () => void sql(`
       delete from public.audit_log where table_name in ('guide_field_values', 'guide_price_entries', 'guide_areas') and new_data->>'guide_id' = '${guideId}';
       delete from public.guides where id = '${guideId}';
       delete from public.audit_log where table_name = 'guides' and record_id = '${guideId}'`),
@@ -77,9 +79,9 @@ export function breakSavesOf(guideId: string): () => void {
   const name = `fa_a11_fails_${guideId.replaceAll('-', '')}`
   // Not DROP TRIGGER: on Supabase it locks every auth table and deadlocks with a test creating an account.
   const drop = `drop function if exists public.${name}() cascade`
-  mustRun(`${drop};
+  sql(`${drop};
     create function public.${name}() returns trigger language plpgsql as $$ begin raise exception 'audit_log is down (test)'; end $$;
     create trigger ${name} before insert on public.audit_log for each row
       when (new.new_data->>'guide_id' = '${guideId}') execute function public.${name}()`)
-  return () => mustRun(drop)
+  return () => void sql(drop)
 }

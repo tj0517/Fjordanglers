@@ -3,10 +3,13 @@
 import { useState } from 'react'
 import type { GuideRequestChoices } from '@fa/core/guide-requests/choices'
 import { askGuide, type AskGuideAnswer } from '@/actions/guide-requests'
+import { rankText } from '@/lib/location-text'
 import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 
 type Via = 'app' | 'whatsapp'
 type Sent = Extract<AskGuideAnswer, { ok: true }>
+
+const GROUPS = [['place', 'Guides for this place'], ['country', 'Guides for this country'], ['other', 'Other guides']] as const
 
 interface Props {
   inquiryId: string
@@ -14,8 +17,8 @@ interface Props {
 }
 
 /**
- * Ask a guide whether a day trip date is free (FA-A.27, agreed with tj 21 Dec): a guide (first choices for
- * the inquiry's location on top), the inquiry's dates (a change is saved to the inquiry), a note for the
+ * Ask a guide whether a day trip date is free (FA-A.27, agreed with tj 21 Dec): a guide (those who guide
+ * where the inquiry is about on top, FA-A.17), the inquiry's dates (a change is saved to the inquiry), a note for the
  * WhatsApp message only, and Send — through the app by default, or by WhatsApp from my phone.
  */
 export function AskGuide({ inquiryId, choices }: Props) {
@@ -31,8 +34,7 @@ export function AskGuide({ inquiryId, choices }: Props) {
 
   const guide = choices.guides.find(g => g.id === guideId) ?? null
   const whatsApp = guide?.hasWhatsApp === true
-  const first = choices.guides.filter(g => g.firstChoice.length > 0)
-  const rest = choices.guides.filter(g => g.firstChoice.length === 0)
+  const groups = GROUPS.map(([key, label]) => ({ key, label, guides: choices.guides.filter(g => g.group === key) })).filter(g => g.guides.length > 0)
 
   function start() {
     setOpen(true); setSent(null); setError(null); setCopied(false)
@@ -68,14 +70,13 @@ export function AskGuide({ inquiryId, choices }: Props) {
               <select className={INPUT} required disabled={busy} value={guideId}
                 onChange={e => { setGuideId(e.target.value); setVia('app') }}>
                 <option value="">Choose a guide</option>
-                {first.length > 0 && (
-                  <optgroup label="First choice for this location">
-                    {first.map(g => <option key={g.id} value={g.id}>{g.name} — {g.firstChoice.join(', ')}</option>)}
+                {groups.map(({ key, label, guides }) => (
+                  <optgroup key={key} label={groups.length === 1 && key === 'other' ? 'Guides' : label}>
+                    {guides.map(g => (
+                      <option key={g.id} value={g.id}>{g.at == null ? g.name : `${g.name} — ${g.at.location}, ${rankText(g.at.rank)}`}</option>
+                    ))}
                   </optgroup>
-                )}
-                <optgroup label={first.length > 0 ? 'Other guides' : 'Guides'}>
-                  {rest.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                </optgroup>
+                ))}
               </select>
             </label>
 
