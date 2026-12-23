@@ -181,9 +181,17 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 - 2026-12-23 · Zaplanowaną wysyłkę uruchamia nasz cron po świeżej synchronizacji · lista jest aktualna co do minut, nie trzeba zgadywać, kiedy Resend liczy segment · odrzucone: `scheduled_at` w Resend.
 - 2026-12-23 · O wypisaniach decyduje odczyt kontaktów przed każdą wysyłką, webhook jest dodatkiem · działa także wtedy, gdy webhook nie dojdzie · odrzucone: sam webhook.
 - 2026-12-23 · Prawdziwa wysyłka i skrzynki pocztowe są sprawdzane po wdrożeniu przez tj, nie przez agenta · agent pracuje bez klucza Resend i z wysyłką udawaną.
+- 2026-12-23 · Test „dokładnie tej treści” pilnuje sama baza: skrót (SHA-256) tematu, tekstu podglądu, HTML i tekstu musi zgadzać się ze skrótem wysłanego testu · działa też wtedy, gdy ktoś ominie panel · odrzucone: znacznik „przetestowany” kasowany przy zapisie.
+- 2026-12-23 · Powrót do szkicu jest możliwy tylko, zanim poprosimy Resend o kampanię (`campaign_requested_at`) · po niejasnej odpowiedzi mail mógł już wyjść · odrzucone: ponawianie po `failed`.
+- 2026-12-23 · Teksty stopki to wiersz `newsletter` w `site_pages` · ten sam prosty zbiór tekstów i ślad w `audit_log` co `/2027` · odrzucone: `email_templates`, bo wymaga tematu, nagłówka i treści.
+- 2026-12-23 · Usuwanie szkicu przez funkcję w bazie, z id osoby · ślad ma właściwą osobę · odrzucone: zwykłe DELETE.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: newsletter ma się dać robić z nowego panelu bez niego i bez Claude'a, na bazie wpisów z bloga; Krzychu może dodawać własne wizualizacje, bo maile mają być tak fajne jak świąteczny. Zaakceptował pomysł z panelem („spoko pomysł, napisz taska”).
 - 2026-12-23, propozycje Claude'a, których tj osobno nie potwierdził: lista bloków, blokada wysyłki bez testu, nadawca „Tymon from FjordAnglers” także przy podpisie Krzycha, usuwanie wypisanych z bazy zamiast oznaczania. Do sprawdzenia przy makiecie.
 - 2026-12-23, tj pyta o „bardziej fancy animacje grafiki” → dodane gotowe efekty animacji do „Photo + title”; własny GIF można było wgrać już wcześniej.
 - 2026-12-23, tj: zadanie zaakceptowane, segment w Resend przygotowany (zmiana nazwy pustego `General` na „Newsletter”).
+- 2026-12-23, tj (makieta na żywo): **zatwierdza ekran i trzy przykładowe maile** („Tak, zatwierdzam”).
+- 2026-12-23, tj: z proponowanych animacji nie wybrał żadnej (śnieg, deszcz, mgła, błyski, linka). Panel nie ma pola „Animation” i nie składa GIF-ów; punkty zakresu i kryteria o animacjach odpadają. Własny GIF nadal można wgrać.
+- 2026-12-23, tj: tytuł na grafice krojem Fraunces ze strony (wariant B), nie odmianą z maila świątecznego.
+- 2026-12-23, odczyt stanu na start: prod zgodny z „Stanem na start” (5 zapisów, 4 potwierdzone, 1 admin, 0 staff). Potwierdzone zapisy to 4 różne adresy.

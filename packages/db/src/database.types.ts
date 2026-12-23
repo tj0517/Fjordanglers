@@ -3958,6 +3958,81 @@ export type Database = {
         }
         Relationships: []
       }
+      newsletters: {
+        Row: {
+          body_text: string | null
+          campaign_requested_at: string | null
+          content: Json
+          created_at: string
+          created_by: string | null
+          failure: string | null
+          html: string | null
+          id: string
+          inbox_text: string
+          recipient_count: number | null
+          resend_broadcast_id: string | null
+          scheduled_at: string | null
+          sending_at: string | null
+          sent_at: string | null
+          sent_by: string | null
+          signature: string
+          status: string
+          subject: string
+          tested_at: string | null
+          tested_hash: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          body_text?: string | null
+          campaign_requested_at?: string | null
+          content: Json
+          created_at?: string
+          created_by?: string | null
+          failure?: string | null
+          html?: string | null
+          id?: string
+          inbox_text?: string
+          recipient_count?: number | null
+          resend_broadcast_id?: string | null
+          scheduled_at?: string | null
+          sending_at?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          signature?: string
+          status?: string
+          subject?: string
+          tested_at?: string | null
+          tested_hash?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body_text?: string | null
+          campaign_requested_at?: string | null
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          failure?: string | null
+          html?: string | null
+          id?: string
+          inbox_text?: string
+          recipient_count?: number | null
+          resend_broadcast_id?: string | null
+          scheduled_at?: string | null
+          sending_at?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          signature?: string
+          status?: string
+          subject?: string
+          tested_at?: string | null
+          tested_hash?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       offer_options: {
         Row: {
           created_at: string
@@ -5856,6 +5931,19 @@ export type Database = {
         Returns: boolean
       }
       longtransactionsenabled: { Args: never; Returns: boolean }
+      newsletter_content_hash: {
+        Args: {
+          p_body_text: string
+          p_html: string
+          p_inbox_text: string
+          p_subject: string
+        }
+        Returns: string
+      }
+      newsletter_delete_draft: {
+        Args: { p_actor: string; p_id: string }
+        Returns: boolean
+      }
       offer_card_accept: {
         Args: { p_actor: string; p_inquiry_id: string; p_offer_id: string }
         Returns: boolean
