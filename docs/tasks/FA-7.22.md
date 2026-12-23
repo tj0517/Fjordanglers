@@ -13,7 +13,7 @@ depends_on: [FA-7.19, FA-7.20, FA-7.21, FA-A.32]
 blocked_by_questions: []
 touches_db: true
 touches_prod: false
-estimate_h: 20
+estimate_h: 26
 owner: tj
 ---
 
@@ -78,6 +78,7 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 
 **Grafika na górze, trzy opcje**
 - **Photo + title:** zdjęcie z wpisu albo wgrane, plus nadtytuł i tytuł. Serwer składa z tego jeden obrazek w stylu maila świątecznego: zdjęcie w granatowej tonacji FA, ziarno, prawdziwe logo, tytuł we Fraunces. Tekst musi być wtopiony w obrazek, bo programy pocztowe nie radzą sobie z tekstem na zdjęciu. Tytuł trafia też do `alt`.
+  - **Animation** (opcjonalnie, domyślnie „None”): Krzychu wybiera gotowy efekt, a panel robi z grafiki GIF. Propozycja zestawu: śnieg, deszcz, mgła nad wodą, błyski na wodzie, linka rysująca się w rzucie. Ostateczny zestaw tj wybiera przy makiecie.
 - **My own:** gotowa grafika JPG, PNG albo GIF (np. przygotowana wcześniej z Claude'em). Panel jej nie przerabia, wymaga tylko opisu obrazka.
 - **None:** samo logo nad treścią, jak w zwykłych mailach FA.
 
@@ -100,7 +101,7 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 ## Zakres
 **Faza 1 — obraz, bez kodu produkcyjnego**
 - [ ] Odczyt bieżącego stanu: kod z „Kontekstu”, na prod SELECT na `newsletter_signups` (liczby, bez adresów), role w `profiles`, w Resend segmenty, limity i webhooki. Różnice wobec „Stanu na start” w raporcie.
-- [ ] Makieta ekranu (lista, edytor, potwierdzenie wysyłki) i 3 przykładowe maile na prawdziwych wpisach: krótki z jednym wpisem, pełny z wszystkimi blokami, z własnym GIF-em. Komputer i telefon. **STOP: tj zatwierdza przed fazą 2.**
+- [ ] Makieta ekranu (lista, edytor, potwierdzenie wysyłki) i 3 przykładowe maile na prawdziwych wpisach: krótki z jednym wpisem, pełny z wszystkimi blokami, z własnym GIF-em. Komputer i telefon. Do tego każdy proponowany efekt animacji jako prawdziwy GIF na zdjęciu FA. **STOP: tj zatwierdza przed fazą 2.**
 
 **Faza 2 — baza (PR 1)**
 - [ ] Tabela newsletterów: temat, tekst podglądu, treść (bloki, `jsonb`), podpis, status (`draft`, `scheduled`, `sending`, `sent`, `failed`), `scheduled_at`, `sent_at`, liczba odbiorców, id kampanii w Resend, zamrożony HTML i tekst tego, co wyszło, kto utworzył i kto wysłał. Wysłanego i zaplanowanego newslettera nie da się zmienić (constraint albo trigger).
@@ -111,6 +112,7 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 **Faza 3 — kod (PR 2)**
 - [ ] Szablon newslettera w `apps/web/src/emails/` na elementach z `_shared.tsx`. Bez kopiowania ich do nowego pliku. Każda treść z panelu jest renderowana jako tekst, nigdy jako HTML; linki tylko `https://`.
 - [ ] Składanie grafiki „Photo + title” po stronie serwera, wynik JPG 1200 px szerokości zapisany w buckecie. Fonty z repo, logo z `public/brand`.
+- [ ] Animacje grafiki „Photo + title”: GIF w pętli, do 2 MB, pierwsza klatka kompletna (logo i tytuł widoczne), bo część wersji Outlooka pokazuje tylko ją. Wzór efektu i wagi: GIF z maila świątecznego (1,4 MB). Bez animacji w CSS i bez wideo, bo większość programów pocztowych ich nie odtwarza. Składanie GIF-a nie blokuje edycji; panel pokazuje, że trwa, i nie pozwala wysłać przed końcem.
 - [ ] Zdjęcia w mailu: adresy bezwzględne, WebP zamieniany na JPG (Outlook go nie pokazuje), zdjęcia większe niż 1200 px zmniejszane. GIF zostaje bez zmian, powyżej 2 MB panel ostrzega.
 - [ ] Ekrany w `apps/admin`: lista, edytor z podglądem na żywo, zapis szkicu, kopiowanie, usuwanie szkicu.
 - [ ] Podgląd, test i wysyłka idą przez stronę (`apps/web`), tak jak dziś podgląd maili: ten sam sekret, a rola konta sprawdzana ponownie po stronie strony. Klucz Resend zostaje tylko tam.
@@ -139,6 +141,7 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 - [ ] Test: treść z `<script>` i link `javascript:` nie przechodzą do HTML maila.
 - [ ] Każdy wysłany HTML i tekst zawiera link wypisania oraz nazwę i adres firmy; test dla każdego zestawu bloków, także pustego.
 - [ ] Grafika „Photo + title” dla 3 różnych zdjęć i tytułów o długości 10, 40 i 80 znaków: tekst mieści się i jest czytelny, zrzuty w raporcie.
+- [ ] Każdy efekt animacji na 3 różnych zdjęciach: plik do 2 MB, pierwsza klatka kompletna (test), ruch płynny w Gmailu i Apple Mail na adresie tj.
 - [ ] Maile testowe tylko do tj, 3 przykłady z fazy 1: wygląd potwierdzony przez tj w Gmailu i Apple Mail na telefonie. ID z Resend w raporcie.
 - [ ] Pełna próba na adresie tj: zapis, potwierdzenie, newsletter do segmentu z samym tj, „Unsubscribe”, kolejna wysyłka już do niego nie idzie, a wiersza nie ma w `newsletter_signups`. Potem ponowny zapis i mail znów dochodzi.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` zielone (lint nie gorzej niż `main`).
@@ -174,3 +177,4 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ## Notatki z realizacji
 - 2026-12-23, tj: newsletter ma się dać robić z nowego panelu bez niego i bez Claude'a, na bazie wpisów z bloga; Krzychu może dodawać własne wizualizacje, bo maile mają być tak fajne jak świąteczny. Zaakceptował pomysł z panelem („spoko pomysł, napisz taska”).
 - 2026-12-23, propozycje Claude'a, których tj osobno nie potwierdził: lista bloków, blokada wysyłki bez testu, użycie segmentu `General`, nadawca „Tymon from FjordAnglers” także przy podpisie Krzycha, usuwanie wypisanych z bazy zamiast oznaczania. Do sprawdzenia przy makiecie.
+- 2026-12-23, tj pyta o „bardziej fancy animacje grafiki” → dodane gotowe efekty animacji do „Photo + title”; własny GIF można było wgrać już wcześniej.
