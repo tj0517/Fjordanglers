@@ -71,7 +71,22 @@ async function snapState() {
   return { msgs: msgs.data, knowledge: knowledge.data, events: events.data }
 }
 
+// Known body written by beforeAll so that instrEntry.body is stable across runs.
+// Without this, a previous run that called saveKnowledgeBody + afterEach restoreEntry
+// would leave SAVED-INSTRUX-ROUTE-TEST-Q8R2 in the DB, breaking the "normal draft" check.
+const INSTRUX_SEED_BODY = 'SEED-INSTRUX-FOR-ROUTE-TESTS-H5R2'
+
 beforeAll(async () => {
+  // Reset to a stable known body before capturing instrEntry, so afterEach restores
+  // to this value and subsequent runs always start from the same state.
+  const reset = localPsql(`begin;
+    alter table public.agent_knowledge disable trigger user;
+    update public.agent_knowledge set body = $$${INSTRUX_SEED_BODY}$$
+      where kind = 'instructions' and active = true;
+    alter table public.agent_knowledge enable trigger user;
+    commit;`)
+  if (!reset.ok) throw new Error(`failed to reset instrux seed: ${reset.err}`)
+
   const { data: instr } = await db
     .from('agent_knowledge')
     .select('id, body, updated_at, updated_by')
