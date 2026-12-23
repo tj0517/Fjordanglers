@@ -2,7 +2,7 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ page: vi.fn(), preview: vi.fn(), admin: vi.fn(), request: vi.fn(), send: vi.fn(), ip: vi.fn(), email: vi.fn() }))
+const mocks = vi.hoisted(() => ({ page: vi.fn(), preview: vi.fn(), admin: vi.fn(), request: vi.fn(), again: vi.fn(), send: vi.fn(), ip: vi.fn(), email: vi.fn() }))
 vi.mock('@fa/db/season-page', () => ({ getSeasonPage: mocks.page, getSeasonPagePreview: mocks.preview, getSeasonPageTexts: async () => texts }))
 // The preview check runs for real (signature, expiry, page); only the session and the shared secret are stand-ins.
 vi.mock('@fa/db/auth/guards', () => ({
@@ -11,6 +11,7 @@ vi.mock('@fa/db/auth/guards', () => ({
 }))
 vi.mock('@fa/db/cms/shared-secret', () => ({ panelSiteSecret: () => SECRET }))
 vi.mock('@fa/db/newsletter', () => ({ requestSignup: mocks.request }))
+vi.mock('@/lib/newsletter/consent', () => ({ askAgainIfOptedOut: mocks.again }))
 vi.mock('@/lib/email', () => ({ sendNewsletterConfirmEmail: mocks.send }))
 vi.mock('@/lib/app-url', () => ({ getAppUrl: async () => 'https://site.test' }))
 vi.mock('@/lib/rate-limit/inquiries', () => ({ checkIpLimit: mocks.ip, checkEmailLimit: mocks.email, clientIpFromHeaders: () => '1.2.3.4' }))
@@ -41,6 +42,9 @@ describe('POST /api/newsletter', () => {
     expect([response.status, await response.json()]).toEqual([200, { ok: true }])
     expect(mocks.request).toHaveBeenCalledExactlyOnceWith({ email: 'ann@example.com', list, consentText, sourcePath: '/2027' })
     expect(mocks.send).toHaveBeenCalledExactlyOnceWith({ to: 'ann@example.com', texts, confirmUrl: 'https://site.test/newsletter/confirm/TOKEN' })
+    // Someone who opted out since they confirmed has to confirm again: settled before the link is made.
+    expect(mocks.again).toHaveBeenCalledExactlyOnceWith('ann@example.com', list)
+    expect(mocks.again.mock.invocationCallOrder[0]).toBeLessThan(mocks.request.mock.invocationCallOrder[0])
   })
 
   it('answers a bot in the hidden field like a person, and keeps nothing', async () => {

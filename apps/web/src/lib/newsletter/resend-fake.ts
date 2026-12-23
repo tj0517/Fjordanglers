@@ -51,7 +51,6 @@ export function createFakeResend(): FakeResend {
       if (found == null) return notFound
       const [, contact] = found
       if (sub === 'segments') {
-        if (method === 'GET') return { status: 200, json: { object: 'list', has_more: false, data: [...contact.segments].map(id => ({ id, name: 'segment' })) } }
         if (method === 'POST') contact.segments.add(segment)
         if (method === 'DELETE') contact.segments.delete(segment)
         return { status: 200, json: { id: segment } }

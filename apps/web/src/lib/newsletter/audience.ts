@@ -1,21 +1,20 @@
 /**
  * Our list of confirmed addresses, copied to the segment "Newsletter" in Resend (FA-7.22). SERVER-ONLY.
  *
- * Our table decides who is on the list; Resend decides one thing only, that someone has unsubscribed:
- * - unsubscribed and in the segment: left the newsletter. Off our list first, then out of the segment;
- *   in this order a failure in between leaves them out, never in.
- * - unsubscribed and not in the segment, but confirmed with us: an old opt-out (for example from the
- *   Christmas mail) and a newer consent. Subscribed again and added.
+ * Our table decides who is on the list; Resend decides one thing only, that someone has unsubscribed.
+ * Confirming a sign-up clears an older opt-out and puts the address in the segment (consent.ts), so:
+ * - unsubscribed and in the segment: opted out after the last consent. Off our list first, then out of
+ *   the segment; in this order a failure in between leaves them out, never in.
+ * - unsubscribed and not in the segment: the confirmation never reached Resend, so nothing says which
+ *   came first. Not written to; the sign-up stays, and signing up again settles it.
  */
 import { newsletterRecipients, removeSignups } from '@fa/db/newsletter'
-import {
-  addToSegment, clearOptOut, contactInSegment, createContact, readContact, removeFromSegment, segmentMembers,
-} from './resend'
+import { addToSegment, createContact, readContact, removeFromSegment, segmentMembers } from './resend'
 
-/** The segment does not hold exactly our list: nothing may be sent. */
+/** The segment does not hold exactly the people we may write to: nothing may be sent. */
 class AudienceIncomplete extends Error {}
 
-/** Makes the segment equal to our list, reads it back, and returns how many people are in it. */
+/** Makes the segment equal to our list without those who opted out, reads it back, and returns how many are in it. */
 export async function syncAudience(segmentId: string): Promise<number> {
   const before = await segmentMembers(segmentId)
   for (const { email } of before.filter(member => member.unsubscribed)) await removeSignups(email)
@@ -31,24 +30,15 @@ export async function syncAudience(segmentId: string): Promise<number> {
       await createContact(email, segmentId)
       continue
     }
-    if (contact.unsubscribed) await clearOptOut(email)
+    if (contact.unsubscribed) {
+      wanted.delete(email)
+      continue
+    }
     await addToSegment(email, segmentId)
   }
 
   const after = await segmentMembers(segmentId)
   const complete = after.length === wanted.size && after.every(member => wanted.has(member.email) && !member.unsubscribed)
-  if (!complete) throw new AudienceIncomplete(`the segment holds ${after.length}, our list ${wanted.size}`)
+  if (!complete) throw new AudienceIncomplete(`the segment holds ${after.length}, it should hold ${wanted.size}`)
   return wanted.size
-}
-
-/**
- * Someone's contact changed in Resend. Decided by what Resend says now, not by the message that told us:
- * the same or an old message a second time finds nothing left to do.
- */
-export async function applyOptOut(email: string, segmentId: string): Promise<'removed' | 'nothing'> {
-  const contact = await readContact(email)
-  if (contact?.unsubscribed !== true || !(await contactInSegment(email, segmentId))) return 'nothing'
-  await removeSignups(email)
-  await removeFromSegment(email, segmentId)
-  return 'removed'
 }

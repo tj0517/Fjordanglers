@@ -18,6 +18,9 @@ const ATTEMPTS = 4
 const NEWSLETTER_FROM = 'Tymon from FjordAnglers <tymon@news.fjordanglers.com>'
 const NEWSLETTER_REPLY_TO = 'trips@fjordanglers.com'
 
+/** Null when nothing can be sent. With RESEND_DEV_FAKE=1 the pretend Resend needs no real segment. */
+export const newsletterSegment = (): string | null => env.RESEND_NEWSLETTER_SEGMENT_ID?.trim() || (isEmailFaked() ? 'fake-segment' : null)
+
 /** `status` null: no answer at all. The message names the call, never an address. */
 export class ResendError extends Error {
   constructor(readonly status: number | null, what: string, detail: string) {
@@ -99,13 +102,9 @@ export async function segmentMembers(segmentId: string): Promise<Member[]> {
   }
 }
 
-/** The contact, or null when Resend does not know the address. */
-export const readContact = (email: string) =>
-  call('read a contact', 'GET', at(email), { repeat: true, schema: contactSchema.nullable(), missing: null })
-
-export const contactInSegment = async (email: string, segmentId: string) =>
-  (await call('read the segments of a contact', 'GET', `${at(email)}/segments?limit=100`, { repeat: true, schema: listSchema(z.object({ id: z.string() })), missing: { has_more: false, data: [] } }))
-    .data.some(segment => segment.id === segmentId)
+/** The contact, or null when Resend does not know the address. `quick`: asked once, for a request someone waits for. */
+export const readContact = (email: string, { quick = false } = {}) =>
+  call('read a contact', 'GET', at(email), { repeat: !quick, timeoutMs: quick ? 3_000 : TIMEOUT_MS, schema: contactSchema.nullable(), missing: null })
 
 export const createContact = (email: string, segmentId: string) =>
   call('create a contact', 'POST', '/contacts', { repeat: true, schema: anything, body: { email, unsubscribed: false, segments: [{ id: segmentId }] } })

@@ -13,11 +13,9 @@ import {
 import { campaignOf, problemsOf } from '@fa/db/shared/newsletter/content'
 import { SITE_URL } from '@fa/db/shared/site'
 import { UNSUBSCRIBE_URL } from '@/emails/newsletter'
-import { isEmailFaked } from '@/lib/email-fake'
-import { env } from '@/lib/env'
 import { syncAudience } from './audience'
 import { buildNewsletter, draftOf, type BuiltMail } from './mail'
-import { ResendError, sendCampaign, sendTest } from './resend'
+import { newsletterSegment, ResendError, sendCampaign, sendTest } from './resend'
 
 type Refused = { ok: false; message: string }
 const refuse = (message: string): Refused => ({ ok: false, message })
@@ -36,9 +34,6 @@ const YEAR_MS = 366 * 86_400_000
 
 const log = (what: string, id: string, error: unknown) =>
   console.error(`[newsletter] ${what} (${id}):`, error instanceof Error ? error.message : 'unknown error')
-
-/** Null when nothing can be sent. With RESEND_DEV_FAKE=1 the pretend Resend needs no real segment. */
-export const newsletterSegment = (): string | null => env.RESEND_NEWSLETTER_SEGMENT_ID?.trim() || (isEmailFaked() ? 'fake-segment' : null)
 
 async function openDraft(id: string): Promise<{ ok: true; row: Newsletter; mail: BuiltMail } | Refused> {
   const row = await getNewsletter(id)

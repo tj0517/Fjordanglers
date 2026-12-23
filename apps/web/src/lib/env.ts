@@ -86,8 +86,6 @@ export const envSchema = z.object({
   // Newsletter (FA-7.22): the segment "Newsletter" in Resend. Missing = nothing can be sent or scheduled.
   // Reading contacts and segments needs a RESEND_API_KEY with full access.
   RESEND_NEWSLETTER_SEGMENT_ID: z.string().optional(),
-  // Signing secret (whsec_…) of the `contact.updated` webhook. Missing = that webhook refuses every call.
-  RESEND_CONTACTS_WEBHOOK_SECRET: z.string().optional(),
 
   // ── Security / Observability ───────────────────────────────────────────────
   // Sentry DSN — optional. If not set, Sentry is disabled (safe without key).

@@ -3,27 +3,32 @@
  * behind `fetch`: who is on the list, what an unsubscribe does, that one newsletter is one campaign,
  * and that a failure on the way sends nothing. Only @example.com addresses.
  */
-import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { env as dbEnv } from '@fa/db/env'
-import { newsletterRecipients } from '@fa/db/newsletter'
+import { newsletterRecipients, requestSignup } from '@fa/db/newsletter'
 import * as store from '@fa/db/newsletters'
 import { EMPTY_HERO, type NewsletterDraft } from '@fa/db/shared/newsletter/content'
 import { createServiceClient } from '@fa/db/server'
 import { SITE_URL } from '@fa/db/shared/site'
 import { localPsql } from '@fa/db/testing/guide-facts'
 import { createRoleTestUser } from '@fa/db/testing/role-user'
+import { confirmNewsletterSignup } from '@/actions/newsletter'
 import { env } from '@/lib/env'
 import { POST as panelRoute } from '@/app/api/panel-newsletter/route'
 import { GET as cronRoute } from '@/app/api/cron/newsletter/route'
-import { POST as webhookRoute } from '@/app/api/webhooks/resend-contacts/route'
+import { askAgainIfOptedOut } from '../consent'
 import { fakeResend } from '../resend'
 import { createFakeResend, type FakeResend } from '../resend-fake'
+
+/** What the site does after its answer. */
+const afterAnswer = vi.hoisted((): (() => unknown)[] => [])
+vi.mock('next/server', async original => ({ ...(await original<typeof import('next/server')>()), after: (work: () => unknown) => { afterAnswer.push(work) } }))
+vi.mock('next/cache', async original => ({ ...(await original<typeof import('next/cache')>()), revalidatePath: vi.fn() }))
 
 const STAFF = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
 const SECRET = 'test-secret-for-the-newsletter-route-01'
 const CRON = 'test-cron-secret'
-const HOOK = `whsec_${Buffer.from('a test secret for the webhook').toString('base64')}`
 const SEGMENT = '402f3719-0000-4000-8000-000000000001'
 const CHRISTMAS = '402f3719-0000-4000-8000-000000000002'
 const RUN = randomUUID().slice(0, 8)
@@ -83,7 +88,6 @@ beforeEach(async () => {
   dbEnv.PANEL_SITE_SECRET = SECRET
   env.CRON_SECRET = CRON
   env.RESEND_NEWSLETTER_SEGMENT_ID = SEGMENT
-  env.RESEND_CONTACTS_WEBHOOK_SECRET = HOOK
   vi.stubEnv('RESEND_DEV_FAKE', '')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'info').mockImplementation(() => {})
@@ -160,46 +164,101 @@ describe('unsubscribing', () => {
     expect(mine(resend.campaigns[0].to)).toEqual([at('bo')])
   })
 
-  it('unsubscribed outside the segment, but confirmed with us: an old opt-out and a new yes, so they get it', async () => {
+  it('RED: unsubscribed outside the segment, and nothing says whether before or after the consent: not written to, the sign-up stays', async () => {
     contact(at('bo'), true, CHRISTMAS)
-    await ask({ op: 'send', id: await testedDraft() })
+    const id = await testedDraft()
+    expect((await ask({ op: 'send', id })).body).toEqual({ ok: true })
+    expect(mine(resend.campaigns[0].to)).toEqual([at('anna')])
+    expect(resend.contacts.get(at('bo'))).toMatchObject({ unsubscribed: true })
     expect(await listsOf(at('bo'))).toBe(1)
-    expect(resend.contacts.get(at('bo'))).toMatchObject({ unsubscribed: false })
-    expect(mine(resend.campaigns[0].to)).toEqual([at('anna'), at('bo')])
+    expect((await rowOf(id)).recipientCount).toBe(resend.campaigns[0].to.length)
   })
+})
 
-  const hook = (email: string, { secret = HOOK, age = 0, unsubscribed = true } = {}) => {
-    const body = JSON.stringify({ type: 'contact.updated', created_at: 'x', data: { id: 'x', email, unsubscribed, segment_ids: [SEGMENT] } })
-    const [id, time] = ['msg_1', String(Math.floor(Date.now() / 1000) - age)]
-    const signature = createHmac('sha256', Buffer.from(secret.slice(6), 'base64')).update(`${id}.${time}.${body}`).digest('base64')
-    return webhookRoute(new Request('http://localhost/api/webhooks/resend-contacts', { method: 'POST', body, headers: { 'svix-id': id, 'svix-timestamp': time, 'svix-signature': `v1,AAAA v1,${signature}` } }))
+describe('the last click wins', () => {
+  const link = (name: string) => requestSignup({ email: at(name), list: 'news', consentText: 'test', sourcePath: '/2027' })
+  /** The button on the page behind the link in the mail, with all that the site does afterwards. */
+  const press = async (token: string) => {
+    await confirmNewsletterSignup(token)
+    for (const work of afterAnswer.splice(0)) await work()
+  }
+  /** "Unsubscribe" in any mail from Resend: one switch on the contact. */
+  const unsubscribe = (name: string) => {
+    const known = resend.contacts.get(at(name))
+    if (known != null) known.unsubscribed = true
+    else contact(at(name), true, CHRISTMAS)
+  }
+  const goesTo = async () => {
+    expect((await ask({ op: 'send', id: await testedDraft() })).body).toEqual({ ok: true })
+    return mine(resend.campaigns.at(-1)!.to)
   }
 
-  it('the signed message takes them off at once; the same message again does nothing', async () => {
-    contact(at('anna'), true, SEGMENT)
-    expect(await (await hook(at('anna'))).json()).toEqual({ result: 'removed' })
-    expect(await listsOf(at('anna'))).toBe(0)
-    await signUp(at('anna'), 'news') // signed up anew since: the old message must not touch it
-    calls = []
-    expect(await (await hook(at('anna'))).json()).toEqual({ result: 'nothing' })
-    expect(await listsOf(at('anna'))).toBe(1)
-    expect(calls.filter(call => !call.startsWith('GET '))).toEqual([])
+  it.each([['no one Resend knew', false], ['a reader of the Christmas mail', true]])('RED: %s confirmed, then unsubscribed, before the first newsletter: not written to, and off our list', async (_who, known) => {
+    if (known) contact(at('eve'), false, CHRISTMAS)
+    await press(await link('eve'))
+    unsubscribe('eve')
+    expect(await goesTo()).toEqual([at('anna'), at('bo')])
+    expect(await listsOf(at('eve'))).toBe(0)
   })
 
-  it('RED: a wrong signature, an old message or no secret: refused, nobody is taken off, Resend is not asked', async () => {
-    contact(at('anna'), true, SEGMENT)
-    expect((await hook(at('anna'), { secret: `whsec_${Buffer.from('another').toString('base64')}` })).status).toBe(401)
-    expect((await hook(at('anna'), { age: 600 })).status).toBe(401)
-    env.RESEND_CONTACTS_WEBHOOK_SECRET = undefined
-    expect((await hook(at('anna'))).status).toBe(401)
-    expect(await listsOf(at('anna'))).toBe(2)
-    expect(calls).toEqual([])
+  it('unsubscribed from the Christmas mail, then confirmed: written to, also when the newsletter was left before', async () => {
+    contact(at('eve'), true, CHRISTMAS)
+    await press(await link('eve'))
+    expect(await goesTo()).toEqual([at('anna'), at('bo'), at('eve')])
+    expect(resend.contacts.get(at('eve'))!.segments.has(CHRISTMAS)).toBe(true)
+    unsubscribe('eve')
+    expect(await goesTo()).toEqual([at('anna'), at('bo')])
+    await press(await link('eve'))
+    expect(await goesTo()).toEqual([at('anna'), at('bo'), at('eve')])
   })
 
-  it('RED: a message that says "unsubscribed" about someone who is not: nothing happens', async () => {
-    contact(at('anna'), false, SEGMENT)
-    expect(await (await hook(at('anna'))).json()).toEqual({ result: 'nothing' })
-    expect(await listsOf(at('anna'))).toBe(2)
+  it('unsubscribed and signed up again before anything read the unsubscribe: asked to confirm again, then written to', async () => {
+    await press(await link('eve'))
+    unsubscribe('eve')
+    await askAgainIfOptedOut(at('eve'), 'news')
+    const again = await link('eve')
+    expect(mine(await newsletterRecipients())).not.toContain(at('eve'))
+    await press(again)
+    expect(await goesTo()).toEqual([at('anna'), at('bo'), at('eve')])
+  })
+
+  it('RED: asking again while still subscribed, or while Resend is silent, takes no consent away', async () => {
+    await press(await link('eve'))
+    await askAgainIfOptedOut(at('eve'), 'news')
+    unsubscribe('eve')
+    trouble = () => 'lost'
+    await askAgainIfOptedOut(at('eve'), 'news')
+    expect(mine(await newsletterRecipients())).toContain(at('eve'))
+  })
+
+  it('RED: the used link pressed once more after unsubscribing is not a new consent', async () => {
+    const used = await link('eve')
+    await press(used)
+    unsubscribe('eve')
+    await press(used)
+    expect(resend.contacts.get(at('eve'))).toMatchObject({ unsubscribed: true })
+    expect(await goesTo()).toEqual([at('anna'), at('bo')])
+  })
+
+  it.each([['silent', 'lost' as const], ['refusing', new Response('{}', { status: 403 })]])('RED: Resend is %s during the confirmation: confirmed with us all the same; with an old opt-out not written to until they confirm again', async (_how, answer) => {
+    contact(at('eve'), true, CHRISTMAS)
+    trouble = () => answer
+    await press(await link('eve'))
+    trouble = () => null
+    expect(mine(await newsletterRecipients())).toContain(at('eve'))
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).toContain('not passed on to Resend')
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('@example.com')
+    expect(await goesTo()).toEqual([at('anna'), at('bo')])
+    await askAgainIfOptedOut(at('eve'), 'news')
+    await press(await link('eve'))
+    expect(await goesTo()).toEqual([at('anna'), at('bo'), at('eve')])
+  })
+
+  it('Resend silent during the confirmation of someone who never opted out: they get the newsletter', async () => {
+    trouble = () => 'lost'
+    await press(await link('eve'))
+    trouble = () => null
+    expect(await goesTo()).toEqual([at('anna'), at('bo'), at('eve')])
   })
 })
 

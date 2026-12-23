@@ -74,13 +74,24 @@ export async function signupStateOf(token: string): Promise<SignupLink> {
   return current ? { state: 'pending', current, list } : invalid
 }
 
-/** Confirms the address behind a link that still works. Confirming twice keeps the first date. */
-export async function confirmSignup(token: string): Promise<void> {
-  if (!TOKEN.test(token)) return
+/**
+ * Confirms the address behind a link that still works, and returns it. Null when this call confirmed
+ * nothing: a link that does not work, or one already used (the first date stays).
+ */
+export async function confirmSignup(token: string): Promise<string | null> {
+  if (!TOKEN.test(token)) return null
   const now = new Date().toISOString()
-  const { error } = await createServiceClient().from('newsletter_signups')
-    .update({ confirmed_at: now }).eq('token_hash', hashOf(token)).is('confirmed_at', null).gt('token_expires_at', now)
+  const { data, error } = await createServiceClient().from('newsletter_signups')
+    .update({ confirmed_at: now }).eq('token_hash', hashOf(token)).is('confirmed_at', null).gt('token_expires_at', now).select('email').maybeSingle()
   if (error != null) throw new Error(`newsletter_signups confirm failed: ${error.message}`)
+  return data?.email ?? null
+}
+
+/** Back to unconfirmed: the person opted out since, so the old consent does not count any more. */
+export async function unconfirmSignup(email: string, list: NewsletterList): Promise<void> {
+  const { error } = await createServiceClient().from('newsletter_signups').update({ confirmed_at: null })
+    .eq('email', email.trim().toLowerCase()).eq('list', list).not('confirmed_at', 'is', null)
+  if (error != null) throw new Error(`newsletter_signups unconfirm failed: ${error.message}`)
 }
 
 export type PanelSignup = {

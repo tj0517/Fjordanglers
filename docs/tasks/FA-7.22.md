@@ -34,7 +34,7 @@ owner: tj
 - `packages/db/src/guide-files-upload.ts`, `apps/admin/src/lib/upload-guide-photo.ts` — wzór wgrywania zdjęć z panelu
 - `docs/design/iceland-2026-12/STYLE.md` §1–§3 — paleta, typografia, ramka 3D
 - Wzór wyglądu: mail świąteczny wysłany 23 XII 2026, HTML do odczytu w Resend: broadcast `24f3380a-f328-49fb-a52a-ae3340e6257e`. Odczyt, bez ponownej wysyłki.
-- Aktualna dokumentacja Resend (nie z pamięci): [create broadcast](https://resend.com/docs/api-reference/broadcasts/create-broadcast), [send broadcast](https://resend.com/docs/api-reference/broadcasts/send-broadcast), [contact.updated](https://resend.com/docs/webhooks/contacts/updated), kontakty i segmenty
+- Aktualna dokumentacja Resend (nie z pamięci): [create broadcast](https://resend.com/docs/api-reference/broadcasts/create-broadcast), [send broadcast](https://resend.com/docs/api-reference/broadcasts/send-broadcast), kontakty i segmenty
 
 Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
 
@@ -121,8 +121,8 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 - [ ] Odbiorcy: różne adresy z `confirmed_at` z obu list, `news` i `season_one_crew` (zgoda na obu obejmuje newsletter). Adres z obu list dostaje jeden mail. Liczba w panelu i lista do wysyłki pochodzą z jednej funkcji.
 - [ ] Synchronizacja z Resend przed wysyłką: potwierdzone adresy trafiają do segmentu newslettera („Newsletter”, id w zmiennej `RESEND_NEWSLETTER_SEGMENT_ID`), a z segmentu wypada każdy, kogo nie ma już na naszej liście. Odbiorcy maili świątecznych są w innych segmentach i nigdy nie są dodawani.
 - [ ] Nieudana albo niepełna synchronizacja zatrzymuje wysyłkę z komunikatem. Nigdy nie wysyłaj „do tych, którzy się zsynchronizowali”.
-- [ ] Wypisanie: przed każdą wysyłką serwer czyta z Resend stan kontaktów i usuwa z `newsletter_signups` osoby wypisane (decyzja tj z FA-7.20: dane trzymamy, dopóki ktoś jest na liście). Dodatkowo webhook `contact.updated` z weryfikacją podpisu robi to od razu. Dokumentacja nie mówi wprost, czy zdarzenie przychodzi po kliknięciu „Unsubscribe”, więc gwarancją jest odczyt przed wysyłką, a webhook tylko przyspiesza. Czy zdarzenie przychodzi, sprawdza tj w próbie po wdrożeniu.
-- [ ] Ponowny zapis: ktoś, kto wypisał się wcześniej (także z maila świątecznego), a potem sam się zapisał i potwierdził adres, znów dostaje newsletter. Rozróżnienie: wypisany kontakt, który jest już w segmencie „Newsletter”, wypisał się z newslettera, więc znika z tabeli i z segmentu. Wypisany kontakt spoza tego segmentu z potwierdzonym zapisem to stare wypisanie i nowa zgoda, więc zdejmij wypisanie i dodaj go. Oba przypadki mają test.
+- [ ] Wypisanie: przed każdą wysyłką serwer czyta z Resend stan kontaktów i usuwa z `newsletter_signups` osoby wypisane (decyzja tj z FA-7.20: dane trzymamy, dopóki ktoś jest na liście). Bez webhooka o zmianie kontaktu (decyzja tj, 23 XII 2026: plan Resend mieści jeden webhook i zajmuje go poczta przychodząca).
+- [ ] Wygrywa ostatnie kliknięcie: kto potwierdził zapis, a potem się wypisał (także z maila świątecznego i także przed pierwszym newsletterem), nie dostaje newslettera; kto się wypisał, a potem zapisał i potwierdził, dostaje. Gdy kolejności nie da się ustalić, nie piszemy. Każdy przypadek ma test.
 - [ ] Zaplanowana wysyłka: o ustalonej porze robi ją nasz cron, po świeżej synchronizacji, a nie Resend. Zapisy i wypisania do ostatniej chwili są wtedy uwzględnione. „Cancel” przywraca szkic.
 - [ ] Dwa kliknięcia „Send” albo dwie osoby naraz dają jedną kampanię. Status przejmowany jednym warunkowym zapisem w bazie przed wywołaniem Resend. Po błędzie bez pewnej odpowiedzi status `failed` i sprawdzenie w Resend, bez automatycznego ponawiania.
 - [ ] „Send” jest nieaktywny, dopóki ta wersja treści nie została wysłana jako test. Zmiana treści po teście blokuje przycisk ponownie.
@@ -163,11 +163,11 @@ Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 - Migracja (PR 1) na prod przed merge'em kodu (PR 2).
 - Agent nie wysyła żadnego prawdziwego maila: praca i dowody tylko z `RESEND_DEV_FAKE=1`. Pierwszą prawdziwą wysyłkę klika tj w panelu.
 - Resend: agent nie zmienia segmentów, kontaktów, webhooków ani klucza na koncie produkcyjnym.
-- Zmienne w Vercel (id segmentu, sekret webhooka) ustawia tj. Agent podaje nazwy i miejsca.
+- Zmienne w Vercel (id segmentu, klucz Resend z pełnym dostępem) ustawia tj. Agent podaje nazwy i miejsca.
 - Każdy SQL na produkcji inny niż SELECT — STOP.
 - Treść polityki prywatności — tj.
 
-**Przed pierwszym newsletterem robi tj:** konto Krzycha z rolą `staff` (instrukcja z FA-A.04), zmienne w Vercel, webhook `contact.updated` w Resend.
+**Przed pierwszym newsletterem robi tj:** konto Krzycha z rolą `staff` (instrukcja z FA-A.04), `RESEND_NEWSLETTER_SEGMENT_ID` i `RESEND_API_KEY` z pełnym dostępem w Vercel (projekt strony, Production).
 
 **Próba po wdrożeniu, robi tj, zanim lista się zapełni:** 3 przykładowe maile i efekty animacji przez „Send test to me” (Gmail i Apple Mail, komputer i telefon); prawdziwa wysyłka, która dojdzie dziś tylko na adresy tj i Krzycha; „Unsubscribe” z jednego adresu, adres znika z listy w panelu, a kolejna wysyłka do niego nie idzie; ponowny zapis i mail znów dochodzi. Przed kliknięciem „Send” tj sprawdza na liście, że nie ma na niej nikogo obcego.
 
@@ -179,7 +179,11 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 
 ## Decyzje techniczne
 - 2026-12-23 · Zaplanowaną wysyłkę uruchamia nasz cron po świeżej synchronizacji · lista jest aktualna co do minut, nie trzeba zgadywać, kiedy Resend liczy segment · odrzucone: `scheduled_at` w Resend.
-- 2026-12-23 · O wypisaniach decyduje odczyt kontaktów przed każdą wysyłką, webhook jest dodatkiem · działa także wtedy, gdy webhook nie dojdzie · odrzucone: sam webhook.
+- 2026-12-23 · O wypisaniach decyduje odczyt kontaktów przed każdą wysyłką · nie zależy od żadnej wiadomości, która mogłaby nie dojść · odrzucone: webhook `contact.updated` (tj: plan Resend mieści jeden).
+- 2026-12-23 · Kolejność zgody i wypisania ustala chwila potwierdzenia: strona od razu zdejmuje w Resend stare wypisanie i dodaje adres do segmentu, więc wypisanie znalezione później w segmencie jest nowsze · Resend nie podaje czasu wypisania · odrzucone: nowa kolumna w bazie i traktowanie każdego wypisania spoza segmentu jako starego.
+- 2026-12-23 · Wypisany spoza segmentu nie dostaje maila, ale jego zapis zostaje · potwierdzenie nie dotarło do Resend, więc nie wiadomo, co było pierwsze, a usunięcie mogłoby skasować ważną zgodę · odrzucone: usuwanie.
+- 2026-12-23 · Potwierdzony adres, który od tego czasu się wypisał, przy ponownym zapisie wraca do „niepotwierdzony” i dostaje zwykły link · inaczej link pokazałby „jesteś na liście” i nie byłoby czego kliknąć · odrzucone: samo zdjęcie wypisania przy wysłaniu formularza, bo formularz może wypełnić ktoś obcy.
+- 2026-12-23 · Zapis w Resend po potwierdzeniu idzie po odpowiedzi strony i nigdy jej nie psuje · awaria Resend nie blokuje zapisu.
 - 2026-12-23 · Prawdziwa wysyłka i skrzynki pocztowe są sprawdzane po wdrożeniu przez tj, nie przez agenta · agent pracuje bez klucza Resend i z wysyłką udawaną.
 - 2026-12-23 · Test „dokładnie tej treści” pilnuje sama baza: skrót (SHA-256) tematu, tekstu podglądu, HTML i tekstu musi zgadzać się ze skrótem wysłanego testu · działa też wtedy, gdy ktoś ominie panel · odrzucone: znacznik „przetestowany” kasowany przy zapisie.
 - 2026-12-23 · Powrót do szkicu jest możliwy tylko, zanim poprosimy Resend o kampanię (`campaign_requested_at`) · po niejasnej odpowiedzi mail mógł już wyjść · odrzucone: ponawianie po `failed`.
@@ -204,3 +208,8 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 - 2026-12-23, tj: z proponowanych animacji nie wybrał żadnej (śnieg, deszcz, mgła, błyski, linka). Panel nie ma pola „Animation” i nie składa GIF-ów; punkty zakresu i kryteria o animacjach odpadają. Własny GIF nadal można wgrać.
 - 2026-12-23, tj: tytuł na grafice krojem Fraunces ze strony (wariant B), nie odmianą z maila świątecznego.
 - 2026-12-23, odczyt stanu na start: prod zgodny z „Stanem na start” (5 zapisów, 4 potwierdzone, 1 admin, 0 staff). Potwierdzone zapisy to 4 różne adresy.
+- 2026-12-23, tj (review raportu): **zdanie w polityce prywatności zatwierdzone** co do słowa: „You can leave at any time with the unsubscribe link in every newsletter or by writing to contact@fjordanglers.com; this does not affect what we sent you before.”
+- 2026-12-23, tj: **podgląd na żywo obejrzany i przyjęty**, razem z tekstami stopki pod listą newsletterów. Wyglądu panelu i maila nie zmieniać.
+- 2026-12-23, tj: wypisanie usuwa cały zapis, także ten z listy season one crew (10%). Tak zostaje.
+- 2026-12-23, tj: **wygrywa ostatnie kliknięcie** (opis w zakresie).
+- 2026-12-23, tj: bez webhooka `contact.updated`; plan Resend mieści jeden webhook i używa go poczta przychodząca. Odczyt wypisań przed każdą wysyłką zostaje obowiązkowy.
