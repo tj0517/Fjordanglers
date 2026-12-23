@@ -19,17 +19,21 @@ import { askSite, SiteError } from '@/lib/cms/public-site'
 
 const KIND = z.enum(['instructions', 'tone'])
 const UUID = z.string().uuid()
-const BODY = z.string().min(1, 'The text cannot be empty.').max(32_000, 'The text is too long.').transform(s => s.trim()).refine(s => s.length > 0, 'The text cannot be empty.')
+// B9: validate on server (not blank, not too long) but do NOT trim before storing.
+const BODY = z
+  .string()
+  .max(32_000, 'The text is too long.')
+  .refine(s => s.trim().length > 0, 'The text cannot be empty.')
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
 export type LoadResult =
   | { ok: true; entry: ActiveKnowledgeEntry }
-  | { ok: false; noEntry: true }
-  | { ok: false; noEntry: false; message: string }
+  | { ok: false; noEntry: true }                        // zero or several active entries
+  | { ok: false; noEntry: false; message: string }     // DB / connection error
 
 export type SaveResult =
-  | { ok: true; newUpdatedAt: string }
+  | { ok: true; newUpdatedAt: string; newUpdatedByName: string | null }
   | { ok: false; conflict: true; message: string }
   | { ok: false; conflict: false; message: string }
 
@@ -70,10 +74,11 @@ export async function saveBotInstruction(input: unknown): Promise<SaveResult> {
   if (!parsed.success) return { ok: false, conflict: false, message: parsed.error.issues[0]?.message ?? 'Invalid input.' }
 
   try {
+    // B9: pass body as-is; the data layer stores exactly what was typed.
     const result = await saveKnowledgeBody(parsed.data.id, parsed.data.body, userId, parsed.data.expectedUpdatedAt)
     if (result.saved) {
       revalidatePath('/bot-settings/instructions')
-      return { ok: true, newUpdatedAt: result.newUpdatedAt }
+      return { ok: true, newUpdatedAt: result.newUpdatedAt, newUpdatedByName: result.newUpdatedByName }
     }
     if (result.conflict) {
       return { ok: false, conflict: true, message: 'Someone else changed this while you were editing. Reload to see their version.' }
@@ -107,7 +112,7 @@ export async function restoreBotInstruction(input: unknown): Promise<SaveResult>
     )
     if (result.saved) {
       revalidatePath('/bot-settings/instructions')
-      return { ok: true, newUpdatedAt: result.newUpdatedAt }
+      return { ok: true, newUpdatedAt: result.newUpdatedAt, newUpdatedByName: result.newUpdatedByName }
     }
     if (result.conflict) {
       return { ok: false, conflict: true, message: 'The entry changed while you were restoring. Please reload and try again.' }
@@ -169,7 +174,8 @@ export async function tryBotInstruction(input: unknown): Promise<TryResult> {
   } catch (err) {
     if (err instanceof SiteError) {
       const reason = err.reason
-      if (reason != null && err.status < 500) return { ok: false, message: reason }
+      // B11: only 422 "nothing to draft from" messages are user-facing.
+      if (reason != null && err.status === 422) return { ok: false, message: reason }
     }
     console.error('[admin/bot-instructions] try failed:', err instanceof Error ? err.message : err)
     return { ok: false, message: 'The try-out could not be completed. Please try again.' }

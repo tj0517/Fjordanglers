@@ -124,6 +124,7 @@ E2E w `apps/admin/e2e`: edit → Try → Save → View → Restore, z `PROVIDERS
 - 2026-12-23: `listRecentInquiriesForTry()` w `packages/db/src/agent-knowledge.ts` — małe zapytanie; niepotrzebna osobna funkcja w core. Odrzucono: pełen `listInquiries` z core — za ciężki.
 
 ## Notatki z realizacji
+- 2026-12-23, round 1: dodano `useUnsavedGuard` (hook `beforeunload`) i `askDiscard` (window.confirm). Ochrona działa też przy przełączeniu zakładki i przy Restore — oba używają `askDiscard(dirty)`.
 - 2026-12-16, tj: jedna strona z instrukcjami bota, Krzychu ma do niej dostęp.
 - 2026-12-23, tj (odpowiedzi na pytania z prompta FA-A.18):
   O-64 resolved: Krzychu sam edytuje tekst i może go przetestować na inquiry przed zapisem.

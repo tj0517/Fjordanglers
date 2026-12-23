@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   listBotHistory,
@@ -14,7 +14,7 @@ import {
   type TryResult,
 } from '@/actions/bot-instructions'
 import type { ActiveKnowledgeEntry, KnowledgeHistoryEntry, RecentInquiry } from '@fa/db/agent-knowledge'
-// ↑ type-only: used only for prop types; the runtime never imports the server module.
+// ↑ type-only import — runtime never imports the server module.
 import { Button, CARD, EYEBROW, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { Tabs } from '@/components/ui/tabs'
@@ -43,7 +43,7 @@ function useUnsavedGuard(dirty: boolean) {
   }, [dirty])
 }
 
-/** Returns true if the user confirmed discarding unsaved changes. No-op when clean. */
+/** Returns true if the person confirmed discarding unsaved changes, or if there are none. */
 function askDiscard(dirty: boolean): boolean {
   if (!dirty) return true
   return window.confirm('You have unsaved changes. Discard them and continue?')
@@ -51,6 +51,10 @@ function askDiscard(dirty: boolean): boolean {
 
 // ─── History panel ─────────────────────────────────────────────────────────────
 
+/**
+ * Mounted once per active tab (key={activeKind} on the parent), so its entries
+ * always belong to the right kind and reset when the tab changes.
+ */
 function HistoryPanel({
   kind,
   onRestore,
@@ -69,7 +73,7 @@ function HistoryPanel({
   const [error, setError] = useState<string | null>(null)
   const [loading, startLoading] = useTransition()
 
-  function load() {
+  const load = useCallback(() => {
     startLoading(async () => {
       const result = await listBotHistory({ kind })
         .catch((): HistoryResult => ({ ok: false, message: 'Connection error. Please try again.' }))
@@ -80,15 +84,15 @@ function HistoryPanel({
         setError(result.message)
       }
     })
-  }
+  }, [kind])
 
+  // Reload when open and either refreshTick changes (save/restore just happened)
+  // or when first opened.
   useEffect(() => {
     if (open) load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refreshTick])
+  }, [open, load, refreshTick])
 
   function toggle() {
-    if (!open && entries == null) load()
     setOpen(o => !o)
   }
 
@@ -106,7 +110,14 @@ function HistoryPanel({
       {open && (
         <div className={`mt-3 ${CARD} divide-y divide-line`}>
           {loading && <p className="px-4 py-3 text-[13px] text-muted">Loading…</p>}
-          {error != null && <p className="px-4 py-3 text-[13px] text-danger">{error}</p>}
+          {error != null && (
+            <div className="flex items-center gap-3 px-4 py-3">
+              <p className="text-[13px] text-danger">{error}</p>
+              <button type="button" onClick={load} className="text-[12px] text-primary underline-offset-2 hover:underline">
+                Retry
+              </button>
+            </div>
+          )}
           {!loading && entries != null && entries.length === 0 && (
             <p className="px-4 py-3 text-[13px] text-muted">No changes recorded yet.</p>
           )}
@@ -136,37 +147,55 @@ function HistoryPanel({
 export function InstructionsEditor({
   kind: initialKind,
   initialEntry,
-  noEntry,
+  initialNoEntry,
   oldPanelUrl,
 }: {
-  kind:          Kind
-  initialEntry:  ActiveKnowledgeEntry | null
-  noEntry:       boolean
+  kind:            Kind
+  initialEntry:    ActiveKnowledgeEntry | null
+  /** True when there is no single active entry (zero or several). False for a DB error. */
+  initialNoEntry:  boolean
   /** Absolute URL to the site — used to build the old-panel link. */
-  oldPanelUrl:   string
+  oldPanelUrl:     string
 }) {
   const router = useRouter()
-  const [activeKind, setActiveKind] = useState<Kind>(initialKind)
-  const [entry, setEntry] = useState(initialEntry)
 
+  // Active tab (B13: tab switch happens only once data arrives)
+  const [activeKind, setActiveKind] = useState<Kind>(initialKind)
+  const [switching, setSwitching] = useState(false)
+  // B3: generation counter to discard late responses for a previous tab
+  const switchGenRef = useRef(0)
+
+  // Per-tab state (all reset on switchKind)
+  const [entry, setEntry] = useState(initialEntry)
   const [body, setBody] = useState(initialEntry?.body ?? '')
   const [savedBody, setSavedBody] = useState(initialEntry?.body ?? '')
   const [updatedAt, setUpdatedAt] = useState(initialEntry?.updatedAt ?? '')
+  // B4/B5: noEntry and loadError are per-tab state, not static props
+  const [noEntry, setNoEntry] = useState(initialNoEntry)
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  // B10: last-change header state — updated after save/restore without a reload
+  const [lastChangedBy, setLastChangedBy] = useState(initialEntry?.updatedBy ?? null)
+  const [lastChangedAt, setLastChangedAt] = useState(initialEntry?.updatedAt ?? '')
+
   const [message, setMessage] = useState<{ tone: 'error' | 'done'; text: string } | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
 
+  // Try-out state
   const [inquiries, setInquiries] = useState<RecentInquiry[] | null>(null)
   const [inquiriesError, setInquiriesError] = useState<string | null>(null)
   const [selectedInquiryId, setSelectedInquiryId] = useState<string>('')
   const [tryResult, setTryResult] = useState<string | null>(null)
   const [tryError, setTryError] = useState<string | null>(null)
 
+  // View overlay from history
   const [viewBody, setViewBody] = useState<string | null>(null)
 
   const [saving, startSaving] = useTransition()
   const [trying, startTrying] = useTransition()
   const [restoring, startRestoring] = useTransition()
 
+  // B9: dirty comparison uses the raw body — no trim
   const dirty = body !== savedBody
 
   useUnsavedGuard(dirty)
@@ -184,12 +213,14 @@ export function InstructionsEditor({
       .catch(() => setInquiriesError('Could not load inquiries.'))
   }, [])
 
-  // ─── Tab switch ─────────────────────────────────────────────────────────────
+  // ─── Tab switch (B3: kind, entry, text, version switch together) ─────────────
 
   async function switchKind(next: Kind) {
-    if (next === activeKind) return
+    if (next === activeKind || switching) return
     if (!askDiscard(dirty)) return
-    setActiveKind(next)
+
+    const gen = ++switchGenRef.current
+    setSwitching(true)
     setMessage(null)
     setTryResult(null)
     setTryError(null)
@@ -198,18 +229,43 @@ export function InstructionsEditor({
     const { loadBotInstruction } = await import('@/actions/bot-instructions')
     const result = await loadBotInstruction({ kind: next })
       .catch((): LoadResult => ({ ok: false, noEntry: false, message: 'Connection error.' }))
+
+    // Discard late responses: another switch started while this one was in flight.
+    if (gen !== switchGenRef.current) return
+
+    setSwitching(false)
+    // Now switch kind and update all state together.
+    setActiveKind(next)
     if (result.ok) {
       setEntry(result.entry)
       setBody(result.entry.body)
       setSavedBody(result.entry.body)
       setUpdatedAt(result.entry.updatedAt)
+      setLastChangedBy(result.entry.updatedBy)
+      setLastChangedAt(result.entry.updatedAt)
+      setNoEntry(false)
+      setLoadError(null)
+    } else if (result.noEntry) {
+      setEntry(null)
+      setBody('')
+      setSavedBody('')
+      setUpdatedAt('')
+      setLastChangedBy(null)
+      setLastChangedAt('')
+      setNoEntry(true)
+      setLoadError(null)
     } else {
       setEntry(null)
       setBody('')
       setSavedBody('')
       setUpdatedAt('')
+      setLastChangedBy(null)
+      setLastChangedAt('')
+      setNoEntry(false)
+      setLoadError(result.message)
     }
-    router.replace(`/bot-settings/instructions${next === 'tone' ? '?kind=tone' : ''}`, { scroll: false })
+    // B13: use ?tab= (consistent with Tabs component and pickTab())
+    router.replace(`/bot-settings/instructions${next === 'tone' ? '?tab=tone' : ''}`, { scroll: false })
   }
 
   // ─── Save ────────────────────────────────────────────────────────────────────
@@ -217,13 +273,18 @@ export function InstructionsEditor({
   function save() {
     if (!entry) return
     setMessage(null)
+    // B9: check blank without trimming stored value
     if (!body.trim()) { setMessage({ tone: 'error', text: 'The text cannot be empty.' }); return }
     startSaving(async () => {
       const result = await saveBotInstruction({ id: entry.id, body, expectedUpdatedAt: updatedAt })
         .catch((): SaveResult => ({ ok: false, conflict: false, message: 'Connection error. Please try again.' }))
       if (result.ok) {
-        setSavedBody(body.trim())
+        // B9: setSavedBody(body) — no trim; dirty becomes false immediately
+        setSavedBody(body)
         setUpdatedAt(result.newUpdatedAt)
+        // B10: update last-change header
+        setLastChangedAt(result.newUpdatedAt)
+        setLastChangedBy(result.newUpdatedByName)
         setMessage({ tone: 'done', text: 'Saved. The bot uses this text from the next draft on.' })
         setRefreshTick(t => t + 1)
       } else if (result.conflict) {
@@ -256,13 +317,14 @@ export function InstructionsEditor({
 
   function restore(auditId: string, isInitial: boolean) {
     if (!entry) return
+    // B4: ask to discard unsaved changes before restore
     if (!askDiscard(dirty)) return
     setMessage(null)
     startRestoring(async () => {
       const result = await restoreBotInstruction({ id: entry.id, auditId, isInitial, expectedUpdatedAt: updatedAt })
         .catch((): SaveResult => ({ ok: false, conflict: false, message: 'Connection error. Please try again.' }))
       if (result.ok) {
-        // Reload fresh from server so the textarea shows the restored body.
+        // Reload fresh from server so the textarea shows the restored body exactly.
         const { loadBotInstruction } = await import('@/actions/bot-instructions')
         const loaded = await loadBotInstruction({ kind: activeKind }).catch(() => null)
         if (loaded?.ok) {
@@ -271,8 +333,12 @@ export function InstructionsEditor({
           setSavedBody(loaded.entry.body)
           setUpdatedAt(loaded.entry.updatedAt)
         } else {
+          // Fallback: use newUpdatedAt from restore result; body will be stale until reload.
           setUpdatedAt(result.newUpdatedAt)
         }
+        // B10: update last-change header from restore result
+        setLastChangedAt(result.newUpdatedAt)
+        setLastChangedBy(result.newUpdatedByName)
         setMessage({ tone: 'done', text: 'Restored.' })
         setRefreshTick(t => t + 1)
       } else if (result.conflict) {
@@ -288,17 +354,32 @@ export function InstructionsEditor({
 
   const tabItems = [
     { key: 'instructions' as Kind, label: 'Instructions' },
-    { key: 'tone' as Kind, label: 'Tone' },
+    { key: 'tone' as Kind,         label: 'Tone' },
   ]
+
+  const lastChangeLabel = lastChangedBy != null && lastChangedAt
+    ? `Last change: ${lastChangedBy}, ${formatDate(lastChangedAt)}`
+    : undefined
+
+  // B1: HistoryPanel gets key={activeKind} so it re-mounts on tab change and
+  // never shows the previous tab's history entries.
+  const historyPanel = entry != null ? (
+    <HistoryPanel
+      key={activeKind}
+      kind={activeKind}
+      onView={setViewBody}
+      onRestore={restore}
+      restoring={restoring}
+      refreshTick={refreshTick}
+    />
+  ) : null
 
   const header = (
     <PageHeader
       crumbs={[['Bot settings', '/bot-settings'], ['Bot instructions']]}
       label="FjordAnglers Admin"
       title="Bot instructions"
-      sub={entry?.updatedBy != null && entry.updatedAt
-        ? `Last change: ${entry.updatedBy}, ${formatDate(entry.updatedAt)}`
-        : undefined}
+      sub={lastChangeLabel}
       tabs={
         <Tabs
           items={tabItems}
@@ -310,19 +391,42 @@ export function InstructionsEditor({
     />
   )
 
-  if (noEntry || entry == null) {
+  // B3: while switching, disable all actions
+  const busy = switching || saving || restoring || trying
+
+  // B5: load error (DB / connection error)
+  if (loadError != null) {
     return (
       <>
         {header}
         <PageBody>
-          <p className="text-[13.5px] text-muted">
-            There is no single active {activeKind} entry. Open the{' '}
-            <a href={`${oldPanelUrl}/admin/knowledge`} className="text-primary underline" target="_blank" rel="noreferrer">
-              old panel
-            </a>
-            {' '}and make sure exactly one {activeKind} entry is active.
-          </p>
+          <p className="text-[13.5px] text-danger" role="alert">{loadError}</p>
+          <Button onClick={() => { setLoadError(null); void switchKind(activeKind === 'instructions' ? 'tone' : 'instructions').then(() => switchKind(activeKind)) }}>
+            Retry
+          </Button>
         </PageBody>
+      </>
+    )
+  }
+
+  // B4/B5: no-entry message (zero or several active entries)
+  if (noEntry || (!switching && entry == null)) {
+    return (
+      <>
+        {header}
+        {switching
+          ? <PageBody><p className="text-[13.5px] text-muted">Loading…</p></PageBody>
+          : (
+            <PageBody>
+              <p className="text-[13.5px] text-muted">
+                There is no single active {activeKind} entry. Open the{' '}
+                <a href={`${oldPanelUrl}/admin/knowledge`} className="text-primary underline" target="_blank" rel="noreferrer">
+                  old panel
+                </a>
+                {' '}and make sure exactly one {activeKind} entry is active.
+              </p>
+            </PageBody>
+          )}
       </>
     )
   }
@@ -331,9 +435,12 @@ export function InstructionsEditor({
     <>
       {header}
       <PageBody>
+        {/* B12: specific example in the disclaimer */}
         <p className="text-[12.5px] text-muted">
-          Some rules are fixed in code and this text does not change them.
+          Some rules are fixed in code — for example, the bot never promises that a guide is free on a date — and this text does not change them.
         </p>
+
+        {switching && <p className="text-[12.5px] text-muted">Loading…</p>}
 
         <div>
           <label htmlFor="bot-body" className={SMALL_LABEL}>
@@ -345,7 +452,7 @@ export function InstructionsEditor({
             onChange={e => { setMessage(null); setBody(e.target.value) }}
             rows={20}
             className={`${INPUT} resize-y font-mono text-[12.5px] lg:text-[12.5px]`}
-            disabled={saving || restoring}
+            disabled={busy}
           />
         </div>
 
@@ -371,7 +478,7 @@ export function InstructionsEditor({
                 ))}
               </select>
             )}
-            <Button onClick={tryOut} disabled={trying || !selectedInquiryId || !body.trim()}>
+            <Button onClick={tryOut} disabled={busy || !selectedInquiryId || !body.trim()}>
               {trying ? 'Drafting…' : 'Try'}
             </Button>
           </div>
@@ -405,7 +512,7 @@ export function InstructionsEditor({
           <Button
             tone="accent"
             onClick={save}
-            disabled={saving || restoring || !dirty || !body.trim()}
+            disabled={busy || !dirty || !body.trim()}
           >
             {saving ? 'Saving…' : 'Save'}
           </Button>
@@ -416,14 +523,8 @@ export function InstructionsEditor({
           )}
         </div>
 
-        {/* History */}
-        <HistoryPanel
-          kind={activeKind}
-          onView={setViewBody}
-          onRestore={restore}
-          restoring={restoring}
-          refreshTick={refreshTick}
-        />
+        {/* History — key={activeKind} ensures fresh mount per tab (B1) */}
+        {historyPanel}
       </PageBody>
     </>
   )

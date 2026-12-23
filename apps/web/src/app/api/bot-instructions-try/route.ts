@@ -57,10 +57,12 @@ export async function POST(req: Request): Promise<Response> {
     return panelAnswer(200, { text })
   } catch (err) {
     if (err instanceof DraftReplyError) {
-      // Return 422 (not 502) so the panel passes the message to the person.
-      const msg = err.message.length <= 300 ? err.message : 'The try-out could not be completed. Please try again.'
       console.error('[bot-instructions-try] draft failed:', err.message)
-      return panelAnswer(422, { error: msg })
+      // Only "nothing to draft from" errors are shown to the person — anything else is internal.
+      if (err.message.startsWith('Cannot draft a reply:')) {
+        return panelAnswer(422, { error: err.message.slice(0, 300) })
+      }
+      return panelAnswer(422, { error: 'The try-out could not be completed. Please try again.' })
     }
     console.error('[bot-instructions-try] unexpected error:', err instanceof Error ? err.message : 'unknown error')
     return panelAnswer(500, { error: 'The try-out could not be completed. Please try again.' })
