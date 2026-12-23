@@ -135,3 +135,6 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23, tj: najpierw przewodnik, potem kwota.
 - 2026-12-23, tj: zgoda na scalenie PR #329 (migracja, head `d2886dbe`) i zmianę bazy na produkcji, po PR #320. Scala i wdraża tj. Zmiana migracji wymaga nowej zgody.
 - 2026-12-23, tj: zgoda na zatrzymanie podglądu newslettera (FA-7.22) na porcie 3421; zatrzymany tylko ten proces.
+- 2026-12-23, tj: ekrany obejrzane na żywym podglądzie (`841dd125`) i przyjęte bez zmian.
+- 2026-12-23, tj: błędnie potwierdzonych dat w tym zadaniu nie da się zmienić. Zmiana na karcie, z tym, kto i kiedy, w historii, to osobne zadanie.
+- 2026-12-23, tj: otwarta prośba do poprzedniego przewodnika po zmianie przewodnika zostaje jak jest: link działa, odpowiedź trafia tylko do historii, a nowy przewodnik zostaje przypisany.
