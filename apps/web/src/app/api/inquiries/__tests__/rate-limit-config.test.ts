@@ -65,7 +65,7 @@ async function post(email: string): Promise<Response> {
   const { POST } = await import('@/app/api/inquiries/route')
   return POST(new NextRequest('http://localhost/api/inquiries', {
     method:  'POST',
-    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7' },
+    headers: { 'content-type': 'application/json', 'x-vercel-forwarded-for': '203.0.113.7' },
     body:    JSON.stringify({
       experience_page_id: '550e8400-e29b-41d4-a716-446655440000',
       angler_name:        'Test Angler',
