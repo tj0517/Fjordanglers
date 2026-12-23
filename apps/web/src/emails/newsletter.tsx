@@ -32,6 +32,9 @@ export interface NewsletterEmailProps {
   assetBase?: string
 }
 
+/** On a phone the two largest texts are smaller; clients that ignore this show them at full size. */
+const MOBILE_CSS = '\n@media only screen and (max-width: 480px) { .fa-big { font-size: 31px !important; } .fa-number { font-size: 36px !important; } }'
+
 const SIDE = '44px'
 const heading: CSSProperties = { margin: 0, fontFamily: font.display, fontWeight: 700, letterSpacing: '-.01em', color: color.navy }
 const body: CSSProperties = { margin: '0 0 16px', fontFamily: font.body, fontSize: '17px', lineHeight: '28px', color: color.text }
@@ -128,7 +131,7 @@ function Block({ block, campaign, imageUrl, assetBase }: { block: NewsletterBloc
               <tr>
                 <td style={{ padding: '22px 22px 18px', fontFamily: font.body }}>
                   <h2 style={{ ...heading, letterSpacing: 0, fontSize: '25px', lineHeight: '30px', paddingBottom: '14px' }}>{block.title}</h2>
-                  <Tiles tiles={block.tiles} />
+                  <Tiles tiles={block.tiles} minGap="10px" />
                 </td>
               </tr>
               <tr>
@@ -155,6 +158,7 @@ export function NewsletterEmail({ draft, footer, campaign, hero, imageUrl, asset
       preview={draft.inboxText}
       hero={hero == null ? null : { ...hero, height: null }}
       logo={hero == null}
+      mobileCss={MOBILE_CSS}
       assetBase={assetBase}
       footer={
         <>

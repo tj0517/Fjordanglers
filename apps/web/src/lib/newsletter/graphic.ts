@@ -108,7 +108,7 @@ async function letters(eyebrow: string, title: string): Promise<Buffer> {
   throw new Error('no size for the title')
 }
 
-export async function composeGraphic(photo: Buffer, eyebrow: string, title: string): Promise<Buffer> {
+async function composeGraphic(photo: Buffer, eyebrow: string, title: string): Promise<Buffer> {
   const [under, over] = await Promise.all([background(photo), letters(eyebrow, title)])
   return sharp(under, { raw: { width: SIZE, height: SIZE, channels: 3 } }).composite([{ input: over }])
     .jpeg({ quality: 84, progressive: true, mozjpeg: true }).toBuffer()

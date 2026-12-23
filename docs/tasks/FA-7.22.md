@@ -185,6 +185,15 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 - 2026-12-23 · Powrót do szkicu jest możliwy tylko, zanim poprosimy Resend o kampanię (`campaign_requested_at`) · po niejasnej odpowiedzi mail mógł już wyjść · odrzucone: ponawianie po `failed`.
 - 2026-12-23 · Teksty stopki to wiersz `newsletter` w `site_pages` · ten sam prosty zbiór tekstów i ślad w `audit_log` co `/2027` · odrzucone: `email_templates`, bo wymaga tematu, nagłówka i treści.
 - 2026-12-23 · Usuwanie szkicu przez funkcję w bazie, z id osoby · ślad ma właściwą osobę · odrzucone: zwykłe DELETE.
+- 2026-12-23 · Trasa panelu to `/api/panel-newsletter` · `/api/newsletter` jest już publicznym formularzem zapisu.
+- 2026-12-23 · Jedno miejsce rozmowy z Resend (`lib/newsletter/resend.ts`) pyta o `RESEND_DEV_FAKE` i wtedy odpowiada z pamięci · nowe wywołanie nie może ominąć przełącznika · odrzucone: sprawdzanie w każdej funkcji osobno.
+- 2026-12-23 · Po skopiowaniu listy segment jest czytany ponownie i musi zgadzać się co do adresu · „prawie wszyscy” zatrzymuje wysyłkę · odrzucone: ufanie odpowiedziom pojedynczych wywołań.
+- 2026-12-23 · Grafika „Photo + title” ma nazwę ze skrótu zdjęcia i tekstów · ten sam szkic daje zawsze ten sam mail, więc test i wysyłka są identyczne · odrzucone: nowa nazwa przy każdym złożeniu.
+- 2026-12-23 · `sharp` jako jawna zależność strony i dwa pliki fontów TTF w repo · Next i tak używa `sharp`, a `next/og` nie czyta woff2 · odrzucone: usługa zewnętrzna.
+- 2026-12-23 · W teście „Unsubscribe” prowadzi do akapitu o newsletterze w polityce prywatności · Resend wstawia osobisty link tylko w kampanii.
+- 2026-12-23 · Cron co 5 minut · zaplanowany newsletter wychodzi do ok. 5 minut po ustawionej godzinie; panel to mówi.
+- 2026-12-23 · Data w `utm_campaign` to dzień utworzenia szkicu · data wysyłki zmieniałaby mail po teście.
+- 2026-12-23 · Panel czyta wpisy z bloga bez pamięci podręcznej · świeżo opublikowany wpis jest od razu do wyboru.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: newsletter ma się dać robić z nowego panelu bez niego i bez Claude'a, na bazie wpisów z bloga; Krzychu może dodawać własne wizualizacje, bo maile mają być tak fajne jak świąteczny. Zaakceptował pomysł z panelem („spoko pomysł, napisz taska”).

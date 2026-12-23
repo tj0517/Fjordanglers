@@ -3,7 +3,7 @@
  * be walked on a developer's machine and no mail, contact or campaign ever leaves it. Also what the
  * tests put behind `fetch`. Shapes as in the Resend API reference, read 2026-12-23.
  */
-export interface FakeContact { id: string; unsubscribed: boolean; segments: Set<string> }
+interface FakeContact { id: string; unsubscribed: boolean; segments: Set<string> }
 export interface FakeResend {
   contacts:   Map<string, FakeContact>
   /** Every campaign that was created and sent, with the addresses it went to. */

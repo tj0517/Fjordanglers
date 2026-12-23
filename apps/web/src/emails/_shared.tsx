@@ -56,8 +56,6 @@ const MOBILE_CSS = `
   .fa-h1 { font-size: 27px !important; }
   .fa-stack { display: block !important; width: auto !important; margin-bottom: 10px !important; }
   .fa-stack-gap { display: none !important; }
-  .fa-big { font-size: 31px !important; }
-  .fa-number { font-size: 36px !important; }
 }`
 
 const bodyStyle: CSSProperties = {
@@ -114,6 +112,7 @@ export function EmailLayout({
   hero = null,
   logo = true,
   footer = null,
+  mobileCss = '',
   assetBase = SITE_URL,
   children,
 }: {
@@ -127,13 +126,15 @@ export function EmailLayout({
   logo?: boolean
   /** Under the logo of the footer, in place of the line about us and the button. */
   footer?: ReactNode
+  /** More rules for narrow screens; in the head, the only place Gmail reads them. */
+  mobileCss?: string
   assetBase?: string
   children: ReactNode
 }) {
   return (
     <Html lang="en">
       <Head>
-        <style>{MOBILE_CSS}</style>
+        <style>{MOBILE_CSS + mobileCss}</style>
       </Head>
       <Preview>{preview}</Preview>
       <Body style={bodyStyle}>
@@ -384,7 +385,7 @@ interface Tile {
 }
 
 /** Small cream boxes side by side: a label and a value. `stackOnMobile` puts them under each other on a phone. */
-export function Tiles({ tiles, valueSize = '16px', stackOnMobile = false }: { tiles: Tile[]; valueSize?: string; stackOnMobile?: boolean }) {
+export function Tiles({ tiles, valueSize = '16px', stackOnMobile = false, minGap }: { tiles: Tile[]; valueSize?: string; stackOnMobile?: boolean; minGap?: string }) {
   return (
     <table {...LAYOUT}>
       <tbody>
@@ -392,7 +393,7 @@ export function Tiles({ tiles, valueSize = '16px', stackOnMobile = false }: { ti
           {tiles.map((tile, i) => (
             <Fragment key={i}>
               {i > 0 && (
-                <td className={stackOnMobile ? 'fa-stack-gap' : undefined} style={{ width: '10px', fontSize: 0, lineHeight: 0 }}>
+                <td className={stackOnMobile ? 'fa-stack-gap' : undefined} style={{ width: '10px', minWidth: minGap, fontSize: 0, lineHeight: 0 }}>
                   &nbsp;
                 </td>
               )}

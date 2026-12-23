@@ -18,7 +18,7 @@ type Row = Database['public']['Tables']['newsletters']['Row']
 type Change = Database['public']['Tables']['newsletters']['Update']
 
 const STATUSES = ['draft', 'scheduled', 'sending', 'sent', 'failed'] as const
-export type NewsletterStatus = (typeof STATUSES)[number]
+type NewsletterStatus = (typeof STATUSES)[number]
 
 export interface Newsletter {
   id:                  string

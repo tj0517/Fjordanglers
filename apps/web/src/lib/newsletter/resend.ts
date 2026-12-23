@@ -15,8 +15,8 @@ const API = 'https://api.resend.com'
 const TIMEOUT_MS = 20_000
 const ATTEMPTS = 4
 
-export const NEWSLETTER_FROM = 'Tymon from FjordAnglers <tymon@news.fjordanglers.com>'
-export const NEWSLETTER_REPLY_TO = 'trips@fjordanglers.com'
+const NEWSLETTER_FROM = 'Tymon from FjordAnglers <tymon@news.fjordanglers.com>'
+const NEWSLETTER_REPLY_TO = 'trips@fjordanglers.com'
 
 /** `status` null: no answer at all. The message names the call, never an address. */
 export class ResendError extends Error {

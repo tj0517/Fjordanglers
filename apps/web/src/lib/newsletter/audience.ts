@@ -13,7 +13,7 @@ import {
 } from './resend'
 
 /** The segment does not hold exactly our list: nothing may be sent. */
-export class AudienceIncomplete extends Error {}
+class AudienceIncomplete extends Error {}
 
 /** Makes the segment equal to our list, reads it back, and returns how many people are in it. */
 export async function syncAudience(segmentId: string): Promise<number> {

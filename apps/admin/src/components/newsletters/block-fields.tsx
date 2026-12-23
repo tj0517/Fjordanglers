@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import type { NewsletterBlock, NewsletterProblems } from '@fa/db/shared/newsletter/content'
 import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 import { PictureField } from './picture-field'
@@ -8,16 +9,19 @@ interface FieldProps { label: string; value: string; onChange: (value: string) =
 
 /** A labelled text field; with `rows`, one that takes several lines. */
 export function Field({ label, value, onChange, problem = null, note, rows, max = 300, placeholder }: FieldProps) {
-  const shared = { value, maxLength: max, placeholder, 'aria-invalid': problem != null }
+  const id = useId()
+  const shared = { id, value, maxLength: max, placeholder, 'aria-invalid': problem != null, 'aria-describedby': `${id}-more` }
   return (
-    <label className="block min-w-0">
-      <span className={SMALL_LABEL}>{label}</span>
+    <div className="min-w-0">
+      <label htmlFor={id} className={SMALL_LABEL}>{label}</label>
       {rows == null
         ? <input {...shared} className={INPUT} onChange={event => onChange(event.target.value)} />
         : <textarea {...shared} rows={rows} className={`${INPUT} resize-y`} onChange={event => onChange(event.target.value)} />}
-      {note != null && <span className="mt-1.5 block text-[12.5px] text-muted">{note}</span>}
-      <ErrorText>{problem}</ErrorText>
-    </label>
+      <div id={`${id}-more`}>
+        {note != null && <span className="mt-1.5 block text-[12.5px] text-muted">{note}</span>}
+        <ErrorText>{problem}</ErrorText>
+      </div>
+    </div>
   )
 }
 
