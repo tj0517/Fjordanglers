@@ -12,6 +12,7 @@
  */
 
 import { createServiceClient } from '@fa/db/server'
+import { guidePhoneOf } from '@fa/core/guide-requests/send'
 
 /** E.164: `+`, a country code that does not start with 0, 8–15 digits in all (FA-M.05). */
 const E164 = /^\+[1-9]\d{7,14}$/
@@ -30,16 +31,7 @@ export function parseGuidePhone(raw: string): ParsedPhone {
 
 /** The guide's WhatsApp number in E.164, or null when none is on file. Throws on a query error. */
 export async function getGuidePhone(guideId: string): Promise<string | null> {
-  const { data, error } = await createServiceClient()
-    .from('guide_contacts')
-    .select('phone_e164')
-    .eq('guide_id', guideId)
-    .maybeSingle()
-  if (error) {
-    console.error('[guide-contacts] getGuidePhone failed:', error)
-    throw new Error(`guide_contacts read failed: ${error.message}`)
-  }
-  return data?.phone_e164 ?? null
+  return guidePhoneOf(createServiceClient(), guideId)
 }
 
 /**

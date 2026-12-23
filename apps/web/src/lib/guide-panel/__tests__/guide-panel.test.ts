@@ -48,7 +48,8 @@ import { respondToAssignment } from '@/actions/inquiries'
 import GuideRequestsPage from '@/app/dashboard/trips/page'
 import CalendarPage from '@/app/dashboard/calendar/page'
 import { UnauthorizedError } from '@fa/db/auth/guards'
-import { answerGuideRequest, createGuideRequest, withdrawGuideRequest } from '@/lib/guide-requests/requests'
+import { answerGuideRequest } from '@/lib/guide-requests/requests'
+import { createGuideRequest, withdrawGuideRequest } from '@fa/core/guide-requests/send'
 import { guideCalendarPreview, guideRequestList, sessionGuide } from '../queries'
 
 type Db = SupabaseClient<Database>

@@ -8,19 +8,19 @@ import { CardHeader } from '@/components/inquiries/card-header'
 import { History } from '@/components/inquiries/history'
 import { Summary } from '@/components/inquiries/summary'
 import { Thread } from '@/components/inquiries/thread'
-import { eventText, eventWho } from '@/lib/inquiry-history'
+import { closedRequestsOf, eventText, eventWho } from '@/lib/inquiry-history'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const CARD: InquiryCard = {
   id: 'a', name: 'John P.', email: 'john@example.test', phone: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
   depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null,
-  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null },
+  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
 const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', ...over })
 const thread = (...messages: CardMessage[]) => renderToStaticMarkup(<Thread messages={messages} now={NOW} />)
 const event = (type: string, over: Partial<CardEvent> = {}): CardEvent => ({
-  id: type, type, fromStatus: null, toStatus: null, channel: null, payload: {}, actor: 'admin', actorName: null, at: '2026-12-12T13:02:00Z', ...over,
+  id: type, type, fromStatus: null, toStatus: null, channel: null, payload: {}, actor: 'admin', actorName: null, guideName: null, at: '2026-12-12T13:02:00Z', ...over,
 })
 
 describe('the header', () => {
@@ -110,7 +110,37 @@ describe('the history', () => {
     [event('guide.request_opened', { actor: 'guide' }), ['Guide request opened', null, 'Guide']],
   ])('%o', (e, want) => { expect(said(e)).toEqual(want) })
 
-  it('shows every event, and a text in it is never HTML', () => {
+  describe('guide requests (FA-A.27)', () => {
+    const R = 'b2700000-0000-4000-8000-000000000001'
+    const sent = event('guide.request_sent', { id: 's', payload: { request_id: R, guide_id: 'g', channel: 'app' }, guideName: 'Josh Smith', actorName: 'Krzychu' })
+    const answered = (payload: Record<string, unknown>) =>
+      event('guide.request_answered', { id: 'a', actor: 'guide', payload: { request_id: R, guide_id: 'g', ...payload }, guideName: 'Josh Smith', actorName: 'Josh Smith' })
+    const ctx = (...events: CardEvent[]) => ({ dates: ['2027-02-10'], closedRequests: closedRequestsOf(events) })
+
+    it('sent and not answered yet: "Request sent to Josh · waiting", by the person who sent it', () => {
+      expect(eventText(sent, NOW, ctx(sent))).toEqual({ what: 'Request sent to Josh', details: 'waiting' })
+      expect(eventWho(sent)).toBe('Krzychu')
+    })
+
+    it.each<[Record<string, unknown>, string]>([
+      [{ answer: 'accepted', alt_dates: [] }, 'Josh: available 10 Feb'],
+      [{ answer: 'declined', alt_dates: [] }, 'Josh: declined'],
+      [{ answer: 'other_dates', alt_dates: ['2027-02-14', '2027-02-12'] }, 'Josh: suggests 12 Feb, 14 Feb'],
+    ])('answered %o → "%s"; the request no longer waits', (payload, want) => {
+      const answer = answered(payload)
+      expect(eventText(answer, NOW, ctx(sent, answer)).what).toBe(want)
+      expect(eventText(sent, NOW, ctx(sent, answer))).toEqual({ what: 'Request sent to Josh', details: null })
+    })
+
+    it('in the rendered history, and an unknown guide is "Guide"', () => {
+      const html = renderToStaticMarkup(<History now={NOW} dates={['2027-02-10']} events={[sent, answered({ answer: 'accepted' })]} />)
+      expect(html).toContain('Request sent to Josh')
+      expect(html).toContain('Josh: available 10 Feb')
+      expect(eventText({ ...answered({ answer: 'declined' }), guideName: null }, NOW).what).toBe('Guide: declined')
+    })
+  })
+
+  it('shows every event, collapsed, and a text in it is never HTML', () => {
     const html = renderToStaticMarkup(<History now={NOW} events={[event('message.sent'), event('agent.auto_send_decided', { payload: { reasons: ['<img src=x>'] } }), event('some.new_type')]} />)
     expect(html.match(/data-event=/g)).toHaveLength(3)
     expect(html).not.toMatch(/<img/)

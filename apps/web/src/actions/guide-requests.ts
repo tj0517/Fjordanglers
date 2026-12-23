@@ -22,13 +22,11 @@ import { requireAdmin } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import { getAppUrl } from '@/lib/app-url'
 import { parseGuidePhone, setGuidePhone, getGuidePhone } from '@/lib/guide-contacts'
-import { sendGuideRequestByWhatsApp, loadGuideRequestFacts, buildGuideReminderMessage, waMeUrl } from '@/lib/guide-requests/send'
+import { sendGuideRequest as sendRequest, loadGuideRequestFacts, buildGuideReminderMessage, waMeUrl, withdrawGuideRequest } from '@fa/core/guide-requests/send'
 import { listReminderStates, recordGuideRequestReminder, type ReminderOutcome } from '@/lib/guide-requests/reminder'
 import { markWaitingForGuide } from '@/lib/inquiry-ai'
 import { notifyGuideOfNewRequest } from '@/lib/push/guide-request-push'
-import {
-  withdrawGuideRequest, acceptGuideRequestOnBehalf, detachGuideWithoutRequest,
-} from '@/lib/guide-requests/requests'
+import { acceptGuideRequestOnBehalf, detachGuideWithoutRequest } from '@/lib/guide-requests/requests'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -50,8 +48,8 @@ export async function sendGuideRequest(inquiryId: string, guideId: string): Prom
   if (!UUID.test(inquiryId) || !UUID.test(guideId)) return { success: false, error: 'Invalid id.' }
 
   const client = createServiceClient()
-  const result = await sendGuideRequestByWhatsApp(client, {
-    inquiryId, guideId, adminId: userId, appUrl: await getAppUrl(),
+  const result = await sendRequest(client, {
+    inquiryId, guideId, adminId: userId, appUrl: await getAppUrl(), via: 'whatsapp', withoutNumber: 'refuse',
   }, {
     // FA-M.12: the push runs after the response. after() registers the promise with the platform
     // (Vercel: waitUntil), so the function is not frozen before the push goes out; it never throws.
@@ -59,10 +57,12 @@ export async function sendGuideRequest(inquiryId: string, guideId: string): Prom
   })
   if (!result.ok) return { success: false, error: SEND_ERRORS[result.reason] }
   await markWaitingForGuide(inquiryId)
+  // via 'whatsapp' + 'refuse': a request is only created with the guide's number, so waUrl is set.
+  const waUrl = result.waUrl ?? ''
 
   revalidatePath(`/admin/inquiries/${inquiryId}`)
   revalidatePath('/admin/inquiries')
-  return { success: true, waUrl: result.waUrl, link: result.link, warning: result.previousStillActive ? PREVIOUS_STILL_ACTIVE : null }
+  return { success: true, waUrl, link: result.link, warning: result.previousStillActive ? PREVIOUS_STILL_ACTIVE : null }
 }
 
 export type SimpleActionResult = { success: true } | { success: false; error: string }

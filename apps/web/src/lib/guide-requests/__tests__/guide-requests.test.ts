@@ -16,13 +16,12 @@ import { createHash, randomBytes } from 'node:crypto'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
 import {
-  createGuideRequest,
   findGuideRequestByToken,
   recordGuideRequestOpened,
   answerGuideRequest,
   answerGuideRequestFromDashboard,
-  withdrawGuideRequest,
 } from '../requests'
+import { createGuideRequest, withdrawGuideRequest } from '@fa/core/guide-requests/send'
 
 type Db = SupabaseClient<Database>
 

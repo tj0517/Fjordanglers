@@ -1,0 +1,149 @@
+'use client'
+
+import { useState } from 'react'
+import type { GuideRequestChoices } from '@fa/core/guide-requests/choices'
+import { askGuide, type AskGuideAnswer } from '@/actions/guide-requests'
+import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
+
+type Via = 'app' | 'whatsapp'
+type Sent = Extract<AskGuideAnswer, { ok: true }>
+
+interface Props {
+  inquiryId: string
+  choices:   GuideRequestChoices
+}
+
+/**
+ * Ask a guide whether a day trip date is free (FA-A.27, agreed with tj 21 Dec): a guide (first choices for
+ * the inquiry's location on top), the inquiry's dates (a change is saved to the inquiry), a note for the
+ * WhatsApp message only, and Send — through the app by default, or by WhatsApp from my phone.
+ */
+export function AskGuide({ inquiryId, choices }: Props) {
+  const [open, setOpen] = useState(false)
+  const [guideId, setGuideId] = useState('')
+  const [dates, setDates] = useState<string[]>(choices.dates)
+  const [note, setNote] = useState('')
+  const [via, setVia] = useState<Via>('app')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [sent, setSent] = useState<Sent | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  const guide = choices.guides.find(g => g.id === guideId) ?? null
+  const whatsApp = guide?.hasWhatsApp === true
+  const first = choices.guides.filter(g => g.firstChoice.length > 0)
+  const rest = choices.guides.filter(g => g.firstChoice.length === 0)
+
+  function start() {
+    setOpen(true); setSent(null); setError(null); setCopied(false)
+    setGuideId(''); setDates(choices.dates); setNote(''); setVia('app')
+  }
+
+  async function send() {
+    setError(null); setBusy(true)
+    try {
+      const result = await askGuide({ inquiryId, guideId, dates: dates.filter(d => d !== ''), note, via: whatsApp ? via : 'app' }).catch(() => null)
+      if (result == null) setError('It is not known whether this was sent. Reload the page before sending again.')
+      else if (result.ok) { setSent(result); setOpen(false) }
+      else setError(result.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section aria-label="Ask guide">
+      <div className="mt-8 mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-foreground text-lg font-bold f-display">Guide</h2>
+        {!open && <Button onClick={start}>Ask guide</Button>}
+      </div>
+
+      {sent != null && !open && <SentLink sent={sent} copied={copied} onCopied={() => setCopied(true)} onCopyFailed={() => setError('Copy failed. Select the link and copy it.')} />}
+
+      {open && (
+        <form className="text-sm f-body text-foreground" onSubmit={e => { e.preventDefault(); void send() }}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block min-w-0">
+              <span className={SMALL_LABEL}>Guide</span>
+              <select className={INPUT} required disabled={busy} value={guideId}
+                onChange={e => { setGuideId(e.target.value); setVia('app') }}>
+                <option value="">Choose a guide</option>
+                {first.length > 0 && (
+                  <optgroup label="First choice for this location">
+                    {first.map(g => <option key={g.id} value={g.id}>{g.name} — {g.firstChoice.join(', ')}</option>)}
+                  </optgroup>
+                )}
+                <optgroup label={first.length > 0 ? 'Other guides' : 'Guides'}>
+                  {rest.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </optgroup>
+              </select>
+            </label>
+
+            <fieldset className="min-w-0" disabled={busy}>
+              <legend className={SMALL_LABEL}>Dates</legend>
+              <div className="space-y-2">
+                {dates.map((date, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <input type="date" aria-label={`Date ${i + 1}`} className={INPUT} value={date}
+                      onChange={e => setDates(dates.map((d, j) => (j === i ? e.target.value : d)))} />
+                    <Button onClick={() => setDates(dates.filter((_, j) => j !== i))} aria-label={`Remove date ${i + 1}`}>Remove</Button>
+                  </div>
+                ))}
+                {dates.length === 0 && <p className="text-foreground/55">No dates: the guide sees “flexible dates”.</p>}
+                <Button onClick={() => setDates([...dates, ''])}>Add date</Button>
+              </div>
+            </fieldset>
+          </div>
+
+          <fieldset className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1" disabled={busy}>
+            <legend className="sr-only">Send by</legend>
+            <span className="text-primary/60">Send:</span>
+            <label className="flex items-center gap-1.5">
+              <input type="radio" name="ask-guide-via" checked={!whatsApp || via === 'app'} onChange={() => setVia('app')} /> through the app
+            </label>
+            <label className={`flex items-center gap-1.5 ${whatsApp ? '' : 'opacity-50'}`}>
+              <input type="radio" name="ask-guide-via" checked={whatsApp && via === 'whatsapp'} disabled={!whatsApp} onChange={() => setVia('whatsapp')} /> WhatsApp link (from my phone)
+            </label>
+          </fieldset>
+          {guide != null && !whatsApp && (
+            <p className="mt-1 text-foreground/55">No WhatsApp number for this guide. Without the app you get the link to pass on yourself.</p>
+          )}
+
+          <label className="mt-3 block">
+            <span className={SMALL_LABEL}>Note (WhatsApp message only)</span>
+            <textarea className={`${INPUT} min-h-20`} maxLength={500} value={note} disabled={busy || !whatsApp || via !== 'whatsapp'}
+              onChange={e => setNote(e.target.value)} />
+          </label>
+
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+            <Button onClick={() => { setOpen(false); setError(null) }} disabled={busy}>Cancel</Button>
+            <Button tone="primary" onClick={() => void send()} disabled={busy || guideId === ''}>{busy ? 'Sending…' : 'Send'}</Button>
+          </div>
+        </form>
+      )}
+      <ErrorText>{error}</ErrorText>
+    </section>
+  )
+}
+
+/** What came back: the WhatsApp link to open, or the request link to copy and pass on. */
+function SentLink({ sent, copied, onCopied, onCopyFailed }: { sent: Sent; copied: boolean; onCopied: () => void; onCopyFailed: () => void }) {
+  return (
+    <div className="text-sm f-body text-foreground">
+      {sent.waUrl != null ? (
+        <p>
+          Request created. <a href={sent.waUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Open WhatsApp</a> to send it from your phone.
+        </p>
+      ) : (
+        <>
+          <p>Request sent through the app. A guide without the app does not see it: pass this link on yourself.</p>
+          <div className="mt-2 flex items-center gap-2">
+            <input aria-label="Request link" readOnly value={sent.link} className={INPUT} onFocus={e => e.target.select()} />
+            <Button onClick={() => { void navigator.clipboard.writeText(sent.link).then(onCopied, onCopyFailed) }}>{copied ? 'Copied' : 'Copy'}</Button>
+          </div>
+        </>
+      )}
+      {sent.warning != null && <p className="mt-1 text-foreground/55">{sent.warning}</p>}
+    </div>
+  )
+}
