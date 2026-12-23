@@ -22,7 +22,7 @@ let id = ''
 const PHONE = '3545550199'
 const EMAIL = 'fay-contact'
 const AMOUNT = /EUR[\s\u00a0]2[\s\u00a0]000|200000/
-/** On no page: the client's price, our commission, the deposit — as stored and as anyone would write them. */
+/** On no page: the client's price, our commission, the deposit — as stored and as a person writes them. */
 const OURS = [/7[\s,.\u00a0]?654/, /765432/, /1[\s,.\u00a0]?357/, /135791/, /2[\s,.\u00a0]?468/, /246813/, /internal_|commission|deposit/i]
 
 test.beforeAll(async () => {

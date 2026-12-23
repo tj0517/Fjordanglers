@@ -2,14 +2,12 @@
  * FA-M.23 — the Clients pages against the real local stack, with the sessions of two guides. The clients
  * are made ready with the functions of FA-A.34, never with rows that skip its rule.
  *
- * Mocks: @fa/db/server (createClient → a real signed-in session, createServiceClient → a real service
- * client), next/navigation (redirect / notFound throw), today's date where a test sets it.
+ * Mocks: createClient of @fa/db/server (→ a real signed-in session), next/navigation (redirect / notFound
+ * throw), today's date where a test sets it.
  */
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@fa/db/database.types'
 
 const h = vi.hoisted(() => ({ sessionClient: null as unknown, today: null as string | null }))
 
@@ -21,25 +19,21 @@ vi.mock('@fa/core/inquiries/dates', async (original) => {
   const dates = await original<typeof import('@fa/core/inquiries/dates')>()
   return { ...dates, warsawToday: () => h.today ?? dates.warsawToday() }
 })
-vi.mock('@fa/db/server', async () => {
-  const { createClient } = await import('@supabase/supabase-js')
-  return {
-    createClient: vi.fn(async () => h.sessionClient),
-    createServiceClient: vi.fn(() =>
-      createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      }),
-    ),
-  }
-})
+vi.mock('@fa/db/server', async (original) => (
+  { ...await original<typeof import('@fa/db/server')>(), createClient: async () => h.sessionClient }
+))
 
 import { confirmTripDates } from '@fa/core/inquiries/care-write'
 import { allowNoDates, assignGuide, setGuideAmount } from '@fa/core/inquiries/client-ready-write'
 import { createServiceClient } from '@fa/db/server'
+import { createAnonTestClient } from '@fa/db/testing/anon-client'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
 import ClientPage, { metadata as cardMetadata } from '@/app/dashboard/clients/[id]/page'
 import ClientsPage from '@/app/dashboard/clients/page'
+
+// A client is made ready in several writes, and a test makes a few: more than 5 s on a busy machine.
+vi.setConfig({ testTimeout: 30_000 })
 
 const db = createServiceClient()
 const [A, B, C] = [randomUUID(), randomUUID(), randomUUID()]
@@ -47,11 +41,8 @@ let users: RoleTestUser[] = []
 const cleanUp: (() => Promise<void>)[] = []
 const actor = () => ({ kind: 'admin' as const, id: users[0].id })
 
-const session = () => createSupabaseClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-  auth: { autoRefreshToken: false, persistSession: false },
-})
 async function signIn(user: RoleTestUser | null): Promise<void> {
-  const c = session()
+  const c = createAnonTestClient()
   if (user != null) {
     const { error } = await c.auth.signInWithPassword({ email: user.email, password: user.password })
     if (error != null) throw new Error(`sign-in failed: ${error.message}`)
