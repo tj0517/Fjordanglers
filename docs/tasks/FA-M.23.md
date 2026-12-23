@@ -2,7 +2,7 @@
 id: FA-M.23
 title: Zakładka Clients w aplikacji przewodnika — lista i karta klienta z kontaktem i kwotą
 stage: M
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
@@ -73,6 +73,15 @@ Boat                   EUR   400
 - Cudzy, odwołany albo nieistniejący klient: zwykła strona „nie znaleziono”, bez informacji, że istnieje.
 - Przewodnik niczego tu nie edytuje.
 
+Doprecyzowane w prompcie do zadania, 2026-12-23:
+- „Clients” stoi w nawigacji między Assignments a Calendar, na telefonie i na komputerze. Aplikacja dalej otwiera się na Assignments.
+- „Dates not set” alfabetycznie po nazwisku. Wyjazd w trakcie zostaje w „Upcoming” do ostatniego dnia włącznie.
+- „Past” otwiera się kliknięciem; karta minionego klienta pokazuje ten sam kontakt i kwotę.
+- Grupy bez klientów nie widać. Nieznany kraj albo liczba wędkarzy znika razem ze swoim separatorem.
+- Telefon zapisany bez kierunkowego i tak daje wszystkie trzy przyciski.
+- (i) przy tytule listy, dosłownie: “Your confirmed clients. Open one to see their contact details and what you'll receive. Something looks wrong? Message us on WhatsApp.” Karta klienta nie ma (i).
+- Ładowanie i błąd wyglądają jak dziś na innych zakładkach; bez nowego ekranu błędu.
+
 ## Zakres
 - [ ] Odczyt bieżącego stanu: `/dashboard` (układ, nawigacja, lista i karta zlecenia), makiety, funkcje z FA-A.34.
 - [ ] Lista `/dashboard/clients` z trzema grupami i pustym stanem.
@@ -110,6 +119,16 @@ Do raportu: wyjście każdej komendy, wklejony błąd z każdego red proof i zrz
 ## Decyzje techniczne
 - 2026-12-23 · Strony czytają wyłącznie `clientsForGuide()` i `clientForGuide()` z id z `sessionGuide()` · jedna reguła widoczności · odrzucone: osobne zapytanie w `apps/web`.
 - 2026-12-23 · Przyciski kontaktu to zwykłe linki `tel:`, `wa.me` i `mailto:`, a FA niczego nie wysyła.
+- 2026-12-23 · Grupy, kolejność, teksty i linki to czyste funkcje w `lib/guide-panel/clients.ts`, a „dziś” podaje strona z `warsawToday()` · da się je sprawdzić bez bazy · odrzucone: liczenie w komponentach.
+- 2026-12-23 · „Past” to zwykłe `<details>` · działa bez JavaScriptu i nie wysyła klientów do komponentu przeglądarkowego · odrzucone: stan w Reakcie.
+- 2026-12-23 · Numer dostaje linki, gdy ma 5–15 cyfr; „00” i „(0)” są czytane jak w zapisie międzynarodowym · do linku wchodzą same cyfry · odrzucone: `libphonenumber`, bo odrzuca numery bez kierunkowego.
+- 2026-12-23 · Pełną odpowiedź serwera sprawdza test w `apps/admin/e2e`, na produkcyjnym buildzie strony · w trybie deweloperskim React dokleja do danych propsy komponentów serwera · odrzucone: test na `next dev`.
+- 2026-12-23 · Tytuł karty to „Client — Guide Dashboard”, bez nazwiska.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: przewodnik widzi klienta, kontakt i kwotę, którą dostanie; musi mieć konto.
+- 2026-12-23, tj: telefon bez kierunkowego i tak daje wszystkie trzy przyciski; ryzyko jest znane.
+- 2026-12-23, tj: zakładka trafia do przewodników od razu po odbiorze, bez czekania na uzupełnienie danych klientów.
+- 2026-12-23, tj: tekst (i) przy tytule listy jak w „Jak to ma wyglądać”.
+- 2026-12-23, tj: na karcie klienta z voucherem liczba osób stoi na końcu linii: „Dates not set · Voucher · 2 anglers”; gdy jej nie znamy, zostaje „Dates not set · Voucher”.
+- 2026-12-23, tj: serwer MCP `github` nie był zalogowany; zgoda na pracę przez `gh`.
