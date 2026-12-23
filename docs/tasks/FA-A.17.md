@@ -2,7 +2,7 @@
 id: FA-A.17
 title: Lokalizacje tym samym torem — pola, propozycje AI, potwierdzanie
 stage: A
-status: in_progress
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -61,12 +61,12 @@ Notes     Good for · Bad weather plan · Pitfalls
 - Nic się nie zmienia na stronie publicznej, w Pages ani w odpowiedziach bota. Bez rysowania na mapie.
 
 ## Zakres
-- [ ] Katalog 16 pól lokalizacji w kodzie; te same typy i sprawdzanie wartości co u przewodników.
-- [ ] Migracja (tylko dodaje, osobne tabele; osobny PR `db/fa-a.17-locations`, pierwszy): kraje i miejsca, wartości pól, przewodnicy w kolejności, dziennik przebiegów AI; zapis przez funkcje bazy z wpisem w `audit_log`.
-- [ ] Lista, karta, nowa lokalizacja, ukrywanie, wybór przewodników, cena wyliczana z cenników.
-- [ ] Ask guide i karta przewodnika na nowych danych; stare pole `first_choice_locations` znika.
-- [ ] Przebieg AI dla jednej lokalizacji, przez stronę jak w FA-A.15.
-- [ ] Dodane przez tj 2026-12-23: klik w dowolne miejsce wiersza na Inquiries i w Opiece otwiera zapytanie z tego wiersza, także w Safari (na produkcji każdy klik otwierał tę samą kartę). Osobny commit w PR z kodem.
+- [x] Katalog 16 pól lokalizacji w kodzie; te same typy i sprawdzanie wartości co u przewodników.
+- [x] Migracja (tylko dodaje, osobne tabele; osobny PR `db/fa-a.17-locations`, pierwszy): kraje i miejsca, wartości pól, przewodnicy w kolejności, dziennik przebiegów AI; zapis przez funkcje bazy z wpisem w `audit_log`.
+- [x] Lista, karta, nowa lokalizacja, ukrywanie, wybór przewodników, cena wyliczana z cenników.
+- [x] Ask guide i karta przewodnika na nowych danych; stare pole `first_choice_locations` znika.
+- [x] Przebieg AI dla jednej lokalizacji, przez stronę jak w FA-A.15.
+- [x] Dodane przez tj 2026-12-23: klik w dowolne miejsce wiersza na Inquiries i w Opiece otwiera zapytanie z tego wiersza, także w Safari (na produkcji każdy klik otwierał tę samą kartę). Osobny commit w PR z kodem.
 
 ## Gotowe, gdy
 Jak FA-A.11 i FA-A.15, dla lokalizacji. Rozpisane w prompcie tj z 2026-12-23: ograniczenia bazy i dostęp z red proofs; decyzje na wartościach z osobą w `audit_log`; dziedziczenie z kraju; ceny bez mieszania pozycji, walut, liczby osób i długości; kolejność w Ask guide; przebieg AI z atrapą modelu (zmyślony cytat, nasza wiadomość, nieznany autor, rozmowa klienta, inne miejsce → 0 propozycji); `git grep first_choice_locations -- apps packages` pusty; e2e jako `staff`.
@@ -115,3 +115,4 @@ Wszystkie z 2026-12-23.
 - 2026-12-23: przyczyna kliknięć potwierdzona w WebKit 26.0: na szerokim ekranie każdy wiersz otwierał ostatni, bez żadnych zmian w stronie; Chromium działał dobrze.
 - 2026-12-23, tj: #321 zmergowany, `deploy-db.yml` puszczony; odczyt produkcji: migracja `20261223150000` jest, 4 tabele z RLS bez praw dla `anon` i `authenticated`, 15 funkcji tylko dla `service_role`.
 - 2026-12-23, tj: poprawki rundy 1 przyjęte (klik w wiersz, reguła rozmowy, informacja o starszych wiadomościach).
+- 2026-12-23, tj: odbiór, PR #325 przyjęty: 12 z 12 kryteriów udowodnionych; migracja na produkcji potwierdzona odczytem (4 tabele z RLS, 15 funkcji tylko dla service_role); klik w wiersz sprawdzony w Chromium i WebKit 26.0. Pierwszy przebieg AI na produkcji uruchamia tj, gdy będą tam rozmowy przypisane do przewodników.

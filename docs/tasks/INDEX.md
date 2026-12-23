@@ -226,7 +226,7 @@ Tor Krzycha (dane do uzupełniania):
 | FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | done | FA-A.13 |
 | FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | done | FA-A.10, FA-A.14 |
 | FA-A.16 | Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki | L | opus | done | FA-A.11 |
-| FA-A.17 | Lokalizacje tym samym torem | L | opus | in_progress | FA-A.15 |
+| FA-A.17 | Lokalizacje tym samym torem | L | opus | done | FA-A.15 |
 | FA-A.18 | Strona instrukcji bota | S | sonnet | todo | FA-A.04 |
 | FA-A.19 | Bot i agent biorą fakty z potwierdzonych danych | L | opus | todo | FA-A.15, FA-A.06 |
 
