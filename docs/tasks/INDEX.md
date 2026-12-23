@@ -244,7 +244,7 @@ Tor tj (zapytania i liczby):
 | FA-A.24 | Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada) | L | opus | done | FA-A.23 |
 | FA-A.25 | Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta | M | sonnet | done | FA-A.23 |
 | FA-A.26 | Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki | L | opus | done | FA-A.23, FA-A.10 |
-| FA-A.27 | Prośba do przewodnika o day trip z karty zapytania | M | sonnet | review | FA-A.23 |
+| FA-A.27 | Prośba do przewodnika o day trip z karty zapytania | M | sonnet | done | FA-A.23 |
 | FA-A.28 | Numbers — lejek z wyborem okresu | L | opus | done | FA-A.21, FA-A.26 |
 | FA-A.29 | Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe | M | sonnet | done | FA-A.23 |
 
@@ -255,7 +255,7 @@ Oferty (pierwsze dla Krzycha, przed A.13–A.19; tj 19 XII 2026):
 | FA-A.30 | Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian | L | opus | done | FA-A.04 |
 | FA-A.31 | Nowa strona pod hubem — z experience, pusta albo duplikat; 301 ze starego adresu oferty | L | opus | done | FA-A.30 |
 | FA-A.32 | Supabase-style dashboards — nowy wygląd całego nowego panelu, zakładki w sekcjach (makiety → kod) | XL | fable (zatwierdzony) | done | — |
-| FA-A.33 | Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu (**priorytet**) | L | opus | review | FA-A.16, FA-A.31 |
+| FA-A.33 | Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu (**priorytet**) | L | opus | done | FA-A.16, FA-A.31 |
 
 Oferty klientów (tj 23 XII 2026, razem z FA-M.23 i FA-M.24):
 
