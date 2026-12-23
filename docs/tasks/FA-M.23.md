@@ -9,6 +9,7 @@ model_approved:
 effort: medium
 agent: fa-web
 branch: feat/fa-m.23-guide-clients
+pr: 333
 depends_on: [FA-A.34]
 blocked_by_questions: []
 touches_db: false
