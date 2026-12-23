@@ -105,7 +105,57 @@ test('marker → PDF → replaced with Word → attached and sent with one more 
   for (const what of ['Marked: has a custom offer', 'Client offer file added', 'Client offer file replaced']) await expect(page.getByText(what).first()).toBeVisible()
 })
 
-test('RED: the offer replaced after "Attach offer": nothing is sent, the text and the other file stay, and it can be attached again', async ({ page, context }) => {
+const CHANGES: [string, (other: Page) => Promise<void>][] = [
+  ['replaced', async other => {
+    await pick(other, WORD)
+    await expect(offerCard(other).getByText('Previous files (1)')).toBeVisible()
+  }],
+  ['removed', async other => {
+    other.once('dialog', dialog => dialog.accept())
+    await offerCard(other).getByRole('button', { name: 'Remove' }).click()
+    await expect(offerCard(other)).toContainText('No file yet')
+  }],
+  ['marker turned off', async other => {
+    await marker(other).uncheck()
+    await expect(offerCard(other).getByRole('button', { name: PDF.name })).toHaveCount(0)
+  }],
+]
+for (const [what, change] of CHANGES) {
+  test(`RED: ${what} after "Attach offer": nothing is sent, the message is shown, the text and the other file stay`, async ({ page, context }) => {
+    await markAndUpload(page)
+    await page.goto(`/inquiries/${id}`)
+    await reply(page).getByRole('button', { name: 'Attach offer' }).click()
+    await reply(page).getByLabel('Files to attach').setInputFiles(PHOTO)
+    await expect(attached(page)).toHaveCount(2)
+    await draftReply(page)
+    await reply(page).getByRole('textbox', { name: 'Draft' }).fill('My own words')
+
+    const other = await context.newPage()
+    await other.goto(`/inquiries/${id}?tab=offer`)
+    await change(other)
+
+    await reply(page).getByRole('button', { name: 'Send' }).click()
+    await expect(reply(page)).toContainText('The offer file has changed. Attach it again.')
+    await expect(reply(page).getByRole('textbox', { name: 'Draft' })).toHaveValue('My own words')
+    await expect(attached(page)).toHaveText([/cabin\.jpg/])
+    expect((await messages()).map(m => m.status)).toEqual(['draft'])
+
+    if (what !== 'replaced') return expect(reply(page).getByRole('button', { name: 'Attach offer' })).toHaveCount(0)
+    await reply(page).getByRole('button', { name: 'Attach offer' }).click()
+    await expect(attached(page)).toHaveText([/Smith_Iceland_Offer\.docx/, /cabin\.jpg/])
+    await reply(page).getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByRole('region', { name: 'Conversation' }).getByRole('list', { name: 'Files' })).toContainText(WORD.name)
+  })
+}
+
+/**
+ * The local mail fake always accepts, so the refusal is played at the browser: the first Send reaches the
+ * panel with a draft that does not exist (nothing is taken or sent), and its answer is replaced by the one
+ * the site gives when the provider refuses. That the server gives exactly this answer, and keeps the
+ * files, is proven in packages/core (messages/card-reply-files.test.ts).
+ */
+test('the mail provider refuses: the text and both files stay, and the next Send goes out with them', async ({ page }) => {
+  const REFUSED = 'Not sent: the provider did not accept it. The text is kept; try Send again.'
   await markAndUpload(page)
   await page.goto(`/inquiries/${id}`)
   await reply(page).getByRole('button', { name: 'Attach offer' }).click()
@@ -114,21 +164,28 @@ test('RED: the offer replaced after "Attach offer": nothing is sent, the text an
   await draftReply(page)
   await reply(page).getByRole('textbox', { name: 'Draft' }).fill('My own words')
 
-  const other = await context.newPage()
-  await other.goto(`/inquiries/${id}?tab=offer`)
-  await pick(other, WORD)
-  await expect(offerCard(other).getByText('Previous files (1)')).toBeVisible()
-
+  const { data: draft } = await db.from('messages').select('id').eq('inquiry_id', id).eq('status', 'draft').single()
+  let refused = false
+  await page.route(`**/inquiries/${id}`, async route => {
+    const body = route.request().postData()
+    if (refused || route.request().method() !== 'POST' || !body?.includes(draft!.id)) return route.fallback()
+    refused = true
+    const answer = await route.fetch({ postData: body.replace(draft!.id, 'a3500000-0000-4000-8000-00000000dead') })
+    const said = /\{"ok":false,"message":"[^"]*","draftId":null\}/
+    const text = await answer.text()
+    expect(text).toMatch(said)
+    await route.fulfill({ response: answer, body: text.replace(said, JSON.stringify({ ok: false, message: REFUSED, draftId: draft!.id })) })
+  })
   await reply(page).getByRole('button', { name: 'Send' }).click()
-  await expect(reply(page)).toContainText('The offer file has changed. Attach it again.')
+  await expect(reply(page)).toContainText(REFUSED)
   await expect(reply(page).getByRole('textbox', { name: 'Draft' })).toHaveValue('My own words')
-  await expect(attached(page)).toHaveText([/cabin\.jpg/])
-  expect((await messages()).map(m => m.status)).toEqual(['draft'])
+  await expect(attached(page)).toHaveText([/Smith_Iceland_Offer\.pdf/, /cabin\.jpg/])
 
-  await reply(page).getByRole('button', { name: 'Attach offer' }).click()
-  await expect(attached(page)).toHaveText([/Smith_Iceland_Offer\.docx/, /cabin\.jpg/])
   await reply(page).getByRole('button', { name: 'Send' }).click()
-  await expect(page.getByRole('region', { name: 'Conversation' }).getByRole('list', { name: 'Files' })).toContainText(WORD.name)
+  await expect(page.getByRole('region', { name: 'Conversation' }).getByRole('list', { name: 'Files' }).getByRole('listitem')).toHaveCount(2)
+  const [message] = await messages()
+  expect(message.status).toBe('sent')
+  expect(storedAttachmentsOf(message.media).map(f => f.name)).toEqual([PDF.name, PHOTO.name])
 })
 
 test('refusals, Remove, the marker off and on, and SMS', async ({ page }) => {

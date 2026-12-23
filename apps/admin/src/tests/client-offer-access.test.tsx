@@ -6,7 +6,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { officeFile, pdfFile } from '@fa/core/testing/office-files'
+import { officeFile, pdfFile, plainZip } from '@fa/core/testing/office-files'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import { sha256 } from '@fa/db/testing/memory-storage'
@@ -139,18 +139,48 @@ describe.skipIf(!storageUp)('with the real bucket (needs storage-api)', () => {
     await db.storage.from('client-offers').remove(await objectsOf(id))
   })
 
-  it('RED: a renamed workbook, and 26 MB announced as 1 KB: refused, no row, no object', async () => {
-    const id = await make()
-    await actions.setClientOffer({ inquiryId: id, on: true })
-    const renamed = await upload(id, 'Offer.docx', officeFile('xlsx'), null)
-    expect(renamed.sent.error).toBeNull()
-    expect(renamed.result).toMatchObject({ ok: false, message: 'Only PDF or Word (.docx) files.' })
-    const big = new Uint8Array(26 * 1024 * 1024)
-    big.set(pdfFile())
-    const lied = await upload(id, 'Offer.pdf', big, null, 1000)
-    expect(lied.sent.error).not.toBeNull() // the bucket itself refuses it
-    expect(lied.result).toMatchObject({ ok: false })
+  const TYPE = 'Only PDF or Word (.docx) files.'
+  const SIZE = 'The file can be at most 25 MB.'
+  const large = () => { const bytes = new Uint8Array(26 * 1024 * 1024); bytes.set(pdfFile()); return bytes }
+  const nothingKept = async (id: string) => {
     expect(await offerOf(id)).toEqual({ on: true, current: null, previous: [] })
     expect(await objectsOf(id)).toEqual([])
+    expect(await eventsOf(id)).toEqual(['offer.custom_set'])
+  }
+
+  it.each<[string, () => Uint8Array]>([
+    ['an .xlsx renamed to .docx', () => officeFile('xlsx')], ['a plain .zip renamed to .docx', plainZip],
+  ])('RED: %s arrives in the bucket, is refused, and leaves no row and no object', async (_what, bytes) => {
+    const id = await make()
+    await actions.setClientOffer({ inquiryId: id, on: true })
+    const { sent, result } = await upload(id, 'Offer.docx', bytes(), null)
+    expect(sent.error).toBeNull()
+    expect(result).toMatchObject({ ok: false, message: TYPE })
+    await nothingKept(id)
+  })
+
+  it('RED: an .md file gets no upload, and the bucket itself refuses its type even from the server', async () => {
+    const id = await make()
+    await actions.setClientOffer({ inquiryId: id, on: true })
+    expect(await actions.prepareOfferFile({ inquiryId: id, name: 'offer.md', size: 10 })).toMatchObject({ ok: false, message: TYPE })
+    const forced = await db.storage.from('client-offers').upload(`${id}/${randomUUID()}/offer.md`, new TextEncoder().encode('# offer'), { contentType: 'text/markdown' })
+    expect(forced.error?.message).toContain('mime type')
+    await nothingKept(id)
+  })
+
+  it('RED: a file over 25 MB gets no upload', async () => {
+    const id = await make()
+    await actions.setClientOffer({ inquiryId: id, on: true })
+    expect(await actions.prepareOfferFile({ inquiryId: id, name: 'Offer.pdf', size: large().length })).toMatchObject({ ok: false, message: SIZE })
+    await nothingKept(id)
+  })
+
+  it('RED: 26 MB announced as 1 KB: the bucket stops it, nothing is recorded, no object', async () => {
+    const id = await make()
+    await actions.setClientOffer({ inquiryId: id, on: true })
+    const { sent, result } = await upload(id, 'Offer.pdf', large(), null, 1000)
+    expect(sent.error?.message).toContain('maximum allowed size')
+    expect(result).toMatchObject({ ok: false })
+    await nothingKept(id)
   })
 })

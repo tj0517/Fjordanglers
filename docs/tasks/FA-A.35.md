@@ -129,3 +129,6 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23, tj: w nowym panelu do odpowiedzi można dołączyć dowolny plik, nie tylko ofertę.
 - 2026-12-23, tj: wysłane pliki otwierają się z rozmowy.
 - 2026-12-23, tj: zmieniony plik oferty zatrzymuje wysyłkę.
+- 2026-12-23, tj: migracja z PR #331 zatwierdzona przy `c7dc8069`, razem ze zmianą na produkcji; tj scala i uruchamia `deploy-db.yml` sam. Każda zmiana migracji wymaga nowej zgody.
+- 2026-12-23, tj: podgląd obejrzany i przyjęty bez zmian przy `25d9cd01`, razem z brzmieniem wpisów w History i pytaniem przy „Remove”.
+- 2026-12-23, tj: w nazwach plików litery są zamieniane, nie gubione („Ørsta – Łosoś.pdf” dochodzi jako „Orsta Losos.pdf”); dodatek do tego zadania, obejmuje też „Attach file” i stary panel.

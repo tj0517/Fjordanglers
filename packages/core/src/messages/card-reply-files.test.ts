@@ -102,6 +102,13 @@ describe('Send with files', () => {
     expect(sha256(c.storage.read(MESSAGE_ATTACHMENTS_BUCKET, files[0].path)!)).toBe(sha256(offer))
   })
 
+  it('the client gets the file under its name with plain letters', async () => {
+    const c = await card()
+    const offerFileId = await c.setOffer('Ørsta – Łosoś.pdf', pdfFile())
+    await c.send({ offerFileId })
+    expect(mails[0].attachments?.map(a => a.filename)).toEqual(['Orsta Losos.pdf'])
+  })
+
   it('without files no bucket is touched', async () => {
     const c = await card()
     await c.setOffer('Offer.pdf', pdfFile())
