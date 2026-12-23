@@ -2,7 +2,7 @@
 id: FA-7.22
 title: Newsletter w nowym panelu — mail składany z wpisów na blogu i własnych grafik, podgląd, test, wysyłka do potwierdzonych zapisów
 stage: 7
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -103,50 +103,50 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 
 ## Zakres
 **Faza 1 — obraz, bez kodu produkcyjnego**
-- [ ] Odczyt bieżącego stanu: kod z „Kontekstu”, na prod SELECT na `newsletter_signups` (liczby, bez adresów), role w `profiles`. Stan Resend bierz z tego pliku, agent nie ma tam dostępu. Różnice wobec „Stanu na start” w raporcie.
-- [ ] Makieta ekranu (lista, edytor, potwierdzenie wysyłki) i 3 przykładowe maile na prawdziwych wpisach: krótki z jednym wpisem, pełny z wszystkimi blokami, z własnym GIF-em. Komputer i telefon. Do tego każdy proponowany efekt animacji jako prawdziwy GIF na zdjęciu FA. **STOP: tj zatwierdza przed fazą 2.**
+- [x] Odczyt bieżącego stanu: kod z „Kontekstu”, na prod SELECT na `newsletter_signups` (liczby, bez adresów), role w `profiles`. Stan Resend bierz z tego pliku, agent nie ma tam dostępu. Różnice wobec „Stanu na start” w raporcie.
+- [x] Makieta ekranu (lista, edytor, potwierdzenie wysyłki) i 3 przykładowe maile na prawdziwych wpisach: krótki z jednym wpisem, pełny z wszystkimi blokami, z własnym GIF-em. Komputer i telefon. Do tego każdy proponowany efekt animacji jako prawdziwy GIF na zdjęciu FA. **STOP: tj zatwierdza przed fazą 2.**
 
 **Faza 2 — baza (PR 1)**
-- [ ] Tabela newsletterów: temat, tekst podglądu, treść (bloki, `jsonb`), podpis, status (`draft`, `scheduled`, `sending`, `sent`, `failed`), `scheduled_at`, `sent_at`, liczba odbiorców, id kampanii w Resend, zamrożony HTML i tekst tego, co wyszło, kto utworzył i kto wysłał. Wysłanego i zaplanowanego newslettera nie da się zmienić (constraint albo trigger).
-- [ ] Dostęp: `admin` i `staff` czytają, zapisuje tylko serwer po `requireStaff()`. Zmiana statusu zostawia ślad w `audit_log`.
-- [ ] Publiczny bucket na obrazki newslettera: JPG, PNG, GIF, WebP, do 5 MB. Wgrywanie tylko przez podpisany adres wydany po `requireStaff()`.
-- [ ] Edytowalne teksty stopki w istniejącym mechanizmie tekstów z panelu, z wartościami startowymi w migracji.
+- [x] Tabela newsletterów: temat, tekst podglądu, treść (bloki, `jsonb`), podpis, status (`draft`, `scheduled`, `sending`, `sent`, `failed`), `scheduled_at`, `sent_at`, liczba odbiorców, id kampanii w Resend, zamrożony HTML i tekst tego, co wyszło, kto utworzył i kto wysłał. Wysłanego i zaplanowanego newslettera nie da się zmienić (constraint albo trigger).
+- [x] Dostęp: `admin` i `staff` czytają, zapisuje tylko serwer po `requireStaff()`. Zmiana statusu zostawia ślad w `audit_log`.
+- [x] Publiczny bucket na obrazki newslettera: JPG, PNG, GIF, WebP, do 5 MB. Wgrywanie tylko przez podpisany adres wydany po `requireStaff()`.
+- [x] Edytowalne teksty stopki w istniejącym mechanizmie tekstów z panelu, z wartościami startowymi w migracji.
 
 **Faza 3 — kod (PR 2)**
-- [ ] Szablon newslettera w `apps/web/src/emails/` na elementach z `_shared.tsx`. Bez kopiowania ich do nowego pliku. Każda treść z panelu jest renderowana jako tekst, nigdy jako HTML; linki tylko `https://`.
-- [ ] Składanie grafiki „Photo + title” po stronie serwera, wynik JPG 1200 px szerokości zapisany w buckecie. Fonty z repo, logo z `public/brand`.
-- [ ] Animacje grafiki „Photo + title”: GIF w pętli, do 2 MB, pierwsza klatka kompletna (logo i tytuł widoczne), bo część wersji Outlooka pokazuje tylko ją. Wzór efektu i wagi: GIF z maila świątecznego (1,4 MB). Bez animacji w CSS i bez wideo, bo większość programów pocztowych ich nie odtwarza. Składanie GIF-a nie blokuje edycji; panel pokazuje, że trwa, i nie pozwala wysłać przed końcem.
-- [ ] Zdjęcia w mailu: adresy bezwzględne, WebP zamieniany na JPG (Outlook go nie pokazuje), zdjęcia większe niż 1200 px zmniejszane. GIF zostaje bez zmian, powyżej 2 MB panel ostrzega.
-- [ ] Ekrany w `apps/admin`: lista, edytor z podglądem na żywo, zapis szkicu, kopiowanie, usuwanie szkicu.
-- [ ] Podgląd, test i wysyłka idą przez stronę (`apps/web`), tak jak dziś podgląd maili: ten sam sekret, a rola konta sprawdzana ponownie po stronie strony. Klucz Resend zostaje tylko tam.
-- [ ] Odbiorcy: różne adresy z `confirmed_at` z obu list, `news` i `season_one_crew` (zgoda na obu obejmuje newsletter). Adres z obu list dostaje jeden mail. Liczba w panelu i lista do wysyłki pochodzą z jednej funkcji.
-- [ ] Synchronizacja z Resend przed wysyłką: potwierdzone adresy trafiają do segmentu newslettera („Newsletter”, id w zmiennej `RESEND_NEWSLETTER_SEGMENT_ID`), a z segmentu wypada każdy, kogo nie ma już na naszej liście. Odbiorcy maili świątecznych są w innych segmentach i nigdy nie są dodawani.
-- [ ] Nieudana albo niepełna synchronizacja zatrzymuje wysyłkę z komunikatem. Nigdy nie wysyłaj „do tych, którzy się zsynchronizowali”.
-- [ ] Wypisanie: przed każdą wysyłką serwer czyta z Resend stan kontaktów i usuwa z `newsletter_signups` osoby wypisane (decyzja tj z FA-7.20: dane trzymamy, dopóki ktoś jest na liście). Bez webhooka o zmianie kontaktu (decyzja tj, 23 XII 2026: plan Resend mieści jeden webhook i zajmuje go poczta przychodząca).
-- [ ] Wygrywa ostatnie kliknięcie: kto potwierdził zapis, a potem się wypisał (także z maila świątecznego i także przed pierwszym newsletterem), nie dostaje newslettera; kto się wypisał, a potem zapisał i potwierdził, dostaje. Gdy kolejności nie da się ustalić, nie piszemy. Każdy przypadek ma test.
-- [ ] Zaplanowana wysyłka: o ustalonej porze robi ją nasz cron, po świeżej synchronizacji, a nie Resend. Zapisy i wypisania do ostatniej chwili są wtedy uwzględnione. „Cancel” przywraca szkic.
-- [ ] Dwa kliknięcia „Send” albo dwie osoby naraz dają jedną kampanię. Status przejmowany jednym warunkowym zapisem w bazie przed wywołaniem Resend. Po błędzie bez pewnej odpowiedzi status `failed` i sprawdzenie w Resend, bez automatycznego ponawiania.
-- [ ] „Send” jest nieaktywny, dopóki ta wersja treści nie została wysłana jako test. Zmiana treści po teście blokuje przycisk ponownie.
-- [ ] Wszystkie linki do fjordanglers.com w mailu dostają `utm_source=newsletter`, `utm_medium=email`, `utm_campaign=<data-temat>`, żeby zapytania z newslettera było widać przy zapytaniu.
-- [ ] Wersja tekstowa maila z treścią wszystkich bloków i linkiem wypisania.
-- [ ] Polityka prywatności, ostatnie zdanie akapitu „Newsletter”. Propozycja: „You can leave at any time with the unsubscribe link in every newsletter or by writing to contact@fjordanglers.com; this does not affect what we sent you before.” **STOP: treść zatwierdza tj.**
-- [ ] Zamknij wiersz FA-7.20 w `docs/deferred-tasks.md`, opisz tabelę w `docs/02-data-model.md`.
-- [ ] Krótka instrukcja dla Krzycha (jak zrobić i wysłać newsletter, jakie zdjęcia wgrywać), do 1 strony, w `docs/`.
+- [x] Szablon newslettera w `apps/web/src/emails/` na elementach z `_shared.tsx`. Bez kopiowania ich do nowego pliku. Każda treść z panelu jest renderowana jako tekst, nigdy jako HTML; linki tylko `https://`.
+- [x] Składanie grafiki „Photo + title” po stronie serwera, wynik JPG 1200 px szerokości zapisany w buckecie. Fonty z repo, logo z `public/brand`.
+- ~~Animacje grafiki „Photo + title”: GIF w pętli, do 2 MB, pierwsza klatka kompletna (logo i tytuł widoczne), bo część wersji Outlooka pokazuje tylko ją. Wzór efektu i wagi: GIF z maila świątecznego (1,4 MB). Bez animacji w CSS i bez wideo, bo większość programów pocztowych ich nie odtwarza. Składanie GIF-a nie blokuje edycji; panel pokazuje, że trwa, i nie pozwala wysłać przed końcem.~~ **Odpadło: decyzja tj, 23 XII 2026** (nie wybrał żadnej animacji).
+- [x] Zdjęcia w mailu: adresy bezwzględne, WebP zamieniany na JPG (Outlook go nie pokazuje), zdjęcia większe niż 1200 px zmniejszane. GIF zostaje bez zmian, powyżej 2 MB panel ostrzega.
+- [x] Ekrany w `apps/admin`: lista, edytor z podglądem na żywo, zapis szkicu, kopiowanie, usuwanie szkicu.
+- [x] Podgląd, test i wysyłka idą przez stronę (`apps/web`), tak jak dziś podgląd maili: ten sam sekret, a rola konta sprawdzana ponownie po stronie strony. Klucz Resend zostaje tylko tam.
+- [x] Odbiorcy: różne adresy z `confirmed_at` z obu list, `news` i `season_one_crew` (zgoda na obu obejmuje newsletter). Adres z obu list dostaje jeden mail. Liczba w panelu i lista do wysyłki pochodzą z jednej funkcji.
+- [x] Synchronizacja z Resend przed wysyłką: potwierdzone adresy trafiają do segmentu newslettera („Newsletter”, id w zmiennej `RESEND_NEWSLETTER_SEGMENT_ID`), a z segmentu wypada każdy, kogo nie ma już na naszej liście. Odbiorcy maili świątecznych są w innych segmentach i nigdy nie są dodawani.
+- [x] Nieudana albo niepełna synchronizacja zatrzymuje wysyłkę z komunikatem. Nigdy nie wysyłaj „do tych, którzy się zsynchronizowali”.
+- [x] Wypisanie: przed każdą wysyłką serwer czyta z Resend stan kontaktów i usuwa z `newsletter_signups` osoby wypisane (decyzja tj z FA-7.20: dane trzymamy, dopóki ktoś jest na liście). Bez webhooka o zmianie kontaktu (decyzja tj, 23 XII 2026: plan Resend mieści jeden webhook i zajmuje go poczta przychodząca).
+- [x] Wygrywa ostatnie kliknięcie: kto potwierdził zapis, a potem się wypisał (także z maila świątecznego i także przed pierwszym newsletterem), nie dostaje newslettera; kto się wypisał, a potem zapisał i potwierdził, dostaje. Gdy kolejności nie da się ustalić, nie piszemy. Każdy przypadek ma test.
+- [x] Zaplanowana wysyłka: o ustalonej porze robi ją nasz cron, po świeżej synchronizacji, a nie Resend. Zapisy i wypisania do ostatniej chwili są wtedy uwzględnione. „Cancel” przywraca szkic.
+- [x] Dwa kliknięcia „Send” albo dwie osoby naraz dają jedną kampanię. Status przejmowany jednym warunkowym zapisem w bazie przed wywołaniem Resend. Po błędzie bez pewnej odpowiedzi status `failed` i sprawdzenie w Resend, bez automatycznego ponawiania.
+- [x] „Send” jest nieaktywny, dopóki ta wersja treści nie została wysłana jako test. Zmiana treści po teście blokuje przycisk ponownie.
+- [x] Wszystkie linki do fjordanglers.com w mailu dostają `utm_source=newsletter`, `utm_medium=email`, `utm_campaign=<data-temat>`, żeby zapytania z newslettera było widać przy zapytaniu.
+- [x] Wersja tekstowa maila z treścią wszystkich bloków i linkiem wypisania.
+- [x] Polityka prywatności, ostatnie zdanie akapitu „Newsletter”. Propozycja: „You can leave at any time with the unsubscribe link in every newsletter or by writing to contact@fjordanglers.com; this does not affect what we sent you before.” **STOP: treść zatwierdza tj.**
+- [x] Zamknij wiersz FA-7.20 w `docs/deferred-tasks.md`, opisz tabelę w `docs/02-data-model.md`.
+- [x] Krótka instrukcja dla Krzycha (jak zrobić i wysłać newsletter, jakie zdjęcia wgrywać), do 1 strony, w `docs/`.
 
 ## Gotowe, gdy
-- [ ] Makieta i 3 przykładowe maile zatwierdzone przez tj, data i decyzja w „Notatkach”.
-- [ ] Na koncie `staff` da się przejść całość: szkic z wpisu, własna grafika, test, wysyłka z `RESEND_DEV_FAKE=1`. Zrzuty każdego kroku.
-- [ ] Konto przewodnika i osoba niezalogowana nie otworzą ekranu, nie zapiszą, nie wgrają pliku i nie wyślą. Pokazane na czerwono dla każdej akcji i dla trasy w `apps/web`.
-- [ ] Test na prawdziwej lokalnej bazie: zapis niepotwierdzony nie trafia do odbiorców; adres z obu list jest raz; wypisany znika. Pokazane na czerwono po usunięciu warunku `confirmed_at`.
-- [ ] Test: dwa równoczesne „Send” dają dokładnie jedno wywołanie tworzące kampanię.
-- [ ] Test: błąd w połowie synchronizacji daje 0 wysłanych maili i czytelny komunikat.
-- [ ] Test: zmiana wysłanego newslettera jest odrzucana przez bazę.
-- [ ] Test: treść z `<script>` i link `javascript:` nie przechodzą do HTML maila.
-- [ ] Każdy wysłany HTML i tekst zawiera link wypisania oraz nazwę i adres firmy; test dla każdego zestawu bloków, także pustego.
-- [ ] Grafika „Photo + title” dla 3 różnych zdjęć i tytułów o długości 10, 40 i 80 znaków: tekst mieści się i jest czytelny, zrzuty w raporcie.
-- [ ] Każdy efekt animacji na 3 różnych zdjęciach: plik do 2 MB, pierwsza klatka kompletna (test).
-- [ ] Lista kroków próby po wdrożeniu (niżej) jest w raporcie, z dokładnymi miejscami do kliknięcia.
-- [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` zielone (lint nie gorzej niż `main`).
+- [x] Makieta i 3 przykładowe maile zatwierdzone przez tj, data i decyzja w „Notatkach”.
+- [x] Na koncie `staff` da się przejść całość: szkic z wpisu, własna grafika, test, wysyłka z `RESEND_DEV_FAKE=1`. Zrzuty każdego kroku.
+- [x] Konto przewodnika i osoba niezalogowana nie otworzą ekranu, nie zapiszą, nie wgrają pliku i nie wyślą. Pokazane na czerwono dla każdej akcji i dla trasy w `apps/web`.
+- [x] Test na prawdziwej lokalnej bazie: zapis niepotwierdzony nie trafia do odbiorców; adres z obu list jest raz; wypisany znika. Pokazane na czerwono po usunięciu warunku `confirmed_at`.
+- [x] Test: dwa równoczesne „Send” dają dokładnie jedno wywołanie tworzące kampanię.
+- [x] Test: błąd w połowie synchronizacji daje 0 wysłanych maili i czytelny komunikat.
+- [x] Test: zmiana wysłanego newslettera jest odrzucana przez bazę.
+- [x] Test: treść z `<script>` i link `javascript:` nie przechodzą do HTML maila.
+- [x] Każdy wysłany HTML i tekst zawiera link wypisania oraz nazwę i adres firmy; test dla każdego zestawu bloków, także pustego.
+- [x] Grafika „Photo + title” dla 3 różnych zdjęć i tytułów o długości 10, 40 i 80 znaków: tekst mieści się i jest czytelny, zrzuty w raporcie.
+- ~~Każdy efekt animacji na 3 różnych zdjęciach: plik do 2 MB, pierwsza klatka kompletna (test).~~ **Odpadło: decyzja tj, 23 XII 2026** (nie wybrał żadnej animacji).
+- [x] Lista kroków próby po wdrożeniu (niżej) jest w raporcie, z dokładnymi miejscami do kliknięcia.
+- [x] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` zielone (lint nie gorzej niż `main`).
 
 ## Poza zakresem
 - Zapis na newsletter pod wpisami na blogu — osobne zadanie.
@@ -214,3 +214,4 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 - 2026-12-23, tj: wypisanie usuwa cały zapis, także ten z listy season one crew (10%). Tak zostaje.
 - 2026-12-23, tj: **wygrywa ostatnie kliknięcie** (opis w zakresie).
 - 2026-12-23, tj: bez webhooka `contact.updated`; plan Resend mieści jeden webhook i używa go poczta przychodząca. Odczyt wypisań przed każdą wysyłką zostaje obowiązkowy.
+- 2026-12-23, tj: odbiór, PR #324 i #326 przyjęte: 12 z 12 kryteriów udowodnionych (punkt o animacjach odpadł); migracja na produkcji potwierdzona odczytem; CI zielone na 711d9274. Prawdziwą wysyłkę i skrzynki sprawdza tj po wdrożeniu, według listy w opisie PR #326.
