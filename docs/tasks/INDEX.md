@@ -189,6 +189,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.18 | Agent mailowy odpowiada na zapytania ze stron /iceland/* (bez oferty); telefon wymagany w ich formularzach | M | sonnet | done | FA-7.13 |
 | FA-7.19 | Nowy branding maili (krem, logo, grain, karta-bilet, sygnet w stopce listu) + teksty maili do klienta w nowym panelu (`email_templates`) + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce z panelu | XL | fable (zatwierdzony) | done (PR #292, #293) | FA-A.04 |
 | FA-7.20 | Strona „Season two” pod /2027 (teksty w nowym panelu) + dwa zapisy na newsletter z potwierdzeniem mailem: ogólny i „Season one crew” (10%) | L | opus | done | FA-7.19 |
+| FA-7.22 | Newsletter w nowym panelu: mail składany z wpisów na blogu i własnych grafik, podgląd, test, wysyłka i planowanie, tylko do potwierdzonych zapisów; wypisanie wraca do bazy | L | opus | todo | FA-7.19, FA-7.20, FA-7.21, FA-A.32 |
 
 Tory równoległe FA-1.67, FA-7.11–7.17 (kto, gdzie, które pliki, kolejność merge): [`_cms-tory.md`](_cms-tory.md).
 
