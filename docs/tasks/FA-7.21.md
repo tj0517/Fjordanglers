@@ -2,7 +2,7 @@
 id: FA-7.21
 title: Formularze zapytania — widoczny checkbox newslettera i pole telefonu z wyborem kraju (gotowa biblioteka); poprawka podwójnego „Create Link”
 stage: 7
-status: review
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
@@ -39,7 +39,7 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 Klient wysyłający zapytanie może jednym kliknięciem zapisać się na newsletter, a zgoda jest widoczna i dobrowolna. Dziś formularz pisze wprost „no newsletter” i nie daje takiej możliwości. Numer telefonu wpisuje się dziś w zwykłe pole tekstowe, bez kraju i formatowania, więc klient musi sam znać i wpisać kierunkowy. Po zadaniu wybiera kraj z listy (albo ma go już ustawiony), wpisuje numer tak, jak podaje go na co dzień, a do bazy trafia pełny numer międzynarodowy.
 
 ## Jak to ma wyglądać
-Zatwierdzone przez tj 22 XII 2026. Dotyczy trzech formularzy: zapytania przy ofercie, „Plan your trip” i „Get my suggestion”.
+Zatwierdzone przez tj 22 XII 2026, zmienione przez tj 23 XII 2026 (telefon nieobowiązkowy, bez tekstu o SMS-ach, błąd znika przy edycji). Dotyczy trzech formularzy: zapytania przy ofercie, „Plan your trip” i „Get my suggestion”.
 
 **Newsletter**
 - Ostatni krok (Contact), tuż nad przyciskiem wysyłki: osobny wiersz z checkboxem w stylu strony. Tekst w normalnym rozmiarze, nie drobny druk. Klika się w cały wiersz, nie tylko w kwadracik.
@@ -53,8 +53,11 @@ Zatwierdzone przez tj 22 XII 2026. Dotyczy trzech formularzy: zapytania przy ofe
 - Kraj ustawia się sam: z „Travelling from”, jeśli klient już go wybrał, w innym razie Stany Zjednoczone. Ręcznie wybranego kraju ani wpisanego numeru nic później nie zmienia.
 - Kolejność pól zostaje w każdym formularzu taka jak dziś, także tam, gdzie telefon jest przed „Travelling from”.
 - Numer formatuje się w trakcie pisania. Wklejony lub wpisany z „+48…” albo „0048…” sam przestawia flagę.
-- Zły numer: „Check the number: it looks too short or has a digit wrong.” Puste pole: komunikat jak dziś. Telefon dalej jest wymagany.
-- Tekst o SMS-ach pod polem zostaje bez zmian, słowo w słowo.
+- Zły numer: „Check the number: it looks too short or has a digit wrong.” Pokazuje się tylko, gdy coś jest wpisane.
+- Telefon jest nieobowiązkowy: etykieta „Phone (optional)”, bez gwiazdki. Puste pole (także wyczyszczone po błędzie) wysyła zapytanie bez żadnego komunikatu.
+- Pod polem nie ma tekstu o SMS-ach ani niczego w jego miejsce. Stary `InquiryWidget` zostaje, jaki jest.
+
+**Błędy pól:** w „Plan your trip” i „Get my suggestion” błąd pola znika, gdy tylko klient zmieni to pole, tak jak w formularzu przy ofercie. Dotyczy wszystkich pól.
 
 **Polityka prywatności:** w akapicie o newsletterze „next to the button” zmienia się na „next to the button or checkbox”. Reszta akapitu bez zmian.
 
@@ -75,6 +78,7 @@ Zatwierdzone przez tj 22 XII 2026. Dotyczy trzech formularzy: zapytania przy ofe
 - [x] Usuń martwy `hint` „no marketing” przy telefonie w `wizard-steps.tsx` (nie wyświetla się, a przeczy checkboxowi).
 - [x] **Polityka prywatności:** akapit o newsletterze: co zapisujemy (adres, treść zgody, daty), podstawa (zgoda), jak się wypisać. Wykreśl z `docs/deferred-tasks.md` wiersze FA-7.20 o „no newsletter” i o polityce prywatności.
 - [x] Testy: trzy formularze, API, pole telefonu.
+- [x] **Zmiany tj z 23 XII 2026:** telefon nieobowiązkowy w trzech formularzach; `SmsConsentHint` tylko w starym `InquiryWidget`, `aria-describedby` wskazuje wyłącznie istniejący błąd; błąd pola znika przy edycji w „Plan your trip” i „Get my suggestion”.
 - [ ] STOP — podgląd: działający serwer i adresy trzech formularzy dla tj, na telefonie i na komputerze.
 
 ## Gotowe, gdy
@@ -86,7 +90,10 @@ Zatwierdzone przez tj 22 XII 2026. Dotyczy trzech formularzy: zapytania przy ofe
 - [x] Red proof: zapis na newsletter rzuca błąd → odpowiedź nadal 201, zapytanie w bazie; zapytanie z wypełnioną pułapką i `newsletter: true` → zero wierszy i maili — testy.
 - [x] Pole telefonu, każdy przypadek jako test (wejście → zapisany numer): US `9418754191` → `+19418754191`; PL `600100200` → `+48600100200`; wklejone `+48 600 100 200` przy US → `+48600100200` i flaga PL; `0048600100200` przy US → `+48600100200`; GB `07911123456` → `+447911123456`; numer wpisany przed zmianą kraju zostaje.
 - [x] Red proof: `94187` przy US zatrzymuje formularz z komunikatem o złym numerze i fokusem w polu.
-- [x] Tekst `SmsConsentHint` bez zmian — `git diff` nie dotyka jego treści.
+- [x] Telefon nieobowiązkowy, test na każdy formularz: puste pole wysyła zapytanie z `angler_phone` = null; `94187` przy US je zatrzymuje; po wyczyszczeniu numeru zapytanie przechodzi.
+- [x] Błąd pola znika, gdy to pole jest edytowane, a pozostałe błędy zostają — test na każdy formularz.
+- [x] Tekstu o SMS-ach nie ma w trzech formularzach, `aria-describedby` telefonu nie wskazuje nieistniejącego elementu — testy. Treść `SmsConsentHint` w starym `InquiryWidget` bez zmian.
+- [x] W przeglądarce: zapytanie bez telefonu zapisuje się z każdego formularza, a jego karta w panelu otwiera się bez błędów — wynik w PR 318.
 - [x] `grep -rn "no newsletter\|no marketing" apps/web/src/components` nic nie zwraca.
 - [x] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` oraz `pnpm knip` zielone — wklejone. Lokalnie wszystko poza `build` (testy `db` i `core` za drugim razem), `build` w CI `check` (run 51319260925); szczegóły w PR 318.
 
@@ -122,6 +129,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build
 - **2026-12-22, tj:** obraz z „Jak to ma wyglądać” zatwierdzony.
 - **2026-12-22, tj:** polityka prywatności: „next to the button” → „next to the button or checkbox”, nic więcej.
 - **2026-12-23:** po wiadomości z podglądem (adresy, miejsca do obejrzenia, pytanie „co zmienić, czy mogę wypchnąć gałąź i otworzyć PR?”) tj odpisał „continue”, bez uwag do wyglądu. PR otwarty na tej podstawie. Wyraźnej akceptacji wyglądu nie ma, więc punkt „STOP — podgląd” zostaje otwarty.
+- **2026-12-23, tj:** telefon jest nieobowiązkowy w trzech formularzach („Phone (optional)”); wpisany numer dalej musi być poprawny, wyczyszczone pole przepuszcza zapytanie. Zastępuje „telefon dalej jest wymagany” z 22 XII.
+- **2026-12-23, tj:** tekst zgody na SMS-y znika z trzech formularzy, nic go nie zastępuje; stary `InquiryWidget`, polityka prywatności i regulamin bez zmian. Zastępuje „tekst o SMS-ach bez zmian” z 22 XII. Osobna zgoda na SMS-y wraca, zanim wyjdzie jakikolwiek SMS z numeru Twilio (deferred FA-7.21).
+- **2026-12-23, tj:** w „Plan your trip” i „Get my suggestion” błąd pola znika przy edycji tego pola, dla wszystkich pól.
 
 ## Decyzje techniczne
 Data · wybór · dlaczego · odrzucone. Wszystkie z 2026-12-22.
@@ -134,3 +144,5 @@ Data · wybór · dlaczego · odrzucone. Wszystkie z 2026-12-22.
 - Osobna funkcja `requestSignupUnlessConfirmed` · formularz `/2027` zachowuje się bez zmian · odrzucone: zmiana `requestSignup`.
 - `source_path` ustala serwer: podana strona, jeśli naprawdę ma ten formularz lub pokazuje tę ofertę, inaczej strona oferty · przeglądarce nie ufamy.
 - Ponowne zapytanie tej samej osoby też może zapisać na newsletter · to osobna zgoda, z własnym limitem prób · odrzucone: pomijanie powtórek.
+- (2026-12-23) Pole telefonu osobno zgłasza edycję klienta (`onEdit`) · po załadowaniu pole samo przepisuje „94187” na „+194187” i to nie może skasować błędu · odrzucone: kasowanie błędu przy każdej zmianie wartości.
+- (2026-12-23) Cyfry, z których nie da się złożyć numeru, zostają w polu i dają błąd · puste pole przechodzi, więc nie mogą po cichu zniknąć · odrzucone: czyszczenie pola jak dotąd.

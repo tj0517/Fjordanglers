@@ -185,7 +185,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.15 | Mapowanie treści 19 experience'ów na sekcje — generator, pliki treści, lista braków; bez bazy | L | opus | done | — |
 | FA-7.16 | Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; ukryte; Coyhaique archiwizowane | L | opus | done | FA-7.12, FA-7.13, FA-7.15 |
 | FA-7.17 | Koniec szablonów v1 i v2 — usunięcie starych stron i starego edytora treści | M | sonnet | todo | FA-7.16 |
-| FA-7.21 | Formularze zapytania: widoczny checkbox newslettera (zapis przez FA-7.20) + pole telefonu z wyborem kraju na gotowej bibliotece; poprawka podwójnego „Create Link” (zrobiona, PR 313) | M | sonnet | review | FA-7.20 |
+| FA-7.21 | Formularze zapytania: widoczny checkbox newslettera (zapis przez FA-7.20) + pole telefonu z wyborem kraju na gotowej bibliotece; poprawka podwójnego „Create Link” (zrobiona, PR 313) | M | sonnet | in_progress | FA-7.20 |
 | FA-7.18 | Agent mailowy odpowiada na zapytania ze stron /iceland/* (bez oferty); telefon wymagany w ich formularzach | M | sonnet | review | FA-7.13 |
 | FA-7.19 | Nowy branding maili (krem, logo, grain, karta-bilet, sygnet w stopce listu) + teksty maili do klienta w nowym panelu (`email_templates`) + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce z panelu | XL | fable (zatwierdzony) | review (PR #292, #293) | FA-A.04 |
 | FA-7.20 | Strona „Season two” pod /2027 (teksty w nowym panelu) + dwa zapisy na newsletter z potwierdzeniem mailem: ogólny i „Season one crew” (10%) | L | opus | done | FA-7.19 |
