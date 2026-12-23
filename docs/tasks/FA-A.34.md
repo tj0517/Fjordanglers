@@ -118,6 +118,9 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23 · `inquiries.guide_assignment_no` rośnie w triggerze przy każdej prawdziwej zmianie przewodnika, a kwota pamięta numer, dla którego ją potwierdzono · działa dla każdej ścieżki bez zmiany starych funkcji · odrzucone: `assigned_at` (puste przy starych przypisaniach, zmienia się też przy ponownej prośbie do tego samego przewodnika).
 - 2026-12-23 · Wyjątek liczy się tylko, dopóki `inquiry_care` nie ma potwierdzonych dat · `care_confirm_dates` zostaje bez zmian, a zapis o wyjątku zostaje w bazie · odrzucone: kasowanie wyjątku przy zapisie dat.
 - 2026-12-23 · Formularze na liście doczytują dane dopiero po kliknięciu · lista przewodników i podpowiedzi dla każdego wiersza spowolniłyby całą listę · odrzucone: czytanie wszystkiego z góry.
+- 2026-12-23 · Te same formularze na liście i na karcie (`client-ready-forms.tsx`), a lista przewodników wspólna z „Ask guide” (`guide-options.tsx`) · jedno zachowanie w dwóch miejscach · odrzucone: osobne formularze listy.
+- 2026-12-23 · Sumę linii liczy ta sama funkcja w przeglądarce i na serwerze (`readGuideAmount`), a baza sprawdza ją jeszcze raz · odrzucone: osobna walidacja w formularzu.
+- 2026-12-23 · Opłacone statusy ukrywa jedna stała w `guide-requests/requests.ts`, użyta przez listę i stronę wyjazdu · odrzucone: osobny warunek w każdym miejscu.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: przewodnik nie widzi niepotwierdzonych dat; opłacony klient bez dat świeci u nas na czerwono; wyjątek (voucher) musimy zaakceptować my.
