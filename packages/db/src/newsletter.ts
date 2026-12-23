@@ -14,6 +14,7 @@ const LINK_DAYS = 7
 const SEASON_ONE_START = '2026-01-01T00:00:00+01:00'
 const SEASON_ONE_END = '2027-01-01T00:00:00+01:00'
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
+const listOf = (list: string): NewsletterList => list === 'season_one_crew' ? 'season_one_crew' : 'news'
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
 
 type SignupRequest = { email: string; list: NewsletterList; consentText: string; sourcePath: string }
@@ -53,20 +54,24 @@ export async function requestSignupUnlessConfirmed(input: SignupRequest): Promis
 }
 
 type SignupState = 'pending' | 'confirmed' | 'invalid'
-/** `current`: the link is still in its 7 days, the only time it opens the page while the page is off. */
-export type SignupLink = { state: SignupState; current: boolean }
+/**
+ * `current`: the link is still in its 7 days, the only time it opens the page while the page is off.
+ * `list`: what the link signs up for; null when the link is invalid.
+ */
+export type SignupLink = { state: SignupState; current: boolean; list: NewsletterList | null }
 
 /** What the link in the mail leads to. An unknown, malformed or old token are all the same: invalid. */
 export async function signupStateOf(token: string): Promise<SignupLink> {
-  const invalid: SignupLink = { state: 'invalid', current: false }
+  const invalid: SignupLink = { state: 'invalid', current: false, list: null }
   if (!TOKEN.test(token)) return invalid
   const { data, error } = await createServiceClient().from('newsletter_signups')
-    .select('confirmed_at, token_expires_at').eq('token_hash', hashOf(token)).maybeSingle()
+    .select('confirmed_at, token_expires_at, list').eq('token_hash', hashOf(token)).maybeSingle()
   if (error != null) throw new Error(`newsletter_signups read failed: ${error.message}`)
   if (data == null) return invalid
   const current = new Date(data.token_expires_at).getTime() > Date.now()
-  if (data.confirmed_at != null) return { state: 'confirmed', current }
-  return current ? { state: 'pending', current } : invalid
+  const list = listOf(data.list)
+  if (data.confirmed_at != null) return { state: 'confirmed', current, list }
+  return current ? { state: 'pending', current, list } : invalid
 }
 
 /** Confirms the address behind a link that still works. Confirming twice keeps the first date. */
@@ -99,7 +104,7 @@ export async function listSignups(limit = 500): Promise<PanelSignup[]> {
   if (booked.error != null) throw new Error(`inquiries read failed: ${booked.error.message}`)
   const paid = new Set(booked.data.map(row => row.angler_email?.trim().toLowerCase()))
   return data.map(row => ({
-    id: row.id, email: row.email, list: row.list === 'season_one_crew' ? 'season_one_crew' : 'news',
+    id: row.id, email: row.email, list: listOf(row.list),
     requestedAt: row.requested_at, confirmedAt: row.confirmed_at, seasonOneBooking: paid.has(row.email),
   }))
 }

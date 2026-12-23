@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { checkSeasonPageTexts, crewOfferOpen, seasonMonths } from './texts'
+import { checkSeasonPageTexts, crewOfferOpen, lightsOn, seasonMonths } from './texts'
 
 const migration = readFileSync(join(import.meta.dirname, '../../../../../supabase/migrations/20261222180000_fa_7_20_season_page.sql'), 'utf8')
 const seed: Record<string, string> = JSON.parse(migration.split('$t$')[1] ?? '')
@@ -21,8 +21,8 @@ const seeded = () => {
 }
 
 describe('checkSeasonPageTexts', () => {
-  it('takes the seed of the migration as it is, with no key left over', () => {
-    expect(seeded()).toEqual(seed)
+  it('takes the seed of the migration as it is, with no key left over and no lights', () => {
+    expect(seeded()).toEqual({ ...seed, lightsLastDay: '' })
   })
 
   it.each([
@@ -30,6 +30,7 @@ describe('checkSeasonPageTexts', () => {
     ['heroButton', 'two\nlines'],
     ['metaTitle', 'x'.repeat(71)],
     ['crewLastDay', '2027-02-30'],
+    ['lightsLastDay', '6 January'],
     ['newMonths', '4,13'],
     ['july', 'Atlantic salmon, Iceland'],
     ['july', 'Atlantic salmon | '],
@@ -60,5 +61,10 @@ describe('what the page draws', () => {
     const offer = { crewLastDay: '2027-03-31' }
     expect(crewOfferOpen(offer, new Date('2027-03-31T21:59:00Z'))).toBe(true)
     expect(crewOfferOpen(offer, new Date('2027-03-31T22:01:00Z'))).toBe(false)
+  })
+  it('keeps the lights on to the end of their last day in Poland, and off when there is no day', () => {
+    expect(lightsOn({ lightsLastDay: '2027-01-06' }, new Date('2027-01-06T22:59:00Z'))).toBe(true)
+    expect(lightsOn({ lightsLastDay: '2027-01-06' }, new Date('2027-01-06T23:01:00Z'))).toBe(false)
+    expect(lightsOn({ lightsLastDay: '' })).toBe(false)
   })
 })
