@@ -5,7 +5,7 @@
  *
  *   1 the trip   — dates (exact or flexible), days, how many anglers
  *   2 the angler — skill (three answers), species and wading (both optional); no priority, no budget
- *   3 contact    — first name, last name (optional), e-mail, country, phone (required), anything else, newsletter
+ *   3 contact    — first name, last name (optional), e-mail, country, phone (optional), anything else, newsletter
  *
  * Step 1 is also what S14 shows inline on the page, so it is a component of its own rather
  * than a branch of the wizard: the same fields, the same state, whichever frame they sit in.
@@ -18,7 +18,7 @@ import { MAX_BRIEF_DAYS, SKILL_CHOICES } from '@fa/core/inquiries/brief'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
 import { FORM_STEPS } from '@/lib/forms/form-steps'
-import { Field, PhoneInput, SelectField, SmsConsentHint, phoneDescribedBy } from '@/components/forms/fields'
+import { Field, PhoneInput, SelectField } from '@/components/forms/fields'
 import { NewsletterCheck } from '@/components/forms/newsletter'
 import { ChoiceRows, Counter, DatesPicker, Question, TextField, mutedText } from './wizard-fields'
 import { SpeciesQuestion, WadingQuestion } from '@/components/forms/wading-species-fields'
@@ -65,7 +65,7 @@ function usualDays(page: WizardPageInfo): string | undefined {
 function PhoneQuestion({ answers, errors, set }: Pick<StepProps, 'answers' | 'errors' | 'set'>) {
   const id = useId()
   return (
-    <Field id={id} label="Phone" error={errors.phone} hint={<SmsConsentHint />}>
+    <Field id={id} label="Phone" optional error={errors.phone}>
       <PhoneInput
         id={id}
         dataField="phone"
@@ -77,7 +77,7 @@ function PhoneQuestion({ answers, errors, set }: Pick<StepProps, 'answers' | 'er
           if (patch.phoneCountryPicked != null) set('phoneCountryPicked', patch.phoneCountryPicked)
         }}
         invalid={errors.phone != null}
-        describedBy={phoneDescribedBy(id, errors.phone != null)}
+        describedBy={errors.phone != null ? `${id}-error` : undefined}
       />
     </Field>
   )

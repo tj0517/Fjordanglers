@@ -6,8 +6,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
 import { useState } from 'react'
-import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, fieldCss, listPlace, phoneDescribedBy } from './fields'
-import { NO_PHONE } from '@/lib/forms/phone'
+import { Field, PillPick, SelectField, SmsConsentHint, TextInput, fieldCss, listPlace } from './fields'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -87,20 +86,16 @@ describe('form fields', () => {
   })
 })
 
-// FA-S.02 — the SMS consent line under the phone field (toll-free verification).
+// FA-S.02 — the SMS consent line under the phone field of the old InquiryWidget (toll-free verification).
 describe('SmsConsentHint', () => {
   it('says what the number is used for, how to stop, and links the privacy policy', () => {
     render(
       <Field id="p" label="Phone" hint={<SmsConsentHint />}>
-        <PhoneInput id="p" answer={NO_PHONE} travellingFrom="" onAnswer={() => {}} describedBy={phoneDescribedBy('p', false)} />
+        <TextInput id="p" describedBy="p-hint" />
       </Field>,
     )
     const hint = document.getElementById('p-hint')
     expect(hint?.textContent?.replace(/\s+/g, ' ')).toContain('By giving your phone number you agree to receive SMS from FjordAnglers about your inquiry. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help.')
     expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/legal/privacy-policy')
-    expect(screen.getByLabelText('Phone').getAttribute('aria-describedby')).toBe('p-hint')
-  })
-  it('the error is described too when there is one', () => {
-    expect(phoneDescribedBy('p', true)).toBe('p-hint p-error')
   })
 })

@@ -559,14 +559,48 @@ describe('scroll and focus on the first error (FA-1.61)', () => {
 
   })
 
-  it('step 3: the phone is the target when it is the only thing missing (required since 2026-12-13)', () => {
+  it('step 3: the phone is optional (tj 2026-12-23) — left empty, the inquiry goes out with no number and no message', async () => {
     openStepThree()
     completeStepThree()
     fill(/^Phone/, '')
+    const phone = screen.getByLabelText('Phone (optional)')
+    expect(phone.getAttribute('aria-describedby')).toBeNull()
+    expect(screen.getByTestId('wizard-step-3').textContent).not.toMatch(/SMS/)
     fireEvent.click(screen.getByTestId('wizard-next'))
 
-    expect(document.activeElement).toBe(screen.getByLabelText(/^Phone/))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toHaveProperty('angler_phone', null)
+  })
+
+  it('step 3: a wrong number stops the form; an edit takes its error away, and the field cleared lets the inquiry through', async () => {
+    openStepThree()
+    completeStepThree()
+    fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'US' } })
+    fill(/^Phone/, '')
+    fill(/^Phone/, '94187')
+    fireEvent.click(screen.getByTestId('wizard-next'))
+    const error = screen.getByText('Check the number: it looks too short or has a digit wrong.')
+    expect(document.getElementById(screen.getByLabelText(/^Phone/).getAttribute('aria-describedby') ?? '')).toBe(error)
     expect(fetchMock).not.toHaveBeenCalled()
+
+    fill(/^Phone/, '')
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByTestId('wizard-next'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toHaveProperty('angler_phone', null)
+  })
+
+  it('step 3: each field put right loses its own error at once, the others keep theirs', () => {
+    openStepThree()
+    fireEvent.click(screen.getByTestId('wizard-next'))
+    expect(screen.getAllByRole('alert')).toHaveLength(3)
+    fill(/First name/, 'Anna')
+    expect(screen.queryByText('Your first name.')).toBeNull()
+    expect(screen.getAllByRole('alert')).toHaveLength(2)
+    fill(/E-mail/, 'anna@angler.test')
+    expect(screen.queryByText('An address we can send the offer to.')).toBeNull()
+    fireEvent.change(screen.getByLabelText(/Travelling from/), { target: { value: 'PL' } })
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it.each(['94187', '+48 600'])('RED step 3: the wrong number %s stops the form, says so, and the number field has the focus', number => {

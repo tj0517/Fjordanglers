@@ -23,9 +23,16 @@ const DEFAULT_COUNTRY = 'US' satisfies Country
 /** "00" is how many people type "+"; the library does not know it. */
 const plusFor00 = (typed: string): string => typed.replace(/^\s*00/, '+')
 
-/** A number the library takes: E.164. One typed into the plain field, or kept from before, is read in `country`. */
+/**
+ * A number the library takes: E.164. One typed into the plain field, or kept from before, is read in
+ * `country`. Digits that make no number stay too: an empty field passes, so they must not vanish.
+ */
 function asE164(phone: string, country: Country): string {
-  return phone === '' || /^\+\d+$/.test(phone) ? phone : (parsePhoneNumber(plusFor00(phone), country)?.number ?? '')
+  if (phone === '' || /^\+\d+$/.test(phone)) return phone
+  const typed = plusFor00(phone)
+  const digits = typed.replace(/\D/g, '')
+  if (digits === '') return ''
+  return parsePhoneNumber(typed, country)?.number ?? `+${typed.trim().startsWith('+') ? '' : getCountryCallingCode(country)}${digits}`
 }
 
 /** Of the countries that share a dialling code, the one a bare "+44" shows. The other shared codes: the first of the list. */
@@ -112,10 +119,11 @@ function CountryPick({ name, shown, options, onChange, onPick, onFocus, onBlur, 
   )
 }
 
-export function PhoneField({ answer, travellingFrom, onAnswer, takeFocus, ...input }: {
+export function PhoneField({ answer, travellingFrom, onAnswer, onEdit, takeFocus, ...input }: {
   answer: PhoneAnswer
   travellingFrom: string
   onAnswer: (patch: Partial<PhoneAnswer>) => void
+  onEdit?: () => void
   /** The plain field had the focus when this one replaced it. */
   takeFocus: boolean
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
@@ -151,13 +159,14 @@ export function PhoneField({ answer, travellingFrom, onAnswer, takeFocus, ...inp
         onPick: (picked: Country) => {
           now.current = { country: picked, picked: true }
           onAnswer({ phoneCountry: picked, phoneCountryPicked: true })
+          onEdit?.()
         },
       }}
       defaultCountry={country}
       addInternationalOption={false}
       initialValueFormat="national"
       value={value === '' ? undefined : value}
-      onChange={next => report(next ?? '')}
+      onChange={next => { report(next ?? ''); onEdit?.() }}
     />
   )
 }

@@ -35,7 +35,7 @@ import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/componen
 import { CREAM, INK, PAGE_BG, MUTED, NAVY } from '@/components/site/ui'
 import { NO_PHONE, phoneError, phoneFields, type PhoneAnswer } from '@/lib/forms/phone'
 import { NewsletterCheck, NewsletterNextStep } from '@/components/forms/newsletter'
-import { Field, PhoneInput, PillPick, SelectField, SmsConsentHint, TextInput, phoneDescribedBy } from '@/components/forms/fields'
+import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
 import { FormSteps } from '@/components/forms/form-steps'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
@@ -78,8 +78,8 @@ export type PlanFormValues = PhoneAnswer & {
   newsletter: boolean
 }
 
-/** The answers typed as text (the fields `text` / `choose` draw). */
-type TextKey = { [K in keyof PlanFormValues]: PlanFormValues[K] extends string ? K : never }[keyof PlanFormValues]
+/** The answers typed as text, each a field of its own (the fields `text` / `choose` draw). */
+type TextKey = { [K in StepField<'plan_form'>]: PlanFormValues[K] extends string ? K : never }[StepField<'plan_form'>]
 
 type Errors = Partial<Record<keyof PlanFormValues, string>>
 
@@ -186,7 +186,13 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
 
   useEffect(() => { shownAt.current = performance.now() }, [])
 
-  const setValue = (key: TextKey) => (value: string) => setValues(v => ({ ...v, [key]: value }))
+  /** An edited field's error goes at once, not at the next "Continue" (as in the offer's form). */
+  const clearError = (field: StepField<'plan_form'>) => setErrors(e => (e[field] == null ? e : { ...e, [field]: undefined }))
+  const edit = (field: StepField<'plan_form'>, patch: Partial<PlanFormValues>) => {
+    setValues(v => ({ ...v, ...patch }))
+    clearError(field)
+  }
+  const setValue = (key: TextKey) => (value: string) => edit(key, { [key]: value })
 
   async function send() {
     if (sending.current) return
@@ -302,8 +308,8 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
         texts={texts}
         value={values.wading}
         note={values.wadingNote}
-        onChange={wading => setValues(v => ({ ...v, wading }))}
-        onNote={wadingNote => setValues(v => ({ ...v, wadingNote }))}
+        onChange={wading => edit('wading', { wading })}
+        onNote={wadingNote => edit('wading', { wadingNote })}
       />
     ),
     species: (
@@ -313,15 +319,15 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
         texts={texts}
         species={species}
         value={{ species: values.species, any: values.speciesAny }}
-        onChange={next => setValues(v => ({ ...v, species: [...next.species], speciesAny: next.any }))}
+        onChange={next => edit('species', { species: [...next.species], speciesAny: next.any })}
       />
     ),
     stay: <Field id="plan-stay" field="stay" label="Where to stay" optional error={errors.stay}>{choose('stay', STAY_OPTIONS)}</Field>,
     name: <Field id="plan-name" field="name" label="Your name" required error={errors.name}>{text('name', 'First and last name', { autoComplete: 'name' })}</Field>,
     email: <Field id="plan-email" field="email" label="E-mail" required error={errors.email}>{text('email', 'you@example.com', { autoComplete: 'email', inputMode: 'email', type: 'email' })}</Field>,
     phone: (
-      <Field id="plan-phone" field="phone" label="Phone" required error={errors.phone} hint={<SmsConsentHint />}>
-        <PhoneInput id="plan-phone" name="phone" answer={values} travellingFrom={values.country} onAnswer={patch => setValues(v => ({ ...v, ...patch }))} invalid={errors.phone != null} describedBy={phoneDescribedBy('plan-phone', errors.phone != null)} />
+      <Field id="plan-phone" field="phone" label="Phone" optional error={errors.phone}>
+        <PhoneInput id="plan-phone" name="phone" answer={values} travellingFrom={values.country} onAnswer={patch => setValues(v => ({ ...v, ...patch }))} onEdit={() => clearError('phone')} {...err('phone')} />
       </Field>
     ),
     country: (
@@ -329,7 +335,7 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
         <SelectField id="plan-country" name="country" value={values.country} onChange={setValue('country')} options={ANGLER_COUNTRIES.map(c => ({ value: c.code, label: c.name }))} autoComplete="country" />
       </Field>
     ),
-    newsletter: <NewsletterCheck checked={values.newsletter} onChange={newsletter => setValues(v => ({ ...v, newsletter }))} />,
+    newsletter: <NewsletterCheck checked={values.newsletter} onChange={newsletter => edit('newsletter', { newsletter })} />,
   }
 
   return (

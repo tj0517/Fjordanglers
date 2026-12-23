@@ -196,9 +196,71 @@ describe('suggestion — the block and its short form', () => {
     expect(screen.queryByText('Your name.')).toBeNull()
   })
 
-  // FA-7.18 (tj 2026-12-16): the phone is required, labelled "Phone", the wizard's rule and message.
+  /** Opens the form and answers step 1; step 2 has nothing required. */
+  function toContact() {
+    render(<LandingPageView page={page([suggestion()])} />)
+    fireEvent.click(screen.getByTestId('suggestion-open'))
+    const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+    fireEvent.click(within(within(sform()).getByTestId('month-grid')).getAllByText(month)[0]!)
+    fireEvent.click(within(sform()).getByLabelText('2–3 days'))
+    fill(/How many anglers/, '2')
+    cont(); cont()
+  }
+
+  it('the phone is optional (tj 2026-12-23): labelled so, nothing under it, and left empty the inquiry goes out with no number', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    toContact()
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    const phone = within(sform()).getByLabelText('Phone (optional)')
+    expect(phone.getAttribute('aria-describedby')).toBeNull()
+    expect(sform().querySelector('[data-field="phone"]')?.textContent).not.toMatch(/SMS|\*/)
+    cont()
+    await screen.findByTestId('suggestion-done')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toHaveProperty('angler_phone', null)
+  })
+
+  it('a wrong number stops the form; the field cleared loses the error and lets the inquiry through', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    toContact()
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    fill(/^Phone/, '94187')
+    cont()
+    const error = within(sform()).getByText('Check the number: it looks too short or has a digit wrong.')
+    expect(document.getElementById(within(sform()).getByLabelText(/^Phone/).getAttribute('aria-describedby') ?? '')).toBe(error)
+    expect(fetchMock).not.toHaveBeenCalled()
+    fill(/^Phone/, '')
+    expect(within(sform()).queryByRole('alert')).toBeNull()
+    cont()
+    await screen.findByTestId('suggestion-done')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toHaveProperty('angler_phone', null)
+  })
+
+  it('an edited field loses its error at once, before the next "Continue"; the others keep theirs', () => {
+    render(<LandingPageView page={page([suggestion()])} />)
+    fireEvent.click(screen.getByTestId('suggestion-open'))
+    const gone = (message: string, left: number) => {
+      expect(within(sform()).queryByText(message)).toBeNull()
+      expect(within(sform()).queryAllByRole('alert')).toHaveLength(left)
+    }
+    cont()
+    expect(within(sform()).getAllByRole('alert')).toHaveLength(3)
+    const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+    fireEvent.click(within(within(sform()).getByTestId('month-grid')).getAllByText(month)[0]!); gone('Pick your dates, or a month.', 2)
+    fireEvent.click(within(sform()).getByLabelText('2–3 days')); gone('How many days of fishing.', 1)
+    fill(/How many anglers/, '2'); gone('How many anglers (1–20).', 0)
+    cont(); cont()
+    fill(/^Phone/, '94187')
+    cont()
+    expect(within(sform()).getAllByRole('alert')).toHaveLength(3)
+    fill(/Your name/, 'A'); gone('Your name.', 2)
+    fill(/E-mail/, 'a'); gone('An address we can reply to.', 1)
+    fill(/^Phone/, '941875'); gone('Check the number: it looks too short or has a digit wrong.', 0)
+  })
+
+  // The wizard's rule and message: optional (tj 2026-12-23), but a typed number has to be right.
   it.each([
-    ['no phone', '', 'A number we can text you on about the trip.'],
     ['a number too short for its country', '+44 77', 'Check the number: it looks too short or has a digit wrong.'],
     ['a US number too short', '94187', 'Check the number: it looks too short or has a digit wrong.'],
   ])('RED: %s on the contact step → nothing sent, the error shown, focus on the phone field', (_, phone, message) => {
@@ -221,21 +283,10 @@ describe('suggestion — the block and its short form', () => {
     expect(sform().getAttribute('data-step')).toBe('3')
     expect(within(sform()).getByText(message)).toBeTruthy()
     expect(document.activeElement).toBe(within(sform()).getByLabelText(/^Phone/))
-    expect(sform().querySelector('label[for="suggest-phone"]')!.textContent).toBe('Phone *')
-    expect(sform().querySelector('[data-field="phone"]')!.textContent).toMatch(/SMS/)
   })
 
   describe('the newsletter checkbox on the contact step (FA-7.21)', () => {
     const THANKS = 'One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.'
-    function toContact() {
-      render(<LandingPageView page={page([suggestion()])} />)
-      fireEvent.click(screen.getByTestId('suggestion-open'))
-      const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
-      fireEvent.click(within(within(sform()).getByTestId('month-grid')).getAllByText(month)[0]!)
-      fireEvent.click(within(sform()).getByLabelText('2–3 days'))
-      fill(/How many anglers/, '2')
-      cont(); cont()
-    }
     const box = () => within(sform()).getByRole('checkbox', { name: /^Send me FjordAnglers news by email/ }) as HTMLInputElement
 
     it('is last on the step, unticked and not required; the whole row toggles it, the policy link does not', () => {

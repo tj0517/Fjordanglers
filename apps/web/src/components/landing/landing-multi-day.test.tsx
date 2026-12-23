@@ -319,9 +319,8 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     expect(within(form()).getByTestId('form-steps-continue').textContent).toBe('Send inquiry')
   })
 
-  // FA-7.18 (tj 2026-12-16): the phone is required, labelled "Phone", the wizard's rule and message.
+  // The wizard's rule and message: optional (tj 2026-12-23), but a typed number has to be right.
   it.each([
-    ['no phone', '', 'A number we can text you on about the trip.'],
     ['a number too short for its country', '+48 600', 'Check the number: it looks too short or has a digit wrong.'],
     ['a US number too short', '94187', 'Check the number: it looks too short or has a digit wrong.'],
   ])('RED: %s on the contact step → nothing sent, the error shown, focus on the phone field', (_, phone, message) => {
@@ -338,12 +337,58 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     expect(document.activeElement).toBe(within(form()).getByLabelText(/^Phone/))
   })
 
-  it('the phone field is labelled "Phone" and required; the SMS consent stays under it', () => {
+  it('the phone is optional (tj 2026-12-23): labelled so, nothing under it, and left empty the inquiry goes out with no number', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
     render(<LandingPageView page={page([planForm()])} />)
     toContact()
-    const label = form().querySelector('label[for="plan-phone"]')!
-    expect(label.textContent).toBe('Phone *')
-    expect(form().querySelector('[data-field="phone"]')!.textContent).toMatch(/SMS/)
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    const phone = within(form()).getByLabelText('Phone (optional)')
+    expect(phone.getAttribute('aria-describedby')).toBeNull()
+    expect(form().querySelector('[data-field="phone"]')?.textContent).not.toMatch(/SMS|\*/)
+    cont()
+    await screen.findByTestId('plan-form-done')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toHaveProperty('angler_phone', null)
+  })
+
+  it('a wrong number stops the form; the field cleared loses the error and lets the inquiry through', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    render(<LandingPageView page={page([planForm()])} />)
+    toContact()
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    fill(/^Phone/, '94187')
+    cont()
+    const error = within(form()).getByText('Check the number: it looks too short or has a digit wrong.')
+    expect(document.getElementById(within(form()).getByLabelText(/^Phone/).getAttribute('aria-describedby') ?? '')).toBe(error)
+    expect(fetchMock).not.toHaveBeenCalled()
+    fill(/^Phone/, '')
+    expect(within(form()).queryByRole('alert')).toBeNull()
+    cont()
+    await screen.findByTestId('plan-form-done')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toHaveProperty('angler_phone', null)
+  })
+
+  it('an edited field loses its error at once, before the next "Continue"; the others keep theirs', () => {
+    render(<LandingPageView page={page([planForm()])} />)
+    const gone = (message: string, left: number) => {
+      expect(within(form()).queryByText(message)).toBeNull()
+      expect(within(form()).queryAllByRole('alert')).toHaveLength(left)
+    }
+    fill(/^Not fishing/, '99')
+    cont()
+    expect(within(form()).getAllByRole('alert')).toHaveLength(4)
+    pickMonth(); gone('Pick your dates, or a month.', 3)
+    pickDays('4–7 days'); gone('How many days of fishing.', 2)
+    fill(/^Anglers/, '2'); gone('How many anglers (1–20).', 1)
+    fill(/^Not fishing/, '1'); gone('0–20.', 0)
+    cont(); cont()
+    fill(/^Phone/, '94187')
+    cont()
+    expect(within(form()).getAllByRole('alert')).toHaveLength(3)
+    fill(/Your name/, 'A'); gone('Your name.', 2)
+    fill(/E-mail/, 'a'); gone('An address we can reply to.', 1)
+    fill(/^Phone/, '941875'); gone('Check the number: it looks too short or has a digit wrong.', 0)
   })
 
   describe('the newsletter checkbox on the contact step (FA-7.21)', () => {

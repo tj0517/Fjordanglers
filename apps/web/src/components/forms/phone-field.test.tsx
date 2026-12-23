@@ -9,7 +9,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { NO_PHONE, loadPhoneField, phoneError, phoneFields, type PhoneAnswer } from '@/lib/forms/phone'
 import { PhoneInput } from './fields'
 
-function Form({ from = '', start = {} }: { from?: string; start?: Partial<PhoneAnswer> }) {
+function Form({ from = '', start = {}, onEdit }: { from?: string; start?: Partial<PhoneAnswer>; onEdit?: () => void }) {
   const [phone, setPhone] = useState<PhoneAnswer>({ ...NO_PHONE, ...start })
   const [travellingFrom, setTravellingFrom] = useState(from)
   const [shown, setShown] = useState(true)
@@ -17,7 +17,7 @@ function Form({ from = '', start = {} }: { from?: string; start?: Partial<PhoneA
     <>
       <label htmlFor="p">Phone</label>
       <output>{JSON.stringify({ phone, sent: phoneFields(phone, travellingFrom) })}</output>
-      {shown && <PhoneInput id="p" answer={phone} travellingFrom={travellingFrom} onAnswer={patch => setPhone(p => ({ ...p, ...patch }))} />}
+      {shown && <PhoneInput id="p" answer={phone} travellingFrom={travellingFrom} onAnswer={patch => setPhone(p => ({ ...p, ...patch }))} onEdit={onEdit} />}
       <input aria-label="Travelling from" value={travellingFrom} onChange={event => setTravellingFrom(event.target.value)} />
       <button type="button" onClick={() => setShown(on => !on)}>Leave or return</button>
     </>
@@ -40,11 +40,14 @@ describe('before the field is loaded', () => {
   it('a plain field takes the number, checks only its length and sends it as typed; loading keeps the number and the focus', async () => {
     // Off screen: nothing is fetched until the field is needed.
     vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
-    render(<Form from="PL" />)
+    const onEdit = vi.fn()
+    render(<Form from="PL" onEdit={onEdit} />)
     expect(screen.queryByLabelText('Country of the phone number')).toBeNull()
     enter('600 100 200')
+    expect(onEdit).toHaveBeenCalledTimes(1)
     expect(state().sent).toEqual({ angler_phone: '600 100 200', angler_phone_country: 'PL' })
-    expect(phoneError('')).toBe('A number we can text you on about the trip.')
+    expect(phoneError('')).toBeUndefined()
+    expect(phoneError('abc')).toBe('Check the number: it looks too short or has a digit wrong.')
     expect(phoneError('94187')).toBe('Check the number: it looks too short or has a digit wrong.')
     expect(phoneError('600 100 200')).toBeUndefined()
 
@@ -52,6 +55,8 @@ describe('before the field is loaded', () => {
     expect(country().value).toBe('PL')
     expect(document.activeElement).toBe(number())
     expect(state().sent).toEqual({ angler_phone: '+48600100200', angler_phone_country: 'PL' })
+    // The field only rewrote the number: that is no edit, so it must not clear an error.
+    expect(onEdit).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -86,12 +91,14 @@ describe('the loaded field', () => {
     expect(number().value).toBe('(941) 875-4191')
   })
 
-  it('RED: 94187 with US is a wrong number; an empty field keeps its own message', () => {
+  it('RED: 94187 with US is a wrong number; the field emptied again passes', () => {
     render(<Form />)
+    expect(phoneError(state().phone.phone)).toBeUndefined()
     type('94187')
     expect(phoneError(state().phone.phone)).toBe('Check the number: it looks too short or has a digit wrong.')
     enter('')
-    expect(phoneError(state().phone.phone)).toBe('A number we can text you on about the trip.')
+    expect(phoneError(state().phone.phone)).toBeUndefined()
+    expect(state().sent).toEqual({ angler_phone: null, angler_phone_country: null })
   })
 
   it('the country: US at first, then "Travelling from"; "somewhere else" is no answer', () => {
@@ -169,10 +176,32 @@ describe('the loaded field', () => {
     expect(country().value).toBe('PL')
   })
 
-  it.each(['abc', '+', '1', '+999999'])('RED: kept from before, %j breaks nothing and does not pass', phone => {
-    render(<Form start={{ phone }} />)
-    expect(number()).toBeTruthy()
+  it.each(['1', '94187', '12345678901234567890', '+999999'])('RED: kept from before, %j breaks nothing, stays in the field and does not pass', phone => {
+    const onEdit = vi.fn()
+    render(<Form start={{ phone }} onEdit={onEdit} />)
+    expect(number().value.replace(/\D/g, '')).toContain(phone.replace(/\D/g, ''))
     expect(phoneError(state().phone.phone)).toBeDefined()
+    expect(onEdit).not.toHaveBeenCalled()
+  })
+
+  it.each(['abc', '+'])('kept from before, %j has no digit: the field is empty and passes', phone => {
+    render(<Form start={{ phone }} />)
+    expect(number().value).toBe('')
+    expect(state().sent.angler_phone).toBeNull()
+    expect(phoneError(state().phone.phone)).toBeUndefined()
+  })
+
+  it('typing, erasing and picking a country are edits; "Travelling from" is not', () => {
+    const onEdit = vi.fn()
+    render(<Form onEdit={onEdit} />)
+    travel('PL')
+    expect(onEdit).not.toHaveBeenCalled()
+    enter('6')
+    expect(onEdit).toHaveBeenCalledTimes(1)
+    enter('')
+    expect(onEdit).toHaveBeenCalledTimes(2)
+    pick('SE')
+    expect(onEdit.mock.calls.length).toBeGreaterThan(2)
   })
 
   it('no flag comes from another site', () => {

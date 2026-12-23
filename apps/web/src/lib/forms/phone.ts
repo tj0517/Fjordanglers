@@ -66,11 +66,11 @@ export function usePhoneField(): PhoneFieldModule | null {
 const MIN_PHONE_DIGITS = 7
 
 /**
- * The phone rule of every inquiry form: required, and a number that can exist in its country. The error,
- * or undefined when the number passes.
+ * The phone rule of every inquiry form: optional (tj 2026-12-23), but what is typed has to be a number
+ * that can exist in its country. The error, or undefined when the field is empty or the number passes.
  */
 export function phoneError(phone: string): string | undefined {
-  if (!/\d/.test(phone)) return 'A number we can text you on about the trip.'
+  if (phone.trim() === '') return undefined
   const passes = loaded != null ? loaded.isValidPhoneNumber(phone) : phone.replace(/\D/g, '').length >= MIN_PHONE_DIGITS
   return passes ? undefined : 'Check the number: it looks too short or has a digit wrong.'
 }

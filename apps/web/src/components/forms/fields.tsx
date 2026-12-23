@@ -109,13 +109,15 @@ export function TextArea({ invalid = false, describedBy, className = '', ...prop
  * is focused. Until it is here a plain input of the same shape stands in — what is typed there is kept,
  * and so is the focus.
  */
-export function PhoneInput({ id, name, answer, travellingFrom, onAnswer, invalid = false, describedBy, dataField }: {
+export function PhoneInput({ id, name, answer, travellingFrom, onAnswer, onEdit, invalid = false, describedBy, dataField }: {
   id: string
   name?: string
   answer: PhoneAnswer
   /** The form's "Travelling from" answer: the country until a number is typed or a country is picked. */
   travellingFrom: string
   onAnswer: (patch: Partial<PhoneAnswer>) => void
+  /** The angler changed the number or its country — `onAnswer` also reports a number the loaded field only rewrote. */
+  onEdit?: () => void
   invalid?: boolean
   describedBy?: string
   dataField?: string
@@ -144,7 +146,7 @@ export function PhoneInput({ id, name, answer, travellingFrom, onAnswer, invalid
     'data-field': dataField,
   } as const
 
-  if (loaded != null) return <loaded.PhoneField {...control} answer={answer} travellingFrom={travellingFrom} onAnswer={onAnswer} takeFocus={focused} />
+  if (loaded != null) return <loaded.PhoneField {...control} answer={answer} travellingFrom={travellingFrom} onAnswer={onAnswer} onEdit={onEdit} takeFocus={focused} />
   return (
     <div ref={boxRef} className={css.phone}>
       <span className={css.phoneCountry} aria-hidden="true" />
@@ -152,7 +154,7 @@ export function PhoneInput({ id, name, answer, travellingFrom, onAnswer, invalid
         {...control}
         className={css.phoneNumber}
         value={answer.phone}
-        onChange={event => onAnswer({ phone: event.target.value })}
+        onChange={event => { onAnswer({ phone: event.target.value }); onEdit?.() }}
         onFocus={() => { setFocused(true); void loadPhoneField() }}
         onBlur={() => setFocused(false)}
       />
@@ -161,9 +163,9 @@ export function PhoneInput({ id, name, answer, travellingFrom, onAnswer, invalid
 }
 
 /**
- * The SMS consent line under every phone field (FA-S.02): needed for the toll-free number's
- * verification. Wording from tj 2026-12-14 (second version, with frequency, rates and HELP). Render it as the Field's `hint`; point the input's
- * aria-describedby at `${id}-hint`.
+ * The SMS consent line under the phone field (FA-S.02): needed for the toll-free number's
+ * verification. Wording from tj 2026-12-14 (second version, with frequency, rates and HELP). Only the
+ * old InquiryWidget shows it since 2026-12-23 (tj): the phone is optional in the other forms.
  */
 export function SmsConsentHint() {
   return (
@@ -173,11 +175,6 @@ export function SmsConsentHint() {
       <a href="/legal/privacy-policy" target="_blank" rel="noopener" className="underline">Privacy policy</a>
     </>
   )
-}
-
-/** aria-describedby for a phone input: the consent hint, plus the error when there is one. */
-export function phoneDescribedBy(id: string, hasError: boolean): string {
-  return hasError ? `${id}-hint ${id}-error` : `${id}-hint`
 }
 
 export type FieldOption = { value: string; label: string }
