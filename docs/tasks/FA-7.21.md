@@ -79,6 +79,7 @@ Zatwierdzone przez tj 22 XII 2026, zmienione przez tj 23 XII 2026 (telefon nieob
 - [x] **Polityka prywatności:** akapit o newsletterze: co zapisujemy (adres, treść zgody, daty), podstawa (zgoda), jak się wypisać. Wykreśl z `docs/deferred-tasks.md` wiersze FA-7.20 o „no newsletter” i o polityce prywatności.
 - [x] Testy: trzy formularze, API, pole telefonu.
 - [x] **Zmiany tj z 23 XII 2026:** telefon nieobowiązkowy w trzech formularzach; `SmsConsentHint` tylko w starym `InquiryWidget`, `aria-describedby` wskazuje wyłącznie istniejący błąd; błąd pola znika przy edycji w „Plan your trip” i „Get my suggestion”.
+- [x] **Limit żądań per adres (wyjątek od zakresu, zgoda tj z 23 XII 2026):** `clientIpFromHeaders()` czyta `x-vercel-forwarded-for` zamiast `cf-connecting-ip`; bez zmian: jeden poprawny adres IP albo nic, a przy braku nagłówka lub awarii licznika żądanie przechodzi. Zmiennych w Vercelu i bazy w Upstash agent nie rusza.
 - [ ] STOP — podgląd: działający serwer i adresy trzech formularzy dla tj, na telefonie i na komputerze.
 
 ## Gotowe, gdy
@@ -93,6 +94,7 @@ Zatwierdzone przez tj 22 XII 2026, zmienione przez tj 23 XII 2026 (telefon nieob
 - [x] Telefon nieobowiązkowy, test na każdy formularz: puste pole wysyła zapytanie z `angler_phone` = null; `94187` przy US je zatrzymuje; po wyczyszczeniu numeru zapytanie przechodzi.
 - [x] Błąd pola znika, gdy to pole jest edytowane, a pozostałe błędy zostają — test na każdy formularz.
 - [x] Tekstu o SMS-ach nie ma w trzech formularzach, `aria-describedby` telefonu nie wskazuje nieistniejącego elementu — testy. Treść `SmsConsentHint` w starym `InquiryWidget` bez zmian.
+- [x] Limit per adres: nagłówek Vercela jest czytany, podrobiony `cf-connecting-ip` pomijany, 6. żądanie z jednego adresu dostaje 429 na `/api/inquiries` i `/api/newsletter` — testy; na starym kodzie padają.
 - [x] W przeglądarce: zapytanie bez telefonu zapisuje się z każdego formularza, a jego karta w panelu otwiera się bez błędów — wynik w PR 318.
 - [x] `grep -rn "no newsletter\|no marketing" apps/web/src/components` nic nie zwraca.
 - [x] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` oraz `pnpm knip` zielone — wklejone. Lokalnie wszystko poza `build` (testy `db` i `core` za drugim razem), `build` w CI `check` (run 51319260925); szczegóły w PR 318.
@@ -132,6 +134,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build
 - **2026-12-23, tj:** telefon jest nieobowiązkowy w trzech formularzach („Phone (optional)”); wpisany numer dalej musi być poprawny, wyczyszczone pole przepuszcza zapytanie. Zastępuje „telefon dalej jest wymagany” z 22 XII.
 - **2026-12-23, tj:** tekst zgody na SMS-y znika z trzech formularzy, nic go nie zastępuje; stary `InquiryWidget`, polityka prywatności i regulamin bez zmian. Zastępuje „tekst o SMS-ach bez zmian” z 22 XII. Osobna zgoda na SMS-y wraca, zanim wyjdzie jakikolwiek SMS z numeru Twilio (deferred FA-7.21).
 - **2026-12-23, tj:** w „Plan your trip” i „Get my suggestion” błąd pola znika przy edycji tego pola, dla wszystkich pól.
+- **2026-12-23, tj:** poprawka limitu żądań per adres wchodzi do tego PR jako wyjątek od zakresu. `www.fjordanglers.com` odpowiada `server: Vercel`, bez `cf-ray` (odczyt 2026-12-23), więc nagłówka Cloudflare nie ma. Trzy zmienne limitu ustawia tj w Vercelu, tylko dla Production, przed merge.
 
 ## Decyzje techniczne
 Data · wybór · dlaczego · odrzucone. Wszystkie z 2026-12-22.
@@ -146,3 +149,4 @@ Data · wybór · dlaczego · odrzucone. Wszystkie z 2026-12-22.
 - Ponowne zapytanie tej samej osoby też może zapisać na newsletter · to osobna zgoda, z własnym limitem prób · odrzucone: pomijanie powtórek.
 - (2026-12-23) Pole telefonu osobno zgłasza edycję klienta (`onEdit`) · po załadowaniu pole samo przepisuje „94187” na „+194187” i to nie może skasować błędu · odrzucone: kasowanie błędu przy każdej zmianie wartości.
 - (2026-12-23) Cyfry, z których nie da się złożyć numeru, zostają w polu i dają błąd · puste pole przechodzi, więc nie mogą po cichu zniknąć · odrzucone: czyszczenie pola jak dotąd.
+- (2026-12-23) Adres klienta z `x-vercel-forwarded-for`, nie z `x-forwarded-for` · według dokumentacji Vercela (vercel.com/docs/headers/request-headers, stan z 2026-11-20) oba są takie same, Vercel nadpisuje wartość od klienta, a `x-forwarded-for` mogłoby zmienić proxy stojące przed Vercelem · odrzucone: `cf-connecting-ip`, bo strona nie jest za Cloudflare.
