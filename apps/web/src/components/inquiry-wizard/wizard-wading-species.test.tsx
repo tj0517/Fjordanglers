@@ -11,10 +11,14 @@
  *   • the texts are the form's from /admin, the defaults when empty.
  */
 
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi, beforeAll } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { InquiryInline, InquiryWizardProvider, type InquiryWizardPage } from './inquiry-wizard'
 import { formTexts } from '@fa/db/shared/forms/form-texts'
+import { loadPhoneField } from '@/lib/forms/phone'
+
+// The phone field is fetched on demand; here it is loaded before the forms are drawn (its plain stand-in: phone-field.test.tsx).
+beforeAll(() => loadPhoneField())
 
 const PAGE: InquiryWizardPage = {
   experiencePageId:   '770e8400-e29b-41d4-a716-446655440222',

@@ -5,7 +5,7 @@
  *
  *   1 the trip   — dates (exact or flexible), days, how many anglers
  *   2 the angler — skill (three answers), species and wading (both optional); no priority, no budget
- *   3 contact    — first name, last name (optional), e-mail, country, phone (required), anything else
+ *   3 contact    — first name, last name (optional), e-mail, country, phone (optional), anything else, newsletter
  *
  * Step 1 is also what S14 shows inline on the page, so it is a component of its own rather
  * than a branch of the wizard: the same fields, the same state, whichever frame they sit in.
@@ -18,13 +18,14 @@ import { MAX_BRIEF_DAYS, SKILL_CHOICES } from '@fa/core/inquiries/brief'
 import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
 import { type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
 import { FORM_STEPS } from '@/lib/forms/form-steps'
-import { Field, SelectField } from '@/components/forms/fields'
+import { Field, PhoneInput, SelectField } from '@/components/forms/fields'
+import { NewsletterCheck } from '@/components/forms/newsletter'
 import { ChoiceRows, Counter, DatesPicker, Question, TextField, mutedText } from './wizard-fields'
 import { SpeciesQuestion, WadingQuestion } from '@/components/forms/wading-species-fields'
 import { formTexts, type FormTexts } from '@fa/db/shared/forms/form-texts'
 
 const DEFAULT_TEXTS = formTexts(null)
-import type { ReactNode } from 'react'
+import { Fragment, useId, type ReactNode } from 'react'
 
 /** Everything the questions need to know about the page they are asked on. */
 export interface WizardPageInfo {
@@ -58,6 +59,28 @@ function usualDays(page: WizardPageInfo): string | undefined {
   if (page.maxDays == null) return undefined
   const range = page.minDays === page.maxDays ? `${page.maxDays}` : `${page.minDays}–${page.maxDays}`
   return `Usually ${range} days — longer trips are priced on request.`
+}
+
+/** The phone, with its country. A component for its id: the pop-up and the card can be on one page. */
+function PhoneQuestion({ answers, errors, set }: Pick<StepProps, 'answers' | 'errors' | 'set'>) {
+  const id = useId()
+  return (
+    <Field id={id} label="Phone" optional error={errors.phone}>
+      <PhoneInput
+        id={id}
+        dataField="phone"
+        answer={answers}
+        travellingFrom={answers.country}
+        onAnswer={patch => {
+          if (patch.phone != null) set('phone', patch.phone)
+          if (patch.phoneCountry != null) set('phoneCountry', patch.phoneCountry)
+          if (patch.phoneCountryPicked != null) set('phoneCountryPicked', patch.phoneCountryPicked)
+        }}
+        invalid={errors.phone != null}
+        describedBy={errors.phone != null ? `${id}-error` : undefined}
+      />
+    </Field>
+  )
 }
 
 // ─── Step 1 — the trip ────────────────────────────────────────────────────────
@@ -186,10 +209,18 @@ function question(key: InquiryQuestion, { answers, errors, page, set }: StepProp
       )
 
     case 'phone':
-      return <TextField key={key} label="Phone" hint="For quick text updates about your trip — no marketing." type="tel" inputMode="tel" value={answers.phone} onChange={value => set('phone', value)} error={errors.phone} field="phone" autoComplete="tel" />
+      return <PhoneQuestion key={key} answers={answers} errors={errors} set={set} />
 
     case 'extra':
       return <TextField key={key} label="Anything else we should know?" optional rows={4} value={answers.extra} onChange={value => set('extra', value)} />
+
+    case 'newsletter':
+      return (
+        <Fragment key={key}>
+          <p className="m-0 text-[12px]" style={mutedText}>We share your details only with the guide who makes the offer.</p>
+          <NewsletterCheck checked={answers.newsletter} onChange={value => set('newsletter', value)} />
+        </Fragment>
+      )
   }
 }
 
@@ -202,12 +233,6 @@ export function WizardStepFields({ step, option, ...props }: StepProps & { step:
   return (
     <div data-testid={`wizard-step-${step}`} className="flex flex-col gap-6">
       {keys.map(key => (key === 'option' ? (option != null ? <div key={key}>{option}</div> : null) : question(key, props)))}
-      {step === 3 && (
-        <p className="m-0 text-[12px]" style={mutedText}>
-          We answer you, not a list: no newsletter, no sharing your address with anyone but the
-          guide who makes the offer.
-        </p>
-      )}
     </div>
   )
 }

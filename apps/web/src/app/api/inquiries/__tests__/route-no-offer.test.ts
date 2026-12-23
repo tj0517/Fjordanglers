@@ -68,6 +68,7 @@ import { applyBaseFilters, type BaseFilterParams, type InquiryRow } from '@/app/
 import { REPEAT_SKIP_REASON } from '@fa/core/ai/auto-send-guards'
 import { planFormBody } from '@/components/landing/sections/plan-form'
 import { suggestionBody } from '@/components/landing/sections/suggestion-form'
+import { NO_PHONE } from '@/lib/forms/phone'
 
 const db = createSupabase<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -94,7 +95,7 @@ function body(over: Record<string, unknown> = {}): Record<string, unknown> {
       name: 'Plan Tester', email: `plan@${EMAIL_DOMAIN}`, country: 'PL', dateWindow: 'mid-June, 5–7 days',
       days: '4-7', anglers: '2', nonAnglers: '1', experience: 'Some experience',
       wading: 'some', wadingNote: '', species: ['Brown trout', 'Arctic char'], speciesAny: false,
-      stay: 'Lodge, arranged by the guide', phone: '+48 600 000 000',
+      stay: 'Lodge, arranged by the guide', ...NO_PHONE, phone: '+48 600 000 000', newsletter: false,
     }, null, `iceland/${PAGES.plan.slug}`),
     landing_path:     `/iceland/${PAGES.plan.slug}`,
     trip_notes_extra: '',
@@ -382,7 +383,7 @@ describe('FA-7.18 — the agent answers an inquiry with no offer', () => {
       ...suggestionBody({
         when: 'July, two weeks', days: '4-7', experience: 'Some experience',
         wading: null, wadingNote: '', species: [], speciesAny: true,
-        anglers: '3', name: 'Suggest Tester', email, phone: '+49 151 000 000', country: 'DE',
+        anglers: '3', name: 'Suggest Tester', email, ...NO_PHONE, phone: '+49 151 000 000', country: 'DE', newsletter: false,
       }, `iceland/${PAGES.suggestion.slug}`),
       landing_path: `/iceland/${PAGES.suggestion.slug}`, trip_notes_extra: '', form_elapsed_ms: 9000,
     }),

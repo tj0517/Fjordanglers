@@ -13,7 +13,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LINE, MUTED, NAVY } from '@/components/site/ui'
-import { Field, PhoneInput, PillPick, SmsConsentHint, TextArea, TextInput, fieldCss as css, phoneDescribedBy } from '@/components/forms/fields'
+import { Field, PillPick, TextArea, TextInput, fieldCss as css } from '@/components/forms/fields'
 import { nextMonths } from './wizard-state'
 
 /** Muted text — the hint under a question, "(optional)". */
@@ -161,10 +161,9 @@ export function TextField({
   inputMode,
   rows,
   min,
-  hint,
 }: {
   label:    string
-  type?:    'text' | 'email' | 'tel' | 'date'
+  type?:    'text' | 'email' | 'date'
   value:    string
   onChange: (value: string) => void
   error?:   string
@@ -172,13 +171,11 @@ export function TextField({
   field?:   string
   optional?: boolean
   autoComplete?: string
-  inputMode?: 'text' | 'email' | 'tel'
+  inputMode?: 'text' | 'email'
   /** Set to render a textarea instead of an input. */
   rows?: number
   /** `type="date"` only — the earliest day the picker offers. */
   min?: string
-  /** A line under the label: why the question is asked. */
-  hint?: string
 }) {
   const id = useId()
   const describedBy = error != null ? `${id}-error` : undefined
@@ -192,11 +189,9 @@ export function TextField({
   }
 
   return (
-    <Field id={id} label={label} optional={optional} error={error} hint={type === 'tel' ? <SmsConsentHint /> : undefined}>
+    <Field id={id} label={label} optional={optional} error={error}>
       {rows != null
         ? <TextArea {...shared} rows={rows} />
-        : type === 'tel'
-        ? <PhoneInput {...shared} describedBy={phoneDescribedBy(id, error != null)} autoComplete={autoComplete} />
         : <TextInput {...shared} type={type} autoComplete={autoComplete} inputMode={inputMode} min={min} />}
     </Field>
   )

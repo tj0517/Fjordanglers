@@ -11,7 +11,7 @@
  *   ‣ the hero's second button is not drawn without its link.
  *   ‣ "Where you stay": no empty card, amounts as cents + currency.
  */
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach, beforeAll } from 'vitest'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
 import { landingPageFromRows, type LandingPage, type LandingRefs, type LandingSection } from '@fa/db/shared/landing/page'
 
@@ -24,6 +24,10 @@ import { trackSubmitLeadForm } from '@/lib/gtag'
 import { PlanSlider } from './sections/plan-slider'
 import type { SliderPlan } from '@/lib/landing/sample-plans'
 import { rangeLabel } from '@/components/inquiry-wizard/wizard-fields'
+import { loadPhoneField } from '@/lib/forms/phone'
+
+// The phone field is fetched on demand; here it is loaded before the forms are drawn (its plain stand-in: phone-field.test.tsx).
+beforeAll(() => loadPhoneField())
 
 const JON = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03'
 const HANA = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c04'
@@ -276,7 +280,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     // The dates are the site's calendar (the v2 offer page's), not a text field.
     expect(form().querySelector('[data-form-step="1"] [data-field="dateWindow"] input[type="text"]')).toBeNull()
     expect(names(2)).toEqual(['experience', 'plan-wading', 'plan-species', 'stay'])
-    expect(names(3)).toEqual(['name', 'email', 'phone', 'country'])
+    expect(names(3)).toEqual(['name', 'email', 'phoneCountry', 'phone', 'country', 'newsletter'])
     expect(within(screen.getByTestId('form-steps-progress')).getAllByRole('listitem').map(li => li.textContent)).toEqual(['1. Your trip', '2. Details', '3. Contact'])
     // Only the step on screen can be reached; the others are inert.
     expect(form().querySelector('[data-form-step="2"]')!.hasAttribute('inert')).toBe(true)
@@ -315,11 +319,11 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     expect(within(form()).getByTestId('form-steps-continue').textContent).toBe('Send inquiry')
   })
 
-  // FA-7.18 (tj 2026-12-16): the phone is required, labelled "Phone", the wizard's rule and message.
+  // The wizard's rule and message: optional (tj 2026-12-23), but a typed number has to be right.
   it.each([
-    ['no phone', ''],
-    ['fewer than 7 digits', '+48 600'],
-  ])('RED: %s on the contact step → nothing sent, the error shown, focus on the phone field', (_, phone) => {
+    ['a number too short for its country', '+48 600', 'Check the number: it looks too short or has a digit wrong.'],
+    ['a US number too short', '94187', 'Check the number: it looks too short or has a digit wrong.'],
+  ])('RED: %s on the contact step → nothing sent, the error shown, focus on the phone field', (_, phone, message) => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     render(<LandingPageView page={page([planForm()])} />)
     toContact()
@@ -329,16 +333,100 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     cont()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(stepNow()).toBe('3')
-    expect(within(form()).getByText('A number we can text you on about the trip.')).toBeTruthy()
+    expect(within(form()).getByText(message)).toBeTruthy()
     expect(document.activeElement).toBe(within(form()).getByLabelText(/^Phone/))
   })
 
-  it('the phone field is labelled "Phone" and required; the SMS consent stays under it', () => {
+  it('the phone is optional (tj 2026-12-23): labelled so, nothing under it, and left empty the inquiry goes out with no number', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
     render(<LandingPageView page={page([planForm()])} />)
     toContact()
-    const label = form().querySelector('label[for="plan-phone"]')!
-    expect(label.textContent).toBe('Phone *')
-    expect(form().querySelector('[data-field="phone"]')!.textContent).toMatch(/SMS/)
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    const phone = within(form()).getByLabelText('Phone (optional)')
+    expect(phone.getAttribute('aria-describedby')).toBeNull()
+    expect(form().querySelector('[data-field="phone"]')?.textContent).not.toMatch(/SMS|\*/)
+    cont()
+    await screen.findByTestId('plan-form-done')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toHaveProperty('angler_phone', null)
+  })
+
+  it('a wrong number stops the form; the field cleared loses the error and lets the inquiry through', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    render(<LandingPageView page={page([planForm()])} />)
+    toContact()
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    fill(/^Phone/, '94187')
+    cont()
+    const error = within(form()).getByText('Check the number: it looks too short or has a digit wrong.')
+    expect(document.getElementById(within(form()).getByLabelText(/^Phone/).getAttribute('aria-describedby') ?? '')).toBe(error)
+    expect(fetchMock).not.toHaveBeenCalled()
+    fill(/^Phone/, '')
+    expect(within(form()).queryByRole('alert')).toBeNull()
+    cont()
+    await screen.findByTestId('plan-form-done')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toHaveProperty('angler_phone', null)
+  })
+
+  it('an edited field loses its error at once, before the next "Continue"; the others keep theirs', () => {
+    render(<LandingPageView page={page([planForm()])} />)
+    const gone = (message: string, left: number) => {
+      expect(within(form()).queryByText(message)).toBeNull()
+      expect(within(form()).queryAllByRole('alert')).toHaveLength(left)
+    }
+    fill(/^Not fishing/, '99')
+    cont()
+    expect(within(form()).getAllByRole('alert')).toHaveLength(4)
+    pickMonth(); gone('Pick your dates, or a month.', 3)
+    pickDays('4–7 days'); gone('How many days of fishing.', 2)
+    fill(/^Anglers/, '2'); gone('How many anglers (1–20).', 1)
+    fill(/^Not fishing/, '1'); gone('0–20.', 0)
+    cont(); cont()
+    fill(/^Phone/, '94187')
+    cont()
+    expect(within(form()).getAllByRole('alert')).toHaveLength(3)
+    fill(/Your name/, 'A'); gone('Your name.', 2)
+    fill(/E-mail/, 'a'); gone('An address we can reply to.', 1)
+    fill(/^Phone/, '941875'); gone('Check the number: it looks too short or has a digit wrong.', 0)
+  })
+
+  describe('the newsletter checkbox on the contact step (FA-7.21)', () => {
+    const THANKS = 'One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.'
+    const box = () => within(form()).getByRole('checkbox', { name: /^Send me FjordAnglers news by email/ }) as HTMLInputElement
+
+    it('is last on the step, unticked and not required; the whole row toggles it, the policy link does not', () => {
+      render(<LandingPageView page={page([planForm()])} />)
+      toContact()
+      expect(box().checked).toBe(false)
+      expect(box().required).toBe(false)
+      const row = box().closest('label')!
+      const fields = [...form().querySelectorAll('[data-form-step="3"] input, [data-form-step="3"] select')]
+      expect(fields[fields.length - 1]).toBe(box())
+      expect(row.textContent).toBe('Send me FjordAnglers news by email: new trips, open dates and reports from the water. Unsubscribe anytime. Privacy policy')
+      // Only the offer's form says who gets the details.
+      expect(form().textContent).not.toContain('We share your details')
+
+      fireEvent.click(within(row).getByText(/new trips, open dates/))
+      expect(box().checked).toBe(true)
+      fireEvent.click(within(row).getByRole('link', { name: 'Privacy policy' }))
+      expect(box().checked).toBe(true)
+      box().focus()
+      expect(document.activeElement).toBe(box())
+      expect(box().tabIndex).toBe(0)
+    })
+
+    it.each([[true, 1], [false, 0]])('ticked %s: sent as such, and the thank-you asks to confirm only then', async (ticked, lines) => {
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+      render(<LandingPageView page={page([planForm()])} />)
+      toContact()
+      fillContact()
+      if (ticked) fireEvent.click(box())
+      cont()
+      const done = await screen.findByTestId('plan-form-done')
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toHaveProperty('newsletter', ticked)
+      expect(within(done).queryAllByText(THANKS)).toHaveLength(lines)
+    })
   })
 
   it('"Back" keeps every answer', () => {
@@ -377,7 +465,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
     })
     expect(Object.keys(body).sort()).toEqual([
       'angler_country', 'angler_email', 'angler_name', 'angler_phone', 'angler_phone_country', 'experience_page_id', 'first_referrer_host',
-      'first_touch_at', 'form_elapsed_ms', 'form_type', 'gclid', 'landing_path', 'message', 'page_slug', 'party_size', 'requested_dates',
+      'first_touch_at', 'form_elapsed_ms', 'form_type', 'gclid', 'landing_path', 'message', 'newsletter', 'page_slug', 'party_size', 'requested_dates',
       'trip_length', 'trip_notes_extra', 'utm',
     ])
     expect(body).not.toHaveProperty('brief')

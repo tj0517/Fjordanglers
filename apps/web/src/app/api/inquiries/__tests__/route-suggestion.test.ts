@@ -57,6 +57,7 @@ vi.mock('@/lib/rate-limit/inquiries', async (orig) => {
 })
 
 import { suggestionBody } from '@/components/landing/sections/suggestion-form'
+import { NO_PHONE } from '@/lib/forms/phone'
 
 const db = createSupabase<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -79,7 +80,7 @@ function body(over: Record<string, unknown> = {}): Record<string, unknown> {
     ...suggestionBody({
       when: 'July, two weeks', days: '4-7', experience: 'Some experience',
       wading: null, wadingNote: '', species: [], speciesAny: true,
-      anglers: '3', name: 'Suggest Tester', email: `suggest@${EMAIL_DOMAIN}`, phone: '+49 151 000 000', country: 'DE',
+      anglers: '3', name: 'Suggest Tester', email: `suggest@${EMAIL_DOMAIN}`, ...NO_PHONE, phone: '+49 151 000 000', country: 'DE', newsletter: false,
     }, TRIPS.slug),
     landing_path:     '/iceland/trips',
     trip_notes_extra: '',

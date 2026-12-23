@@ -19,14 +19,14 @@ export const metadata: Metadata = { title: 'Confirm your email', robots: { index
 
 export default async function ConfirmSignupPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
-  const [{ state, current }, live] = await Promise.all([signupStateOf(token), getSeasonPage()])
+  const [{ state, current, list }, live] = await Promise.all([signupStateOf(token), getSeasonPage()])
   const texts = live ?? (current ? await getSeasonPageTexts() : null)
   if (texts == null) notFound()
 
-  if (state === 'confirmed') return <SignupMessage heading={texts.confirmedHeading} text={texts.confirmedText} />
-  if (state === 'invalid') return <SignupMessage heading={texts.expiredHeading} text={texts.expiredText} />
+  if (state === 'confirmed') return <SignupMessage state={state} list={list} texts={texts} heading={texts.confirmedHeading} text={texts.confirmedText} />
+  if (state === 'invalid') return <SignupMessage state={state} list={list} texts={texts} heading={texts.expiredHeading} text={texts.expiredText} />
   return (
-    <SignupMessage heading={texts.confirmHeading} text={texts.confirmText}>
+    <SignupMessage state={state} list={list} texts={texts} heading={texts.confirmHeading} text={texts.confirmText}>
       <form action={confirmNewsletterSignup.bind(null, token)} style={{ display: 'block' }}>
         <button type="submit" className={`${s.btn} b3d`}>{texts.confirmButton}</button>
       </form>
