@@ -2,13 +2,14 @@
 id: FA-A.34
 title: Klient gotowy dla przewodnika — przypisanie, daty, wyjątek voucher, kwota z opcjonalnym rozbiciem, czerwone oznaczenia
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
-branch: feat/fa-a.34-client-ready (code) · db/fa-a.34-client-ready (migration)
+branch: feat/fa-a.34-client-ready, db/fa-a.34-client-ready
+pr: 329, 330
 depends_on: [FA-A.27]
 blocked_by_questions: []
 touches_db: true
@@ -67,23 +68,23 @@ Amount    EUR 2 000                       (Edit)
 - Wyjazdy zakończone przed „Opieką” (`predates_care`) nigdy nie są pokazywane przewodnikom: bez oznaczeń, bez sekcji na karcie, bez ręcznego uzupełniania.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: pliki z kontekstu oraz zapytania na prod (tylko SELECT): opłacone zapytania bez `assigned_guide_id`, bez potwierdzonych dat, z różnym `guide_id` i `assigned_guide_id`, źródła kwoty przewodnika; polityki RLS i granty tabel, z których czyta przewodnik.
-- [ ] Migracja: wyjątek „bez dat” (kto, kiedy), kwota przewodnika (centy, waluta, kto, kiedy) i jej linie; funkcje zapisu z `EXECUTE` tylko dla `service_role`, każda ze zdarzeniem w tej samej transakcji; dostęp przewodnika do danych klienta wyłącznie przez funkcje serwera, które zwracają pola z listy.
-- [ ] `@fa/core`: przypisanie i zmiana przewodnika z karty, wyjątek „bez dat”, zapis kwoty z liniami, lista braków klienta.
-- [ ] `@fa/core`: `clientsForGuide(guideId)` i `clientForGuide(guideId, inquiryId)` — jedyne miejsce z regułą widoczności, zwraca tylko pola dozwolone dla przewodnika.
-- [ ] Panel: oznaczenia na liście, sekcja na karcie, akcje z `requireStaff()`.
-- [ ] „Opieka”: przewodnik z `assigned_guide_id`; wyjątek voucher zdejmuje prośbę o daty.
-- [ ] Migracja: `anon` i `authenticated` bez żadnego dostępu do `inquiries` i `inquiry_trip_details`; dowód, że żaden kod nie czyta ich klientem sesji.
-- [ ] `apps/web`: opłacone i zakończone zapytania znikają z „My Trips” i ze strony wyjazdu; linki `/r/` działają dalej.
+- [x] Odczyt bieżącego stanu: pliki z kontekstu oraz zapytania na prod (tylko SELECT): opłacone zapytania bez `assigned_guide_id`, bez potwierdzonych dat, z różnym `guide_id` i `assigned_guide_id`, źródła kwoty przewodnika; polityki RLS i granty tabel, z których czyta przewodnik.
+- [x] Migracja: wyjątek „bez dat” (kto, kiedy), kwota przewodnika (centy, waluta, kto, kiedy) i jej linie; funkcje zapisu z `EXECUTE` tylko dla `service_role`, każda ze zdarzeniem w tej samej transakcji; dostęp przewodnika do danych klienta wyłącznie przez funkcje serwera, które zwracają pola z listy.
+- [x] `@fa/core`: przypisanie i zmiana przewodnika z karty, wyjątek „bez dat”, zapis kwoty z liniami, lista braków klienta.
+- [x] `@fa/core`: `clientsForGuide(guideId)` i `clientForGuide(guideId, inquiryId)` — jedyne miejsce z regułą widoczności, zwraca tylko pola dozwolone dla przewodnika.
+- [x] Panel: oznaczenia na liście, sekcja na karcie, akcje z `requireStaff()`.
+- [x] „Opieka”: przewodnik z `assigned_guide_id`; wyjątek voucher zdejmuje prośbę o daty.
+- [x] Migracja: `anon` i `authenticated` bez żadnego dostępu do `inquiries` i `inquiry_trip_details`; dowód, że żaden kod nie czyta ich klientem sesji.
+- [x] `apps/web`: opłacone i zakończone zapytania znikają z „My Trips” i ze strony wyjazdu; linki `/r/` działają dalej.
 
 ## Gotowe, gdy
-- [ ] Test reguły widoczności: klient jest zwracany tylko, gdy jest opłacony albo zakończony, ma tego przewodnika, kwotę oraz potwierdzone daty albo wyjątek. Red proof: brak każdego z tych warunków osobno → klienta nie ma.
-- [ ] Red proof na dwóch kontach: klient przewodnika A nie jest dostępny dla przewodnika B ani przez funkcje, ani przez bezpośredni odczyt tabel; konto A przy bezpośrednim odczycie nie dostaje pól spoza listy.
-- [ ] Test: wynik `clientForGuide` nie zawiera ceny klienta, prowizji, zaliczki ani niepotwierdzonych dat (porównanie dokładnej listy kluczy).
-- [ ] Red proof w bazie: linie niesumujące się do kwoty, linia bez nazwy i kwota ≤ 0 są odrzucone; kwota bez linii przechodzi.
-- [ ] Test: przypisanie, zmiana przewodnika, wyjątek i kwota zapisują po jednym zdarzeniu w tej samej transakcji. Red proof: błąd zapisu zdarzenia cofa zmianę, a akcja bez uprawnień jest odrzucona.
-- [ ] Test w przeglądarce: opłacony klient bez niczego → trzy braki → uzupełnienie → „Visible to …”; druga ścieżka przez voucher i późniejsze daty.
-- [ ] Komendy z „Weryfikacji” i CI zielone.
+- [x] Test reguły widoczności: klient jest zwracany tylko, gdy jest opłacony albo zakończony, ma tego przewodnika, kwotę oraz potwierdzone daty albo wyjątek. Red proof: brak każdego z tych warunków osobno → klienta nie ma.
+- [x] Red proof na dwóch kontach: klient przewodnika A nie jest dostępny dla przewodnika B ani przez funkcje, ani przez bezpośredni odczyt tabel; konto A przy bezpośrednim odczycie nie dostaje pól spoza listy.
+- [x] Test: wynik `clientForGuide` nie zawiera ceny klienta, prowizji, zaliczki ani niepotwierdzonych dat (porównanie dokładnej listy kluczy).
+- [x] Red proof w bazie: linie niesumujące się do kwoty, linia bez nazwy i kwota ≤ 0 są odrzucone; kwota bez linii przechodzi.
+- [x] Test: przypisanie, zmiana przewodnika, wyjątek i kwota zapisują po jednym zdarzeniu w tej samej transakcji. Red proof: błąd zapisu zdarzenia cofa zmianę, a akcja bez uprawnień jest odrzucona.
+- [x] Test w przeglądarce: opłacony klient bez niczego → trzy braki → uzupełnienie → „Visible to …”; druga ścieżka przez voucher i późniejsze daty.
+- [x] Komendy z „Weryfikacji” i CI zielone.
 
 ## Poza zakresem
 - Plik oferty i znacznik „custom offer” → FA-A.35; odczyt oferty przez AI → FA-A.36.
@@ -138,3 +139,4 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23, tj: ekrany obejrzane na żywym podglądzie (`841dd125`) i przyjęte bez zmian.
 - 2026-12-23, tj: błędnie potwierdzonych dat w tym zadaniu nie da się zmienić. Zmiana na karcie, z tym, kto i kiedy, w historii, to osobne zadanie.
 - 2026-12-23, tj: otwarta prośba do poprzedniego przewodnika po zmianie przewodnika zostaje jak jest: link działa, odpowiedź trafia tylko do historii, a nowy przewodnik zostaje przypisany.
+- 2026-12-23: PR #329 scalony i wdrożony na produkcję przez tj (`deploy-db.yml`, run 51428692282, commit `16dee1e5`). Odczyt produkcji po wdrożeniu jest w opisie PR #330.
