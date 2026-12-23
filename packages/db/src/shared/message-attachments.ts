@@ -27,12 +27,20 @@ export type AttachmentExt = keyof typeof ATTACHMENT_TYPES
 
 export const ATTACHMENT_TYPES_TEXT = 'PDF, JPG, PNG, HEIC, WEBP, DOCX or XLSX'
 export const ATTACHMENT_TOO_LARGE_TEXT = 'The files of one message can be at most 25 MB together.'
+export const TOO_MANY_ATTACHMENTS_TEXT = `A message can carry at most ${ATTACHMENTS_MAX_FILES} files.`
+export const FILES_NEED_EMAIL_TEXT = 'Files go only with an e-mail to the client. Remove them or switch back.'
 
 const NAME_MAX = 100
 
 export function attachmentExt(name: string): AttachmentExt | null {
   const ext = /\.([A-Za-z0-9]{1,5})$/.exec(name.trim())?.[1]?.toLowerCase()
   return ext != null && Object.hasOwn(ATTACHMENT_TYPES, ext) ? (ext as AttachmentExt) : null
+}
+
+/** PDF and images open in the browser; Word and Excel files are downloaded. */
+export function opensInBrowser(name: string): boolean {
+  const ext = attachmentExt(name)
+  return ext != null && ext !== 'docx' && ext !== 'xlsx'
 }
 
 /**

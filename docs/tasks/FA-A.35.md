@@ -116,6 +116,12 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23 · Podmiana tworzy nową wersję, nic nie jest nadpisywane · FA-A.36 potwierdza konkretną wersję.
 - 2026-12-23 · Sekcja jest dostępna w każdej fazie · oferta powstaje przed wpłatą.
 - 2026-12-23 · Limit 25 MB, jak suma załączników wiadomości · prawdziwe oferty mają do około 19 MB.
+- 2026-12-23 · Word poznawany po spisie części w środku pliku, nie po pierwszych bajtach · przemianowany arkusz albo zip zaczyna się tak samo · odrzucone: sprawdzanie jak przy załącznikach.
+- 2026-12-23 · Wersja oferty jest sprawdzana przed kopią i jeszcze raz po niej · zmiana w trakcie wysyłania też ją zatrzymuje · odrzucone: jedno sprawdzenie na początku.
+- 2026-12-23 · Gdy nic nie wyszło, kopia oferty jest usuwana; gdy odmówi operator poczty, zostaje przy nieudanej wiadomości · nie zostają pliki bez wiadomości · odrzucone: zostawianie kopii.
+- 2026-12-23 · Panel wysyła nowe pola tylko, gdy są pliki · odpowiedź bez plików działa także, gdy nowa jest dopiero jedna z aplikacji · odrzucone: puste pola zawsze.
+- 2026-12-23 · Blokada bucketa jest w teście sprawdzana w spisie zasad bazy, a jej red proof zrobiony ręcznie · tworzenie zasad w teście blokuje się z innymi testami.
+- 2026-12-23 · Odmowy plików testowane na bucketach w pamięci i osobno na prawdziwym · w CI nie ma Storage API, a odmowy mają być tam sprawdzane.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: znacznik „jest oferta” i plik; bez znacznika klasyczny deal i przewodnik nie widzi oferty.

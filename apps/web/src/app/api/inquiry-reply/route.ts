@@ -5,15 +5,18 @@
  *
  *   { step: 'options', inquiryId }                         → { sms: { ok } | { ok: false, reason } }
  *   { step: 'draft', inquiryId, channel, hint }            → { draftId, text }
- *   { step: 'send', inquiryId, channel, draftId, body }    → { messageId } | { messageId: null, error, draftId }
+ *   { step: 'send', inquiryId, channel, draftId, body,
+ *     attachmentPaths?, offerFileId? }                     → { messageId } | { messageId: null, error, draftId }
  *
  * The rules (+1 only, configured, one send per draft) are @fa/core's; this route only passes them on.
  * Refusals come back as { error } for a person; nothing internal is said.
  */
 import { z } from 'zod'
 import { createServiceClient } from '@fa/db/server'
+import { FILES_NEED_EMAIL_TEXT } from '@fa/db/shared/message-attachments'
 import { SmsRefusedError } from '@fa/core/channels/sms'
-import { CardDraftInput, CardReplyError, CardSendInput, cardSmsOption, draftCardReply, sendCardReply } from '@fa/core/messages/card-reply'
+import { AttachmentError } from '@fa/core/messages/attachments'
+import { CardDraftInput, CardReplyError, CardReplyFiles, CardSendInput, cardSmsOption, draftCardReply, sendCardReply } from '@fa/core/messages/card-reply'
 import { DraftReplyError } from '@fa/core/ai/draft-reply'
 import { aiConfig, channelConfig } from '@/lib/core-deps'
 import { fromPanel, isTeamMember, panelAnswer } from '@/lib/panel-request'
@@ -27,7 +30,7 @@ const actorId = z.uuid()
 const Body = z.discriminatedUnion('step', [
   z.strictObject({ step: z.literal('options'), actorId, inquiryId: z.uuid() }),
   z.strictObject({ step: z.literal('draft'), actorId, ...CardDraftInput.shape }),
-  z.strictObject({ step: z.literal('send'), actorId, inquiryId: z.uuid(), channel: z.enum(['email', 'sms']), draftId: z.uuid(), body: z.string() }),
+  z.strictObject({ step: z.literal('send'), actorId, inquiryId: z.uuid(), channel: z.enum(['email', 'sms']), draftId: z.uuid(), body: z.string(), ...CardReplyFiles }),
 ])
 
 export async function POST(req: Request): Promise<Response> {
@@ -56,13 +59,15 @@ export async function POST(req: Request): Promise<Response> {
     }
     const send = CardSendInput.safeParse(input)
     if (!send.success) {
-      return panelAnswer(400, { error: send.error.issues.some(i => i.message === 'too long for an SMS') ? 'Too long for an SMS (1,600 characters at most).' : 'The message is empty.' })
+      const says = (text: string) => send.error.issues.some(i => i.message === text)
+      return panelAnswer(400, { error: says(FILES_NEED_EMAIL_TEXT) ? FILES_NEED_EMAIL_TEXT : says('too long for an SMS') ? 'Too long for an SMS (1,600 characters at most).' : 'The message is empty.' })
     }
     const { messageId } = await sendCardReply(db, send.data, { kind: 'admin', id: input.actorId }, channelConfig)
     scheduleInquiryAi(input.inquiryId)
     return panelAnswer(200, { messageId })
   } catch (err) {
     if (err instanceof SmsRefusedError) return panelAnswer(422, { error: err.message })
+    if (err instanceof AttachmentError) return panelAnswer(422, { error: err.message })
     if (err instanceof CardReplyError) {
       // Not sent, the text kept as a new draft: an answer, not a failure, so the panel gets the new id.
       return err.draftId != null ? panelAnswer(200, { messageId: null, error: err.message, draftId: err.draftId }) : panelAnswer(409, { error: err.message })

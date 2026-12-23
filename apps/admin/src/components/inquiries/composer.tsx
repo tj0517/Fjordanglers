@@ -1,29 +1,35 @@
 'use client'
 
 import { useState } from 'react'
+import { OFFER_CHANGED_TEXT } from '@fa/db/shared/client-offer'
 import { generateReplyDraft, sendReply } from '@/actions/reply'
 import { Button, CARD, ErrorText, INPUT, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
 import type { SmsOption } from '@/lib/reply-options'
+import { ReplyFiles, useReplyFiles, type AttachableOffer } from './reply-files'
 
 type Channel = 'email' | 'sms'
 
 interface Props {
   inquiryId: string
   sms:       SmsOption
+  /** The client's current offer file, when the marker is on (FA-A.35). */
+  offer:     AttachableOffer | null
 }
 
 /**
  * A reply to the client (FA-A.24, approved by tj 16 Dec, answers of 21 Dec): a hint → Generate draft →
  * edit → Send by e-mail (default) or SMS. A draft belongs to the channel it was generated for; the
- * buttons stay disabled while a request runs, and an error keeps the draft.
+ * buttons stay disabled while a request runs, and an error keeps the draft and the attached files; only
+ * an offer that changed since it was attached is taken off, to be attached again (FA-A.35).
  */
-export function Composer({ inquiryId, sms }: Props) {
+export function Composer({ inquiryId, sms, offer }: Props) {
   const [hint, setHint] = useState('')
   const [channel, setChannel] = useState<Channel>('email')
   const [draft, setDraft] = useState<{ id: string; channel: Channel } | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState<'draft' | 'send' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const files = useReplyFiles(inquiryId)
 
   async function generate() {
     setError(null); setBusy('draft')
@@ -41,11 +47,12 @@ export function Composer({ inquiryId, sms }: Props) {
     if (draft == null) return
     setError(null); setBusy('send')
     try {
-      const result = await sendReply({ inquiryId, channel: draft.channel, draftId: draft.id, body: text }).catch(() => null)
+      const result = await sendReply({ inquiryId, channel: draft.channel, draftId: draft.id, body: text, ...files.toSend }).catch(() => null)
       if (result == null) setError('It is not known whether this was sent. Reload the page before sending again.')
-      else if (result.ok) { setDraft(null); setText(''); setHint('') }
+      else if (result.ok) { setDraft(null); setText(''); setHint(''); files.clear() }
       else {
         setError(result.message)
+        if (result.message === OFFER_CHANGED_TEXT) files.detachOffer()
         if (result.draftId != null) setDraft({ id: result.draftId, channel: draft.channel })
       }
     } finally {
@@ -55,6 +62,7 @@ export function Composer({ inquiryId, sms }: Props) {
 
   const working = busy != null
   const stale = draft != null && draft.channel !== channel
+  const misplaced = files.count > 0 && channel !== 'email'
   return (
     <section aria-label="Reply" className={`${CARD} flex flex-col gap-3.5 p-4`}>
       <h2 className={SECTION_TITLE}>Reply</h2>
@@ -72,6 +80,8 @@ export function Composer({ inquiryId, sms }: Props) {
         <textarea className={`${INPUT} block min-h-[200px] lg:min-h-[200px]`} value={text} disabled={working || draft == null} onChange={e => setText(e.target.value)} />
       </label>
 
+      <ReplyFiles reply={files} offer={offer} byEmail={channel === 'email'} disabled={working} />
+
       <fieldset className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2" disabled={working}>
         <legend className="sr-only">Send by</legend>
         <div className="flex flex-wrap items-center gap-x-4">
@@ -83,7 +93,7 @@ export function Composer({ inquiryId, sms }: Props) {
             <input type="radio" name="reply-channel" className="accent-primary" checked={channel === 'sms'} disabled={!sms.ok} onChange={() => setChannel('sms')} /> SMS (USA/Canada only)
           </label>
         </div>
-        <Button tone="accent" onClick={() => void send()} disabled={working || draft == null || stale || text.trim() === ''}>
+        <Button tone="accent" onClick={() => void send()} disabled={working || draft == null || stale || misplaced || files.uploading || text.trim() === ''}>
           {busy === 'send' ? 'Sending…' : 'Send'}
         </Button>
       </fieldset>

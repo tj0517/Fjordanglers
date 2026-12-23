@@ -43,6 +43,10 @@ const EMITTED_EVENT_TYPES = [
   'offer.superseded',         // admin replaces a declined offer with a new one (FA-1.76); payload: offer_id, superseded_by
   'offer.drafted',            // a person drafts the offer on the new inquiry card (FA-A.26, offer_card_save); payload: offer_id, guide_id, location, option
                               // (offer.updated / offer.superseded / deposit.amount_set / offer.accepted are written by the same functions, in the same transaction)
+  'offer.custom_set',         // a person marks or unmarks that the client has a custom offer (FA-A.35, client_offer_mark, same transaction); payload: value (boolean)
+  'offer.file_added',         // the client's offer file was uploaded and there was no current one (FA-A.35, client_offer_file_add, same transaction); payload: file_id
+  'offer.file_replaced',      // a new version took the place of the current file, which stays in the history (as above); payload: file_id, previous_file_id
+  'offer.file_removed',       // the current file was withdrawn, it stays in the history (FA-A.35, client_offer_file_withdraw, same transaction); payload: file_id
   'payment.link_switched_off', // the active link was switched off in Stripe and taken off the inquiry without a new amount being saved (FA-A.26); payload: link_id, reason
   'payment.link_sent',        // Stripe Payment Link generated from the app (FA-1.12); payload: amount_cents, currency, link_id (+ product_id, name, description from FA-1.77)
   'payment.link_details_updated', // admin renames the active link's Stripe product, URL unchanged (FA-1.77); payload: link_id, product_id, before, after
