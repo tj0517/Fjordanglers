@@ -2,11 +2,11 @@
 id: FA-A.35
 title: Plik oferty na karcie klienta — znacznik, PDF albo Word, historia, dołączanie do odpowiedzi jednym kliknięciem
 stage: A
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
-effort: medium
+effort: high
 agent: fa-core
 branch: feat/fa-a.35-client-offer-file (code) · db/fa-a.35-client-offer-file (migration)
 depends_on: [FA-A.34]
@@ -32,35 +32,61 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 Krzychu zaznacza na karcie, że klient ma własną ofertę, i wgrywa jej plik. tj dołącza ten plik do odpowiedzi jednym kliknięciem. Bez znacznika wyjazd jest klasyczny i nic się nie zmienia. Przewodnik nie dostaje pliku ani teraz, ani później.
 
 ## Jak to ma wyglądać
-W zakładce Offer, pod ceną i linkiem do zaliczki, w każdej fazie zapytania:
+W zakładce Offer, pod ceną i linkiem do zaliczki, a nad „Ask guide”, w każdej fazie zapytania:
 
 ```
 CLIENT OFFER
-[x] This client has a custom offer
+(x) This client has a custom offer
     Smith_Iceland_Offer.pdf · Krzysztof · 23 Dec, 14:10    (Replace) (Remove)
     Previous files (1)
 ```
 
-- Znacznik jest domyślnie wyłączony. Po włączeniu, bez pliku: „No file yet” i „Upload PDF or Word”.
-- „Replace” dokłada nową wersję, a poprzednia zostaje w „Previous files” z autorem i datą. „Remove” pyta o potwierdzenie i wycofuje bieżący plik, historia zostaje.
-- Wyłączenie znacznika chowa sekcję i niczego nie kasuje. Po ponownym włączeniu plik wraca.
-- Zły typ: „Only PDF or Word (.docx) files.”, za duży: „The file can be at most 25 MB.”
-- W polu odpowiedzi do klienta, gdy jest bieżący plik: przycisk „Attach offer”. Jedno kliknięcie dodaje plik do załączników i nic nie wysyła. Przy SMS-ie przycisku nie ma.
+- Znacznik to checkbox, domyślnie wyłączony. Po włączeniu, bez pliku: „No file yet” i „Upload PDF or Word”.
+- „Replace” dokłada nową wersję, a poprzednia zostaje w „Previous files” z autorem i datą.
+- „Remove” pyta o potwierdzenie i wycofuje bieżący plik; przechodzi on do „Previous files”.
+- Kliknięcie nazwy otwiera plik, także w „Previous files”.
+- Wyłączenie znacznika chowa sekcję pod nim i niczego nie kasuje. Po ponownym włączeniu plik wraca.
+- Zły typ: „Only PDF or Word (.docx) files.” Za duży: „The file can be at most 25 MB.”
+
+W polu odpowiedzi w zakładce Conversation, gdy odpowiedź idzie e-mailem:
+
+```
+(Attach offer) (Attach file)
+Smith_Iceland_Offer.pdf · 18.2 MB   (Remove)
+cabin.jpg · 1.4 MB                  (Remove)
+```
+
+- „Attach offer” jest tylko wtedy, gdy znacznik jest włączony i jest bieżący plik. Jedno kliknięcie dodaje plik do odpowiedzi i niczego nie wysyła. „Remove” zdejmuje go tylko z tej odpowiedzi; oferta zostaje na karcie.
+- „Attach file” jest przy e-mailu zawsze, z typami, limitami i komunikatami starego panelu: najwyżej 10 plików i 25 MB razem, z plikiem oferty włącznie.
+- Przy SMS-ie nie ma żadnego z przycisków. Pliki dołączone przed przełączeniem na SMS blokują wysyłkę zdaniem starego panelu: „Files go only with an e-mail to the client. Remove them or switch back.”
+- Jeśli po „Attach offer” plik oferty podmieniono albo wycofano, albo wyłączono znacznik, „Send” niczego nie wysyła i mówi: „The offer file has changed. Attach it again.” Tekst i pozostałe pliki zostają.
+- Jeśli dostawca poczty odrzuci wiadomość, tekst i dołączone pliki zostają, gotowe do ponownego „Send”.
+- Wysyłka nadal wymaga „Generate draft”. Wysłanie oferty nie zmienia samo fazy.
+
+W rozmowie, pod wiadomością z plikami: nazwa i rozmiar każdego. Kliknięcie otwiera dokładnie ten plik, który dostał klient, także po podmianie oferty. PDF i zdjęcia otwierają się w nowej karcie, Word i Excel się pobierają. Pliki wysłane ze starego panelu wyglądają tak samo.
+
+Zakładka History pokazuje, kto włączył albo wyłączył znacznik, kto dodał, podmienił albo wycofał plik, i kiedy.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: pliki z kontekstu, polityki obecnych bucketów, przepływ załączników w odpowiedzi.
-- [ ] Migracja: znacznik oferty na zapytaniu, tabela wersji plików, prywatny bucket (PDF, .docx, 25 MB), RLS i polityki tylko dla `service_role`, funkcje zapisu ze zdarzeniem w tej samej transakcji.
-- [ ] `@fa/core`: włączenie i wyłączenie znacznika, wgranie, podmiana, wycofanie, podpisany link do podglądu; typ sprawdzany po bajtach.
-- [ ] Panel: sekcja „Client offer” i historia plików, akcje z `requireStaff()`.
-- [ ] „Attach offer” w polu odpowiedzi, obecną ścieżką załączników.
+- [ ] Odczyt bieżącego stanu: pliki z kontekstu, polityki obecnych bucketów, droga odpowiedzi z panelu przez stronę do dostawcy, prod przez SELECT.
+- [ ] Migracja: znacznik oferty na zapytaniu, tabela wersji plików, prywatny bucket (PDF i .docx, 25 MiB na plik), RLS i polityki tylko dla `service_role`, funkcje zapisu z dokładnie jednym zdarzeniem w tej samej transakcji; odmowa zmiany opartej na pliku, który nie jest już bieżący.
+- [ ] Osobny PR z migracją (`db/fa-a.35-client-offer-file`): migracja, wygenerowane typy, test dostępu.
+- [ ] `@fa/core` / `@fa/db`: znacznik, wgranie, podmiana, wycofanie, krótkotrwały podpisany link; typ sprawdzany po zawartości.
+- [ ] Panel: sekcja „Client offer” z historią plików, akcje z `requireStaff()`, nowe zdarzenia opisane w zakładce History.
+- [ ] Pole odpowiedzi: „Attach offer” i „Attach file”, przez akcję panelu i `/api/inquiry-reply` do `sendCardReply()`. Wersja oferty jest sprawdzana i kopiowana na serwerze przy wysyłce.
+- [ ] Rozmowa: pliki wiadomości, otwierane krótkotrwałym linkiem.
+- [ ] Po wdrożeniu migracji: odczyt proda i `main` wciągnięty do gałęzi z kodem.
 
 ## Gotowe, gdy
-- [ ] Test w przeglądarce: znacznik → PDF → podmiana na .docx → oba w historii → „Attach offer” → odpowiedź ma w załączniku bieżący plik o tej samej sumie kontrolnej.
-- [ ] Red proof: plik o zmienionym rozszerzeniu, .md i plik ponad 25 MB odrzucone przez serwer, bez wpisu w bazie.
-- [ ] Red proof dostępu: konto przewodnika, wędkarza i anonim nie czytają pliku ani tabeli i nie wołają akcji.
-- [ ] Test: każda zmiana ma dokładnie jedno zdarzenie w tej samej transakcji; błąd zdarzenia cofa zmianę.
-- [ ] Test: klient bez znacznika — karta i odpowiedź działają jak przedtem, bez „Attach offer”.
-- [ ] Komendy z „Weryfikacji” i CI zielone.
+- [ ] Test w przeglądarce: znacznik → PDF → podmiana na .docx → oba widoczne → „Attach offer” → Send e-mailem → plik zapisany z wiadomością ma tę samą sumę SHA-256 co bieżący plik oferty.
+- [ ] Test w przeglądarce: odpowiedź z ofertą i jeszcze jednym plikiem; oba są pod wiadomością w rozmowie, a po podmianie oferty link nadal otwiera plik, który poszedł.
+- [ ] Red proof: oferta dołączona, potem podmieniona, wycofana albo znacznik wyłączony → nic nie wychodzi, szkic zostaje szkicem, jest komunikat jak wyżej.
+- [ ] Red proof: plik o zmienionym rozszerzeniu (także .xlsx i zwykły .zip nazwane .docx), .md i plik ponad 25 MB odrzucone przez serwer, bez wiersza w bazie i bez obiektu w storage; także plik, którego zapowiedziany rozmiar był nieprawdą.
+- [ ] Red proof dostępu: konto przewodnika, wędkarza i anonim nie czytają pliku ani tabeli i nie uruchamiają funkcji; akcje panelu odmawiają każdemu poza staff i admin.
+- [ ] Red proof: `/api/inquiry-reply` odrzuca ścieżkę załącznika i wersję oferty z innego zapytania oraz pliki przy SMS-ie.
+- [ ] Test bazy: każda zmiana zapisuje dokładnie jedno zdarzenie w tej samej transakcji; błąd zdarzenia cofa zmianę.
+- [ ] Test: klient bez znacznika nie ma „Attach offer”, a odpowiedź bez plików działa jak przedtem. „Attach file” jest u każdego klienta.
+- [ ] Komendy z „Weryfikacji” zielone, CI zielone na ostatnim commicie obu PR.
 
 ## Poza zakresem
 - Odczyt pliku, pola oferty i ich potwierdzanie → FA-A.36.
@@ -94,3 +120,6 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 ## Notatki z realizacji
 - 2026-12-23, tj: znacznik „jest oferta” i plik; bez znacznika klasyczny deal i przewodnik nie widzi oferty.
 - 2026-12-23, tj: formaty PDF i Word, bez Google Docs; dołączanie wgranego pliku jednym kliknięciem.
+- 2026-12-23, tj: w nowym panelu do odpowiedzi można dołączyć dowolny plik, nie tylko ofertę.
+- 2026-12-23, tj: wysłane pliki otwierają się z rozmowy.
+- 2026-12-23, tj: zmieniony plik oferty zatrzymuje wysyłkę.

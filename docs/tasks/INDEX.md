@@ -262,7 +262,7 @@ Oferty klientów (tj 23 XII 2026, razem z FA-M.23 i FA-M.24):
 | id | title | diff | model | status | depends |
 |---|---|---|---|---|---|
 | FA-A.34 | Klient gotowy dla przewodnika — przypisanie, daty, wyjątek voucher, kwota z opcjonalnym rozbiciem, czerwone oznaczenia | L | opus | done | FA-A.27 |
-| FA-A.35 | Plik oferty na karcie klienta — znacznik, PDF albo Word, historia, dołączanie do odpowiedzi jednym kliknięciem | M | sonnet | todo | FA-A.34 |
+| FA-A.35 | Plik oferty na karcie klienta — znacznik, PDF albo Word, historia, dołączanie do odpowiedzi jednym kliknięciem | M | sonnet | in_progress | FA-A.34 |
 | FA-A.36 | AI czyta ofertę — pola ze źródłem, wybór wariantu, potwierdzanie | L | opus | todo | FA-A.35 |
 
 Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.18/A.19 na O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
