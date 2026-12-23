@@ -9,13 +9,13 @@
 -- audit_log carrying the old body, the new body, the entry id and kind, and who changed it.
 -- record_id = OLD.id (uuid) so the history is queryable by entry id.
 --
--- Design choices (tj, 2026-12-23):
+-- Design choices (FA-A.18):
 --   - Reuse audit_log, not a separate table: audit_log is already the infrastructure for
 --     this (email_templates uses it since FA-7.19). One table, one place to look.
 --   - AFTER trigger so the INSERT into audit_log either commits with the UPDATE or rolls
 --     back with it — the history row is never orphaned.
 --   - Only instructions and tone: destination and guide entries are edited in the old panel
---     and their history is covered by FA-A.19; adding them here would be premature.
+--     and their changes are not recorded; adding them here would be premature.
 --   - Only when body changes: a title rename or active toggle does not add a history entry.
 --   - SECURITY DEFINER: panel roles have no INSERT on audit_log (RLS on, no policy for
 --     them). The function runs as its owner and has SET search_path = '' so it cannot be
