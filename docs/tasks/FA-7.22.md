@@ -45,11 +45,13 @@ Krzychu sam przygotowuje i wysyła newsletter z nowego panelu, bez tj, bez Claud
 - `newsletter_signups` na prod: 4 potwierdzone wiersze (2 `news`, 2 `season_one_crew`, wszystkie z `/2027`) i 1 niepotwierdzony. To adresy tj i Krzycha. Zostają w tabeli (decyzja tj, 23 XII 2026), pomijamy je tylko w statystykach.
 - Opublikowanych wpisów na blogu: 8, każdy ze zdjęciem i opisem. Jeden ma zdjęcie pod adresem względnym (`/hub/norway.jpg`).
 - Na prod nie ma żadnego konta `staff`, jest jedno `admin`. Bez konta Krzychu nie wejdzie do panelu.
-- Resend: plan mieści 3 segmenty i wszystkie 3 są zajęte. Segment `General` jest pusty, więc nadaje się na newsletter. Kontakty 202 z 1000. Kampanie (broadcasty) nie mają limitu liczby; zwykłe maile mają 100 dziennie.
+- Resend: plan mieści 3 segmenty i wszystkie 3 są zajęte. Pusty segment `General` ma od 23 XII nazwę „Newsletter” (id `402f3719-6b7c-449a-892f-94080365b311`) i jest przeznaczony dla tego zadania. Kontakty 202 z 1000. Kampanie (broadcasty) nie mają limitu liczby; zwykłe maile mają 100 dziennie.
 - `news.fjordanglers.com` jest zweryfikowana w Resend, śledzenie otwarć i kliknięć wyłączone, odbiór poczty wyłączony.
 - Webhook w Resend słucha tylko `email.received`. O wypisaniu nasza baza dziś się nie dowie.
 
-## Jak to ma działać
+## Jak to ma wyglądać
+Zatwierdzone przez tj 23 XII 2026 („jest ok”).
+
 1. Menu panelu dostaje sekcję „Newsletter” (dostęp: `admin` i `staff`). Na górze liczba osób, do których mail pójdzie, pod nią lista: szkice, zaplanowane, wysłane.
 2. „New newsletter”: Krzychu wybiera wpis z bloga. Zdjęcie, tytuł, opis i link wskakują same. Każdy z tych tekstów może potem zmienić w mailu, bez zmiany wpisu.
 3. Wpisuje temat, tekst podglądu w skrzynce i kilka zdań od siebie. Wybiera podpis.
@@ -100,7 +102,7 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 
 ## Zakres
 **Faza 1 — obraz, bez kodu produkcyjnego**
-- [ ] Odczyt bieżącego stanu: kod z „Kontekstu”, na prod SELECT na `newsletter_signups` (liczby, bez adresów), role w `profiles`, w Resend segmenty, limity i webhooki. Różnice wobec „Stanu na start” w raporcie.
+- [ ] Odczyt bieżącego stanu: kod z „Kontekstu”, na prod SELECT na `newsletter_signups` (liczby, bez adresów), role w `profiles`. Stan Resend bierz z tego pliku, agent nie ma tam dostępu. Różnice wobec „Stanu na start” w raporcie.
 - [ ] Makieta ekranu (lista, edytor, potwierdzenie wysyłki) i 3 przykładowe maile na prawdziwych wpisach: krótki z jednym wpisem, pełny z wszystkimi blokami, z własnym GIF-em. Komputer i telefon. Do tego każdy proponowany efekt animacji jako prawdziwy GIF na zdjęciu FA. **STOP: tj zatwierdza przed fazą 2.**
 
 **Faza 2 — baza (PR 1)**
@@ -117,11 +119,11 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 - [ ] Ekrany w `apps/admin`: lista, edytor z podglądem na żywo, zapis szkicu, kopiowanie, usuwanie szkicu.
 - [ ] Podgląd, test i wysyłka idą przez stronę (`apps/web`), tak jak dziś podgląd maili: ten sam sekret, a rola konta sprawdzana ponownie po stronie strony. Klucz Resend zostaje tylko tam.
 - [ ] Odbiorcy: różne adresy z `confirmed_at` z obu list, `news` i `season_one_crew` (zgoda na obu obejmuje newsletter). Adres z obu list dostaje jeden mail. Liczba w panelu i lista do wysyłki pochodzą z jednej funkcji.
-- [ ] Synchronizacja z Resend przed wysyłką i przed zaplanowaniem: potwierdzone adresy trafiają do segmentu newslettera (id w zmiennej środowiskowej, propozycja: pusty `General`), a z segmentu wypada każdy, kogo nie ma już na naszej liście. Odbiorcy maili świątecznych są w innych segmentach i nigdy nie są dodawani.
+- [ ] Synchronizacja z Resend przed wysyłką: potwierdzone adresy trafiają do segmentu newslettera („Newsletter”, id w zmiennej `RESEND_NEWSLETTER_SEGMENT_ID`), a z segmentu wypada każdy, kogo nie ma już na naszej liście. Odbiorcy maili świątecznych są w innych segmentach i nigdy nie są dodawani.
 - [ ] Nieudana albo niepełna synchronizacja zatrzymuje wysyłkę z komunikatem. Nigdy nie wysyłaj „do tych, którzy się zsynchronizowali”.
-- [ ] Wypisanie: przed każdą wysyłką serwer czyta z Resend stan kontaktów i usuwa z `newsletter_signups` osoby wypisane (decyzja tj z FA-7.20: dane trzymamy, dopóki ktoś jest na liście). Dodatkowo webhook `contact.updated` z weryfikacją podpisu robi to od razu. Dokumentacja nie mówi wprost, czy zdarzenie przychodzi po kliknięciu „Unsubscribe”, więc sprawdź to na adresie tj, zanim się na nim oprzesz.
-- [ ] Ponowny zapis: ktoś, kto wypisał się wcześniej (także z maila świątecznego), a potem sam się zapisał i potwierdził adres, znów dostaje newsletter. Zdejmij wypisanie w Resend tylko wtedy, gdy `confirmed_at` jest późniejsze niż wypisanie. Gdy nie da się tego ustalić, nie wysyłaj do tej osoby i pokaż to w panelu.
-- [ ] Zaplanowana wysyłka: „Cancel” przywraca szkic. Zapisy i wypisania między zaplanowaniem a wysyłką: ustal z dokumentacji i próby, czy Resend liczy segment w chwili wysyłki. Jeśli nie, wysyłkę o czasie robi nasz cron po świeżej synchronizacji.
+- [ ] Wypisanie: przed każdą wysyłką serwer czyta z Resend stan kontaktów i usuwa z `newsletter_signups` osoby wypisane (decyzja tj z FA-7.20: dane trzymamy, dopóki ktoś jest na liście). Dodatkowo webhook `contact.updated` z weryfikacją podpisu robi to od razu. Dokumentacja nie mówi wprost, czy zdarzenie przychodzi po kliknięciu „Unsubscribe”, więc gwarancją jest odczyt przed wysyłką, a webhook tylko przyspiesza. Czy zdarzenie przychodzi, sprawdza tj w próbie po wdrożeniu.
+- [ ] Ponowny zapis: ktoś, kto wypisał się wcześniej (także z maila świątecznego), a potem sam się zapisał i potwierdził adres, znów dostaje newsletter. Rozróżnienie: wypisany kontakt, który jest już w segmencie „Newsletter”, wypisał się z newslettera, więc znika z tabeli i z segmentu. Wypisany kontakt spoza tego segmentu z potwierdzonym zapisem to stare wypisanie i nowa zgoda, więc zdejmij wypisanie i dodaj go. Oba przypadki mają test.
+- [ ] Zaplanowana wysyłka: o ustalonej porze robi ją nasz cron, po świeżej synchronizacji, a nie Resend. Zapisy i wypisania do ostatniej chwili są wtedy uwzględnione. „Cancel” przywraca szkic.
 - [ ] Dwa kliknięcia „Send” albo dwie osoby naraz dają jedną kampanię. Status przejmowany jednym warunkowym zapisem w bazie przed wywołaniem Resend. Po błędzie bez pewnej odpowiedzi status `failed` i sprawdzenie w Resend, bez automatycznego ponawiania.
 - [ ] „Send” jest nieaktywny, dopóki ta wersja treści nie została wysłana jako test. Zmiana treści po teście blokuje przycisk ponownie.
 - [ ] Wszystkie linki do fjordanglers.com w mailu dostają `utm_source=newsletter`, `utm_medium=email`, `utm_campaign=<data-temat>`, żeby zapytania z newslettera było widać przy zapytaniu.
@@ -132,7 +134,7 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 
 ## Gotowe, gdy
 - [ ] Makieta i 3 przykładowe maile zatwierdzone przez tj, data i decyzja w „Notatkach”.
-- [ ] Na koncie `staff` da się przejść całość: szkic z wpisu, własna grafika, test, wysyłka do segmentu testowego albo na `RESEND_DEV_FAKE`. Zrzuty każdego kroku.
+- [ ] Na koncie `staff` da się przejść całość: szkic z wpisu, własna grafika, test, wysyłka z `RESEND_DEV_FAKE=1`. Zrzuty każdego kroku.
 - [ ] Konto przewodnika i osoba niezalogowana nie otworzą ekranu, nie zapiszą, nie wgrają pliku i nie wyślą. Pokazane na czerwono dla każdej akcji i dla trasy w `apps/web`.
 - [ ] Test na prawdziwej lokalnej bazie: zapis niepotwierdzony nie trafia do odbiorców; adres z obu list jest raz; wypisany znika. Pokazane na czerwono po usunięciu warunku `confirmed_at`.
 - [ ] Test: dwa równoczesne „Send” dają dokładnie jedno wywołanie tworzące kampanię.
@@ -141,9 +143,8 @@ Newsletter  ›  Iceland in May                                   [Send test to 
 - [ ] Test: treść z `<script>` i link `javascript:` nie przechodzą do HTML maila.
 - [ ] Każdy wysłany HTML i tekst zawiera link wypisania oraz nazwę i adres firmy; test dla każdego zestawu bloków, także pustego.
 - [ ] Grafika „Photo + title” dla 3 różnych zdjęć i tytułów o długości 10, 40 i 80 znaków: tekst mieści się i jest czytelny, zrzuty w raporcie.
-- [ ] Każdy efekt animacji na 3 różnych zdjęciach: plik do 2 MB, pierwsza klatka kompletna (test), ruch płynny w Gmailu i Apple Mail na adresie tj.
-- [ ] Maile testowe tylko do tj, 3 przykłady z fazy 1: wygląd potwierdzony przez tj w Gmailu i Apple Mail na telefonie. ID z Resend w raporcie.
-- [ ] Pełna próba na adresie tj: zapis, potwierdzenie, newsletter do segmentu z samym tj, „Unsubscribe”, kolejna wysyłka już do niego nie idzie, a wiersza nie ma w `newsletter_signups`. Potem ponowny zapis i mail znów dochodzi.
+- [ ] Każdy efekt animacji na 3 różnych zdjęciach: plik do 2 MB, pierwsza klatka kompletna (test).
+- [ ] Lista kroków próby po wdrożeniu (niżej) jest w raporcie, z dokładnymi miejscami do kliknięcia.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` zielone (lint nie gorzej niż `main`).
 
 ## Poza zakresem
@@ -160,13 +161,15 @@ Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 - Obraz ekranu i maili: tj zatwierdza przed kodem.
 - `db push` na prod wyłącznie przez `deploy-db.yml` (`workflow_dispatch`, zatwierdza tj) — agent go nie uruchamia.
 - Migracja (PR 1) na prod przed merge'em kodu (PR 2).
-- Żadnego maila do nikogo poza tj. Pierwszą prawdziwą wysyłkę klika człowiek w panelu.
-- Resend: agent nie zmienia segmentów, kontaktów, webhooków ani klucza na koncie produkcyjnym. Wyjątek po zgodzie tj: próba na jego adresie.
-- Zmienne w Vercel (id segmentu, sekret webhooka, ewentualnie klucz Resend z pełnym dostępem, jeśli obecny pozwala tylko wysyłać) ustawia tj. Agent podaje listę.
+- Agent nie wysyła żadnego prawdziwego maila: praca i dowody tylko z `RESEND_DEV_FAKE=1`. Pierwszą prawdziwą wysyłkę klika tj w panelu.
+- Resend: agent nie zmienia segmentów, kontaktów, webhooków ani klucza na koncie produkcyjnym.
+- Zmienne w Vercel (id segmentu, sekret webhooka) ustawia tj. Agent podaje nazwy i miejsca.
 - Każdy SQL na produkcji inny niż SELECT — STOP.
 - Treść polityki prywatności — tj.
 
-**Przed pierwszym newsletterem robi tj:** konto Krzycha z rolą `staff` (instrukcja z FA-A.04), segment i webhook w Resend.
+**Przed pierwszym newsletterem robi tj:** konto Krzycha z rolą `staff` (instrukcja z FA-A.04), zmienne w Vercel, webhook `contact.updated` w Resend.
+
+**Próba po wdrożeniu, robi tj, zanim lista się zapełni:** 3 przykładowe maile i efekty animacji przez „Send test to me” (Gmail i Apple Mail, komputer i telefon); prawdziwa wysyłka, która dojdzie dziś tylko na adresy tj i Krzycha; „Unsubscribe” z jednego adresu, adres znika z listy w panelu, a kolejna wysyłka do niego nie idzie; ponowny zapis i mail znów dochodzi. Przed kliknięciem „Send” tj sprawdza na liście, że nie ma na niej nikogo obcego.
 
 ## Weryfikacja
 ```
@@ -174,7 +177,13 @@ supabase db reset
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ```
 
+## Decyzje techniczne
+- 2026-12-23 · Zaplanowaną wysyłkę uruchamia nasz cron po świeżej synchronizacji · lista jest aktualna co do minut, nie trzeba zgadywać, kiedy Resend liczy segment · odrzucone: `scheduled_at` w Resend.
+- 2026-12-23 · O wypisaniach decyduje odczyt kontaktów przed każdą wysyłką, webhook jest dodatkiem · działa także wtedy, gdy webhook nie dojdzie · odrzucone: sam webhook.
+- 2026-12-23 · Prawdziwa wysyłka i skrzynki pocztowe są sprawdzane po wdrożeniu przez tj, nie przez agenta · agent pracuje bez klucza Resend i z wysyłką udawaną.
+
 ## Notatki z realizacji
 - 2026-12-23, tj: newsletter ma się dać robić z nowego panelu bez niego i bez Claude'a, na bazie wpisów z bloga; Krzychu może dodawać własne wizualizacje, bo maile mają być tak fajne jak świąteczny. Zaakceptował pomysł z panelem („spoko pomysł, napisz taska”).
-- 2026-12-23, propozycje Claude'a, których tj osobno nie potwierdził: lista bloków, blokada wysyłki bez testu, użycie segmentu `General`, nadawca „Tymon from FjordAnglers” także przy podpisie Krzycha, usuwanie wypisanych z bazy zamiast oznaczania. Do sprawdzenia przy makiecie.
+- 2026-12-23, propozycje Claude'a, których tj osobno nie potwierdził: lista bloków, blokada wysyłki bez testu, nadawca „Tymon from FjordAnglers” także przy podpisie Krzycha, usuwanie wypisanych z bazy zamiast oznaczania. Do sprawdzenia przy makiecie.
 - 2026-12-23, tj pyta o „bardziej fancy animacje grafiki” → dodane gotowe efekty animacji do „Photo + title”; własny GIF można było wgrać już wcześniej.
+- 2026-12-23, tj: zadanie zaakceptowane, segment w Resend przygotowany (zmiana nazwy pustego `General` na „Newsletter”).
