@@ -483,6 +483,31 @@ through a signed address issued after `requireStaff()`, or from the server.
 **`site_pages`, row `newsletter`** — the texts of the footer (`footerReason`, `footerUnsubscribe`, `footerCompany`).
 It is not a page and is never visible.
 
+### Added in FA-A.34 — `inquiry_guide_terms`, and `inquiries` closed to the browser
+
+Migration `20261223180000_fa_a34_client_ready.sql`.
+
+```
+inquiries.guide_assignment_no                       counts the changes of `assigned_guide_id` (trigger, any path)
+inquiry_guide_terms (inquiry_id PK, no_dates_at, no_dates_by,
+                     amount_cents, currency, lines jsonb, amount_confirmed_at, amount_confirmed_by, amount_assignment_no)
+```
+
+What a person confirmed for the guide of a paid client: the voucher exception ("no dates") and the amount the guide
+receives. `lines` is a list of `{name, cents}` and may be empty.
+
+| Rule | Enforced by |
+|---|---|
+| The amount is positive; lines have a name and add up exactly to it | CHECK with `guide_amount_lines_ok()` |
+| The amount counts only for the assignment it was confirmed for (`amount_assignment_no` = `guide_assignment_no`), also after A -> B -> A | trigger on `inquiries`, read by `packages/core/src/inquiries/client-ready.ts` |
+| Each change and its event are one transaction | `assign_guide()`, `allow_no_dates()`, `set_guide_amount()` |
+| Which clients a guide sees | only `clientsForGuide()` / `clientForGuide()` in `packages/core/src/inquiries/guide-clients.ts` |
+
+**RLS:** enabled, no policy, all privileges revoked, EXECUTE for the service role only.
+**Closed in the same migration:** `anon` and `authenticated` have no privilege on `inquiries` and
+`inquiry_trip_details`, and the three policies that let an angler or a guide read them are gone. Everything reads
+these tables on the server, after its own check of who is asking.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),
