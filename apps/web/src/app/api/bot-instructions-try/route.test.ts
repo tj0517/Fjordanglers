@@ -53,6 +53,24 @@ function restoreEntry(e: SeedEntry) {
   if (!r.ok) throw new Error(r.err)
 }
 
+/** Full snapshot of rows that the try path must not touch. */
+async function snapState() {
+  const [msgs, knowledge, events] = await Promise.all([
+    db.from('messages')
+      .select('id, body, status')
+      .eq('inquiry_id', made.ids[0])
+      .order('id'),
+    db.from('agent_knowledge')
+      .select('id, body, updated_at')
+      .order('id'),
+    db.from('inquiry_events')
+      .select('id, type')
+      .eq('inquiry_id', made.ids[0])
+      .order('id'),
+  ])
+  return { msgs: msgs.data, knowledge: knowledge.data, events: events.data }
+}
+
 beforeAll(async () => {
   const { data: instr } = await db
     .from('agent_knowledge')
@@ -70,6 +88,20 @@ beforeAll(async () => {
       messages: [{ who: 'client', body: 'Hello, I want to book a fishing trip.', at: new Date().toISOString() }],
     },
   ])
+
+  // Add an existing agent draft so that an accidental draftReply() call in the try
+  // path would OVERWRITE it (body changes without row count changing) — a full-row
+  // comparison catches this; a count comparison would not.
+  const { error: draftErr } = await db.from('messages').insert({
+    inquiry_id:  made.ids[0],
+    channel:     'email',
+    direction:   'outbound',
+    counterpart: 'angler',
+    status:      'draft',
+    body:        'EXISTING-DRAFT-FOR-ROUTE-TEST-YR9K',
+    drafted_by:  'agent',
+  })
+  if (draftErr != null) throw new Error(`could not insert existing draft: ${draftErr.message}`)
 })
 
 afterAll(async () => { await made.remove() })
@@ -134,24 +166,19 @@ describe('try stores nothing and passes the unsaved body', () => {
   it('instructions try: unsaved body in prompt; stored instructions NOT; tone from DB IS; nothing written', async () => {
     const unsavedInstructions = 'UNSAVED-INSTRUX-ROUTE-TEST-XKG7'
 
-    // Snapshot before
-    const { count: knowledgeBefore } = await db
-      .from('agent_knowledge').select('*', { count: 'exact', head: true })
-    const { count: msgBefore } = await db
-      .from('messages').select('*', { count: 'exact', head: true }).eq('inquiry_id', made.ids[0])
-    const { count: evtBefore } = await db
-      .from('inquiry_events').select('*', { count: 'exact', head: true }).eq('inquiry_id', made.ids[0])
+    // Full-row snapshot before: an accidental draftReply() call would UPDATE the
+    // existing draft body (count unchanged, but rows differ) — toEqual catches it.
+    const before = await snapState()
 
     const res = await call({ actorId: STAFF, inquiryId: made.ids[0], kind: 'instructions', body: unsavedInstructions })
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ text: expect.any(String) })
 
-    // fakeDraftComplete captured the full assembled prompt
     const fakeComplete = vi.mocked(fakeDraftComplete)
     expect(fakeComplete).toHaveBeenCalledOnce()
     const [prompt] = fakeComplete.mock.calls[0]!
 
-    // Unsaved body appears in the prompt
+    // Unsaved body appears in the prompt (the override was applied)
     expect(prompt).toContain(unsavedInstructions)
 
     // Stored instructions body is NOT in the prompt (replaced by the override)
@@ -164,26 +191,29 @@ describe('try stores nothing and passes the unsaved body', () => {
     expect(tone?.body).toBeTruthy()
     expect(prompt).toContain(tone!.body.slice(0, 30))
 
-    // Snapshot after: nothing written
-    const { count: knowledgeAfter } = await db
-      .from('agent_knowledge').select('*', { count: 'exact', head: true })
-    const { count: msgAfter } = await db
-      .from('messages').select('*', { count: 'exact', head: true }).eq('inquiry_id', made.ids[0])
-    const { count: evtAfter } = await db
-      .from('inquiry_events').select('*', { count: 'exact', head: true }).eq('inquiry_id', made.ids[0])
+    // Full-row snapshot after: nothing written to messages, knowledge, or events
+    const after = await snapState()
+    expect(after.msgs).toEqual(before.msgs)
+    expect(after.knowledge).toEqual(before.knowledge)
+    expect(after.events).toEqual(before.events)
 
-    expect(knowledgeAfter).toBe(knowledgeBefore)
-    expect(msgAfter).toBe(msgBefore)
-    expect(evtAfter).toBe(evtBefore)
-
+    // Trigger check: the AFTER UPDATE trigger on agent_knowledge did not fire
     const { count: auditCount } = await db
       .from('audit_log').select('*', { count: 'exact', head: true })
       .eq('table_name', 'agent_knowledge').gte('changed_at', startedAt)
     expect(auditCount).toBe(0)
   })
 
-  it('tone try: unsaved tone in prompt; stored tone NOT; instructions from DB IS', async () => {
+  it('tone try: unsaved tone in prompt; stored tone NOT; instructions from DB IS; nothing written', async () => {
     const unsavedTone = 'UNSAVED-TONE-ROUTE-TEST-ZWP3'
+
+    // Fetch the stored tone body first so we can verify it is NOT in the prompt
+    const { data: storedTone } = await db
+      .from('agent_knowledge').select('body')
+      .eq('kind', 'tone').eq('active', true).limit(1).single()
+    expect(storedTone?.body).toBeTruthy()
+
+    const before = await snapState()
 
     const res = await call({ actorId: STAFF, inquiryId: made.ids[0], kind: 'tone', body: unsavedTone })
     expect(res.status).toBe(200)
@@ -195,8 +225,17 @@ describe('try stores nothing and passes the unsaved body', () => {
     // Unsaved tone appears in the prompt
     expect(prompt).toContain(unsavedTone)
 
+    // Stored tone body is NOT in the prompt (replaced by the override)
+    expect(prompt).not.toContain(storedTone!.body.slice(0, 30))
+
     // Stored instructions body IS still in the prompt (not overridden)
     expect(prompt).toContain(instrEntry.body.slice(0, 40))
+
+    // Full-row snapshot after: nothing written
+    const after = await snapState()
+    expect(after.msgs).toEqual(before.msgs)
+    expect(after.knowledge).toEqual(before.knowledge)
+    expect(after.events).toEqual(before.events)
   })
 })
 
