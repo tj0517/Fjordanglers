@@ -413,14 +413,14 @@ test('failed tab load shows "Connection error." not no-entry message, Retry relo
   await page.unroute('**/bot-settings/instructions')
 })
 
-test('failed first load shows Connection error. and Retry, not no-entry message', async ({ page }) => {
+test('failed first load shows load error panel and Retry, not no-entry message', async ({ page }) => {
   // Rename the body column so the SSR SELECT fails → loadBotInstruction catches and
-  // returns { ok: false, noEntry: false, message: 'Connection error.' }.
+  // returns { ok: false, noEntry: false, message: 'Could not load the entry. Please try again.' }.
   // The finally block restores the column before afterEach runs.
   sql(`ALTER TABLE public.agent_knowledge RENAME COLUMN body TO body_bak_test`)
   try {
     await page.goto('/bot-settings/instructions')
-    await expect(page.locator('p[role="alert"]')).toContainText('Connection error.', { timeout: 10_000 })
+    await expect(page.locator('p[role="alert"]')).toContainText('Could not load the entry. Please try again.', { timeout: 10_000 })
     await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
     await expect(page.getByText(/no single active/)).not.toBeVisible()
   } finally {
