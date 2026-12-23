@@ -2,7 +2,7 @@
 id: FA-7.21
 title: Formularze zapytania — widoczny checkbox newslettera i pole telefonu z wyborem kraju (gotowa biblioteka); poprawka podwójnego „Create Link”
 stage: 7
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:

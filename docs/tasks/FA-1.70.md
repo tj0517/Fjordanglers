@@ -2,7 +2,7 @@
 id: FA-1.70
 title: Treści opinii — zgody klientów na imię i zdjęcie, sprawdzenie warunków Trustpilota, wpisanie 3–5 opinii w `/admin/testimonials` na prod; robi tj
 stage: 1
-status: todo
+status: dropped
 difficulty: S
 model: — (człowiek)
 model_approved:
@@ -49,3 +49,4 @@ Zrzuty z punktów „Gotowe, gdy”.
 
 ## Notatki z realizacji
 - 2026-10-23 tj (/wf-plan „testimonial baner”): osobne zadanie na treści (tj).
+- 2026-12-23: zdjęte z tablicy (tj). Na prod są 2 aktywne opinie z Trustpilota, z linkiem i datą zgody; tj: opinia na Trustpilocie oznacza zgodę klienta.

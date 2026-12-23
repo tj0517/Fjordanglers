@@ -2,7 +2,7 @@
 id: FA-M.18
 title: Konto wypłat przewodnika (backend) — założenie konta Connect, link do weryfikacji, synchronizacja statusu z webhooka
 stage: M
-status: blocked
+status: dropped
 difficulty: L
 model: opus
 model_approved:
@@ -71,3 +71,4 @@ ls supabase/migrations | tail -3
 
 ## Notatki z realizacji
 - **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.
+- 2026-12-23: zdjęte z tablicy (tj) razem z całym planem wypłat przez Stripe Connect (FA-M.17–M.22); nowe rozwiązanie dostanie nowe zadania.
