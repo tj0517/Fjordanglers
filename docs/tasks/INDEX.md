@@ -163,6 +163,8 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.20 | Link depozytu z przedpłatą przewodnika — pole w panelu, przelew po płatności (przedpłata − dokładna prowizja Stripe), zapis podziału, przychód FA = depozyt − przedpłata | L | opus | dropped | FA-M.18 |
 | FA-M.21 | Zwrot depozytu z przedpłatą — przycisk w adminie, pełny zwrot + cofnięcie przelewu, roszczenie przy nieudanym cofnięciu | M | sonnet | dropped | FA-M.20 |
 | FA-M.22 | Treści modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności, potwierdzenie z rozbiciem | S | sonnet | dropped | FA-M.16 |
+| FA-M.23 | Zakładka Clients w aplikacji przewodnika — lista i karta klienta z kontaktem i kwotą | M | sonnet | todo | FA-A.34 |
+| FA-M.24 | Treść oferty u przewodnika i „Notify guide” | M | sonnet | todo | FA-A.36, FA-M.23 |
 
 ## Stage 7 — front: strony z sekcji (Islandia, grudzień 2026)
 
@@ -189,6 +191,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.18 | Agent mailowy odpowiada na zapytania ze stron /iceland/* (bez oferty); telefon wymagany w ich formularzach | M | sonnet | done | FA-7.13 |
 | FA-7.19 | Nowy branding maili (krem, logo, grain, karta-bilet, sygnet w stopce listu) + teksty maili do klienta w nowym panelu (`email_templates`) + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce z panelu | XL | fable (zatwierdzony) | done (PR #292, #293) | FA-A.04 |
 | FA-7.20 | Strona „Season two” pod /2027 (teksty w nowym panelu) + dwa zapisy na newsletter z potwierdzeniem mailem: ogólny i „Season one crew” (10%) | L | opus | done | FA-7.19 |
+| FA-7.22 | Newsletter w nowym panelu: mail składany z wpisów na blogu i własnych grafik, podgląd, test, wysyłka i planowanie, tylko do potwierdzonych zapisów; wypisanie wraca do bazy | L | opus | done | FA-7.19, FA-7.20, FA-7.21, FA-A.32 |
 
 Tory równoległe FA-1.67, FA-7.11–7.17 (kto, gdzie, które pliki, kolejność merge): [`_cms-tory.md`](_cms-tory.md).
 
@@ -226,7 +229,7 @@ Tor Krzycha (dane do uzupełniania):
 | FA-A.14 | Baza wektorowa z rozmów (nowy dostawca dopuszczony przez tj 17.12) | L | opus | done | FA-A.13 |
 | FA-A.15 | AI wyciąga wartości pól przewodnika z rozmów, ze źródłem; kolejka do potwierdzenia | L | opus | done | FA-A.10, FA-A.14 |
 | FA-A.16 | Zarządzanie przewodnikiem — opcje z aplikacji, umowa z dowodem, pliki | L | opus | done | FA-A.11 |
-| FA-A.17 | Lokalizacje tym samym torem | M | sonnet | todo | FA-A.15 |
+| FA-A.17 | Lokalizacje tym samym torem | L | opus | done | FA-A.15 |
 | FA-A.18 | Strona instrukcji bota | M | sonnet | in_progress | FA-A.04 |
 | FA-A.19 | Bot i agent biorą fakty z potwierdzonych danych | L | opus | todo | FA-A.15, FA-A.06 |
 
@@ -241,7 +244,7 @@ Tor tj (zapytania i liczby):
 | FA-A.24 | Wiadomość — wskazówka, Generate draft, wysyłka mailem albo SMS-em (SMS: USA i Kanada) | L | opus | done | FA-A.23 |
 | FA-A.25 | Follow-upy — licznik ciszy, przypomnienia, powrót Odłożonych w terminie klienta | M | sonnet | done | FA-A.23 |
 | FA-A.26 | Szkic oferty z rozmowy, Create Link, zapis danych oferty pod statystyki | L | opus | done | FA-A.23, FA-A.10 |
-| FA-A.27 | Prośba do przewodnika o day trip z karty zapytania | M | sonnet | review | FA-A.23 |
+| FA-A.27 | Prośba do przewodnika o day trip z karty zapytania | M | sonnet | done | FA-A.23 |
 | FA-A.28 | Numbers — lejek z wyborem okresu | L | opus | done | FA-A.21, FA-A.26 |
 | FA-A.29 | Opieka po zaliczce — potwierdzenie zaopiekowania, przypomnienia przed i po wyjeździe | M | sonnet | done | FA-A.23 |
 
@@ -252,9 +255,17 @@ Oferty (pierwsze dla Krzycha, przed A.13–A.19; tj 19 XII 2026):
 | FA-A.30 | Oferty w nowym panelu — drzewo hub → lokalizacja → strony, edytor sekcji bez zmian | L | opus | done | FA-A.04 |
 | FA-A.31 | Nowa strona pod hubem — z experience, pusta albo duplikat; 301 ze starego adresu oferty | L | opus | done | FA-A.30 |
 | FA-A.32 | Supabase-style dashboards — nowy wygląd całego nowego panelu, zakładki w sekcjach (makiety → kod) | XL | fable (zatwierdzony) | done | — |
-| FA-A.33 | Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu (**priorytet**) | L | opus | review | FA-A.16, FA-A.31 |
+| FA-A.33 | Poprawki nowego panelu — przewodnicy na stronach, profil przewodnika, bez lokalizacji, bez ramki na zdjęciu kraju, zmiana adresu (**priorytet**) | L | opus | done | FA-A.16, FA-A.31 |
 
-Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.17/A.18/A.19 na O-63/O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
+Oferty klientów (tj 23 XII 2026, razem z FA-M.23 i FA-M.24):
+
+| id | title | diff | model | status | depends |
+|---|---|---|---|---|---|
+| FA-A.34 | Klient gotowy dla przewodnika — przypisanie, daty, wyjątek voucher, kwota z opcjonalnym rozbiciem, czerwone oznaczenia | L | opus | todo | FA-A.27 |
+| FA-A.35 | Plik oferty na karcie klienta — znacznik, PDF albo Word, historia, dołączanie do odpowiedzi jednym kliknięciem | M | sonnet | todo | FA-A.34 |
+| FA-A.36 | AI czyta ofertę — pola ze źródłem, wybór wariantu, potwierdzanie | L | opus | todo | FA-A.35 |
+
+Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.18/A.19 na O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 
 ## Stages 2–8
 
@@ -296,3 +307,5 @@ FA-7.11–7.17 dopisane, FA-1.67 przepisane 15 XII 2026 (/wf-plan fa „wszystki
 FA-M.17–M.22 wstrzymane 16 XII 2026 (tj): szukamy uniwersalnego rozwiązania wypłat.
 
 FA-A.01–A.30 i FA-S.03 dopisane 17 XII 2026 (/wf-plan fa „nowy panel admina”). Decyzje tj 16–17 XII: nowy panel jako druga aplikacja z tego samego repo na subdomenie, stary `/admin` równolegle; kolejność: fundament, potem tor Krzycha (dane przewodników z rozmów, potwierdzane) równolegle z torem tj (Inquiries, Numbers); agent nigdy nie zgaduje; jedna reguła ceny (od ceny z cennika −10% dla FA, +20% dla klienta); SMS z panelu tylko USA/Kanada, reszta przez zrzuty i iMessage; agent mailowy odpisuje sam jak dziś do czasu dopracowania bota. Poza planem, później: reguła „powiadomienie → po 5 min odpowiedź” z losowym opóźnieniem 2–8 min, bot sprawdzający obszar na mapie, skrzynka na zrzuty.
+
+FA-A.34–A.36 i FA-M.23–M.24 dopisane 23 XII 2026 (/wf-plan fa „oferty klientów”). Decyzje tj: przewodnik widzi potwierdzoną treść oferty jako tekst, nigdy plik; widzi tylko kwotę, którą sam dostanie, opcjonalnie z rozbiciem; nigdy nie widzi niepotwierdzonych dat (wyjątek: voucher, akceptowany przez nas); konto obowiązkowe; powiadomienie tylko po kliknięciu. Kolejność: FA-A.34, potem FA-M.23 ∥ FA-A.35 → FA-A.36 → FA-M.24.

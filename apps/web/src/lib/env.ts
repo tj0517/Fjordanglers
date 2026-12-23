@@ -83,6 +83,10 @@ export const envSchema = z.object({
   // Inbound email address configured in Resend dashboard (for reference / auto-replies).
   FA_INBOUND_EMAIL: z.string().email().optional().default('leads@fjordanglers.com'),
 
+  // Newsletter (FA-7.22): the segment "Newsletter" in Resend. Missing = nothing can be sent or scheduled.
+  // Reading contacts and segments needs a RESEND_API_KEY with full access.
+  RESEND_NEWSLETTER_SEGMENT_ID: z.string().optional(),
+
   // ── Security / Observability ───────────────────────────────────────────────
   // Sentry DSN — optional. If not set, Sentry is disabled (safe without key).
   SENTRY_DSN: z.string().optional(),

@@ -5,7 +5,6 @@ import { extractGuideFacts } from '@fa/core/guides/extract-facts'
 import { readGuideConversation, type ConversationView } from '@fa/db/archive/guide-messages'
 import { requireStaff } from '@fa/db/auth/guards'
 import { addGuideArea, deleteGuideArea, renameGuideArea, reshapeGuideArea } from '@fa/db/guides/areas'
-import { GuideFactError } from '@fa/db/guides/facts-shared'
 import { addGuideField } from '@fa/db/guides/fields'
 import { decideGuideField, decidePriceEntry } from '@fa/db/guides/overview'
 import { addPriceEntry } from '@fa/db/guides/price-list'
@@ -17,40 +16,17 @@ import {
   ReshapeAreaInput, SourceConversationInput,
 } from '@fa/db/shared/guides/screen-input'
 import { guideFactsDeps } from '@/lib/core-deps'
-import { STALE, type SaveResult } from '@/lib/save-result'
+import { FACT_MESSAGES, refused, saveFact, type FactMessages } from '@/lib/save-fact'
+import type { SaveResult } from '@/lib/save-result'
 
 // Each action: who is calling, then the shape of the input, then one @fa/db function with that
 // person's id. Arguments are `unknown` because anyone can post anything to a server action.
 
-const MESSAGES: Record<GuideFactError['code'], string> = {
-  not_found:       'This is not here any more. The current state is shown.',
-  already_decided: STALE,
-  clash:           'There is already a confirmed price for the same thing on the same days.',
-  name_taken:      'This guide already has an area with this name.',
-  bad_shape:       'An outline crosses itself, or two shapes overlap. Correct the drawing and save again.',
-  in_use:          'There are prices pinned to this area now. Choose what happens to them.',
-  invalid:         'Not saved: this value is not valid.',
-  failed:          'Not saved. Please try again.',
-}
-
-const refused = (message: string): SaveResult => ({ ok: false, reason: 'refused', message })
+const MESSAGES: FactMessages = { ...FACT_MESSAGES, name_taken: 'This guide already has an area with this name.' }
 const BAD_INPUT = refused(MESSAGES.invalid)
 
-/** Runs the write, turns its refusal into a message, and refreshes the card and the list either way. */
-async function save(guideId: string, write: () => Promise<unknown>, messages = MESSAGES): Promise<SaveResult> {
-  let result: SaveResult = { ok: true }
-  try {
-    await write()
-  } catch (error) {
-    const code = error instanceof GuideFactError ? error.code : 'failed'
-    if (code === 'failed') console.error('[admin/guides] save failed:', error instanceof Error ? error.message : error)
-    const stale = code === 'not_found' || code === 'already_decided' || code === 'in_use'
-    result = { ok: false, reason: code === 'clash' ? 'clash' : stale ? 'stale' : 'refused', message: messages[code] }
-  }
-  revalidatePath('/guides')
-  revalidatePath(`/guides/${guideId}`)
-  return result
-}
+const save = (guideId: string, write: () => Promise<unknown>, messages = MESSAGES) =>
+  saveFact(write, messages, ['/guides', `/guides/${guideId}`])
 
 export async function addField(input: unknown): Promise<SaveResult> {
   const { userId } = await requireStaff()

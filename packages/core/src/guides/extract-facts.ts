@@ -15,7 +15,8 @@ import { finishFactRun, startFactRun } from '@fa/db/guides/fact-runs'
 import type { FactSource } from '@fa/db/guides/facts-shared'
 import { hasFieldValueFromQuote, proposeGuideField } from '@fa/db/guides/fields'
 import { hasPriceEntryFromQuote, proposePriceEntry, type PriceEntryContent } from '@fa/db/guides/price-list'
-import { GUIDE_FIELDS, checkFieldValue, isGuideFieldKey, type GuideFieldKey, type GuideFieldValue } from '@fa/db/shared/guides/fields'
+import type { FactValue } from '@fa/db/shared/facts/field'
+import { GUIDE_FIELDS, checkFieldValue, isGuideFieldKey, type GuideFieldKey } from '@fa/db/shared/guides/fields'
 import {
   GUIDE_FACT_TASKS, TASK_QUERIES, costMicros, parseGuideFactsAnswer,
   type FieldItem, type GuideFactTask, type GuideFactsReply, type PriceItem, type TokenUsage,
@@ -66,7 +67,7 @@ function sourced<T>(item: { quote: string; message_id: string }, messages: Map<s
   return { ok: true, value, message }
 }
 
-function checkField(task: GuideFactTask, item: FieldItem, messages: Map<string, GuideMessage>): Verdict<{ key: GuideFieldKey; value: GuideFieldValue }> {
+function checkField(task: GuideFactTask, item: FieldItem, messages: Map<string, GuideMessage>): Verdict<{ key: GuideFieldKey; value: FactValue }> {
   if (!isGuideFieldKey(item.field) || GUIDE_FIELDS[item.field].group !== task || GUIDE_FIELDS[item.field].type === 'file') {
     return { ok: false, why: 'not a field of this group' }
   }
@@ -135,7 +136,8 @@ async function runTask(task: GuideFactTask, guideId: string, deps: ExtractionDep
   return result
 }
 
-async function inTurns<T, R>(items: readonly T[], width: number, work: (item: T) => Promise<R>): Promise<R[]> {
+/** The work on every item, `width` at a time; results in the items' order. */
+export async function inTurns<T, R>(items: readonly T[], width: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length)
   let next = 0
   await Promise.all(Array.from({ length: Math.min(width, items.length) }, async () => {

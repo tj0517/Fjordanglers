@@ -3717,6 +3717,220 @@ export type Database = {
         }
         Relationships: []
       }
+      location_fact_runs: {
+        Row: {
+          cost_currency: string
+          cost_micros: number
+          failure: string | null
+          finished_at: string | null
+          id: string
+          input_tokens: number
+          location_id: string
+          messages_found: number
+          messages_read: number
+          model: string | null
+          output_tokens: number
+          proposals_dropped: number
+          proposals_written: number
+          started_at: string
+          started_by: string | null
+          status: string
+        }
+        Insert: {
+          cost_currency?: string
+          cost_micros?: number
+          failure?: string | null
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number
+          location_id: string
+          messages_found?: number
+          messages_read?: number
+          model?: string | null
+          output_tokens?: number
+          proposals_dropped?: number
+          proposals_written?: number
+          started_at?: string
+          started_by?: string | null
+          status?: string
+        }
+        Update: {
+          cost_currency?: string
+          cost_micros?: number
+          failure?: string | null
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number
+          location_id?: string
+          messages_found?: number
+          messages_read?: number
+          model?: string | null
+          output_tokens?: number
+          proposals_dropped?: number
+          proposals_written?: number
+          started_at?: string
+          started_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "location_fact_runs_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      location_field_values: {
+        Row: {
+          corrects_id: string | null
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          field_key: string
+          id: string
+          location_id: string
+          source_kind: string
+          source_quote: string | null
+          source_ref: string | null
+          state: string
+          superseded_at: string | null
+          value: Json
+        }
+        Insert: {
+          corrects_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          field_key: string
+          id?: string
+          location_id: string
+          source_kind: string
+          source_quote?: string | null
+          source_ref?: string | null
+          state: string
+          superseded_at?: string | null
+          value: Json
+        }
+        Update: {
+          corrects_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          field_key?: string
+          id?: string
+          location_id?: string
+          source_kind?: string
+          source_quote?: string | null
+          source_ref?: string | null
+          state?: string
+          superseded_at?: string | null
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "location_field_values_corrects_id_fkey"
+            columns: ["corrects_id"]
+            isOneToOne: false
+            referencedRelation: "location_field_values"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_field_values_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      location_guides: {
+        Row: {
+          guide_id: string
+          location_id: string
+          rank: number
+          set_at: string
+          set_by: string | null
+        }
+        Insert: {
+          guide_id: string
+          location_id: string
+          rank: number
+          set_at?: string
+          set_by?: string | null
+        }
+        Update: {
+          guide_id?: string
+          location_id?: string
+          rank?: number
+          set_at?: string
+          set_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "location_guides_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_guides_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          hidden_at: string | null
+          hidden_by: string | null
+          id: string
+          kind: string
+          name: string
+          parent_id: string | null
+          parent_kind: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          hidden_at?: string | null
+          hidden_by?: string | null
+          id?: string
+          kind: string
+          name: string
+          parent_id?: string | null
+          parent_kind?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          hidden_at?: string | null
+          hidden_by?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          parent_id?: string | null
+          parent_kind?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locations_parent_is_country"
+            columns: ["parent_id", "parent_kind"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id", "kind"]
+          },
+        ]
+      }
       manual_cost_entries: {
         Row: {
           amount_pln: number
@@ -3955,6 +4169,81 @@ export type Database = {
           source_path?: string
           token_expires_at?: string
           token_hash?: string
+        }
+        Relationships: []
+      }
+      newsletters: {
+        Row: {
+          body_text: string | null
+          campaign_requested_at: string | null
+          content: Json
+          created_at: string
+          created_by: string | null
+          failure: string | null
+          html: string | null
+          id: string
+          inbox_text: string
+          recipient_count: number | null
+          resend_broadcast_id: string | null
+          scheduled_at: string | null
+          sending_at: string | null
+          sent_at: string | null
+          sent_by: string | null
+          signature: string
+          status: string
+          subject: string
+          tested_at: string | null
+          tested_hash: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          body_text?: string | null
+          campaign_requested_at?: string | null
+          content: Json
+          created_at?: string
+          created_by?: string | null
+          failure?: string | null
+          html?: string | null
+          id?: string
+          inbox_text?: string
+          recipient_count?: number | null
+          resend_broadcast_id?: string | null
+          scheduled_at?: string | null
+          sending_at?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          signature?: string
+          status?: string
+          subject?: string
+          tested_at?: string | null
+          tested_hash?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body_text?: string | null
+          campaign_requested_at?: string | null
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          failure?: string | null
+          html?: string | null
+          id?: string
+          inbox_text?: string
+          recipient_count?: number | null
+          resend_broadcast_id?: string | null
+          scheduled_at?: string | null
+          sending_at?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          signature?: string
+          status?: string
+          subject?: string
+          tested_at?: string | null
+          tested_hash?: string | null
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -5855,7 +6144,124 @@ export type Database = {
         Args: { p_actor: string; p_id: string }
         Returns: boolean
       }
+      location_create: {
+        Args: { p_actor: string; p_name: string; p_parent_id?: string }
+        Returns: string
+      }
+      location_fact_run_finish: {
+        Args: {
+          p_cost_micros: number
+          p_failure?: string
+          p_id: string
+          p_input_tokens: number
+          p_messages_found: number
+          p_messages_read: number
+          p_model?: string
+          p_output_tokens: number
+          p_proposals_dropped: number
+          p_proposals_written: number
+          p_status: string
+        }
+        Returns: undefined
+      }
+      location_fact_run_start: {
+        Args: { p_actor: string; p_location_id: string }
+        Returns: string
+      }
+      location_field_add: {
+        Args: {
+          p_actor: string
+          p_field_key: string
+          p_location_id: string
+          p_value: Json
+        }
+        Returns: string
+      }
+      location_field_confirm: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
+      }
+      location_field_correct: {
+        Args: { p_actor: string; p_id: string; p_value: Json }
+        Returns: string
+      }
+      location_field_lock: {
+        Args: { p_actor: string; p_id: string; p_states: string[] }
+        Returns: {
+          corrects_id: string | null
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          field_key: string
+          id: string
+          location_id: string
+          source_kind: string
+          source_quote: string | null
+          source_ref: string | null
+          state: string
+          superseded_at: string | null
+          value: Json
+        }
+        SetofOptions: {
+          from: "*"
+          to: "location_field_values"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      location_field_propose: {
+        Args: {
+          p_actor?: string
+          p_field_key: string
+          p_location_id: string
+          p_source_quote: string
+          p_source_ref: string
+          p_value: Json
+        }
+        Returns: string
+      }
+      location_field_reject: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
+      }
+      location_field_set_state: {
+        Args: { p_actor: string; p_id: string; p_state: string }
+        Returns: undefined
+      }
+      location_field_withdraw: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string
+      }
+      location_guides_set: {
+        Args: {
+          p_actor: string
+          p_expected: string[]
+          p_guide_ids: string[]
+          p_location_id: string
+        }
+        Returns: undefined
+      }
+      location_hide: {
+        Args: { p_actor: string; p_id: string; p_places?: string[] }
+        Returns: undefined
+      }
+      location_require_actor: { Args: { p_actor: string }; Returns: undefined }
+      location_require_visible: { Args: { p_id: string }; Returns: undefined }
       longtransactionsenabled: { Args: never; Returns: boolean }
+      newsletter_content_hash: {
+        Args: {
+          p_body_text: string
+          p_html: string
+          p_inbox_text: string
+          p_subject: string
+        }
+        Returns: string
+      }
+      newsletter_delete_draft: {
+        Args: { p_actor: string; p_id: string }
+        Returns: boolean
+      }
       offer_card_accept: {
         Args: { p_actor: string; p_inquiry_id: string; p_offer_id: string }
         Returns: boolean

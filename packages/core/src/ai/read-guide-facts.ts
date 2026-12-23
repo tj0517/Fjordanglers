@@ -10,7 +10,8 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
-import { GUIDE_FIELDS, GUIDE_FIELD_KEYS, type FieldGroup, type GuideField, type GuideFieldKey } from '@fa/db/shared/guides/fields'
+import type { FactField } from '@fa/db/shared/facts/field'
+import { GUIDE_FIELDS, GUIDE_FIELD_KEYS, type FieldGroup, type GuideFieldKey } from '@fa/db/shared/guides/fields'
 
 /** Sonnet for extraction (tj, 2026-12-21): cost and accuracy; Opus for every group was rejected. */
 export const GUIDE_FACTS_MODEL = 'claude-sonnet-5-5'
@@ -37,7 +38,7 @@ export const GUIDE_FACT_TASKS = [
 /** What the archive is searched for, per task. */
 export const TASK_QUERIES: Record<GuideFactTask, string> = {
   who:         'guide name, company, country, region, home base town, languages spoken',
-  cooperation: 'working together with FjordAnglers, availability, which locations the guide prefers',
+  cooperation: 'working together with FjordAnglers, availability',
   contact:     'how to reach the guide, phone, e-mail, WhatsApp, how fast they reply',
   agreement:   'agreement or contract signed, date, company name, address, registration number',
   settlement:  'deposit, payment methods, bank transfer, cash, card, cancellation rules, refund',
@@ -52,7 +53,8 @@ export const TASK_QUERIES: Record<GuideFactTask, string> = {
 const fieldsOf = (task: GuideFactTask): GuideFieldKey[] =>
   task === 'price_list' ? [] : GUIDE_FIELD_KEYS.filter(key => GUIDE_FIELDS[key].group === task && GUIDE_FIELDS[key].type !== 'file')
 
-function fieldRule(field: GuideField): string {
+/** How the model is told what a field can hold. */
+export function fieldRule(field: FactField): string {
   if (field.type === 'number') return 'a whole number, 1 or more'
   if (field.type === 'list') return 'a list of short texts'
   if (field.type === 'choice') return `exactly one of: ${field.options.join(', ')}`
@@ -83,7 +85,7 @@ const priceItem = z.object({
   ...sourceParts,
 })
 
-const fieldAnswer = z.object({ items: z.array(fieldItem) })
+export const fieldAnswer = z.object({ items: z.array(fieldItem) })
 const priceAnswer = z.object({ items: z.array(priceItem) })
 
 export type FieldItem = z.infer<typeof fieldItem>
@@ -112,7 +114,8 @@ Rules:
 - Facts about the guide only, not about a client or about FjordAnglers. When messages disagree, give the most recent one.
 - Give a value in the form the list asks for. A value for a list of choices must be one of the choices exactly.`
 
-const line = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')
+/** One JSON object per line; a "<" cannot close the block it stands in. */
+export const line = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')
 
 function buildGuideFactsPrompt(task: GuideFactTask, messages: FactMessage[]): string {
   const wanted = task === 'price_list'
@@ -140,33 +143,36 @@ export const GuideFactsReplySchema = z.object({
 /** The raw call: the site passes Claude, tests and PROVIDERS_DEV_FAKE pass their own. */
 export type AskGuideFacts = (task: GuideFactTask, system: string, user: string) => Promise<GuideFactsReply>
 
-class GuideFactsReadError extends Error {
+export class GuideFactsReadError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'GuideFactsReadError'
   }
 }
 
-export function claudeGuideFacts(apiKey: string | undefined): AskGuideFacts {
-  return async (task, system, user) => {
-    if (!apiKey) throw new GuideFactsReadError('ANTHROPIC_API_KEY not set')
-    const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1 })
-    const response = await client.messages.create({
-      model:         GUIDE_FACTS_MODEL,
-      max_tokens:    16_000,
-      system,
-      output_config: { effort: 'medium', format: zodOutputFormat(task === 'price_list' ? priceAnswer : fieldAnswer) },
-      messages:      [{ role: 'user', content: user }],
-    })
-    const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens }
-    if (response.stop_reason !== 'end_turn') throw new GuideFactsReadError(`stopped with ${response.stop_reason}`)
-    const text = response.content.find(block => block.type === 'text')?.text
-    try {
-      return { answer: JSON.parse(text ?? ''), usage, model: GUIDE_FACTS_MODEL }
-    } catch {
-      throw new GuideFactsReadError('the answer is not JSON')
-    }
+/** One call to Claude whose answer has the shape asked for. Shared with ./read-location-facts.ts. */
+export async function askForFacts(apiKey: string | undefined, shape: z.ZodType, system: string, user: string): Promise<GuideFactsReply> {
+  if (!apiKey) throw new GuideFactsReadError('ANTHROPIC_API_KEY not set')
+  const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1 })
+  const response = await client.messages.create({
+    model:         GUIDE_FACTS_MODEL,
+    max_tokens:    16_000,
+    system,
+    output_config: { effort: 'medium', format: zodOutputFormat(shape) },
+    messages:      [{ role: 'user', content: user }],
+  })
+  const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens }
+  if (response.stop_reason !== 'end_turn') throw new GuideFactsReadError(`stopped with ${response.stop_reason}`)
+  const text = response.content.find(block => block.type === 'text')?.text
+  try {
+    return { answer: JSON.parse(text ?? ''), usage, model: GUIDE_FACTS_MODEL }
+  } catch {
+    throw new GuideFactsReadError('the answer is not JSON')
   }
+}
+
+export function claudeGuideFacts(apiKey: string | undefined): AskGuideFacts {
+  return (task, system, user) => askForFacts(apiKey, task === 'price_list' ? priceAnswer : fieldAnswer, system, user)
 }
 
 /** What the site does for one task: the prompt, the call, the schema. */

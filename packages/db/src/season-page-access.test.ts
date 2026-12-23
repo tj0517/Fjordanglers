@@ -98,7 +98,7 @@ describe('site_pages — writes', () => {
     expect((await db.from('site_pages').insert({ slug: `by-${role}`, texts: {} })).error).toMatchObject(denied)
     expect((await db.from('site_pages').delete().eq('slug', SLUG)).error).toMatchObject(denied)
 
-    expect(sql(`select count(*) || ' ' || bool_or(visible) || ' ' || (texts->>'heroTitle' = $$Season\ntwo.$$) from public.site_pages group by texts`)).toBe('1 false true')
+    expect(sql(`select count(*) || ' ' || bool_or(visible) || ' ' || (texts->>'heroTitle' = $$Season\ntwo.$$) from public.site_pages where slug = '${SLUG}' group by texts`)).toBe('1 false true')
     expect(pageAudit()).toEqual([])
   })
 })

@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { fieldValueToText } from '@fa/db/shared/guides/field-text'
-import { GUIDE_FIELDS, type GuideField, type GuideFieldKey } from '@fa/db/shared/guides/fields'
+import { factValueToText, type FactField } from '@fa/db/shared/facts/field'
+import { GUIDE_FIELDS } from '@fa/db/shared/guides/fields'
 import { addField, decideField } from '@/actions/guides'
 import { FIELD_LABELS, MONTHS, optionText, valueText } from '@/lib/guide-text'
 import type { FieldView } from '@/lib/guide-view'
-import { STALE } from '@/lib/save-result'
+import { STALE, type SaveResult } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
 import { FIELD_GRID } from './field-grid'
 import { Source } from './source'
@@ -18,15 +18,38 @@ import { Button, ErrorText, INPUT } from '@/components/ui/controls'
  */
 interface Draft { valueId: string | null; text: string; warned: boolean }
 
-/** One field of the catalog: what is confirmed, what waits, and the editor. */
+type Decision = { kind: 'confirm' | 'reject' | 'withdraw' } | { kind: 'correct'; text: string }
+
+interface FactRowProps {
+  field:    FieldView<string>
+  label:    string
+  type:     FactField
+  /** Shown in grey while the field has no confirmed value of its own (FA-A.17: a place shows its country's). */
+  inherited?: { text: string; from: string } | null
+  onAdd:    (text: string) => Promise<SaveResult>
+  onDecide: (valueId: string, decision: Decision) => Promise<SaveResult>
+}
+
+/** One field of a guide. */
 export function FieldRow({ guideId, field }: { guideId: string; field: FieldView }) {
+  const { key } = field
+  return (
+    <FactRow
+      field={field} label={FIELD_LABELS[key]} type={GUIDE_FIELDS[key]}
+      onAdd={text => addField({ guideId, key, text })}
+      onDecide={(valueId, decision) => decideField({ guideId, key, valueId, decision })}
+    />
+  )
+}
+
+/** One field of a catalogue: what is confirmed, what waits, and the editor. */
+export function FactRow({ field, label, type, inherited = null, onAdd, onDecide }: FactRowProps) {
   const { key, confirmed, proposed } = field
-  const label = FIELD_LABELS[key]
   const [editing, setEditing] = useState<Draft | null>(null)
   const { run, error, setError, pending } = useSave()
 
-  function decide(valueId: string, decision: { kind: 'confirm' | 'reject' | 'withdraw' }) {
-    run(() => decideField({ guideId, key, valueId, decision }), () => {})
+  function decide(valueId: string, decision: Decision) {
+    run(() => onDecide(valueId, decision), () => {})
   }
 
   function save(draft: Draft) {
@@ -39,9 +62,7 @@ export function FieldRow({ guideId, field }: { guideId: string; field: FieldView
     }
     const current = target ?? confirmed?.id
     run(
-      () => current == null
-        ? addField({ guideId, key, text })
-        : decideField({ guideId, key, valueId: current, decision: { kind: 'correct', text } }),
+      () => (current == null ? onAdd(text) : onDecide(current, { kind: 'correct', text })),
       (result) => {
         if (result.ok) setEditing(null)
         else if (result.reason === 'stale') setEditing({ ...draft, warned: true })
@@ -51,27 +72,35 @@ export function FieldRow({ guideId, field }: { guideId: string; field: FieldView
 
   const edit = (valueId: string | null, text: string) => { setError(null); setEditing({ valueId, text, warned: false }) }
   const empty = confirmed == null && proposed.length === 0
+  const fallback = confirmed == null ? inherited : null
 
   return (
     <div data-field={key} className={FIELD_GRID}>
       <p className="min-w-0 text-[12.5px] text-muted lg:text-[13.5px]">{label}</p>
-      <div className={`col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 ${empty && editing == null && error == null ? 'max-lg:hidden' : ''}`}>
+      <div className={`col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 ${empty && fallback == null && editing == null && error == null ? 'max-lg:hidden' : ''}`}>
         {confirmed != null && (
           <>
-            <p className="whitespace-pre-wrap break-words">{valueText(key, confirmed.value)}</p>
+            <p className="whitespace-pre-wrap break-words">{valueText(type, confirmed.value)}</p>
             <p className="text-[12.5px] text-muted">✓ confirmed ({confirmed.decided})</p>
           </>
         )}
 
+        {fallback != null && (
+          <div data-inherited className="text-muted">
+            <p className="whitespace-pre-wrap break-words">{fallback.text}</p>
+            <p className="text-[12.5px]">from {fallback.from}</p>
+          </div>
+        )}
+
         {proposed.length > 0 && (
-          <div className={`grid gap-2 ${confirmed != null ? 'mt-3' : ''} ${proposed.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+          <div className={`grid gap-2 ${confirmed != null || fallback != null ? 'mt-3' : ''} ${proposed.length > 1 ? 'sm:grid-cols-2' : ''}`}>
             {proposed.map(p => (
               <div key={p.id} data-proposal className="min-w-0 rounded-control border border-control bg-wash px-3 py-2.5">
-                <p className="whitespace-pre-wrap break-words font-semibold">{valueText(key, p.value)}</p>
+                <p className="whitespace-pre-wrap break-words font-semibold">{valueText(type, p.value)}</p>
                 <Source source={p.source} />
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button size="sm" tone="primary" disabled={pending} onClick={() => decide(p.id, { kind: 'confirm' })}>Confirm</Button>
-                  <Button size="sm" disabled={pending || editing != null} onClick={() => edit(p.id, fieldValueToText(p.value))}>Correct</Button>
+                  <Button size="sm" disabled={pending || editing != null} onClick={() => edit(p.id, factValueToText(p.value))}>Correct</Button>
                   <Button size="sm" disabled={pending} onClick={() => decide(p.id, { kind: 'reject' })}>Reject</Button>
                 </div>
               </div>
@@ -79,11 +108,11 @@ export function FieldRow({ guideId, field }: { guideId: string; field: FieldView
           </div>
         )}
 
-        {empty && editing == null && <span className="text-muted max-lg:hidden">—</span>}
+        {empty && fallback == null && editing == null && <span className="text-muted max-lg:hidden">—</span>}
 
         {editing != null && (
-          <form className={empty ? '' : 'mt-3'} onSubmit={(e) => { e.preventDefault(); save(editing) }}>
-            <Editor fieldKey={key} label={label} text={editing.text} disabled={pending} onChange={text => setEditing({ ...editing, text })} />
+          <form className={empty && fallback == null ? '' : 'mt-3'} onSubmit={(e) => { e.preventDefault(); save(editing) }}>
+            <Editor field={type} label={label} text={editing.text} disabled={pending} onChange={text => setEditing({ ...editing, text })} />
             <div className="mt-2 flex gap-2">
               <Button size="sm" tone="primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
               <Button size="sm" disabled={pending} onClick={() => { setError(null); setEditing(null) }}>Cancel</Button>
@@ -94,7 +123,7 @@ export function FieldRow({ guideId, field }: { guideId: string; field: FieldView
       </div>
       {confirmed != null && (
         <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">
-          <Button size="sm" disabled={pending || editing != null} onClick={() => edit(confirmed.id, fieldValueToText(confirmed.value))}>Correct</Button>
+          <Button size="sm" disabled={pending || editing != null} onClick={() => edit(confirmed.id, factValueToText(confirmed.value))}>Correct</Button>
           <Button size="sm" disabled={pending} onClick={() => decide(confirmed.id, { kind: 'withdraw' })}>Withdraw</Button>
         </div>
       )}
@@ -107,10 +136,9 @@ export function FieldRow({ guideId, field }: { guideId: string; field: FieldView
   )
 }
 
-interface EditorProps { fieldKey: GuideFieldKey; label: string; text: string; disabled: boolean; onChange: (text: string) => void }
+interface EditorProps { field: FactField; label: string; text: string; disabled: boolean; onChange: (text: string) => void }
 
-function Editor({ fieldKey, label, text, disabled, onChange }: EditorProps) {
-  const field: GuideField = GUIDE_FIELDS[fieldKey]
+function Editor({ field, label, text, disabled, onChange }: EditorProps) {
   const common = { 'aria-label': label, disabled, className: INPUT }
 
   if (field.type === 'choice') {
@@ -140,6 +168,6 @@ function Editor({ fieldKey, label, text, disabled, onChange }: EditorProps) {
     )
   }
   const list = field.type === 'list'
-  const rows = list || GUIDE_FIELDS[fieldKey].kind === 'descriptive' ? 4 : 2
+  const rows = list || field.kind === 'descriptive' ? 4 : 2
   return <textarea {...common} rows={rows} placeholder={list ? 'One per line' : undefined} value={text} onChange={e => onChange(e.target.value)} />
 }

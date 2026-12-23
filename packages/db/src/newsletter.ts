@@ -7,7 +7,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto'
 import { createServiceClient } from './server'
-import type { NewsletterList } from './shared/newsletter'
+import { NEWSLETTER_LISTS, type NewsletterList } from './shared/newsletter'
 
 const LINK_DAYS = 7
 /** Season one is 2026. A deposit is a booking (docs/00-glossary.md). */
@@ -74,13 +74,24 @@ export async function signupStateOf(token: string): Promise<SignupLink> {
   return current ? { state: 'pending', current, list } : invalid
 }
 
-/** Confirms the address behind a link that still works. Confirming twice keeps the first date. */
-export async function confirmSignup(token: string): Promise<void> {
-  if (!TOKEN.test(token)) return
+/**
+ * Confirms the address behind a link that still works, and returns it. Null when this call confirmed
+ * nothing: a link that does not work, or one already used (the first date stays).
+ */
+export async function confirmSignup(token: string): Promise<string | null> {
+  if (!TOKEN.test(token)) return null
   const now = new Date().toISOString()
-  const { error } = await createServiceClient().from('newsletter_signups')
-    .update({ confirmed_at: now }).eq('token_hash', hashOf(token)).is('confirmed_at', null).gt('token_expires_at', now)
+  const { data, error } = await createServiceClient().from('newsletter_signups')
+    .update({ confirmed_at: now }).eq('token_hash', hashOf(token)).is('confirmed_at', null).gt('token_expires_at', now).select('email').maybeSingle()
   if (error != null) throw new Error(`newsletter_signups confirm failed: ${error.message}`)
+  return data?.email ?? null
+}
+
+/** Back to unconfirmed: the person opted out since, so the old consent does not count any more. */
+export async function unconfirmSignup(email: string, list: NewsletterList): Promise<void> {
+  const { error } = await createServiceClient().from('newsletter_signups').update({ confirmed_at: null })
+    .eq('email', email.trim().toLowerCase()).eq('list', list).not('confirmed_at', 'is', null)
+  if (error != null) throw new Error(`newsletter_signups unconfirm failed: ${error.message}`)
 }
 
 export type PanelSignup = {
@@ -107,4 +118,28 @@ export async function listSignups(limit = 500): Promise<PanelSignup[]> {
     id: row.id, email: row.email, list: listOf(row.list),
     requestedAt: row.requested_at, confirmedAt: row.confirmed_at, seasonOneBooking: paid.has(row.email),
   }))
+}
+
+const PAGE = 1000
+/**
+ * Who gets a newsletter: every confirmed address of both lists, once. The count in the panel and the
+ * list that is sent to are both this function, so they cannot differ.
+ */
+export async function newsletterRecipients(): Promise<string[]> {
+  const db = createServiceClient()
+  const emails = new Set<string>()
+  // The API gives at most 1000 rows at a time.
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db.from('newsletter_signups').select('email')
+      .in('list', NEWSLETTER_LISTS).not('confirmed_at', 'is', null).order('id').range(from, from + PAGE - 1)
+    if (error != null) throw new Error(`newsletter_signups read failed: ${error.message}`)
+    for (const { email } of data) emails.add(email.trim().toLowerCase())
+    if (data.length < PAGE) return [...emails].sort()
+  }
+}
+
+/** Takes an address off every list: the person unsubscribed. We keep the data only while someone is on a list. */
+export async function removeSignups(email: string): Promise<void> {
+  const { error } = await createServiceClient().from('newsletter_signups').delete().eq('email', email.trim().toLowerCase())
+  if (error != null) throw new Error(`newsletter_signups delete failed: ${error.message}`)
 }
