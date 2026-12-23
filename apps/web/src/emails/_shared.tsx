@@ -41,12 +41,12 @@ export const font = {
 } as const
 
 /** The 3D frame (STYLE §3): thin on top and left, thick on the right and bottom. */
-function frame3d(frameColor: string): CSSProperties {
+export function frame3d(frameColor: string): CSSProperties {
   return { border: `1.5px solid ${frameColor}`, borderRightWidth: '5px', borderBottomWidth: '5px' }
 }
 
 /** A layout table: no spacing of its own, never announced as a data table. */
-const LAYOUT = { role: 'presentation', width: '100%', cellPadding: 0, cellSpacing: 0, border: 0 } as const
+export const LAYOUT = { role: 'presentation', width: '100%', cellPadding: 0, cellSpacing: 0, border: 0 } as const
 
 /** Narrow screens: less air at the sides, a smaller heading, the three team tiles one under another. */
 const MOBILE_CSS = `
@@ -56,6 +56,8 @@ const MOBILE_CSS = `
   .fa-h1 { font-size: 27px !important; }
   .fa-stack { display: block !important; width: auto !important; margin-bottom: 10px !important; }
   .fa-stack-gap { display: none !important; }
+  .fa-big { font-size: 31px !important; }
+  .fa-number { font-size: 36px !important; }
 }`
 
 const bodyStyle: CSSProperties = {
@@ -90,7 +92,7 @@ const refStyle: CSSProperties = {
   whiteSpace: 'nowrap',
 }
 
-const grainCell = (assetBase: string, file: string): CSSProperties => ({
+export const grainCell = (assetBase: string, file: string): CSSProperties => ({
   backgroundColor: color.navy,
   backgroundImage: `url(${assetBase}/brand/email/${file})`,
   backgroundSize: 'cover',
@@ -102,12 +104,16 @@ const grainCell = (assetBase: string, file: string): CSSProperties => ({
 export interface EmailHero {
   src: string
   alt: string
+  /** Shown height; null: whatever the picture has. */
+  height?: number | null
 }
 
 export function EmailLayout({
   preview,
   label = null,
   hero = null,
+  logo = true,
+  footer = null,
   assetBase = SITE_URL,
   children,
 }: {
@@ -117,6 +123,10 @@ export function EmailLayout({
   label?: { text: string; tag?: boolean } | null
   /** Photo across the top of the card (1200×480, shown 600×240). */
   hero?: EmailHero | null
+  /** The logo above the card. Off when the hero carries it (a newsletter, FA-7.22). */
+  logo?: boolean
+  /** Under the logo of the footer, in place of the line about us and the button. */
+  footer?: ReactNode
   assetBase?: string
   children: ReactNode
 }) {
@@ -133,29 +143,31 @@ export function EmailLayout({
               <td align="center" className="fa-outer" style={{ padding: '32px 16px 40px' }}>
                 <table {...LAYOUT} width={600} style={{ width: '100%', maxWidth: '600px', borderCollapse: 'separate' }}>
                   <tbody>
-                    <tr>
-                      <td style={{ padding: '0 4px 20px' }}>
-                        <table {...LAYOUT}>
-                          <tbody>
-                            <tr>
-                              <td align="left" style={{ verticalAlign: 'middle' }}>
-                                <Img
-                                  src={`${assetBase}/brand/dark-logo.png`}
-                                  width={170}
-                                  alt="FjordAnglers"
-                                  style={{ display: 'block', width: '170px', height: 'auto' }}
-                                />
-                              </td>
-                              {label != null && (
-                                <td align="right" style={{ ...refStyle, verticalAlign: 'middle' }}>
-                                  {label.tag === true ? <span style={tagStyle}>{label.text}</span> : label.text}
+                    {logo && (
+                      <tr>
+                        <td style={{ padding: '0 4px 20px' }}>
+                          <table {...LAYOUT}>
+                            <tbody>
+                              <tr>
+                                <td align="left" style={{ verticalAlign: 'middle' }}>
+                                  <Img
+                                    src={`${assetBase}/brand/dark-logo.png`}
+                                    width={170}
+                                    alt="FjordAnglers"
+                                    style={{ display: 'block', width: '170px', height: 'auto' }}
+                                  />
                                 </td>
-                              )}
-                            </tr>
-                          </tbody>
-                        </table>
-                      </td>
-                    </tr>
+                                {label != null && (
+                                  <td align="right" style={{ ...refStyle, verticalAlign: 'middle' }}>
+                                    {label.tag === true ? <span style={tagStyle}>{label.text}</span> : label.text}
+                                  </td>
+                                )}
+                              </tr>
+                            </tbody>
+                          </table>
+                        </td>
+                      </tr>
+                    )}
                     <tr>
                       <td style={{ backgroundColor: color.card, border: `1px solid ${color.line}`, borderRadius: '16px' }}>
                         {hero != null && (
@@ -163,7 +175,7 @@ export function EmailLayout({
                             src={hero.src}
                             alt={hero.alt}
                             width={600}
-                            height={240}
+                            height={hero.height === null ? undefined : hero.height ?? 240}
                             style={{ display: 'block', width: '100%', height: 'auto', borderRadius: '15px 15px 0 0' }}
                           />
                         )}
@@ -188,27 +200,31 @@ export function EmailLayout({
                                   alt="FjordAnglers"
                                   style={{ display: 'block', width: '160px', height: 'auto', margin: '0 auto' }}
                                 />
-                                <p style={{ margin: '12px 0 14px', fontFamily: font.body, fontSize: '13.5px', lineHeight: '21px', color: color.onDark }}>
-                                  Boutique fly fishing with local guides
-                                  <br />
-                                  Iceland · Norway · New Zealand · Patagonia
-                                </p>
-                                <Button
-                                  href={SITE_URL}
-                                  style={{
-                                    ...frame3d(color.cream),
-                                    backgroundColor: color.button,
-                                    color: color.card,
-                                    fontFamily: font.body,
-                                    fontSize: '14px',
-                                    fontWeight: 700,
-                                    textDecoration: 'none',
-                                    padding: '11px 20px',
-                                    borderRadius: '10px',
-                                  }}
-                                >
-                                  fjordanglers.com
-                                </Button>
+                                {footer ?? (
+                                  <>
+                                    <p style={{ margin: '12px 0 14px', fontFamily: font.body, fontSize: '13.5px', lineHeight: '21px', color: color.onDark }}>
+                                      Boutique fly fishing with local guides
+                                      <br />
+                                      Iceland · Norway · New Zealand · Patagonia
+                                    </p>
+                                    <Button
+                                      href={SITE_URL}
+                                      style={{
+                                        ...frame3d(color.cream),
+                                        backgroundColor: color.button,
+                                        color: color.card,
+                                        fontFamily: font.body,
+                                        fontSize: '14px',
+                                        fontWeight: 700,
+                                        textDecoration: 'none',
+                                        padding: '11px 20px',
+                                        borderRadius: '10px',
+                                      }}
+                                    >
+                                      fjordanglers.com
+                                    </Button>
+                                  </>
+                                )}
                               </td>
                             </tr>
                           </tbody>
@@ -368,7 +384,7 @@ interface Tile {
 }
 
 /** Small cream boxes side by side: a label and a value. `stackOnMobile` puts them under each other on a phone. */
-function Tiles({ tiles, valueSize = '16px', stackOnMobile = false }: { tiles: Tile[]; valueSize?: string; stackOnMobile?: boolean }) {
+export function Tiles({ tiles, valueSize = '16px', stackOnMobile = false }: { tiles: Tile[]; valueSize?: string; stackOnMobile?: boolean }) {
   return (
     <table {...LAYOUT}>
       <tbody>
