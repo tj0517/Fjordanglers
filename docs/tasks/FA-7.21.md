@@ -2,7 +2,7 @@
 id: FA-7.21
 title: Formularze zapytania — widoczny checkbox newslettera i pole telefonu z wyborem kraju (gotowa biblioteka); poprawka podwójnego „Create Link”
 stage: 7
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -80,7 +80,7 @@ Zatwierdzone przez tj 22 XII 2026, zmienione przez tj 23 XII 2026 (telefon nieob
 - [x] Testy: trzy formularze, API, pole telefonu.
 - [x] **Zmiany tj z 23 XII 2026:** telefon nieobowiązkowy w trzech formularzach; `SmsConsentHint` tylko w starym `InquiryWidget`, `aria-describedby` wskazuje wyłącznie istniejący błąd; błąd pola znika przy edycji w „Plan your trip” i „Get my suggestion”.
 - [x] **Limit żądań per adres (wyjątek od zakresu, zgoda tj z 23 XII 2026):** `clientIpFromHeaders()` czyta `x-vercel-forwarded-for` zamiast `cf-connecting-ip`; bez zmian: jeden poprawny adres IP albo nic, a przy braku nagłówka lub awarii licznika żądanie przechodzi. Zmiennych w Vercelu i bazy w Upstash agent nie rusza.
-- [ ] STOP — podgląd: działający serwer i adresy trzech formularzy dla tj, na telefonie i na komputerze.
+- [x] STOP — podgląd: działający serwer i adresy trzech formularzy dla tj, na telefonie i na komputerze.
 
 ## Gotowe, gdy
 - [x] Drugie wywołanie między zajęciem linku a zapisem jego zdarzenia zwraca ten sam link i niczego nie wyłącza — `card-offer.test.ts`, „RED: a second call between the first one's claim and its event keeps the link”; na starym kodzie pada.
@@ -135,6 +135,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm knip && pnpm build
 - **2026-12-23, tj:** tekst zgody na SMS-y znika z trzech formularzy, nic go nie zastępuje; stary `InquiryWidget`, polityka prywatności i regulamin bez zmian. Zastępuje „tekst o SMS-ach bez zmian” z 22 XII. Osobna zgoda na SMS-y wraca, zanim wyjdzie jakikolwiek SMS z numeru Twilio (deferred FA-7.21).
 - **2026-12-23, tj:** w „Plan your trip” i „Get my suggestion” błąd pola znika przy edycji tego pola, dla wszystkich pól.
 - **2026-12-23, tj:** poprawka limitu żądań per adres wchodzi do tego PR jako wyjątek od zakresu. `www.fjordanglers.com` odpowiada `server: Vercel`, bez `cf-ray` (odczyt 2026-12-23), więc nagłówka Cloudflare nie ma. Trzy zmienne limitu ustawia tj w Vercelu, tylko dla Production, przed merge.
+- **2026-12-23, tj:** „accepted — close it” — zadanie przyjęte i zamknięte po podglądzie i PR 318 (CI zielone na c9382d13). Merge i trzy zmienne limitu żądań w Vercelu robi tj; wiersz FA-1.45 w deferred zostaje otwarty do sprawdzenia 429 na produkcji.
 
 ## Decyzje techniczne
 Data · wybór · dlaczego · odrzucone. Wszystkie z 2026-12-22.
