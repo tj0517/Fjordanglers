@@ -42,7 +42,7 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 Krzychu sam przygotowuje i wysyła newsletter z nowego panelu, bez tj, bez Claude'a i bez wchodzenia do Resend. Treść bierze z bloga, na którym i tak pojawia się nowy wpis mniej więcej co tydzień. Mail ma wyglądać tak dobrze jak świąteczny: duża grafika na górze z tytułem, bloki na ziarnie, prawdziwe logo. Dlatego panel sam składa grafikę ze zdjęcia i tytułu, a obok pozwala wgrać gotową grafikę albo GIF. Mail dostają tylko osoby z potwierdzonym zapisem, a wypisanie działa jednym kliknięciem i jest respektowane także w naszej bazie.
 
 ## Stan na start (odczyt kodu, prod i Resend, 23 XII 2026; odtwórz przed startem)
-- `newsletter_signups` na prod: 4 potwierdzone wiersze (2 `news`, 2 `season_one_crew`, wszystkie z `/2027`) i 1 niepotwierdzony. Według ustaleń z tj to testy, nie prawdziwi odbiorcy.
+- `newsletter_signups` na prod: 4 potwierdzone wiersze (2 `news`, 2 `season_one_crew`, wszystkie z `/2027`) i 1 niepotwierdzony. To adresy tj i Krzycha. Zostają w tabeli (decyzja tj, 23 XII 2026), pomijamy je tylko w statystykach.
 - Opublikowanych wpisów na blogu: 8, każdy ze zdjęciem i opisem. Jeden ma zdjęcie pod adresem względnym (`/hub/norway.jpg`).
 - Na prod nie ma żadnego konta `staff`, jest jedno `admin`. Bez konta Krzychu nie wejdzie do panelu.
 - Resend: plan mieści 3 segmenty i wszystkie 3 są zajęte. Segment `General` jest pusty, więc nadaje się na newsletter. Kontakty 202 z 1000. Kampanie (broadcasty) nie mają limitu liczby; zwykłe maile mają 100 dziennie.
@@ -163,7 +163,7 @@ Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 - Każdy SQL na produkcji inny niż SELECT — STOP.
 - Treść polityki prywatności — tj.
 
-**Przed pierwszym newsletterem robi tj:** konto Krzycha z rolą `staff` (instrukcja z FA-A.04), usunięcie testowych zapisów, segment i webhook w Resend.
+**Przed pierwszym newsletterem robi tj:** konto Krzycha z rolą `staff` (instrukcja z FA-A.04), segment i webhook w Resend.
 
 ## Weryfikacja
 ```
