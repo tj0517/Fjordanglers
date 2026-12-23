@@ -8,6 +8,7 @@ import { STATUS_LABELS, STATUSES } from '@fa/core/inquiries/state'
 import { Button, INPUT } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { PhaseBadge } from '@/components/ui/phase-badge'
+import { RowLink } from '@/components/ui/row-link'
 import { EmptyState } from '@/components/ui/states'
 import { Table, TH } from '@/components/ui/table'
 import { Tabs } from '@/components/ui/tabs'
@@ -106,13 +107,13 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
 /** On a desktop a cell of the table, on a phone a line of the row. */
 const CELL = 'block min-w-0 break-words text-left lg:table-cell lg:border-b lg:border-line-soft lg:px-4 lg:py-2.5 lg:align-top'
 
-/** The whole row opens the card: the name's link is stretched over it. */
+/** The whole row opens the card, as the name's link does. */
 function Row({ item, now, address }: { item: InquiryListItem; now: number; address: string }) {
   const trip = tripText(item)
   return (
-    <tr data-inquiry={item.id} className="relative flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line-soft px-4 py-3 transition-colors last:border-b-0 hover:bg-background lg:table-row lg:border-0 lg:p-0">
+    <RowLink data-inquiry={item.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line-soft px-4 py-3 transition-colors last:border-b-0 hover:bg-background lg:table-row lg:border-0 lg:p-0">
       <th scope="row" className={`${CELL} order-1 flex-1 font-semibold`}>
-        <Link href={address} prefetch={false} className="after:absolute after:inset-0">
+        <Link href={address} prefetch={false}>
           {item.unread && <span role="img" aria-label="Unread" title="Unread" className="mr-2 inline-block size-[7px] rounded-full bg-primary align-middle" />}
           {item.name}
         </Link>
@@ -140,7 +141,7 @@ function Row({ item, now, address }: { item: InquiryListItem; now: number; addre
       <td className={`${CELL} order-2 whitespace-nowrap text-[12.5px] text-muted lg:text-right lg:text-[13.5px]`}>
         <time dateTime={item.lastActivityAt}>{activityText(item.lastActivityAt, now)}</time>
       </td>
-    </tr>
+    </RowLink>
   )
 }
 
