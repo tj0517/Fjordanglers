@@ -2,7 +2,7 @@
 id: FA-A.34
 title: Klient gotowy dla przewodnika — przypisanie, daty, wyjątek voucher, kwota z opcjonalnym rozbiciem, czerwone oznaczenia
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -140,3 +140,4 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23, tj: błędnie potwierdzonych dat w tym zadaniu nie da się zmienić. Zmiana na karcie, z tym, kto i kiedy, w historii, to osobne zadanie.
 - 2026-12-23, tj: otwarta prośba do poprzedniego przewodnika po zmianie przewodnika zostaje jak jest: link działa, odpowiedź trafia tylko do historii, a nowy przewodnik zostaje przypisany.
 - 2026-12-23: PR #329 scalony i wdrożony na produkcję przez tj (`deploy-db.yml`, run 51428692282, commit `16dee1e5`). Odczyt produkcji po wdrożeniu jest w opisie PR #330.
+- 2026-12-23, odbiór tj: PR #329 i #330, 7 z 7 kryteriów udowodnione; migracja 20261223180000 na produkcji sprawdzona odczytem, CI zielone na 002ac952, ekrany przyjęte na żywym podglądzie.
