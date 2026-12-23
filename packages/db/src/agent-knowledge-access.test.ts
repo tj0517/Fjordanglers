@@ -22,6 +22,11 @@ const SEED_ACCOUNTS = {
   angler: { email: 'angler@seed.test', password: 'seed-angler-password-2026' },
 } as const
 
+const SEED_IDS = {
+  admin: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01',
+  staff: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03',
+} as const
+
 async function signedIn(role: keyof typeof SEED_ACCOUNTS): Promise<{ client: AnonTestClient; id: string }> {
   const client = createAnonTestClient()
   const { data, error } = await client.auth.signInWithPassword(SEED_ACCOUNTS[role])
@@ -122,6 +127,59 @@ describe('audit trigger', () => {
     expect(after).toHaveLength(1)
     expect(after[0].op).toBe('UPDATE')
     expect(after[0].kind).toBe('instructions')
+  })
+
+  it('records exact old_data body, new_data body, and changed_by', async () => {
+    const service = serviceClient()
+    const newBody = 'EXACT BODY AUDIT TEST'
+
+    await service
+      .from('agent_knowledge')
+      .update({ body: newBody, updated_by: SEED_IDS.admin })
+      .eq('id', entryId)
+
+    const rows = JSON.parse(sql(
+      `select coalesce(jsonb_agg(jsonb_build_object(
+         'old_body', (old_data->>'body'),
+         'new_body', (new_data->>'body'),
+         'changed_by', changed_by
+       )), '[]') from public.audit_log where table_name = 'agent_knowledge'`,
+    ))
+    expect(rows).toHaveLength(1)
+    expect(rows[0].old_body).toBe(originalBody)
+    expect(rows[0].new_body).toBe(newBody)
+    expect(rows[0].changed_by).toBe(SEED_IDS.admin)
+  })
+
+  it('records audit for tone kind with changed_by', async () => {
+    const service = serviceClient()
+    // Get the tone entry id.
+    const toneId = sql(`select id from public.agent_knowledge where kind = 'tone' and active limit 1`).trim().replace(/\n.*/, '')
+    if (!toneId) return // No tone entry in seed — skip
+
+    const { data: toneRow } = await service.from('agent_knowledge').select('body').eq('id', toneId).maybeSingle()
+    const toneOriginal = toneRow?.body ?? ''
+
+    await service
+      .from('agent_knowledge')
+      .update({ body: 'TONE AUDIT TEST', updated_by: SEED_IDS.staff })
+      .eq('id', toneId)
+
+    const rows = JSON.parse(sql(
+      `select coalesce(jsonb_agg(jsonb_build_object('kind', (new_data->>'kind'), 'changed_by', changed_by)), '[]')
+       from public.audit_log where table_name = 'agent_knowledge'`,
+    ))
+    expect(rows).toHaveLength(1)
+    expect(rows[0].kind).toBe('tone')
+    expect(rows[0].changed_by).toBe(SEED_IDS.staff)
+
+    // Restore tone body
+    sql(`begin;
+      alter table public.agent_knowledge disable trigger user;
+      update public.agent_knowledge set body = $$${toneOriginal}$$ where id = '${toneId}';
+      alter table public.agent_knowledge enable trigger user;
+      delete from public.audit_log where table_name = 'agent_knowledge';
+      commit;`)
   })
 
   it('does NOT fire when body is unchanged', async () => {

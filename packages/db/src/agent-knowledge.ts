@@ -2,13 +2,14 @@
  * Data layer for the bot instructions editor (FA-A.18).
  *
  * Reads the active instructions/tone entry, saves with optimistic locking,
- * lists the audit history, restores a past version, and lists recent
+ * lists the audit history (by kind, so entries replaced in the old panel
+ * carry forward), restores a past version by audit-row id, and lists recent
  * inquiries for the try-out dropdown. SERVER-ONLY.
  *
  * Every write receives actorId from the caller (requireStaff() result) and
  * stores it as updated_by — the audit trigger picks that up.
  *
- * No .from() outside this file: the page and actions import only these functions.
+ * No .from() outside this file.
  */
 
 import { createServiceClient } from './server'
@@ -28,10 +29,9 @@ export interface ActiveKnowledgeEntry {
 }
 
 export interface KnowledgeHistoryEntry {
-  auditId:   string
-  changedAt: string
-  changedBy: string | null
-  /** Display name of the person. */
+  auditId:       string
+  changedAt:     string
+  changedBy:     string | null
   changedByName: string | null
   /** The body text AT this point (new_data for a change, old_data for the initial version). */
   body:      string
@@ -40,10 +40,10 @@ export interface KnowledgeHistoryEntry {
 }
 
 export interface RecentInquiry {
-  id:        string
+  id:         string
   anglerName: string | null
-  country:   string | null
-  createdAt: string
+  country:    string | null
+  createdAt:  string
 }
 
 // ─── Read ─────────────────────────────────────────────────────────────────────
@@ -66,7 +66,6 @@ export async function getActiveKnowledgeEntry(kind: InstructionKind): Promise<Ac
 
   const row = data![0]
 
-  // Resolve display name
   let updatedBy: string | null = null
   if (row.updated_by != null) {
     const { data: profile } = await db
@@ -90,58 +89,73 @@ export async function getActiveKnowledgeEntry(kind: InstructionKind): Promise<Ac
 // ─── Save with optimistic lock ────────────────────────────────────────────────
 
 export type SaveKnowledgeResult =
-  | { saved: true }
+  | { saved: true; newUpdatedAt: string }
   | { saved: false; conflict: true }
   | { saved: false; conflict: false; error: string }
 
 /**
- * Updates the body of an instructions or tone entry. Checks that updated_at
- * still matches what was read when the editor was opened (optimistic lock).
- * Returns conflict: true when someone else saved in the meantime.
+ * Updates the body of an instructions or tone entry. Rejects when kind is
+ * not instructions or tone. Returns the new updated_at on success so the
+ * editor can keep saving without a reload.
  */
 export async function saveKnowledgeBody(
-  id:                 string,
-  body:               string,
-  actorId:            string,
-  expectedUpdatedAt:  string,
+  id:                string,
+  body:              string,
+  actorId:           string,
+  expectedUpdatedAt: string,
 ): Promise<SaveKnowledgeResult> {
+  const trimmed = body.trim()
+  if (!trimmed) return { saved: false, conflict: false, error: 'The text cannot be empty.' }
+
   const db = createServiceClient()
+
+  // Guard: only instructions and tone may be written through this data layer.
+  const { data: row, error: rowErr } = await db
+    .from('agent_knowledge')
+    .select('kind')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (rowErr != null || row == null) return { saved: false, conflict: false, error: 'Entry not found.' }
+  const kind = row.kind as string
+  if (kind !== 'instructions' && kind !== 'tone') {
+    return { saved: false, conflict: false, error: `The ${kind} kind cannot be edited here.` }
+  }
 
   const { data, error } = await db
     .from('agent_knowledge')
-    .update({ body, updated_by: actorId })
+    .update({ body: trimmed, updated_by: actorId })
     .eq('id', id)
     .eq('updated_at', expectedUpdatedAt)
-    .select('id')
+    .select('updated_at')
 
   if (error != null) return { saved: false, conflict: false, error: error.message }
   if ((data ?? []).length === 0) return { saved: false, conflict: true }
-  return { saved: true }
+  return { saved: true, newUpdatedAt: (data![0] as { updated_at: string }).updated_at }
 }
 
 // ─── History ──────────────────────────────────────────────────────────────────
 
 /**
- * Returns the change history for one entry, newest first.
- * Each row represents a version the user can view or restore.
- * The last row is a synthetic "initial version" built from the oldest
- * audit row's old_data — the state from before any change was made.
+ * Returns the change history for the given kind (queried by kind in new_data,
+ * not by entry id — so an entry replaced in the old panel carries earlier
+ * versions forward). Newest first. The last entry is a synthetic "initial
+ * version" from the oldest audit row's old_data.
  */
-export async function listKnowledgeHistory(entryId: string): Promise<KnowledgeHistoryEntry[]> {
+export async function listKnowledgeHistory(kind: InstructionKind): Promise<KnowledgeHistoryEntry[]> {
   const db = createServiceClient()
 
   const { data, error } = await db
     .from('audit_log')
     .select('id, changed_at, changed_by, old_data, new_data')
     .eq('table_name', 'agent_knowledge')
-    .eq('record_id', entryId)
+    .contains('new_data', { kind })
     .order('changed_at', { ascending: false })
 
   if (error != null) throw new Error(`audit_log read failed: ${error.message}`)
   const rows = data ?? []
   if (rows.length === 0) return []
 
-  // Resolve all unique changed_by ids in one query
   const userIds = [...new Set(rows.map(r => r.changed_by as string | null).filter(Boolean))] as string[]
   const nameMap = new Map<string, string>()
   if (userIds.length > 0) {
@@ -163,15 +177,14 @@ export async function listKnowledgeHistory(entryId: string): Promise<KnowledgeHi
     isInitial:     false,
   }))
 
-  // Add the initial version: the body from before the oldest change
+  // Synthetic initial version: the body before the oldest recorded change.
   const oldest = rows[rows.length - 1]
-  const initialBody = (oldest.old_data as Record<string, string>).body
   entries.push({
     auditId:       oldest.id as string,
     changedAt:     oldest.changed_at as string,
     changedBy:     null,
     changedByName: null,
-    body:          initialBody,
+    body:          (oldest.old_data as Record<string, string>).body,
     isInitial:     true,
   })
 
@@ -181,25 +194,51 @@ export async function listKnowledgeHistory(entryId: string): Promise<KnowledgeHi
 // ─── Restore ──────────────────────────────────────────────────────────────────
 
 /**
- * Restores the entry to a past body by writing it as a new change.
- * Returns the same result type as saveKnowledgeBody.
+ * Restores the entry to a past body. Reads the body from audit_log (by auditId
+ * and isInitial flag) — the browser sends only the audit entry id, never the body.
+ * Uses the same optimistic lock as saveKnowledgeBody: pass the version the editor
+ * was opened with as expectedUpdatedAt.
  */
 export async function restoreKnowledgeBody(
-  id:        string,
-  body:      string,
-  actorId:   string,
+  id:                string,
+  auditId:           string,
+  isInitial:         boolean,
+  actorId:           string,
+  expectedUpdatedAt: string,
 ): Promise<SaveKnowledgeResult> {
-  // Read the current updated_at to pass as the expected value
   const db = createServiceClient()
-  const { data, error } = await db
+
+  // Guard: only instructions and tone may be written through this data layer.
+  const { data: row, error: rowErr } = await db
     .from('agent_knowledge')
-    .select('updated_at')
+    .select('kind')
     .eq('id', id)
-    .single()
+    .maybeSingle()
 
-  if (error != null || data == null) return { saved: false, conflict: false, error: 'Entry not found' }
+  if (rowErr != null || row == null) return { saved: false, conflict: false, error: 'Entry not found.' }
+  const kind = row.kind as string
+  if (kind !== 'instructions' && kind !== 'tone') {
+    return { saved: false, conflict: false, error: `The ${kind} kind cannot be edited here.` }
+  }
 
-  return saveKnowledgeBody(id, body, actorId, data.updated_at as string)
+  // Read the body from audit_log — the browser does not send it.
+  const { data: auditRow, error: auditErr } = await db
+    .from('audit_log')
+    .select('old_data, new_data')
+    .eq('id', auditId)
+    .maybeSingle()
+
+  if (auditErr != null || auditRow == null) {
+    return { saved: false, conflict: false, error: 'History entry not found.' }
+  }
+
+  const body = isInitial
+    ? (auditRow.old_data as Record<string, string>).body
+    : (auditRow.new_data as Record<string, string>).body
+
+  if (!body?.trim()) return { saved: false, conflict: false, error: 'History body is empty.' }
+
+  return saveKnowledgeBody(id, body, actorId, expectedUpdatedAt)
 }
 
 // ─── Recent inquiries for try-out ─────────────────────────────────────────────

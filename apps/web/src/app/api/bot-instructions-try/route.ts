@@ -57,8 +57,10 @@ export async function POST(req: Request): Promise<Response> {
     return panelAnswer(200, { text })
   } catch (err) {
     if (err instanceof DraftReplyError) {
+      // Return 422 (not 502) so the panel passes the message to the person.
+      const msg = err.message.length <= 300 ? err.message : 'The try-out could not be completed. Please try again.'
       console.error('[bot-instructions-try] draft failed:', err.message)
-      return panelAnswer(502, { error: err.message })
+      return panelAnswer(422, { error: msg })
     }
     console.error('[bot-instructions-try] unexpected error:', err instanceof Error ? err.message : 'unknown error')
     return panelAnswer(500, { error: 'The try-out could not be completed. Please try again.' })

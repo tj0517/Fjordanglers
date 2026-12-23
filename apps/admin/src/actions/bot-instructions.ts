@@ -15,22 +15,21 @@ import {
 } from '@fa/db/agent-knowledge'
 import { askSite, SiteError } from '@/lib/cms/public-site'
 
-// Each action: requireStaff() first, then validate input, then call the data layer.
-// Arguments are `unknown` because anyone can POST anything to a server action.
+// Each action: requireStaff() first, validate, call the data layer.
 
 const KIND = z.enum(['instructions', 'tone'])
 const UUID = z.string().uuid()
-const BODY = z.string().min(1, 'The text cannot be empty.').max(32_000, 'The text is too long.')
+const BODY = z.string().min(1, 'The text cannot be empty.').max(32_000, 'The text is too long.').transform(s => s.trim()).refine(s => s.length > 0, 'The text cannot be empty.')
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
 export type LoadResult =
   | { ok: true; entry: ActiveKnowledgeEntry }
-  | { ok: false; noEntry: true }   // 0 or 2+ active entries — sort out in old panel
+  | { ok: false; noEntry: true }
   | { ok: false; noEntry: false; message: string }
 
 export type SaveResult =
-  | { ok: true }
+  | { ok: true; newUpdatedAt: string }
   | { ok: false; conflict: true; message: string }
   | { ok: false; conflict: false; message: string }
 
@@ -74,7 +73,7 @@ export async function saveBotInstruction(input: unknown): Promise<SaveResult> {
     const result = await saveKnowledgeBody(parsed.data.id, parsed.data.body, userId, parsed.data.expectedUpdatedAt)
     if (result.saved) {
       revalidatePath('/bot-settings/instructions')
-      return { ok: true }
+      return { ok: true, newUpdatedAt: result.newUpdatedAt }
     }
     if (result.conflict) {
       return { ok: false, conflict: true, message: 'Someone else changed this while you were editing. Reload to see their version.' }
@@ -90,17 +89,28 @@ export async function saveBotInstruction(input: unknown): Promise<SaveResult> {
 
 export async function restoreBotInstruction(input: unknown): Promise<SaveResult> {
   const { userId } = await requireStaff()
-  const parsed = z.object({ id: UUID, body: BODY }).safeParse(input)
+  const parsed = z.object({
+    id:                UUID,
+    auditId:           UUID,
+    isInitial:         z.boolean(),
+    expectedUpdatedAt: z.string(),
+  }).safeParse(input)
   if (!parsed.success) return { ok: false, conflict: false, message: parsed.error.issues[0]?.message ?? 'Invalid input.' }
 
   try {
-    const result = await restoreKnowledgeBody(parsed.data.id, parsed.data.body, userId)
+    const result = await restoreKnowledgeBody(
+      parsed.data.id,
+      parsed.data.auditId,
+      parsed.data.isInitial,
+      userId,
+      parsed.data.expectedUpdatedAt,
+    )
     if (result.saved) {
       revalidatePath('/bot-settings/instructions')
-      return { ok: true }
+      return { ok: true, newUpdatedAt: result.newUpdatedAt }
     }
     if (result.conflict) {
-      return { ok: false, conflict: true, message: 'The entry changed while you were restoring. Please try again.' }
+      return { ok: false, conflict: true, message: 'The entry changed while you were restoring. Please reload and try again.' }
     }
     return { ok: false, conflict: false, message: result.error }
   } catch (err) {
@@ -113,11 +123,11 @@ export async function restoreBotInstruction(input: unknown): Promise<SaveResult>
 
 export async function listBotHistory(input: unknown): Promise<HistoryResult> {
   await requireStaff()
-  const parsed = z.object({ id: UUID }).safeParse(input)
-  if (!parsed.success) return { ok: false, message: 'Invalid entry id.' }
+  const parsed = z.object({ kind: KIND }).safeParse(input)
+  if (!parsed.success) return { ok: false, message: 'Invalid kind.' }
 
   try {
-    const entries = await listKnowledgeHistory(parsed.data.id)
+    const entries = await listKnowledgeHistory(parsed.data.kind)
     return { ok: true, entries }
   } catch (err) {
     console.error('[admin/bot-instructions] history failed:', err instanceof Error ? err.message : err)
@@ -152,14 +162,16 @@ export async function tryBotInstruction(input: unknown): Promise<TryResult> {
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Invalid input.' }
 
   try {
-    const answer = TryAnswer.safeParse(
-      await askSite('/api/bot-instructions-try', { actorId: userId, ...parsed.data }, 90_000),
-    )
+    const raw = await askSite('/api/bot-instructions-try', { actorId: userId, ...parsed.data }, 90_000)
+    const answer = TryAnswer.safeParse(raw)
     if (!answer.success) return { ok: false, message: 'The try-out could not be completed. Please try again.' }
     return { ok: true, text: answer.data.text }
   } catch (err) {
-    const reason = err instanceof SiteError && err.status < 500 && err.reason != null ? err.reason : null
+    if (err instanceof SiteError) {
+      const reason = err.reason
+      if (reason != null && err.status < 500) return { ok: false, message: reason }
+    }
     console.error('[admin/bot-instructions] try failed:', err instanceof Error ? err.message : err)
-    return { ok: false, message: reason ?? 'The try-out could not be completed. Please try again.' }
+    return { ok: false, message: 'The try-out could not be completed. Please try again.' }
   }
 }
