@@ -47,8 +47,8 @@ describe('requestSignup', () => {
     const second = await signUp('again')
 
     expect(first).not.toBe(second)
-    expect(await signupStateOf(first)).toEqual({ state: 'invalid', current: false })
-    expect(await signupStateOf(second)).toEqual({ state: 'pending', current: true })
+    expect(await signupStateOf(first)).toEqual({ state: 'invalid', current: false, list: null })
+    expect(await signupStateOf(second)).toEqual({ state: 'pending', current: true, list: 'news' })
     expect(sql(`select count(*) from public.newsletter_signups where email = 'again${DOMAIN}'`)).toBe('1')
   })
 
@@ -62,12 +62,13 @@ describe('requestSignup', () => {
     expect(after.confirmed_at).toBe(confirmed.confirmed_at)
     expect(after.consent_text).toBe('The first words.')
     expect(after.requested_at).toBe(confirmed.requested_at)
-    expect(await signupStateOf(again)).toEqual({ state: 'confirmed', current: true })
+    expect(await signupStateOf(again)).toEqual({ state: 'confirmed', current: true, list: 'news' })
   })
 
   it('keeps the two lists apart for one address', async () => {
     await signUp('both', 'news words', 'news')
-    await signUp('both', 'crew words', 'season_one_crew')
+    const crew = await signUp('both', 'crew words', 'season_one_crew')
+    expect(await signupStateOf(crew)).toEqual({ state: 'pending', current: true, list: 'season_one_crew' })
     expect(sql(`select string_agg(list || ':' || consent_text, ',' order by list) from public.newsletter_signups where email = 'both${DOMAIN}'`))
       .toBe('news:news words,season_one_crew:crew words')
   })
@@ -81,7 +82,7 @@ describe('requestSignupUnlessConfirmed', () => {
     for (const _ of ['new', 'again']) {
       const token = await ask(`box${DOMAIN}`)
       expect(token).not.toBeNull()
-      expect(await signupStateOf(token ?? '')).toEqual({ state: 'pending', current: true })
+      expect(await signupStateOf(token ?? '')).toEqual({ state: 'pending', current: true, list: 'news' })
     }
     expect(row(`box${DOMAIN}`)).toMatchObject({ consent_text: 'The checkbox.', source_path: '/iceland/trips' })
   })
@@ -105,7 +106,7 @@ describe('confirmSignup and the link', () => {
     await confirmSignup(token)
     const first = row(`twice${DOMAIN}`).confirmed_at
     expect(first).not.toBeNull()
-    expect(await signupStateOf(token)).toEqual({ state: 'confirmed', current: true })
+    expect(await signupStateOf(token)).toEqual({ state: 'confirmed', current: true, list: 'news' })
 
     await new Promise(resolve => setTimeout(resolve, 20))
     await confirmSignup(token)
@@ -116,7 +117,7 @@ describe('confirmSignup and the link', () => {
     const token = await signUp('expired')
     sql(`update public.newsletter_signups set token_expires_at = now() - interval '1 second' where email = 'expired${DOMAIN}'`)
 
-    expect(await signupStateOf(token)).toEqual({ state: 'invalid', current: false })
+    expect(await signupStateOf(token)).toEqual({ state: 'invalid', current: false, list: null })
     await confirmSignup(token)
     expect(row(`expired${DOMAIN}`).confirmed_at).toBeNull()
   })
@@ -126,7 +127,7 @@ describe('confirmSignup and the link', () => {
     const unknown = randomBytes(32).toString('base64url')
 
     for (const other of [unknown, 'short', `${token}x`, token.slice(0, 42) + '!', '']) {
-      expect(await signupStateOf(other)).toEqual({ state: 'invalid', current: false })
+      expect(await signupStateOf(other)).toEqual({ state: 'invalid', current: false, list: null })
       await confirmSignup(other)
     }
     expect(row(`stranger${DOMAIN}`).confirmed_at).toBeNull()
@@ -136,7 +137,7 @@ describe('confirmSignup and the link', () => {
     const token = await signUp('old')
     await confirmSignup(token)
     sql(`update public.newsletter_signups set token_expires_at = now() - interval '1 day' where email = 'old${DOMAIN}'`)
-    expect(await signupStateOf(token)).toEqual({ state: 'confirmed', current: false })
+    expect(await signupStateOf(token)).toEqual({ state: 'confirmed', current: false, list: 'news' })
   })
 })
 
