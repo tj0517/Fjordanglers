@@ -4,7 +4,7 @@
  *
  *   1 Your trip  — the simplest questions: the option, when, how many anglers (and days)
  *   2 Details    — experience and the rest of what the form type asks
- *   3 Contact    — name, e-mail, phone, message → send
+ *   3 Contact    — name, e-mail, phone, message, the newsletter checkbox (always last) → send
  *
  * The forms render their fields from this map and check a step against it ("Continue" checks only
  * the fields of the step it is on); nothing about steps is decided inside a form component. The
@@ -30,17 +30,17 @@ export const FORM_STEPS = {
     // tj 2026-12-13: no "What matters most" and no budget question; skill in three steps.
     // tj 2026-12-13: step 2 is "Your fishing" everywhere — progress bar, pop-up heading, the note.
     { id: 'details', title: 'Your fishing', fields: ['skill', 'species', 'wading'] },
-    { id: 'contact', title: 'Contact', fields: ['name', 'email', 'country', 'phone', 'extra'] },
+    { id: 'contact', title: 'Contact', fields: ['name', 'email', 'country', 'phone', 'extra', 'newsletter'] },
   ],
   plan_form: [
     { id: 'trip', title: 'Your trip', fields: ['dateWindow', 'days', 'anglers', 'nonAnglers'] },
     { id: 'details', title: 'Details', fields: ['experience', 'wading', 'species', 'stay'] },
-    { id: 'contact', title: 'Contact', fields: ['name', 'email', 'phone', 'country'] },
+    { id: 'contact', title: 'Contact', fields: ['name', 'email', 'phone', 'country', 'newsletter'] },
   ],
   suggestion: [
     { id: 'trip', title: 'Your trip', fields: ['when', 'days', 'anglers'] },
     { id: 'details', title: 'Details', fields: ['experience', 'wading', 'species'] },
-    { id: 'contact', title: 'Contact', fields: ['name', 'email', 'phone', 'country'] },
+    { id: 'contact', title: 'Contact', fields: ['name', 'email', 'phone', 'country', 'newsletter'] },
   ],
 } as const satisfies Record<SteppedFormType, readonly FormStepDef[]>
 

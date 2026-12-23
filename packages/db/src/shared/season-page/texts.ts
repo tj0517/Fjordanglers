@@ -25,6 +25,7 @@ export const SEASON_PAGE_GROUPS = [
     { key: 'heroTitle', label: 'Title', max: 60, rows: 2 },
     { key: 'heroText', label: 'Text', max: 300, rows: 3 },
     { key: 'heroButton', label: 'Button', max: 40 },
+    { key: 'lightsLastDay', label: 'Christmas lights and snow: last day', max: 10, optional: true, hint: 'YYYY-MM-DD. They go off after this day. Empty: no lights.' },
   ] },
   { title: 'Season one', fields: [
     { key: 'oneHeading', label: 'Heading', max: 80 },
@@ -115,7 +116,7 @@ function problemOf(field: Field, value: string): string | null {
   if (value === '') return field.optional === true ? null : 'Required.'
   if (value.length > field.max) return `At most ${field.max} characters.`
   if (isLine(field) && /[\r\n]/.test(value)) return 'One line only.'
-  if (field.key === 'crewLastDay' && !isDay(value)) return 'A date as YYYY-MM-DD.'
+  if ((field.key === 'crewLastDay' || field.key === 'lightsLastDay') && !isDay(value)) return 'A date as YYYY-MM-DD.'
   if (field.key === 'newMonths' && !value.split(',').every(m => /^([1-9]|1[0-2])$/.test(m.trim()))) return 'Month numbers 1 to 12, with commas.'
   if ((MONTH_KEYS as readonly string[]).includes(field.key) && !value.split('\n').every(line => /^[^|]*\S[^|]*\|[^|]*\S[^|]*$/.test(line))) {
     return 'Each line: species | places.'
@@ -164,7 +165,10 @@ export function seasonMonths(texts: SeasonPageTexts): SeasonMonth[] {
   }))
 }
 
-/** The crew offer counts to the end of its last day in Poland, where FjordAnglers is. */
-export function crewOfferOpen(texts: Pick<SeasonPageTexts, 'crewLastDay'>, now: Date = new Date()): boolean {
-  return now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' }) <= texts.crewLastDay
-}
+/** A last day counts to its end in Poland, where FjordAnglers is. An empty one is over. */
+const untilEndOf = (day: string, now: Date) => now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' }) <= day
+
+export const crewOfferOpen = (texts: Pick<SeasonPageTexts, 'crewLastDay'>, now: Date = new Date()): boolean => untilEndOf(texts.crewLastDay, now)
+
+/** Christmas lights on the cast line and snow, on the page and behind the confirmation link. */
+export const lightsOn = (texts: Pick<SeasonPageTexts, 'lightsLastDay'>, now: Date = new Date()): boolean => untilEndOf(texts.lightsLastDay, now)

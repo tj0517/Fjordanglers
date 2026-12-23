@@ -24,9 +24,16 @@
 .hero{position:relative;height:min(860px,94svh);min-height:600px;overflow:hidden;background:#071624;color:#fff}
 .scene{position:absolute;top:0;left:50%;aspect-ratio:1715/1080;height:max(100%,calc(100vw*1080/1715));transform:translateX(-50%)}
 .scene img,.scene svg{position:absolute;inset:0;width:100%;height:100%}
-.scene path{fill:none;stroke:#FDFAF7;stroke-width:2;stroke-linecap:round;stroke-dasharray:1;animation:cast 2.4s .3s cubic-bezier(.3,.1,.2,1) both}
+.cast{fill:none;stroke:#FDFAF7;stroke-width:2;stroke-linecap:round;stroke-dasharray:1;animation:cast 2.4s .3s cubic-bezier(.3,.1,.2,1) both}
 .scene svg{overflow:visible}
 @keyframes cast{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+/* Christmas: the bulbs come on along the line as it is cast, then twinkle; snow */
+.bulb{animation:on .5s both}
+.glow{animation:twinkle 2.7s ease-in-out infinite alternate}
+.flake{fill:#FDFAF7;opacity:.55;animation:snow 12s linear infinite}
+@keyframes on{from{opacity:0}}
+@keyframes twinkle{from{opacity:.25}to{opacity:1}}
+@keyframes snow{0%{opacity:0;transform:translate(0,-90px)}20%,75%{opacity:.75}50%{transform:translate(14px,60px)}100%{opacity:0;transform:translate(-6px,210px)}}
 .hero::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(7,22,36,.82));pointer-events:none}
 .htext{position:absolute;z-index:2;inset:auto 0 clamp(36px,6vh,68px);display:grid;grid-template-columns:auto minmax(0,430px);justify-content:space-between;align-items:end;gap:24px 60px}
 .page :where(h1){font-size:clamp(68px,12.4vw,176px);line-height:.88;letter-spacing:-.035em}
@@ -102,6 +109,26 @@
 .sig{display:flex;gap:16px;align-items:center}.sig img{width:56px}.sig b{font:700 22px/1.3 var(--font-fraunces),serif;display:block}.sig span{font-size:15px;color:var(--mute)}
 .ask>p{color:var(--ink)}.ask a{font-weight:700;color:var(--navy);text-underline-offset:4px}
 
+/* the page behind the confirmation link: the ticket on the water, under the angler's feet */
+.gate{position:relative;isolation:isolate;overflow:hidden;background:#071624;min-height:max(100svh,900px);padding:0 20px clamp(48px,7vh,80px);display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.gate .scene{z-index:-1}
+.pass{--stub:310px;width:min(1000px,100%);animation:land .9s .15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes land{from{opacity:0;transform:translateY(46px)}}
+.pass .tl{position:relative;padding:clamp(28px,4vw,52px)}
+.pass h1{font-size:clamp(42px,4.4vw,58px);line-height:1;letter-spacing:-.025em}
+.pass .tl>p{margin:16px 0 26px}
+.pass .stub .big{font-size:88px}
+.end{display:flex;flex-wrap:wrap;align-items:center;gap:24px 36px}
+.piece{position:relative;display:grid}
+.old{--salmon:#A9B4BD}
+/* torn: two papers instead of one, the perforation bitten out of both edges */
+.torn::after{display:none}
+.half{position:absolute;inset:0;z-index:-1;filter:drop-shadow(1.5px 0 var(--navy)) drop-shadow(-1.5px 0 var(--navy)) drop-shadow(0 1.5px var(--navy)) drop-shadow(0 -1.5px var(--navy)) drop-shadow(4px 4px var(--navy))}
+.half i{position:absolute;inset:0;border-radius:20px 0 0 20px;background:url(/hub/grain.png) 0 0/180px,var(--card);background-blend-mode:soft-light;mask:radial-gradient(circle at 100% 50%,#0000 4px,#000 4.6px) 0 0/100% 15px}
+.piece .half i{border-radius:0 20px 20px 0;background-color:var(--salmon);mask-image:radial-gradient(circle at 0 50%,#0000 4px,#000 4.6px)}
+.torn .piece{isolation:isolate;transform:translate(26px,-14px) rotate(5deg);transform-origin:0 100%;animation:tear .8s 1s cubic-bezier(.3,1.5,.5,1) backwards}
+@keyframes tear{from{transform:none}}
+
 
 @media(max-width:860px){
  .scene{left:0;height:84%;transform:translateX(calc(50vw - 56%))}.scene::after{content:"";position:absolute;inset:70% 0 0;background:linear-gradient(transparent,#071624)}
@@ -116,5 +143,10 @@
  .ticket::after{inset:auto 28px calc(var(--stub) - 4px);width:auto;height:8px;background:radial-gradient(circle,var(--navy) 2.6px,#0000 3.2px) left center/15px 8px round}
  .stub{margin:26px 18px 18px;padding:18px 14px}.stub .big{font-size:84px}.stub img{height:24px}.stub svg{height:24px;margin-top:8px}
  .page :where(form){grid-template-columns:minmax(0,1fr)}
+ .gate{min-height:100svh;padding:350px 16px 48px;justify-content:flex-start}.gate .scene{height:700px}
+ .pass{--stub:250px}.pass .stub .big{font-size:84px}
+ .half i{border-radius:20px 20px 0 0;mask:radial-gradient(circle at 50% 100%,#0000 4px,#000 4.6px) 0 0/15px 100%}
+ .piece .half i{border-radius:0 0 20px 20px;mask-image:radial-gradient(circle at 50% 0,#0000 4px,#000 4.6px)}
+ .torn .piece{transform:translate(4px,18px) rotate(-3deg);transform-origin:100% 0}.torn{margin-bottom:26px}
 }
 @media(prefers-reduced-motion:reduce){.page :where(*){animation:none!important;transition:none!important}}

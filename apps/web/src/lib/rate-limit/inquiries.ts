@@ -28,12 +28,15 @@ export type RateLimitDecision =
 const ALLOWED: RateLimitDecision = { blocked: false }
 
 /**
- * Client IP as set by Cloudflare, which proxies fjordanglers.com. On Vercel,
- * x-forwarded-for and x-real-ip carry Cloudflare's edge address, so they are
- * not used. Null when the header is absent or is not a single IP address.
+ * Client IP as Vercel sets it: visitors connect to Vercel directly (checked 2026-12-23), and Vercel
+ * overwrites what the client sent (vercel.com/docs/headers/request-headers). No other address header
+ * is read, cf-connecting-ip included. Null when the header is absent or is not a single IP address.
+ *
+ * If Cloudflare proxying is ever turned back on, this must change with it: the header would then carry
+ * Cloudflare's address, and all visitors would share a few counters.
  */
 export function clientIpFromHeaders(headers: Headers): string | null {
-  const raw = headers.get('cf-connecting-ip')?.trim()
+  const raw = headers.get('x-vercel-forwarded-for')?.trim()
   if (!raw || isIP(raw) === 0) return null
   return raw.toLowerCase()
 }
@@ -80,7 +83,7 @@ async function check(
 export async function checkIpLimit(ip: string | null, scope: Scope = 'inquiries'): Promise<RateLimitDecision> {
   if (ip == null) {
     if (activeLimiter() != null) {
-      warnInProduction('cf-connecting-ip header missing, per-address limit skipped')
+      warnInProduction('x-vercel-forwarded-for header missing, per-address limit skipped')
     }
     return ALLOWED
   }

@@ -54,7 +54,9 @@ import {
 } from './wizard-state'
 import { StepAngler, StepContact, StepTrip, WizardStepFields, type WizardPageInfo } from './wizard-steps'
 import { FormSteps } from '@/components/forms/form-steps'
+import { NewsletterNextStep } from '@/components/forms/newsletter'
 import { FORM_STEPS } from '@/lib/forms/form-steps'
+import { loadPhoneField, phoneFields } from '@/lib/forms/phone'
 import { Progress, mutedText, rangeLabel } from './wizard-fields'
 import WhatsAppLine from '@/components/experience-v2/whatsapp-line'
 import { cardShadow } from '@/components/experience-v2/offer-box'
@@ -322,9 +324,8 @@ export function InquiryWizardProvider({ page, guard, children }: {
           angler_name:  [answers.firstName.trim(), answers.lastName.trim()].filter(n => n !== '').join(' '),
           angler_email: answers.email.trim(),
           angler_country: answers.country === '' ? null : answers.country,
-          angler_phone:   answers.phone.trim() === '' ? null : answers.phone.trim(),
-          // 'ZZ' is "somewhere else" — not a dialling region, so it is no help here.
-          angler_phone_country: answers.country === '' || answers.country === 'ZZ' ? null : answers.country,
+          ...phoneFields(answers, answers.country),
+          newsletter: answers.newsletter,
           // The server derives requested_dates, trip_length and the message summary from the
           // brief; party_size is sent because the schema requires it and is overridden there.
           party_size: answers.anglers,
@@ -633,6 +634,9 @@ function InquiryWizardOverlay({ bodyRef }: { bodyRef: React.RefObject<HTMLDivEle
     }
   }, [isOpen, close])
 
+  // One step ahead, so the phone field is there when the contact step opens.
+  useEffect(() => { if (isOpen && step > 1) void loadPhoneField() }, [isOpen, step])
+
   if (!isOpen) return null
 
   const done = submitState === 'done'
@@ -734,7 +738,7 @@ function ThankYou({
   testId:      string
   headingRef?: React.Ref<HTMLHeadingElement>
 }) {
-  const { page } = useInquiryWizard()
+  const { page, answers } = useInquiryWizard()
   const licenceUrl = safeHttpUrl(page.licenseUrl)
 
   return (
@@ -751,6 +755,7 @@ function ThankYou({
         <li>You get one offer in the guide&apos;s name, with everything itemised.</li>
         <li>Nothing is due until you accept it.</li>
       </ul>
+      {answers.newsletter && <p className="mb-4 text-[15px]"><NewsletterNextStep /></p>}
       {licenceUrl != null && (
         <p className="text-[15px]">
           In the meantime, you can read up on the fishing licence:{' '}
