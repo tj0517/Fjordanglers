@@ -2,7 +2,7 @@
 id: FA-M.22
 title: Treści do modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności i w potwierdzeniu
 stage: M
-status: blocked
+status: dropped
 difficulty: S
 model: sonnet
 model_approved:
@@ -59,3 +59,4 @@ pnpm exec tsc --noEmit && pnpm lint && pnpm knip
 
 ## Notatki z realizacji
 - **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.
+- 2026-12-23: zdjęte z tablicy (tj) razem z całym planem wypłat przez Stripe Connect (FA-M.17–M.22); nowe rozwiązanie dostanie nowe zadania.

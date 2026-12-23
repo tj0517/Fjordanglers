@@ -2,7 +2,7 @@
 id: FA-7.19
 title: Nowy branding maili + teksty w panelu + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce — layout (krem, logo, grain), karta-bilet, stopka listu z sygnetem, maile wewnętrzne
 stage: 7
-status: review
+status: done
 difficulty: XL
 model: fable
 model_approved: fable by tj 2026-12-20
@@ -186,3 +186,4 @@ Format: data · wybór · dlaczego · co odrzucone.
 - 20.12.2026 · skrypt eksportu maili uruchamia vitest z własną konfiguracją (`pnpm --filter @fa/web emails:export`) · w repo nie ma innego narzędzia do uruchamiania TSX, a nowej zależności nie dodajemy · odrzucone: `tsx` jako nowa zależność.
 - 20.12.2026 · test z prawdziwym magazynem plików loguje się przez nowy pomocnik `@fa/db/testing/seed-session` · `@supabase/*` wolno importować tylko w `packages/db` · odrzucone: dopisanie testu do listy wyjątków lintera.
 - 20.12.2026 · zrzuty maili w `docs/design/email-2026-12/screenshots/` w zwykłej gęstości pikseli (600 i 375 px szerokości) · 22 pliki ważą 4,7 MB zamiast 14 MB · odrzucone: zrzuty w podwójnej gęstości.
+- 2026-12-23: zamknięte (tj). PR #292 i #293 na produkcji od 20.12. Niesprawdzone przy zamknięciu: zrzut całej rozmowy w jednym wątku Gmaila i Apple Mail.

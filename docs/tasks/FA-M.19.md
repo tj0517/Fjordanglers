@@ -2,7 +2,7 @@
 id: FA-M.19
 title: Panel przewodnika — sekcja „Get paid through FjordAnglers” (status konta, przycisk weryfikacji); status w adminie przewodnika
 stage: M
-status: blocked
+status: dropped
 difficulty: M
 model: sonnet
 model_approved:
@@ -60,3 +60,4 @@ git diff main...HEAD -- 'src/app/**' | grep -n '^+.*\.from('
 
 ## Notatki z realizacji
 - **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.
+- 2026-12-23: zdjęte z tablicy (tj) razem z całym planem wypłat przez Stripe Connect (FA-M.17–M.22); nowe rozwiązanie dostanie nowe zadania.

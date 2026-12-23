@@ -48,7 +48,7 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.10 | Tymczasowy przegląd tygodniowy `/admin/weekly` (8 liczb, do wyrzucenia w etapie 6); domyka kryteria 1 i 4 FA-1.04 | M | sonnet | done | FA-1.04, FA-1.05 |
 | FA-1.11 | CI: typecheck/lint/test/build, migracje na czysto, typy bez dryfu, `stage-1` zawiera `main` | M | sonnet | done | FA-1.01 |
 | FA-1.12 | `messages` — jeden wątek na zapytanie; e-mail w obie strony z karty; `offers` z opcjami; link Stripe z aplikacji | L | opus | done | FA-1.03 |
-| FA-1.13 | WhatsApp w obie strony (Meta Cloud API, szablony 24 h) + adapter Instagram bez kluczy | L | opus | blocked | FA-1.12 |
+| FA-1.13 | WhatsApp w obie strony (Meta Cloud API, szablony 24 h) + adapter Instagram bez kluczy | L | opus | dropped | FA-1.12 |
 | FA-1.14 | Agent w wątku — instalacja: „zaproponuj” w kompozytorze, loader `docs/knowledge/`, prompt-zaślepka, auto-wysyłka off (zawężone 21 IX: treść i logika → FA-1.17) | M | sonnet | done | FA-1.12 |
 | FA-1.15 | Panel admina czytelny — design system na shadcn/ui w barwach FA; lista zapytań, karta wg etapów flow, `/admin/weekly` | L | opus | done | FA-1.10, FA-1.12, FA-1.13 (kod w stage-1; kryterium E2E czeka na O-16), FA-1.14 |
 | FA-1.16 | Domknięcie pętli depozytu — endpoint webhooka w Stripe, sesje `payment_link`, atomowa idempotencja | M | sonnet | done | FA-1.12 |
@@ -71,13 +71,13 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.36 | Lista braków w danych — `/admin/data-gaps` (wpłata bez daty/kwoty, oferta bez daty, przegrana bez kodu) | S | sonnet | done | FA-1.35 |
 | FA-1.37 | „Zapisz wpłatę z przeszłości” na karcie — data, grosze, waluta, kurs z dnia wpłaty; status od razu `paid`/`completed`; zdarzenia `backfill` (O-25) | L | opus | done (PR #115) | — |
 | FA-1.38 | Daty z przeszłości — wpływ zapytania, wysłanie oferty, przegrana; data w ręcznym zapytaniu | M | sonnet | done (PR #117) | FA-1.37 |
-| FA-1.39 | Uzupełnienie historii na prod wg `/admin/data-gaps`; sumy vs Stripe/księgowość; robi tj | M | — (człowiek) | todo | FA-1.35, FA-1.36, FA-1.37, FA-1.38 |
+| FA-1.39 | Uzupełnienie historii na prod wg `/admin/data-gaps`; sumy vs Stripe/księgowość; robi tj | M | — (człowiek) | dropped | FA-1.35, FA-1.36, FA-1.37, FA-1.38 |
 | FA-1.40 | Auto-wysyłka odpowiada na pierwsze zapytanie z formularza — draft z treści formularza, sędzia widzi formularz, porażka zostawia zdarzenie | S | sonnet | done | — |
 | FA-1.41 | Limit żądań `POST /api/inquiries` — per IP i per e-mail (Upstash), odrzucone żądanie bez zapisu, AI i maili | M | sonnet | done (PR #122) | — |
 | FA-1.42 | Kontrola kosztów auto-odpowiedzi — powtórki z tego samego e-maila bez AI i maili do klienta; dzienny sufit auto-wysyłek | M | sonnet | done | FA-1.40 |
 | FA-1.43 | Formularz — honeypot i minimalny czas; podejrzane zapytanie zapisane, ale bez AI i maili | S | sonnet | done | FA-1.42 |
-| FA-1.44 | Bateria testów sędziego — rozkład ocen, przypadki brzegowe, wrogi tekst formularza | M | sonnet | todo | FA-1.40, FA-1.47 |
-| FA-1.45 | Włączenie auto-odpowiedzi — lista kontrolna: dev, pierwsza wysyłka na własny adres, flaga na prod, monitoring, wyłączenie; robi tj | S | — (człowiek) | todo | FA-1.41, FA-1.42, FA-1.43, FA-1.44 |
+| FA-1.44 | Bateria testów sędziego — rozkład ocen, przypadki brzegowe, wrogi tekst formularza | M | sonnet | dropped | FA-1.40, FA-1.47 |
+| FA-1.45 | Włączenie auto-odpowiedzi — lista kontrolna: dev, pierwsza wysyłka na własny adres, flaga na prod, monitoring, wyłączenie; robi tj | S | — (człowiek) | dropped | FA-1.41, FA-1.42, FA-1.43, FA-1.44 |
 | FA-1.46 | Auto-wysyłka odpowiada na zapytanie z formularza bez tekstu klienta — dane formularza jako wejście, sędzia widzi ten sam blok | S | sonnet | done | FA-1.40 |
  FA-1.47 | Sędzia auto-wysyłki dostaje wiedzę, z której powstał szkic — ceny i zasady jako źródło prawdy | M | sonnet | done | FA-1.40 |
 | FA-1.49 | Maile wychodzące ze skrzynki Zoho trafiają do wątku zapytania — kopia na adres inbound, rozpoznana jako wiadomość człowieka | M | sonnet | done (PR #129) | FA-1.40 |
@@ -89,7 +89,7 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.54 | Szablon v2 S3–S9 — w skrócie, w cenie / poza ceną, dla kogo / nie, przebieg dnia, przewodnicy, 4 kroki, cena i depozyt | M | sonnet | done | FA-1.53 |
 | FA-1.55 | Szablon v2 S10–S14 + formularz 3-krokowy → `inquiries` + `brief`; recenzje z linkiem, mapa, sezon, FAQ | L | opus | done | FA-1.54 |
 | FA-1.56 | Admin — zakładka v2: przewodnicy (wielu), tryb, cennik, pola treści, `page_version`, aliasy slugów | L | opus | done | FA-1.50 |
-| FA-1.57 | Pilot v2 — jedna strona NZ na `page_version=2` (prod), 14 dni pomiaru v1 vs v2; robi tj | S | — (człowiek) | in_progress | FA-1.51, FA-1.53, FA-1.54, FA-1.55, FA-1.56, FA-1.59 |
+| FA-1.57 | Pilot v2 — jedna strona NZ na `page_version=2` (prod), 14 dni pomiaru v1 vs v2; robi tj | S | — (człowiek) | dropped | FA-1.51, FA-1.53, FA-1.54, FA-1.55, FA-1.56, FA-1.59 |
 | FA-1.58 | Flaga `RESEND_DEV_FAKE` na każdej wysyłce maili (`sendEmail()`, cron `offer-sla`) + odmowa startu na prod z flagą; `docs/05` §10 | S | sonnet | done | — |
 | FA-1.59 | Recenzje v2 — zgoda na publikację, `experience_id` przy tworzeniu linku, backfill na prod, S10 tylko ze zgodą | L | opus | done | — |
 | FA-1.60 | Lejek v2 mierzalny — eventy GA4 `experience_view`/`section_view`/`form_open`/`form_step` + `page_version`/`page_slug` przy `SUBMIT_LEAD_FORM`; `inquiries.page_version`/`page_slug`; pola w adminie | M | opus | done | FA-1.57 |
@@ -102,7 +102,7 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.67 | Tor jedną komendą — `scripts/lane.sh`: własny worktree, baza, porty i env; testy i obrazki bez portów na sztywno | M | sonnet | done | — |
 | FA-1.68 | Opinie klientów — tabela `testimonials` (źródło Trustpilot/direct + link, zgoda, kolejność) + admin `/admin/testimonials` z uploadem do `guide-photos/testimonials/` | L | opus | done | — |
 | FA-1.69 | Baner z jedną opinią — strona główna + zastępstwo za pusty S10 na v2 i hubie (kraj strony → ogólna; „Read on Trustpilot ›”) | M | sonnet | done | FA-1.68 |
-| FA-1.70 | Treści opinii — zgody klientów, warunki Trustpilota, 3–5 opinii w adminie na prod; robi tj | S | — (człowiek) | todo | FA-1.68 |
+| FA-1.70 | Treści opinii — zgody klientów, warunki Trustpilota, 3–5 opinii w adminie na prod; robi tj | S | — (człowiek) | dropped | FA-1.68 |
 | FA-1.71 | Zdjęcie w opinii — wybór w adminie „na górze" / „z boku" (`testimonials.photo_layout`), baner rysuje pionowe zdjęcie kolumną z boku | S | opus | done | FA-1.68, FA-1.69 |
 | FA-1.72 | Auto-wysyłka odwrócona — wysyła domyślnie, STOP tylko przy krytycznym naruszeniu; score informacyjny, bez bramki destination, sufit 20, sędzia widzi to samo co szkic, bez uciętego JSON | M | opus | done | FA-1.47, FA-1.48 |
 | FA-1.73 | Szkic — imię guida wolno, dostępności nie; tytuł wycieczki to wskazówka, rejon/styl z wiadomości klienta (South Island ≠ Southland, Highland ≠ wybór klienta); luka Queenstown = wprost + Southland | M | opus | done | FA-1.72 |
@@ -128,7 +128,7 @@ Branch `stage-1`, Supabase preview branch, **one `db push` at the end** — `REB
 | FA-1.95 | Log zdarzeń tylko dla serwera — zamknięty odczyt `inquiry_events` sesją (`anon`, `authenticated`) | S | opus | done (PR #197) | — |
 | FA-1.96 | Strony z tokenem bez skryptów zewnętrznych — `/offers/`, `/reviews/`, `/invite/`, `/guide-intake/` + przegląd `?token=`/`?code=` | S | sonnet | done (PR #202) | FA-M.04 |
 | FA-1.97 | Blog w nowym stylu — artykuł i lista wg makiety (grain), spis treści sticky, FAQ jako sekcja + `FAQPage`, dyrektywy `:::summary`/`::quote` | L | opus | done | — |
-| FA-1.98 | Edytor bloga — „Wstaw zdjęcie” w treści, alt obowiązkowy, autor i „Last checked” per wpis, „Report an outdated rule” | M | opus | todo | FA-1.97 |
+| FA-1.98 | Edytor bloga — „Wstaw zdjęcie” w treści, alt obowiązkowy, autor i „Last checked” per wpis, „Report an outdated rule” | M | opus | dropped | FA-1.97 |
 | FA-1.99 | Strona oferty v2 na mobile — bez kalkulatora w treści, dolny pasek w nowym stylu otwiera krok 1, formularz w nowych kolorach | M | sonnet | done | — |
 | FA-1.18 | Środowisko dev — projekt Supabase `fjordanglers-dev` (Free) z migracjami i seedem; Vercel Preview na dev, tylko `sk_test` i flagi fake | M | sonnet | done | FA-1.75 |
 | FA-1.19 | Skan sekretów w CI — gitleaks (wersja + sha256) jako bramka na PR; jednorazowy skan całej historii | S | sonnet | done | — |
@@ -151,18 +151,18 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.08 | Konta przewodników — zaproszenie, logowanie, reset, sesje (zakres wg audytu) | L | opus | done (PR #196) | FA-M.02 |
 | FA-M.09 | Kalendarz 1 — synchronizacja zajętości, Apple (link udostępniania), strona „Connect” przez podpisany link | L | opus | done | — |
 | FA-M.10 | Kalendarz 2 — „Connect with Google” (OAuth, odczyt zajętości, tokeny) | L | opus | done (PR #206) | FA-M.09, FA-M.11 |
-| FA-M.11 | Zgłoszenia zewnętrzne — klucze VAPID do push + env (szablon Mety odpada, Google zrobione); robi tj | S | — (człowiek) | todo | — |
+| FA-M.11 | Zgłoszenia zewnętrzne — klucze VAPID do push + env (szablon Mety odpada, Google zrobione); robi tj | S | — (człowiek) | done | — |
 | FA-M.12 | PWA + web push — instalacja, zgoda, push przy nowym zleceniu | L | opus | done (PR #216) | FA-M.08 |
 | FA-M.13 | Panel przewodnika — zlecenia, podgląd kalendarza, „Connect” w koncie | M | sonnet | done (PR #207) | FA-M.08, FA-M.03, FA-M.09, FA-M.10 |
 | FA-M.14 | Poprawki panelu przewodnika po teście — banery (i), logo, bez blokady sezonu, „Open FjordAnglers app” po podłączeniu kalendarza z linku, link zaproszenia z ekranu bez listingu, logowanie Google schowane | M | sonnet | done (PR #221) | — |
 | FA-M.15 | Reset hasła z `await` na wysyłce + strona lądowania (GET nie zużywa tokenu); retry z `Idempotency-Key` we wspólnym `sendEmail`; maile po depozycie do wędkarza/przewodnika wyłączone | M | sonnet | done (PR #220) | — |
 | FA-M.16 | ADR-0006 — przedpłata przewodnika przez Stripe Connect, FA jako agent; aktualizacja `CLAUDE.md` i ADR-0001 | S | sonnet | done (PR #238) | — |
-| FA-M.17 | Ustawienia Stripe Connect — profil platformy, kraje (EOG, UK, CH, US, CA), branding, zdarzenia kont na `brilliant-glow`, test przelewu do konta IS; robi tj | S | — (człowiek) | blocked | — |
-| FA-M.18 | Konto wypłat przewodnika (backend) — konto Connect (Accounts v2, recipient), link do weryfikacji, stan konta z webhooka + `audit_log` | L | opus | blocked | FA-M.16, FA-M.17 |
-| FA-M.19 | Panel przewodnika — sekcja „Get paid through FjordAnglers” (stan, przycisk weryfikacji); stan w adminie przewodnika | M | sonnet | blocked | FA-M.18 |
-| FA-M.20 | Link depozytu z przedpłatą przewodnika — pole w panelu, przelew po płatności (przedpłata − dokładna prowizja Stripe), zapis podziału, przychód FA = depozyt − przedpłata | L | opus | blocked | FA-M.18 |
-| FA-M.21 | Zwrot depozytu z przedpłatą — przycisk w adminie, pełny zwrot + cofnięcie przelewu, roszczenie przy nieudanym cofnięciu | M | sonnet | blocked | FA-M.20 |
-| FA-M.22 | Treści modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności, potwierdzenie z rozbiciem | S | sonnet | blocked | FA-M.16 |
+| FA-M.17 | Ustawienia Stripe Connect — profil platformy, kraje (EOG, UK, CH, US, CA), branding, zdarzenia kont na `brilliant-glow`, test przelewu do konta IS; robi tj | S | — (człowiek) | dropped | — |
+| FA-M.18 | Konto wypłat przewodnika (backend) — konto Connect (Accounts v2, recipient), link do weryfikacji, stan konta z webhooka + `audit_log` | L | opus | dropped | FA-M.16, FA-M.17 |
+| FA-M.19 | Panel przewodnika — sekcja „Get paid through FjordAnglers” (stan, przycisk weryfikacji); stan w adminie przewodnika | M | sonnet | dropped | FA-M.18 |
+| FA-M.20 | Link depozytu z przedpłatą przewodnika — pole w panelu, przelew po płatności (przedpłata − dokładna prowizja Stripe), zapis podziału, przychód FA = depozyt − przedpłata | L | opus | dropped | FA-M.18 |
+| FA-M.21 | Zwrot depozytu z przedpłatą — przycisk w adminie, pełny zwrot + cofnięcie przelewu, roszczenie przy nieudanym cofnięciu | M | sonnet | dropped | FA-M.20 |
+| FA-M.22 | Treści modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności, potwierdzenie z rozbiciem | S | sonnet | dropped | FA-M.16 |
 
 ## Stage 7 — front: strony z sekcji (Islandia, grudzień 2026)
 
@@ -177,7 +177,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.07 | `/iceland/trips` + „Get my suggestion” jako zapytanie; treść migracją, ukryta | M | sonnet | done (PR #234) | FA-7.04 |
 | FA-7.08 | `/iceland/multi-day` — slider planów (filtry, talia), noclegi, formularz bez budżetu; treść migracją, ukryta | L | opus | done | FA-7.04 |
 | FA-7.09 | Islandzkie oferty v2 → nowe strony: 301 ze starych adresów i ?country=Iceland na /iceland/trips, karta + obszar całej Islandii na /trips, wyjątek profili przewodników, archiwizacja migracją (kod → migracja) | M | sonnet | done | FA-7.07 |
-| FA-7.10 | Pomiar i gclid na `/iceland/*` przed kampanią IS: `page_view`, `form_open`/`form_submit` z `form_type`, podgląd bez pomiaru, JSON-LD | M | opus | review | FA-7.04, FA-7.07, FA-7.08 |
+| FA-7.10 | Pomiar i gclid na `/iceland/*` przed kampanią IS: `page_view`, `form_open`/`form_submit` z `form_type`, podgląd bez pomiaru, JSON-LD | M | opus | done | FA-7.04, FA-7.07, FA-7.08 |
 | FA-7.11 | Fundament CMS pod tory równoległe — cały schemat, adresy i odczyt w jednym PR, bez zmiany strony | L | opus | done | — |
 | FA-7.12 | Wspólne sekcje i kalendarze sezonu w panelu — jedna treść na wybranych stronach CMS | M | sonnet | done (PR #255) | FA-7.11, FA-1.67 |
 | FA-7.13 | Strona CMS dla experience'u — tworzenie obok starej, podgląd, przełącznik stara/nowa z cofnięciem, adres bez zmian | L | opus | done | FA-7.11, FA-1.67 |
@@ -186,8 +186,8 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.16 | Wgranie 19 stron experience'ów — 2 wzorcowe, potem reszta; ukryte; Coyhaique archiwizowane | L | opus | done | FA-7.12, FA-7.13, FA-7.15 |
 | FA-7.17 | Koniec szablonów v1 i v2 — usunięcie starych stron i starego edytora treści | M | sonnet | todo | FA-7.16 |
 | FA-7.21 | Formularze zapytania: widoczny checkbox newslettera (zapis przez FA-7.20) + pole telefonu z wyborem kraju na gotowej bibliotece; poprawka podwójnego „Create Link” (zrobiona, PR 313) | M | sonnet | todo | FA-7.20 |
-| FA-7.18 | Agent mailowy odpowiada na zapytania ze stron /iceland/* (bez oferty); telefon wymagany w ich formularzach | M | sonnet | review | FA-7.13 |
-| FA-7.19 | Nowy branding maili (krem, logo, grain, karta-bilet, sygnet w stopce listu) + teksty maili do klienta w nowym panelu (`email_templates`) + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce z panelu | XL | fable (zatwierdzony) | review (PR #292, #293) | FA-A.04 |
+| FA-7.18 | Agent mailowy odpowiada na zapytania ze stron /iceland/* (bez oferty); telefon wymagany w ich formularzach | M | sonnet | done | FA-7.13 |
+| FA-7.19 | Nowy branding maili (krem, logo, grain, karta-bilet, sygnet w stopce listu) + teksty maili do klienta w nowym panelu (`email_templates`) + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce z panelu | XL | fable (zatwierdzony) | done (PR #292, #293) | FA-A.04 |
 | FA-7.20 | Strona „Season two” pod /2027 (teksty w nowym panelu) + dwa zapisy na newsletter z potwierdzeniem mailem: ogólny i „Season one crew” (10%) | L | opus | done | FA-7.19 |
 
 Tory równoległe FA-1.67, FA-7.11–7.17 (kto, gdzie, które pliki, kolejność merge): [`_cms-tory.md`](_cms-tory.md).
