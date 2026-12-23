@@ -426,6 +426,33 @@ client's; the panel shows it, computed from a deposit paid in 2026 (`listSignups
 | The token in the link is not in the database, only its SHA-256 | `newsletter_signups_token_hash_shape` |
 | An address is stored in lower case, with the consent text the person saw | CHECK constraints |
 
+### Added in FA-7.22 — newsletters from the panel
+
+Migration `20261223160000_fa_7_22_newsletters.sql`.
+
+```
+newsletters (id PK, status, subject, inbox_text, content jsonb, signature, html, body_text, tested_hash, tested_at,
+             scheduled_at, sending_at, campaign_requested_at, sent_at, recipient_count, resend_broadcast_id UNIQUE,
+             failure, created_at, created_by, updated_at, updated_by, sent_by)
+```
+
+One row per newsletter. `draft -> scheduled -> sending -> sent | failed`, or `draft -> sending` for "Send" now.
+`content` is what the panel edits (top graphic and blocks, plain texts only); `html` and `body_text` are the mail
+as it goes out. The recipients are not stored here: they are the confirmed rows of `newsletter_signups`.
+
+| Rule | Enforced by |
+|---|---|
+| Only a draft can be edited or removed; nothing about a sent one changes | `newsletters_guard` (BEFORE INSERT/UPDATE/DELETE) |
+| Nothing is scheduled or sent unless exactly this mail went out as a test, and it holds the unsubscribe link | `newsletters_tested_as_sent` (`tested_hash` = `newsletter_content_hash()`) |
+| Once Resend was asked for the campaign (`campaign_requested_at`), the row never becomes a draft again | `newsletters_guard` |
+| `admin` and `staff` read, only the server writes | grants + policy on `newsletters` |
+| Every status change, new draft and removed draft is in `audit_log` | `newsletters_audit`; a draft is removed through `newsletter_delete_draft()` |
+
+**Bucket `newsletter-images`** — public, 5 MB a file, JPG, PNG, GIF, WebP. No browser role writes to it; a file gets in
+through a signed address issued after `requireStaff()`, or from the server.
+**`site_pages`, row `newsletter`** — the texts of the footer (`footerReason`, `footerUnsubscribe`, `footerCompany`).
+It is not a page and is never visible.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),
