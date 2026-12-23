@@ -2,7 +2,7 @@
 id: FA-1.44
 title: Bateria testów sędziego auto-odpowiedzi — rozkład ocen na kilkunastu zapytaniach, przypadki brzegowe i wrogi tekst formularza
 stage: 1
-status: todo
+status: dropped
 difficulty: M
 model: sonnet
 model_approved:
@@ -72,3 +72,4 @@ git diff main...HEAD --stat -- src/lib/ai/judge-reply.ts src/lib/ai/auto-send.ts
 
 ## Notatki z realizacji
 - 2026-10-02: zadanie wynika z pytania tj o wiarygodne testy auto-odpowiedzi; wcześniejszy dowód to jedna ocena równa progowi (0.90).
+- 2026-12-23: zdjęte z tablicy (tj). Zadanie mierzyło próg 0,90, a ocena nie decyduje już o wysyłce (`decideFromVerdict`); auto-odpowiedzi działają na prod od 2026-10-08.

@@ -2,7 +2,7 @@
 id: FA-1.39
 title: Uzupełnienie historii na produkcji — tj wpisuje wpłaty, oferty, daty i przegrane wg `/admin/data-gaps`; sumy vs Stripe/księgowość
 stage: 1
-status: todo
+status: dropped
 difficulty: M
 model: — (człowiek)
 model_approved:
@@ -66,3 +66,4 @@ select type, count(*) from inquiry_events where source = 'backfill' and created_
 
 ## Notatki z realizacji
 - 2026-09-27 tj (wf-plan): cel = każdy rekord osobno (D1).
+- 2026-12-23: zdjęte z tablicy (tj): odtworzone jest to, co się dało. Stan prod: 1 wpłata bez daty, 84 zapytania z ofertą bez daty oferty, 59 przegranych bez powodu.

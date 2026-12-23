@@ -2,7 +2,7 @@
 id: FA-1.45
 title: Włączenie auto-odpowiedzi — lista kontrolna: dev, pierwsza wysyłka na własny adres, flaga na prod, monitoring, wyłączenie; robi tj
 stage: 1
-status: todo
+status: dropped
 difficulty: S
 model:
 model_approved:
@@ -56,3 +56,4 @@ curl w pętli na dev: 7 żądań w 10 minut → 429
 ```
 
 ## Notatki z realizacji
+- 2026-12-23: zdjęte z tablicy (tj): całe AI robimy od nowa. Auto-odpowiedzi działają na prod od 2026-10-08. Limit żądań na `POST /api/inquiries` nie jest włączony (brak zmiennych Upstash w Vercelu): wiersz FA-1.45 w `docs/deferred-tasks.md`.

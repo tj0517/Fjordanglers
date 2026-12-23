@@ -2,7 +2,7 @@
 id: FA-M.17
 title: Ustawienia Stripe Connect (robi tj) — profil platformy, kraje, branding, zdarzenia kont, test na koncie z Islandii
 stage: M
-status: blocked
+status: dropped
 difficulty: S
 model: —
 model_approved:
@@ -53,3 +53,4 @@ Notatki z realizacji poniżej (id transferu testowego, lista zdarzeń, lista kra
 
 ## Notatki z realizacji
 - **2026-12-16, tj:** wstrzymane — szukamy uniwersalnego rozwiązania wypłat.
+- 2026-12-23: zdjęte z tablicy (tj) razem z całym planem wypłat przez Stripe Connect (FA-M.17–M.22); nowe rozwiązanie dostanie nowe zadania.
