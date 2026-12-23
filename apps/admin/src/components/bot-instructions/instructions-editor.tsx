@@ -59,13 +59,14 @@ function HistoryPanel({
   kind,
   onRestore,
   onView,
-  restoring,
+  busy,
   refreshTick,
 }: {
   kind:        Kind
   onRestore:   (auditId: string, isInitial: boolean) => void
   onView:      (body: string) => void
-  restoring:   boolean
+  /** All blocking states: switching, saving, restoring, trying. Disables restore button. */
+  busy:        boolean
   refreshTick: number
 }) {
   const [open, setOpen] = useState(false)
@@ -102,7 +103,7 @@ function HistoryPanel({
         type="button"
         onClick={toggle}
         className="text-[13px] text-primary underline-offset-2 hover:underline"
-        disabled={restoring}
+        disabled={busy}
       >
         Change history {open ? '▲' : '▼'}
       </button>
@@ -130,8 +131,8 @@ function HistoryPanel({
               </span>
               <div className="flex shrink-0 items-center gap-2">
                 <Button size="sm" onClick={() => onView(entry.body)}>View</Button>
-                <Button size="sm" tone="primary" onClick={() => onRestore(entry.auditId, entry.isInitial)} disabled={restoring}>
-                  {restoring ? 'Restoring…' : 'Restore'}
+                <Button size="sm" tone="primary" onClick={() => onRestore(entry.auditId, entry.isInitial)} disabled={busy}>
+                  Restore
                 </Button>
               </div>
             </div>
@@ -148,14 +149,17 @@ export function InstructionsEditor({
   kind: initialKind,
   initialEntry,
   initialNoEntry,
+  initialLoadError,
   oldPanelUrl,
 }: {
-  kind:            Kind
-  initialEntry:    ActiveKnowledgeEntry | null
+  kind:             Kind
+  initialEntry:     ActiveKnowledgeEntry | null
   /** True when there is no single active entry (zero or several). False for a DB error. */
-  initialNoEntry:  boolean
+  initialNoEntry:   boolean
+  /** Non-null when the server-side initial load failed (DB / connection error). */
+  initialLoadError: string | null
   /** Absolute URL to the site — used to build the old-panel link. */
-  oldPanelUrl:     string
+  oldPanelUrl:      string
 }) {
   const router = useRouter()
 
@@ -170,9 +174,9 @@ export function InstructionsEditor({
   const [body, setBody] = useState(initialEntry?.body ?? '')
   const [savedBody, setSavedBody] = useState(initialEntry?.body ?? '')
   const [updatedAt, setUpdatedAt] = useState(initialEntry?.updatedAt ?? '')
-  // B4/B5: noEntry and loadError are per-tab state, not static props
+  // noEntry and loadError are per-tab state, not static props (B4: load error from page)
   const [noEntry, setNoEntry] = useState(initialNoEntry)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(initialLoadError ?? null)
 
   // B10: last-change header state — updated after save/restore without a reload
   const [lastChangedBy, setLastChangedBy] = useState(initialEntry?.updatedBy ?? null)
@@ -213,18 +217,34 @@ export function InstructionsEditor({
       .catch(() => setInquiriesError('Could not load inquiries.'))
   }, [])
 
-  // ─── Tab switch (B3: kind, entry, text, version switch together) ─────────────
+  // ─── Tab switch (kind, entry, text, version switch together) ────────────────
+
+  // Applies a load result to all per-tab state at once.
+  function applyKindResult(next: Kind, result: LoadResult) {
+    setActiveKind(next)
+    if (result.ok) {
+      setEntry(result.entry); setBody(result.entry.body); setSavedBody(result.entry.body)
+      setUpdatedAt(result.entry.updatedAt); setLastChangedBy(result.entry.updatedBy); setLastChangedAt(result.entry.updatedAt)
+      setNoEntry(false); setLoadError(null)
+    } else if (result.noEntry) {
+      setEntry(null); setBody(''); setSavedBody(''); setUpdatedAt('')
+      setLastChangedBy(null); setLastChangedAt('')
+      setNoEntry(true); setLoadError(null)
+    } else {
+      setEntry(null); setBody(''); setSavedBody(''); setUpdatedAt('')
+      setLastChangedBy(null); setLastChangedAt('')
+      setNoEntry(false); setLoadError(result.message)
+    }
+  }
 
   async function switchKind(next: Kind) {
-    if (next === activeKind || switching) return
+    // B1: block while any async operation is in flight, not just switching
+    if (next === activeKind || switching || saving || trying || restoring) return
     if (!askDiscard(dirty)) return
 
     const gen = ++switchGenRef.current
     setSwitching(true)
-    setMessage(null)
-    setTryResult(null)
-    setTryError(null)
-    setViewBody(null)
+    setMessage(null); setTryResult(null); setTryError(null); setViewBody(null)
 
     const { loadBotInstruction } = await import('@/actions/bot-instructions')
     const result = await loadBotInstruction({ kind: next })
@@ -234,38 +254,24 @@ export function InstructionsEditor({
     if (gen !== switchGenRef.current) return
 
     setSwitching(false)
-    // Now switch kind and update all state together.
-    setActiveKind(next)
-    if (result.ok) {
-      setEntry(result.entry)
-      setBody(result.entry.body)
-      setSavedBody(result.entry.body)
-      setUpdatedAt(result.entry.updatedAt)
-      setLastChangedBy(result.entry.updatedBy)
-      setLastChangedAt(result.entry.updatedAt)
-      setNoEntry(false)
-      setLoadError(null)
-    } else if (result.noEntry) {
-      setEntry(null)
-      setBody('')
-      setSavedBody('')
-      setUpdatedAt('')
-      setLastChangedBy(null)
-      setLastChangedAt('')
-      setNoEntry(true)
-      setLoadError(null)
-    } else {
-      setEntry(null)
-      setBody('')
-      setSavedBody('')
-      setUpdatedAt('')
-      setLastChangedBy(null)
-      setLastChangedAt('')
-      setNoEntry(false)
-      setLoadError(result.message)
-    }
+    applyKindResult(next, result)
     // B13: use ?tab= (consistent with Tabs component and pickTab())
     router.replace(`/bot-settings/instructions${next === 'tone' ? '?tab=tone' : ''}`, { scroll: false })
+  }
+
+  // B3: Retry on load error — load the current tab directly (no double-switch closure).
+  function retryCurrentKind() {
+    const kind = activeKind
+    const gen = ++switchGenRef.current
+    setSwitching(true); setLoadError(null)
+    void (async () => {
+      const { loadBotInstruction } = await import('@/actions/bot-instructions')
+      const result = await loadBotInstruction({ kind })
+        .catch((): LoadResult => ({ ok: false, noEntry: false, message: 'Connection error.' }))
+      if (gen !== switchGenRef.current) return
+      setSwitching(false)
+      applyKindResult(kind, result)
+    })()
   }
 
   // ─── Save ────────────────────────────────────────────────────────────────────
@@ -361,19 +367,6 @@ export function InstructionsEditor({
     ? `Last change: ${lastChangedBy}, ${formatDate(lastChangedAt)}`
     : undefined
 
-  // B1: HistoryPanel gets key={activeKind} so it re-mounts on tab change and
-  // never shows the previous tab's history entries.
-  const historyPanel = entry != null ? (
-    <HistoryPanel
-      key={activeKind}
-      kind={activeKind}
-      onView={setViewBody}
-      onRestore={restore}
-      restoring={restoring}
-      refreshTick={refreshTick}
-    />
-  ) : null
-
   const header = (
     <PageHeader
       crumbs={[['Bot settings', '/bot-settings'], ['Bot instructions']]}
@@ -391,19 +384,30 @@ export function InstructionsEditor({
     />
   )
 
-  // B3: while switching, disable all actions
+  // All blocking states: disables textarea, buttons, and history restore.
   const busy = switching || saving || restoring || trying
 
-  // B5: load error (DB / connection error)
+  // HistoryPanel gets key={activeKind} so it re-mounts on tab change and
+  // never shows the previous tab's history entries.
+  const historyPanel = entry != null ? (
+    <HistoryPanel
+      key={activeKind}
+      kind={activeKind}
+      onView={setViewBody}
+      onRestore={restore}
+      busy={busy}
+      refreshTick={refreshTick}
+    />
+  ) : null
+
+  // Load error (DB / connection error) — Retry loads the current tab directly
   if (loadError != null) {
     return (
       <>
         {header}
         <PageBody>
           <p className="text-[13.5px] text-danger" role="alert">{loadError}</p>
-          <Button onClick={() => { setLoadError(null); void switchKind(activeKind === 'instructions' ? 'tone' : 'instructions').then(() => switchKind(activeKind)) }}>
-            Retry
-          </Button>
+          <Button onClick={retryCurrentKind}>Retry</Button>
         </PageBody>
       </>
     )

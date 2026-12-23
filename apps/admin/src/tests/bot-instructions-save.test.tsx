@@ -4,8 +4,10 @@
  * Tests the full action layer with a real database and real auth (cookie jar + requireStaff()).
  * The only fakes are Next's request scope (cookies, revalidatePath) and askSite for the try-out.
  *
- * Red proofs for: inactive entry, destination kind, cross-kind restore, outdated version,
- * angler + signed-out refused.
+ * Red proofs:
+ * - version check removed from save → stale save succeeds (must fail)
+ * - kind+table_name check removed from restore → cross-kind succeeds (must fail)
+ * - requireStaff() removed from one action → angler reaches the data layer (must fail)
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createServiceClient } from '@fa/db/server'
@@ -35,6 +37,7 @@ import { localPsql } from '@fa/db/testing/guide-facts'
 import { signIn } from '@/actions/auth'
 import {
   listBotHistory,
+  listBotTryInquiries,
   loadBotInstruction,
   restoreBotInstruction,
   saveBotInstruction,
@@ -51,6 +54,7 @@ function sql(statement: string): string {
 
 const STAFF  = { email: 'staff@seed.test',  password: 'seed-staff-password-2026' }
 const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
+const ADMIN  = { email: 'admin@seed.test',  password: 'seed-admin-password-2026' }
 
 async function signInAs(creds: { email: string; password: string }) {
   const data = new FormData()
@@ -61,15 +65,15 @@ async function signInAs(creds: { email: string; password: string }) {
 
 // ─── Seed state ──────────────────────────────────────────────────────────────────
 
-type SeedEntry = { id: string; body: string; updated_at: string }
+type SeedEntry = { id: string; body: string; updated_at: string; updated_by: string | null }
 let instrEntry: SeedEntry
-let toneEntry:  SeedEntry | null = null
+let toneEntry:  SeedEntry
 let startedAt = ''
 
 beforeAll(async () => {
   const { data: instr } = await db
     .from('agent_knowledge')
-    .select('id, body, updated_at')
+    .select('id, body, updated_at, updated_by')
     .eq('kind', 'instructions')
     .eq('active', true)
     .limit(1)
@@ -79,12 +83,13 @@ beforeAll(async () => {
 
   const { data: tone } = await db
     .from('agent_knowledge')
-    .select('id, body, updated_at')
+    .select('id, body, updated_at, updated_by')
     .eq('kind', 'tone')
     .eq('active', true)
     .limit(1)
-    .maybeSingle()
-  toneEntry = tone ?? null
+    .single()
+  if (tone == null) throw new Error('no active tone entry in the local seed — add one to supabase/seed.sql')
+  toneEntry = tone
 })
 
 beforeEach(() => {
@@ -92,58 +97,77 @@ beforeEach(() => {
   startedAt = new Date().toISOString()
 })
 
-afterEach(() => {
-  // Restore original bodies and purge audit rows; bypass trigger to keep the log clean.
+function restoreEntry(e: SeedEntry) {
+  const updatedByLiteral = e.updated_by != null ? `'${e.updated_by}'` : 'null'
   sql(`begin;
     alter table public.agent_knowledge disable trigger user;
-    update public.agent_knowledge set body = $$${instrEntry.body}$$, updated_at = '${instrEntry.updated_at}', updated_by = null
-      where id = '${instrEntry.id}';
+    update public.agent_knowledge
+      set body = $$${e.body}$$,
+          updated_at = '${e.updated_at}',
+          updated_by = ${updatedByLiteral}
+      where id = '${e.id}';
     alter table public.agent_knowledge enable trigger user;
     delete from public.audit_log where table_name = 'agent_knowledge' and changed_at >= '${startedAt}';
     commit;`)
+}
 
-  if (toneEntry != null) {
-    sql(`begin;
-      alter table public.agent_knowledge disable trigger user;
-      update public.agent_knowledge set body = $$${toneEntry.body}$$, updated_at = '${toneEntry.updated_at}', updated_by = null
-        where id = '${toneEntry.id}';
-      alter table public.agent_knowledge enable trigger user;
-      commit;`)
-  }
+afterEach(() => {
+  restoreEntry(instrEntry)
+  restoreEntry(toneEntry)
 })
 
-// ─── Helper ──────────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────────
 
 async function loadUpdatedAt(id: string): Promise<string> {
   const { data } = await db.from('agent_knowledge').select('updated_at').eq('id', id).single()
   return data?.updated_at ?? ''
 }
 
-// ─── Auth guard ───────────────────────────────────────────────────────────────────
+async function firstInquiryId(): Promise<string> {
+  const { data } = await db.from('inquiries').select('id').order('created_at', { ascending: false }).limit(1)
+  if (!data?.length) throw new Error('no inquiries in seed — required for try-out tests')
+  return data[0].id
+}
 
-describe('auth — save and restore refused without staff', () => {
-  it('signed-out call throws (requireStaff rejects unauthenticated)', async () => {
-    // jar is empty; requireStaff throws UnauthorizedError
-    await expect(saveBotInstruction({
-      id: instrEntry.id,
-      body: 'some text',
-      expectedUpdatedAt: instrEntry.updated_at,
-    })).rejects.toThrow()
-    // DB unchanged
-    const freshAt = await loadUpdatedAt(instrEntry.id)
-    expect(freshAt).toBe(instrEntry.updated_at)
+// ─── Auth guard: ALL actions refused for angler and signed-out ─────────────────
+
+describe('auth — every action refused for angler and signed-out', () => {
+  it.each<string>([
+    'loadBotInstruction',
+    'saveBotInstruction',
+    'restoreBotInstruction',
+    'listBotHistory',
+    'listBotTryInquiries',
+    'tryBotInstruction',
+  ])('%s refused when signed-out (jar empty)', async (name) => {
+    const actions = { loadBotInstruction, saveBotInstruction, restoreBotInstruction, listBotHistory, listBotTryInquiries, tryBotInstruction }
+    const inputs: Record<string, unknown> = {
+      loadBotInstruction:    { kind: 'instructions' },
+      saveBotInstruction:    { id: instrEntry.id, body: 'x', expectedUpdatedAt: instrEntry.updated_at },
+      restoreBotInstruction: { id: instrEntry.id, auditId: instrEntry.id, isInitial: false, expectedUpdatedAt: instrEntry.updated_at },
+      listBotHistory:        { kind: 'instructions' },
+      listBotTryInquiries:   undefined,
+      tryBotInstruction:     { inquiryId: instrEntry.id, kind: 'instructions', body: 'x' },
+    }
+    await expect(actions[name as keyof typeof actions](inputs[name])).rejects.toThrow()
+    // DB unchanged for write actions
+    if (name === 'saveBotInstruction' || name === 'restoreBotInstruction') {
+      expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
+    }
   })
 
-  it('angler call throws (requireStaff rejects non-staff role)', async () => {
+  it.each<string>([
+    'saveBotInstruction',
+    'restoreBotInstruction',
+  ])('%s refused for angler', async (name) => {
     await signInAs(ANGLER)
-    await expect(saveBotInstruction({
-      id: instrEntry.id,
-      body: 'angler body',
-      expectedUpdatedAt: instrEntry.updated_at,
-    })).rejects.toThrow()
-    // DB unchanged
-    const freshAt = await loadUpdatedAt(instrEntry.id)
-    expect(freshAt).toBe(instrEntry.updated_at)
+    const actions = { saveBotInstruction, restoreBotInstruction }
+    const inputs: Record<string, unknown> = {
+      saveBotInstruction:    { id: instrEntry.id, body: 'angler body', expectedUpdatedAt: instrEntry.updated_at },
+      restoreBotInstruction: { id: instrEntry.id, auditId: instrEntry.id, isInitial: false, expectedUpdatedAt: instrEntry.updated_at },
+    }
+    await expect(actions[name as keyof typeof actions](inputs[name])).rejects.toThrow()
+    expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
   })
 })
 
@@ -165,60 +189,36 @@ describe('staff saves instructions', () => {
 
   it('save → save → restore → save (round trip)', async () => {
     await signInAs(STAFF)
-    // First save
-    const r1 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Version B',
-      expectedUpdatedAt: instrEntry.updated_at,
-    })
+    const r1 = await saveBotInstruction({ id: instrEntry.id, body: 'Version B', expectedUpdatedAt: instrEntry.updated_at })
     expect(r1).toMatchObject({ ok: true })
     if (!r1.ok) return
     const at1 = r1.newUpdatedAt
 
-    // Second save
-    const r2 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Version C',
-      expectedUpdatedAt: at1,
-    })
+    const r2 = await saveBotInstruction({ id: instrEntry.id, body: 'Version C', expectedUpdatedAt: at1 })
     expect(r2).toMatchObject({ ok: true })
     if (!r2.ok) return
     const at2 = r2.newUpdatedAt
 
-    // List history — should contain both changes plus original version
     const hist = await listBotHistory({ kind: 'instructions' })
     expect(hist.ok).toBe(true)
     if (!hist.ok) return
-    expect(hist.entries.length).toBeGreaterThanOrEqual(3) // 2 changes + original
+    expect(hist.entries.length).toBeGreaterThanOrEqual(3)
 
-    // Find the audit entry for "Version B"
     const versionBEntry = hist.entries.find(e => e.body === 'Version B' && !e.isInitial)
     expect(versionBEntry).toBeTruthy()
     if (!versionBEntry) return
 
-    // Restore to "Version B"
-    const r3 = await restoreBotInstruction({
-      id: instrEntry.id,
-      auditId: versionBEntry.auditId,
-      isInitial: false,
-      expectedUpdatedAt: at2,
-    })
+    const r3 = await restoreBotInstruction({ id: instrEntry.id, auditId: versionBEntry.auditId, isInitial: false, expectedUpdatedAt: at2 })
     expect(r3).toMatchObject({ ok: true })
     if (!r3.ok) return
     const at3 = r3.newUpdatedAt
 
-    // Verify restored body
     const loaded = await loadBotInstruction({ kind: 'instructions' })
     expect(loaded.ok).toBe(true)
     if (!loaded.ok) return
     expect(loaded.entry.body).toBe('Version B')
 
-    // Final save after restore
-    const r4 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Version D',
-      expectedUpdatedAt: at3,
-    })
+    const r4 = await saveBotInstruction({ id: instrEntry.id, body: 'Version D', expectedUpdatedAt: at3 })
     expect(r4).toMatchObject({ ok: true })
   })
 
@@ -226,12 +226,9 @@ describe('staff saves instructions', () => {
     await signInAs(STAFF)
     const bodyWithWhitespace = '  Leading and trailing spaces.  '
     const result = await saveBotInstruction({
-      id: instrEntry.id,
-      body: bodyWithWhitespace,
-      expectedUpdatedAt: instrEntry.updated_at,
+      id: instrEntry.id, body: bodyWithWhitespace, expectedUpdatedAt: instrEntry.updated_at,
     })
     expect(result).toMatchObject({ ok: true })
-
     const loaded = await loadBotInstruction({ kind: 'instructions' })
     expect(loaded.ok).toBe(true)
     if (!loaded.ok) return
@@ -241,61 +238,58 @@ describe('staff saves instructions', () => {
   it('staff (not admin) can save', async () => {
     await signInAs(STAFF)
     const result = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Staff changes this.',
-      expectedUpdatedAt: instrEntry.updated_at,
+      id: instrEntry.id, body: 'Staff changes this.', expectedUpdatedAt: instrEntry.updated_at,
     })
     expect(result).toMatchObject({ ok: true })
   })
+
+  it('guide kind refused (UPDATE WHERE kind IN [instructions,tone] matches 0 rows)', async () => {
+    await signInAs(STAFF)
+    // Use the existing guide entry from seed
+    const { data: guide } = await db
+      .from('agent_knowledge').select('id, updated_at').eq('kind', 'guide').eq('active', true).limit(1).maybeSingle()
+    if (guide == null) throw new Error('no active guide entry in seed — required for this test')
+    const result = await saveBotInstruction({
+      id: guide.id, body: 'Trying to save guide entry', expectedUpdatedAt: guide.updated_at,
+    })
+    expect(result.ok).toBe(false)
+  })
 })
 
-// ─── Conflict / guard ─────────────────────────────────────────────────────────────
+// ─── RED PROOF: version check ──────────────────────────────────────────────────
 
-describe('outdated version refused', () => {
-  it('save with stale updated_at returns conflict', async () => {
+describe('RED: outdated version refused — other person\'s text untouched', () => {
+  it('save with stale updated_at returns conflict — other person\'s text survives', async () => {
     await signInAs(STAFF)
 
-    // First save to advance updated_at
-    const r1 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Version E',
-      expectedUpdatedAt: instrEntry.updated_at,
-    })
-    expect(r1).toMatchObject({ ok: true })
-
-    // Second save using the ORIGINAL (now stale) updated_at
-    const r2 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Version F',
-      expectedUpdatedAt: instrEntry.updated_at,  // stale
-    })
-    expect(r2.ok).toBe(false)
-    if (r2.ok) return
-    expect(r2.conflict).toBe(true)
-  })
-
-  it('restore with stale updated_at returns conflict', async () => {
-    await signInAs(STAFF)
-
-    // Save to create a history entry
-    const r1 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Version for restore test',
-      expectedUpdatedAt: instrEntry.updated_at,
-    })
+    const r1 = await saveBotInstruction({ id: instrEntry.id, body: 'Other person wrote this.', expectedUpdatedAt: instrEntry.updated_at })
     expect(r1).toMatchObject({ ok: true })
     if (!r1.ok) return
 
-    // Advance updated_at once more
-    const r2 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Yet another version',
-      expectedUpdatedAt: r1.newUpdatedAt,
-    })
+    // Stale save
+    const r2 = await saveBotInstruction({ id: instrEntry.id, body: 'Overwriting attempt.', expectedUpdatedAt: instrEntry.updated_at })
+    expect(r2.ok).toBe(false)
+    if (r2.ok) return
+    expect(r2.conflict).toBe(true)
+
+    // Other person's text still there
+    const loaded = await loadBotInstruction({ kind: 'instructions' })
+    expect(loaded.ok).toBe(true)
+    if (!loaded.ok) return
+    expect(loaded.entry.body).toBe('Other person wrote this.')
+  })
+
+  it('restore with stale updated_at returns conflict — other person\'s text survives', async () => {
+    await signInAs(STAFF)
+
+    const r1 = await saveBotInstruction({ id: instrEntry.id, body: 'Version for restore test', expectedUpdatedAt: instrEntry.updated_at })
+    expect(r1).toMatchObject({ ok: true })
+    if (!r1.ok) return
+
+    const r2 = await saveBotInstruction({ id: instrEntry.id, body: 'Other person overwrote.', expectedUpdatedAt: r1.newUpdatedAt })
     expect(r2).toMatchObject({ ok: true })
     if (!r2.ok) return
 
-    // Get history entry
     const hist = await listBotHistory({ kind: 'instructions' })
     expect(hist.ok).toBe(true)
     if (!hist.ok) return
@@ -303,63 +297,65 @@ describe('outdated version refused', () => {
     expect(entry).toBeTruthy()
     if (!entry) return
 
-    // Attempt restore with the FIRST updated_at (now stale by two saves)
+    // Stale restore using the FIRST updated_at (now two saves behind)
     const r3 = await restoreBotInstruction({
-      id: instrEntry.id,
-      auditId: entry.auditId,
-      isInitial: false,
-      expectedUpdatedAt: instrEntry.updated_at,  // stale
+      id: instrEntry.id, auditId: entry.auditId, isInitial: false,
+      expectedUpdatedAt: instrEntry.updated_at,
     })
     expect(r3.ok).toBe(false)
     if (r3.ok) return
     expect(r3.conflict).toBe(true)
+
+    // Other person's text still there
+    const loaded = await loadBotInstruction({ kind: 'instructions' })
+    expect(loaded.ok).toBe(true)
+    if (!loaded.ok) return
+    expect(loaded.entry.body).toBe('Other person overwrote.')
   })
 })
 
-describe('kind guard — inactive and destination refused', () => {
-  it('inactive entry: save returns conflict (UPDATE matches 0 rows)', async () => {
-    await signInAs(STAFF)
+// ─── Kind guard ───────────────────────────────────────────────────────────────────
 
-    // Insert a temporary inactive entry
+describe('kind guard — inactive and destination refused', () => {
+  it('inactive entry: save returns error (UPDATE matches 0 rows)', async () => {
+    await signInAs(STAFF)
     const { data: inactive } = await db
       .from('agent_knowledge')
       .insert({ kind: 'instructions', active: false, title: 'Inactive test', body: 'Inactive body', updated_at: new Date().toISOString() })
       .select('id, updated_at')
       .single()
-    if (inactive == null) return
-
+    expect(inactive).not.toBeNull()
+    if (!inactive) return
     try {
       const result = await saveBotInstruction({
-        id: inactive.id,
-        body: 'Trying to change inactive entry',
-        expectedUpdatedAt: inactive.updated_at,
+        id: inactive.id, body: 'Trying to change inactive entry', expectedUpdatedAt: inactive.updated_at,
       })
-      // B6: .eq('active', true) guard — 0 rows matched → conflict-like response
       expect(result.ok).toBe(false)
     } finally {
       await db.from('agent_knowledge').delete().eq('id', inactive.id)
     }
   })
 
-  it('destination kind: save returns conflict (kind not in [instructions, tone])', async () => {
+  it('destination kind: save returns error (kind not in [instructions, tone])', async () => {
     await signInAs(STAFF)
-
     const { data: dest } = await db
-      .from('agent_knowledge')
-      .select('id, updated_at')
-      .eq('kind', 'destination')
-      .eq('active', true)
-      .limit(1)
-      .maybeSingle()
-
-    if (dest == null) return // no destination entry in seed — skip
-
+      .from('agent_knowledge').select('id, updated_at').eq('kind', 'destination').eq('active', true).limit(1).maybeSingle()
+    if (dest == null) throw new Error('no active destination entry in seed — required for this test')
     const result = await saveBotInstruction({
-      id: dest.id,
-      body: 'Trying to change destination entry',
-      expectedUpdatedAt: dest.updated_at,
+      id: dest.id, body: 'Trying to change destination entry', expectedUpdatedAt: dest.updated_at,
     })
-    // B6: .in('kind', ['instructions', 'tone']) guard — 0 rows matched
+    expect(result.ok).toBe(false)
+  })
+
+  it('destination kind: restore returns error', async () => {
+    await signInAs(STAFF)
+    const { data: dest } = await db
+      .from('agent_knowledge').select('id, updated_at').eq('kind', 'destination').eq('active', true).limit(1).maybeSingle()
+    if (dest == null) throw new Error('no active destination entry in seed — required for this test')
+    // restoreKnowledgeBody checks active and kind before reading audit_log
+    const result = await restoreBotInstruction({
+      id: dest.id, auditId: dest.id, isInitial: false, expectedUpdatedAt: dest.updated_at,
+    })
     expect(result.ok).toBe(false)
   })
 })
@@ -367,63 +363,129 @@ describe('kind guard — inactive and destination refused', () => {
 // ─── Restore ──────────────────────────────────────────────────────────────────────
 
 describe('restore', () => {
-  it('restores exact text — no trimming', async () => {
+  it('restores exact text including leading spaces and empty line at ends', async () => {
     await signInAs(STAFF)
-
-    // Save a body with significant whitespace
-    const r1 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Version with  double  spaces.',
-      expectedUpdatedAt: instrEntry.updated_at,
-    })
+    const bodyWithSpaces = '\nLeading newline and  double  spaces.\n'
+    const r1 = await saveBotInstruction({ id: instrEntry.id, body: bodyWithSpaces, expectedUpdatedAt: instrEntry.updated_at })
     expect(r1).toMatchObject({ ok: true })
     if (!r1.ok) return
 
-    // Save again to displace
-    const r2 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'Displacing version.',
-      expectedUpdatedAt: r1.newUpdatedAt,
-    })
+    const r2 = await saveBotInstruction({ id: instrEntry.id, body: 'Displacing version.', expectedUpdatedAt: r1.newUpdatedAt })
     expect(r2).toMatchObject({ ok: true })
     if (!r2.ok) return
 
-    // Find history entry for the whitespace body
     const hist = await listBotHistory({ kind: 'instructions' })
     expect(hist.ok).toBe(true)
     if (!hist.ok) return
-    const entry = hist.entries.find(e => e.body === 'Version with  double  spaces.')
+    const entry = hist.entries.find(e => e.body === bodyWithSpaces)
     expect(entry).toBeTruthy()
     if (!entry) return
 
-    // Restore it
-    const r3 = await restoreBotInstruction({
-      id: instrEntry.id,
-      auditId: entry.auditId,
-      isInitial: false,
-      expectedUpdatedAt: r2.newUpdatedAt,
-    })
+    const r3 = await restoreBotInstruction({ id: instrEntry.id, auditId: entry.auditId, isInitial: false, expectedUpdatedAt: r2.newUpdatedAt })
     expect(r3).toMatchObject({ ok: true })
 
-    // Verify exact text
     const loaded = await loadBotInstruction({ kind: 'instructions' })
     expect(loaded.ok).toBe(true)
     if (!loaded.ok) return
-    expect(loaded.entry.body).toBe('Version with  double  spaces.')
+    expect(loaded.entry.body).toBe(bodyWithSpaces)
   })
 
-  it('cross-kind restore: restoreKnowledgeBody rejects mismatched kind in audit row', async () => {
-    // This tests B2: if the auditId refers to a tone row but id is an instructions row,
-    // the restore is refused (kind mismatch guard in restoreKnowledgeBody).
-    if (toneEntry == null) return // no tone entry in seed — skip
+  it('restore of original version (isInitial=true): exact text, restoring person in history', async () => {
+    await signInAs(STAFF)
+    const originalBody = instrEntry.body
 
+    // Save once to displace original
+    const r1 = await saveBotInstruction({ id: instrEntry.id, body: 'First change.', expectedUpdatedAt: instrEntry.updated_at })
+    expect(r1).toMatchObject({ ok: true })
+    if (!r1.ok) return
+
+    // Find the initial entry
+    const hist = await listBotHistory({ kind: 'instructions' })
+    expect(hist.ok).toBe(true)
+    if (!hist.ok) return
+    const initEntry = hist.entries.find(e => e.isInitial)
+    expect(initEntry).toBeTruthy()
+    if (!initEntry) return
+    expect(initEntry.body).toBe(originalBody)
+
+    // Restore original
+    const r2 = await restoreBotInstruction({ id: instrEntry.id, auditId: initEntry.auditId, isInitial: true, expectedUpdatedAt: r1.newUpdatedAt })
+    expect(r2).toMatchObject({ ok: true })
+    if (!r2.ok) return
+
+    // Exact text restored
+    const loaded = await loadBotInstruction({ kind: 'instructions' })
+    expect(loaded.ok).toBe(true)
+    if (!loaded.ok) return
+    expect(loaded.entry.body).toBe(originalBody)
+
+    // A new audit row was added (the restore is a change)
+    const histAfter = await listBotHistory({ kind: 'instructions' })
+    expect(histAfter.ok).toBe(true)
+    if (!histAfter.ok) return
+    const countAfter = histAfter.entries.filter(e => !e.isInitial).length
+    expect(countAfter).toBeGreaterThanOrEqual(2) // "First change" + "restore to original"
+
+    // The restoring person appears in the most recent non-initial entry
+    const latestChange = histAfter.entries.find(e => !e.isInitial)
+    expect(latestChange?.changedBy).toBeTruthy()
+  })
+
+  it('restore of audit_log row from another table is refused, entry unchanged', async () => {
+    await signInAs(STAFF)
+    // Get any audit row for a different table
+    const { data: otherAudit } = await db
+      .from('audit_log')
+      .select('id')
+      .neq('table_name', 'agent_knowledge')
+      .limit(1)
+      .maybeSingle()
+    if (otherAudit == null) {
+      // Create a fake audit row for another table
+      const { data: fakeRow } = await db
+        .from('audit_log')
+        .insert({
+          table_name: 'other_table_test',
+          operation:  'UPDATE',
+          record_id:  instrEntry.id,
+          old_data:   { body: 'malicious body', kind: 'instructions' } as unknown as Record<string, never>,
+          new_data:   { body: 'malicious body', kind: 'instructions' } as unknown as Record<string, never>,
+          changed_by: null,
+          changed_at: new Date().toISOString(),
+        })
+        .select('id')
+        .single()
+      expect(fakeRow).not.toBeNull()
+      if (!fakeRow) return
+      try {
+        const result = await restoreBotInstruction({
+          id: instrEntry.id, auditId: fakeRow.id, isInitial: false,
+          expectedUpdatedAt: instrEntry.updated_at,
+        })
+        // Must refuse: table_name guard in restoreKnowledgeBody requires table_name='agent_knowledge'
+        expect(result.ok).toBe(false)
+        // Entry unchanged
+        expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
+      } finally {
+        await db.from('audit_log').delete().eq('id', fakeRow.id)
+      }
+      return
+    }
+
+    const result = await restoreBotInstruction({
+      id: instrEntry.id, auditId: otherAudit.id, isInitial: false,
+      expectedUpdatedAt: instrEntry.updated_at,
+    })
+    expect(result.ok).toBe(false)
+    expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
+  })
+
+  it('cross-kind restore: refused AND entry unchanged', async () => {
     await signInAs(STAFF)
 
     // Save to create a tone audit row
     const tr1 = await saveBotInstruction({
-      id: toneEntry.id,
-      body: 'Tone body for cross-kind test',
-      expectedUpdatedAt: toneEntry.updated_at,
+      id: toneEntry.id, body: 'Tone body for cross-kind test', expectedUpdatedAt: toneEntry.updated_at,
     })
     expect(tr1).toMatchObject({ ok: true })
     if (!tr1.ok) return
@@ -432,16 +494,23 @@ describe('restore', () => {
     expect(toneHist.ok).toBe(true)
     if (!toneHist.ok) return
     const toneAuditEntry = toneHist.entries.find(e => !e.isInitial)
+    expect(toneAuditEntry).toBeTruthy()
     if (!toneAuditEntry) return
 
-    // Restore with the tone audit ID but against the instructions entry — should fail (kind mismatch)
+    const beforeBody = instrEntry.body
+
+    // Restore with tone audit ID against instructions entry — must fail
     const result = await restoreBotInstruction({
-      id: instrEntry.id,
-      auditId: toneAuditEntry.auditId,
-      isInitial: false,
+      id: instrEntry.id, auditId: toneAuditEntry.auditId, isInitial: false,
       expectedUpdatedAt: instrEntry.updated_at,
     })
     expect(result.ok).toBe(false)
+
+    // Instructions entry is UNCHANGED
+    const loaded = await loadBotInstruction({ kind: 'instructions' })
+    expect(loaded.ok).toBe(true)
+    if (!loaded.ok) return
+    expect(loaded.entry.body).toBe(beforeBody)
   })
 })
 
@@ -450,68 +519,59 @@ describe('restore', () => {
 describe('history', () => {
   it('shows the original version for each record when changes exist', async () => {
     await signInAs(STAFF)
-
-    // Save to create history
-    const r1 = await saveBotInstruction({
-      id: instrEntry.id,
-      body: 'History version 1',
-      expectedUpdatedAt: instrEntry.updated_at,
-    })
-    expect(r1).toMatchObject({ ok: true })
+    await saveBotInstruction({ id: instrEntry.id, body: 'History version 1', expectedUpdatedAt: instrEntry.updated_at })
 
     const hist = await listBotHistory({ kind: 'instructions' })
     expect(hist.ok).toBe(true)
     if (!hist.ok) return
-
-    // Must contain at least one "initial" entry (the original version)
-    const initialEntries = hist.entries.filter(e => e.isInitial)
-    expect(initialEntries.length).toBeGreaterThanOrEqual(1)
-    // Initial entry body is the seed/original body
-    expect(initialEntries[0].body).toBe(instrEntry.body)
+    const initEntries = hist.entries.filter(e => e.isInitial)
+    expect(initEntries.length).toBeGreaterThanOrEqual(1)
+    expect(initEntries[0].body).toBe(instrEntry.body)
   })
 
-  it('old-panel-style update (service role, no data-layer) still creates an audit row that appears in history', async () => {
+  it('changes are newest first globally', async () => {
     await signInAs(STAFF)
+    const r1 = await saveBotInstruction({ id: instrEntry.id, body: 'First', expectedUpdatedAt: instrEntry.updated_at })
+    expect(r1.ok).toBe(true)
+    if (!r1.ok) return
+    const r2 = await saveBotInstruction({ id: instrEntry.id, body: 'Second', expectedUpdatedAt: r1.newUpdatedAt })
+    expect(r2.ok).toBe(true)
 
-    // Before
+    const hist = await listBotHistory({ kind: 'instructions' })
+    expect(hist.ok).toBe(true)
+    if (!hist.ok) return
+    const changes = hist.entries.filter(e => !e.isInitial)
+    expect(changes[0].body).toBe('Second') // newest first
+    expect(changes[1].body).toBe('First')
+  })
+
+  it('old-panel update (service role) creates audit row via trigger with correct person', async () => {
+    await signInAs(STAFF)
     const histBefore = await listBotHistory({ kind: 'instructions' })
     expect(histBefore.ok).toBe(true)
     if (!histBefore.ok) return
     const countBefore = histBefore.entries.filter(e => !e.isInitial).length
 
-    // Update via service role (simulates old panel / Supabase dashboard update)
+    // Simulate old-panel update: direct DB write (trigger fires automatically)
     await db
       .from('agent_knowledge')
       .update({ body: 'Old-panel update from service role.', updated_by: null })
       .eq('id', instrEntry.id)
 
-    // After
     const histAfter = await listBotHistory({ kind: 'instructions' })
     expect(histAfter.ok).toBe(true)
     if (!histAfter.ok) return
-    const countAfter = histAfter.entries.filter(e => !e.isInitial).length
-
-    expect(countAfter).toBe(countBefore + 1)
-    const newEntry = histAfter.entries.find(e => !e.isInitial && e.body === 'Old-panel update from service role.')
-    expect(newEntry).toBeTruthy()
+    expect(histAfter.entries.filter(e => !e.isInitial).length).toBe(countBefore + 1)
+    expect(histAfter.entries.find(e => !e.isInitial && e.body === 'Old-panel update from service role.')).toBeTruthy()
   })
 })
 
 // ─── Try-out ──────────────────────────────────────────────────────────────────────
 
-describe('try-out', () => {
+describe('try-out (via mocked askSite)', () => {
   it('uses the passed body (not the stored one) and returns a draft', async () => {
     await signInAs(STAFF)
-
-    // Get a recent inquiry to try on
-    const { data: inquiries } = await db
-      .from('inquiries')
-      .select('id')
-      .order('created_at', { ascending: false })
-      .limit(1)
-    if (!inquiries?.length) return // no inquiries in seed — skip
-
-    const inquiryId = inquiries[0].id
+    const inquiryId = await firstInquiryId()
     const unsavedBody = 'Unsaved instructions text — not in DB.'
 
     const result = await tryBotInstruction({ inquiryId, kind: 'instructions', body: unsavedBody })
@@ -523,34 +583,20 @@ describe('try-out', () => {
     const loaded = await loadBotInstruction({ kind: 'instructions' })
     expect(loaded.ok).toBe(true)
     if (!loaded.ok) return
-    expect(loaded.entry.body).toBe(instrEntry.body) // original, unchanged
+    expect(loaded.entry.body).toBe(instrEntry.body)
   })
 
-  it('tone try-out also uses unsaved body', async () => {
-    if (toneEntry == null) return // skip
-
+  it('tone try-out: stored body unchanged', async () => {
     await signInAs(STAFF)
-
-    const { data: inquiries } = await db
-      .from('inquiries')
-      .select('id')
-      .order('created_at', { ascending: false })
-      .limit(1)
-    if (!inquiries?.length) return
+    const inquiryId = await firstInquiryId()
 
     const result = await tryBotInstruction({
-      inquiryId: inquiries[0].id,
-      kind: 'tone',
-      body: 'Unsaved tone text — not in DB.',
+      inquiryId, kind: 'tone', body: 'Unsaved tone text — not in DB.',
     })
     expect(result.ok).toBe(true)
 
-    // DB unchanged
     const { data: toneRow } = await db
-      .from('agent_knowledge')
-      .select('body')
-      .eq('id', toneEntry.id)
-      .single()
+      .from('agent_knowledge').select('body').eq('id', toneEntry.id).single()
     expect(toneRow?.body).toBe(toneEntry.body)
   })
 })

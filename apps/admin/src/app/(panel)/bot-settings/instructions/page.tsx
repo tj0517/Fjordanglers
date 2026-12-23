@@ -13,14 +13,16 @@ export default staffPage(async ({ searchParams }: Props) => {
 
   const result = await loadBotInstruction({ kind })
 
-  const entry          = result.ok ? result.entry : null
-  const initialNoEntry = !result.ok && 'noEntry' in result && result.noEntry === true
+  const entry             = result.ok ? result.entry : null
+  const initialNoEntry    = !result.ok && result.noEntry === true
+  const initialLoadError  = !result.ok && !result.noEntry ? result.message : null
 
   return (
     <InstructionsEditor
       kind={kind}
       initialEntry={entry}
       initialNoEntry={initialNoEntry}
+      initialLoadError={initialLoadError}
       oldPanelUrl={publicSiteUrl()}
     />
   )

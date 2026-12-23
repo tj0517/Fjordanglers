@@ -197,31 +197,22 @@ export async function listKnowledgeHistory(kind: InstructionKind): Promise<Knowl
     }
   }
 
-  // Group rows by record_id, preserving newest-first order within each group.
-  // Record order = order of first appearance in the sorted list (newest change first).
-  const byRecord = new Map<string, typeof rows>()
-  for (const r of rows) {
-    const rid = r.record_id as string
-    const group = byRecord.get(rid) ?? []
-    group.push(r)
-    byRecord.set(rid, group)
-  }
+  // All changes in global newest-first order (the query already sorts by changed_at DESC).
+  const entries: KnowledgeHistoryEntry[] = rows.map(r => ({
+    auditId:       r.id as string,
+    changedAt:     r.changed_at as string,
+    changedBy:     r.changed_by as string | null,
+    changedByName: r.changed_by != null ? (nameMap.get(r.changed_by as string) ?? null) : null,
+    body:          (r.new_data as Record<string, string>).body,
+    isInitial:     false,
+  }))
 
-  const entries: KnowledgeHistoryEntry[] = []
-  for (const [, group] of byRecord) {
-    // new_data entries, newest first
-    for (const r of group) {
-      entries.push({
-        auditId:       r.id as string,
-        changedAt:     r.changed_at as string,
-        changedBy:     r.changed_by as string | null,
-        changedByName: r.changed_by != null ? (nameMap.get(r.changed_by as string) ?? null) : null,
-        body:          (r.new_data as Record<string, string>).body,
-        isInitial:     false,
-      })
-    }
-    // Original version: old_data of the oldest audit row for this record_id.
-    const oldest = group[group.length - 1]
+  // For each distinct record_id find the oldest audit row (iterating newest-first, the
+  // last write per rid is the oldest row) and append one "Original version" per entry.
+  const oldestPerRecord = new Map<string, typeof rows[0]>()
+  for (const r of rows) oldestPerRecord.set(r.record_id as string, r)
+
+  for (const oldest of oldestPerRecord.values()) {
     entries.push({
       auditId:       oldest.id as string,
       changedAt:     oldest.changed_at as string,

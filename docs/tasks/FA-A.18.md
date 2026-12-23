@@ -65,6 +65,7 @@ Try it on an inquiry
 - Restore działa od razu, bez Try, i sam jest nową zmianą w historii (nic nie ginie).
 - Historia startuje z wdrożeniem i obejmuje zmiany ze starego panelu.
 - Dwie osoby edytują jednocześnie: druga dostaje ostrzeżenie zamiast nadpisania pierwszej.
+- Niezapisane zmiany: przełączenie zakładki i Restore obie pytają „wyrzucić niezapisane zmiany?" (tj, 2026-12-23). Zakładki są też zablokowane podczas trwającego zapisu, try lub restore.
 - Stany: pustego tekstu nie można zapisać; przy każdym błędzie (zapis lub try) pojawia się komunikat.
 - Strona informuje, że część reguł jest zaszyta w kodzie i ten tekst ich nie zmienia.
 - Poza zakresem: wiedza o krajach i przewodnikach, wyłączanie instrukcji. Zostają w starym panelu.
@@ -124,6 +125,7 @@ E2E w `apps/admin/e2e`: edit → Try → Save → View → Restore, z `PROVIDERS
 - 2026-12-23: `listRecentInquiriesForTry()` w `packages/db/src/agent-knowledge.ts` — małe zapytanie; niepotrzebna osobna funkcja w core. Odrzucono: pełen `listInquiries` z core — za ciężki.
 
 ## Notatki z realizacji
+- 2026-12-23, round 3: Niezapisane zmiany — decyzja tj: `askDiscard(dirty)` przy przełączeniu zakładki i przy Restore. Zakładki zablokowane (`switching || saving || trying || restoring`) żeby późna odpowiedź jednej operacji nie nadpisała stanu innej.
 - 2026-12-23, round 1: dodano `useUnsavedGuard` (hook `beforeunload`) i `askDiscard` (window.confirm). Ochrona działa też przy przełączeniu zakładki i przy Restore — oba używają `askDiscard(dirty)`.
 - 2026-12-16, tj: jedna strona z instrukcjami bota, Krzychu ma do niej dostęp.
 - 2026-12-23, tj (odpowiedzi na pytania z prompta FA-A.18):
