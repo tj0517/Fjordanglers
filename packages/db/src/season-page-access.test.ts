@@ -223,12 +223,12 @@ describe('the page switched off after a sign-up', () => {
 
     setVisible(false)
     expect(await getSeasonPage()).toBeNull()
-    expect(await signupStateOf(token)).toEqual({ state: 'pending', current: true })
+    expect(await signupStateOf(token)).toEqual({ state: 'pending', current: true, list: 'news' })
     expect((await getSeasonPageTexts())?.confirmHeading).toBe(JSON.parse(seeded).texts.confirmHeading)
 
     await confirmSignup(token)
     expect(sql(`select confirmed_at is not null from public.newsletter_signups where email = 'switched${DOMAIN}'`)).toBe('t')
-    expect(await signupStateOf(token)).toEqual({ state: 'confirmed', current: true })
+    expect(await signupStateOf(token)).toEqual({ state: 'confirmed', current: true, list: 'news' })
     expect(await getSeasonPage()).toBeNull()
   })
 })

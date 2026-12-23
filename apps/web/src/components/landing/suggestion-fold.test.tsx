@@ -8,7 +8,7 @@
  *   - a link to #suggest unfolds it, also when the hash already is #suggest;
  *   - after sending it stays unfolded with the thank-you.
  */
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach, beforeAll } from 'vitest'
 import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
 import type { LandingPage, LandingSection } from '@fa/db/shared/landing/page'
 
@@ -17,6 +17,10 @@ vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
 vi.mock('@/lib/gtag', () => ({ trackSubmitLeadForm: vi.fn() }))
 
 import LandingPageView from './landing-page-view'
+import { loadPhoneField } from '@/lib/forms/phone'
+
+// The phone field is fetched on demand; here it is loaded before the forms are drawn (its plain stand-in: phone-field.test.tsx).
+beforeAll(() => loadPhoneField())
 
 const suggestion: LandingSection = {
   id: 's1', type: 'suggestion', position: 1, visible: true, background: 'grain',
@@ -113,7 +117,7 @@ describe('"Get my suggestion" — folded by default', () => {
     cont(); cont()
     fireEvent.change(within(form()).getByLabelText(/Your name/), { target: { value: 'Ann Angler' } })
     fireEvent.change(within(form()).getByLabelText(/E-mail/), { target: { value: 'ann@example.com' } })
-    fireEvent.change(within(form()).getByLabelText(/^Phone/), { target: { value: '+44 7700 900123' } })
+    fireEvent.change(within(form()).getByLabelText(/^Phone/), { target: { value: '+44 7400 123456' } })
     await act(async () => { cont() })
     await screen.findByTestId('suggestion-done')
     expect(button().getAttribute('aria-expanded')).toBe('true')
