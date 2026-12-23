@@ -2,13 +2,14 @@
 id: FA-7.21
 title: Formularze zapytania — widoczny checkbox newslettera i pole telefonu z wyborem kraju (gotowa biblioteka); poprawka podwójnego „Create Link”
 stage: 7
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.21-form-newsletter-phone
+pr: 318
 depends_on: [FA-7.20]
 blocked_by_questions: []
 touches_db: true
@@ -87,7 +88,7 @@ Zatwierdzone przez tj 22 XII 2026. Dotyczy trzech formularzy: zapytania przy ofe
 - [x] Red proof: `94187` przy US zatrzymuje formularz z komunikatem o złym numerze i fokusem w polu.
 - [x] Tekst `SmsConsentHint` bez zmian — `git diff` nie dotyka jego treści.
 - [x] `grep -rn "no newsletter\|no marketing" apps/web/src/components` nic nie zwraca.
-- [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` oraz `pnpm knip` zielone — wklejone.
+- [x] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` oraz `pnpm knip` zielone — wklejone. Lokalnie wszystko poza `build` (testy `db` i `core` za drugim razem), `build` w CI `check` (run 51319260925); szczegóły w PR 318.
 
 ## Poza zakresem
 - Wysyłka newslettera i przenoszenie potwierdzonych adresów do Resend (deferred FA-7.20).
