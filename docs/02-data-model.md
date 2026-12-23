@@ -503,7 +503,8 @@ receives. `lines` is a list of `{name, cents}` and may be empty.
 | Each change and its event are one transaction | `assign_guide()`, `allow_no_dates()`, `set_guide_amount()` |
 | Which clients a guide sees | only `clientsForGuide()` / `clientForGuide()` in `packages/core/src/inquiries/guide-clients.ts` |
 
-**RLS:** enabled, no policy, all privileges revoked, EXECUTE for the service role only.
+**RLS:** enabled, one policy, for `service_role` only; all privileges of `anon` and `authenticated` revoked, EXECUTE for the
+service role only.
 **Closed in the same migration:** `anon` and `authenticated` have no privilege on `inquiries` and
 `inquiry_trip_details`, and the three policies that let an angler or a guide read them are gone. Everything reads
 these tables on the server, after its own check of who is asking.
