@@ -11,7 +11,6 @@ import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
 import { generateGuideRequestToken } from '@fa/core/guide-requests/token'
 import { pushJobOf } from '@fa/core/guide-requests/send'
 import { readGuideRequestChoices } from '@fa/core/guide-requests/choices'
-import { confirmGuideField } from '@fa/db/guides/fields'
 
 const jar = vi.hoisted(() => new Map<string, string>())
 const later = vi.hoisted(() => [] as (() => unknown)[])
@@ -219,17 +218,12 @@ describe('staff ask a guide from the card', () => {
 })
 
 describe('the picker', () => {
-  it('a guide whose confirmed first choice is the inquiry\'s place is on top; who has WhatsApp; the dates', async () => {
-    const id = await make(['2027-02-11', '2027-02-10'])
-    const proposed = await mia.propose('first_choice_locations', ['Westfjords', 'Iceland'])
-    await confirmGuideField(proposed, STAFF.id)
-    const choices = await readGuideRequestChoices(db, id)
+  // The order of the guides has its own tests (packages/core/src/guide-requests/choices.test.ts).
+  it('every guide, who has WhatsApp, and the dates', async () => {
+    const choices = await readGuideRequestChoices(db, await make(['2027-02-11', '2027-02-10']))
     if (choices == null) throw new Error('no choices')
-    const top = choices.guides.filter(g => g.firstChoice.length > 0)
-    expect(top.map(g => g.id)).toContain(mia.id)
-    expect(choices.guides.findIndex(g => g.id === mia.id)).toBeLessThan(choices.guides.findIndex(g => g.id === josh.id))
-    expect(choices.guides.find(g => g.id === mia.id)).toMatchObject({ firstChoice: ['Iceland'], hasWhatsApp: true })
-    expect(choices.guides.find(g => g.id === josh.id)).toMatchObject({ firstChoice: [], hasWhatsApp: false })
+    expect(choices.guides.find(g => g.id === mia.id)).toMatchObject({ name: mia.name, hasWhatsApp: true })
+    expect(choices.guides.find(g => g.id === josh.id)).toMatchObject({ name: josh.name, hasWhatsApp: false })
     expect(choices.dates).toEqual(['2027-02-10', '2027-02-11'])
   })
 })

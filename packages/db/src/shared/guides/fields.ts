@@ -11,28 +11,13 @@
  * migration of the rows.
  */
 import { COUNTRIES } from '../countries'
+import { checkFactValue, type FactCheck, type FactField } from '../facts/field'
 
 export type FieldGroup =
   | 'who' | 'cooperation' | 'contact' | 'agreement' | 'settlement' | 'scope'
   | 'licence' | 'pickup' | 'season' | 'description'
 
-interface FieldBase {
-  group: FieldGroup
-  kind:  'hard' | 'descriptive'
-}
-
-export type GuideField = FieldBase & (
-  | { type: 'text' }
-  /** A whole number, 1 or more. */
-  | { type: 'number' }
-  | { type: 'choice'; options: readonly string[] }
-  /** `day` = YYYY-MM-DD; `month-day` = MM-DD, a date that comes back every year. */
-  | { type: 'date'; precision: 'day' | 'month-day' }
-  /** Texts, in the order given, no repeats. */
-  | { type: 'list' }
-  /** Path of a stored file (FA-A.16 brings the files). */
-  | { type: 'file' }
-)
+export type GuideField = { group: FieldGroup } & FactField
 
 const hard = { kind: 'hard' } as const
 const described = { group: 'description', kind: 'descriptive', type: 'text' } as const
@@ -45,8 +30,7 @@ export const GUIDE_FIELDS = {
   base:      { group: 'who', ...hard, type: 'text' },
   languages: { group: 'who', ...hard, type: 'list' },
 
-  cooperation_status:     { group: 'cooperation', ...hard, type: 'choice', options: ['active', 'backup', 'candidate', 'off_season', 'inactive'] },
-  first_choice_locations: { group: 'cooperation', ...hard, type: 'list' },
+  cooperation_status: { group: 'cooperation', ...hard, type: 'choice', options: ['active', 'backup', 'candidate', 'off_season', 'inactive'] },
 
   contact_channels:  { group: 'contact', ...hard, type: 'list' },
   preferred_channel: { group: 'contact', ...hard, type: 'text' },
@@ -104,49 +88,7 @@ export function isGuideFieldKey(key: string): key is GuideFieldKey {
   return Object.hasOwn(GUIDE_FIELDS, key)
 }
 
-export type GuideFieldValue = string | number | string[]
-
-export type FieldCheck = { ok: true; value: GuideFieldValue } | { ok: false; error: string }
-
-/** A real calendar day. 29 February counts for a yearly date: 2024 is a leap year. */
-function isDay(text: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false
-  const date = new Date(`${text}T00:00:00Z`)
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text)
-}
-
-/**
- * Is this a value the field can hold? Returns it tidied (texts trimmed, list without blanks and
- * repeats), so the same fact always has one form and the database can tell it is already known.
- */
-export function checkFieldValue(key: GuideFieldKey, value: unknown): FieldCheck {
-  const field: GuideField = GUIDE_FIELDS[key]
-
-  if (field.type === 'number') {
-    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1
-      ? { ok: true, value }
-      : { ok: false, error: `${key}: expected a whole number, 1 or more` }
-  }
-
-  if (field.type === 'list') {
-    if (!Array.isArray(value) || !value.every(v => typeof v === 'string')) {
-      return { ok: false, error: `${key}: expected a list of texts` }
-    }
-    const items = [...new Set(value.map(v => v.trim()).filter(v => v !== ''))]
-    return items.length > 0 ? { ok: true, value: items } : { ok: false, error: `${key}: the list is empty` }
-  }
-
-  const text = typeof value === 'string' ? value.trim() : ''
-  if (text === '') return { ok: false, error: `${key}: expected a text` }
-
-  if (field.type === 'choice' && !field.options.includes(text)) {
-    return { ok: false, error: `${key}: expected one of ${field.options.join(', ')}` }
-  }
-  if (field.type === 'date') {
-    const yearly = field.precision === 'month-day'
-    if (!isDay(yearly ? `2024-${text}` : text)) {
-      return { ok: false, error: `${key}: expected ${yearly ? 'MM-DD' : 'YYYY-MM-DD'}` }
-    }
-  }
-  return { ok: true, value: text }
+/** Is this a value the field can hold? Returns it tidied (`checkFactValue`). */
+export function checkFieldValue(key: GuideFieldKey, value: unknown): FactCheck {
+  return checkFactValue(key, GUIDE_FIELDS[key], value)
 }

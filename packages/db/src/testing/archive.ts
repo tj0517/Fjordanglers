@@ -5,13 +5,7 @@
 import { openUpload } from '../archive/store'
 import { createServiceClient } from '../server'
 import { sendFile } from './archive-storage'
-import { localPsql } from './guide-facts'
-
-export function sql(query: string): string {
-  const r = localPsql(query)
-  if (!r.ok) throw new Error(r.err)
-  return r.out
-}
+import { sql } from './guide-facts'
 
 export async function uploadForTest(fileName: string, packed: Blob, actorId: string) {
   const place = await openUpload(fileName, actorId)

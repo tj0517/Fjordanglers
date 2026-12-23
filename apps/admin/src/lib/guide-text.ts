@@ -1,4 +1,5 @@
-import { GUIDE_FIELDS, type FieldGroup, type GuideField, type GuideFieldKey, type GuideFieldValue } from '@fa/db/shared/guides/fields'
+import type { FactField, FactValue } from '@fa/db/shared/facts/field'
+import type { FieldGroup, GuideFieldKey } from '@fa/db/shared/guides/fields'
 
 /** How the guide screen names and prints the field catalog. Pure: used on the server and in the browser. */
 
@@ -17,7 +18,7 @@ export const GROUP_LABELS: Record<FieldGroup, string> = {
 
 export const FIELD_LABELS: Record<GuideFieldKey, string> = {
   name: 'Name', company: 'Company', country: 'Country', region: 'Region', base: 'Base', languages: 'Languages',
-  cooperation_status: 'Status', first_choice_locations: 'First choice for locations',
+  cooperation_status: 'Status',
   contact_channels: 'Channels', preferred_channel: 'Preferred channel', response_speed: 'Response speed',
   agreement_status: 'Agreement', agreement_date: 'Date', agreement_channel: 'Channel', agreement_proof: 'Proof',
   agreement_party_name: 'Party name', agreement_party_address: 'Party address', agreement_party_number: 'Party number',
@@ -66,8 +67,8 @@ export function validityText(from: string | null, to: string | null): string {
   return to != null ? `until ${dayText(to)}` : 'no date limits'
 }
 
-export function valueText(key: GuideFieldKey, value: GuideFieldValue): string {
-  const field: GuideField = GUIDE_FIELDS[key]
+/** A field's value as text, for guides and for locations. */
+export function valueText(field: FactField, value: FactValue): string {
   if (Array.isArray(value)) return value.join(', ')
   if (field.type === 'choice') return optionText(String(value))
   if (field.type !== 'date') return String(value)

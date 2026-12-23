@@ -4,17 +4,22 @@ import { useState, useTransition } from 'react'
 import { extractFromConversations } from '@/actions/guides'
 import { Button, ErrorText } from '@/components/ui/controls'
 
-/** The card's run for one guide (FA-A.15); the action refreshes the card, with new proposals and the date. */
-export function ExtractButton({ guideId }: { guideId: string }) {
+type RunResult = { ok: true; complete: boolean; note?: string | null } | { ok: false; message: string }
+
+/** A card's run (FA-A.15, FA-A.17); the action refreshes the card, with new proposals and the date. */
+export function RunButton({ read }: { read: () => Promise<RunResult> }) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
 
   function run() {
     setError(null)
+    setNote(null)
     start(async () => {
-      const result = await extractFromConversations({ guideId }).catch(() => null)
+      const result = await read().catch(() => null)
       if (result == null || !result.ok) setError(result?.message ?? 'The conversations could not be read. Please try again.')
       else if (!result.complete) setError('Some conversations could not be read. What was found is shown; run it again later.')
+      else setNote(result.note ?? null)
     })
   }
 
@@ -22,8 +27,13 @@ export function ExtractButton({ guideId }: { guideId: string }) {
     <div className="flex flex-col items-start lg:items-end">
       <Button disabled={pending} onClick={run}>{pending ? 'Reading conversations…' : 'Extract from conversations'}</Button>
       <ErrorText>{error}</ErrorText>
+      {note != null && <p role="status" className="mt-2 text-[12.5px] text-muted">{note}</p>}
     </div>
   )
+}
+
+export function ExtractButton({ guideId }: { guideId: string }) {
+  return <RunButton read={() => extractFromConversations({ guideId })} />
 }
 
 /** The Guides list's run for every guide, one after another; each call refreshes the list. Closing the page stops it (FA-A.15). */

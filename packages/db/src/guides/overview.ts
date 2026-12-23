@@ -8,11 +8,11 @@ import { readMessageSources, type MessageSource } from '../archive/guide-message
 import { namesOf } from '../auth/names'
 import { PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
-import { GUIDE_CARD_KEYS, type GuideFieldKey, type GuideFieldValue } from '../shared/guides/fields'
+import { GUIDE_CARD_KEYS, type GuideFieldKey } from '../shared/guides/fields'
 import { readGuideAreas, type GuideArea } from './areas'
 import { lastFactRun, type LastFactRun } from './fact-runs'
-import { GuideFactError, factError } from './facts-shared'
-import { confirmGuideField, correctGuideField, readGuideFields, rejectGuideField, withdrawGuideField, type GuideFieldState } from './fields'
+import { GuideFactError, factError, type FieldDecision, type FieldState } from './facts-shared'
+import { confirmGuideField, correctGuideField, readGuideFields, rejectGuideField, withdrawGuideField } from './fields'
 import {
   confirmPriceEntry, correctPriceEntry, readPriceList, rejectPriceEntry, withdrawPriceEntry,
   type ClashAnswer, type PriceEntryContent, type StoredPriceEntry,
@@ -93,7 +93,7 @@ export async function listGuides(): Promise<GuideListItem[]> {
 export interface GuideCard {
   id:     string
   name:   string
-  fields: Record<GuideFieldKey, GuideFieldState>
+  fields: Record<GuideFieldKey, FieldState>
   prices: StoredPriceEntry[]
   areas:  GuideArea[]
   /** Names of the people who decided about something here, by id. */
@@ -141,12 +141,6 @@ async function assertOfGuide(table: 'guide_field_values' | 'guide_price_entries'
   if (error != null) throw factError(error)
   if (data?.guide_id !== guideId) throw new GuideFactError('not_found', `${table} ${id} is not of guide ${guideId}`)
 }
-
-export type FieldDecision =
-  | { kind: 'confirm' }
-  | { kind: 'correct'; value: GuideFieldValue }
-  | { kind: 'reject' }
-  | { kind: 'withdraw' }
 
 export async function decideGuideField(input: {
   guideId: string; valueId: string; decision: FieldDecision; actorId: string

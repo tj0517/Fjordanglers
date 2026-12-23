@@ -14,6 +14,7 @@
 import { randomBytes } from 'node:crypto'
 import type Stripe from 'stripe'
 import type { AskGuideFacts } from '@fa/core/ai/read-guide-facts'
+import type { AskLocationFacts } from '@fa/core/ai/read-location-facts'
 import type { AskModel } from '@fa/core/ai/read-offer'
 
 export function areProvidersFaked(): boolean {
@@ -74,5 +75,11 @@ export async function fakeDraftComplete(prompt: string): Promise<string> {
 /** The read of a guide's conversations (FA-A.15): no proposals, no tokens, no cost. */
 export const fakeGuideFacts: AskGuideFacts = async () => {
   console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: guide facts read')
+  return { answer: { items: [] }, usage: { inputTokens: 0, outputTokens: 0 }, model: 'fake' }
+}
+
+/** The read of guides' conversations for a location (FA-A.17): no proposals, no tokens, no cost. */
+export const fakeLocationFacts: AskLocationFacts = async () => {
+  console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: location facts read')
   return { answer: { items: [] }, usage: { inputTokens: 0, outputTokens: 0 }, model: 'fake' }
 }

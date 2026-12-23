@@ -51,6 +51,10 @@
       "browser": null,
       "default": "./src/numbers/read.ts"
     },
+    "./locations/extract-facts": {
+      "browser": null,
+      "default": "./src/locations/extract-facts.ts"
+    },
     "./guide-requests/*": {
       "browser": null,
       "default": "./src/guide-requests/*.ts"
