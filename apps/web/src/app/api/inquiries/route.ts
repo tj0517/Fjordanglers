@@ -53,6 +53,10 @@
  * per e-mail (checked once the body is valid). A rejected request gets 429 with
  * Retry-After and causes no database lookup, no save, no AI call and no e-mail.
  * Limits and fail-open rules: src/lib/rate-limit/inquiries.ts.
+ *
+ * Newsletter (FA-7.21): `newsletter: true` also asks for a sign-up of the address (lib/inquiry-newsletter),
+ * in `after()` like the AI work, so neither the answer nor its time tells whether the address is already
+ * on the list. A suspicious inquiry asks for none; a repeat does, under the newsletter's own limits.
  */
 
 import { NextRequest, NextResponse, after } from 'next/server'
@@ -71,6 +75,7 @@ import { normaliseFirstTouchAt, normaliseLandingPath, normaliseReferrerHost } fr
 import { env } from '@/lib/env'
 import { aiConfig, autoSendDeps } from '@/lib/core-deps'
 import { runInquiryAi } from '@/lib/inquiry-ai'
+import { signUpFromInquiry } from '@/lib/inquiry-newsletter'
 import { classifyInquiry } from '@fa/core/ai/inquiry-agent'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { REPEAT_SKIP_REASON, REPEAT_WINDOW_MS, emitAutoSendDecision, suspicionReason } from '@fa/core/ai/auto-send-guards'
@@ -132,6 +137,8 @@ const InquirySchema = z.object({
   // never a 400 (a 400 would tell a bot which field it got wrong). See suspicionReason.
   trip_notes_extra: z.unknown().optional(),
   form_elapsed_ms:  z.unknown().optional(),
+  // FA-7.21 — a consent is exactly `true`; anything else is "no", never a 400.
+  newsletter:       z.unknown().optional().transform(value => value === true),
   utm: z.object({
     utm_source:   z.string().max(200).optional(),
     utm_medium:   z.string().max(200).optional(),
@@ -163,7 +170,8 @@ function tooManyRequests(retryAfterSec: number): NextResponse {
 // ─── POST handler ─────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const ipLimit = await checkIpLimit(clientIpFromHeaders(req.headers))
+  const clientIp = clientIpFromHeaders(req.headers)
+  const ipLimit = await checkIpLimit(clientIp)
   if (ipLimit.blocked) return tooManyRequests(ipLimit.retryAfterSec)
 
   let body: unknown
@@ -191,6 +199,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // Destination country comes from the experience page, never from the request body.
   let tripCountry: string | null = null
   let pageId: string | null = null
+  let offerSlug: string | null = null
   let pageVersion: number | null = null
   // FA-7.13: on an inquiry from the CMS look (page_version 3) the page is the offer's own address.
   let pageSlug: string | null = parsed.data.page_slug ?? null
@@ -203,7 +212,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // that links to this expedition to get guide_id and title.
     const { data: expPage } = await svc
       .from('experience_pages')
-      .select('id, guide_id, experience_name, country, page_version')
+      .select('id, slug, guide_id, experience_name, country, page_version')
       .eq('trip_id', parsed.data.trip_id)
       .eq('status', 'active')
       .single()
@@ -216,6 +225,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     guideId     = expPage.guide_id
     tripCountry = expPage.country
     pageId      = expPage.id
+    offerSlug   = expPage.slug
     pageVersion = expPage.page_version
   } else if (parsed.data.experience_page_id == null) {
     // FA-7.08: no offer — only from a page whose form takes one (NO_OFFER_FORM_TYPES; page_slug is
@@ -268,6 +278,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     guideId     = expPage.guide_id
     tripCountry = expPage.country
     pageId      = expPage.id
+    offerSlug   = expPage.slug
     pageVersion = expPage.page_version
 
     // FA-7.13 (tj 2026-12-16): the CMS look's form runs on the offer's rules, and the API holds it to
@@ -425,6 +436,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   console.log(`[inquiries/POST] Created inquiry ${inquiry.id} (${parsed.data.trip_id ? `trip ${parsed.data.trip_id}` : parsed.data.experience_page_id ? `page ${parsed.data.experience_page_id}` : `landing ${parsed.data.page_slug}, no offer`})`)
+
+  if (parsed.data.newsletter && !isSuspicious) {
+    const page = {
+      offer:    pageId != null && offerSlug != null ? { id: pageId, slug: offerSlug } : null,
+      pageSlug: parsed.data.page_slug ?? null,
+      formType: parsed.data.form_type ?? null,
+    }
+    try {
+      after(() => signUpFromInquiry(svc, { email: parsed.data.angler_email, ip: clientIp, page }))
+    } catch (err) {
+      console.error(`[inquiries/POST] Could not schedule the newsletter sign-up for ${inquiry.id}:`, err)
+    }
+  }
 
   if ((env.AI_AUTO_REPLY_ENABLED || env.AI_PHASE_ENABLED) && !isRepeat && !isSuspicious) {
     const inquiryId = inquiry.id

@@ -9,6 +9,7 @@
  */
 
 import { stepFields, type StepField } from '@/lib/forms/form-steps'
+import { NO_PHONE, phoneError, type PhoneAnswer } from '@/lib/forms/phone'
 import {
   DATES_MODES as DATES_MODE_VALUES,
   MAX_BRIEF_DAYS,
@@ -22,7 +23,7 @@ export type WizardStep = 1 | 2 | 3
 /** A question of the inquiry form (the step map's `inquiry_form` keys). */
 export type InquiryQuestion = StepField<'inquiry_form'>
 
-export interface WizardAnswers {
+export interface WizardAnswers extends PhoneAnswer {
   datesMode:  DatesMode
   /** `YYYY-MM-DD`, `exact` only. */
   dateFrom:   string
@@ -50,10 +51,10 @@ export interface WizardAnswers {
   lastName:   string
   email:      string
   country:    string
- /** Required since 2026-12-13 (tj): the number FA texts about the trip. */
-  phone:      string
   /** "Anything else" — free text, optional. */
   extra:      string
+  /** FA-7.21: the newsletter checkbox; never required, never ticked for the angler. */
+  newsletter: boolean
 }
 
 /** What the page the form sits on decides about the form's own questions. */
@@ -84,8 +85,9 @@ export function initialAnswers(rules: Pick<WizardPageRules, 'minDays'>): WizardA
     lastName:   '',
     email:      '',
     country:    '',
-    phone:      '',
+    ...NO_PHONE,
     extra:      '',
+    newsletter: false,
   }
 }
 
@@ -125,17 +127,6 @@ function lastDay(dateFrom: string, days: number): string | undefined {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** The fewest digits a phone number can have and still be one (with or without a country code). */
-const MIN_PHONE_DIGITS = 7
-
-/**
- * The phone rule of every inquiry form (the wizard, and since FA-7.18 "Plan your trip" and "Get my
- * suggestion"): required, at least 7 digits. The error, or undefined when the number passes.
- */
-export function phoneError(phone: string): string | undefined {
-  return phone.replace(/\D/g, '').length < MIN_PHONE_DIGITS ? 'A number we can text you on about the trip.' : undefined
-}
-
 /**
  * Field name → what is wrong with it, for the step the angler is on. An empty object means
  * the step may be left. Messages are shown next to the field, so they say what to do.
@@ -160,6 +151,7 @@ export const QUESTION_KEYS = {
   country:  ['country'],
   phone:    ['phone'],
   extra:    [],
+  newsletter: [],
 } as const satisfies Record<InquiryQuestion, readonly (keyof WizardAnswers)[]>
 
 /** The error keys of a step, in display order (the step map's question order). */
@@ -334,7 +326,11 @@ export function loadAnswers(experiencePageId: string, fallback: WizardAnswers): 
       email:      str(v.email, fallback.email),
       country:    str(v.country, fallback.country),
       phone:      str(v.phone, fallback.phone),
+      phoneCountry:       typeof v.phoneCountry === 'string' && /^[A-Z]{2}$/.test(v.phoneCountry) ? v.phoneCountry : fallback.phoneCountry,
+      phoneCountryPicked: bool(v.phoneCountryPicked, fallback.phoneCountryPicked),
       extra:      str(v.extra, fallback.extra),
+      // Only a stored `true` is a tick: anything else, or nothing, is not a consent.
+      newsletter: v.newsletter === true,
     }
   } catch {
     return fallback

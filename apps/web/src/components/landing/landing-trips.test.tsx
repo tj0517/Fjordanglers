@@ -10,7 +10,7 @@
  *   ‣ Journal cards: only the posts the data layer resolved (published) are drawn, in the panel's
  *     order; with none resolved there is no section at all, heading included (RED).
  */
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach, beforeAll } from 'vitest'
 import { render, cleanup, screen, fireEvent, act, within } from '@testing-library/react'
 import type { LandingPage, LandingRefs, LandingSection } from '@fa/db/shared/landing/page'
 import type { BlogPostSummary } from '@fa/db/shared/blog/post'
@@ -21,6 +21,10 @@ vi.mock('@/lib/gtag', () => ({ trackSubmitLeadForm: vi.fn() }))
 
 import LandingPageView from './landing-page-view'
 import { trackSubmitLeadForm } from '@/lib/gtag'
+import { loadPhoneField } from '@/lib/forms/phone'
+
+// The phone field is fetched on demand; here it is loaded before the forms are drawn (its plain stand-in: phone-field.test.tsx).
+beforeAll(() => loadPhoneField())
 
 const PUBLISHED = 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701'
 const DRAFT = 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b702'
@@ -134,7 +138,7 @@ describe('suggestion — the block and its short form', () => {
       cont(); cont()
       fill(/Your name/, 'Ann Angler')
       fill(/E-mail/, 'ann@example.com')
-      fill(/^Phone/, '+44 7700 900123')
+      fill(/^Phone/, '+44 7400 123456')
       await act(async () => { cont() })
       await screen.findByTestId('suggestion-done')
       await new Promise(r => setTimeout(r, 0))
@@ -192,11 +196,74 @@ describe('suggestion — the block and its short form', () => {
     expect(screen.queryByText('Your name.')).toBeNull()
   })
 
-  // FA-7.18 (tj 2026-12-16): the phone is required, labelled "Phone", the wizard's rule and message.
+  /** Opens the form and answers step 1; step 2 has nothing required. */
+  function toContact() {
+    render(<LandingPageView page={page([suggestion()])} />)
+    fireEvent.click(screen.getByTestId('suggestion-open'))
+    const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+    fireEvent.click(within(within(sform()).getByTestId('month-grid')).getAllByText(month)[0]!)
+    fireEvent.click(within(sform()).getByLabelText('2–3 days'))
+    fill(/How many anglers/, '2')
+    cont(); cont()
+  }
+
+  it('the phone is optional (tj 2026-12-23): labelled so, nothing under it, and left empty the inquiry goes out with no number', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    toContact()
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    const phone = within(sform()).getByLabelText('Phone (optional)')
+    expect(phone.getAttribute('aria-describedby')).toBeNull()
+    expect(sform().querySelector('[data-field="phone"]')?.textContent).not.toMatch(/SMS|\*/)
+    cont()
+    await screen.findByTestId('suggestion-done')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toHaveProperty('angler_phone', null)
+  })
+
+  it('a wrong number stops the form; the field cleared loses the error and lets the inquiry through', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    toContact()
+    fill(/Your name/, 'Ann Angler')
+    fill(/E-mail/, 'ann@example.com')
+    fill(/^Phone/, '94187')
+    cont()
+    const error = within(sform()).getByText('Check the number: it looks too short or has a digit wrong.')
+    expect(document.getElementById(within(sform()).getByLabelText(/^Phone/).getAttribute('aria-describedby') ?? '')).toBe(error)
+    expect(fetchMock).not.toHaveBeenCalled()
+    fill(/^Phone/, '')
+    expect(within(sform()).queryByRole('alert')).toBeNull()
+    cont()
+    await screen.findByTestId('suggestion-done')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toHaveProperty('angler_phone', null)
+  })
+
+  it('an edited field loses its error at once, before the next "Continue"; the others keep theirs', () => {
+    render(<LandingPageView page={page([suggestion()])} />)
+    fireEvent.click(screen.getByTestId('suggestion-open'))
+    const gone = (message: string, left: number) => {
+      expect(within(sform()).queryByText(message)).toBeNull()
+      expect(within(sform()).queryAllByRole('alert')).toHaveLength(left)
+    }
+    cont()
+    expect(within(sform()).getAllByRole('alert')).toHaveLength(3)
+    const month = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+    fireEvent.click(within(within(sform()).getByTestId('month-grid')).getAllByText(month)[0]!); gone('Pick your dates, or a month.', 2)
+    fireEvent.click(within(sform()).getByLabelText('2–3 days')); gone('How many days of fishing.', 1)
+    fill(/How many anglers/, '2'); gone('How many anglers (1–20).', 0)
+    cont(); cont()
+    fill(/^Phone/, '94187')
+    cont()
+    expect(within(sform()).getAllByRole('alert')).toHaveLength(3)
+    fill(/Your name/, 'A'); gone('Your name.', 2)
+    fill(/E-mail/, 'a'); gone('An address we can reply to.', 1)
+    fill(/^Phone/, '941875'); gone('Check the number: it looks too short or has a digit wrong.', 0)
+  })
+
+  // The wizard's rule and message: optional (tj 2026-12-23), but a typed number has to be right.
   it.each([
-    ['no phone', ''],
-    ['fewer than 7 digits', '+44 77'],
-  ])('RED: %s on the contact step → nothing sent, the error shown, focus on the phone field', (_, phone) => {
+    ['a number too short for its country', '+44 77', 'Check the number: it looks too short or has a digit wrong.'],
+    ['a US number too short', '94187', 'Check the number: it looks too short or has a digit wrong.'],
+  ])('RED: %s on the contact step → nothing sent, the error shown, focus on the phone field', (_, phone, message) => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
     render(<LandingPageView page={page([suggestion()])} />)
     fireEvent.click(screen.getByTestId('suggestion-open'))
@@ -214,10 +281,46 @@ describe('suggestion — the block and its short form', () => {
     cont()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(sform().getAttribute('data-step')).toBe('3')
-    expect(within(sform()).getByText('A number we can text you on about the trip.')).toBeTruthy()
+    expect(within(sform()).getByText(message)).toBeTruthy()
     expect(document.activeElement).toBe(within(sform()).getByLabelText(/^Phone/))
-    expect(sform().querySelector('label[for="suggest-phone"]')!.textContent).toBe('Phone *')
-    expect(sform().querySelector('[data-field="phone"]')!.textContent).toMatch(/SMS/)
+  })
+
+  describe('the newsletter checkbox on the contact step (FA-7.21)', () => {
+    const THANKS = 'One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.'
+    const box = () => within(sform()).getByRole('checkbox', { name: /^Send me FjordAnglers news by email/ }) as HTMLInputElement
+
+    it('is last on the step, unticked and not required; the whole row toggles it, the policy link does not', () => {
+      toContact()
+      expect(box().checked).toBe(false)
+      expect(box().required).toBe(false)
+      const row = box().closest('label')!
+      const fields = [...sform().querySelectorAll('[data-form-step="3"] input, [data-form-step="3"] select')]
+      expect(fields[fields.length - 1]).toBe(box())
+      expect(row.textContent).toBe('Send me FjordAnglers news by email: new trips, open dates and reports from the water. Unsubscribe anytime. Privacy policy')
+      // Only the offer's form says who gets the details.
+      expect(sform().textContent).not.toContain('We share your details')
+
+      fireEvent.click(within(row).getByText(/new trips, open dates/))
+      expect(box().checked).toBe(true)
+      fireEvent.click(within(row).getByRole('link', { name: 'Privacy policy' }))
+      expect(box().checked).toBe(true)
+      box().focus()
+      expect(document.activeElement).toBe(box())
+      expect(box().tabIndex).toBe(0)
+    })
+
+    it.each([[true, 1], [false, 0]])('ticked %s: sent as such, and the thank-you asks to confirm only then', async (ticked, lines) => {
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+      toContact()
+      fill(/Your name/, 'Ann Angler')
+      fill(/E-mail/, 'ann@example.com')
+      fill(/^Phone/, '+44 7400 123456')
+      if (ticked) fireEvent.click(box())
+      cont()
+      const done = await screen.findByTestId('suggestion-done')
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toHaveProperty('newsletter', ticked)
+      expect(within(done).queryAllByText(THANKS)).toHaveLength(lines)
+    })
   })
 
   it('sends the same request as before the steps: no offer and no brief, page_slug, party_size, trip_length, country, one labelled message', async () => {
@@ -236,7 +339,7 @@ describe('suggestion — the block and its short form', () => {
     cont()
     fill(/Your name/, 'Ann Angler')
     fill(/E-mail/, 'ann@example.com')
-    fill(/^Phone/, '+44 7700 900123')
+    fill(/^Phone/, '+44 7400 123456')
     fireEvent.change(within(sform()).getByLabelText(/Travelling from/), { target: { value: 'GB' } })
     expect(within(sform()).getByTestId('form-steps-continue').textContent).toBe('Get my suggestion')
     await act(async () => { cont() })
@@ -247,7 +350,7 @@ describe('suggestion — the block and its short form', () => {
     expect(body).toMatchObject({
       experience_page_id: null, page_slug: 'iceland/trips', party_size: 2, trip_length: '2-3', angler_country: 'GB',
       angler_name: 'Ann Angler', angler_email: 'ann@example.com', requested_dates: [],
-      angler_phone: '+44 7700 900123', angler_phone_country: 'GB',
+      angler_phone: '+447400123456', angler_phone_country: 'GB', newsletter: false,
       message: `Get my suggestion\nWhen: Flexible — ${month} ${next.getUTCFullYear()}\nExperience: New to fly fishing\nWading: some wading fine\nSpecies: Brown trout`,
     })
     expect(body).not.toHaveProperty('brief')

@@ -74,10 +74,56 @@ textarea.control { min-height: 112px; resize: vertical; }
 .option[data-active='true'] { background: #F3EDE4; }
 .option[aria-selected='true'] { font-weight: 700; background: #E9DFCF; }
 
-/* The phone field: an input with a phone mark in front. */
-.withIcon { position: relative; }
-.withIcon .control { padding-left: 42px; }
-.icon { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: rgba(10, 46, 77, 0.55); pointer-events: none; }
+/* The phone field (FA-7.21): one field — the country (flag, dialling code, arrow) and the number. The
+   box carries what .control does; the <select> lies unseen over the country, so a press opens its list. */
+.phone {
+  display: flex;
+  min-height: 48px;
+  color: #0A2E4D;
+  background-color: #FDFAF7;
+  border: 1.5px solid rgba(10, 46, 77, 0.3);
+  border-radius: 10px;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.phone:hover:not(:focus-within) { border-color: rgba(10, 46, 77, 0.55); }
+.phone:focus-within { border-color: #0A2E4D; box-shadow: inset 0 0 0 1px #0A2E4D; }
+.phone:has(input[aria-invalid='true']) { border-color: #B42318; }
+.phone:has(input[aria-invalid='true']):focus-within { box-shadow: inset 0 0 0 1px #B42318; }
+.phoneCountry {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-width: 104px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 0 10px 0 13px;
+  font-size: 16px;
+  line-height: 1.35;
+  border-right: 1.5px solid rgba(10, 46, 77, 0.18);
+  border-radius: 8px 0 0 8px;
+}
+.phoneCountry:has(select:focus-visible) { background: #E9DFCF; }
+.phoneFlag { flex: none; width: 24px; height: 16px; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px rgba(10, 46, 77, 0.15); }
+.phoneSelect { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; font-size: 16px; opacity: 0; cursor: pointer; }
+.phoneSelect option { color: #0A2E4D; }
+.phoneNumber {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 16px; /* 16 px: iOS does not zoom the page on focus */
+  line-height: 1.35;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0 8px 8px 0;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
 
 /* ─── Pill pick (radios) ────────────────────────────────── */
 
