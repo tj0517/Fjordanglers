@@ -213,7 +213,7 @@ describe('normal draft picks up saved text', () => {
     vi.mocked(fakeDraftComplete).mockClear()
     await buildDraftContent({
       inquiryId: made.ids[0], counterpart: 'angler', channel: 'email',
-      complete: vi.mocked(fakeDraftComplete), allowFormOnly: true,
+      apiKey: undefined, complete: vi.mocked(fakeDraftComplete), allowFormOnly: true,
     })
 
     expect(vi.mocked(fakeDraftComplete)).toHaveBeenCalledOnce()
