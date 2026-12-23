@@ -157,17 +157,27 @@ describe('auth — every action refused for angler and signed-out', () => {
   })
 
   it.each<string>([
+    'loadBotInstruction',
     'saveBotInstruction',
     'restoreBotInstruction',
+    'listBotHistory',
+    'listBotTryInquiries',
+    'tryBotInstruction',
   ])('%s refused for angler', async (name) => {
     await signInAs(ANGLER)
-    const actions = { saveBotInstruction, restoreBotInstruction }
+    const actions = { loadBotInstruction, saveBotInstruction, restoreBotInstruction, listBotHistory, listBotTryInquiries, tryBotInstruction }
     const inputs: Record<string, unknown> = {
+      loadBotInstruction:    { kind: 'instructions' },
       saveBotInstruction:    { id: instrEntry.id, body: 'angler body', expectedUpdatedAt: instrEntry.updated_at },
       restoreBotInstruction: { id: instrEntry.id, auditId: instrEntry.id, isInitial: false, expectedUpdatedAt: instrEntry.updated_at },
+      listBotHistory:        { kind: 'instructions' },
+      listBotTryInquiries:   undefined,
+      tryBotInstruction:     { inquiryId: instrEntry.id, kind: 'instructions', body: 'x' },
     }
     await expect(actions[name as keyof typeof actions](inputs[name])).rejects.toThrow()
-    expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
+    if (name === 'saveBotInstruction' || name === 'restoreBotInstruction') {
+      expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
+    }
   })
 })
 
@@ -347,16 +357,76 @@ describe('kind guard — inactive and destination refused', () => {
     expect(result.ok).toBe(false)
   })
 
-  it('destination kind: restore returns error', async () => {
+  it('destination kind: restore returns error (kind guard fires before reading audit_log)', async () => {
     await signInAs(STAFF)
     const { data: dest } = await db
       .from('agent_knowledge').select('id, updated_at').eq('kind', 'destination').eq('active', true).limit(1).maybeSingle()
     if (dest == null) throw new Error('no active destination entry in seed — required for this test')
-    // restoreKnowledgeBody checks active and kind before reading audit_log
-    const result = await restoreBotInstruction({
-      id: dest.id, auditId: dest.id, isInitial: false, expectedUpdatedAt: dest.updated_at,
-    })
-    expect(result.ok).toBe(false)
+    // Insert a valid audit row (right table, right kind-in-data) so if the kind guard were absent, restore would proceed
+    const { data: auditRow, error: insertErr } = await db.from('audit_log').insert({
+      table_name: 'agent_knowledge', operation: 'UPDATE', record_id: dest.id,
+      old_data: { body: 'old', kind: 'destination' } as unknown as Record<string, never>,
+      new_data: { body: 'new-for-guard-test', kind: 'destination' } as unknown as Record<string, never>,
+      changed_by: null, changed_at: new Date().toISOString(),
+    }).select('id').single()
+    if (insertErr != null || auditRow == null) throw new Error(`could not insert audit row: ${insertErr?.message ?? 'null'}`)
+    try {
+      const result = await restoreBotInstruction({
+        id: dest.id, auditId: auditRow.id, isInitial: false, expectedUpdatedAt: dest.updated_at,
+      })
+      expect(result.ok).toBe(false)
+    } finally {
+      await db.from('audit_log').delete().eq('id', auditRow.id)
+    }
+  })
+
+  it('guide kind: restore returns error', async () => {
+    await signInAs(STAFF)
+    const { data: guide } = await db
+      .from('agent_knowledge').select('id, updated_at').eq('kind', 'guide').eq('active', true).limit(1).maybeSingle()
+    if (guide == null) throw new Error('no active guide entry in seed — required for this test')
+    const { data: auditRow, error: insertErr } = await db.from('audit_log').insert({
+      table_name: 'agent_knowledge', operation: 'UPDATE', record_id: guide.id,
+      old_data: { body: 'old', kind: 'guide' } as unknown as Record<string, never>,
+      new_data: { body: 'new-for-guard-test', kind: 'guide' } as unknown as Record<string, never>,
+      changed_by: null, changed_at: new Date().toISOString(),
+    }).select('id').single()
+    if (insertErr != null || auditRow == null) throw new Error(`could not insert audit row: ${insertErr?.message ?? 'null'}`)
+    try {
+      const result = await restoreBotInstruction({
+        id: guide.id, auditId: auditRow.id, isInitial: false, expectedUpdatedAt: guide.updated_at,
+      })
+      expect(result.ok).toBe(false)
+    } finally {
+      await db.from('audit_log').delete().eq('id', auditRow.id)
+    }
+  })
+
+  it('inactive entry: restore returns error (active guard fires before reading audit_log)', async () => {
+    await signInAs(STAFF)
+    // Create a temporary inactive instructions entry with its own audit row
+    const { data: inactive } = await db
+      .from('agent_knowledge')
+      .insert({ kind: 'instructions', active: false, title: 'Inactive restore test', body: 'inactive body', updated_at: new Date().toISOString() })
+      .select('id, updated_at')
+      .single()
+    if (inactive == null) throw new Error('could not insert inactive entry')
+    const { data: auditRow } = await db.from('audit_log').insert({
+      table_name: 'agent_knowledge', operation: 'UPDATE', record_id: inactive.id,
+      old_data: { body: 'old', kind: 'instructions' } as unknown as Record<string, never>,
+      new_data: { body: 'restore-target-body', kind: 'instructions' } as unknown as Record<string, never>,
+      changed_by: null, changed_at: new Date().toISOString(),
+    }).select('id').single()
+    if (auditRow == null) throw new Error('could not insert audit row for inactive test')
+    try {
+      const result = await restoreBotInstruction({
+        id: inactive.id, auditId: auditRow.id, isInitial: false, expectedUpdatedAt: inactive.updated_at,
+      })
+      expect(result.ok).toBe(false)
+    } finally {
+      await db.from('audit_log').delete().eq('id', auditRow.id)
+      await db.from('agent_knowledge').delete().eq('id', inactive.id)
+    }
   })
 })
 
@@ -426,58 +496,41 @@ describe('restore', () => {
     const countAfter = histAfter.entries.filter(e => !e.isInitial).length
     expect(countAfter).toBeGreaterThanOrEqual(2) // "First change" + "restore to original"
 
-    // The restoring person appears in the most recent non-initial entry
+    // The restoring person is specifically the staff user
     const latestChange = histAfter.entries.find(e => !e.isInitial)
-    expect(latestChange?.changedBy).toBeTruthy()
+    expect(latestChange?.changedBy).toBe('9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03')
   })
 
   it('restore of audit_log row from another table is refused, entry unchanged', async () => {
     await signInAs(STAFF)
-    // Get any audit row for a different table
-    const { data: otherAudit } = await db
+    // Always insert our own row: table_name='other_table_test', data with kind='instructions' and a body,
+    // so the kind check passes and table_name is what stops it.
+    const { data: fakeRow, error: insertErr } = await db
       .from('audit_log')
+      .insert({
+        table_name: 'other_table_test',
+        operation:  'UPDATE',
+        record_id:  instrEntry.id,
+        old_data:   { body: 'body-for-table-name-guard-test', kind: 'instructions' } as unknown as Record<string, never>,
+        new_data:   { body: 'body-for-table-name-guard-test', kind: 'instructions' } as unknown as Record<string, never>,
+        changed_by: null,
+        changed_at: new Date().toISOString(),
+      })
       .select('id')
-      .neq('table_name', 'agent_knowledge')
-      .limit(1)
-      .maybeSingle()
-    if (otherAudit == null) {
-      // Create a fake audit row for another table
-      const { data: fakeRow } = await db
-        .from('audit_log')
-        .insert({
-          table_name: 'other_table_test',
-          operation:  'UPDATE',
-          record_id:  instrEntry.id,
-          old_data:   { body: 'malicious body', kind: 'instructions' } as unknown as Record<string, never>,
-          new_data:   { body: 'malicious body', kind: 'instructions' } as unknown as Record<string, never>,
-          changed_by: null,
-          changed_at: new Date().toISOString(),
-        })
-        .select('id')
-        .single()
-      expect(fakeRow).not.toBeNull()
-      if (!fakeRow) return
-      try {
-        const result = await restoreBotInstruction({
-          id: instrEntry.id, auditId: fakeRow.id, isInitial: false,
-          expectedUpdatedAt: instrEntry.updated_at,
-        })
-        // Must refuse: table_name guard in restoreKnowledgeBody requires table_name='agent_knowledge'
-        expect(result.ok).toBe(false)
-        // Entry unchanged
-        expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
-      } finally {
-        await db.from('audit_log').delete().eq('id', fakeRow.id)
-      }
-      return
+      .single()
+    if (insertErr != null || fakeRow == null) throw new Error(`could not insert fake audit row: ${insertErr?.message ?? 'null data'}`)
+    try {
+      const result = await restoreBotInstruction({
+        id: instrEntry.id, auditId: fakeRow.id, isInitial: false,
+        expectedUpdatedAt: instrEntry.updated_at,
+      })
+      // Must refuse: table_name guard in restoreKnowledgeBody requires table_name='agent_knowledge'
+      expect(result.ok).toBe(false)
+      // Entry unchanged
+      expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
+    } finally {
+      await db.from('audit_log').delete().eq('id', fakeRow.id)
     }
-
-    const result = await restoreBotInstruction({
-      id: instrEntry.id, auditId: otherAudit.id, isInitial: false,
-      expectedUpdatedAt: instrEntry.updated_at,
-    })
-    expect(result.ok).toBe(false)
-    expect(await loadUpdatedAt(instrEntry.id)).toBe(instrEntry.updated_at)
   })
 
   it('cross-kind restore: refused AND entry unchanged', async () => {
@@ -545,25 +598,9 @@ describe('history', () => {
     expect(changes[1].body).toBe('First')
   })
 
-  it('old-panel update (service role) creates audit row via trigger with correct person', async () => {
-    await signInAs(STAFF)
-    const histBefore = await listBotHistory({ kind: 'instructions' })
-    expect(histBefore.ok).toBe(true)
-    if (!histBefore.ok) return
-    const countBefore = histBefore.entries.filter(e => !e.isInitial).length
-
-    // Simulate old-panel update: direct DB write (trigger fires automatically)
-    await db
-      .from('agent_knowledge')
-      .update({ body: 'Old-panel update from service role.', updated_by: null })
-      .eq('id', instrEntry.id)
-
-    const histAfter = await listBotHistory({ kind: 'instructions' })
-    expect(histAfter.ok).toBe(true)
-    if (!histAfter.ok) return
-    expect(histAfter.entries.filter(e => !e.isInitial).length).toBe(countBefore + 1)
-    expect(histAfter.entries.find(e => !e.isInitial && e.body === 'Old-panel update from service role.')).toBeTruthy()
-  })
+  // Old-panel update via updateKnowledgeEntry (apps/web) is tested in
+  // apps/web/src/tests/knowledge-history.test.ts — that test calls the real
+  // action as admin, verifies the audit row appears with the admin's id.
 })
 
 // ─── Try-out ──────────────────────────────────────────────────────────────────────

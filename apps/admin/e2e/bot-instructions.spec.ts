@@ -9,6 +9,7 @@
  */
 import { expect, test } from '@playwright/test'
 import { createServiceClient } from '@fa/db/server'
+import { createTestInquiries } from '@fa/db/testing/inquiries'
 import { localPsql } from '@fa/db/testing/guide-facts'
 
 const db = createServiceClient()
@@ -19,7 +20,8 @@ function sql(statement: string): void {
 }
 
 type SeedEntry = { id: string; body: string; updated_at: string; updated_by: string | null }
-let instrEntry: SeedEntry | null = null
+let instrEntry: SeedEntry
+let testInquiry: Awaited<ReturnType<typeof createTestInquiries>>
 
 test.beforeAll(async () => {
   const { data } = await db
@@ -29,7 +31,17 @@ test.beforeAll(async () => {
     .eq('active', true)
     .limit(1)
     .single()
-  instrEntry = data ?? null
+  if (data == null) throw new Error('no active instructions entry in the local seed')
+  instrEntry = data
+
+  testInquiry = await createTestInquiries([{
+    row: {},
+    messages: [{ who: 'client', body: 'Hello, I want to book a fishing trip.', at: new Date().toISOString() }],
+  }])
+})
+
+test.afterAll(async () => {
+  await testInquiry?.remove()
 })
 
 test.beforeEach(async ({ page }) => {
@@ -41,7 +53,6 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.afterEach(() => {
-  if (instrEntry == null) return
   const updatedByLiteral = instrEntry.updated_by != null ? `'${instrEntry.updated_by}'` : 'null'
   sql(`begin;
     alter table public.agent_knowledge disable trigger user;
@@ -83,20 +94,15 @@ test('Save button enabled only when textarea is dirty', async ({ page }) => {
 })
 
 test('edit → Try (fake AI) → Save → Save again (idempotent) → history → Restore', async ({ page }) => {
-  if (instrEntry == null) test.fail(true, 'no instructions entry in seed')
-
   await page.goto('/bot-settings/instructions')
 
   // ── 1. Edit the body
   const textarea = page.locator('textarea#bot-body')
   await textarea.fill('E2E test instructions body.')
 
-  // ── 2. Try-out (needs at least one inquiry; PROVIDERS_DEV_FAKE makes it fast)
-  const tryBtn = page.getByRole('button', { name: 'Try' })
-  if (await tryBtn.isEnabled({ timeout: 2_000 }).catch(() => false)) {
-    await tryBtn.click()
-    await expect(page.getByText('Draft the bot would write')).toBeVisible({ timeout: 30_000 })
-  }
+  // ── 2. Try-out (PROVIDERS_DEV_FAKE makes it fast; testInquiry is in the DB)
+  await page.getByRole('button', { name: 'Try' }).click()
+  await expect(page.getByText('Draft the bot would write')).toBeVisible({ timeout: 30_000 })
 
   // ── 3. Save
   const saveBtn = page.getByRole('button', { name: 'Save' })
@@ -153,7 +159,6 @@ test('unsaved-changes guard: switching tabs with dirty body shows confirm', asyn
 })
 
 test('unsaved-changes guard: Restore with dirty body shows confirm', async ({ page }) => {
-  if (instrEntry == null) test.fail(true, 'no instructions entry in seed')
 
   await page.goto('/bot-settings/instructions')
 
@@ -179,19 +184,26 @@ test('unsaved-changes guard: Restore with dirty body shows confirm', async ({ pa
   await expect(textarea).toHaveValue('Unsaved changes now.')
 })
 
-test('history panel stays open while switching tabs', async ({ page }) => {
+test('Instructions history does not appear in Tone history', async ({ page }) => {
   await page.goto('/bot-settings/instructions')
 
-  // Open history
-  await page.getByRole('button', { name: /Change history/ }).click()
-  await expect(page.getByRole('button', { name: /Change history/ })).toContainText('▲')
+  // Save a body with a distinctive marker → creates an Instructions audit row
+  const marker = `HIST-INSTRUX-${Date.now()}`
+  await page.locator('textarea#bot-body').fill(marker)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('status')).toContainText('Saved.')
 
-  // Switch to tone tab
+  // Instructions history shows the saved entry (marker appears in body preview)
+  await page.getByRole('button', { name: /Change history/ }).click()
+  await expect(page.getByText(marker, { exact: false })).toBeVisible({ timeout: 10_000 })
+
+  // Switch to Tone tab (body is clean — no confirm dialog)
   await page.locator('[data-tab=tone]').click()
   await expect(page).toHaveURL(/[?&]tab=tone/)
 
-  // History panel is closed on the new tab (key={activeKind} re-mounts it)
-  await expect(page.getByRole('button', { name: /Change history/ })).toContainText('▼')
+  // Open Tone history — the Instructions marker must NOT appear
+  await page.getByRole('button', { name: /Change history/ }).click()
+  await expect(page.getByText(marker, { exact: false })).not.toBeVisible()
 })
 
 test('disclaimer mentions fixed rules example', async ({ page }) => {
