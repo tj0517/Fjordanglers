@@ -2,7 +2,7 @@
 id: FA-7.22
 title: Newsletter w nowym panelu — mail składany z wpisów na blogu i własnych grafik, podgląd, test, wysyłka do potwierdzonych zapisów
 stage: 7
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
