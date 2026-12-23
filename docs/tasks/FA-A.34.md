@@ -2,7 +2,7 @@
 id: FA-A.34
 title: Klient gotowy dla przewodnika — przypisanie, daty, wyjątek voucher, kwota z opcjonalnym rozbiciem, czerwone oznaczenia
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -35,15 +35,15 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 Opłacony klient ma komplet danych, z którymi można go pokazać przewodnikowi: przypisanego przewodnika, potwierdzone daty (albo świadomy wyjątek „bez dat” przy voucherze) i kwotę, którą przewodnik dostanie. Czego brakuje, świeci na czerwono, a uzupełnia się to w tym samym miejscu. Powstaje też jedna funkcja mówiąca, których klientów wolno pokazać danemu przewodnikowi. Aplikacja przewodnika (FA-M.23) korzysta tylko z niej.
 
 ## Jak to ma wyglądać
-Oznaczenia na liście Inquiries i na karcie, tylko dla opłaconych:
+Lista Inquiries. Opłaceni zostają w „Closed”; bez licznika i bez nowej zakładki. Wiersz pokazuje wszystkie braki naraz, każdy w osobnej czerwonej linii z własnymi przyciskami:
 
 ```
-John Smith      Paid      ● Confirm dates        (Set dates)  (No dates: voucher)
-Anna Berg       Paid      ● No guide assigned    (Choose guide)
-Tom Hill        Paid      ● Set guide amount     (Set amount)
+John Smith      Paid      ● No guide assigned    (Choose guide)
+                          ● Confirm dates        (Set dates)  (No dates: voucher)
+                          ● Set guide amount     (Set amount)
 ```
 
-Na karcie klienta sekcja „Guide sees this client”:
+Na karcie klienta, na górze zakładki „Offer”, sekcja „Guide sees this client”:
 
 ```
 GUIDE SEES THIS CLIENT                    ● Not yet: confirm dates
@@ -55,12 +55,16 @@ Amount    EUR 2 000                       (Edit)
           (+ Add line)
 ```
 
-- Gdy nic nie brakuje, zamiast czerwonej kropki stoi „Visible to <guide>”. Gdy przewodnik nie ma konta: „Visible once <guide> has an account”.
+- Gdy nic nie brakuje, zamiast czerwonej kropki stoi „Visible to <guide>”. Gdy przewodnik nie ma konta: „Visible once <guide> has an account”; brak konta nie jest czerwony.
 - „No dates: voucher” pyta o potwierdzenie i zapisuje, kto i kiedy na to pozwolił. Potem zamiast dat stoi „No dates · voucher” oraz „Set dates”. Ustawienie dat kończy wyjątek.
-- „Choose guide” i „Change” pokazują tę samą listę przewodników co prośba do przewodnika (FA-A.27).
+- „Choose guide” i „Change” pokazują tę samą listę przewodników co prośba do przewodnika (FA-A.27). Zmiana przewodnika niczego nie wysyła.
+- Najpierw przewodnik, potem kwota: bez przewodnika „Set amount” widać, ale nie da się go kliknąć.
+- Po każdej zmianie przewodnika kwotę trzeba potwierdzić od nowa, także po powrocie do poprzedniego. Poprzednia kwota i linie są tylko podpowiedzią, a nowy przewodnik nie widzi klienta do zapisu kwoty.
 - Rozbicie kwoty jest opcjonalne. Bez linii jest sama suma. Gdy linie są, muszą dać dokładnie całą kwotę, inaczej przy polach stoi „The lines add up to EUR 1 900, the amount is EUR 2 000” i zapisu nie ma.
 - Kwota, której jeszcze nikt nie potwierdził, jest tylko podpowiedzią w polu, nie zapisaną wartością.
 - Na „Opiece” dalej potwierdza się daty jak dziś. Przy wyjeździe widać przypisanego przewodnika, nie przewodnika strony. Klient z wyjątkiem nie dopomina się tam o daty.
+- Aplikacja przewodnika, „My Trips”: opłaceni i zakończeni klienci znikają z listy, a ich strona mówi „nie znaleziono”. Prośby przy zapytaniach jeszcze nieopłaconych działają jak dziś.
+- Wyjazdy zakończone przed „Opieką” (`predates_care`) nigdy nie są pokazywane przewodnikom: bez oznaczeń, bez sekcji na karcie, bez ręcznego uzupełniania.
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu: pliki z kontekstu oraz zapytania na prod (tylko SELECT): opłacone zapytania bez `assigned_guide_id`, bez potwierdzonych dat, z różnym `guide_id` i `assigned_guide_id`, źródła kwoty przewodnika; polityki RLS i granty tabel, z których czyta przewodnik.
@@ -68,7 +72,9 @@ Amount    EUR 2 000                       (Edit)
 - [ ] `@fa/core`: przypisanie i zmiana przewodnika z karty, wyjątek „bez dat”, zapis kwoty z liniami, lista braków klienta.
 - [ ] `@fa/core`: `clientsForGuide(guideId)` i `clientForGuide(guideId, inquiryId)` — jedyne miejsce z regułą widoczności, zwraca tylko pola dozwolone dla przewodnika.
 - [ ] Panel: oznaczenia na liście, sekcja na karcie, akcje z `requireStaff()`.
-- [ ] „Opieka”: przewodnik z `assigned_guide_id`; wyjątek voucher zdejmuje czerwone.
+- [ ] „Opieka”: przewodnik z `assigned_guide_id`; wyjątek voucher zdejmuje prośbę o daty.
+- [ ] Migracja: `anon` i `authenticated` bez żadnego dostępu do `inquiries` i `inquiry_trip_details`; dowód, że żaden kod nie czyta ich klientem sesji.
+- [ ] `apps/web`: opłacone i zakończone zapytania znikają z „My Trips” i ze strony wyjazdu; linki `/r/` działają dalej.
 
 ## Gotowe, gdy
 - [ ] Test reguły widoczności: klient jest zwracany tylko, gdy jest opłacony albo zakończony, ma tego przewodnika, kwotę oraz potwierdzone daty albo wyjątek. Red proof: brak każdego z tych warunków osobno → klienta nie ma.
@@ -109,8 +115,20 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23 · Suma linii pilnowana w bazie, nie tylko w formularzu · odrzucone: sprawdzanie wyłącznie w UI.
 - 2026-12-23 · Wyjątek „bez dat” obok `inquiry_care`, bez zmiany triggera `inquiry_care_set_once` · odrzucone: sztuczne daty.
 - 2026-12-23 · Reguła widoczności w jednym miejscu w `@fa/core`; brak konta nie jest brakiem danych klienta, więc nie świeci na czerwono.
+- 2026-12-23 · `inquiries.guide_assignment_no` rośnie w triggerze przy każdej prawdziwej zmianie przewodnika, a kwota pamięta numer, dla którego ją potwierdzono · działa dla każdej ścieżki bez zmiany starych funkcji · odrzucone: `assigned_at` (puste przy starych przypisaniach, zmienia się też przy ponownej prośbie do tego samego przewodnika).
+- 2026-12-23 · Wyjątek liczy się tylko, dopóki `inquiry_care` nie ma potwierdzonych dat · `care_confirm_dates` zostaje bez zmian, a zapis o wyjątku zostaje w bazie · odrzucone: kasowanie wyjątku przy zapisie dat.
+- 2026-12-23 · Formularze na liście doczytują dane dopiero po kliknięciu · lista przewodników i podpowiedzi dla każdego wiersza spowolniłyby całą listę · odrzucone: czytanie wszystkiego z góry.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: przewodnik nie widzi niepotwierdzonych dat; opłacony klient bez dat świeci u nas na czerwono; wyjątek (voucher) musimy zaakceptować my.
 - 2026-12-23, tj: przewodnik widzi tylko kwotę, którą sam dostanie.
 - 2026-12-23, tj: opcjonalnie kwotę przewodnika można rozbić na składowe.
+- 2026-12-23, tj: „My Trips” służy tylko do przyjmowania i odrzucania próśb; opłaceni klienci znikają stamtąd w tym zadaniu.
+- 2026-12-23, tj: po zmianie przewodnika kwotę potwierdza się od nowa.
+- 2026-12-23, tj: wyjazdów zakończonych przed „Opieką” nie pokazujemy.
+- 2026-12-23, tj: oznaczenia tylko w „Closed”, bez licznika; wiersz pokazuje wszystkie braki naraz.
+- 2026-12-23, tj: podpowiedź kwoty dla klientów z Nowej Zelandii (oferta w NZD, stare liczby w USD) to NZD z oferty: cena oferty minus depozyt. Klient bez oferty dostaje podpowiedź w USD.
+- 2026-12-23, tj: sekcja „Guide sees this client” stoi na górze zakładki „Offer”.
+- 2026-12-23, tj: najpierw przewodnik, potem kwota.
+- 2026-12-23, tj: zgoda na scalenie PR #329 (migracja, head `d2886dbe`) i zmianę bazy na produkcji, po PR #320. Scala i wdraża tj. Zmiana migracji wymaga nowej zgody.
+- 2026-12-23, tj: zgoda na zatrzymanie podglądu newslettera (FA-7.22) na porcie 3421; zatrzymany tylko ten proces.
