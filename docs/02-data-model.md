@@ -296,6 +296,36 @@ change, and a change of an older version is refused.
 
 **RLS:** enabled, no policy, all privileges revoked, EXECUTE for the service role only, as for the price list.
 
+### Added in FA-A.17 — locations
+Migration `20261223150000_fa_a17_locations.sql`. Countries and places FA sends clients to, on the second tab of Guides. Nothing on the
+public site reads them; `countries`, `regions`, `waters` and `agent_knowledge` are other things and stay as they are.
+
+```
+locations             (id, kind, parent_id, parent_kind, name, created_by, created_at, hidden_by, hidden_at)
+location_field_values (id, location_id, field_key, value jsonb, + state … superseded_at as guide_field_values)
+location_guides       (location_id, guide_id, rank)          -- rank 1 = first choice, 2 and up = backups in order
+location_fact_runs    (id, location_id, started_by, started_at, finished_at, status, model, messages_found, messages_read,
+                       proposals_written, proposals_dropped, input_tokens, output_tokens, cost_micros, failure)
+```
+
+`kind ∈ country | place`; a place has a country as its parent. The 16 fields are in code: `packages/db/src/shared/locations/fields.ts`,
+with the types and value checks of the guide fields (`shared/facts/field.ts`). A place without a confirmed value shows its country's
+confirmed one: that is worked out when read, never stored. The client price is worked out too, from the confirmed, not expired price
+entries of the location's guides (`shared/locations/price-lines.ts`). Hiding sets `hidden_at`; everything below it stays.
+
+| Rule | Enforced by |
+|---|---|
+| A place lies under a country, never under a place | foreign key `locations_parent_is_country`, `CHECK locations_place_has_country` |
+| A country is one of `COUNTRIES` | `CHECK locations_country_check`; `locations-schema.test.ts` compares the two lists |
+| One visible country per name, one visible place per country and name (case ignored); a hidden name is free again | partial unique indexes `locations_one_country`, `locations_one_place` |
+| At most one confirmed value per location and field | partial unique index `location_field_values_one_confirmed` |
+| One first choice, no guide twice, no rank twice | `location_guides_one_per_rank`, primary key |
+| Nothing is written about a hidden location; a list changed meanwhile is not overwritten | functions `location_*` (`P0002`, `55000`) |
+| Every change writes its `audit_log` row (`changed_by` = the person) in the same transaction | functions `location_*`; the guides of a location are one row with the list before and after |
+| A value already waiting, confirmed, or read before from the same quote is not proposed again | `location_field_propose` |
+
+**RLS:** enabled, no policy, all privileges revoked, EXECUTE for the service role only, as for guide facts.
+
 ### Added in FA-A.20 — phases of an inquiry
 
 `inquiries.status` allows `postponed`; `handed_over` stays allowed but means `paid` (see
@@ -425,6 +455,33 @@ client's; the panel shows it, computed from a deposit paid in 2026 (`listSignups
 | `anon` neither reads nor writes a sign-up; `admin` and `staff` read all but the token; only the server writes | grants + policy on `newsletter_signups` |
 | The token in the link is not in the database, only its SHA-256 | `newsletter_signups_token_hash_shape` |
 | An address is stored in lower case, with the consent text the person saw | CHECK constraints |
+
+### Added in FA-7.22 — newsletters from the panel
+
+Migration `20261223160000_fa_7_22_newsletters.sql`.
+
+```
+newsletters (id PK, status, subject, inbox_text, content jsonb, signature, html, body_text, tested_hash, tested_at,
+             scheduled_at, sending_at, campaign_requested_at, sent_at, recipient_count, resend_broadcast_id UNIQUE,
+             failure, created_at, created_by, updated_at, updated_by, sent_by)
+```
+
+One row per newsletter. `draft -> scheduled -> sending -> sent | failed`, or `draft -> sending` for "Send" now.
+`content` is what the panel edits (top graphic and blocks, plain texts only); `html` and `body_text` are the mail
+as it goes out. The recipients are not stored here: they are the confirmed rows of `newsletter_signups`.
+
+| Rule | Enforced by |
+|---|---|
+| Only a draft can be edited or removed; nothing about a sent one changes | `newsletters_guard` (BEFORE INSERT/UPDATE/DELETE) |
+| Nothing is scheduled or sent unless exactly this mail went out as a test, and it holds the unsubscribe link | `newsletters_tested_as_sent` (`tested_hash` = `newsletter_content_hash()`) |
+| Once Resend was asked for the campaign (`campaign_requested_at`), the row never becomes a draft again | `newsletters_guard` |
+| `admin` and `staff` read, only the server writes | grants + policy on `newsletters` |
+| Every status change, new draft and removed draft is in `audit_log` | `newsletters_audit`; a draft is removed through `newsletter_delete_draft()` |
+
+**Bucket `newsletter-images`** — public, 5 MB a file, JPG, PNG, GIF, WebP. No browser role writes to it; a file gets in
+through a signed address issued after `requireStaff()`, or from the server.
+**`site_pages`, row `newsletter`** — the texts of the footer (`footerReason`, `footerUnsubscribe`, `footerCompany`).
+It is not a page and is never visible.
 
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),

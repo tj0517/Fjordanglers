@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { CARE_CONTACTS, CARE_DUE_LABELS, CARE_TICK_LABELS, type TripDates } from '@fa/core/inquiries/care'
 import type { CareBoard, CareTrip } from '@fa/core/inquiries/care-board'
 import { PageBody, PageHeader } from '@/components/ui/page'
+import { RowLink } from '@/components/ui/row-link'
 import { EmptyState } from '@/components/ui/states'
 import { ROW, ROWS, ROW_HEAD, TD, TH, Table } from '@/components/ui/table'
 import { Tabs } from '@/components/ui/tabs'
@@ -89,10 +90,9 @@ function Trips({ board }: { board: CareBoard }) {
         </thead>
         <tbody className="block lg:table-row-group">
           {board.trips.map(trip => (
-            <tr key={trip.id} data-trip={trip.id} className="relative grid grid-cols-2 gap-x-3 gap-y-1 border-b border-line-soft px-3.5 py-3 last:border-0 hover:bg-wash lg:table-row lg:p-0">
+            <RowLink key={trip.id} data-trip={trip.id} className="grid grid-cols-2 gap-x-3 gap-y-1 border-b border-line-soft px-3.5 py-3 last:border-0 hover:bg-wash lg:table-row lg:p-0">
               <td className={`col-span-2 block lg:table-cell ${ROW_HEAD} max-lg:p-0`}>
-                {/* The link covers the whole row: a click anywhere opens the card. */}
-                <Link href={`/inquiries/${trip.id}`} className="after:absolute after:inset-0">
+                <Link href={`/inquiries/${trip.id}`}>
                   <span className="font-medium">{trip.client}</span>
                 </Link>
                 <span className="block text-[12.5px] font-normal text-muted">{trip.guide ?? 'no guide'}{trip.phase === 'completed' ? ' · Completed' : ''}</span>
@@ -109,7 +109,7 @@ function Trips({ board }: { board: CareBoard }) {
                   </td>
                 )
               })}
-            </tr>
+            </RowLink>
           ))}
         </tbody>
       </Table>

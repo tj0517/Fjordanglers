@@ -7,12 +7,11 @@
  * function, which changes the value and writes its `audit_log` row in the same transaction.
  */
 import { createServiceClient } from '../server'
-import {
-  GUIDE_FIELD_KEYS, checkFieldValue, isGuideFieldKey, type GuideFieldKey, type GuideFieldValue,
-} from '../shared/guides/fields'
-import { GuideFactError, factError, factRecord, sourceArgs, type FactRecord, type FactSource } from './facts-shared'
+import type { FactValue } from '../shared/facts/field'
+import { GUIDE_FIELD_KEYS, checkFieldValue, isGuideFieldKey, type GuideFieldKey } from '../shared/guides/fields'
+import { GuideFactError, factError, fieldStates, sourceArgs, type FactSource, type FieldState } from './facts-shared'
 
-function checked(key: GuideFieldKey, value: unknown): GuideFieldValue {
+function checked(key: GuideFieldKey, value: unknown): FactValue {
   const result = checkFieldValue(key, value)
   if (!result.ok) throw new GuideFactError('invalid', result.error)
   return result.value
@@ -100,34 +99,11 @@ export async function withdrawGuideField(valueId: string, actorId: string): Prom
   return data
 }
 
-interface StoredFieldValue extends FactRecord {
-  value: GuideFieldValue
-}
-
-export interface GuideFieldState {
-  confirmed: StoredFieldValue | null
-  /** Waiting for a person, oldest first; more than one = they disagree. */
-  proposed:  StoredFieldValue[]
-  /** Superseded and rejected values, oldest first. */
-  history:   StoredFieldValue[]
-}
-
 /** Every field of the catalog, known or not. */
-export async function readGuideFields(guideId: string): Promise<Record<GuideFieldKey, GuideFieldState>> {
+export async function readGuideFields(guideId: string): Promise<Record<GuideFieldKey, FieldState>> {
   const { data, error } = await createServiceClient()
     .from('guide_field_values').select('*').eq('guide_id', guideId).order('created_at').order('id')
   if (error != null) throw factError(error)
 
-  const fields = Object.fromEntries(
-    GUIDE_FIELD_KEYS.map((key): [GuideFieldKey, GuideFieldState] => [key, { confirmed: null, proposed: [], history: [] }]),
-  ) as Record<GuideFieldKey, GuideFieldState>
-  for (const row of data) {
-    if (!isGuideFieldKey(row.field_key)) continue
-    const stored = { ...factRecord(row), value: row.value as GuideFieldValue }
-    const field = fields[row.field_key]
-    if (stored.state === 'confirmed') field.confirmed = stored
-    else if (stored.state === 'proposed') field.proposed.push(stored)
-    else field.history.push(stored)
-  }
-  return fields
+  return fieldStates(GUIDE_FIELD_KEYS, data)
 }

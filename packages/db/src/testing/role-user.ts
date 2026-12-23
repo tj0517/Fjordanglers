@@ -22,7 +22,12 @@ export async function createRoleTestUser(role: 'admin' | 'staff' | 'guide' | 'an
   const email = `role-${role}-${randomUUID()}@seed.test`
   const password = randomUUID()
 
-  const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true })
+  // The bucket tests create a policy inside their transactions; Postgres sometimes ends the clash by
+  // refusing the account ("Database error …", a deadlock), which says nothing about the account.
+  const create = () => service.auth.admin.createUser({ email, password, email_confirm: true })
+  let made = await create()
+  for (let attempt = 1; attempt < 4 && made.error?.message.startsWith('Database error') === true; attempt++) made = await create()
+  const { data, error } = made
   if (error != null) throw new Error(`createRoleTestUser: ${error.message}`)
   const { id } = data.user
   const remove = async () => {

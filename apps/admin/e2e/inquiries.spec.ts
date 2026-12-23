@@ -163,7 +163,7 @@ test.describe('the card', () => {
     const josh = await createTestGuide(`Josh E2E ${info.workerIndex}-${Date.now()}`)
     try {
       const id = inquiries.ids[0]
-      await page.goto(`/inquiries/${id}`)
+      await page.goto(`/inquiries/${id}?tab=offer`)
       const ask = page.getByRole('region', { name: 'Ask guide' })
       await ask.getByRole('button', { name: 'Ask guide' }).click()
       await ask.getByLabel('Guide').selectOption({ label: josh.name })
@@ -175,8 +175,8 @@ test.describe('the card', () => {
 
       await expect(ask.getByLabel('Request link')).toHaveValue(/\/r\/[A-Za-z0-9_-]{43}$/)
       await expect(page.getByLabel('Phase:')).toHaveValue('waiting_guide')
-      await page.locator('summary').filter({ hasText: 'History' }).click()
-      await expect(page.getByRole('list', { name: 'History' })).toContainText('Request sent to Josh · waiting')
+      await page.goto(`/inquiries/${id}?tab=history`)
+      await expect(page.getByRole('table', { name: 'History' })).toContainText('Request sent to Josh')
 
       const db = createServiceClient()
       const { data: requests } = await db.from('guide_requests').select('guide_id, channel, created_by').eq('inquiry_id', id)

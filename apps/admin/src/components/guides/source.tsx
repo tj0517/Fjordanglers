@@ -1,8 +1,9 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import type { ConversationView } from '@fa/db/archive/guide-messages'
 import { readSourceConversation } from '@/actions/guides'
+import { readLocationConversation } from '@/actions/locations'
 import { channelText, counted } from '@/lib/archive-text'
 import { messageTimeText, shortDayText } from '@/lib/guide-text'
 import type { SourceView } from '@/lib/guide-view'
@@ -31,13 +32,14 @@ export function Source({ source }: { source: SourceView }) {
 type Panel = { messageId: string; conversation: ConversationView | null | 'loading' | 'failed' }
 
 /** The card's side panel: the whole conversation, read-only, scrolled to the quoted message. */
-export function SourcePanel({ guideId, children }: { guideId: string; children: ReactNode }) {
+export function SourcePanel({ card, children }: { card: { guideId: string } | { locationId: string }; children: ReactNode }) {
   const [panel, setPanel] = useState<Panel | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
 
   function open(messageId: string) {
     setPanel({ messageId, conversation: 'loading' })
-    readSourceConversation({ guideId, messageId })
+    const read = 'guideId' in card ? readSourceConversation({ ...card, messageId }) : readLocationConversation({ ...card, messageId })
+    read
       .then(conversation => setPanel(now => (now?.messageId === messageId ? { messageId, conversation } : now)))
       .catch(() => setPanel(now => (now?.messageId === messageId ? { messageId, conversation: 'failed' } : now)))
   }
@@ -54,14 +56,14 @@ export function SourcePanel({ guideId, children }: { guideId: string; children: 
           ref={dialog} aria-label="Conversation" onClose={() => setPanel(null)}
           className="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full max-w-xl bg-surface p-0 text-primary shadow-pop backdrop:bg-scrim/50"
         >
-          <Conversation panel={panel} onClose={() => dialog.current?.close()} />
+          <Conversation card={card} panel={panel} onClose={() => dialog.current?.close()} />
         </dialog>
       )}
     </OpenSource.Provider>
   )
 }
 
-function Conversation({ panel, onClose }: { panel: Panel; onClose: () => void }) {
+function Conversation({ card, panel, onClose }: { card: ComponentProps<typeof SourcePanel>['card']; panel: Panel; onClose: () => void }) {
   const quoted = useRef<HTMLLIElement>(null)
   const { conversation } = panel
   useEffect(() => { quoted.current?.scrollIntoView({ block: 'center' }) }, [conversation])
@@ -77,7 +79,7 @@ function Conversation({ panel, onClose }: { panel: Panel; onClose: () => void })
       </div>
       {conversation === 'loading' && <p className="px-5 py-4 text-sm text-muted">Loading…</p>}
       {conversation === 'failed' && <p role="alert" className="px-5 py-4 text-sm text-danger">The conversation could not be loaded. Please try again.</p>}
-      {conversation === null && <p className="px-5 py-4 text-sm text-muted">This message is no longer in this guide’s conversations.</p>}
+      {conversation === null && <p className="px-5 py-4 text-sm text-muted">This message is no longer in the conversations of {'guideId' in card ? 'this guide' : 'any guide'}.</p>}
       {typeof conversation === 'object' && conversation != null && (
         <ol className="flex-1 overflow-y-auto px-3 py-3">
           {conversation.messages.map(m => {

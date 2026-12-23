@@ -5,7 +5,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { packExport } from '@fa/core/archive/pack'
-import { createArchiveFixtures, sql } from '@fa/db/testing/archive'
+import { createArchiveFixtures } from '@fa/db/testing/archive'
+import { sql } from '@fa/db/testing/guide-facts'
 import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
 
 const jar = vi.hoisted(() => new Map<string, string>())

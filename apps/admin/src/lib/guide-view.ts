@@ -1,7 +1,8 @@
 import type { GuideArea } from '@fa/db/guides/areas'
 import type { GuideCard } from '@fa/db/guides/overview'
-import type { FactRecord } from '@fa/db/guides/facts-shared'
-import { GUIDE_CARD_KEYS, type GuideFieldKey, type GuideFieldValue } from '@fa/db/shared/guides/fields'
+import type { FactRecord, FieldState } from '@fa/db/guides/facts-shared'
+import type { FactValue } from '@fa/db/shared/facts/field'
+import { GUIDE_CARD_KEYS, type GuideFieldKey } from '@fa/db/shared/guides/fields'
 import type { PriceEntryContent } from '@fa/db/guides/price-list'
 import { channelText } from './archive-text'
 import { momentText, shortDayText } from './guide-text'
@@ -11,11 +12,11 @@ import { momentText, shortDayText } from './guide-text'
 /** `messageId`: the archive message quoted, when it is still this guide's; the card opens its conversation. */
 export interface SourceView { text: string; quote: string | null; messageId: string | null }
 
-interface ConfirmedView { id: string; value: GuideFieldValue; decided: string }
-interface ProposedView { id: string; value: GuideFieldValue; source: SourceView }
+interface ConfirmedView { id: string; value: FactValue; decided: string }
+interface ProposedView { id: string; value: FactValue; source: SourceView }
 
-export interface FieldView {
-  key:       GuideFieldKey
+export interface FieldView<Key extends string = GuideFieldKey> {
+  key:       Key
   confirmed: ConfirmedView | null
   proposed:  ProposedView[]
 }
@@ -37,6 +38,21 @@ function sourceView(fact: FactRecord, messages: GuideCard['sources']): SourceVie
     : { text: `${channelText(message.channel)} ${shortDayText(message.occurredAt)}`, quote: fact.sourceQuote, messageId: fact.sourceRef }
 }
 
+type Decided = Pick<GuideCard, 'people' | 'sources'>
+
+/** "Tymon, 23 Dec 2026". */
+const decidedText = (fact: FactRecord, people: GuideCard['people']) =>
+  [people[fact.decidedBy ?? ''], fact.decidedAt == null ? null : momentText(fact.decidedAt)].filter(Boolean).join(', ')
+
+/** One field for the browser, on a guide's card and on a location's (FA-A.17). */
+export function fieldView<Key extends string>(key: Key, { confirmed, proposed }: FieldState, { people, sources }: Decided): FieldView<Key> {
+  return {
+    key,
+    confirmed: confirmed == null ? null : { id: confirmed.id, value: confirmed.value, decided: decidedText(confirmed, people) },
+    proposed:  proposed.map(p => ({ id: p.id, value: p.value, source: sourceView(p, sources) })),
+  }
+}
+
 export interface CardView {
   fields:  FieldView[]
   prices:  PriceView[]
@@ -49,22 +65,12 @@ export interface CardView {
 }
 
 export function cardView(card: GuideCard): CardView {
-  const decided = (fact: FactRecord) =>
-    [card.people[fact.decidedBy ?? ''], fact.decidedAt == null ? null : momentText(fact.decidedAt)].filter(Boolean).join(', ')
-
-  const fields = GUIDE_CARD_KEYS.map((key): FieldView => {
-    const { confirmed, proposed } = card.fields[key]
-    return {
-      key,
-      confirmed: confirmed == null ? null : { id: confirmed.id, value: confirmed.value, decided: decided(confirmed) },
-      proposed:  proposed.map(p => ({ id: p.id, value: p.value, source: sourceView(p, card.sources) })),
-    }
-  })
+  const fields = GUIDE_CARD_KEYS.map(key => fieldView(key, card.fields[key], card))
   const prices = card.prices
     .filter(p => p.state === 'proposed' || p.state === 'confirmed')
     .map((p): PriceView => ({
       id: p.id, name: p.name, areaId: p.areaId, currency: p.currency, days: p.days, validFrom: p.validFrom, validTo: p.validTo, prices: p.prices,
-      source: sourceView(p, card.sources), decided: p.state === 'confirmed' ? decided(p) : null,
+      source: sourceView(p, card.sources), decided: p.state === 'confirmed' ? decidedText(p, card.people) : null,
     }))
   const country = card.fields.country.confirmed ?? card.fields.country.proposed.at(0)
   return {

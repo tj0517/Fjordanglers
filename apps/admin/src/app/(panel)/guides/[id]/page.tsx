@@ -4,6 +4,7 @@ import { readIndexView } from '@fa/core/archive/indexing'
 import { calendarStatusByGuide, readGuideAccountSummary } from '@fa/db/guides/app-access'
 import { listGuideFiles, listGuidePhotos } from '@fa/db/guides/files'
 import { readGuideCard } from '@fa/db/guides/overview'
+import { readLocationsOfGuide } from '@fa/db/locations/read'
 import { GUIDE_FIELDS, type FieldGroup } from '@fa/db/shared/guides/fields'
 import { GuideIdSchema } from '@fa/db/shared/guides/screen-input'
 import { IndexStatus } from '@/components/archive/index-status'
@@ -11,6 +12,7 @@ import { AppSection } from '@/components/guides/app-section'
 import { Areas } from '@/components/guides/areas'
 import { ExtractButton } from '@/components/guides/extract-button'
 import { FieldRow } from '@/components/guides/field-row'
+import { GuideLocations } from '@/components/guides/guide-locations'
 import { FilesSection, ProofRow } from '@/components/guides/files-section'
 import { PhotosSection } from '@/components/guides/photos-section'
 import { PriceList } from '@/components/guides/price-list'
@@ -40,12 +42,13 @@ export default staffPage(async ({ params, searchParams }: Props) => {
   if (!id.success) notFound()
   const tab = pickTab((await searchParams)?.tab, TAB_KEYS)
   // Each tab reads only what it draws; the card and the counter are the head of every tab.
-  const [card, index, account, calendars, storedFiles, storedPhotos] = await Promise.all([
+  const [card, index, account, calendars, storedFiles, storedPhotos, locations] = await Promise.all([
     readGuideCard(id.data), readIndexView(archiveDeps.embedder.model, id.data),
     tab === 'files' ? readGuideAccountSummary(id.data) : null,
     tab === 'files' ? calendarStatusByGuide([id.data]) : null,
     tab === 'files' || tab === 'details' ? listGuideFiles(id.data) : [],
     tab === 'photos' ? listGuidePhotos(id.data) : [],
+    tab === 'details' ? readLocationsOfGuide(id.data) : [],
   ])
   if (card == null || index == null || (tab === 'files' && account == null)) notFound()
   const { fields, prices, areas, country, empty, lastRun } = cardView(card)
@@ -61,7 +64,7 @@ export default staffPage(async ({ params, searchParams }: Props) => {
   const waitingPrices = prices.filter(p => p.decided == null).length
 
   return (
-    <SourcePanel guideId={card.id}>
+    <SourcePanel card={{ guideId: card.id }}>
       <PageHeader
         crumbs={[['Guides', '/guides'], [card.name]]} label="Guide"
         title={<span className="break-words">{card.name}</span>}
@@ -97,6 +100,7 @@ export default staffPage(async ({ params, searchParams }: Props) => {
                 <h2 className={`${SECTION_TITLE} lg:pt-3`}>{GROUP_LABELS[group]}</h2>
                 <div className={ROWS}>
                   {fields.filter(f => GUIDE_FIELDS[f.key].group === group).map(f => <FieldRow key={f.key} guideId={card.id} field={f} />)}
+                  {group === 'cooperation' && <GuideLocations locations={locations} />}
                   {group === 'agreement' && <ProofRow guideId={card.id} files={files} proofPath={proofPath} decided={proofDecided} />}
                 </div>
               </section>
