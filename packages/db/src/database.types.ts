@@ -3612,6 +3612,7 @@ export type Database = {
           meta_description: string
           meta_title: string
           season_calendar_id: string | null
+          show_on_trips_map: boolean
           slug: string | null
           updated_at: string
           visible: boolean
@@ -3636,6 +3637,7 @@ export type Database = {
           meta_description: string
           meta_title: string
           season_calendar_id?: string | null
+          show_on_trips_map?: boolean
           slug?: string | null
           updated_at?: string
           visible?: boolean
@@ -3660,6 +3662,7 @@ export type Database = {
           meta_description?: string
           meta_title?: string
           season_calendar_id?: string | null
+          show_on_trips_map?: boolean
           slug?: string | null
           updated_at?: string
           visible?: boolean
