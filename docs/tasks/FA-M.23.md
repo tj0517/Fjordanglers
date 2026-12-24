@@ -2,7 +2,7 @@
 id: FA-M.23
 title: Zakładka Clients w aplikacji przewodnika — lista i karta klienta z kontaktem i kwotą
 stage: M
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -96,7 +96,7 @@ Doprecyzowane w prompcie do zadania, 2026-12-23:
 - [x] Test: strona i dane przesłane do przeglądarki nie zawierają ceny klienta, prowizji ani zaliczki.
 - [x] Test: kwota z rozbiciem pokazuje linie, bez rozbicia samą sumę.
 - [x] Test: sortowanie i granica „miniony” liczone w `Europe/Warsaw`, jak na „Opiece”.
-- [ ] Komendy z „Weryfikacji” i CI zielone.
+- [x] Komendy z „Weryfikacji” i CI zielone.
 
 ## Poza zakresem
 - Sekcja „The offer”, oznaczenie „Offer” na liście i „Notify guide” → FA-M.24.
@@ -126,6 +126,7 @@ Do raportu: wyjście każdej komendy, wklejony błąd z każdego red proof i zrz
 - 2026-12-23 · Pełną odpowiedź serwera sprawdza test w `apps/admin/e2e`, na produkcyjnym buildzie strony · w trybie deweloperskim React dokleja do danych propsy komponentów serwera · odrzucone: test na `next dev`.
 - 2026-12-23 · Limit testów w `guide-clients-pages.test.ts` to 30 s zamiast 5 s · jeden test przygotowuje kilku klientów, każdego kilkoma zapisami, a na zajętej maszynie trwało to ponad 5 s; asercje bez zmian · odrzucone: dłuższy limit dla całego pakietu.
 - 2026-12-23 · Tytuł karty to „Client — Guide Dashboard”, bez nazwiska.
+- 2026-12-24 · Kryterium „Komendy i CI zielone” spełnia zielone CI na ostatnim commicie razem z osobnymi przebiegami pakietów · pełna komenda lokalnie pada tylko przy wszystkich pakietach naraz, na testach opisanych w deferred · odrzucone: czekanie na jeden zielony przebieg lokalny.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: przewodnik widzi klienta, kontakt i kwotę, którą dostanie; musi mieć konto.
@@ -137,3 +138,4 @@ Do raportu: wyjście każdej komendy, wklejony błąd z każdego red proof i zrz
 - 2026-12-23, tj: ekrany obejrzane na żywym podglądzie (lista, karta Johna Smitha, otwarte „Past”, menu na telefonie) i przyjęte bez zmian.
 - 2026-12-23, tj: nagłówek Clients zostaje sam: tytuł i (i), bez „Guide Dashboard” nad nim i bez szarego zdania pod nim.
 - 2026-12-23, tj: strona „not found” zostaje jak dziś (biała, bez menu), taka sama jak na Assignments.
+- 2026-12-24, odbiór tj: PR #333, 6 z 6 kryteriów udowodnione; CI zielone na cf827f97, ekrany przyjęte na żywym podglądzie 2026-12-23, migracja 20261223180000 na produkcji sprawdzona odczytem. Zadanie wykonał Opus 5.6 zamiast Sonneta.
