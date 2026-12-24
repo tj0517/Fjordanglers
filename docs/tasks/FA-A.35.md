@@ -2,7 +2,7 @@
 id: FA-A.35
 title: Plik oferty na karcie klienta — znacznik, PDF albo Word, historia, dołączanie do odpowiedzi jednym kliknięciem
 stage: A
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -79,15 +79,15 @@ Zakładka History pokazuje, kto włączył albo wyłączył znacznik, kto dodał
 - [ ] Po wdrożeniu migracji: odczyt proda i `main` wciągnięty do gałęzi z kodem.
 
 ## Gotowe, gdy
-- [ ] Test w przeglądarce: znacznik → PDF → podmiana na .docx → oba widoczne → „Attach offer” → Send e-mailem → plik zapisany z wiadomością ma tę samą sumę SHA-256 co bieżący plik oferty.
-- [ ] Test w przeglądarce: odpowiedź z ofertą i jeszcze jednym plikiem; oba są pod wiadomością w rozmowie, a po podmianie oferty link nadal otwiera plik, który poszedł.
-- [ ] Red proof: oferta dołączona, potem podmieniona, wycofana albo znacznik wyłączony → nic nie wychodzi, szkic zostaje szkicem, jest komunikat jak wyżej.
-- [ ] Red proof: plik o zmienionym rozszerzeniu (także .xlsx i zwykły .zip nazwane .docx), .md i plik ponad 25 MB odrzucone przez serwer, bez wiersza w bazie i bez obiektu w storage; także plik, którego zapowiedziany rozmiar był nieprawdą.
-- [ ] Red proof dostępu: konto przewodnika, wędkarza i anonim nie czytają pliku ani tabeli i nie uruchamiają funkcji; akcje panelu odmawiają każdemu poza staff i admin.
-- [ ] Red proof: `/api/inquiry-reply` odrzuca ścieżkę załącznika i wersję oferty z innego zapytania oraz pliki przy SMS-ie.
-- [ ] Test bazy: każda zmiana zapisuje dokładnie jedno zdarzenie w tej samej transakcji; błąd zdarzenia cofa zmianę.
-- [ ] Test: klient bez znacznika nie ma „Attach offer”, a odpowiedź bez plików działa jak przedtem. „Attach file” jest u każdego klienta.
-- [ ] Komendy z „Weryfikacji” zielone, CI zielone na ostatnim commicie obu PR.
+- [x] Test w przeglądarce: znacznik → PDF → podmiana na .docx → oba widoczne → „Attach offer” → Send e-mailem → plik zapisany z wiadomością ma tę samą sumę SHA-256 co bieżący plik oferty.
+- [x] Test w przeglądarce: odpowiedź z ofertą i jeszcze jednym plikiem; oba są pod wiadomością w rozmowie, a po podmianie oferty link nadal otwiera plik, który poszedł.
+- [x] Red proof: oferta dołączona, potem podmieniona, wycofana albo znacznik wyłączony → nic nie wychodzi, szkic zostaje szkicem, jest komunikat jak wyżej.
+- [x] Red proof: plik o zmienionym rozszerzeniu (także .xlsx i zwykły .zip nazwane .docx), .md i plik ponad 25 MB odrzucone przez serwer, bez wiersza w bazie i bez obiektu w storage; także plik, którego zapowiedziany rozmiar był nieprawdą.
+- [x] Red proof dostępu: konto przewodnika, wędkarza i anonim nie czytają pliku ani tabeli i nie uruchamiają funkcji; akcje panelu odmawiają każdemu poza staff i admin.
+- [x] Red proof: `/api/inquiry-reply` odrzuca ścieżkę załącznika i wersję oferty z innego zapytania oraz pliki przy SMS-ie.
+- [x] Test bazy: każda zmiana zapisuje dokładnie jedno zdarzenie w tej samej transakcji; błąd zdarzenia cofa zmianę.
+- [x] Test: klient bez znacznika nie ma „Attach offer”, a odpowiedź bez plików działa jak przedtem. „Attach file” jest u każdego klienta.
+- [x] Komendy z „Weryfikacji” zielone, CI zielone na ostatnim commicie obu PR.
 
 ## Poza zakresem
 - Odczyt pliku, pola oferty i ich potwierdzanie → FA-A.36.
@@ -134,3 +134,4 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23, tj: podgląd obejrzany i przyjęty bez zmian przy `25d9cd01`, razem z brzmieniem wpisów w History i pytaniem przy „Remove”.
 - 2026-12-23, tj: w nazwach plików litery są zamieniane, nie gubione („Ørsta – Łosoś.pdf” dochodzi jako „Orsta Losos.pdf”); dodatek do tego zadania, obejmuje też „Attach file” i stary panel.
 - 2026-12-24: #331 scalony i wgrany przez tj (`deploy-db.yml`, ręcznie, na `cea17a67`); produkcja odczytana, wyniki w opisie #332.
+- 2026-12-24, odbiór tj: PR #331 i #332, 9 z 9 kryteriów udowodnione; migracja 20261223200000 na produkcji sprawdzona odczytem, CI zielone na af81a571, ekrany przyjęte na żywym podglądzie. Prawdziwy mail z załącznikiem przez Resend nie był sprawdzony przed scaleniem; tj sprawdza go po scaleniu na testowym zapytaniu.
