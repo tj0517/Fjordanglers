@@ -1,17 +1,22 @@
 /**
  * Draft-reply agent. FA-1.14 / FA-1.23.
  *
- * draftReply({ inquiryId, counterpart, channel })
+ * buildDraftContent({ inquiryId, counterpart, channel, ... }, overrides?)
  *   - Fetches the conversation and inquiry context from the DB.
  *   - Loads active knowledge entries from agent_knowledge (instructions, tone, destination, guide).
- *   - Calls the Anthropic API with the assembled prompt.
- *   - Saves the result as a messages row with status='draft', drafted_by='agent'.
- *   - Returns { draftId, text, subject, usedIds, usedEntries, conversation } — does NOT send the message.
+ *   - Applies optional overrides to instructions.body or tone.body (FA-A.18 try-out: the
+ *     unsaved text is used in place of the saved one; nothing is stored).
+ *   - Calls the Anthropic API (or the complete stand-in) with the assembled prompt.
+ *   - Returns { text, subject, usedIds, usedEntries, conversation, formatIssue } — does NOT save.
+ *
+ * draftReply({ inquiryId, counterpart, channel })
+ *   - Calls buildDraftContent, then saves the result as a messages row with status='draft'.
+ *   - Returns { draftId, text, subject, usedIds, usedEntries, conversation }.
  *     usedEntries are the knowledge entries the prompt was built from (FA-1.47: the judge gets the same set).
  *     conversation is the text the prompt was built from — inquiry block + history (FA-1.72: the judge
  *     gets exactly that, so it reads what the drafting agent read).
  *
- * SERVER-ONLY. Callers: auto-send.ts, apps/web/src/actions/messages.ts.
+ * SERVER-ONLY. Callers: auto-send.ts, apps/web/src/actions/messages.ts, apps/web/src/app/api/bot-instructions-try.
  */
 
 import Anthropic from '@anthropic-ai/sdk'
@@ -43,21 +48,35 @@ export interface DraftReplyParams {
   allowFormOnly?: boolean
 }
 
-export interface DraftReplyResult {
-  draftId:  string
-  text:     string
+/**
+ * FA-A.18: optional overrides for the try-out. The unsaved text replaces the saved one
+ * in the prompt; nothing is read from or written to agent_knowledge for the overridden kind.
+ */
+export interface KnowledgeOverrides {
+  /** When set, replaces instructions.body in the prompt. */
+  instructionsBody?: string
+  /** When set, replaces the tone entry's body in the prompt. */
+  toneBody?: string
+}
+
+export interface DraftContent {
+  text:        string
   /** Suggested email subject (email channel only; null for other channels). */
-  subject:  string | null
-  usedIds:  string[]
+  subject:     string | null
+  usedIds:     string[]
   /** The entries behind usedIds, in the same order (instructions first). */
   usedEntries: KnowledgeEntry[]
-  /** The conversation text the prompt was built from (assembleConversation) — what the judge reads. */
+  /** The conversation text the prompt was built from (assembleConversation). */
   conversation: string
   /**
    * FA-1.73: null when the model returned exactly one <email> block. Otherwise `text` is the model's
    * raw answer (saved so the admin can see and fix it) and the draft must never be sent automatically.
    */
   formatIssue: DraftFormatIssue | null
+}
+
+export interface DraftReplyResult extends DraftContent {
+  draftId: string
 }
 
 export class DraftReplyError extends Error {
@@ -67,7 +86,14 @@ export class DraftReplyError extends Error {
   }
 }
 
-export async function draftReply(params: DraftReplyParams): Promise<DraftReplyResult> {
+/**
+ * Builds the prompt and calls the model — no DB write. Used by both draftReply (which then
+ * stores the result) and the try-out route (which discards it).
+ */
+export async function buildDraftContent(
+  params:    DraftReplyParams,
+  overrides: KnowledgeOverrides = {},
+): Promise<DraftContent> {
   const { inquiryId, counterpart, channel, apiKey, allowFormOnly = false } = params
   const hint = params.hint?.trim() || null
 
@@ -124,17 +150,26 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
   }
 
   // Load knowledge entries from agent_knowledge table
-  const { instructions, entries, usedIds } = await loadKnowledge({
+  const { instructions: rawInstructions, entries: rawEntries, usedIds } = await loadKnowledge({
     country: inquiry.trip_country,
     guideId: inquiry.assigned_guide_id,
   })
 
-  if (instructions == null) {
+  if (rawInstructions == null) {
     throw new DraftReplyError(
       'No active instructions entry found in agent_knowledge. ' +
       'Add one in the admin panel before drafting.',
     )
   }
+
+  // Apply overrides for the try-out (FA-A.18): substitute unsaved text in place of the saved one.
+  const instructions: KnowledgeEntry = overrides.instructionsBody != null
+    ? { ...rawInstructions, body: overrides.instructionsBody }
+    : rawInstructions
+
+  const entries: KnowledgeEntry[] = overrides.toneBody != null
+    ? rawEntries.map(e => e.kind === 'tone' ? { ...e, body: overrides.toneBody! } : e)
+    : rawEntries
 
   // Trip title for conversation context: the offer's name. FA-7.18 (tj 2026-12-16): an inquiry with
   // no offer gets the title of the landing page it came from (under the same "trip page" label: a
@@ -171,6 +206,22 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
   const { body: draftText, issue: formatIssue } = extractEmail(raw)
 
   const subject = buildDraftSubject(inquiry, channel)
+
+  return {
+    text:        draftText,
+    subject,
+    usedIds,
+    usedEntries: [instructions, ...entries],
+    conversation,
+    formatIssue,
+  }
+}
+
+export async function draftReply(params: DraftReplyParams): Promise<DraftReplyResult> {
+  const { inquiryId, counterpart, channel } = params
+  const { text: draftText, subject, usedIds, usedEntries, conversation, formatIssue } = await buildDraftContent(params)
+
+  const supabase = createServiceClient()
 
   // Upsert draft — overwrite existing draft for this inquiry/counterpart/channel if present
   const { data: existingDraft } = await supabase
@@ -222,7 +273,7 @@ export async function draftReply(params: DraftReplyParams): Promise<DraftReplyRe
     text:    draftText,
     subject,
     usedIds,
-    usedEntries: [instructions, ...entries],
+    usedEntries,
     conversation,
     formatIssue,
   }
