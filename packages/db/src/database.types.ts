@@ -620,6 +620,53 @@ export type Database = {
           },
         ]
       }
+      client_offer_fields: {
+        Row: {
+          field: string
+          file_id: string
+          options: Json
+          picked: number | null
+          rev: number
+          ticked_at: string | null
+          ticked_by: string | null
+          typed_at: string | null
+          typed_by: string | null
+          value: string | null
+        }
+        Insert: {
+          field: string
+          file_id: string
+          options?: Json
+          picked?: number | null
+          rev?: number
+          ticked_at?: string | null
+          ticked_by?: string | null
+          typed_at?: string | null
+          typed_by?: string | null
+          value?: string | null
+        }
+        Update: {
+          field?: string
+          file_id?: string
+          options?: Json
+          picked?: number | null
+          rev?: number
+          ticked_at?: string | null
+          ticked_by?: string | null
+          typed_at?: string | null
+          typed_by?: string | null
+          value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_offer_fields_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "client_offer_files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_offer_files: {
         Row: {
           created_at: string
@@ -628,6 +675,7 @@ export type Database = {
           mime_type: string
           name: string
           path: string
+          replaces_file_id: string | null
           retired_at: string | null
           retired_by: string | null
           size_bytes: number
@@ -640,6 +688,7 @@ export type Database = {
           mime_type: string
           name: string
           path: string
+          replaces_file_id?: string | null
           retired_at?: string | null
           retired_by?: string | null
           size_bytes: number
@@ -652,6 +701,7 @@ export type Database = {
           mime_type?: string
           name?: string
           path?: string
+          replaces_file_id?: string | null
           retired_at?: string | null
           retired_by?: string | null
           size_bytes?: number
@@ -671,6 +721,115 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "inquiry_acquisition_channel"
             referencedColumns: ["inquiry_id"]
+          },
+          {
+            foreignKeyName: "client_offer_files_replaces_file_id_fkey"
+            columns: ["replaces_file_id"]
+            isOneToOne: false
+            referencedRelation: "client_offer_files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_offer_publications: {
+        Row: {
+          ended_at: string | null
+          ended_by: string | null
+          fields: Json
+          file_id: string
+          id: string
+          inquiry_id: string
+          published_at: string
+          published_by: string
+        }
+        Insert: {
+          ended_at?: string | null
+          ended_by?: string | null
+          fields: Json
+          file_id: string
+          id?: string
+          inquiry_id: string
+          published_at?: string
+          published_by: string
+        }
+        Update: {
+          ended_at?: string | null
+          ended_by?: string | null
+          fields?: Json
+          file_id?: string
+          id?: string
+          inquiry_id?: string
+          published_at?: string
+          published_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_offer_publications_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "client_offer_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_offer_publications_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_offer_publications_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
+      client_offer_readings: {
+        Row: {
+          attempt: string
+          file_id: string
+          finished_at: string | null
+          input_tokens: number | null
+          model: string | null
+          output_tokens: number | null
+          rev: number
+          started_at: string
+          started_by: string
+          state: string
+        }
+        Insert: {
+          attempt: string
+          file_id: string
+          finished_at?: string | null
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          rev?: number
+          started_at?: string
+          started_by: string
+          state: string
+        }
+        Update: {
+          attempt?: string
+          file_id?: string
+          finished_at?: string | null
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          rev?: number
+          started_at?: string
+          started_by?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_offer_readings_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: true
+            referencedRelation: "client_offer_files"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5667,6 +5826,39 @@ export type Database = {
           won: boolean
         }[]
       }
+      client_offer_field_pick: {
+        Args: {
+          p_actor: string
+          p_field: string
+          p_file_id: string
+          p_inquiry_id: string
+          p_option: number
+          p_rev: number
+        }
+        Returns: undefined
+      }
+      client_offer_field_tick: {
+        Args: {
+          p_actor: string
+          p_field: string
+          p_file_id: string
+          p_inquiry_id: string
+          p_on: boolean
+          p_rev: number
+        }
+        Returns: undefined
+      }
+      client_offer_field_type: {
+        Args: {
+          p_actor: string
+          p_field: string
+          p_file_id: string
+          p_inquiry_id: string
+          p_rev: number
+          p_value: string
+        }
+        Returns: undefined
+      }
       client_offer_file_add: {
         Args: {
           p_actor: string
@@ -5687,6 +5879,34 @@ export type Database = {
         Args: { p_actor: string; p_inquiry_id: string; p_on: boolean }
         Returns: undefined
       }
+      client_offer_options_ok: { Args: { p_options: Json }; Returns: boolean }
+      client_offer_publish: {
+        Args: {
+          p_actor: string
+          p_file_id: string
+          p_inquiry_id: string
+          p_rev: number
+        }
+        Returns: string
+      }
+      client_offer_read_finish: {
+        Args: {
+          p_attempt: string
+          p_fields?: Json
+          p_file_id: string
+          p_input_tokens?: number
+          p_inquiry_id: string
+          p_model?: string
+          p_output_tokens?: number
+          p_state: string
+        }
+        Returns: undefined
+      }
+      client_offer_read_start: {
+        Args: { p_actor: string; p_file_id: string; p_inquiry_id: string }
+        Returns: string
+      }
+      client_offer_read_values: { Args: { p_options: Json }; Returns: string[] }
       column_fill: {
         Args: { p_schema: string; p_table: string }
         Returns: {
@@ -6405,6 +6625,37 @@ export type Database = {
       lock_client_offer: {
         Args: { p_actor: string; p_inquiry_id: string }
         Returns: boolean
+      }
+      lock_client_offer_field: {
+        Args: {
+          p_actor: string
+          p_field: string
+          p_file_id: string
+          p_inquiry_id: string
+          p_rev: number
+        }
+        Returns: {
+          field: string
+          file_id: string
+          options: Json
+          picked: number | null
+          rev: number
+          ticked_at: string | null
+          ticked_by: string | null
+          typed_at: string | null
+          typed_by: string | null
+          value: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "client_offer_fields"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      lock_client_offer_file: {
+        Args: { p_actor: string; p_file_id: string; p_inquiry_id: string }
+        Returns: undefined
       }
       lock_ready_trip: {
         Args: { p_actor: string; p_inquiry_id: string }
