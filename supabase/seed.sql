@@ -1141,3 +1141,17 @@ BEGIN
         "photos": [{"alt": "Sea trout", "path": "iceland/multi-day/fish-sea-trout.jpg", "focus": "50% 50%"}]}]'::jsonb);
   END IF;
 END $$;
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- FA-7.24 — make /iceland/trips visible locally so the region card and map area
+-- appear on /trips in the lane dev environment. The page content comes from
+-- migration 20261210000000_fa_707_iceland_trips_page.sql and the section UPDATEs
+-- above; `show_on_trips_map = true` is set by the FA-7.24 migration.
+-- Patagonia and NZ hub pages start with show_on_trips_map = false (tj switches
+-- them on via the panel).
+-- ═════════════════════════════════════════════════════════════════════════════
+UPDATE landing_pages
+SET    visible = true
+WHERE  hub_slug = 'iceland'
+  AND  slug     = 'trips'
+  AND  kind     = 'page';

@@ -1,6 +1,6 @@
 import { SiteNav } from '@/components/layout/nav'
 import { SiteFooter } from '@/components/layout/footer'
-import { getTripsCountryCards, getTripsListing, slugsCoveredBy } from '@fa/db/trips-queries'
+import { getTripsCountryCards, getTripsListing, coveredCountries } from '@fa/db/trips-queries'
 import ExpPageMapSection from './exp-page-map-section'
 import { COUNTRIES } from '@fa/db/shared/countries'
 import { WebEventTracker } from '@/components/analytics/WebEventTracker'
@@ -80,7 +80,7 @@ export default async function TripsPage({
     country: params.country,
     offset,
     limit: PAGE_SIZE,
-    excludeSlugs: slugsCoveredBy(countryCards),
+    excludeCountries: coveredCountries(countryCards),
   })
   // Unfiltered listing only: the cards lead the grid on page 1, the areas are on the map on every page.
   const shownCards = params.country ? [] : countryCards

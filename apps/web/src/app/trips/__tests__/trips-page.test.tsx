@@ -36,7 +36,7 @@ vi.mock('@fa/db/queries', () => ({
   withOfferPaths: async (pages: { slug: string }[]) => pages.map(p => ({ ...p, path: `/experiences/${p.slug}` })),
 }))
 vi.mock('@fa/db/landing-queries', () => ({
-  getLandingPageCard: async (hubSlug: string, slug: string) => (hubSlug === 'iceland' && slug === 'trips' ? icelandCard : null),
+  getLandingPageCard: async (hubSlug: string, slug: string | null) => (hubSlug === 'iceland' && slug === 'trips' ? icelandCard : null),
 }))
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
@@ -121,6 +121,8 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
     photo: { path: 'iceland/trips/a.jpg', alt: 'A river', focus: '50% 50%', url: 'https://x.supabase.co/storage/v1/object/public/landing/iceland/trips/a.jpg' },
     species: ['Sea trout', 'Arctic char'],
     price: { cents: 120000, currency: 'USD', unit: '/ 2 anglers' },
+    showOnTripsMap: true,  // FA-7.24: region cards require this to be true
+    cardLabel: 'All of Iceland',
   }
   const nz = trip({ id: 'e-2', slug: 'nz-day', country: 'New Zealand', region: 'Otago' })
 
@@ -153,11 +155,11 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
     expect(card).not.toContain('Sea trout')
   })
 
-  it('page visible: the moved Iceland offers are left out of the list query, active or not', async () => {
+  it('page visible: Iceland offers are left out of the list query by country (FA-7.24)', async () => {
     icelandCard = CARD
     await render()
-    expect(listCalls[0]!.not).toEqual(['slug', 'in',
-      '("iceland-guided-fly-fishing-reykjavik","brynjar-arnarsson-iceland-fly-fishing","iceland-fly-fishing-andri-fannberg","magnus-haukur-iceland-fly-fishing","bergur-birgisson-far-away-fishing-iceland")'])
+    // FA-7.24: exclusion is by country, not slug
+    expect(listCalls[0]!.not).toEqual(['country', 'in', '("Iceland")'])
   })
 
   it('page 2 and a country filter: no card in the grid', async () => {

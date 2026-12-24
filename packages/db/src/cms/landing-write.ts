@@ -56,6 +56,7 @@ import { landingPageAddressOf, landingPagePath, landingPhotoFolder, sharedSectio
 import { sharingRefusal } from '../shared/landing/shared-section-types'
 import { calendarDrawsPicker, EMPTY_CALENDAR_RULE } from '../shared/landing/season-calendar-draws'
 import { getHubForSlug } from '../shared/destinations'
+import { isTripRegionPage } from '../shared/trips/trip-regions'
 import { sectionSchema } from '../shared/landing/section-types'
 import {
   LANDING_BUCKET,
@@ -191,6 +192,16 @@ export async function saveLandingPage(by: CmsWriter, pageId: string, payload: La
   // hero still save on a hidden and on a live page alike. FA-A.31: the same for a page linked to an
   // offer — it is published by its own button (setPagePublic), which checks the offer.
   if (current.experience_id != null) columns.visible = current.visible
+
+  // FA-7.24: show_on_trips_map is only valid on the three region pages in TRIP_REGIONS.
+  const columnsWithRegion: typeof columns & { show_on_trips_map?: boolean } = columns
+  if (parsed.data.showOnTripsMap !== undefined) {
+    if (!isTripRegionPage(current.hub_slug, current.slug)) {
+      return fail('"Show as region on /trips" can only be set on the Iceland, Patagonia or New Zealand region pages.')
+    }
+    columnsWithRegion.show_on_trips_map = parsed.data.showOnTripsMap
+  }
+
   const before = {
     meta_title: current.meta_title,
     meta_description: current.meta_description,
@@ -204,11 +215,12 @@ export async function saveLandingPage(by: CmsWriter, pageId: string, payload: La
     back_href: current.back_href,
     hero_style: current.hero_style,
     visible: current.visible,
+    show_on_trips_map: current.show_on_trips_map,
   }
-  const diff = auditDiff<keyof typeof before>(before, columns)
+  const diff = auditDiff<keyof typeof before>(before, columnsWithRegion as typeof before)
   if (diff == null) return { success: true, changed: false }
 
-  const { data, error } = await db.from('landing_pages').update(columns).eq('id', pageId).select('id')
+  const { data, error } = await db.from('landing_pages').update(columnsWithRegion).eq('id', pageId).select('id')
   if (error != null) {
     console.error('[saveLandingPage update]', error.message)
     return fail(`The page could not be saved. ${AGAIN}`)

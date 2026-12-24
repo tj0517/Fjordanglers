@@ -3,7 +3,7 @@
 import { useEffect, useCallback, useRef, useState, useMemo } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polygon, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import { useRouter } from 'next/navigation'
-import type { Polygon as GeoPolygon } from 'geojson'
+import type { Polygon as GeoPolygon, MultiPolygon } from 'geojson'
 import L from 'leaflet'
 import Supercluster from 'supercluster'
 import 'leaflet/dist/leaflet.css'
@@ -23,13 +23,30 @@ export type MapBounds = { north: number; south: number; east: number; west: numb
  * `card`: the country's card as the list draws it — the pin's pop-up, as every trip's.
  */
 export type MapRegion = {
-  key: string; href: string; label: string; title: string; outline: GeoPolygon
+  key: string; href: string; label: string; title: string
+  outline: GeoPolygon | MultiPolygon
   pin: { lat: number; lng: number } | null
   card: TripCardData
 }
 
+/** Flat [lat,lng] points for the region (outer ring of each polygon), for bounds fitting. */
 function regionLatLngs(region: MapRegion): [number, number][] {
-  return region.outline.coordinates[0].map(([lng, lat]) => [lat, lng] as [number, number])
+  if (region.outline.type === 'Polygon') {
+    return region.outline.coordinates[0].map(([lng, lat]) => [lat, lng] as [number, number])
+  }
+  return region.outline.coordinates.flatMap(poly => poly[0].map(([lng, lat]) => [lat, lng] as [number, number]))
+}
+
+/**
+ * Leaflet polygon positions for the region outline.
+ * Polygon → [number,number][]
+ * MultiPolygon → [number,number][][][]  (Leaflet's Polygon component accepts both)
+ */
+function regionPositions(region: MapRegion): [number, number][] | [number, number][][][] {
+  if (region.outline.type === 'Polygon') {
+    return region.outline.coordinates[0].map(([lng, lat]) => [lat, lng] as [number, number])
+  }
+  return region.outline.coordinates.map(poly => poly.map(ring => ring.map(([lng, lat]) => [lat, lng] as [number, number])))
 }
 
 // ─── Supercluster point properties ────────────────────────────────────────────
@@ -158,7 +175,7 @@ function RegionLayer({ regions, showPopups }: { regions: MapRegion[]; showPopups
       {regions.map(r => (
         <Polygon
           key={r.key}
-          positions={regionLatLngs(r)}
+          positions={regionPositions(r) as [number, number][]}
           pathOptions={{
             color: '#0A2E4D',
             fillColor: '#0A2E4D',

@@ -153,6 +153,8 @@ export type LandingPage = {
   /** The hero's look (design pass 2, batch 7, `hero_style`); absent = gallery. */
   heroStyle?: LandingHeroStyle
   visible: boolean
+  /** FA-7.24: when true the page is shown as one region card and map area on /trips. */
+  showOnTripsMap?: boolean
   updatedAt: string
   /** Ordered by position. The public read holds visible sections only; the admin preview all. */
   sections: LandingSection[]
@@ -186,8 +188,8 @@ function landingSectionFromRow(row: SectionRow, supabaseUrl: string): LandingSec
 }
 
 /** Newer columns may be absent from a row built by hand (tests); absent = a `page` with no offer, no calendar choice and no location. */
-type PageRowInput = Omit<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location' | 'first_published_at'> &
-  Partial<Pick<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location'>>
+type PageRowInput = Omit<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location' | 'first_published_at' | 'show_on_trips_map'> &
+  Partial<Pick<PageRow, 'kind' | 'experience_id' | 'season_calendar_id' | 'location' | 'show_on_trips_map'>>
 
 /**
  * The page row with its sections. `experienceSlug` is the offer's slug for an experience page (the
@@ -217,6 +219,7 @@ export function landingPageFromRows(page: PageRowInput, sections: SectionRow[], 
     backHref: nonEmpty(page.back_href),
     heroStyle: page.hero_style === 'full_bleed' ? 'full_bleed' : 'gallery',
     visible: page.visible,
+    showOnTripsMap: page.show_on_trips_map ?? false,
     updatedAt: page.updated_at,
     sections: sections
       .filter(s => s.page_id === page.id)
