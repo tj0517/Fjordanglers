@@ -22,7 +22,7 @@ const OptionsSchema: z.ZodType<OfferOption[]> = z.array(z.object({
   value: z.string(), passages: z.array(z.object({ quote: z.string(), page: z.number().nullable() })),
 }))
 const PublishedFieldsSchema = z.array(z.object({ field: z.enum(OFFER_FIELDS), value: z.string() }))
-export type PublishedOfferField = z.infer<typeof PublishedFieldsSchema>[number]
+type PublishedOfferField = z.infer<typeof PublishedFieldsSchema>[number]
 
 export interface OfferFieldView {
   field:   OfferFieldName

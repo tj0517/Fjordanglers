@@ -538,6 +538,39 @@ service role only.
 session by a restrictive policy. A file gets in through a signed address issued after `requireStaff()`. The copy that goes
 out with a reply is kept in `message-attachments`, so the conversation opens what the client got.
 
+### Added in FA-A.36 — what the client's offer says, and what the guide gets
+
+Migration `20261224200000_fa_a36_offer_fields.sql`.
+
+```
+client_offer_files.replaces_file_id                the version this one replaced; empty after "Remove"
+client_offer_readings (file_id, state, attempt, started_at, started_by, finished_at, model,
+                       input_tokens, output_tokens, rev)
+                                                    one reading per version: reading, done, failed, no_text (a scan)
+client_offer_fields (file_id, field, options, picked, value, typed_at, typed_by, ticked_at, ticked_by, rev)
+                                                    eleven rows per version that was read; `options` is what the file says,
+                                                    [{ value, passages: [{ quote, page }] }], page empty for a Word file
+client_offer_publications (id, inquiry_id, file_id, fields, published_at, published_by, ended_at, ended_by)
+                                                    "Confirm": a snapshot of the ticked fields, [{ field, value }]
+```
+
+AI proposes `options`; a person picks, types and ticks; only ticked fields are published. The guide's version changes only
+with the next "Confirm". `dates` holds `YYYY-MM-DD/YYYY-MM-DD`, or `--MM-DD/--MM-DD` when the file names no year.
+
+| Rule | Enforced by |
+|---|---|
+| A value read by AI has a passage of the file behind it, on the page our code found it on | `checkOfferAnswer()` in `packages/core/src/offers/read-offer-file.ts`; the shape by `client_offer_options_ok()` |
+| No tick without a value; several options need a pick first | CHECK, `client_offer_field_tick()`, `client_offer_field_type()` |
+| Only ticked fields are published, and the caller names none | `client_offer_publish()` |
+| At most one current publication per inquiry | partial unique index |
+| A change based on an older file, field or set of fields is refused (`FA409`) | `rev` of the field and of the reading, `lock_client_offer_file()`, `lock_client_offer_field()` |
+| After "Replace", a field read the same keeps the tick and the person's part; after a failed reading, a scan or "Remove" nothing is kept | `client_offer_read_finish()` |
+| "Remove" ends the publication in the same transaction, with one event | `client_offer_file_withdraw()` |
+| What the guide gets | only `publishedOfferForInquiry()` in `packages/core/src/offers/offer-reading.ts`; the caller first checks that the guide sees this client |
+
+**RLS:** enabled on the three tables, one policy each, for `service_role` only; all privileges of `anon` and
+`authenticated` revoked, EXECUTE for the service role only.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),

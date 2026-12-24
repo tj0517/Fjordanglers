@@ -109,6 +109,13 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-23 · Jedynym źródłem dat pokazywanych przewodnikowi są daty z FA-A.34; daty z oferty służą do porównania · odrzucone: dwa źródła dat.
 - 2026-12-23 · Publikacja zapisuje migawkę sprawdzonych pól · późniejsze zmiany nie przeciekają do przewodnika · odrzucone: czytanie pól na żywo.
 - 2026-12-23 · Claude wołany ze strony, uwierzytelnienie `PANEL_SITE_SECRET`, jak w FA-A.26.
+- 2026-12-24 · Tekst z PDF wyciąga `unpdf` 1.7.0 (MIT, 2,5 MB, bez zależności, bez sieci, robiony pod środowiska serverless) · to najnowsza wersja, która działa na Node 20 (CI, lokalnie) i 24 (Vercel) bez deklarowania wyższego minimum · odrzucone: nowsze `unpdf` (1.8 deklaruje Node 22+, od 1.9 nie uruchamia się na Node 20), `pdfjs-dist` (37 MB, Node 22.13+), `pdf-parse` (21 MB i biblioteka graficzna, bez zmian od 2025).
+- 2026-12-24 · Cytat musi się zgadzać znak w znak poza odstępami, dzieleniem wyrazu na końcu linii i ligaturami, i zaczynać się oraz kończyć na granicy słowa albo liczby · „2 days” nie potwierdza się w „12 days” · odrzucone: porównanie przybliżone.
+- 2026-12-24 · Jeden cytat spoza pliku opróżnia całe pole, także gdy druga opcja była dobra · jedna opcja z dwóch wyglądałaby jak brak wyboru.
+- 2026-12-24 · Data ma stały zapis (`RRRR-MM-DD/RRRR-MM-DD`), więc kod sprawdza dodatkowo, czy dzień, miesiąc i rok stoją w cytacie · sam cytat nie dowodzi przepisanej daty.
+- 2026-12-24 · Odczyt trwa po odpowiedzi dla człowieka, a karta sama pyta o wynik co 3 sekundy · zamknięcie karty nie przerywa odczytu · odrzucone: czekanie w przeglądarce.
+- 2026-12-24 · Plik .docx rozpakowujemy kawałkami i przerywamy po 20 MB prawdziwego tekstu, PDF po 100 stronach albo milionie znaków · limity nie zależą od tego, co plik o sobie mówi.
+- 2026-12-24 · „Confirm” jest nieaktywne także wtedy, gdy przewodnik ma już dokładnie tę wersję · baza i tak odmawia, a przycisk nie obiecuje zmiany, której nie będzie.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: AI wyciąga dane z pliku, Krzychu akceptuje, przewodnik widzi ofertę tekstową.

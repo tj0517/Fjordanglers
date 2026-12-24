@@ -16,7 +16,7 @@ const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024
 /** Fewer letters and digits than this in the whole file: its pages are pictures. */
 const MIN_READABLE = 20
 
-export class OfferFileError extends Error {
+class OfferFileError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'OfferFileError'
