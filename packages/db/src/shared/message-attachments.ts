@@ -27,6 +27,8 @@ export type AttachmentExt = keyof typeof ATTACHMENT_TYPES
 
 export const ATTACHMENT_TYPES_TEXT = 'PDF, JPG, PNG, HEIC, WEBP, DOCX or XLSX'
 export const ATTACHMENT_TOO_LARGE_TEXT = 'The files of one message can be at most 25 MB together.'
+export const TOO_MANY_ATTACHMENTS_TEXT = `A message can carry at most ${ATTACHMENTS_MAX_FILES} files.`
+export const FILES_NEED_EMAIL_TEXT = 'Files go only with an e-mail to the client. Remove them or switch back.'
 
 const NAME_MAX = 100
 
@@ -35,9 +37,23 @@ export function attachmentExt(name: string): AttachmentExt | null {
   return ext != null && Object.hasOwn(ATTACHMENT_TYPES, ext) ? (ext as AttachmentExt) : null
 }
 
+/** PDF and images open in the browser; Word and Excel files are downloaded. */
+export function opensInBrowser(name: string): boolean {
+  const ext = attachmentExt(name)
+  return ext != null && ext !== 'docx' && ext !== 'xlsx'
+}
+
+/** Latin letters that normalisation does not split into a plain letter and an accent. */
+const PLAIN_LETTERS: Record<string, string> = {
+  ł: 'l', Ł: 'L', ø: 'o', Ø: 'O', đ: 'd', Đ: 'D', ð: 'd', Ð: 'D',
+  þ: 'th', Þ: 'Th', æ: 'ae', Æ: 'Ae', œ: 'oe', Œ: 'Oe', ß: 'ss', ẞ: 'SS',
+}
+const PLAIN_LETTERS_RE = new RegExp(`[${Object.keys(PLAIN_LETTERS).join('')}]`, 'g')
+
 /**
  * A file name safe to store, to put in a mail and to show: no folders, no control characters, only
- * letters, digits, space and `. _ - ( )`. Null when the type is not one a reply may carry.
+ * letters, digits, space and `. _ - ( )`; "Ørsta – Łosoś" becomes "Orsta Losos". Cleaning a clean name
+ * changes nothing: attachmentNameOfPath() relies on it. Null when the type is not one a reply may carry.
  */
 export function cleanAttachmentName(raw: string): string | null {
   const ext = attachmentExt(raw)
@@ -45,13 +61,14 @@ export function cleanAttachmentName(raw: string): string | null {
   const base = raw.trim().split(/[\\/]/).pop() ?? ''
   const stem = base.slice(0, base.length - ext.length - 1)
     .normalize('NFKD')
+    .replace(PLAIN_LETTERS_RE, letter => PLAIN_LETTERS[letter])
     .replace(/[^\p{L}\p{N} ._()-]/gu, '')
     .replace(/[^\x20-\x7E]/g, '')
     .replace(/\s+/g, ' ')
     .replace(/\.{2,}/g, '.')
-    .replace(/^[ .]+|[ .]+$/g, '')
+    .replace(/^[ .]+/, '')
     .slice(0, NAME_MAX - ext.length - 1)
-    .trim()
+    .replace(/[ .]+$/, '')
   return `${stem === '' ? 'file' : stem}.${ext}`
 }
 

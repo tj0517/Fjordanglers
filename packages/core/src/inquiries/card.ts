@@ -6,6 +6,7 @@
 import { namesOf } from '@fa/db/auth/names'
 import { PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
+import { storedAttachmentsOf } from '@fa/db/shared/message-attachments'
 import type { ActorKind } from '../events/types'
 import { experienceCountriesOf } from './experience-lookup'
 import { silenceOf, warsawDayOf, type Silence } from './follow-up'
@@ -21,6 +22,8 @@ export interface CardMessage {
   channel: MessageChannel | 'form'
   at:      string
   text:    string
+  /** Files that went out with it (FA-A.35); `path` says which one to open. */
+  files:   { path: string; name: string; size: number }[]
 }
 
 export interface CardEvent {
@@ -118,7 +121,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
   if (row == null) return null
 
   const [messages, events, countries] = await Promise.all([
-    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, automatic, occurred_at, created_at')
+    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, automatic, media, occurred_at, created_at')
       .eq('inquiry_id', inquiryId).in('status', REACHED).gt('id', after).order('id').limit(PAGE)),
     readAll(after => db.from('inquiry_events')
       .select('id, type, from_status, to_status, channel, payload, actor_kind, actor_id, occurred_at, created_at')
@@ -161,9 +164,10 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     handedOver:     row.handed_over_at == null ? null : { at: row.handed_over_at, by: people[row.handed_over_by ?? ''] ?? null },
     summary:        summaryOf(row.ai),
     thread:         [
-      ...(form === '' ? [] : [{ id: 'form', from: 'client' as const, channel: 'form' as const, at: row.created_at, text: form }]),
+      ...(form === '' ? [] : [{ id: 'form', from: 'client' as const, channel: 'form' as const, at: row.created_at, text: form, files: [] }]),
       ...messages.map((m): CardMessage => ({
         id: m.id, from: authorOf(m), channel: m.channel as MessageChannel, at: m.occurred_at, text: m.body,
+        files: storedAttachmentsOf(m.media).map(({ path, name, size }) => ({ path, name, size })),
       })),
     ],
     history:        events.map((e): CardEvent => ({

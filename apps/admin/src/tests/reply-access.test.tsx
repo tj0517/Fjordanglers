@@ -80,6 +80,17 @@ describe('a member of the team', () => {
     ])
   })
 
+  it('files are named to the site only when there are any (FA-A.35): without them the request is as before', async () => {
+    await signInAs(STAFF)
+    const plain = { inquiryId: INQUIRY, channel: 'email', draftId: DRAFT, body: 'Hi' }
+    const files = { attachmentPaths: [`${INQUIRY}/x/cabin.jpg`], offerFileId: DRAFT }
+    await sendReply(plain)
+    await sendReply({ ...plain, ...files })
+    expect(site.mock.calls.map(([, body]) => body)).toEqual([
+      { step: 'send', actorId: STAFF.id, ...plain }, { step: 'send', actorId: STAFF.id, ...plain, ...files },
+    ])
+  })
+
   it('a refusal from the site is shown; a malformed request never leaves the panel', async () => {
     await signInAs(STAFF)
     site.mockImplementation(() => Response.json({ error: 'This draft was sent already. Generate a new one for another message.' }, { status: 409 }))
