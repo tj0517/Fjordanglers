@@ -1143,19 +1143,14 @@ BEGIN
 END $$;
 
 -- ═════════════════════════════════════════════════════════════════════════════
--- FA-7.24 — make /iceland/trips visible locally so the region card and map area
--- appear on /trips in the lane dev environment. The page content comes from
--- migration 20261210000000_fa_707_iceland_trips_page.sql and the section UPDATEs
--- above; `show_on_trips_map = true` is set by the FA-7.24 migration.
--- Patagonia and NZ hub pages start with show_on_trips_map = false (tj switches
--- them on via the panel) but get a hero photo and trip cards here so the cards
--- look complete when tj enables them via the panel toggle.
+-- FA-7.24 — Patagonia and NZ hub pages start with show_on_trips_map = false
+-- (tj switches them on via the panel) but get a hero photo and trip cards here
+-- so the cards look complete when tj enables them via the panel toggle.
+-- `show_on_trips_map = true` on iceland/trips is set by the FA-7.24 migration.
+-- NOTE: iceland/trips intentionally stays visible=false as the FA-7.07 migration
+-- left it; the route-suggestion.test.ts depends on that state. Toggle it on
+-- manually in /admin/pages when needed locally.
 -- ═════════════════════════════════════════════════════════════════════════════
-UPDATE landing_pages
-SET    visible = true
-WHERE  hub_slug = 'iceland'
-  AND  slug     = 'trips'
-  AND  kind     = 'page';
 
 -- FA-7.24 — Patagonia hub: hero photo + trip cards section so the region card
 -- shows species and price when tj enables it via the panel.

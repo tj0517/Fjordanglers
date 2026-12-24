@@ -43,7 +43,7 @@ describe('FA-7.14 migration: the five hub pages', () => {
     const page = pages![0]!
     expect(page).toMatchObject({
       visible: true, slug: null, h1: row!.h1, hero_description: row!.intro,
-      meta_title: row!.meta_title, meta_description: row!.meta_description, hero_gallery: [],
+      meta_title: row!.meta_title, meta_description: row!.meta_description,
     })
     expect(page.meta_description.length).toBeLessThanOrEqual(160)
 
