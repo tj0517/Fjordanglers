@@ -192,7 +192,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.19 | Nowy branding maili (krem, logo, grain, karta-bilet, sygnet w stopce listu) + teksty maili do klienta w nowym panelu (`email_templates`) + odpowiedzi w tym samym wątku poczty + załączniki w wysyłce z panelu | XL | fable (zatwierdzony) | done (PR #292, #293) | FA-A.04 |
 | FA-7.20 | Strona „Season two” pod /2027 (teksty w nowym panelu) + dwa zapisy na newsletter z potwierdzeniem mailem: ogólny i „Season one crew” (10%) | L | opus | done | FA-7.19 |
 | FA-7.22 | Newsletter w nowym panelu: mail składany z wpisów na blogu i własnych grafik, podgląd, test, wysyłka i planowanie, tylko do potwierdzonych zapisów; wypisanie wraca do bazy | L | opus | done | FA-7.19, FA-7.20, FA-7.21, FA-A.32 |
-| FA-7.24 | Patagonia i Nowa Zelandia jako regiony na /trips — karta, obszar na mapie, przełącznik w panelu | M | sonnet | todo | FA-7.09, FA-7.14, FA-7.16 |
+| FA-7.24 | Patagonia i Nowa Zelandia jako regiony na /trips — karta, obszar na mapie, przełącznik w panelu | M | sonnet | in_progress | FA-7.09, FA-7.14, FA-7.16 |
 
 Tory równoległe FA-1.67, FA-7.11–7.17 (kto, gdzie, które pliki, kolejność merge): [`_cms-tory.md`](_cms-tory.md).
 

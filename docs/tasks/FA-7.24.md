@@ -2,7 +2,7 @@
 id: FA-7.24
 title: Patagonia i Nowa Zelandia jako regiony na /trips — karta, obszar na mapie, przełącznik w panelu
 stage: 7
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
