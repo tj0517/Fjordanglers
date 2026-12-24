@@ -120,7 +120,7 @@ export function LandingPageForm({ pageId, initial, experienceId = null, visibleI
         {isRegionPage && (
           <label className="inline-flex items-center gap-3 text-sm f-body" style={{ color: '#0A2E4D' }}>
             <input type="checkbox" checked={values.showOnTripsMap ?? false} onChange={e => set('showOnTripsMap', e.target.checked)} data-testid="page-show-on-trips-map" />
-            <span><strong>Show as region on /trips.</strong> Shows this region's card and map area on the /trips listing. The region's individual offers are hidden from the list and the map while this is on.</span>
+            <span><strong>Show as region on /trips.</strong> Shows this region&apos;s card and map area on the /trips listing. The region&apos;s individual offers are hidden from the list and the map while this is on.</span>
           </label>
         )}
       </section>
