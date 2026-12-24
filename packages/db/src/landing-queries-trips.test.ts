@@ -105,14 +105,26 @@ const writer = { userId: ADMIN_ID, changed: vi.fn().mockResolvedValue(undefined)
 const ICELAND_TRIPS = 'f7070000-7070-4707-8707-000000000000'
 
 describe('saveLandingPage — show_on_trips_map guard', () => {
-  // Own test row for write tests — created in beforeAll, deleted in afterAll; never from a migration.
-  const OWN_PAGE_ID = 'fa724000-7240-4724-8724-000000000001'
+  // Own test rows — all created in beforeAll, all deleted in afterAll.
+  /** A plain (kind='page') row owned by this test suite. */
+  const OWN_PAGE_ID   = 'fa724000-7240-4724-8724-000000000001'
+  /**
+   * Fallback ID if no existing Norway hub page is found (CI: fresh DB, no hub pages in seed).
+   * Locally the Norway hub page from migrations is used directly; in CI we create + destroy it.
+   */
+  const NORWAY_HUB_ID = 'fa724000-7240-4724-8724-000000000002'
+  /** Set to true only when beforeAll inserted the row; afterAll skips the delete otherwise. */
+  let norwayHubCreated = false
+  /**
+   * Patagonia experience page (kind='experience', slug=null) — same hub_slug+slug as the region
+   * hub but different kind. Created here using a seed experience_id so the kind_shape constraint
+   * is satisfied.
+   */
+  const PAT_EXP_ID    = 'fa724000-7240-4724-8724-000000000003'
+  /** A seed experience that has no landing page yet (NZ seed). */
+  const SEED_EXP_ID   = 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101'
 
-  // Fixed IDs of existing seed pages used only as rejection targets (guard rejects before any write).
-  /** /norway hub — kind 'hub', not in TRIP_REGIONS. */
-  const NORWAY_HUB = 'd9419881-0de3-495e-9b8e-c1a0084d6394'
-  /** /patagonia experience — kind 'experience', slug null — same hub+slug as the hub but different kind. */
-  const PAT_EXP = 'c016a531-4790-4558-aee9-221a3eb38e9c'
+  let norwayHub: string | null = null
 
   // iceland/trips: only region page in the seed — also snapshot + restore show_on_trips_map.
   const TRIPS_COLS = 'meta_title, meta_description, h1, hero_description, hero_gallery, cta_label, cta_href, cta2_label, cta2_href, back_href, hero_style, show_on_trips_map'
@@ -120,9 +132,29 @@ describe('saveLandingPage — show_on_trips_map guard', () => {
 
   beforeAll(async () => {
     const db = createServiceClient()
+
+    // Norway hub: use the existing one (all envs that ran migrations have one) or create a
+    // temporary row (fresh CI DB where seed has no hub pages). hub_slug must be in destination_hubs,
+    // so we cannot use a synthetic slug — 'norway' is not in TRIP_REGIONS and always valid.
+    const { data: existingHub } = await db.from('landing_pages').select('id')
+      .eq('hub_slug', 'norway').eq('kind', 'hub').maybeSingle()
+    if (existingHub) {
+      norwayHub = existingHub.id
+    } else {
+      const { error } = await db.from('landing_pages').insert({
+        id: NORWAY_HUB_ID, hub_slug: 'norway', slug: null, kind: 'hub',
+        meta_title: 'FA-7.24 guard hub', meta_description: 'FA-7.24 guard Norway hub (not in TRIP_REGIONS)',
+        h1: 'FA-7.24 guard hub', visible: false,
+      })
+      expect(error).toBeNull()
+      norwayHub = NORWAY_HUB_ID
+      norwayHubCreated = true
+    }
+
     const [snapResult] = await Promise.all([
       db.from('landing_pages').select(TRIPS_COLS).eq('id', ICELAND_TRIPS).maybeSingle(),
-      db.from('landing_pages').insert({ id: OWN_PAGE_ID, hub_slug: 'iceland', slug: 'fa-7-24-guard-test', kind: 'page', meta_title: 'FA-7.24 guard', meta_description: 'FA-7.24 guard test row', h1: 'FA-7.24 guard', visible: false }),
+      db.from('landing_pages').insert({ id: OWN_PAGE_ID, hub_slug: 'iceland', slug: 'fa-7-24-guard-test', kind: 'page',       meta_title: 'FA-7.24 guard',          meta_description: 'FA-7.24 guard test row',           h1: 'FA-7.24 guard',          visible: false }),
+      db.from('landing_pages').insert({ id: PAT_EXP_ID,  hub_slug: 'patagonia', slug: null,              kind: 'experience', meta_title: 'FA-7.24 guard pat exp',  meta_description: 'FA-7.24 guard Patagonia exp row',  h1: 'FA-7.24 guard pat exp',  visible: false, experience_id: SEED_EXP_ID }),
     ])
     tripsSnapshot = snapResult.data
   })
@@ -131,6 +163,8 @@ describe('saveLandingPage — show_on_trips_map guard', () => {
     const db = createServiceClient()
     await Promise.all([
       db.from('landing_pages').delete().eq('id', OWN_PAGE_ID),
+      norwayHubCreated && db.from('landing_pages').delete().eq('id', NORWAY_HUB_ID),
+      db.from('landing_pages').delete().eq('id', PAT_EXP_ID),
       tripsSnapshot && db.from('landing_pages').update(tripsSnapshot).eq('id', ICELAND_TRIPS),
     ])
   })
@@ -146,14 +180,14 @@ describe('saveLandingPage — show_on_trips_map guard', () => {
     expect((result as { error: string }).error).toContain('"Show as region on /trips"')
   })
 
-  it('rejects showOnTripsMap on the Norway hub page (kind hub, not in TRIP_REGIONS)', async () => {
-    const result = await saveLandingPage(writer, NORWAY_HUB, { ...BASE_PAYLOAD, showOnTripsMap: true })
+  it('rejects showOnTripsMap on a hub page (kind hub, hub_slug not in TRIP_REGIONS)', async () => {
+    const result = await saveLandingPage(writer, norwayHub!, { ...BASE_PAYLOAD, showOnTripsMap: true })
     expect(result.success).toBe(false)
     expect((result as { error: string }).error).toContain('"Show as region on /trips"')
   })
 
   it('rejects showOnTripsMap on a Patagonia experience page (kind experience, slug null — matches hub coords without kind check)', async () => {
-    const result = await saveLandingPage(writer, PAT_EXP, { ...BASE_PAYLOAD, showOnTripsMap: true })
+    const result = await saveLandingPage(writer, PAT_EXP_ID, { ...BASE_PAYLOAD, showOnTripsMap: true })
     expect(result.success).toBe(false)
     expect((result as { error: string }).error).toContain('"Show as region on /trips"')
   })
