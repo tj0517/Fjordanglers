@@ -2,7 +2,7 @@
 id: FA-A.36
 title: AI czyta ofertę — pola ze źródłem, wybór wariantu, potwierdzanie
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -38,23 +38,30 @@ Pod plikiem w sekcji „Client offer”:
 Read from the file                        9 of 11 confirmed
 Dates            6–9 May 2027             ✓
 Fishing days     4                        ✓
-Group            4 anglers · 2 guides     ✓
+Anglers          4 anglers                ✓
+Guides           2                        ✓
 House            2 options in the file    (Pick one)
 Pick-up          not in the file          (Fill in)
 
 (Confirm)
 ```
 
-Pola: daty, dni wędkowania, wędkarze i osoby towarzyszące, liczba przewodników, rejon, plan z wodą na każdy dzień, ryby i metoda, nocleg i kto go rezerwuje, dojazd lub odbiór, w cenie, poza ceną.
+Pola: daty, dni wędkowania, wędkarze i osoby towarzyszące, liczba przewodników, rejon, plan z wodą na każdy dzień, ryby i metoda, nocleg i kto go rezerwuje, dojazd lub odbiór, w cenie, poza ceną. Każde to osobny wiersz z własnym haczykiem.
 
-- Kliknięcie w pole pokazuje cytat z pliku i stronę oraz pozwala poprawić wartość. Pole poprawione albo wpisane ręcznie ma „typed by <name>”.
-- „Pick one” pokazuje wszystkie warianty z pliku. Dopóki nikt nie wybierze, pola nie da się potwierdzić.
-- Haczyk oznacza pole sprawdzone przez człowieka. „Confirm” publikuje sprawdzone pola tej wersji dla przewodnika. Pola bez haczyka do niego nie trafiają.
+- Odczyt zaczyna się sam po wgraniu pliku.
+- Haczyk stawia się jednym kliknięciem na liście, bez otwierania pola. Znaczy: sprawdził to człowiek.
+- Kliknięcie w pole pokazuje cytat z pliku i stronę oraz pozwala poprawić wartość. Word nie ma numerów stron, więc tam jest sam cytat. Pole poprawione albo wpisane ręcznie ma „typed by <name>”. Poprawka nie zdejmuje haczyka i sama go nie stawia.
+- „Pick one” pokazuje wszystkie warianty z pliku. Dopóki nikt nie wybierze, pole nie da się odhaczyć.
+- „Confirm” publikuje dla przewodnika pola z haczykiem z tej wersji. Działa też, gdy część pól haczyka nie ma; te do przewodnika nie trafiają. Bez żadnego haczyka „Confirm” jest nieaktywny.
 - Zmiana pola po „Confirm”: „Changed since the guide's version” aż do ponownego „Confirm”.
-- Po podmianie pliku: „New file, not confirmed. The guide still sees the version from 23 Dec.”
+- Po podmianie pliku: „New file, not confirmed. The guide still sees the version from 23 Dec.” (z prawdziwą datą). Pola odczytane tak samo jak w poprzedniej wersji zachowują haczyk oraz poprawkę, wpis albo wybrany wariant. Pola odczytane inaczej pokazują nową wartość bez haczyka. Wersja przewodnika zmienia się dopiero po „Confirm”.
+- „Remove” od razu zabiera ofertę przewodnikowi. Wraca ona dopiero po nowym pliku i „Confirm”, a nowy plik zaczyna od zera, bez dawnych haczyków. Gdy jest opublikowana oferta, pytanie przed usunięciem ma jeszcze jedno zdanie: „The guide will no longer see the offer.” Bez publikacji pytanie jest takie jak dotąd.
+- Wyłączenie znacznika chowa ofertę przed przewodnikiem, włączenie ją przywraca.
+- Po zmianie przewodnika opublikowana oferta zostaje; nowy zobaczy ją dopiero, gdy FA-A.34 pozwoli mu zobaczyć klienta.
 - Daty różne od potwierdzonych dat klienta: „Differs from the confirmed dates (6–9 May)”.
 - Tekst z kwotą pieniędzy: „This text mentions a price. The guide will see it.”
 - Odczyt trwa: „Reading the file…”. Nieudany: „Couldn't read the file. Fill in the fields or try again.” i „Try again”. Pola da się wtedy wypełnić ręcznie.
+- PDF ze stronami-zdjęciami, bez tekstu (skan): pola zostają puste, da się je wpisać ręcznie, a nad nimi jest „This file has no text we can read. Fill in the fields or upload a version with text.”
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu: pliki z kontekstu, aktualny model i limity w `packages/core/src/ai/config.ts`; aktualna dokumentacja Claude API dla plików PDF.
@@ -105,3 +112,11 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: AI wyciąga dane z pliku, Krzychu akceptuje, przewodnik widzi ofertę tekstową.
+- 2026-12-24, tj (prompt zadania): odczyt rusza sam po wgraniu; haczyk jednym kliknięciem na liście; „Confirm” działa także, gdy część pól nie ma haczyka.
+- 2026-12-24, tj (prompt zadania): po podmianie pliku pola odczytane tak samo zachowują haczyk i to, co wpisał człowiek; „Remove” od razu zabiera ofertę przewodnikowi; znacznik chowa ją i przywraca; po zmianie przewodnika oferta zostaje.
+- 2026-12-24, tj (prompt zadania): skan bez tekstu ma własny komunikat, a pola wpisuje się ręcznie; tekst ze zdjęć (OCR) poza zakresem.
+- 2026-12-24, tj (prompt zadania): cztery prawdziwe oferty przechodzi tj, nie Krzychu, bo podgląd działa tylko z jego Maca; w raporcie same liczby.
+- 2026-12-24, tj: wędkarze i liczba przewodników to dwa wiersze, każdy z haczykiem, licznik „of 11”.
+- 2026-12-24, tj: poprawka pola nie zdejmuje haczyka.
+- 2026-12-24, tj: „Confirm” jest nieaktywny, gdy żadne pole nie ma haczyka; ofertę zabiera się przez „Remove” albo znacznik.
+- 2026-12-24, tj: po „Remove” nowy plik zaczyna od zera; haczyki przechodzą tylko przy „Replace”.
