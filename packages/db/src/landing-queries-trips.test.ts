@@ -11,7 +11,8 @@
  *   ‣ the panel's dropdown lists published posts only.
  *
  * The admin guard is the real requireAdmin(): `createClient` (the cookie session) is replaced by a
- * client signed in as the seed admin. Writes nothing.
+ * client signed in as the seed admin. The guard block (FA-7.24) writes to its own test row
+ * (created in beforeAll and deleted in afterAll) and to iceland/trips (all columns restored in afterAll).
  */
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
@@ -100,74 +101,71 @@ const BASE_PAYLOAD = {
 const ADMIN_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01'
 const writer = { userId: ADMIN_ID, changed: vi.fn().mockResolvedValue(undefined) }
 
-/** /iceland/day-trips — a normal (non-region) page not checked by other test suites. */
-const NORMAL_PAGE = 'f7040000-7040-4704-8704-000000000000'
-
 /** /iceland/trips — the Iceland region page (migration 20261210000000). */
 const ICELAND_TRIPS = 'f7070000-7070-4707-8707-000000000000'
 
 describe('saveLandingPage — show_on_trips_map guard', () => {
-  // Save and restore both pages so other test files see unchanged data after this suite.
-  const PAGE_COLS = 'meta_title, meta_description, h1, hero_description, hero_gallery, cta_label, cta_href, cta2_label, cta2_href, back_href, hero_style'
-  let normalSnapshot: Record<string, unknown> | null = null
+  // Own test row for write tests — created in beforeAll, deleted in afterAll; never from a migration.
+  const OWN_PAGE_ID = 'fa724000-7240-4724-8724-000000000001'
+
+  // Fixed IDs of existing seed pages used only as rejection targets (guard rejects before any write).
+  /** /norway hub — kind 'hub', not in TRIP_REGIONS. */
+  const NORWAY_HUB = 'd9419881-0de3-495e-9b8e-c1a0084d6394'
+  /** /patagonia experience — kind 'experience', slug null — same hub+slug as the hub but different kind. */
+  const PAT_EXP = 'c016a531-4790-4558-aee9-221a3eb38e9c'
+
+  // iceland/trips: only region page in the seed — also snapshot + restore show_on_trips_map.
+  const TRIPS_COLS = 'meta_title, meta_description, h1, hero_description, hero_gallery, cta_label, cta_href, cta2_label, cta2_href, back_href, hero_style, show_on_trips_map'
   let tripsSnapshot: Record<string, unknown> | null = null
+
   beforeAll(async () => {
     const db = createServiceClient()
-    const [n, t] = await Promise.all([
-      db.from('landing_pages').select(PAGE_COLS).eq('id', NORMAL_PAGE).maybeSingle(),
-      db.from('landing_pages').select(PAGE_COLS).eq('id', ICELAND_TRIPS).maybeSingle(),
+    const [snapResult] = await Promise.all([
+      db.from('landing_pages').select(TRIPS_COLS).eq('id', ICELAND_TRIPS).maybeSingle(),
+      db.from('landing_pages').insert({ id: OWN_PAGE_ID, hub_slug: 'iceland', slug: 'fa-7-24-guard-test', kind: 'page', meta_title: 'FA-7.24 guard', meta_description: 'FA-7.24 guard test row', h1: 'FA-7.24 guard', visible: false }),
     ])
-    normalSnapshot = n.data
-    tripsSnapshot = t.data
+    tripsSnapshot = snapResult.data
   })
+
   afterAll(async () => {
     const db = createServiceClient()
     await Promise.all([
-      normalSnapshot && db.from('landing_pages').update(normalSnapshot).eq('id', NORMAL_PAGE),
+      db.from('landing_pages').delete().eq('id', OWN_PAGE_ID),
       tripsSnapshot && db.from('landing_pages').update(tripsSnapshot).eq('id', ICELAND_TRIPS),
     ])
   })
 
   it('a normal page saves when showOnTripsMap is absent (simulates fixed form after FA-7.24 fix 1)', async () => {
-    const result = await saveLandingPage(writer, NORMAL_PAGE, { ...BASE_PAYLOAD })
+    const result = await saveLandingPage(writer, OWN_PAGE_ID, { ...BASE_PAYLOAD })
     expect(result.success).toBe(true)
   })
 
   it('RED (documents the BLOCKER fixed in page-form.tsx): server rejects showOnTripsMap on a non-region page', async () => {
-    const result = await saveLandingPage(writer, NORMAL_PAGE, { ...BASE_PAYLOAD, showOnTripsMap: false })
+    const result = await saveLandingPage(writer, OWN_PAGE_ID, { ...BASE_PAYLOAD, showOnTripsMap: false })
     expect(result.success).toBe(false)
     expect((result as { error: string }).error).toContain('"Show as region on /trips"')
   })
 
   it('rejects showOnTripsMap on the Norway hub page (kind hub, not in TRIP_REGIONS)', async () => {
-    const db = createServiceClient()
-    const { data } = await db.from('landing_pages').select('id').eq('hub_slug', 'norway').eq('kind', 'hub').maybeSingle()
-    if (data == null) return // norway hub not in this seed — skip
-    const result = await saveLandingPage(writer, data.id, { ...BASE_PAYLOAD, showOnTripsMap: true })
+    const result = await saveLandingPage(writer, NORWAY_HUB, { ...BASE_PAYLOAD, showOnTripsMap: true })
     expect(result.success).toBe(false)
     expect((result as { error: string }).error).toContain('"Show as region on /trips"')
   })
 
   it('rejects showOnTripsMap on a Patagonia experience page (kind experience, slug null — matches hub coords without kind check)', async () => {
-    const db = createServiceClient()
-    const { data } = await db.from('landing_pages').select('id').eq('hub_slug', 'patagonia').eq('kind', 'experience').limit(1).maybeSingle()
-    if (data == null) return // no experience page in this seed — skip
-    const result = await saveLandingPage(writer, data.id, { ...BASE_PAYLOAD, showOnTripsMap: true })
+    const result = await saveLandingPage(writer, PAT_EXP, { ...BASE_PAYLOAD, showOnTripsMap: true })
     expect(result.success).toBe(false)
     expect((result as { error: string }).error).toContain('"Show as region on /trips"')
   })
 
   it('the region page saves showOnTripsMap and the change reaches audit_log', async () => {
     const db = createServiceClient()
-    // Read current value so we can restore it.
     const { data: before } = await db.from('landing_pages').select('show_on_trips_map').eq('id', ICELAND_TRIPS).maybeSingle()
-    if (before == null) return // page not in this seed — skip
-
-    const target = !before.show_on_trips_map
+    expect(before).not.toBeNull()
+    const target = !before!.show_on_trips_map
     const result = await saveLandingPage(writer, ICELAND_TRIPS, { ...BASE_PAYLOAD, showOnTripsMap: target })
     expect(result.success).toBe(true)
-    if (!result.success) return
-    expect(result.changed).toBe(true)
+    expect((result as { changed: boolean }).changed).toBe(true)
 
     const { data: after } = await db.from('landing_pages').select('show_on_trips_map').eq('id', ICELAND_TRIPS).maybeSingle()
     expect(after?.show_on_trips_map).toBe(target)
@@ -181,9 +179,7 @@ describe('saveLandingPage — show_on_trips_map guard', () => {
       .limit(1)
       .maybeSingle()
     expect(auditRow?.new_data).toMatchObject({ show_on_trips_map: target })
-
-    // Restore only the flag; metadata is restored by the afterAll snapshot.
-    await db.from('landing_pages').update({ show_on_trips_map: before.show_on_trips_map }).eq('id', ICELAND_TRIPS)
+    // All metadata and show_on_trips_map restored by afterAll snapshot.
   })
 })
 

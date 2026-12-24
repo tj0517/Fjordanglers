@@ -45,7 +45,7 @@ const ICELAND_OFFER_SLUGS = [
   'bergur-birgisson-far-away-fishing-iceland',
 ] as const
 
-export const PAGE_MOVES: readonly PageMove[] = [
+const PAGE_MOVES: readonly PageMove[] = [
   // The old Iceland hub → the new Iceland page (FA-7.07).
   { from: '/iceland', to: ICELAND_TRIPS },
   // The Iceland v2 offers (FA-7.09).
