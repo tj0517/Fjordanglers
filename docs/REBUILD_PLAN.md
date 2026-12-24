@@ -645,6 +645,10 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `trip.care_contact_done` | admin | app | contact: cared / before_30 / before_7 / after_trip (FA-A.29, „Opieka”) | — |
 | `trip.no_dates_allowed` | admin | app | FA pozwala pokazać opłaconego klienta przewodnikowi bez dat (FA-A.34, funkcja DB `allow_no_dates`); `payload.reason` = voucher | — |
 | `guide.assigned` | admin | app | osoba przypisuje albo zmienia przewodnika opłaconego wyjazdu na karcie; niczego nie wysyła (FA-A.34, funkcja DB `assign_guide`); `payload.guide_id`, `payload.previous_guide_id` | — |
+| `offer.custom_set` | admin | app | osoba zaznacza albo odznacza, że klient ma własną ofertę (FA-A.35, funkcja DB `client_offer_mark`); `payload.value` = true / false | — |
+| `offer.file_added` | admin | app | wgrany plik oferty klienta, gdy bieżącego nie było (FA-A.35, funkcja DB `client_offer_file_add`); `payload.file_id` | — |
+| `offer.file_replaced` | admin | app | nowa wersja pliku oferty w miejsce bieżącej, poprzednia zostaje w historii (FA-A.35, funkcja DB `client_offer_file_add`); `payload.file_id`, `payload.previous_file_id` | — |
+| `offer.file_removed` | admin | app | bieżący plik oferty wycofany, zostaje w historii (FA-A.35, funkcja DB `client_offer_file_withdraw`); `payload.file_id` | — |
 | `guide.amount_set` | admin | app | osoba potwierdza kwotę, którą dostanie przewodnik (FA-A.34, funkcja DB `set_guide_amount`); `payload.guide_id`, `payload.amount_cents`, `payload.currency`, `payload.lines` (nazwa, centy) | — |
 | `agent.auto_send_decided` | agent | email | `autoSendReply()` po każdej próbie auto-wysyłki (FA-1.27); `payload.sent`, `payload.score`, `payload.reasons`, `payload.draft_message_id` | M11 (nie liczy się jako ręczne dotknięcie) |
 | `deposit.amount_set` | admin | app | admin ustawia kwotę depozytu na karcie zapytania (FA-1.28); `payload.amount_cents`, `payload.currency`, `payload.eur_rate`, `payload.eur_rate_at` | M1, M3 |

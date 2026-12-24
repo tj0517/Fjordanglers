@@ -2,9 +2,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { CardEvent, CardMessage, InquiryCard } from '@fa/core/inquiries/card'
+import type { ClientOffer } from '@fa/core/offers/client-offer'
 
 vi.mock('@/actions/inquiries', () => ({}))
+vi.mock('@/actions/reply', () => ({}))
+vi.mock('@/actions/client-offer', () => ({}))
 import { CardHeader } from '@/components/inquiries/card-header'
+import { ClientOfferSection } from '@/components/inquiries/client-offer'
+import { Composer } from '@/components/inquiries/composer'
 import { History } from '@/components/inquiries/history'
 import { Summary } from '@/components/inquiries/summary'
 import { Thread } from '@/components/inquiries/thread'
@@ -17,8 +22,8 @@ const CARD: InquiryCard = {
   summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
-const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', ...over })
-const thread = (...messages: CardMessage[]) => renderToStaticMarkup(<Thread messages={messages} now={NOW} />)
+const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', files: [], ...over })
+const thread = (...messages: CardMessage[]) => renderToStaticMarkup(<Thread inquiryId="a" messages={messages} now={NOW} />)
 const event = (type: string, over: Partial<CardEvent> = {}): CardEvent => ({
   id: type, type, fromStatus: null, toStatus: null, channel: null, payload: {}, actor: 'admin', actorName: null, guideName: null, at: '2026-12-12T13:02:00Z', ...over,
 })
@@ -93,6 +98,11 @@ describe('the conversation', () => {
   it('text is plain text, never HTML', () => {
     expect(thread(message({ text: '<script>alert(1)</script><b>x</b>' }))).not.toMatch(/<script|<b>/)
   })
+  it('files of a message (FA-A.35): name and size of each; none, no list', () => {
+    const html = thread(message({ files: [{ path: 'a/b/Offer.pdf', name: 'Offer.pdf', size: 19_083_000 }, { path: 'a/c/cabin.jpg', name: 'cabin.jpg', size: 1_468_000 }] }))
+    expect(html.replace(/<[^>]*>/g, '')).toContain('Offer.pdf · 18.2 MBcabin.jpg · 1.4 MB')
+    expect(thread(message({}))).not.toContain('aria-label="Files"')
+  })
   it('nothing at all: no empty box', () => { expect(thread()).toBe('') })
 })
 
@@ -107,6 +117,11 @@ describe('the history', () => {
     [event('agent.auto_send_decided', { payload: { sent: false, reasons: ['asks for a price', 'new client'] }, actor: 'agent' }), ['Bot did not send its reply', 'asks for a price · new client', 'AI']],
     [event('message.received', { actor: 'angler' }), ['Message received', null, 'Client']],
     [event('contacts.exchanged', { actorName: 'Krzychu' }), ['Handed over', null, 'Krzychu']],
+    [event('offer.custom_set', { payload: { value: true }, actorName: 'Krzychu' }), ['Marked: has a custom offer', null, 'Krzychu']],
+    [event('offer.custom_set', { payload: { value: false }, actorName: 'Krzychu' }), ['Unmarked: no custom offer', null, 'Krzychu']],
+    [event('offer.file_added', { actorName: 'Krzychu' }), ['Client offer file added', null, 'Krzychu']],
+    [event('offer.file_replaced', { actorName: 'Tymon' }), ['Client offer file replaced', null, 'Tymon']],
+    [event('offer.file_removed', { actorName: 'Tymon' }), ['Client offer file removed', null, 'Tymon']],
     [event('guide.request_opened', { actor: 'guide' }), ['Guide request opened', null, 'Guide']],
   ])('%o', (e, want) => { expect(said(e)).toEqual(want) })
 
@@ -164,4 +179,30 @@ it('history: the guide, the voucher and the amount of a paid client (FA-A.34)', 
     ['Guide amount set', 'EUR 2 000'],
     ['Guide amount set', 'EUR 2 000 (Guiding, 4 days EUR 1 600; Boat EUR 400)'],
   ])
+})
+
+describe('the client offer (FA-A.35)', () => {
+  const file = (name: string) => ({ id: name, name, size: 1000, by: 'Krzysztof', at: '2026-12-23T13:10:00Z' })
+  const section = (offer: ClientOffer) => renderToStaticMarkup(<ClientOfferSection inquiryId="a" offer={offer} now={NOW} />)
+  const text = (html: string) => html.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|')
+
+  it('off: only the checkbox, also when there are files', () => {
+    const html = section({ on: false, current: file('Offer.pdf'), previous: [file('Old.pdf')] })
+    expect(text(html)).toBe('|Client offer|This client has a custom offer|')
+    expect(html).not.toContain('checked')
+  })
+  it('on without a file', () => {
+    expect(text(section({ on: true, current: null, previous: [] }))).toBe('|Client offer|This client has a custom offer|No file yet|Upload PDF or Word|')
+  })
+  it('on with a file and a previous one: who and when at each', () => {
+    const said = text(section({ on: true, current: file('Offer.pdf'), previous: [file('Old.pdf')] }))
+    expect(said).toContain('|Offer.pdf| · Krzysztof · 23 Dec, 14:10|Replace|Remove|')
+    expect(said).toContain('|Previous files (1)|Old.pdf| · Krzysztof · 23 Dec, 14:10|')
+  })
+  it('"Attach offer" is in the reply only when there is an offer to attach; "Attach file" always', () => {
+    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} offer={offer} />)
+    expect(reply(null)).not.toContain('Attach offer')
+    expect(reply(null)).toContain('Attach file')
+    expect(reply(file('Offer.pdf'))).toContain('Attach offer')
+  })
 })

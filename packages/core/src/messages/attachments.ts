@@ -14,7 +14,8 @@ import { randomUUID } from 'node:crypto'
 import type { DbClient } from '@fa/db/db-client'
 import {
   ATTACHMENTS_MAX_FILES, ATTACHMENTS_TOTAL_MAX_BYTES, ATTACHMENT_TOO_LARGE_TEXT, ATTACHMENT_TYPES, ATTACHMENT_TYPES_TEXT,
-  MESSAGE_ATTACHMENTS_BUCKET, attachmentExt, attachmentNameOfPath, cleanAttachmentName, storedAttachmentsOf, type AttachmentExt,
+  MESSAGE_ATTACHMENTS_BUCKET, TOO_MANY_ATTACHMENTS_TEXT, attachmentExt, attachmentNameOfPath, cleanAttachmentName, opensInBrowser,
+  storedAttachmentsOf, type AttachmentExt,
 } from '@fa/db/shared/message-attachments'
 import type { SentAttachment } from './send'
 
@@ -90,7 +91,7 @@ export async function loadAttachments(client: DbClient, inquiryId: string, paths
   if (!Array.isArray(paths) || paths.some(p => typeof p !== 'string')) throw new AttachmentError('The attached files could not be read. Remove them and attach again.')
   const unique = [...new Set(paths as string[])]
   if (unique.length === 0) return []
-  if (unique.length > ATTACHMENTS_MAX_FILES) throw new AttachmentError(`A message can carry at most ${ATTACHMENTS_MAX_FILES} files.`)
+  if (unique.length > ATTACHMENTS_MAX_FILES) throw new AttachmentError(TOO_MANY_ATTACHMENTS_TEXT)
 
   const files: SentAttachment[] = []
   let total = 0
@@ -108,13 +109,34 @@ export async function loadAttachments(client: DbClient, inquiryId: string, paths
     if (bytes.length === 0) throw new AttachmentError(`"${name}" is empty.`)
     if (!looksLike(ext, bytes)) throw new AttachmentError(`"${name}" is not a real ${ext.toUpperCase()} file. Use ${ATTACHMENT_TYPES_TEXT}.`)
 
-    const mime = ATTACHMENT_TYPES[ext]
-    files.push({
-      file:   { filename: name, content: bytes.toString('base64'), contentType: mime },
-      stored: { type: 'file', path, name, mime, size: bytes.length },
-    })
+    files.push(sentAttachment(path, name, ext, bytes))
   }
   return files
+}
+
+/** One checked file: what goes to the provider and what is kept with the message. */
+function sentAttachment(path: string, name: string, ext: AttachmentExt, bytes: Buffer): SentAttachment {
+  const mime = ATTACHMENT_TYPES[ext]
+  return {
+    file:   { filename: name, content: bytes.toString('base64'), contentType: mime },
+    stored: { type: 'file', path, name, mime, size: bytes.length },
+  }
+}
+
+/**
+ * Puts bytes the server already holds into the bucket as a file of this inquiry (the offer, FA-A.35):
+ * the message keeps exactly what went out, whatever happens to the original later.
+ */
+export async function storeAttachment(client: DbClient, inquiryId: string, name: string, bytes: Uint8Array): Promise<SentAttachment> {
+  const ext = attachmentExt(name)
+  if (ext == null) throw new AttachmentError(`This type of file cannot be attached. Use ${ATTACHMENT_TYPES_TEXT}.`)
+  const path = `${inquiryId.toLowerCase()}/${randomUUID()}/${name}`
+  const { error } = await client.storage.from(MESSAGE_ATTACHMENTS_BUCKET).upload(path, bytes, { contentType: ATTACHMENT_TYPES[ext], upsert: false })
+  if (error != null) {
+    console.error('[attachments] copy:', error.message)
+    throw new AttachmentError(`"${name}" could not be attached. Try again.`)
+  }
+  return sentAttachment(path, name, ext, Buffer.from(bytes))
 }
 
 /** Removes a file that was uploaded and then taken off the reply before sending. */
@@ -128,10 +150,13 @@ export async function removeAttachmentUpload(client: DbClient, inquiryId: string
   if (removed.error != null) console.error('[attachments] remove:', removed.error.message)
 }
 
-/** A short-lived link to a file that went out with a message of this inquiry. Null for anything else. */
+/**
+ * A short-lived link to a file that went out with a message of this inquiry. Null for anything else.
+ * `openInBrowser`: a PDF or an image is shown instead of downloaded.
+ */
 export async function attachmentDownloadUrl(
   client: DbClient,
-  input: { inquiryId: string; messageId: string; path: string },
+  input: { inquiryId: string; messageId: string; path: string; openInBrowser?: boolean },
 ): Promise<string | null> {
   if (!UUID_RE.test(input.inquiryId) || !UUID_RE.test(input.messageId) || typeof input.path !== 'string') return null
   const { data: message, error } = await client
@@ -140,7 +165,9 @@ export async function attachmentDownloadUrl(
   const file = storedAttachmentsOf(message.media).find(f => f.path === input.path)
   if (file == null || attachmentNameOfPath(file.path, input.inquiryId) == null) return null
   const { data, error: signError } = await client.storage
-    .from(MESSAGE_ATTACHMENTS_BUCKET).createSignedUrl(file.path, DOWNLOAD_URL_SECONDS, { download: file.name })
+    .from(MESSAGE_ATTACHMENTS_BUCKET).createSignedUrl(
+      file.path, DOWNLOAD_URL_SECONDS, input.openInBrowser === true && opensInBrowser(file.name) ? undefined : { download: file.name },
+    )
   if (signError != null || data == null) {
     console.error('[attachments] signed url:', signError?.message)
     return null

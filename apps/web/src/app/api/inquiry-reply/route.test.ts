@@ -58,6 +58,26 @@ describe('RED: refused before anything is read or written', () => {
   })
 })
 
+describe('RED: files on a reply (FA-A.35) — refused, and the draft is not touched', () => {
+  const FILE = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+  it.each<[string, 'email' | 'sms', () => object, number, string]>([
+    ['a file of another inquiry', 'email', () => ({ attachmentPaths: [`${made.ids[1]}/${FILE}/theirs.pdf`] }), 422, 'One of the files does not belong to this inquiry. Remove it and attach it again.'],
+    ['an offer version that is not this inquiry\'s current one', 'email', () => ({ offerFileId: FILE }), 409, 'The offer file has changed. Attach it again.'],
+    ['a file with an SMS', 'sms', () => ({ attachmentPaths: [`${made.ids[0]}/${FILE}/cabin.jpg`] }), 400, 'Files go only with an e-mail to the client. Remove them or switch back.'],
+    ['the offer with an SMS', 'sms', () => ({ offerFileId: FILE }), 400, 'Files go only with an e-mail to the client. Remove them or switch back.'],
+  ])('%s', async (_what, channel, files, status, error) => {
+    await db.from('inquiries').update({ angler_email: `client-${made.ids[0]}@inquiry.test` }).eq('id', made.ids[0])
+    const { data: draft } = await db.from('messages').insert({
+      inquiry_id: made.ids[0], channel, direction: 'outbound', counterpart: 'angler', body: 'hi', status: 'draft', drafted_by: 'agent',
+    }).select('id').single()
+    const res = await call({ step: 'send', actorId: STAFF, inquiryId: made.ids[0], channel, draftId: draft!.id, body: 'hi', ...files() })
+    expect(await res.json()).toEqual({ error })
+    expect(res.status).toBe(status)
+    const { data } = await db.from('messages').select('status').eq('id', draft!.id).single()
+    expect(data?.status).toBe('draft')
+  })
+})
+
 describe('the SMS option', () => {
   it('+1 with Twilio settings → available; +48 or no phone → the reason', async () => {
     expect(await options(0)).toEqual({ sms: { ok: true } })
