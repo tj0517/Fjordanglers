@@ -52,9 +52,10 @@ describe('FA-7.14 migration: the five hub pages', () => {
     expect(page.meta_description.length).toBeLessThanOrEqual(160)
 
     const { data: sections } = await svc().from('landing_sections_resolved').select('*').eq('page_id', page.id).order('position')
-    expect(sections!.map(s => s.type)).toEqual([
-      'hub_offers', 'hub_season', 'hub_guides', 'step_cards', 'hub_reviews', 'hub_articles', 'faq', 'hub_destinations', 'hub_plan',
-    ])
+    // FA-7.24 seed adds a trip_cards section to NZ and Patagonia hub pages for the region preview.
+    const expectedSections = ['hub_offers', 'hub_season', 'hub_guides', 'step_cards', 'hub_reviews', 'hub_articles', 'faq', 'hub_destinations', 'hub_plan']
+    if (slug === 'new-zealand' || slug === 'patagonia') expectedSections.push('trip_cards')
+    expect(sections!.map(s => s.type)).toEqual(expectedSections)
     const of = (type: string) => sections!.find(s => s.type === type)!
     expect(of('hub_season').body).toBe(row!.season_note)
     const faq = (row!.faq as { question: string; answer: string }[]).map(e => ({ question: e.question, answer: e.answer }))
