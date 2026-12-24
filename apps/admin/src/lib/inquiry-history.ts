@@ -18,6 +18,9 @@ const LABELS: Record<string, string> = {
   'trip.no_dates_allowed':                'No dates allowed: voucher',
   'guide.request_push_sent':              'Guide notified about the request',
   'guide.request_reminded':               'Guide reminded about the request',
+  'offer.file_added':                     'Client offer file added',
+  'offer.file_replaced':                  'Client offer file replaced',
+  'offer.file_removed':                   'Client offer file removed',
   'offer.presented':                      'Offer presented to the client',
   'offer.accepted':                       'Client accepted the offer',
   'offer.declined':                       'Client declined the offer',
@@ -102,6 +105,8 @@ export function eventText(
     }
     case 'inquiry.qualified_set':
       return { what: payload.value === true ? 'Marked as qualified' : 'Marked as not qualified', details: null }
+    case 'offer.custom_set':
+      return { what: payload.value === true ? 'Marked: has a custom offer' : 'Unmarked: no custom offer', details: null }
     case 'agent.auto_send_decided':
       return {
         what:    payload.sent === true ? 'Bot sent its reply' : 'Bot did not send its reply',

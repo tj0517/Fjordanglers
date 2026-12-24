@@ -31,12 +31,34 @@ describe('file names and paths', () => {
     ['Offer Iceland (final).pdf', 'Offer Iceland (final).pdf'],
     ['../../etc/passwd.pdf', 'passwd.pdf'],
     ['C:\\Users\\x\\photo.JPG', 'photo.jpg'],
-    ['zdjęcie łososia.png', 'zdjecie ososia.png'],
+    ['Ørsta – Łosoś.pdf', 'Orsta Losos.pdf'],
+    ['zdjęcie łososia.png', 'zdjecie lososia.png'],
+    ['łŁ øØ đĐ ðÐ.pdf', 'lL oO dD dD.pdf'],
+    ['þÞ æÆ œŒ ßẞ.pdf', 'thTh aeAe oeOe ssSS.pdf'],
+    ['ǿ ǽ.pdf', 'o ae.pdf'],
     ['a\r\nBcc: x@y.z.pdf', 'aBcc xy.z.pdf'],
     ['<script>.pdf', 'script.pdf'],
     ['....pdf', 'file.pdf'],
   ])('%j → %j', (raw, clean) => {
     expect(cleanAttachmentName(raw)).toBe(clean)
+  })
+
+  it.each([
+    'Offer Iceland (final).pdf', 'Smith_Iceland_Offer.docx', 'a.b-c (1).jpg', 'file.pdf',
+  ])('%j is clean already and does not change', name => {
+    expect(cleanAttachmentName(name)).toBe(name)
+  })
+
+  it('a cleaned name is at most 100 characters and cleaning it again changes nothing', () => {
+    const raws = ['Ørsta – Łosoś.pdf', `${'æ'.repeat(200)}.pdf`, `${'ß'.repeat(47)}a b.pdf`, 'a . . b.. .pdf', ' – .pdf']
+    // Whatever the cut falls on, a dot and a space included.
+    for (let i = 85; i < 100; i++) raws.push(`${'ł'.repeat(i)}. .x. y.docx`)
+    for (const raw of raws) {
+      const once = cleanAttachmentName(raw)!
+      expect(once.length).toBeLessThanOrEqual(100)
+      expect(cleanAttachmentName(once)).toBe(once)
+      expect(attachmentNameOfPath(path(once), INQUIRY)).toBe(once)
+    }
   })
 
   it.each([['run.exe'], ['page.html'], ['photo.svg'], ['archive.zip'], ['noextension'], ['offer.pdf.exe']])('refuses %j', raw => {

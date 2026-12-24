@@ -511,6 +511,33 @@ service role only.
 `inquiry_trip_details`, and the three policies that let an angler or a guide read them are gone. Everything reads
 these tables on the server, after its own check of who is asking.
 
+### Added in FA-A.35 — the client's own offer file
+
+Migration `20261223200000_fa_a35_client_offer_file.sql`.
+
+```
+inquiries.has_custom_offer                          a person marked that this client has a custom offer; off by default
+client_offer_files (id, inquiry_id, path, name, mime_type, size_bytes,
+                    uploaded_by, created_at, retired_at, retired_by)
+```
+
+One row per version of the file. A replaced or removed one is retired, never deleted; without `retired_at` it is the
+current one. The marker off keeps the files. The guide never gets the file.
+
+| Rule | Enforced by |
+|---|---|
+| At most one current file per inquiry | partial unique index `client_offer_files_one_current` |
+| PDF or DOCX, at most 25 MiB, stored under its own inquiry | CHECKs, and the bucket's own limits |
+| What the file is, is decided from its content | `finishOfferUpload()` in `packages/core/src/offers/client-offer.ts` (a DOCX is a zip that names a Word document as its main part) |
+| Each change and its event are one transaction; a change based on an older file is refused (`FA409`) | `client_offer_mark()`, `client_offer_file_add()`, `client_offer_file_withdraw()` |
+| Only the current file of a marked client goes out with a reply | `currentOfferFile()`, asked before and after the copy in `packages/core/src/messages/card-reply.ts` |
+
+**RLS:** enabled, one policy, for `service_role` only; all privileges of `anon` and `authenticated` revoked, EXECUTE for the
+service role only.
+**Bucket `client-offers`** — private, 25 MiB a file, PDF and DOCX, `<inquiry id>/<uuid>/<name>`, closed to every browser
+session by a restrictive policy. A file gets in through a signed address issued after `requireStaff()`. The copy that goes
+out with a reply is kept in `message-attachments`, so the conversation opens what the client got.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),

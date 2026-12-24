@@ -8,16 +8,25 @@
  * same draft is refused (DraftNotFoundError → CardReplyError 'sent'). An SMS to a number that is not
  * +1, or without Twilio settings, is refused before the draft is touched.
  *
+ * Files (FA-A.35): the ones uploaded for this reply and the client's current offer file. All checks, and
+ * the copy of the offer into the reply's bucket, happen before the draft is taken for sending.
+ *
  * SERVER-ONLY.
  */
 import { z } from 'zod'
 import type { DbClient } from '@fa/db/db-client'
+import { OFFER_CHANGED_TEXT } from '@fa/db/shared/client-offer'
+import {
+  ATTACHMENTS_MAX_FILES, ATTACHMENTS_TOTAL_MAX_BYTES, ATTACHMENT_TOO_LARGE_TEXT, FILES_NEED_EMAIL_TEXT, TOO_MANY_ATTACHMENTS_TEXT,
+} from '@fa/db/shared/message-attachments'
 import { draftReply } from '../ai/draft-reply'
 import { HINT_MAX_LENGTH } from '../ai/draft-reply-prompt'
 import type { ChannelConfig } from '../channels/config'
 import { SMS_UNAVAILABLE_TEXT, smsAvailability, smsConfigured, SmsRefusedError, type SmsUnavailable } from '../channels/sms'
 import type { EventActor } from '../events/emit'
-import { DraftNotFoundError, sendMessage } from './send'
+import { currentOfferFile, readOfferBytes } from '../offers/client-offer'
+import { AttachmentError, loadAttachments, removeAttachmentUpload, storeAttachment } from './attachments'
+import { DraftNotFoundError, sendMessage, type SentAttachment } from './send'
 
 const CARD_REPLY_CHANNELS = ['email', 'sms'] as const
 type CardReplyChannel = typeof CARD_REPLY_CHANNELS[number]
@@ -32,9 +41,19 @@ const channel = z.enum(CARD_REPLY_CHANNELS)
 export const CardDraftInput = z.object({ inquiryId, channel, hint: z.string().trim().max(HINT_MAX_LENGTH).default('') })
 export type CardDraftInput = z.infer<typeof CardDraftInput>
 
+/** The files of a reply, all optional: a reply without files says nothing about them. */
+export const CardReplyFiles = {
+  /** Files uploaded for this reply. */
+  attachmentPaths: z.array(z.string().max(300)).max(ATTACHMENTS_MAX_FILES).optional(),
+  /** The version of the client's offer the person attached; it must still be the current one. */
+  offerFileId:     z.uuid().optional(),
+}
+
 export const CardSendInput = z.object({
   inquiryId, channel, draftId: z.uuid(), body: z.string().trim().min(1).max(EMAIL_MAX_LENGTH),
+  ...CardReplyFiles,
 }).refine(i => i.channel !== 'sms' || i.body.length <= SMS_MAX_LENGTH, { message: 'too long for an SMS', path: ['body'] })
+  .refine(i => i.channel !== 'sms' || (i.offerFileId == null && (i.attachmentPaths ?? []).length === 0), { message: FILES_NEED_EMAIL_TEXT, path: ['attachmentPaths'] })
 export type CardSendInput = z.infer<typeof CardSendInput>
 
 /** A refusal for a person. `draftId`: the text was kept as a new draft, send that one next time. */
@@ -86,7 +105,32 @@ export async function draftCardReply(client: DbClient, input: CardDraftInput, de
   return { draftId: result.draftId, text: result.text }
 }
 
-/** Sends exactly the draft `draftId`, with the text the person left in it. */
+/**
+ * The files the reply goes out with, checked: this inquiry's own, the offer still the current one, at
+ * most 10 and 25 MB together. The offer is copied, so the message keeps what went out; `copy` is that
+ * object's path, for the caller to remove when nothing is sent.
+ */
+async function replyFiles(client: DbClient, input: CardSendInput): Promise<{ files: SentAttachment[]; copy: string | null }> {
+  const { inquiryId, offerFileId } = input
+  if (offerFileId == null) return { files: await loadAttachments(client, inquiryId, input.attachmentPaths), copy: null }
+
+  const offer = await currentOfferFile(client, inquiryId, offerFileId)
+  if (offer == null) throw new CardReplyError(OFFER_CHANGED_TEXT)
+  const [files, bytes] = await Promise.all([loadAttachments(client, inquiryId, input.attachmentPaths), readOfferBytes(client, offer.path)])
+  if (bytes == null) throw new AttachmentError(`"${offer.name}" could not be read. Remove it and attach it again.`)
+  if (files.length + 1 > ATTACHMENTS_MAX_FILES) throw new AttachmentError(TOO_MANY_ATTACHMENTS_TEXT)
+  if (files.reduce((sum, f) => sum + f.stored.size, bytes.length) > ATTACHMENTS_TOTAL_MAX_BYTES) throw new AttachmentError(ATTACHMENT_TOO_LARGE_TEXT)
+
+  const copied = await storeAttachment(client, inquiryId, offer.name, bytes)
+  // Reading and copying take a moment: a change made meanwhile stops the send too.
+  if (await currentOfferFile(client, inquiryId, offerFileId) == null) {
+    await removeAttachmentUpload(client, inquiryId, copied.stored.path)
+    throw new CardReplyError(OFFER_CHANGED_TEXT)
+  }
+  return { files: [copied, ...files], copy: copied.stored.path }
+}
+
+/** Sends exactly the draft `draftId`, with the text the person left in it and the files attached to it. */
 export async function sendCardReply(
   client: DbClient,
   input: CardSendInput,
@@ -100,14 +144,17 @@ export async function sendCardReply(
     .eq('counterpart', 'angler').eq('status', 'draft').maybeSingle()
   if (error != null) throw new Error(`draft: ${error.message}`)
   if (draft == null) throw new CardReplyError(SENT_ALREADY)
+  const { files, copy } = await replyFiles(client, input)
 
   try {
     const { messageId } = await sendMessage(client, {
       inquiryId: input.inquiryId, channel: input.channel, counterpart: 'angler', to, body: input.body,
-      draftedBy: draft.drafted_by === 'agent' ? 'agent' : 'admin', draftId: input.draftId, actor,
+      draftedBy: draft.drafted_by === 'agent' ? 'agent' : 'admin', draftId: input.draftId, actor, attachments: files,
     }, channels)
     return { messageId }
   } catch (err) {
+    // Stays when the message was taken and the provider refused it: it is what that attempt carried.
+    if (copy != null) await removeAttachmentUpload(client, input.inquiryId, copy)
     if (err instanceof DraftNotFoundError) throw new CardReplyError(SENT_ALREADY)
     if (err instanceof SmsRefusedError) throw err
     // The provider failed after the draft was taken: the row is 'failed'. Keep the text as a new draft,

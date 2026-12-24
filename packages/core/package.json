@@ -59,6 +59,10 @@
       "browser": null,
       "default": "./src/guide-requests/*.ts"
     },
+    "./offers/client-offer": {
+      "browser": null,
+      "default": "./src/offers/client-offer.ts"
+    },
     "./offers/card-offer": {
       "browser": null,
       "default": "./src/offers/card-offer.ts"
