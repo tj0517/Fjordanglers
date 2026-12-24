@@ -45,6 +45,10 @@ describe('FA-7.14 migration: the five hub pages', () => {
       visible: true, slug: null, h1: row!.h1, hero_description: row!.intro,
       meta_title: row!.meta_title, meta_description: row!.meta_description,
     })
+    // FA-7.24 adds hero photos to NZ and Patagonia hub pages; other hubs start with none.
+    if (slug !== 'new-zealand' && slug !== 'patagonia') {
+      expect(page.hero_gallery).toEqual([])
+    }
     expect(page.meta_description.length).toBeLessThanOrEqual(160)
 
     const { data: sections } = await svc().from('landing_sections_resolved').select('*').eq('page_id', page.id).order('position')

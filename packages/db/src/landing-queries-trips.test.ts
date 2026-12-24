@@ -1,18 +1,18 @@
 /**
  * FA-7.07 — journal cards against the local Supabase stack (env from vitest setupFiles, whose fuse
- * aborts on a non-local URL). Reads the migration's /iceland/trips with the seed's journal
+ * aborts on a non-local URL). Reads the migration's /iceland/trips (hidden) with the seed's journal
  * cards (supabase/seed.sql, FA-7.07 block): a SEED draft post, then a SEED published one.
- * FA-7.24: the seed makes the page visible so the region card and map area work in the lane.
  *
  *   ‣ the admin preview resolves only the published post (the service role would see the draft —
  *     the filter is the data layer's), so the draft's card is never drawn; RED: the draft exists.
- *   ‣ the public read returns the visible page with showOnTripsMap = true (FA-7.24).
+ *   ‣ the public read of the hidden page is null (the route answers 404).
  *   ‣ the panel's save check refuses a draft and an unknown post id, accepts the published one.
  *   ‣ the panel's dropdown lists published posts only.
  *
- * The admin guard is the real requireAdmin(): `createClient` (the cookie session) is replaced by a
- * client signed in as the seed admin. The guard block (FA-7.24) writes to its own test row
- * (created in beforeAll and deleted in afterAll) and to iceland/trips (all columns restored in afterAll).
+ * FA-7.24 adds: saveLandingPage guard tests (describe block below). Those tests create their own
+ * rows in beforeAll and delete them in afterAll; iceland/trips show_on_trips_map is modified but
+ * fully restored. The admin guard is the real requireAdmin(): `createClient` (the cookie session)
+ * is replaced by a client signed in as the seed admin.
  */
 import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js'
@@ -68,8 +68,7 @@ describe('/iceland/trips — journal cards resolve published posts only', () => 
   it('the admin preview resolves the published post and not the draft', async () => {
     const page = await getLandingPagePreview('iceland', 'trips')
     expect(page).not.toBeNull()
-    // FA-7.24: seed makes iceland/trips visible so the region card shows in the lane dev environment.
-    expect(page!.visible).toBe(true)
+    expect(page!.visible).toBe(false)
     expect(Object.keys(page!.refs.posts ?? {})).toEqual([PUBLISHED])
     expect(page!.refs.posts![PUBLISHED]).toMatchObject({ slug: 'seed-iceland-month-by-month', country: 'Iceland' })
     expect(page!.sections.map(s => s.type)).toEqual([
@@ -77,10 +76,8 @@ describe('/iceland/trips — journal cards resolve published posts only', () => 
     ])
   })
 
-  it('the public read returns the now-visible page (FA-7.24 seed makes it visible)', async () => {
-    const page = await getLandingPage('iceland', 'trips')
-    expect(page).not.toBeNull()
-    expect(page!.showOnTripsMap).toBe(true)
+  it('the public read of the hidden page is null (404)', async () => {
+    expect(await getLandingPage('iceland', 'trips')).toBeNull()
   })
 })
 
