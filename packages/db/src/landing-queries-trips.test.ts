@@ -107,20 +107,25 @@ const NORMAL_PAGE = 'f7040000-7040-4704-8704-000000000000'
 const ICELAND_TRIPS = 'f7070000-7070-4707-8707-000000000000'
 
 describe('saveLandingPage — show_on_trips_map guard', () => {
-  // Save and restore the page to avoid cross-test-file pollution.
-  let snapshot: Record<string, unknown> | null = null
+  // Save and restore both pages so other test files see unchanged data after this suite.
+  const PAGE_COLS = 'meta_title, meta_description, h1, hero_description, hero_gallery, cta_label, cta_href, cta2_label, cta2_href, back_href, hero_style'
+  let normalSnapshot: Record<string, unknown> | null = null
+  let tripsSnapshot: Record<string, unknown> | null = null
   beforeAll(async () => {
     const db = createServiceClient()
-    const { data } = await db
-      .from('landing_pages')
-      .select('meta_title, meta_description, h1, hero_description, hero_gallery, cta_label, cta_href, cta2_label, cta2_href, back_href, hero_style')
-      .eq('id', NORMAL_PAGE)
-      .maybeSingle()
-    snapshot = data
+    const [n, t] = await Promise.all([
+      db.from('landing_pages').select(PAGE_COLS).eq('id', NORMAL_PAGE).maybeSingle(),
+      db.from('landing_pages').select(PAGE_COLS).eq('id', ICELAND_TRIPS).maybeSingle(),
+    ])
+    normalSnapshot = n.data
+    tripsSnapshot = t.data
   })
   afterAll(async () => {
-    if (snapshot == null) return
-    await createServiceClient().from('landing_pages').update(snapshot).eq('id', NORMAL_PAGE)
+    const db = createServiceClient()
+    await Promise.all([
+      normalSnapshot && db.from('landing_pages').update(normalSnapshot).eq('id', NORMAL_PAGE),
+      tripsSnapshot && db.from('landing_pages').update(tripsSnapshot).eq('id', ICELAND_TRIPS),
+    ])
   })
 
   it('a normal page saves when showOnTripsMap is absent (simulates fixed form after FA-7.24 fix 1)', async () => {
@@ -177,8 +182,8 @@ describe('saveLandingPage — show_on_trips_map guard', () => {
       .maybeSingle()
     expect(auditRow?.new_data).toMatchObject({ show_on_trips_map: target })
 
-    // Restore the original value.
-    await saveLandingPage(writer, ICELAND_TRIPS, { ...BASE_PAYLOAD, showOnTripsMap: before.show_on_trips_map })
+    // Restore only the flag; metadata is restored by the afterAll snapshot.
+    await db.from('landing_pages').update({ show_on_trips_map: before.show_on_trips_map }).eq('id', ICELAND_TRIPS)
   })
 })
 
