@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
@@ -8,18 +9,32 @@ import { CareError } from '@fa/core/inquiries/care-write'
 import {
   finishOfferUpload, markClientOffer, offerFileUrl, prepareOfferUpload, withdrawOfferFile, type OfferUpload,
 } from '@fa/core/offers/client-offer'
+import { OFFER_FIELDS } from '@fa/core/offers/fields'
+import {
+  finishOfferReading, pickOfferOption, publishOffer, startOfferReading, tickOfferField, typeOfferField, type OfferFileRef,
+} from '@fa/core/offers/offer-reading'
+import { readOfferFileOnSite } from '@/lib/core-deps'
 import type { OpenFileResult } from '@/lib/use-open-file'
 import type { SaveResult } from '@/lib/save-result'
 
 // The client's own offer (FA-A.35): its marker and its file. Each action: who is calling, then the shape
 // of the input, then one @fa/core function with that person's id. Arguments are `unknown`: anyone can
 // post anything to a server action. The file itself goes from the browser straight to storage.
+//
+// Its fields (FA-A.36) are read by the site after the answer to the person, so closing the page does not
+// stop the reading; the card asks for the result while it waits.
 
 const inquiryId = z.uuid()
 const MarkInput = z.object({ inquiryId, on: z.boolean() })
 const PrepareInput = z.object({ inquiryId, name: z.string().min(1).max(300), size: z.number() })
 const FinishInput = z.object({ inquiryId, path: z.string().max(300), expectedFileId: z.uuid().nullable() })
 const FileInput = z.object({ inquiryId, fileId: z.uuid() })
+const rev = z.number().int().min(0)
+const FieldInput = FileInput.extend({ field: z.enum(OFFER_FIELDS), rev })
+const TypeInput = FieldInput.extend({ value: z.string().max(10_000) })
+const PickInput = FieldInput.extend({ option: z.number().int().min(0) })
+const TickInput = FieldInput.extend({ on: z.boolean() })
+const ConfirmInput = FileInput.extend({ rev })
 
 const NOT_VALID = 'Not saved: this value is not valid.'
 const NOT_SAVED = 'Not saved. Please try again.'
@@ -68,7 +83,57 @@ export async function finishOfferFile(input: unknown): Promise<SaveResult> {
   const parsed = FinishInput.safeParse(input)
   if (!parsed.success) return { ok: false, reason: 'refused', message: NOT_VALID }
   const { inquiryId: id, path, expectedFileId } = parsed.data
-  return save(id, () => finishOfferUpload(createServiceClient(), { inquiryId: id, path, expectedFileId, actor: { kind: 'admin', id: userId } }))
+  return save(id, async () => {
+    const fileId = await finishOfferUpload(createServiceClient(), { inquiryId: id, path, expectedFileId, actor: { kind: 'admin', id: userId } })
+    if (fileId == null) return
+    // The file is in either way; without a reading the card offers "Try again".
+    await startReading({ inquiryId: id, fileId }, userId).catch((error: unknown) => {
+      console.error('[admin/client-offer] the reading did not start:', error instanceof Error ? error.name : 'unknown error')
+    })
+  })
+}
+
+async function startReading(file: OfferFileRef, userId: string): Promise<void> {
+  const client = createServiceClient()
+  const attempt = await startOfferReading(client, { ...file, actor: { kind: 'admin', id: userId } })
+  after(() => finishOfferReading(client, { ...file, attempt }, () => readOfferFileOnSite(file.inquiryId, file.fileId, userId)))
+}
+
+/** "Try again" after a reading that failed. */
+export async function readOfferAgain(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = FileInput.safeParse(input)
+  if (!parsed.success) return { ok: false, reason: 'refused', message: NOT_VALID }
+  return save(parsed.data.inquiryId, () => startReading(parsed.data, userId))
+}
+
+export async function saveOfferField(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = TypeInput.safeParse(input)
+  if (!parsed.success) return { ok: false, reason: 'refused', message: NOT_VALID }
+  return save(parsed.data.inquiryId, () => typeOfferField(createServiceClient(), { ...parsed.data, actor: { kind: 'admin', id: userId } }))
+}
+
+export async function pickOfferFieldOption(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = PickInput.safeParse(input)
+  if (!parsed.success) return { ok: false, reason: 'refused', message: NOT_VALID }
+  return save(parsed.data.inquiryId, () => pickOfferOption(createServiceClient(), { ...parsed.data, actor: { kind: 'admin', id: userId } }))
+}
+
+export async function setOfferFieldTick(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = TickInput.safeParse(input)
+  if (!parsed.success) return { ok: false, reason: 'refused', message: NOT_VALID }
+  return save(parsed.data.inquiryId, () => tickOfferField(createServiceClient(), { ...parsed.data, actor: { kind: 'admin', id: userId } }))
+}
+
+/** "Confirm": the ticked fields become what the guide has. */
+export async function confirmOffer(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = ConfirmInput.safeParse(input)
+  if (!parsed.success) return { ok: false, reason: 'refused', message: NOT_VALID }
+  return save(parsed.data.inquiryId, () => publishOffer(createServiceClient(), { ...parsed.data, actor: { kind: 'admin', id: userId } }))
 }
 
 export async function removeOfferFile(input: unknown): Promise<SaveResult> {

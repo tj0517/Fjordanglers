@@ -12,6 +12,7 @@ import type { LocationExtractionDeps } from '@fa/core/locations/extract-facts'
 import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
 import type { OfferDeps } from '@fa/core/offers/card-offer'
+import { OfferFileReadingSchema, type OfferFileReading } from '@fa/core/offers/read-offer-file'
 import { askSite, callSite } from './cms/public-site'
 
 /**
@@ -52,3 +53,7 @@ export const locationFactsDeps = (locationId: string, actorId: string): Location
   ask: async messageIds =>
     GuideFactsReplySchema.parse(await askSite('/api/location-facts-read', { locationId, actorId, messageIds }, 110_000)),
 })
+
+/** One reading of a client's offer file (FA-A.36): the site loads the file and asks the model; its answer is checked here again. */
+export const readOfferFileOnSite = async (inquiryId: string, fileId: string, actorId: string): Promise<OfferFileReading> =>
+  OfferFileReadingSchema.parse(await askSite('/api/offer-file-read', { inquiryId, fileId, actorId }, 115_000))
