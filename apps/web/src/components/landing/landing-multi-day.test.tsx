@@ -392,7 +392,6 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
   })
 
   describe('the newsletter checkbox on the contact step (FA-7.21)', () => {
-    const THANKS = 'One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.'
     const box = () => within(form()).getByRole('checkbox', { name: /^Send me FjordAnglers news by email/ }) as HTMLInputElement
 
     it('is last on the step, unticked and not required; the whole row toggles it, the policy link does not', () => {
@@ -416,7 +415,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
       expect(box().tabIndex).toBe(0)
     })
 
-    it.each([[true, 1], [false, 0]])('ticked %s: sent as such, and the thank-you asks to confirm only then', async (ticked, lines) => {
+    it.each([true, false])('ticked %s: sent as such, and the thank-you never speaks of a mail to confirm', async (ticked) => {
       const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
       render(<LandingPageView page={page([planForm()])} />)
       toContact()
@@ -425,7 +424,7 @@ describe('plan_form — "Plan your trip" (in steps, design pass 2 batch 8)', () 
       cont()
       const done = await screen.findByTestId('plan-form-done')
       expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body))).toHaveProperty('newsletter', ticked)
-      expect(within(done).queryAllByText(THANKS)).toHaveLength(lines)
+      expect(done.textContent).not.toMatch(/confirm the newsletter|email we sent you/)
     })
   })
 
