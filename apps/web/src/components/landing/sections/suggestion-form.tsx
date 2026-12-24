@@ -36,7 +36,7 @@ import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 're
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { INK, MUTED, NAVY, PAGE_BG, SALMON } from '@/components/site/ui'
 import { NO_PHONE, phoneError, phoneFields, type PhoneAnswer } from '@/lib/forms/phone'
-import { NewsletterCheck, NewsletterNextStep } from '@/components/forms/newsletter'
+import { NewsletterCheck } from '@/components/forms/newsletter'
 import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
 import { FormSteps, navOffset } from '@/components/forms/form-steps'
 import { X } from 'lucide-react'
@@ -175,7 +175,6 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
   const shownAt = useRef<number | null>(null)
   const sending = useRef(false)
   // The answers are cleared once sent; the thank-you still has to know.
-  const [newsletterAsked, setNewsletterAsked] = useState(false)
   const landing = useLandingMeasure()
 
   // Shown = opened: the minimum fill time counts from here, not from the page load.
@@ -216,7 +215,6 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
         }),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      setNewsletterAsked(values.newsletter)
       setState('done')
       // Same Ads/GA call as the other forms; the trip name is the page — never a guide's name.
       // Not on the admin preview (landing-measure): its test sends are not leads.
@@ -255,7 +253,6 @@ function SuggestionForm({ pageSlug, country, note, species, texts, onClose }: {
       <div role="status" className="b3d f-body flex flex-col gap-2 rounded-[20px] p-6" style={{ background: PAGE_BG, color: NAVY }} data-testid="suggestion-done">
         <p className="f-display m-0 text-[22px] font-bold">Thank you — your answers are in.</p>
         <p className="m-0 text-[15.5px]" style={{ color: MUTED }}>We will write back by e-mail with one trip that fits. Nothing to pay until a guide confirms your date.</p>
-        {newsletterAsked && <p className="m-0 text-[15.5px]" style={{ color: MUTED }}><NewsletterNextStep /></p>}
       </div>
     )
   }

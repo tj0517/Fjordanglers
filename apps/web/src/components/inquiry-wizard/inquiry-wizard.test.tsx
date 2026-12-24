@@ -695,14 +695,14 @@ describe('the newsletter checkbox on the contact step (FA-7.21)', () => {
     expect(screen.queryByText(/We answer you, not a list/)).toBeNull()
   })
 
-  it.each([[true, 1], [false, 0]])('ticked %s: sent as such, and the thank-you asks to confirm only then', async (ticked, lines) => {
+  it.each([true, false])('ticked %s: sent as such, and the thank-you never speaks of a mail to confirm', async (ticked) => {
     openContact()
     completeStepThree()
     if (ticked) fireEvent.click(box())
     fireEvent.click(screen.getByTestId('wizard-next'))
     await screen.findByTestId('inquiry-thank-you')
     expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toHaveProperty('newsletter', ticked)
-    expect(within(screen.getByTestId('inquiry-thank-you')).queryAllByText('One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.')).toHaveLength(lines)
+    expect(screen.getByTestId('inquiry-thank-you').textContent).not.toMatch(/confirm the newsletter|email we sent you/)
   })
 
   it.each([[undefined, false], ['yes', false], [1, false], [null, false], [true, true]])('answers kept from before with newsletter %j read as %s, and an old number without "+" is shown and sent whole', async (stored, ticked) => {
