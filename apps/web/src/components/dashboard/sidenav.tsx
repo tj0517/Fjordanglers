@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { FaLogo } from '@/components/brand/fa-logo'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { CalendarDays, Settings, Menu, X, Briefcase } from 'lucide-react'
+import { CalendarDays, Settings, Menu, X, Briefcase, Users } from 'lucide-react'
 
 // ─── Nav definitions ──────────────────────────────────────────────────────────
 
@@ -16,9 +16,10 @@ interface NavItem {
   exact?: boolean
 }
 
-// Three items (FA-M.08, audit Option C): Assignments, Calendar, Settings.
+// Four items: Assignments, Calendar, Settings (FA-M.08, audit Option C) and Clients (FA-M.23).
 const mainItems: NavItem[] = [
   { label: 'Assignments', href: '/dashboard/trips',    icon: <Briefcase size={16} strokeWidth={1.6} /> },
+  { label: 'Clients',     href: '/dashboard/clients',  icon: <Users size={16} strokeWidth={1.6} /> },
   { label: 'Calendar',    href: '/dashboard/calendar', icon: <CalendarDays size={16} strokeWidth={1.6} /> },
 ]
 
