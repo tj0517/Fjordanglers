@@ -1,15 +1,14 @@
 /**
- * FA-7.21 — the newsletter checkbox of the inquiry forms: `newsletter: true` beside an inquiry asks for
- * a sign-up. Integration test against the LOCAL database: the real route, the real sign-up functions and
- * the real texts of /2027, which is hidden there. Mocked: the e-mails, what Resend
+ * FA-7.21, FA-7.23 — the newsletter checkbox of the inquiry forms: `newsletter: true` beside an inquiry
+ * signs the address up at once, with no confirmation mail. Integration test against the LOCAL database: the real route, the real sign-up functions,
+ * with /2027 hidden. Mocked: the e-mails, what Resend
  * knows about an address, the AI calls, the rate limiter
  * (switchable) and `after()` (a queue the test flushes).
  */
 
-import { createHash } from 'node:crypto'
 import { NextRequest } from 'next/server'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { confirmSignup, requestSignup } from '@fa/db/newsletter'
+import { confirmSignup, newsletterRecipients, requestSignup } from '@fa/db/newsletter'
 import { createServiceClient } from '@fa/db/server'
 import { INQUIRY_NEWSLETTER_CONSENT } from '@fa/db/shared/newsletter'
 import { flushAfter, resetAfterQueue } from './after-queue'
@@ -19,7 +18,6 @@ vi.mock('next/server', async (orig) => ({
   after: (await import('./after-queue')).afterMock,
 }))
 
-const APP_URL = 'http://localhost:3001'
 vi.mock('@/lib/env', async (orig) => {
   const real = await orig<typeof import('@/lib/env')>()
   return { ...real, env: { ...real.env, AI_AUTO_REPLY_ENABLED: false, AI_PHASE_ENABLED: false, NEXT_PUBLIC_APP_URL: 'http://localhost:3001' } }
@@ -31,9 +29,14 @@ vi.mock('@/lib/email', () => ({
 }))
 
 const optedOut = vi.hoisted(() => new Set<string>())
+const segment = vi.hoisted(() => new Set<string>())
 vi.mock('@/lib/newsletter/resend', async (orig) => ({
   ...(await orig<typeof import('@/lib/newsletter/resend')>()),
+  newsletterSegment: () => 'segment',
   readContact: async (email: string) => (optedOut.has(email) ? { email, unsubscribed: true } : null),
+  clearOptOut: async (email: string) => { optedOut.delete(email) },
+  createContact: async (email: string) => { segment.add(email) },
+  addToSegment: async (email: string) => { segment.add(email) },
 }))
 
 const limit = vi.hoisted(() => ({ ip: false, email: false }))
@@ -52,9 +55,9 @@ vi.mock('@fa/db/newsletter', async (orig) => {
   const real = await orig<typeof import('@fa/db/newsletter')>()
   return {
     ...real,
-    requestSignupUnlessConfirmed: async (input: Parameters<typeof real.requestSignupUnlessConfirmed>[0]) => {
+    signUpConfirmed: async (input: Parameters<typeof real.signUpConfirmed>[0]) => {
       if (signup.failure != null) throw signup.failure
-      return real.requestSignupUnlessConfirmed(input)
+      return real.signUpConfirmed(input)
     },
   }
 })
@@ -119,7 +122,8 @@ beforeEach(() => {
   resetAfterQueue()
   Object.assign(limit, { ip: false, email: false })
   signup.failure = null
-  mail.confirm.mockResolvedValue(undefined)
+  optedOut.clear()
+  segment.clear()
 })
 afterEach(async () => {
   vi.restoreAllMocks()
@@ -137,25 +141,19 @@ describe('POST /api/inquiries with the newsletter checkbox', () => {
       expect(mail.angler).toHaveBeenCalledTimes(1)
     })
 
-  it('ticked: one unconfirmed row with our consent text, one mail, and its link confirms — with /2027 hidden', async () => {
+  it('ticked: one row on the list at once with our consent text, passed on to Resend, and no confirmation mail', async () => {
     const email = `ticked@${DOMAIN}`
     // The browser's own words for the consent and the source are ignored.
     expect((await post(noOffer(email.toUpperCase(), { newsletter: true, consent_text: 'evil', source_path: '/evil' }))).status).toBe(201)
 
     const rows = await signupsOf(email)
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ list: 'news', consent_text: INQUIRY_NEWSLETTER_CONSENT, source_path: `/iceland/${PAGE.slug}`, confirmed_at: null })
-
-    expect(mail.confirm).toHaveBeenCalledTimes(1)
-    const sent = mail.confirm.mock.calls[0]![0] as { to: string; confirmUrl: string; texts: { mailSubject: string } }
-    expect(sent.to.toLowerCase()).toBe(email)
-    expect(sent.texts.mailSubject).not.toBe('')
-    expect(sent.confirmUrl.startsWith(`${APP_URL}/newsletter/confirm/`)).toBe(true)
-    // The link carries the real token: its hash is the row's, and it confirms the row.
-    const token = sent.confirmUrl.split('/').pop()!
-    expect(createHash('sha256').update(token).digest('hex')).toBe(rows[0]!.token_hash)
-    await confirmSignup(token)
-    expect((await signupsOf(email))[0]!.confirmed_at).not.toBeNull()
+    expect(rows[0]).toMatchObject({ list: 'news', consent_text: INQUIRY_NEWSLETTER_CONSENT, source_path: `/iceland/${PAGE.slug}` })
+    expect(rows[0]!.confirmed_at).not.toBeNull()
+    expect(await newsletterRecipients()).toContain(email)
+    expect([...segment]).toEqual([email])
+    expect(mail.confirm).not.toHaveBeenCalled()
+    expect(mail.angler).toHaveBeenCalledTimes(1)
   })
 
   it('from an offer: the source is the offer\'s page; a page slug that does not show the offer is not believed', async () => {
@@ -166,7 +164,7 @@ describe('POST /api/inquiries with the newsletter checkbox', () => {
     }
   })
 
-  it('already confirmed: no mail, the row untouched, and the same answer as for a new address', async () => {
+  it('already confirmed: the row untouched, and the same answer as for a new address', async () => {
     const email = `confirmed@${DOMAIN}`
     await confirmSignup(await requestSignup({ email, list: 'news', consentText: 'The first words.', sourcePath: '/2027' }))
     const before = await signupsOf(email)
@@ -176,28 +174,35 @@ describe('POST /api/inquiries with the newsletter checkbox', () => {
     const unticked = await post(noOffer(`unticked@${DOMAIN}`))
 
     expect(await signupsOf(email)).toEqual(before)
-    expect(mail.confirm).toHaveBeenCalledTimes(1)
-    expect((mail.confirm.mock.calls[0]![0] as { to: string }).to).toBe(`fresh@${DOMAIN}`)
+    expect(mail.confirm).not.toHaveBeenCalled()
     const shape = (a: typeof known) => ({ ...a, body: { ...a.body, id: 'id' } })
     expect(shape(known)).toEqual(shape(fresh))
     expect(shape(known)).toEqual(shape(unticked))
   })
 
-  it('confirmed once, unsubscribed since, and ticks the box again: a new link, and only it puts them back on the list', async () => {
+  it('confirmed once, unsubscribed since, and ticks the box again: back on the list under the new consent, the opt-out cleared', async () => {
     const email = `returns@${DOMAIN}`
     await confirmSignup(await requestSignup({ email, list: 'news', consentText: 'The first words.', sourcePath: '/2027' }))
     optedOut.add(email)
     await post(noOffer(email, { newsletter: true }))
-    expect(await signupsOf(email)).toMatchObject([{ confirmed_at: null, consent_text: INQUIRY_NEWSLETTER_CONSENT }])
-    const { confirmUrl } = mail.confirm.mock.calls[0]![0] as { confirmUrl: string }
-    expect(await confirmSignup(confirmUrl.split('/').pop()!)).toBe(email)
-    expect((await signupsOf(email))[0]!.confirmed_at).not.toBeNull()
+    const rows = await signupsOf(email)
+    expect(rows).toMatchObject([{ consent_text: INQUIRY_NEWSLETTER_CONSENT }])
+    expect(rows[0]!.confirmed_at).not.toBeNull()
+    expect(optedOut.has(email)).toBe(false)
+    expect(segment.has(email)).toBe(true)
   })
 
-  it('RED: the sign-up throws → still 201, the inquiry in the database, its mails sent; the log names no address or token', async () => {
+  it('RED: unsubscribed, and an inquiry with the box unticked: the opt-out stays', async () => {
+    const email = `leaves@${DOMAIN}`
+    optedOut.add(email)
+    await post(noOffer(email))
+    expect(optedOut.has(email)).toBe(true)
+    expect(await signupsOf(email)).toEqual([])
+  })
+
+  it('RED: the sign-up throws → still 201, the inquiry in the database, its mails sent; the log names no address', async () => {
     const email = `throws@${DOMAIN}`
-    const token = 'A'.repeat(43)
-    signup.failure = new Error(`newsletter_signups write failed: ${email} /newsletter/confirm/${token}`)
+    signup.failure = new Error(`newsletter_signups write failed: ${email}`)
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     expect((await post(noOffer(email, { newsletter: true }))).status).toBe(201)
@@ -208,17 +213,6 @@ describe('POST /api/inquiries with the newsletter checkbox', () => {
     const logged = JSON.stringify(log.mock.calls)
     expect(logged).toContain('newsletter_signups write failed')
     expect(logged).not.toContain(email)
-    expect(logged).not.toContain(token)
-  })
-
-  it('RED: the confirmation mail fails → still 201 and the inquiry\'s mails; the log has no address', async () => {
-    const email = `mailfails@${DOMAIN}`
-    mail.confirm.mockRejectedValue(new Error(`could not send to ${email}`))
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect((await post(noOffer(email, { newsletter: true }))).status).toBe(201)
-    expect(mail.angler).toHaveBeenCalledTimes(1)
-    expect(JSON.stringify(log.mock.calls)).toContain('could not send')
-    expect(JSON.stringify(log.mock.calls)).not.toContain(email)
   })
 
   it('RED: the trap field filled with newsletter: true → the inquiry is kept, zero sign-ups, zero mails', async () => {

@@ -445,7 +445,9 @@ newsletter_signups (id PK, email, list, consent_text, source_path, requested_at,
 code, `texts` is a flat object of strings whose keys and limits are in
 `packages/db/src/shared/season-page/texts.ts`. It also holds the words of the confirmation mail.
 **`newsletter_signups`** — one row per address and form: `news` (the ticket, no discount) or `season_one_crew`
-(the 10% block). **Only a row with `confirmed_at` may be written to.** The site never says whether an address is a
+(the 10% block). **Only a row with `confirmed_at` may be written to.** A
+sign-up from `/2027` gets it from the link in the mail, one from the checkbox of an inquiry form at once (FA-7.23; the
+table's COMMENT still names the link only). The site never says whether an address is a
 client's; the panel shows it, computed from a deposit paid in 2026 (`listSignups()`), not stored.
 
 | Rule | Enforced by |
