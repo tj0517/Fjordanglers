@@ -1,6 +1,6 @@
 /**
- * Newsletter sign-ups (`newsletter_signups`, FA-7.20): asked for on the site, confirmed from the mail,
- * listed in the panel. Only a confirmed address may be written to.
+ * Newsletter sign-ups (`newsletter_signups`, FA-7.20): asked for on the site, listed in the panel. Only a
+ * confirmed address may be written to: from the mail for /2027, at once for the inquiry forms (FA-7.23).
  *
  * SERVER-ONLY: the service-role client. The token in the link is the caller's proof; the database
  * keeps only its hash.
@@ -43,14 +43,28 @@ export async function requestSignup(input: SignupRequest): Promise<string> {
 }
 
 /**
- * `requestSignup` for a form that has another purpose (an inquiry, FA-7.21): an address already on the
- * list is left exactly as it is and there is no link to send, so null.
+ * Signs an address up at once, with no mail to confirm (FA-7.23): for the inquiry forms, where the person
+ * leaves their own details and ticks the box. True when this call put the address on the list; an address
+ * already on it is left exactly as it is, so false. A request still waiting for its link is settled here,
+ * and that link then says the address is on the list.
  */
-export async function requestSignupUnlessConfirmed(input: SignupRequest): Promise<string | null> {
-  const { data, error } = await createServiceClient().from('newsletter_signups').select('id')
-    .eq('email', input.email.trim().toLowerCase()).eq('list', input.list).not('confirmed_at', 'is', null).maybeSingle()
-  if (error != null) throw new Error(`newsletter_signups read failed: ${error.message}`)
-  return data != null ? null : requestSignup(input)
+export async function signUpConfirmed(input: SignupRequest): Promise<boolean> {
+  const db = createServiceClient()
+  const email = input.email.trim().toLowerCase()
+  const now = new Date().toISOString()
+  const consent = { consent_text: input.consentText, source_path: input.sourcePath, requested_at: now, confirmed_at: now }
+
+  const waiting = await db.from('newsletter_signups').update(consent)
+    .eq('email', email).eq('list', input.list).is('confirmed_at', null).select('id')
+  if (waiting.error != null) throw new Error(`newsletter_signups confirm failed: ${waiting.error.message}`)
+  if (waiting.data.length > 0) return true
+
+  // The table asks for a token: this one is given to nobody and is already out of date.
+  const noLink = { token_hash: hashOf(randomBytes(32).toString('base64url')), token_expires_at: now }
+  const { data, error } = await db.from('newsletter_signups')
+    .upsert({ email, list: input.list, ...consent, ...noLink }, { onConflict: 'email,list', ignoreDuplicates: true }).select('id')
+  if (error != null) throw new Error(`newsletter_signups save failed: ${error.message}`)
+  return data.length > 0
 }
 
 type SignupState = 'pending' | 'confirmed' | 'invalid'

@@ -123,7 +123,7 @@ export default function PrivacyPolicyPage() {
           Privacy <span style={{ fontStyle: 'italic' }}>Notice</span>
         </h1>
         <p className="text-sm f-body" style={{ color: 'rgba(10,46,77,0.4)' }}>
-          fjordanglers.com &nbsp;·&nbsp; GDPR Privacy Notice &nbsp;·&nbsp; Last updated: December 23, 2026
+          fjordanglers.com &nbsp;·&nbsp; GDPR Privacy Notice &nbsp;·&nbsp; Last updated: December 24, 2026
         </p>
       </header>
 
@@ -337,8 +337,10 @@ export default function PrivacyPolicyPage() {
                 You can sign up for FjordAnglers news by email on our website. We keep your email address, the
                 consent text shown next to the button or checkbox when you signed up, the dates you signed up and
                 confirmed, and the page you signed up on. We use them to send you news about our trips and to be able to show what you
-                agreed to and when. The legal basis is your consent (Article 6(1)(a) GDPR). After you sign up we send
-                you an email with a confirmation link; your address counts as signed up only after you confirm it. We
+                agreed to and when. The legal basis is your consent (Article 6(1)(a) GDPR). If you tick the
+                newsletter checkbox in a trip inquiry form, you are signed up when you send the form. If you sign up on
+                our 2027 page, we send you an email with a confirmation link, and your address counts as signed up only
+                after you confirm it. We
                 check your address against our bookings to see whether you booked a trip with us in 2026, so that we
                 know who can use the season one crew offer. We keep this data for as long as you stay on the list, including a
                 sign-up you have not confirmed, and delete it when you ask to leave. You can leave at any time with
