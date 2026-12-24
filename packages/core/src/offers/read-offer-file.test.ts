@@ -2,6 +2,7 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
 import { offerFileAnswer, type AskOfferFile, type OfferFileAnswer, type OfferFileInput } from '../ai/read-offer-file'
+import { answerTo } from '../testing/offer-answers'
 import { pdfFile, plainZip } from '../testing/office-files'
 import { INVENTED_OFFERS, inventedOffer, offerBytes, offerDocx, offerPdf, scannedPdf, wordFile } from '../testing/offer-files'
 import { mentionsPrice, OFFER_FIELDS, offerFieldText, otherConfirmedDates, parseOfferDates } from './fields'
@@ -131,6 +132,19 @@ describe('readOfferFile', () => {
     expect(seen[0].pdf).toEqual(offerBytes(offer))
     expect(seen[1]).toMatchObject({ pdf: null, text: expect.stringContaining('four anglers with two guides') as string })
   })
+  it.each(INVENTED_OFFERS.flatMap(offer => (['pdf', 'docx'] as const).map(ext => [offer.name, ext, offer] as const)))(
+    '%s as %s: a right answer comes through whole, with its options, its empty fields and no price', async (name, ext, offer) => {
+      const { state, fields } = await readOfferFile(offerBytes(offer, ext), ext, saying(answerTo(name)))
+      expect(state).toBe('done')
+      for (const field of OFFER_FIELDS.filter(f => offer.expected[f] != null)) {
+        const values = (fields[field] ?? []).map(o => o.value.toLowerCase())
+        expect(values, field).toHaveLength(offer.expected[field]!.length)
+        offer.expected[field]!.forEach((words, i) => { for (const word of words) expect(values[i], field).toContain(word.toLowerCase()) })
+      }
+      const options = Object.values(fields).flat()
+      expect(options.filter(o => mentionsPrice(o.value))).toEqual([])
+      expect(options.flatMap(o => o.passages).every(p => (p.page == null) === (ext === 'docx'))).toBe(true)
+    })
   it('a scan and a broken file never reach the model', async () => {
     const ask = vi.fn<AskOfferFile>()
     expect(await readOfferFile(scannedPdf(), 'pdf', ask)).toEqual({ state: 'no_text', fields: {}, model: null, usage: { inputTokens: 0, outputTokens: 0 } })

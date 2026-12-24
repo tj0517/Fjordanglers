@@ -127,3 +127,5 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-24, tj: poprawka pola nie zdejmuje haczyka.
 - 2026-12-24, tj: „Confirm” jest nieaktywny, gdy żadne pole nie ma haczyka; ofertę zabiera się przez „Remove” albo znacznik.
 - 2026-12-24, tj: po „Remove” nowy plik zaczyna od zera; haczyki przechodzą tylko przy „Replace”.
+- 2026-12-24, tj: gdy Krzychu podmieni sprawdzony plik na zły, a zły na kolejny, zanim AI skończy go czytać, wszystkie pola nowego pliku zaczynają bez haczyków, poprawek i wybranych opcji. Tak samo, gdy pliku pośrodku nie dało się odczytać. Baza z PR #338 już tak działa, test jest w PR z kodem.
+- 2026-12-24, tj: zgoda na migrację z PR #338 w commicie `616af122`; tj sam merguje i uruchamia `deploy-db.yml`. Klucz Claude'a później; do tego czasu wybór modelu, tabela trafności, koszt jednej oferty, podgląd i przejście czterech prawdziwych ofert zostają otwarte.

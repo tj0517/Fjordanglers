@@ -180,6 +180,36 @@ describe('a replaced file', () => {
     expect(await o.guideSees()).toEqual({ area: 'Typed by hand' })
   })
 
+  it('replaced again while it is still being read: the next file starts without ticks, corrections and picks (tj, 24 Dec)', async () => {
+    const o = await inquiry()
+    const first = await o.upload(async () => done(OFFER))
+    await o.type(first, 'dates', '2027-05-07/2027-05-10')
+    await o.pick(first, 'lodging', 0)
+    for (const name of ['dates', 'area', 'lodging'] as const) await o.tick(first, name)
+    await o.confirm(first)
+    const before = await o.guideSees()
+
+    let third = ''
+    const wrong = await o.upload(async () => {
+      // AI is still reading the wrong file when the right one, the same as the first, takes its place.
+      const { data } = await o.client.from('client_offer_readings').select('state, file:client_offer_files!inner(inquiry_id, retired_at)')
+        .eq('file.inquiry_id', o.id).is('file.retired_at', null).single()
+      expect(data?.state).toBe('reading')
+      third = await o.upload(async () => done(OFFER))
+      return done({ area: ['The wrong file'] })
+    })
+    const { state, fields, published } = await o.view(third)
+    expect(state).toBe('done')
+    expect(fields.filter(f => f.ticked || f.typed != null || f.picked != null).map(f => f.field)).toEqual([])
+    expect(fields.find(f => f.field === 'dates')).toMatchObject({ value: OFFER.dates[0] })
+    expect(fields.find(f => f.field === 'lodging')).toMatchObject({ value: null })
+    // The guide keeps what was confirmed.
+    expect(published).toMatchObject({ thisFile: false })
+    expect(await o.guideSees()).toEqual(before)
+    const { data: file } = await o.client.from('client_offer_files').select('replaces_file_id').eq('id', third).single()
+    expect(file?.replaces_file_id).toBe(wrong)
+  })
+
   it('RED: the old file takes no more changes, and a reading that ends after the file was replaced records nothing', async () => {
     const o = await inquiry()
     const first = await o.upload(async () => done(OFFER))
