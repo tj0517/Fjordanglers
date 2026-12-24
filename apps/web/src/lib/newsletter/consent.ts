@@ -1,6 +1,7 @@
 /**
  * The last click wins (FA-7.22, tj 2026-12-23). Resend keeps one "unsubscribed" switch per address and
- * no time, so the order is made at the moment of consent: confirming a sign-up clears an older opt-out
+ * no time, so the order is made at the moment of consent: confirming a sign-up, by the link
+ * or by the checkbox of an inquiry form (FA-7.23), clears an older opt-out
  * and puts the address in the segment "Newsletter". An opt-out found there later is a newer one.
  *
  * SERVER-ONLY. Neither function throws: a sign-up never fails because of Resend. What could not be done
@@ -13,7 +14,7 @@ import { addToSegment, clearOptOut, createContact, newsletterSegment, readContac
 const log = (what: string, error: unknown) =>
   console.error(`[newsletter] ${what}:`, error instanceof Error ? error.message : 'unknown error')
 
-/** Right after `email` confirmed a sign-up. */
+/** Right after a sign-up of `email` was confirmed. */
 export async function recordConsent(email: string): Promise<void> {
   try {
     const segmentId = newsletterSegment()
@@ -32,8 +33,9 @@ export async function recordConsent(email: string): Promise<void> {
 }
 
 /**
- * Before a sign-up is asked for: a confirmed address that has opted out since is asked to confirm
- * again. Without this its link would only say "you are on the list", with nothing left to click.
+ * Before a sign-up: a confirmed address that has opted out since is unconfirmed, so its old consent does
+ * not count any more and it can give a new one. Without this a new link would only say "you are on the
+ * list", with nothing left to click, and a ticked checkbox would change nothing.
  */
 export async function askAgainIfOptedOut(email: string, list: NewsletterList): Promise<void> {
   try {

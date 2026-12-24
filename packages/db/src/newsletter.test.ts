@@ -6,7 +6,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { confirmSignup, listSignups, requestSignup, requestSignupUnlessConfirmed, signupStateOf, unconfirmSignup } from './newsletter'
+import { confirmSignup, listSignups, newsletterRecipients, requestSignup, signUpConfirmed, signupStateOf, unconfirmSignup } from './newsletter'
 import { createTestInquiries } from './testing/inquiries'
 import { localPsql } from './testing/guide-facts'
 
@@ -74,29 +74,40 @@ describe('requestSignup', () => {
   })
 })
 
-// FA-7.21 — the inquiry forms' checkbox.
-describe('requestSignupUnlessConfirmed', () => {
-  const ask = (email: string) => requestSignupUnlessConfirmed({ email, list: 'news', consentText: 'The checkbox.', sourcePath: '/iceland/trips' })
+// FA-7.23 — the inquiry forms' checkbox.
+describe('signUpConfirmed', () => {
+  const tick = (email: string) => signUpConfirmed({ email, list: 'news', consentText: 'The checkbox.', sourcePath: '/iceland/trips' })
 
-  it('a new or unconfirmed address: as requestSignup, a link that works', async () => {
-    for (const _ of ['new', 'again']) {
-      const token = await ask(`box${DOMAIN}`)
-      expect(token).not.toBeNull()
-      expect(await signupStateOf(token ?? '')).toEqual({ state: 'pending', current: true, list: 'news' })
-    }
-    expect(row(`box${DOMAIN}`)).toMatchObject({ consent_text: 'The checkbox.', source_path: '/iceland/trips' })
+  it('a new address: on the list at once, in lower case, with the consent and its date; a second tick changes nothing', async () => {
+    expect(await tick(` Box${DOMAIN} `)).toBe(true)
+    const stored = row(`box${DOMAIN}`)
+    expect(stored).toMatchObject({ list: 'news', consent_text: 'The checkbox.', source_path: '/iceland/trips' })
+    expect(stored.confirmed_at).not.toBeNull()
+    expect(stored.confirmed_at).toBe(stored.requested_at)
+    expect(await newsletterRecipients()).toContain(`box${DOMAIN}`)
+
+    expect(await tick(`box${DOMAIN}`)).toBe(false)
+    expect(row(`box${DOMAIN}`)).toEqual(stored)
   })
 
-  it('an address already confirmed: no link, and nothing in the row changes, its token included', async () => {
+  it('waiting for a link from /2027: confirmed under the checkbox, and the old link says "on the list"', async () => {
+    const token = await signUp('waits')
+    expect(await tick(`waits${DOMAIN}`)).toBe(true)
+    expect(row(`waits${DOMAIN}`)).toMatchObject({ consent_text: 'The checkbox.', source_path: '/iceland/trips' })
+    expect(await signupStateOf(token)).toEqual({ state: 'confirmed', current: true, list: 'news' })
+  })
+
+  it('RED: already confirmed: nothing in the row changes, its token included', async () => {
     await confirmSignup(await signUp('done'))
     const before = row(`done${DOMAIN}`)
-    expect(await ask(`  Done${DOMAIN} `)).toBeNull()
+    expect(await tick(`  Done${DOMAIN} `)).toBe(false)
     expect(row(`done${DOMAIN}`)).toEqual(before)
   })
 
-  it('confirmed for the crew list only: the news list is still asked for', async () => {
-    await confirmSignup(await signUp('crew', 'crew words', 'season_one_crew'))
-    expect(await ask(`crew${DOMAIN}`)).not.toBeNull()
+  it('RED: a waiting crew sign-up of the same address stays unconfirmed', async () => {
+    await signUp('crew', 'crew words', 'season_one_crew')
+    expect(await tick(`crew${DOMAIN}`)).toBe(true)
+    expect(row(`crew${DOMAIN}`, 'season_one_crew').confirmed_at).toBeNull()
   })
 })
 

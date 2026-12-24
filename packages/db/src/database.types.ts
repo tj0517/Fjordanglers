@@ -620,6 +620,60 @@ export type Database = {
           },
         ]
       }
+      client_offer_files: {
+        Row: {
+          created_at: string
+          id: string
+          inquiry_id: string
+          mime_type: string
+          name: string
+          path: string
+          retired_at: string | null
+          retired_by: string | null
+          size_bytes: number
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          inquiry_id: string
+          mime_type: string
+          name: string
+          path: string
+          retired_at?: string | null
+          retired_by?: string | null
+          size_bytes: number
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          inquiry_id?: string
+          mime_type?: string
+          name?: string
+          path?: string
+          retired_at?: string | null
+          retired_by?: string | null
+          size_bytes?: number
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_offer_files_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_offer_files_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
       countries: {
         Row: {
           created_at: string
@@ -2894,6 +2948,7 @@ export type Database = {
           guide_responded_at: string | null
           handed_over_at: string | null
           handed_over_by: string | null
+          has_custom_offer: boolean
           id: string
           internal_commission_eur: number | null
           internal_deal_total_eur: number | null
@@ -2986,6 +3041,7 @@ export type Database = {
           guide_responded_at?: string | null
           handed_over_at?: string | null
           handed_over_by?: string | null
+          has_custom_offer?: boolean
           id?: string
           internal_commission_eur?: number | null
           internal_deal_total_eur?: number | null
@@ -3078,6 +3134,7 @@ export type Database = {
           guide_responded_at?: string | null
           handed_over_at?: string | null
           handed_over_by?: string | null
+          has_custom_offer?: boolean
           id?: string
           internal_commission_eur?: number | null
           internal_deal_total_eur?: number | null
@@ -5607,6 +5664,26 @@ export type Database = {
           won: boolean
         }[]
       }
+      client_offer_file_add: {
+        Args: {
+          p_actor: string
+          p_expected_file_id?: string
+          p_inquiry_id: string
+          p_mime_type: string
+          p_name: string
+          p_path: string
+          p_size_bytes: number
+        }
+        Returns: string
+      }
+      client_offer_file_withdraw: {
+        Args: { p_actor: string; p_file_id: string; p_inquiry_id: string }
+        Returns: undefined
+      }
+      client_offer_mark: {
+        Args: { p_actor: string; p_inquiry_id: string; p_on: boolean }
+        Returns: undefined
+      }
       column_fill: {
         Args: { p_schema: string; p_table: string }
         Returns: {
@@ -6322,6 +6399,10 @@ export type Database = {
       }
       location_require_actor: { Args: { p_actor: string }; Returns: undefined }
       location_require_visible: { Args: { p_id: string }; Returns: undefined }
+      lock_client_offer: {
+        Args: { p_actor: string; p_inquiry_id: string }
+        Returns: boolean
+      }
       lock_ready_trip: {
         Args: { p_actor: string; p_inquiry_id: string }
         Returns: {
@@ -6361,6 +6442,7 @@ export type Database = {
           guide_responded_at: string | null
           handed_over_at: string | null
           handed_over_by: string | null
+          has_custom_offer: boolean
           id: string
           internal_commission_eur: number | null
           internal_deal_total_eur: number | null

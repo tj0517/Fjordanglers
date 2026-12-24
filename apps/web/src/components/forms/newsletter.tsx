@@ -1,7 +1,6 @@
 /**
  * The newsletter in the inquiry forms (FA-7.21, tj 2026-12-22): one row above the send button, unticked
- * and never required, and the line the thank-you adds when it was ticked. The line is the same whoever
- * asks, so it never tells whether an address is already on the list.
+ * and never required. The tick is the whole sign-up: no confirmation mail follows (FA-7.23).
  */
 
 import { INQUIRY_NEWSLETTER_CONSENT } from '@fa/db/shared/newsletter'
@@ -17,8 +16,4 @@ export function NewsletterCheck({ checked, onChange }: { checked: boolean; onCha
       </span>
     </label>
   )
-}
-
-export function NewsletterNextStep() {
-  return <>One more thing: if you are not on our list yet, open the email we sent you to confirm the newsletter.</>
 }

@@ -66,7 +66,7 @@ export function NewsletterList({ recipients, items, posts, children }: { recipie
     <>
       <PageHeader
         crumbs={[['Newsletter']]} label="FjordAnglers Admin" title="Newsletter"
-        sub={<><strong className="text-primary">{people(recipients)}</strong> {recipients === 1 ? 'gets' : 'get'} the next newsletter: everyone who signed up and confirmed their address.</>}
+        sub={<><strong className="text-primary">{people(recipients)}</strong> {recipients === 1 ? 'gets' : 'get'} the next newsletter: everyone with a confirmed sign-up. A ticked box in an inquiry form counts at once.</>}
         actions={<Button tone="accent" disabled={busy} onClick={() => { setError(null); setPicking(true) }}><Plus size={15} aria-hidden />New newsletter</Button>}
         below={error != null && !picking && removing == null ? <ErrorText>{error}</ErrorText> : undefined}
       />

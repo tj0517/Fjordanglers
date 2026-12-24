@@ -54,9 +54,9 @@
  * Retry-After and causes no database lookup, no save, no AI call and no e-mail.
  * Limits and fail-open rules: src/lib/rate-limit/inquiries.ts.
  *
- * Newsletter (FA-7.21): `newsletter: true` also asks for a sign-up of the address (lib/inquiry-newsletter),
- * in `after()` like the AI work, so neither the answer nor its time tells whether the address is already
- * on the list. A suspicious inquiry asks for none; a repeat does, under the newsletter's own limits.
+ * Newsletter (FA-7.21): `newsletter: true` also signs the address up (lib/inquiry-newsletter), with no
+ * confirmation mail (FA-7.23), in `after()` like the AI work, so neither the answer nor its time tells whether the address is already
+ * on the list. A suspicious inquiry signs nobody up; a repeat does, under the newsletter's own limits.
  */
 
 import { NextRequest, NextResponse, after } from 'next/server'
