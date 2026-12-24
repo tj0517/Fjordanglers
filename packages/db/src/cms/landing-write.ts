@@ -196,7 +196,7 @@ export async function saveLandingPage(by: CmsWriter, pageId: string, payload: La
   // FA-7.24: show_on_trips_map is only valid on the three region pages in TRIP_REGIONS.
   const columnsWithRegion: typeof columns & { show_on_trips_map?: boolean } = columns
   if (parsed.data.showOnTripsMap !== undefined) {
-    if (!isTripRegionPage(current.hub_slug, current.slug)) {
+    if (!isTripRegionPage(current.hub_slug, current.slug, current.kind)) {
       return fail('"Show as region on /trips" can only be set on the Iceland, Patagonia or New Zealand region pages.')
     }
     columnsWithRegion.show_on_trips_map = parsed.data.showOnTripsMap

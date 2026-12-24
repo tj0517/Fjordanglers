@@ -113,7 +113,7 @@ export async function PageScreen({ links, id, state, controls }: {
               experienceId={page.kind === 'experience' ? page.experienceId ?? null : null}
               visibleIn={page.kind !== 'page' ? 'form' : links.offerSwitch == null ? 'page' : page.experienceId != null ? 'new-panel' : 'form'}
               redirectPath={links.offerSwitch == null ? page.redirectsTo?.path : undefined}
-              isRegionPage={isTripRegionPage(page.hubSlug, page.slug)}
+              isRegionPage={isTripRegionPage(page.hubSlug, page.slug, page.kind ?? 'page')}
               initial={{
                 metaTitle: page.metaTitle,
                 metaDescription: page.metaDescription,

@@ -71,6 +71,7 @@ export function LandingPageForm({ pageId, initial, experienceId = null, visibleI
         ...values,
         visible: visibleIn === 'form' ? values.visible : undefined,
         heroGallery: gallery.filter((p): p is PhotoValue => p != null),
+        showOnTripsMap: isRegionPage ? values.showOnTripsMap : undefined,
       })
       if (!result.success) {
         setErrors(result.fieldErrors ?? {})

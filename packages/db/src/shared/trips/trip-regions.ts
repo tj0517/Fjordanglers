@@ -13,6 +13,8 @@ export type TripRegion = {
   hubSlug: string
   /** null = the hub's own page at /<hubSlug> (kind 'hub'); non-null = /<hubSlug>/<slug> (kind 'page'). */
   slug: string | null
+  /** The page's kind — guards against experience pages (kind 'experience', slug null) matching hub regions. */
+  kind: 'page' | 'hub'
   /** The tag shown on the card ("All of Iceland"). */
   cardLabel: string
   /** Country values as stored in `experience_pages.country`; offers from these are hidden while the card is shown. */
@@ -25,29 +27,32 @@ export const TRIP_REGIONS: readonly TripRegion[] = [
   {
     hubSlug:   'iceland',
     slug:      'trips',
+    kind:      'page',
     cardLabel: 'All of Iceland',
     countries: ['Iceland'],
     outline:   { type: 'Polygon', coordinates: (icelandOutline as { geometry: { coordinates: unknown } }).geometry.coordinates as Polygon['coordinates'] },
   },
   {
-    hubSlug:   'patagonia',
-    slug:      null,
-    cardLabel: 'All of Patagonia',
-    countries: ['Argentina', 'Chile'],
-    outline:   (patagoniaOutline as { geometry: MultiPolygon }).geometry,
-  },
-  {
     hubSlug:   'new-zealand',
     slug:      null,
+    kind:      'hub',
     cardLabel: 'All of New Zealand',
     countries: ['New Zealand'],
     outline:   (newZealandOutline as { geometry: MultiPolygon }).geometry,
   },
+  {
+    hubSlug:   'patagonia',
+    slug:      null,
+    kind:      'hub',
+    cardLabel: 'All of Patagonia',
+    countries: ['Argentina', 'Chile'],
+    outline:   (patagoniaOutline as { geometry: MultiPolygon }).geometry,
+  },
 ]
 
 /** Is this page one of the three region pages that may have the `show_on_trips_map` switch? */
-export function isTripRegionPage(hubSlug: string, slug: string | null): boolean {
-  return TRIP_REGIONS.some(r => r.hubSlug === hubSlug && r.slug === slug)
+export function isTripRegionPage(hubSlug: string, slug: string | null, kind: string): boolean {
+  return TRIP_REGIONS.some(r => r.hubSlug === hubSlug && r.slug === slug && r.kind === kind)
 }
 
 /**

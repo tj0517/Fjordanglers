@@ -11,8 +11,8 @@ import { TRIP_REGIONS, outlineCentre, isTripRegionPage } from './trip-regions'
 import { coveredCountries, type TripsCountryCard } from '../../trips-queries'
 
 describe('TRIP_REGIONS', () => {
-  it('has Iceland, Patagonia and New Zealand, in that order', () => {
-    expect(TRIP_REGIONS.map(r => r.hubSlug)).toEqual(['iceland', 'patagonia', 'new-zealand'])
+  it('has Iceland, New Zealand and Patagonia, in that order (FA-7.24 task spec)', () => {
+    expect(TRIP_REGIONS.map(r => r.hubSlug)).toEqual(['iceland', 'new-zealand', 'patagonia'])
   })
 
   it('Iceland entry has a closed Polygon outline covering the whole island', () => {
@@ -77,15 +77,18 @@ describe('outlineCentre', () => {
 
 describe('isTripRegionPage', () => {
   it('recognises the three region pages', () => {
-    expect(isTripRegionPage('iceland', 'trips')).toBe(true)
-    expect(isTripRegionPage('patagonia', null)).toBe(true)
-    expect(isTripRegionPage('new-zealand', null)).toBe(true)
+    expect(isTripRegionPage('iceland', 'trips', 'page')).toBe(true)
+    expect(isTripRegionPage('patagonia', null, 'hub')).toBe(true)
+    expect(isTripRegionPage('new-zealand', null, 'hub')).toBe(true)
   })
 
   it('rejects other pages', () => {
-    expect(isTripRegionPage('iceland', null)).toBe(false)
-    expect(isTripRegionPage('patagonia', 'trips')).toBe(false)
-    expect(isTripRegionPage('norway', null)).toBe(false)
+    expect(isTripRegionPage('iceland', null, 'hub')).toBe(false)
+    expect(isTripRegionPage('patagonia', 'trips', 'page')).toBe(false)
+    expect(isTripRegionPage('norway', null, 'hub')).toBe(false)
+    // experience pages (kind='experience', slug=null) under patagonia/new-zealand must not match
+    expect(isTripRegionPage('patagonia', null, 'experience')).toBe(false)
+    expect(isTripRegionPage('new-zealand', null, 'experience')).toBe(false)
   })
 })
 
