@@ -9,7 +9,7 @@ model_approved:
 effort: medium
 agent: fa-web
 branch: feat/fa-7.23-form-newsletter-no-confirm
-pr:
+pr: 334
 depends_on: [FA-7.21, FA-7.22]
 blocked_by_questions: []
 touches_db: false
