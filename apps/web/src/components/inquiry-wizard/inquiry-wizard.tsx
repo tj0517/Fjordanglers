@@ -54,7 +54,6 @@ import {
 } from './wizard-state'
 import { StepAngler, StepContact, StepTrip, WizardStepFields, type WizardPageInfo } from './wizard-steps'
 import { FormSteps } from '@/components/forms/form-steps'
-import { NewsletterNextStep } from '@/components/forms/newsletter'
 import { FORM_STEPS } from '@/lib/forms/form-steps'
 import { loadPhoneField, phoneFields } from '@/lib/forms/phone'
 import { Progress, mutedText, rangeLabel } from './wizard-fields'
@@ -755,7 +754,6 @@ function ThankYou({
         <li>You get one offer in the guide&apos;s name, with everything itemised.</li>
         <li>Nothing is due until you accept it.</li>
       </ul>
-      {answers.newsletter && <p className="mb-4 text-[15px]"><NewsletterNextStep /></p>}
       {licenceUrl != null && (
         <p className="text-[15px]">
           In the meantime, you can read up on the fishing licence:{' '}

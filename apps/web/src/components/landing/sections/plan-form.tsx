@@ -34,7 +34,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { InquiryTrapField, TRAP_FIELD_NAME, elapsedSinceShown } from '@/components/inquiry/InquiryTrapField'
 import { CREAM, INK, PAGE_BG, MUTED, NAVY } from '@/components/site/ui'
 import { NO_PHONE, phoneError, phoneFields, type PhoneAnswer } from '@/lib/forms/phone'
-import { NewsletterCheck, NewsletterNextStep } from '@/components/forms/newsletter'
+import { NewsletterCheck } from '@/components/forms/newsletter'
 import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/components/forms/fields'
 import { FormSteps } from '@/components/forms/form-steps'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
@@ -181,7 +181,6 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
   const shownAt = useRef<number | null>(null)
   const sending = useRef(false)
   // The answers are cleared once sent; the thank-you still has to know.
-  const [newsletterAsked, setNewsletterAsked] = useState(false)
   const landing = useLandingMeasure()
 
   useEffect(() => { shownAt.current = performance.now() }, [])
@@ -222,7 +221,6 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
         }),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      setNewsletterAsked(values.newsletter)
       setState('done')
       // Same Ads/GA call as the v2 form; the trip name is the plan's title or the page — never a guide's name.
       // Not on the admin preview (landing-measure): its test sends are not leads.
@@ -262,7 +260,6 @@ export function PlanForm({ pageSlug, country, note, species, texts }: {
       <div role="status" className="b3d f-body flex flex-col gap-2 rounded-[20px] p-6" style={{ background: PAGE_BG, color: NAVY }} data-testid="plan-form-done">
         <p className="f-display m-0 text-[22px] font-bold">Thank you — your inquiry is in.</p>
         <p className="m-0 text-[15.5px]" style={{ color: MUTED }}>We will write back by e-mail, usually within a working day. Nothing to pay until your guide confirms the dates.</p>
-        {newsletterAsked && <p className="m-0 text-[15.5px]" style={{ color: MUTED }}><NewsletterNextStep /></p>}
       </div>
     )
   }
