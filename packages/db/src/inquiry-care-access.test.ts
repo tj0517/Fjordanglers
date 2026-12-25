@@ -133,7 +133,7 @@ describe('care_confirm_dates and care_mark_done (service key)', () => {
     expect(await eventsOf(old)).toEqual([])
   })
 
-  it('RED: a tick and the confirmed dates cannot be undone or changed, not even with the service key', async () => {
+  it('RED: a tick cannot be undone, and confirmed dates cannot be changed around care_change_dates(), not even with the service key', async () => {
     const id = inquiries.ids[5]
     must(await svc.rpc('care_mark_done', { p_inquiry_id: id, p_actor: actor, p_contact: 'cared' }))
     must(await svc.rpc('care_confirm_dates', { p_inquiry_id: id, p_actor: actor, p_start: day(60), p_end: day(62) }))
