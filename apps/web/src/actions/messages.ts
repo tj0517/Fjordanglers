@@ -290,7 +290,8 @@ export async function sendMessageFromThread(
       if (!phone) return { success: false, error: 'Angler has no phone number' }
       to = phone
     } else {
-      to = inq.angler_email as string
+      if (!inq.angler_email?.trim()) return { success: false, error: 'No e-mail yet' }
+      to = inq.angler_email
     }
   } else {
     if (inq.assigned_guide_id == null) return { success: false, error: 'No guide assigned' }

@@ -9,7 +9,7 @@ import { matchUnmatchedMessage, bulkMatchUnmatchedMessages } from '@/actions/mes
 interface InquiryOption {
   id:           string
   angler_name:  string
-  angler_email: string
+  angler_email: string | null
   angler_phone: string | null
   status:       string
   created_at:   string
@@ -57,7 +57,7 @@ export function UnmatchedLinker({
     const q = query.toLowerCase()
     return (
       inq.angler_name.toLowerCase().includes(q)  ||
-      inq.angler_email.toLowerCase().includes(q) ||
+      (inq.angler_email ?? '').toLowerCase().includes(q) ||
       (inq.angler_phone ?? '').toLowerCase().includes(q)
     )
   })

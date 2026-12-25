@@ -11,6 +11,10 @@ export const REACHED = ['sent', 'delivered', 'read', 'received']
 export type MessageAuthor = 'client' | 'us' | 'us-to-guide' | 'guide'
 export type MessageChannel = 'email' | 'whatsapp' | 'instagram' | 'sms'
 
+/** The first message lives on the inquiry itself: the website's form, or `typed` in by a person of the team (FA-A.37). */
+export type FirstMessageChannel = 'form' | 'typed'
+export const firstMessageChannel = (source: string | null): FirstMessageChannel => (source === 'manual' ? 'typed' : 'form')
+
 export function authorOf({ direction, counterpart }: { direction: string; counterpart: string }): MessageAuthor {
   if (counterpart === 'guide') return direction === 'outbound' ? 'us-to-guide' : 'guide'
   return direction === 'outbound' ? 'us' : 'client'

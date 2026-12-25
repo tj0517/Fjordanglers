@@ -76,7 +76,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-6">
               <div className="min-w-0"><Thread inquiryId={card.id} messages={card.thread} now={now} /></div>
               <div className="min-w-0">
-                <Composer inquiryId={card.id} sms={sms} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
+                <Composer inquiryId={card.id} sms={sms} hasEmail={card.email != null} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
                 {clientOffer == null && <ErrorText>{CLIENT_OFFER_FAILED}</ErrorText>}
               </div>
             </div>

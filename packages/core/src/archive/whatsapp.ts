@@ -80,12 +80,14 @@ function warsawOffset(utc: number): number {
   return offset
 }
 
+/** The moment a Warsaw clock shows this time; `wall` is the time as if it were UTC. */
+export const warsawInstant = (wall: number): number => wall - warsawOffset(wall - warsawOffset(wall))
+
 function instant(line: Line, order: Order): Date | null {
   const day = calendarDay(line, order)
   if (day == null) return null
   const hour = line.mark == null ? line.hour : (line.hour % 12) + (line.mark === 'p' ? 12 : 0)
-  const wall = Date.UTC(day[0], day[1] - 1, day[2], hour, line.minute, line.second)
-  return new Date(wall - warsawOffset(wall - warsawOffset(wall)))
+  return new Date(warsawInstant(Date.UTC(day[0], day[1] - 1, day[2], hour, line.minute, line.second)))
 }
 
 function kindOf(text: string): MediaKind {

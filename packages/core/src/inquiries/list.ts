@@ -9,7 +9,7 @@ import { experienceCountriesOf } from './experience-lookup'
 import { readingSince } from './read-marks'
 import { followUpReason, silenceOf, warsawDayOf, type FollowUpReason, type Silence } from './follow-up'
 import {
-  arrivalOf, authorOf, latestOf, REACHED, tripFacts, type MessageAuthor, type MessageChannel, type TripFacts,
+  arrivalOf, authorOf, firstMessageChannel, latestOf, REACHED, tripFacts, type FirstMessageChannel, type MessageAuthor, type MessageChannel, type TripFacts,
 } from './screen-facts'
 import { canonicalStatus } from './state'
 import { missingFor, READY_COLUMNS, type MissingItem } from './client-ready'
@@ -22,8 +22,8 @@ type InquirySection = 'today' | 'open' | 'postponed' | 'closed'
 
 export interface InquiryListMessage {
   from:    MessageAuthor
-  /** `form`: the text of the inquiry form, shown until there is a message. */
-  channel: MessageChannel | 'form'
+  /** `form` and `typed`: the text of the inquiry itself, shown until there is a message. */
+  channel: MessageChannel | FirstMessageChannel
   /** One line, cut to SNIPPET characters. */
   text:    string
 }
@@ -65,7 +65,7 @@ const SNIPPET = 240
  * the number of messages never matters: reading `messages` itself would stop at 1000 rows.
  */
 const COLUMNS = `
-  id, angler_name, angler_email, message, ${READY_COLUMNS}, created_at, postponed_until, postponed_client_wrote_at,
+  id, angler_name, angler_email, source, message, ${READY_COLUMNS}, created_at, postponed_until, postponed_client_wrote_at,
   trip_country, party_size, trip_length, brief, trip_id, experience_page_id,
   details:inquiry_trip_details(confirmed_party_size),
   ai:inquiry_ai_summaries(headline, next_step:details->>next_step, trip_location, trip_party_size, trip_days),
@@ -126,7 +126,7 @@ function toItem(row: Row, experienceCountry: string | null, since: string, today
   const open = section === 'today' || section === 'open'
   const form = snippet(row.message ?? '')
 
-  let lastMessage: InquiryListMessage | null = form === '' ? null : { from: 'client', channel: 'form', text: form }
+  let lastMessage: InquiryListMessage | null = form === '' ? null : { from: 'client', channel: firstMessageChannel(row.source), text: form }
   if (last != null) {
     lastMessage = {
       from:    authorOf(last),

@@ -204,7 +204,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
       anglerEmail:      existing.angler_email ?? 'No e-mail yet',
       tripTitle,
       requestedDates,
-      partySize:        existing.party_size ?? 1,
+      partySize:        existing.party_size,
       depositAmountEur,
       stripeSessionId:  session.id,
       inquiryId,

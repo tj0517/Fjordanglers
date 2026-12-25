@@ -36,6 +36,7 @@ const LABELS: Record<string, string> = {
   'inquiry.client_wrote_while_postponed': 'Client wrote while postponed',
   'inquiry.history_corrected':            'Arrival date corrected',
   'inquiry.brief_updated':                'Trip details changed',
+  'inquiry.contact_added':                'E-mail added',
 }
 
 const nameOf = (type: string) => {
@@ -147,6 +148,8 @@ export function eventText(
         what:    payload.sent === true ? 'Bot sent its reply' : 'Bot did not send its reply',
         details: Array.isArray(payload.reasons) ? join(...payload.reasons.map(text)) : null,
       }
+    case 'conversation.added':
+      return { what: 'Conversation added from screenshots', details: typeof payload.messages === 'number' ? `${payload.messages} ${payload.messages === 1 ? 'message' : 'messages'}` : null }
     case 'payment.received':   return { what: 'Deposit received', details: amount }
     case 'payment.refunded':   return { what: 'Refund', details: join(amount, day(payload.refunded_on), payload.stripe_refund_id == null ? 'marked by hand' : 'made in Stripe') }
     case 'payment.refund_taken_back': return { what: 'Refund taken back', details: join(amount, day(payload.refunded_on)) }

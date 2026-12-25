@@ -7,7 +7,7 @@ import { dealTripPrice, dealOurCut, dealOurCutEur } from './pipeline-utils'
 export interface PipelineDeal {
   id: string
   angler_name: string
-  angler_email: string
+  angler_email: string | null
   offer_sent_at: string | null
   updated_at: string
   offer_total_eur: number | null         // full trip price (from rich offer)

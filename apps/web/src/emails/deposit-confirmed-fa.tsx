@@ -8,7 +8,8 @@ export interface DepositConfirmedFaEmailProps {
   anglerEmail: string
   tripTitle: string
   requestedDates: string[] | null   // YYYY-MM-DD[]
-  partySize: number
+  /** null: the client has not said yet. */
+  partySize: number | null
   depositAmountEur: number
   stripeSessionId: string
   inquiryId: string
@@ -29,6 +30,8 @@ function datesOf(props: DepositConfirmedFaEmailProps): string {
   return formatTripDates(props.requestedDates ?? []) || 'To be confirmed'
 }
 
+const anglersOf = (props: DepositConfirmedFaEmailProps) => (props.partySize == null ? 'To be confirmed' : String(props.partySize))
+
 export function DepositConfirmedFaEmail(props: DepositConfirmedFaEmailProps) {
   return (
     <TeamLayout
@@ -44,7 +47,7 @@ export function DepositConfirmedFaEmail(props: DepositConfirmedFaEmailProps) {
       tiles={[
         { label: 'Deposit', value: eur(props.depositAmountEur) },
         { label: 'Dates', value: datesOf(props) },
-        { label: 'Anglers', value: String(props.partySize) },
+        { label: 'Anglers', value: anglersOf(props) },
       ]}
       adminUrl={props.adminUrl}
       assetBase={props.assetBase}
@@ -60,7 +63,7 @@ export function DepositConfirmedFaEmail(props: DepositConfirmedFaEmailProps) {
 export function depositConfirmedFaText(props: DepositConfirmedFaEmailProps): string {
   return [
     [`Deposit received · ${inquiryRef(props.inquiryId)}`, `${props.anglerName} · ${props.tripTitle}`, props.anglerEmail].join('\n'),
-    [`Deposit: ${eur(props.depositAmountEur)}`, `Dates: ${datesOf(props)}`, `Anglers: ${props.partySize}`, `Stripe session: ${props.stripeSessionId}`].join('\n'),
+    [`Deposit: ${eur(props.depositAmountEur)}`, `Dates: ${datesOf(props)}`, `Anglers: ${anglersOf(props)}`, `Stripe session: ${props.stripeSessionId}`].join('\n'),
     `Next step: ${NEXT_STEP}`,
     `Open in admin:\n${props.adminUrl}`,
   ].join('\n\n')
