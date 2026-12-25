@@ -64,7 +64,7 @@ export function contactLinks({ phone, email }: Pick<GuideClient, 'phone' | 'emai
   // "+44 (0)20…" and "0044…" are both +44 20…
   const digits = (international ? typed.replace(/\(0\)/, '').replace(/^00/, '') : typed).replace(/\D/g, '')
   const isPhone = digits.length >= 5 && digits.length <= 15
-  const address = email.trim()
+  const address = (email ?? '').trim()
   const isEmail = /^[^\s@]+@[^\s@]+$/.test(address)
   return {
     call:     isPhone ? `tel:${international ? '+' : ''}${digits}` : null,

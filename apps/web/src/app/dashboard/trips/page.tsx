@@ -155,7 +155,7 @@ function RequestCard({ request: r, primary = false }: { request: GuidePanelReque
         </span>
       </div>
       <p className="text-xs f-body mt-1.5" style={{ color: 'rgba(10,46,77,0.5)' }}>
-        {[dates, `${r.partySize} ${r.partySize === 1 ? 'angler' : 'anglers'}`].filter(Boolean).join(' · ')}
+        {[dates, r.partySize != null && `${r.partySize} ${r.partySize === 1 ? 'angler' : 'anglers'}`].filter(Boolean).join(' · ')}
       </p>
       {r.status === 'other_dates' && r.altDates.length > 0 && (
         <p className="text-xs f-body mt-1" style={{ color: 'rgba(10,46,77,0.6)' }}>

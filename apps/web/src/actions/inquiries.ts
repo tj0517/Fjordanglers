@@ -267,6 +267,10 @@ export async function sendDepositLink(
     return { success: false, error: `Cannot send deposit link — inquiry is ${rawInquiry.status}` }
   }
 
+  // This link goes out by e-mail and nowhere else.
+  const to = rawInquiry.angler_email?.trim()
+  if (!to) return { success: false, error: 'No e-mail yet — add one before sending the deposit link' }
+
   const offerDepositEur = rawInquiry.offer_deposit_eur as number | null
 
   const exp = await getInquiryExperience(rawInquiry)
@@ -299,8 +303,8 @@ export async function sendDepositLink(
     : 'TBD'
 
   const description = offerDepositEur != null
-    ? `Deposit · ${rawInquiry.party_size} person(s) · ${datesLabel}`
-    : `${depositPctUsed}% deposit · ${rawInquiry.party_size} person(s) · ${datesLabel}`
+    ? `Deposit · ${rawInquiry.party_size ?? 1} person(s) · ${datesLabel}`
+    : `${depositPctUsed}% deposit · ${rawInquiry.party_size ?? 1} person(s) · ${datesLabel}`
 
   let session: Awaited<ReturnType<typeof stripe.checkout.sessions.create>>
   try {
@@ -319,7 +323,7 @@ export async function sendDepositLink(
           },
           quantity: 1,
         }],
-        customer_email: rawInquiry.angler_email,
+        customer_email: to,
         metadata: {
           inquiry_id:   inquiryId,
           trip_id:      rawInquiry.trip_id,
@@ -372,7 +376,7 @@ export async function sendDepositLink(
   // Awaited: the mail is part of the client's thread and is stored with the conversation. A failed
   // mail does not undo the link — it is logged, as before.
   await sendDepositLinkAnglerEmail({
-    to:               rawInquiry.angler_email,
+    to,
     anglerName:       rawInquiry.angler_name,
     tripTitle,
     tripCountry:      rawInquiry.trip_country,
@@ -527,12 +531,12 @@ export async function submitOfferAnswers(
             unit_amount: depositCents,
             product_data: {
               name: `Refundable Deposit — ${tripTitleOf(exp)}`,
-              description: `Secures your spot. The deposit is refundable — ${inquiry.party_size} person(s).`,
+              description: `Secures your spot. The deposit is refundable — ${inquiry.party_size ?? 1} person(s).`,
             },
           },
           quantity: 1,
         }],
-        customer_email: inquiry.angler_email,
+        customer_email: inquiry.angler_email ?? undefined,
         metadata: {
           inquiry_id:   inquiry.id,
           trip_id:      inquiry.trip_id,

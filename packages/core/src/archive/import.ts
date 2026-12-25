@@ -39,7 +39,7 @@ export async function listPeople(): Promise<ArchivePerson[]> {
   const clients = new Map<string, ArchivePerson>()
   // Oldest first, so a client is named by the oldest inquiry, as in archive_copy_inquiry_emails().
   for (const inquiry of inquiries) {
-    const email = inquiry.email.trim().toLowerCase()
+    const email = (inquiry.email ?? '').trim().toLowerCase()
     const key = EMAIL_ADDRESS.test(email) ? email : inquiry.id
     const client = clients.get(key) ?? { kind: 'client', id: inquiry.id, names: [], phones: [], emails: key === email ? [email] : [], instagram: [] }
     clients.set(key, client)
