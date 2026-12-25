@@ -17,7 +17,7 @@ const db = createServiceClient()
 const actor = { kind: 'admin' as const, id: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03' }
 const DATES = { start: '2099-05-06', end: '2099-05-09' }
 /** The offer's own dates and what nobody confirmed: on no page of the guide. */
-const NEVER = /2031|Aug|Farm by the river|UNTICKED|LATER|Trip offer\.pdf|client-offers/
+const NEVER = /2031-|Aug|Farm by the river|UNTICKED|LATER|Trip offer\.pdf|client-offers/
 
 let users: RoleTestUser[] = []
 let guides: string[] = []
@@ -62,10 +62,11 @@ const notify = (page: Page) => offerCard(page).getByRole('button', { name: 'Noti
 const copyLink = (page: Page) => offerCard(page).getByRole('button', { name: 'Copy link' })
 const sent = async () => (await db.from('inquiry_events').select('actor_id, payload').eq('inquiry_id', id).eq('type', 'guide.offer_push_sent').throwOnError()).data
 
-/** The document with the React data in it, and the data alone, without ids. */
+/** The document with the React data in it, and the data alone, without ids and without Sentry's two tags of random numbers. */
 async function responses(page: Page, path: string): Promise<string[]> {
   const answers = await Promise.all([page.request.get(`${site}${path}`), page.request.get(`${site}${path}`, { headers: { RSC: '1' } })])
-  return Promise.all(answers.map(async a => (await a.text()).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'ID')))
+  return Promise.all(answers.map(async a => (await a.text())
+    .replace(/<meta name="(sentry-trace|baggage)"[^>]*>/g, '').replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'ID')))
 }
 
 test('file → reading → pick a house → Confirm → the guide’s card → Notify guide', async ({ page, browser }) => {

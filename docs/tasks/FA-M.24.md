@@ -121,3 +121,6 @@ Do raportu: wyjście każdej komendy, wklejony błąd z każdego red proof i zrz
 - 2026-12-25, tj (prompt zadania): ponowne kliknięcie wysyła od razu, bez pytania.
 - 2026-12-25, tj: powiadomienie czeka na telefon bez zasięgu 24 godziny, tak jak powiadomienia o prośbach.
 - 2026-12-25, tj: każda zmiana przewodnika zaczyna „Last notified” od zera, także powrót do przewodnika, który był już powiadomiony; stare powiadomienie zostaje w History.
+- 2026-12-25, tj: prawdziwego pusha pomijamy; nikt go nie dostał i nie był sprawdzony.
+- 2026-12-25, tj: wygląd obu ekranów i wpis „Guide notified about the offer” w History zostają bez zmian.
+- 2026-12-25, tj: dwa kliknięcia „Notify guide” dają dwa osobne powiadomienia; bez `tag`.
