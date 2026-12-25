@@ -11,6 +11,7 @@ import { memoryStorage, sha256 } from '@fa/db/testing/memory-storage'
 import { officeFile, pdfFile } from '../testing/office-files'
 import type { ChannelConfig } from '../channels/config'
 import { finishOfferUpload, markClientOffer, prepareOfferUpload, readClientOffer, withdrawOfferFile } from '../offers/client-offer'
+import { askForOffer, markOfferReady, readOfferRequests } from '../offers/offer-requests'
 import { CardReplyError, CardSendInput, sendCardReply } from './card-reply'
 
 const ADMIN = { kind: 'admin' as const, id: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01' }
@@ -132,6 +133,56 @@ describe('Send with files', () => {
     providerFails = false
     await c.send({ offerFileId, attachmentPaths: [photo] }, draftId!)
     expect(mails[0].attachments?.map(a => a.filename)).toEqual(['Offer.pdf', 'cabin.jpg'])
+  })
+})
+
+describe('the order of the offer (FA-A.42)', () => {
+  const STAFF = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
+  const order = (c: Awaited<ReturnType<typeof card>>) =>
+    askForOffer(c.client, { inquiryId: c.id, assigneeId: STAFF, deadline: '2099-01-10', wants: null, dates: null, anglers: null, budget: null, actor: ADMIN })
+  const openOf = async (c: Awaited<ReturnType<typeof card>>) => (await readOfferRequests(c.client, c.id))!.open?.state ?? null
+
+  it('RED: a reply without the offer, and one the provider refused, leave it ready to send; the one that goes out closes it', async () => {
+    const c = await card()
+    const requestId = await order(c)
+    const offerFileId = await c.setOffer('Offer.pdf', pdfFile())
+    await markOfferReady(c.client, { inquiryId: c.id, requestId, actor: ADMIN })
+    providerFails = true
+    const refused = await c.send({ offerFileId }).catch((e: unknown) => e) as CardReplyError
+    expect(await openOf(c)).toBe('ready')
+    providerFails = false
+    // Another file of the same reply is not the offer.
+    await c.send({ attachmentPaths: [c.attach('cabin.jpg', JPG)] }, refused.draftId!)
+    expect([mails.length, await openOf(c)]).toEqual([1, 'ready'])
+
+    const { data: next } = await c.client.from('messages').insert({
+      inquiry_id: c.id, channel: 'email', direction: 'outbound', counterpart: 'angler', body: 'Hi', status: 'draft', drafted_by: 'agent',
+    }).select('id').single()
+    const { messageId } = await c.send({ offerFileId }, next!.id)
+    expect(await openOf(c)).toBeNull()
+    const { data: closed } = await c.client.from('offer_requests').select('state, sent_message_id').eq('id', requestId).single()
+    expect(closed).toEqual({ state: 'sent', sent_message_id: messageId })
+  })
+
+  it('RED: the file that was there before the order goes out, and the order still waits', async () => {
+    const c = await card()
+    const offerFileId = await c.setOffer('Old.pdf', pdfFile())
+    await order(c)
+    await c.send({ offerFileId })
+    expect([mails.length, await openOf(c)]).toEqual([1, 'asked'])
+  })
+
+  it('the order cannot be closed: the reply still counts as sent', async () => {
+    const c = await card()
+    await order(c)
+    const offerFileId = await c.setOffer('Offer.pdf', pdfFile())
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const rpc = vi.spyOn(c.client, 'rpc').mockImplementation((() => Promise.resolve({ data: null, error: { code: 'XX000', message: 'down' } })) as never)
+    await c.send({ offerFileId })
+    rpc.mockRestore()
+    expect(said).toHaveBeenCalledWith(expect.stringContaining('its order was not closed'), expect.anything())
+    said.mockRestore()
+    expect((await c.messages()).map(m => m.status)).toEqual(['sent'])
   })
 })
 

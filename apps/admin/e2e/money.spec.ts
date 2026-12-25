@@ -11,7 +11,7 @@ async function signIn(page: Page, who: 'admin' | 'staff') {
   await page.getByLabel('Email address').fill(`${who}@seed.test`)
   await page.getByLabel('Password').fill(`seed-${who}-password-2026`)
   await page.getByLabel('Password').press('Enter')
-  await page.waitForURL('**/inquiries')
+  await page.waitForURL('**/today')
 }
 
 test('costs: a refused amount keeps what was typed; a fee is added, gets a new amount and is switched off', async ({ page }) => {

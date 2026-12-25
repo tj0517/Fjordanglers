@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }, info) => {
   await page.getByLabel('Password').fill('seed-staff-password-2026')
   // No mouse yet: on a phone there is none, and where it last was would take the hover back after a tap.
   await page.getByLabel('Password').press('Enter')
-  await page.waitForURL('**/inquiries')
+  await page.waitForURL('**/today')
 })
 test.afterEach(async () => { await guide.remove() })
 

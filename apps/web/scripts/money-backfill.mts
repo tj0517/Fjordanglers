@@ -6,6 +6,7 @@
  *   npx tsx --env-file=<file with the variables> scripts/money-backfill.mts --write         saves it
  *
  *   --months "<name of the fee>=2026-01..2026-06"   other months than proposed; "..": still on. Repeatable.
+ *   The name as the preview prints it: two fees with one name are "<name> (on)" and "<name> (off)".
  *
  * Reads Stripe, never writes there. Prints counts, sums and names of fixed fees; no names, e-mails or
  * ids of clients, no keys. A second run with --write changes nothing.
@@ -60,14 +61,16 @@ for (const d of plan.fullOnlyInStripe) {
 console.log(`Payout fees to save: ${plan.payoutFees.length} (${money(payoutSums)})`)
 console.log(`Days without an exchange rate: ${plan.rateDays.count}${plan.rateDays.from == null ? '' : ` (${plan.rateDays.from} to ${plan.rateDays.to})`}`)
 
-const unknown = [...chosen.keys()].filter(name => plan.fixedFees.filter(f => f.name === name).length !== 1)
-if (unknown.length > 0) fail(`--months: exactly one fixed fee without months must have this name: ${unknown.join(', ')}`)
-const months: FeeMonths[] = plan.fixedFees.map(fee => ({ ...fee, ...chosen.get(fee.name) }))
+const labelOf = ({ name, active }: { name: string; active: boolean }) =>
+  plan.fixedFees.filter(f => f.name === name).length === 1 ? name : `${name} (${active ? 'on' : 'off'})`
+const unknown = [...chosen.keys()].filter(label => plan.fixedFees.filter(f => labelOf(f) === label).length !== 1)
+if (unknown.length > 0) fail(`--months: exactly one fixed fee without months must be printed with this name: ${unknown.join(', ')}`)
+const months: FeeMonths[] = plan.fixedFees.map(fee => ({ ...fee, ...chosen.get(labelOf(fee)) }))
 for (const fee of months) {
-  if (fee.active !== (fee.lastMonth == null)) fail(`${fee.name}: ${fee.active ? 'it is on, so it has no last month' : 'it is off, so it needs a last month'}.`)
+  if (fee.active !== (fee.lastMonth == null)) fail(`${labelOf(fee)}: ${fee.active ? 'it is on, so it has no last month' : 'it is off, so it needs a last month'}.`)
 }
 console.log(`Fixed fees without months: ${months.length}`)
-for (const fee of months) console.log(`  ${fee.name}: ${fee.firstMonth} to ${fee.lastMonth ?? 'now'}${fee.active ? '' : ' (off)'}${chosen.has(fee.name) ? ', as given' : ', proposed'}`)
+for (const fee of months) console.log(`  ${labelOf(fee)}: ${fee.firstMonth} to ${fee.lastMonth ?? 'now'}${fee.active ? '' : ', off'}${chosen.has(labelOf(fee)) ? ', as given' : ', proposed'}`)
 
 if (!write) console.log('\nPreview only. Nothing was saved.')
 else {

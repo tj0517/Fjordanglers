@@ -6,6 +6,7 @@ import { render } from '@react-email/components'
 import { DEFAULT_EMAIL_TEMPLATES } from '@fa/db/shared/email-templates/templates'
 import { BookingConfirmedGuideEmail, bookingConfirmedGuideSubject, bookingConfirmedGuideText } from './booking-confirmed-guide'
 import { DepositConfirmedAnglerEmail, depositConfirmedAnglerSubject, depositConfirmedAnglerText } from './deposit-confirmed-angler'
+import { OfferRequestedFaEmail, offerRequestedFaSubject, offerRequestedFaText } from './offer-requested-fa'
 import { DepositConfirmedFaEmail, depositConfirmedFaSubject, depositConfirmedFaText } from './deposit-confirmed-fa'
 import { DepositLinkAnglerEmail, depositLinkAnglerSubject, depositLinkAnglerText } from './deposit-link-angler'
 import { InquiryReceivedAnglerEmail, inquiryReceivedAnglerSubject, inquiryReceivedAnglerText, type InquiryReceivedAnglerEmailProps } from './inquiry-received-angler'
@@ -185,14 +186,14 @@ describe('booking confirmed — guide', () => {
 })
 
 /** Team mails: navy TEAM bar, a type tag, three tiles, one button into the admin. */
-function expectTeamMail(html: string, tag: string, adminUrl: string) {
+function expectTeamMail(html: string, tag: string, adminUrl: string, tiles = 3) {
   expectNewLook(html)
   const seen = visible(html)
   expect(seen).toContain('TEAM')
   expect(seen).toContain(tag)
   expect(seen).toContain('Open in admin')
   expect(html).toContain(`href="${adminUrl}"`)
-  expect(html.match(/class="fa-stack"/g)).toHaveLength(3)
+  expect(html.match(/class="fa-stack"/g)).toHaveLength(tiles)
 }
 
 describe('team mails', () => {
@@ -209,6 +210,17 @@ describe('team mails', () => {
     expect(inquiryReceivedFaSubject(props)).toBe('[Inquiry] Multi-day fly fishing · William Example · 2 anglers · 12 August 2027')
     expect(inquiryReceivedFaSubject({ ...props, tripTitle: 'A\r\nBcc: x@example.test' })).not.toMatch(/[\r\n]/)
     expectPlainText(inquiryReceivedFaText(props).replace(props.dashboardUrl, '').replace('<i>Second line</i>', ''))
+  })
+
+  it('an offer to prepare (FA-A.42): the client, the country, the deadline and the card; a name is text, not HTML', async () => {
+    const props = { client: 'Anna <b>Example</b>', country: 'Iceland', deadline: '2026-12-29', cardUrl: `https://panel.example.test/inquiries/${INQUIRY_ID}?tab=offer` }
+    const html = await render(<OfferRequestedFaEmail {...props} />)
+    expectTeamMail(html, 'Offer to prepare', props.cardUrl, 2)
+    expect(html).not.toContain('<b>Example</b>')
+    for (const text of ['Iceland', '29 Dec 2026']) expect(visible(html)).toContain(text)
+    expect(offerRequestedFaSubject({ ...props, client: 'Anna Example' })).toBe('[Offer] Anna Example · Iceland · due 29 Dec 2026')
+    expect(offerRequestedFaSubject({ ...props, client: 'A\r\nBcc: x@example.test', country: null })).not.toMatch(/[\r\n]/)
+    expectPlainText(offerRequestedFaText({ ...props, client: 'Anna Example' }).replace(props.cardUrl, ''))
   })
 
   it('deposit received', async () => {

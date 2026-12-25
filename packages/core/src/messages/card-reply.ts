@@ -9,7 +9,8 @@
  * +1, or without Twilio settings, is refused before the draft is touched.
  *
  * Files (FA-A.35): the ones uploaded for this reply and the client's current offer file. All checks, and
- * the copy of the offer into the reply's bucket, happen before the draft is taken for sending.
+ * the copy of the offer into the reply's bucket, happen before the draft is taken for sending. A reply that
+ * went out with the offer closes the order it answers (FA-A.42).
  *
  * SERVER-ONLY.
  */
@@ -25,6 +26,7 @@ import type { ChannelConfig } from '../channels/config'
 import { SMS_UNAVAILABLE_TEXT, smsAvailability, smsConfigured, SmsRefusedError, type SmsUnavailable } from '../channels/sms'
 import type { EventActor } from '../events/emit'
 import { currentOfferFile, readOfferBytes } from '../offers/client-offer'
+import { closeOfferRequestWith } from '../offers/offer-requests'
 import { AttachmentError, loadAttachments, removeAttachmentUpload, storeAttachment } from './attachments'
 import { DraftNotFoundError, sendMessage, type SentAttachment } from './send'
 
@@ -149,12 +151,12 @@ export async function sendCardReply(
   if (draft == null) throw new CardReplyError(SENT_ALREADY)
   const { files, copy } = await replyFiles(client, input)
 
+  let messageId: string
   try {
-    const { messageId } = await sendMessage(client, {
+    ({ messageId } = await sendMessage(client, {
       inquiryId: input.inquiryId, channel: input.channel, counterpart: 'angler', to, body: input.body,
       draftedBy: draft.drafted_by === 'agent' ? 'agent' : 'admin', draftId: input.draftId, actor, attachments: files,
-    }, channels)
-    return { messageId }
+    }, channels))
   } catch (err) {
     // Stays when the message was taken and the provider refused it: it is what that attempt carried.
     if (copy != null) await removeAttachmentUpload(client, input.inquiryId, copy)
@@ -169,4 +171,11 @@ export async function sendCardReply(
     }).select('id').single()
     throw new CardReplyError('Not sent: the provider did not accept it. The text is kept; try Send again.', kept?.id ?? null)
   }
+  // The mail is out: a failure here must not say otherwise. The order then waits for "Mark as sent".
+  if (input.offerFileId != null) {
+    await closeOfferRequestWith(client, { inquiryId: input.inquiryId, messageId, fileId: input.offerFileId, actor }).catch((err: unknown) => {
+      console.error('[card-reply] the offer went out, its order was not closed:', err instanceof Error ? err.message : 'unknown error')
+    })
+  }
+  return { messageId }
 }

@@ -186,3 +186,8 @@ supabase db diff --local   # diff pusty
 - Migracja ma numer `20261225210000`, bo numer `20261225200000` zajęła FA-A.42 (PR #343), która weszła pierwsza. Treść bez zmian.
 - Ads na telefonie przyjęte przez tj.
 - Otwarte do czasu merge'u kodu: porównanie trzech ostatnich pełnych miesięcy z prodem i uruchomienie skryptu na prodzie (podgląd, zgoda tj, zapis).
+
+**2026-12-25, tj, przy zgodzie na kod:**
+- Kod przyjęty. Codzienne zadanie zostaje, jakie jest, choć jego pierwsze uruchomienie po merge'u zapisałoby też prowizje i zwroty dawnych wpłat. tj włącza zdarzenia, ogląda podgląd i zapisuje między dwoma uruchomieniami (codziennie 7:30 czasu warszawskiego zimą). Jeśli nie zdąży, zadanie zapisuje swoją część samo, a skrypt robi resztę.
+- Skrypt na prodzie uruchamia tj. Zapis dopiero po jego wyraźnej zgodzie na podgląd.
+- W skrypcie dwie opłaty o tej samej nazwie podaje się jako „nazwa (on)” i „nazwa (off)”; wcześniej skrypt odmawiał zmiany ich miesięcy.

@@ -8,7 +8,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@fa/db/middleware'
 import { NOINDEX } from '@/lib/noindex'
-import { safeNextPath } from '@/lib/safe-next'
+import { askedPath, safeNextPath } from '@/lib/safe-next'
 
 export async function proxy(request: NextRequest) {
   const response = await answer(request)
@@ -31,7 +31,7 @@ async function answer(request: NextRequest): Promise<NextResponse> {
   }
 
   if (user == null) {
-    return redirectTo(request, `/login?next=${encodeURIComponent(pathname)}`, supabaseResponse)
+    return redirectTo(request, `/login?next=${encodeURIComponent(askedPath(request.nextUrl))}`, supabaseResponse)
   }
 
   return supabaseResponse

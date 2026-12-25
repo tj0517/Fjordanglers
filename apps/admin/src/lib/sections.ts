@@ -1,7 +1,8 @@
 import type { StaffRole } from '@fa/db/auth/guards'
 
-/** The panel's sections, in menu order (tj, 2026-12-16). The menu and the return-path allowlist read this list. */
+/** The panel's sections, in menu order (tj, 2026-12-16; "Today" first, 2026-12-25). The menu and the return-path allowlist read this list. */
 export const SECTIONS = [
+  { label: 'Today', href: '/today', ownerOnly: false },
   { label: 'Inquiries', href: '/inquiries', ownerOnly: false },
   { label: 'Opieka', href: '/care', ownerOnly: false },
   { label: 'Guides', href: '/guides', ownerOnly: false },
@@ -22,4 +23,4 @@ export function sectionsFor(role: StaffRole) {
 }
 
 /** Where the panel opens after sign-in. */
-export const HOME_PATH = '/inquiries'
+export const HOME_PATH = '/today'
