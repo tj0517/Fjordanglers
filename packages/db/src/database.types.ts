@@ -5367,6 +5367,7 @@ export type Database = {
           consent_note: string | null
           created_at: string
           id: string
+          inquiry_id: string | null
           is_active: boolean
           photo_layout: string
           photo_url: string | null
@@ -5385,6 +5386,7 @@ export type Database = {
           consent_note?: string | null
           created_at?: string
           id?: string
+          inquiry_id?: string | null
           is_active?: boolean
           photo_layout?: string
           photo_url?: string | null
@@ -5403,6 +5405,7 @@ export type Database = {
           consent_note?: string | null
           created_at?: string
           id?: string
+          inquiry_id?: string | null
           is_active?: boolean
           photo_layout?: string
           photo_url?: string | null
@@ -5414,7 +5417,22 @@ export type Database = {
           trip_country?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "testimonials_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "testimonials_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
       }
       unmatched_messages: {
         Row: {
