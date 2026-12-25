@@ -114,12 +114,12 @@ describe('Stripe fee', () => {
     expect(await stateOf(id)).toMatchObject({ paid: true, fees: [] })
   })
 
-  it('a client without an e-mail (FA-A.37): the deposit, the fee and the refund are recorded all the same', async () => {
-    const { id, session } = await deposit({ angler_email: null, angler_phone: '+15005550006' })
+  it('a client without an e-mail or a number of people (FA-A.37): the deposit, the fee and the refund are recorded all the same', async () => {
+    const { id, session } = await deposit({ angler_email: null, angler_phone: '+15005550006', party_size: null })
     expect((await paid(session)).status).toBe(200)
     h.sessions.get(session)!.refunds = [{ id: `re_${id}`, amount: 10000, status: 'succeeded' }]
     expect((await refunded(session)).status).toBe(200)
-    expect(sendDepositConfirmedFaEmail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ anglerEmail: 'No e-mail yet' }))
+    expect(sendDepositConfirmedFaEmail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ anglerEmail: 'No e-mail yet', partySize: null }))
     const state = await stateOf(id)
     expect([state.paid, state.status, state.fees.length, state.refunds.length]).toEqual([true, 'paid', 1, 1])
   })
