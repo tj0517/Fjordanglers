@@ -584,7 +584,8 @@ ad_campaigns          + spend_cents (generated); PLN
   the one recorded on the inquiry (`deposit_stripe_session_id`).
 - `change_fixed_fee` ends a fee with the previous month and starts a new row now, so past months keep the old
   amount. A fee switched off by the old panel (`active = false` alone) gets the current month as its last.
-- A `fixed_costs` row with `first_month` NULL is from before FA-A.40 and its months are not set yet.
+- A `fixed_costs` row with `first_month` NULL is from before FA-A.40 and its months are not set yet. One whose
+  `last_month` is the month before `first_month` counts in no month.
 
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),

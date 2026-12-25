@@ -263,6 +263,8 @@ describe('fixed fees', () => {
   it('RED: a day that is not the first of a month, and an end before the start, are refused', async () => {
     expect((await svc.rpc('add_fixed_fee', { p_name: 'FA-A.40 bad', p_amount_cents: 1, p_first_month: '2026-06-02' })).error?.code).toBe('23514')
     const id = must(await svc.rpc('add_fixed_fee', { p_name: 'FA-A.40 order', p_amount_cents: 1, p_first_month: '2026-06-01' }))!
-    expect((await svc.from('fixed_costs').update({ active: false, last_month: '2026-05-01' }).eq('id', id)).error?.code).toBe('23514')
+    expect((await svc.from('fixed_costs').update({ active: false, last_month: '2026-04-01' }).eq('id', id)).error?.code).toBe('23514')
+    // The month before the first one: a fee that never counted.
+    must(await svc.from('fixed_costs').update({ active: false, last_month: '2026-05-01' }).eq('id', id))
   })
 })

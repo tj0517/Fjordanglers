@@ -61,12 +61,13 @@ COMMENT ON COLUMN public.ad_campaigns.spend_cents IS 'spend in cents of the ad a
 -- 2. Costs
 -- ────────────────────────────────────────────────────────
 -- Months are stored as their first day. NULL first_month: a fee from before FA-A.40 whose months are not
--- set yet; the panel says so and leaves it out.
+-- set yet; the panel says so and leaves it out. last_month one month before first_month: added by
+-- mistake and switched off at once, so it counts in no month.
 ALTER TABLE public.fixed_costs
   ADD COLUMN first_month  DATE CHECK (extract(day FROM first_month) = 1),
   ADD COLUMN last_month   DATE CHECK (extract(day FROM last_month) = 1),
   ADD COLUMN amount_cents BIGINT GENERATED ALWAYS AS (round(amount_pln * 100)::bigint) STORED,
-  ADD CONSTRAINT fixed_costs_months_in_order CHECK (last_month >= first_month);
+  ADD CONSTRAINT fixed_costs_months_in_order CHECK (last_month >= first_month - interval '1 month');
 -- Set apart from ADD COLUMN, so the rows already there stay NULL.
 ALTER TABLE public.fixed_costs
   ALTER COLUMN first_month SET DEFAULT date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw')::date;
