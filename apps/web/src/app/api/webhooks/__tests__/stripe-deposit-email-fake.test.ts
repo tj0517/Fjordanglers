@@ -25,7 +25,7 @@ vi.mock('@/lib/env', () => ({
 }))
 
 vi.mock('@fa/core/stripe/client', () => ({
-  createStripeClient: () => ({ webhooks: { constructEvent: vi.fn() }, paymentLinks: { retrieve: vi.fn() } }),
+  createStripeClient: () => ({ webhooks: { constructEvent: vi.fn() }, paymentLinks: { retrieve: vi.fn() }, checkout: { sessions: { retrieve: async () => ({ payment_intent: null }) } } }),
 }))
 vi.mock('@fa/core/inquiries/state', () => ({ transitionToPaid: vi.fn() }))
 vi.mock('@fa/core/events/emit', () => ({ emitEvent: vi.fn() }))

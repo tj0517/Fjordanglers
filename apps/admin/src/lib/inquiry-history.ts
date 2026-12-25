@@ -148,6 +148,10 @@ export function eventText(
         details: Array.isArray(payload.reasons) ? join(...payload.reasons.map(text)) : null,
       }
     case 'payment.received':   return { what: 'Deposit received', details: amount }
+    case 'payment.refunded':   return { what: 'Refund', details: join(amount, day(payload.refunded_on), payload.stripe_refund_id == null ? 'marked by hand' : 'made in Stripe') }
+    case 'payment.refund_taken_back': return { what: 'Refund taken back', details: join(amount, day(payload.refunded_on)) }
+    case 'payment.refund_failed':     return { what: 'Refund did not go through in Stripe', details: join(amount, day(payload.refunded_on)) }
+    case 'payment.refund_refused':    return { what: 'Refund in Stripe not counted', details: join(amount, day(payload.refunded_at), text(payload.reason)) }
     case 'payment.link_sent':  return { what: 'Payment link created', details: amount }
     case 'deposit.amount_set': return { what: 'Deposit amount set', details: amount }
     case 'guide.assigned':

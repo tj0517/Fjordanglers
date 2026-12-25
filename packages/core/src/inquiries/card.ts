@@ -8,6 +8,7 @@ import { PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { storedAttachmentsOf } from '@fa/db/shared/message-attachments'
 import type { ActorKind } from '../events/types'
+import { openRefusals, shownRefunds, shownRefusal, twinsOf, type ShownRefund } from '../money/refunds'
 import { experienceCountriesOf } from './experience-lookup'
 import { silenceOf, warsawDayOf, type Silence } from './follow-up'
 import {
@@ -54,6 +55,14 @@ export interface InquiryCard extends TripFacts {
   /** Where a person may move it: exactly nextStatuses(). */
   next:           readonly InquiryStatus[]
   depositPaid:    boolean
+  /** Refunds of the deposit that count, oldest first (FA-A.40). */
+  refunds:        ShownRefund[]
+  /** Of those: marked by hand while Stripe has one of the same amount. */
+  twinRefunds:    string[]
+  /** Stripe refunds that do not fit the deposit, so they do not count. */
+  refusedRefunds: { cents: number; currency: string; on: string }[]
+  /** What can still be refunded, and since when; null without a paid deposit or once all of it is refunded. */
+  refundable:     { cents: number; currency: string; paidOn: string } | null
   /** 'YYYY-MM-DD', only while postponed. */
   postponedUntil: string | null
   clientWrote:    boolean
@@ -74,6 +83,7 @@ export interface InquiryCard extends TripFacts {
 
 const COLUMNS = `
   id, angler_name, angler_email, angler_phone, status, message, created_at, deposit_paid_at,
+  deposit_amount_cents, deposit_currency, deposit_refunds(id, amount_cents, currency, refunded_on, stripe_refund_id, taken_back_at),
   postponed_until, postponed_from, postponed_client_wrote_at, handed_over_at, handed_over_by,
   trip_country, party_size, trip_length, brief, trip_id, experience_page_id, requested_dates,
   details:inquiry_trip_details(confirmed_party_size),
@@ -121,13 +131,14 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
   if (error != null) throw new Error(`inquiry: ${error.message}`)
   if (row == null) return null
 
-  const [messages, events, countries] = await Promise.all([
+  const [messages, events, countries, refusals] = await Promise.all([
     readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, automatic, media, occurred_at, created_at')
       .eq('inquiry_id', inquiryId).in('status', REACHED).gt('id', after).order('id').limit(PAGE)),
     readAll(after => db.from('inquiry_events')
       .select('id, type, from_status, to_status, channel, payload, actor_kind, actor_id, occurred_at, created_at')
       .eq('inquiry_id', inquiryId).gt('id', after).order('id').limit(PAGE)),
     experienceCountriesOf([row]),
+    row.deposit_paid_at == null ? [] : openRefusals(db, inquiryId),
   ])
   messages.sort(oldestFirst)
   events.sort(oldestFirst)
@@ -149,6 +160,9 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     today:          warsawDayOf(now),
   })
 
+  const refunds = shownRefunds(row.deposit_refunds)
+  const left = (row.deposit_amount_cents ?? 0) - refunds.reduce((sum, r) => sum + r.cents, 0)
+
   const form = row.message?.trim() ?? ''
   return {
     ...tripFacts(row, countries.get(row.id) ?? null),
@@ -160,6 +174,11 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     phase,
     next:           nextStatuses(row.status, row.postponed_from),
     depositPaid:    row.deposit_paid_at != null,
+    refunds,
+    twinRefunds:    twinsOf(refunds),
+    refusedRefunds: refusals.map(shownRefusal),
+    refundable:     row.deposit_paid_at == null || row.deposit_currency == null || left <= 0
+      ? null : { cents: left, currency: row.deposit_currency, paidOn: warsawDayOf(Date.parse(row.deposit_paid_at)) },
     postponedUntil: row.postponed_until,
     clientWrote:    row.postponed_client_wrote_at != null,
     handedOver:     row.handed_over_at == null ? null : { at: row.handed_over_at, by: people[row.handed_over_by ?? ''] ?? null },

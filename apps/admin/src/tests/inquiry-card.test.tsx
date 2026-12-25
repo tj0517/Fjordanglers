@@ -21,7 +21,7 @@ import { closedRequestsOf, eventText, eventWho } from '@/lib/inquiry-history'
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const CARD: InquiryCard = {
   id: 'a', name: 'John P.', email: 'john@example.test', phone: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
-  depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null,
+  depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null, refunds: [], twinRefunds: [], refusedRefunds: [], refundable: null,
   summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)

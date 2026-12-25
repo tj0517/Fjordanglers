@@ -38,6 +38,8 @@ vi.mock('@fa/core/stripe/client', () => ({
     paymentLinks: {
       retrieve: vi.fn(),
     },
+    // The fee and the refunds have their own test (stripe-deposit-money.test.ts).
+    checkout: { sessions: { retrieve: async () => ({ payment_intent: null }) } },
   }),
 }))
 

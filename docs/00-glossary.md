@@ -16,9 +16,12 @@ column name in the legacy schema, this file wins and the column gets renamed in 
 | **Guide offer** | The guide's answer to FA: price, dates, what is included. Internal. | event `guide.offer_received`, `inquiries.guide_offer_*` |
 | **Offer** | The document FA sends the angler, in the guide's name: price incl. FA's fee, trip plan, options, licence info, map, photos. Has a public token URL `/offers/[token]`. From stage 4 a row in `offers` (versioned); before that ~18 `offer_*` columns on `inquiries`. | `offers` |
 | **Deposit** | What the angler pays FA via Stripe Checkout to confirm. Equals FA's fee (20% on top of the guide's price). | `payments(kind='deposit')`, today `inquiries.deposit_*` |
-| **Booking** | An inquiry with a **paid** deposit. Dated by `paid_at`. The only definition of "booking" used anywhere. | `payments.status='paid'`, today `deposit_paid_at` |
+| **Booking** | An inquiry with a **paid** deposit. Dated by `paid_at`. The only definition of "booking" used anywhere. In Week, Finances and Ads a deposit refunded in full stops being one (FA-A.40); a partial refund does not. | `payments.status='paid'`, today `deposit_paid_at` |
 | **Deal** | The commercial result of a booking: trip total, FA commission, currency, FX rate frozen at recognition. Source of every revenue number. | `deals`, today `inquiries.internal_*` |
 | **Commission / fee** | FA's revenue on a booking. In the standard case equals the deposit. Stored in cents with currency; reported in PLN at the frozen rate. | `deals.commission_cents` |
+| **Earned** | FA's fee that stayed with us: the deposit minus its refunds, in EUR at the deposit's saved rate, in the month of the payment. | `inquiries.deposit_*`, `deposit_refunds` |
+| **Refund** | Money of a deposit given back: found in Stripe by itself, or marked on the client's card by the owner. One marked by hand can be taken back. | `deposit_refunds`, events `payment.refund*` |
+| **Open offers** | Deposits of inquiries that wait for payment. Never part of Earned. | `inquiries.status='awaiting_payment'` |
 | **Status / phase** | One of ten phases of the inquiry (see `01-architecture.md` §4). Changed only via `transition()`. `qualifying` is shown as **Collecting info**. | `inquiries.status` |
 | **Postponed** | The client comes back on a date they gave. Keeps the date and the phase to return to; not an open deal meanwhile. | `inquiries.postponed_until`, `postponed_from`, `postponed_client_wrote_at` |
 | **Handover tick** | Contacts were exchanged between angler and guide: who marked it and when. Not a phase. | `inquiries.handed_over_at`, `handed_over_by`, event `contacts.exchanged` |

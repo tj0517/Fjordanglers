@@ -43,9 +43,11 @@ import { signIn, signOut } from '@/actions/auth'
 import { SECTIONS } from '@/lib/sections'
 import { proxy } from '@/proxy'
 import PanelLayout from '@/app/(panel)/layout'
+import AdsPage from '@/app/(panel)/ads/page'
 import BotSettingsPage from '@/app/(panel)/bot-settings/page'
 import CarePage from '@/app/(panel)/care/page'
 import EmailsPage from '@/app/(panel)/emails/page'
+import FinancesPage from '@/app/(panel)/finances/page'
 import GuidesPage from '@/app/(panel)/guides/page'
 import InquiriesPage from '@/app/(panel)/inquiries/page'
 import NewsletterPage from '@/app/(panel)/newsletter/page'
@@ -53,6 +55,7 @@ import NumbersPage from '@/app/(panel)/numbers/page'
 import PagesPage from '@/app/(panel)/pages/page'
 import SeasonPagePage from '@/app/(panel)/season-page/page'
 import TodayPage from '@/app/(panel)/today/page'
+import WeekPage from '@/app/(panel)/week/page'
 
 /** What Next hands every page: the address's query, empty here. */
 type PageProps = { searchParams: Promise<Record<string, string>> }
@@ -67,6 +70,9 @@ const PAGES: Record<(typeof SECTIONS)[number]['href'], (props: PageProps) => Pro
   '/season-page': SeasonPagePage,
   '/emails': EmailsPage,
   '/newsletter': NewsletterPage,
+  '/week': WeekPage,
+  '/finances': FinancesPage,
+  '/ads': AdsPage,
   '/numbers': NumbersPage,
   '/bot-settings': BotSettingsPage,
 }
@@ -220,26 +226,26 @@ describe('signed in', () => {
     for (const { href } of SECTIONS) expect(renderOf(href)).not.toHaveBeenCalled()
   })
 
-  it('staff@seed.test → nine sections in the menu, without Numbers', async () => {
+  it('staff@seed.test → nine sections in the menu, without the owner\'s', async () => {
     await redirectOf(() => submit(STAFF))
 
     const { page, screen } = await open('/inquiries')
     expect(menuOf(screen)).toEqual(['/today', '/inquiries', '/care', '/guides', '/pages', '/season-page', '/emails', '/newsletter', '/bot-settings'])
-    expect(screen).not.toContain('Numbers')
+    for (const { label } of SECTIONS.filter(s => s.ownerOnly)) expect(screen).not.toContain(`>${label}<`)
     expect(page).toContain('>Inquiries</h1>')
     for (const [href, text] of [['/today', 'Offers to prepare'], ['/care', 'Na dziś'], ['/bot-settings', 'href="/bot-settings/import"'], ['/guides', 'Search by name'], ['/pages', 'Country settings'], ['/season-page', 'Pick your month'], ['/emails', 'Inquiry received'], ['/newsletter', 'New newsletter']] as const) {
       expect((await open(href)).page).toContain(text)
     }
   })
 
-  it('RED: staff@seed.test on /numbers → "No access", and the page\'s render function never runs', async () => {
+  it.each(['/week', '/finances', '/ads', '/numbers'] as const)('RED: staff@seed.test on %s → "No access", and the page\'s render function never runs', async (href) => {
     await redirectOf(() => submit(STAFF))
 
-    const { page, screen } = await open('/numbers')
+    const { page, screen } = await open(href)
     expect(page).toContain('>No access</h1>')
-    expect(page).not.toContain('Numbers')
+    expect(page).not.toContain('Only for the owner')
     expect(menuOf(screen)).toHaveLength(9)
-    expect(renderOf('/numbers')).not.toHaveBeenCalled()
+    expect(renderOf(href)).not.toHaveBeenCalled()
   })
 
   it.each([['staff', STAFF, '/inquiries'], ['admin', ADMIN, '/numbers']] as const)(
@@ -257,8 +263,9 @@ describe('signed in', () => {
 
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
-      expect(page).toContain(`>${label}</h1>`)
-      expect(page).toContain({ Today: 'Ready to send', Inquiries: 'Waiting for us', Opieka: 'Na dziś', Guides: 'Search by name', Pages: 'Country settings', '2027 page': 'Pick your month', Emails: 'Inquiry received', Newsletter: 'New newsletter', 'Bot settings': 'Import conversations', Numbers: 'Conversion from previous stage' }[label as string])
+      // Week carries its days in the title.
+      expect(page).toContain(label === 'Week' ? '>Week ' : `>${label}</h1>`)
+      expect(page).toContain({ Today: 'Ready to send', Inquiries: 'Waiting for us', Opieka: 'Na dziś', Guides: 'Search by name', Pages: 'Country settings', '2027 page': 'Pick your month', Emails: 'Inquiry received', Newsletter: 'New newsletter', 'Bot settings': 'Import conversations', Week: 'Ads vs earnings', Finances: 'Month by month', Ads: 'Not assigned', Numbers: 'Conversion from previous stage' }[label as string])
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }
