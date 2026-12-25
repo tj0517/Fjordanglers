@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.40-money (code) · db/fa-a.40-money (migration)
-pr:
+pr: #342 (migration) · #346 (code)
 depends_on: [FA-A.28, FA-A.32]
 blocked_by_questions: []
 touches_db: true
