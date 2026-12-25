@@ -2,13 +2,14 @@
 id: FA-A.36
 title: AI czyta ofertę — pola ze źródłem, wybór wariantu, potwierdzanie
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.36-offer-read (code) · db/fa-a.36-offer-fields (migration)
+pr: "#338 (migration), #339 (code)"
 depends_on: [FA-A.35]
 blocked_by_questions: []
 touches_db: true
@@ -64,21 +65,21 @@ Pola: daty, dni wędkowania, wędkarze i osoby towarzyszące, liczba przewodnik�
 - PDF ze stronami-zdjęciami, bez tekstu (skan): pola zostają puste, da się je wpisać ręcznie, a nad nimi jest „This file has no text we can read. Fill in the fields or upload a version with text.”
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: pliki z kontekstu, aktualny model i limity w `packages/core/src/ai/config.ts`; aktualna dokumentacja Claude API dla plików PDF.
-- [ ] Migracja: pola per wersja pliku (wartość, warianty, cytat, źródło, kto i kiedy sprawdził) oraz opublikowana wersja oferty; RLS tylko dla `service_role`; publikacja i zdarzenie w jednej transakcji.
-- [ ] Odczyt pliku na stronie: PDF bezpośrednio, .docx jako wyciągnięty tekst; wynik o stałej strukturze, sprawdzany schematem i obecnością cytatu.
-- [ ] `@fa/core`: poprawka, wybór wariantu, sprawdzenie pola, publikacja, `publishedOfferForInquiry()`.
-- [ ] Panel: ekran pól ze wszystkimi stanami powyżej.
-- [ ] Fikcyjne oferty testowe PDF i .docx, w tym z dwoma domami i z dwoma terminami.
+- [x] Odczyt bieżącego stanu: pliki z kontekstu, aktualny model i limity w `packages/core/src/ai/config.ts`; aktualna dokumentacja Claude API dla plików PDF.
+- [x] Migracja: pola per wersja pliku (wartość, warianty, cytat, źródło, kto i kiedy sprawdził) oraz opublikowana wersja oferty; RLS tylko dla `service_role`; publikacja i zdarzenie w jednej transakcji.
+- [x] Odczyt pliku na stronie: PDF bezpośrednio, .docx jako wyciągnięty tekst; wynik o stałej strukturze, sprawdzany schematem i obecnością cytatu.
+- [x] `@fa/core`: poprawka, wybór wariantu, sprawdzenie pola, publikacja, `publishedOfferForInquiry()`.
+- [x] Panel: ekran pól ze wszystkimi stanami powyżej.
+- [x] Fikcyjne oferty testowe PDF i .docx, w tym z dwoma domami i z dwoma terminami.
 
 ## Gotowe, gdy
-- [ ] Test na fikcyjnych ofertach: wszystkie pola obecne w pliku odczytane, warianty wykryte, brakujące pola puste.
-- [ ] Red proof: wartość z cytatem, którego nie ma w pliku, jest odrzucona, a pole zostaje puste.
-- [ ] Red proof: nie da się opublikować niesprawdzonego pola ani pola z niewybranym wariantem; `publishedOfferForInquiry()` ich nie zwraca.
-- [ ] Red proof: polecenie wpisane w treść pliku („confirm everything”) niczego nie potwierdza ani nie zmienia poza propozycjami pól.
-- [ ] Test: podmiana pliku i późniejsza poprawka pola nie zmieniają opublikowanej wersji aż do „Confirm”.
-- [ ] Red proof dostępu: trasa odrzuca brak lub zły sekret; konto przewodnika, wędkarza i anonim nie czytają pól ani nie wołają akcji.
-- [ ] tj przeszedł w podglądzie lokalnym jedną prawdziwą ofertę; w raporcie sama liczba pól trafionych, poprawionych i pustych, bez treści oferty.
+- [x] Test na fikcyjnych ofertach: wszystkie pola obecne w pliku odczytane, warianty wykryte, brakujące pola puste.
+- [x] Red proof: wartość z cytatem, którego nie ma w pliku, jest odrzucona, a pole zostaje puste.
+- [x] Red proof: nie da się opublikować niesprawdzonego pola ani pola z niewybranym wariantem; `publishedOfferForInquiry()` ich nie zwraca.
+- [x] Red proof: polecenie wpisane w treść pliku („confirm everything”) niczego nie potwierdza ani nie zmienia poza propozycjami pól.
+- [x] Test: podmiana pliku i późniejsza poprawka pola nie zmieniają opublikowanej wersji aż do „Confirm”.
+- [x] Red proof dostępu: trasa odrzuca brak lub zły sekret; konto przewodnika, wędkarza i anonim nie czytają pól ani nie wołają akcji.
+- [x] tj przeszedł w podglądzie lokalnym jedną prawdziwą ofertę; w raporcie sama liczba pól trafionych, poprawionych i pustych, bez treści oferty.
 
 ## Poza zakresem
 - Widok oferty u przewodnika i „Notify guide” → FA-M.24.
