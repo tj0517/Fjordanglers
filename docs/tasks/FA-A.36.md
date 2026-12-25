@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.36-offer-read (code) · db/fa-a.36-offer-fields (migration)
-pr: "#338 (migration), #339 (code)"
+pr: 338, 339
 depends_on: [FA-A.35]
 blocked_by_questions: []
 touches_db: true
