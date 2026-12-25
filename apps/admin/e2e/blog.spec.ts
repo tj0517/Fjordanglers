@@ -159,14 +159,14 @@ test('write, see it, publish, see the same on the site, withdraw', async ({ page
   for (const kind of ['script', '[onerror]', 'a[href^="javascript"]']) await expect(visitor.locator(`article ${kind}`)).toHaveCount(0)
   expect(await visitor.evaluate(() => '__pasted' in window)).toBe(false)
   await visitor.goto(`${SITE}/blog`)
-  await expect(visitor.getByText(title)).toBeVisible()
+  await expect(visitor.getByRole('link', { name: title })).toBeVisible()
 
   page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Unpublish' }).click()
   await expect(page.getByText('Unpublished. The article is no longer on the site.')).toBeVisible()
   expect(await status(`/blog/${slug}`)).toBe(404)
   await visitor.reload()
-  await expect(visitor.getByText(title)).toHaveCount(0)
+  await expect(visitor.getByRole('link', { name: title })).toHaveCount(0)
 })
 
 test('leaving with unsaved changes asks first: a link, the browser\'s Back, and nothing to ask after a save', async ({ page }) => {
