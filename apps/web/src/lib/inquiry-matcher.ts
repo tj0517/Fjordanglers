@@ -141,7 +141,8 @@ export function matchInquiryByEmail(email: string): Promise<string | null> {
  * are escaped before the ILIKE comparison so an attacker-controlled address cannot
  * broaden the match.
  *
- * Returns the first matching inquiry id, or null.
+ * Returns the first matching inquiry id, or null. Throws when the inquiries could not be read: that is
+ * not "no match".
  */
 export async function matchInquiryByRecipient(toAddresses: string[]): Promise<string | null> {
   const supabase = createServiceClient()
@@ -162,7 +163,8 @@ export async function matchInquiryByRecipient(toAddresses: string[]): Promise<st
       .limit(1)
       .maybeSingle()
 
-    if (!error && data) return data.id
+    if (error != null) throw new Error(`[inquiry-matcher] match by address failed: ${error.code}`)
+    if (data != null) return data.id
   }
 
   return null

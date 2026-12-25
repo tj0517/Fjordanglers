@@ -124,6 +124,9 @@ supabase db diff --local   # diff pusty
 - 2026-12-25 · Tekst po wyjeździe to nowy klucz w `email_templates`, edytowany w „Emails” (sama treść i podpis). Odrzucone: tekst w kodzie, bo każda poprawka wymagałaby wdrożenia.
 - 2026-12-25 · Wiadomość pisana ręcznie dostaje id w przeglądarce i idzie tą samą drogą co szkic, więc dwa kliknięcia wysyłają jedną. Odrzucone: porównywanie treści po stronie serwera, bo blokowałoby świadome powtórzenie.
 - 2026-12-25 · Wyczyszczenie pola odpina szkic AI; następny tekst liczy się jako napisany przez człowieka.
+- 2026-12-26 · Wątek wskazuje zapytanie, a odbiorcy (`To` i `Cc`) mówią, do kogo był mail. Odrzucone: samo `To`, bo mail do przewodnika z klientem w kopii wyglądałby jak ukryty przed klientem.
+- 2026-12-26 · Mail z wątku klienta do dwóch znanych przewodników naraz nie trafia na żadną kartę, bo nie wiadomo, pod którym go podpisać. Odrzucone: strona klienta, bo zerowałaby ciszę bez maila do niego.
+- 2026-12-26 · Nieudany odczyt (Resend, dopasowanie po wątku, po adresie, po przewodniku) kończy się 500 tak samo jak nieudany zapis. `fetchReceivedEmail()` dalej zwraca null i decyduje webhook, bo odpowiedź z karty musi wyjść także wtedy, gdy Resend nie ma już starego maila.
 
 ## Notatki z realizacji
 - 2026-12-25, tj: bez listy „Unassigned”; pewne dopasowania dołączają same jako nasze, reszta przepada jak dziś.
@@ -137,3 +140,7 @@ supabase db diff --local   # diff pusty
 - 2026-12-25, tj: `RESEND_INBOUND_SECRET` jest ustawiony na produkcji i zgodny z Resend (potwierdzone przez tj, nie sprawdzane przez agenta).
 - 2026-12-25, tj: zgoda na migrację z PR #349 na produkcję; tj sam merguje i uruchamia `deploy-db.yml`.
 - 2026-12-25, tj: zgoda na poluzowanie blokady „potwierdzonych dat nie da się zmienić”: zmiana tylko przez przycisk w panelu, ze śladem w historii.
+- 2026-12-26, tj: podgląd obejrzany; karta, „Change dates”, „Delete inquiry”, wiadomość po wyjeździe i problemy na karcie przewodnika zostają bez zmian. Bramka „podgląd” zaliczona dla tych ekranów.
+- 2026-12-26, tj: link do Trustpilot otwiera nasz profil, adres zostaje.
+- 2026-12-26, tj: gotowa wiadomość jest zawsze podpisana „Tymon”, także gdy wysyła Krzychu.
+- 2026-12-26, tj: FA-A.38 wychodzi w całości, po FA-M.24, z „Notify” i „Not now”; bez dzielenia.

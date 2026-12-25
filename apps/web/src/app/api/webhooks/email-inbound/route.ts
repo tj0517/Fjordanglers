@@ -10,7 +10,8 @@
  *  2. Webhook URL: https://www.fjordanglers.com/api/webhooks/email-inbound
  *  3. Copy signing secret → RESEND_INBOUND_SECRET env var. Without it production refuses every call.
  *
- * A mail that cannot be stored is answered with 500, so Resend delivers it again; storing is idempotent.
+ * A mail that cannot be read, matched or stored is answered with 500, so Resend delivers it again; storing
+ * is idempotent.
  * Logs carry ids and outcomes only, never an address, a name or a text.
  */
 
@@ -21,8 +22,8 @@ import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
 import { headerLine } from '@fa/core/channels/email-ids'
 import { fetchReceivedEmail, type ReceivedEmail } from '@fa/core/channels/resend-lookup'
-import { matchEmailByIds } from '@fa/core/messages/email-thread'
-import { placeGuideMail, recordMail, recordUnmatchedMail } from '@fa/core/messages/mailbox-mail'
+import { matchEmailByIds, type EmailMatch } from '@fa/core/messages/email-thread'
+import { placeGuideMail, placeInThread, recordMail, recordUnmatchedMail, type MailPlace, type NotPlaced } from '@fa/core/messages/mailbox-mail'
 import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { autoSendDeps, channelConfig, funnelDeps } from '@/lib/core-deps'
@@ -139,19 +140,24 @@ export async function POST(req: Request) {
   }
 
   // The webhook carries no body: the mail itself — text and the ids it cites — is read from Resend.
-  const mail     = await readMail(emailData)
-  const bodyText = mail.text
-
-  if (!bodyText) {
-    console.log('[email-inbound] Empty body after fetch — skipping:', emailData.email_id)
-    return new Response('OK', { status: 200 })
+  const supabase = createServiceClient()
+  let mail: InboundMail
+  let cited: EmailMatch | null
+  let inquiryId: string | null
+  try {
+    mail = await readMail({ ...emailData, email_id: externalId })
+    if (!mail.text) {
+      console.log('[email-inbound] a mail without text — skipping:', externalId)
+      return new Response('OK', { status: 200 })
+    }
+    // First by the mail it answers: that also finds a reply sent from another address, and tells a
+    // guide's reply from a client's. Then by the sender's address.
+    cited     = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
+    inquiryId = cited?.inquiryId ?? await matchInquiryByEmail(fromEmail)
+  } catch (err) {
+    return notStored(externalId, err)
   }
-
-  const supabase  = createServiceClient()
-  // First by the mail it answers: that also finds a reply sent from another address, and tells a
-  // guide's reply from a client's. Then, as before, by the sender's address.
-  const cited     = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
-  const content   = subject ? `**${subject}**\n\n${bodyText}` : bodyText
+  const content = subject ? `**${subject}**\n\n${mail.text}` : mail.text
 
   const stored = { direction: 'inbound' as const, subject, body: content, externalId, ...threadOf(mail) }
 
@@ -166,8 +172,6 @@ export async function POST(req: Request) {
     }
     return new Response('OK', { status: 200 })
   }
-
-  const inquiryId = cited?.inquiryId ?? await matchInquiryByEmail(fromEmail)
 
   if (inquiryId == null) {
     try {
@@ -214,38 +218,37 @@ export async function POST(req: Request) {
 
 /**
  * A copy of a mail we sent from our own mailbox (FA-1.49, FA-A.38). Its conversation is the one of the
- * mail it answers; failing that, the client's it was written to; failing that, the one open client of the
- * guide it was written to. When none of these is certain it is stored nowhere: the log has its id and why.
+ * mail it answers, on the side of whoever it was written to; failing that, the client's it was written to;
+ * failing that, the one open client of the guide it was written to. When none of these is certain it is
+ * stored nowhere: the log has its id and why.
  *
  * It keeps the date it was sent. A mail to a guide starts nothing on the client's side: no AI pass, no
  * phase, no agent, and it does not end the client's silence.
  */
 async function handleOutbound(emailData: ParsedEmailData & { email_id: string }, subject: string, own: ReadonlySet<string>): Promise<Response> {
   const externalId = emailData.email_id
-  const mail       = await readMail(emailData)
-  if (!mail.text) {
-    console.log('[email-inbound] outbound empty body — skipping:', externalId)
-    return new Response('OK', { status: 200 })
-  }
-
   const supabase = createServiceClient()
-  let place: { inquiryId: string; counterpart: 'angler' | 'guide'; counterpartId: string | null } | null
+  let place: MailPlace | NotPlaced
   try {
-    place = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
-    if (place == null) {
-      // Who it was written to: the To header first — the envelope may name only the forward address.
-      const to = [...new Set([...mail.to, ...emailData.to ?? []].map(extractEmail))].filter(a => a !== '' && !own.has(a))
+    const mail = await readMail(emailData)
+    if (!mail.text) {
+      console.log('[email-inbound] outbound mail without text — skipping:', externalId)
+      return new Response('OK', { status: 200 })
+    }
+    // Who it was written to: its headers first — the envelope may name only the forward address.
+    const to = [...new Set([...mail.to, ...mail.cc, ...emailData.to ?? []].map(extractEmail))].filter(a => a !== '' && !own.has(a))
+    const thread = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
+    if (thread != null) {
+      place = await placeInThread(supabase, thread, to)
+    } else {
       const clientInquiry = await matchInquiryByRecipient(to)
-      if (clientInquiry != null) {
-        place = { inquiryId: clientInquiry, counterpart: 'angler', counterpartId: null }
-      } else {
-        const guide = await placeGuideMail(supabase, to)
-        if ('reason' in guide) {
-          console.log(`[email-inbound] outbound ${externalId} not placed: ${guide.reason}`)
-          return new Response('OK', { status: 200 })
-        }
-        place = { inquiryId: guide.inquiryId, counterpart: 'guide', counterpartId: guide.guideId }
-      }
+      place = clientInquiry != null
+        ? { inquiryId: clientInquiry, counterpart: 'angler', counterpartId: null }
+        : await placeGuideMail(supabase, to)
+    }
+    if ('reason' in place) {
+      console.log(`[email-inbound] outbound ${externalId} not placed: ${place.reason}`)
+      return new Response('OK', { status: 200 })
     }
     const id = await recordMail(supabase, {
       ...place, direction: 'outbound', externalId, subject, sentAt: mail.sentAt, ...threadOf(mail),
@@ -266,7 +269,7 @@ async function handleOutbound(emailData: ParsedEmailData & { email_id: string },
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Not stored: Resend sees a failure and delivers the mail again. */
+/** Not read, not matched or not stored: Resend sees a failure and delivers the mail again. */
 function notStored(emailId: string, err: unknown): Response {
   console.error(`[email-inbound] ${emailId}:`, err instanceof Error ? err.message : 'failed')
   return new Response('Not stored', { status: 500 })
@@ -276,21 +279,16 @@ function notStored(emailId: string, err: unknown): Response {
 type InboundMail = Omit<ReceivedEmail, 'text' | 'html'> & { text: string }
 
 /**
- * Reads the mail from Resend. In dev/fake mode (RESEND_DEV_FAKE=1) the text comes from the payload,
- * so the webhook can be exercised without a real email_id.
+ * Reads the mail from Resend; throws when Resend did not give it. In dev/fake mode (RESEND_DEV_FAKE=1)
+ * the text comes from the payload, so the webhook can be exercised without a real email_id.
  */
-async function readMail(emailData: ParsedEmailData & { email_id?: string }): Promise<InboundMail> {
-  const none: InboundMail = { text: '', messageId: null, inReplyTo: null, references: [], to: [], sentAt: null }
+async function readMail(emailData: ParsedEmailData & { email_id: string }): Promise<InboundMail> {
   if (process.env.RESEND_DEV_FAKE === '1' && typeof emailData.text === 'string') {
-    return { ...none, text: emailData.text.trim() }
+    return { text: emailData.text.trim(), messageId: null, inReplyTo: null, references: [], to: [], cc: [], sentAt: null }
   }
-  if (emailData.email_id == null) return none
   const full = await fetchReceivedEmail(channelConfig.email, emailData.email_id)
-  if (full == null) {
-    console.warn('[email-inbound] Resend fetch failed')
-    return none
-  }
-  return { ...full, text: full.text?.trim() ?? stripHtml(full.html ?? '').trim() }
+  if (full == null) throw new Error('Resend did not return the mail')
+  return { ...full, text: full.text?.trim() || stripHtml(full.html ?? '').trim() }
 }
 
 /** The thread headers of a stored mail. All values were validated when the mail was read. */

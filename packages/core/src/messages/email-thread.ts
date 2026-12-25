@@ -145,7 +145,8 @@ export interface EmailMatch {
 /**
  * The conversation a received mail belongs to, by the ids it cites: the mail it answers first, then
  * its references from the newest. The matched message decides whose thread it is — a reply to a
- * mail we sent a guide is a guide's message, whatever address it came from.
+ * mail we sent a guide is a guide's message, whatever address it came from. Throws when the messages
+ * could not be read: that is not "no match".
  */
 export async function matchEmailByIds(client: DbClient, inReplyTo: string | null, references: readonly string[]): Promise<EmailMatch | null> {
   const ids = parseMessageIds([inReplyTo, ...[...references].reverse()])
@@ -155,12 +156,9 @@ export async function matchEmailByIds(client: DbClient, inReplyTo: string | null
     .select('inquiry_id, counterpart, counterpart_id, email_message_id')
     .eq('channel', 'email')
     .in('email_message_id', ids)
-  if (error != null) {
-    console.error('[email-thread] match by ids failed:', error.message)
-    return null
-  }
+  if (error != null) throw new Error(`[email-thread] match by ids failed: ${error.code}`)
   for (const id of ids) {
-    const hit = (data ?? []).find(row => row.email_message_id === id)
+    const hit = data.find(row => row.email_message_id === id)
     if (hit != null && (hit.counterpart === 'angler' || hit.counterpart === 'guide')) {
       return { inquiryId: hit.inquiry_id, counterpart: hit.counterpart, counterpartId: hit.counterpart_id }
     }

@@ -53,27 +53,55 @@ export async function recordUnmatchedMail(client: DbClient, mail: { from: string
   if (error != null) throw new Error(`[mail] unmatched mail not stored: ${error.code}`)
 }
 
-export type GuideMailPlace =
-  | { inquiryId: string; guideId: string }
-  | { reason: 'no guide' | 'several guides' | 'no open client' | 'several open clients' }
+export interface MailPlace {
+  inquiryId:     string
+  counterpart:   'angler' | 'guide'
+  /** guides.id, only with counterpart 'guide'. */
+  counterpartId: string | null
+}
+/** Why a mail is on no card; for the log. */
+export interface NotPlaced { reason: 'no guide' | 'several guides' | 'no open client' | 'several open clients' }
 
-/**
- * The conversation a mail to a guide is about, by the guide's address: certain only when the addresses are
- * of one guide and that guide has exactly one open client, counting the assigned ones and those the guide
- * was asked or wrote about.
- */
-export async function placeGuideMail(client: DbClient, addresses: readonly string[]): Promise<GuideMailPlace> {
+/** The guides who have one of these addresses, each with the open clients they were assigned, asked or wrote about. */
+async function guidesAt(client: DbClient, addresses: readonly string[]): Promise<{ guides: string[]; openClients: string[] }> {
   const emails = addresses.filter(address => z.email().safeParse(address).success)
-  if (emails.length === 0) return { reason: 'no guide' }
+  if (emails.length === 0) return { guides: [], openClients: [] }
   const { data, error } = await client.rpc('guide_mail_candidates', { p_emails: emails })
   if (error != null) throw new Error(`[mail] guides not read: ${error.code}`)
+  return {
+    guides:      [...new Set(data.map(row => row.guide_id))],
+    // A guide without an open client comes with no inquiry; the generated type does not know it.
+    openClients: data.map(row => row.inquiry_id as string | null).filter(id => id != null),
+  }
+}
 
-  const guides = new Set(data.map(row => row.guide_id))
-  if (guides.size === 0) return { reason: 'no guide' }
-  if (guides.size > 1) return { reason: 'several guides' }
-  // A guide without an open client comes with no inquiry; the generated type does not know it.
-  const open = data.map(row => row.inquiry_id as string | null).filter(id => id != null)
-  if (open.length === 0) return { reason: 'no open client' }
-  if (open.length > 1) return { reason: 'several open clients' }
-  return { inquiryId: open[0], guideId: data[0].guide_id }
+/**
+ * A mail of ours to a guide that answers no mail we know: certain only when the addresses are of one guide
+ * and that guide has exactly one open client.
+ */
+export async function placeGuideMail(client: DbClient, addresses: readonly string[]): Promise<MailPlace | NotPlaced> {
+  const { guides, openClients } = await guidesAt(client, addresses)
+  if (guides.length === 0) return { reason: 'no guide' }
+  if (guides.length > 1) return { reason: 'several guides' }
+  if (openClients.length === 0) return { reason: 'no open client' }
+  if (openClients.length > 1) return { reason: 'several open clients' }
+  return { inquiryId: openClients[0], counterpart: 'guide', counterpartId: guides[0] }
+}
+
+/**
+ * A mail of ours in a known thread: the thread names the inquiry, the recipients say whom it was written
+ * to. A client's mail forwarded to a guide cites the client's thread and is still a mail to the guide.
+ * With the client among the recipients it is a mail to the client; at addresses nobody knows it stays on
+ * the side of the thread.
+ */
+export async function placeInThread(client: DbClient, thread: MailPlace, addresses: readonly string[]): Promise<MailPlace | NotPlaced> {
+  const { data, error } = await client.from('inquiries').select('angler_email').eq('id', thread.inquiryId).single()
+  if (error != null) throw new Error(`[mail] client of the thread not read: ${error.code}`)
+  const { inquiryId } = thread
+  if (addresses.includes(data.angler_email?.trim().toLowerCase() ?? '')) return { inquiryId, counterpart: 'angler', counterpartId: null }
+
+  const { guides } = await guidesAt(client, addresses)
+  if (guides.length === 1) return { inquiryId, counterpart: 'guide', counterpartId: guides[0] }
+  if (guides.length === 0 || (thread.counterpartId != null && guides.includes(thread.counterpartId))) return thread
+  return { reason: 'several guides' }
 }

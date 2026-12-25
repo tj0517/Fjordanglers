@@ -20,6 +20,7 @@ const receivedSchema = z.object({
   text:       z.string().nullish(),
   html:       z.string().nullish(),
   to:         z.array(z.string()).nullish(),
+  cc:         z.array(z.string()).nullish(),
   headers:    z.record(z.string(), z.unknown()).nullish(),
   created_at: z.string().nullish(),
 })
@@ -64,8 +65,9 @@ export interface ReceivedEmail {
   messageId:  string | null
   inReplyTo:  string | null
   references: string[]
-  /** Addresses of the `To` header as written, e.g. `Name <a@b.c>`. */
+  /** Addresses of the `To` and `Cc` headers as written, e.g. `Name <a@b.c>`. */
   to:         string[]
+  cc:         string[]
   /** When it was written (its Date header), or else when Resend got it; ISO, never in the future. */
   sentAt:     string | null
   text:       string | null
@@ -87,19 +89,24 @@ function header(headers: Record<string, unknown> | null | undefined, name: strin
   return key != null ? headers[key] : undefined
 }
 
-/** A mail that reached our inbound address. Null when Resend does not return it. */
+/** The addresses of a header as written; without that header, the ones Resend lists. */
+function addressesOf(value: unknown, listed: string[] | null | undefined): string[] {
+  return typeof value === 'string' ? value.split(',').map(a => a.trim()).filter(Boolean) : listed ?? []
+}
+
+/** A mail that reached our inbound address. Null when it could not be read, which is not an empty mail: that one has no text. */
 export async function fetchReceivedEmail(config: EmailConfig, emailId: string): Promise<ReceivedEmail | null> {
   if (!RESEND_ID_RE.test(emailId) || !config.apiKey) return null
   try {
     const parsed = receivedSchema.safeParse(await get(config, `receiving/${emailId}`))
     if (!parsed.success) return null
-    const { message_id, headers, to, text, html, created_at } = parsed.data
-    const toHeader = header(headers, 'to')
+    const { message_id, headers, to, cc, text, html, created_at } = parsed.data
     return {
       messageId:  normalizeMessageId(message_id) ?? parseMessageIds(header(headers, 'message-id'))[0] ?? null,
       inReplyTo:  parseMessageIds(header(headers, 'in-reply-to'))[0] ?? null,
       references: parseMessageIds(header(headers, 'references')),
-      to:         typeof toHeader === 'string' ? toHeader.split(',').map(a => a.trim()).filter(Boolean) : to ?? [],
+      to:         addressesOf(header(headers, 'to'), to),
+      cc:         addressesOf(header(headers, 'cc'), cc),
       sentAt:     momentOf(header(headers, 'date'), created_at),
       text:       text ?? null,
       html:       html ?? null,

@@ -8,7 +8,7 @@ import { createTestInquiries } from '@fa/db/testing/inquiries'
 import { createRoleTestUser, type RoleTestUser } from '@fa/db/testing/role-user'
 import { addDays } from './care'
 import { readCareBoard } from './care-board'
-import { completeFinishedTrips, confirmTripDates, markCareContactDone } from './care-write'
+import { changeTripDates, completeFinishedTrips, confirmTripDates, markCareContactDone } from './care-write'
 import { warsawToday } from './dates'
 
 const db = createServiceClient()
@@ -104,5 +104,31 @@ describe('completeFinishedTrips (the cron)', () => {
     expect(await dueOf(ended)).toEqual(['cared', 'before_30', 'before_7', 'after_trip'])
     await markCareContactDone(db, ended, { contact: 'after_trip', actor: actor() })
     expect((await readCareBoard()).trips.map(t => t.id)).not.toContain(ended)
+  })
+
+  it('a Completed trip that gets dates ahead is Paid up to and including the new last day; the day after it is Completed again (FA-A.38)', async () => {
+    const [id] = await make([{}])
+    // The job as it is, looking at this trip only: on a later day it would complete the trips of other tests.
+    const only = Object.create(db, { from: { value: (table: string) => (table === 'inquiry_care'
+      ? { select: (columns: string) => db.from('inquiry_care').select(columns).eq('inquiry_id', id) }
+      : db.from(table as 'inquiries')) } }) as typeof db
+    const status = async () => (await statusOf([id]))[id]
+    const steps = async () => (await eventsOf(id)).filter(e => e.type === 'status.changed').map(e => [e.actor_kind, e.source, e.from_status, e.to_status])
+    const old = { start: addDays(TODAY, -6), end: addDays(TODAY, -1) }
+    const ahead = { start: addDays(TODAY, 3), end: addDays(TODAY, 6) }
+    await confirmTripDates(db, id, { ...old, actor: actor() })
+    expect(await completeFinishedTrips(only)).toEqual({ due: 1, completed: 1, skipped: 0 })
+
+    await changeTripDates(db, id, { from: old, to: ahead, actor: actor() })
+    expect(await status()).toBe('paid')
+    for (const day of [TODAY, ahead.start, ahead.end]) {
+      expect(await completeFinishedTrips(only, day)).toEqual({ due: 0, completed: 0, skipped: 0 })
+      expect(await status()).toBe('paid')
+    }
+    expect(await completeFinishedTrips(only, addDays(ahead.end, 1))).toEqual({ due: 1, completed: 1, skipped: 0 })
+    expect(await status()).toBe('completed')
+    expect(await steps()).toEqual([
+      ['system', 'cron', 'paid', 'completed'], ['admin', 'app', 'completed', 'paid'], ['system', 'cron', 'paid', 'completed'],
+    ])
   })
 })

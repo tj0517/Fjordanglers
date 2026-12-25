@@ -44,13 +44,21 @@ async function guide(name: string, email: string) {
 const messagesOf = async (id: string) => (await db.from('messages')
   .select('direction, counterpart, counterpart_id, status, drafted_by, occurred_at').eq('inquiry_id', id).order('occurred_at')).data ?? []
 
-interface Mail { to: string; from?: string; headers?: Record<string, string>; text?: string; messageId?: string }
+interface Mail { to: string; cc?: string; from?: string; headers?: Record<string, string>; text?: string; html?: string; messageId?: string }
 /** The mail as Resend holds it: the webhook names it, the route reads it. */
-async function arrive(mail: Mail, { headers = {}, emailId = `mail-${randomUUID()}` }: { headers?: Record<string, string>; emailId?: string } = {}) {
+async function arrive(mail: Mail, { headers = {}, emailId = `mail-${randomUUID()}`, resend, database }: {
+  headers?: Record<string, string>; emailId?: string
+  /** Instead of the mail: Resend's answer. */
+  resend?: () => Response
+  /** The database read that fails: a part of its address. */
+  database?: string
+} = {}) {
   vi.stubGlobal('fetch', async (url: string | URL | Request, init?: RequestInit) => {
     const address = url instanceof Request ? url.url : String(url)
+    if (database != null && decodeURIComponent(address).includes(database)) return Response.json({ code: '57014', message: `timeout for ${mail.to}` }, { status: 500 })
     if (!address.startsWith('https://api.resend.com/')) return realFetch(url, init)
-    return Response.json({ message_id: mail.messageId ?? `<${emailId}@zoho.test>`, text: mail.text ?? 'Written in the mailbox', to: ['copies@fjordanglers.com'], headers: { To: mail.to, Date: 'Mon, 21 Dec 2026 09:30:00 +0100', ...mail.headers } })
+    if (resend != null) return resend()
+    return Response.json({ message_id: mail.messageId ?? `<${emailId}@zoho.test>`, text: mail.text ?? 'Written in the mailbox', html: mail.html, to: ['copies@fjordanglers.com'], headers: { To: mail.to, ...(mail.cc != null ? { Cc: mail.cc } : {}), Date: 'Mon, 21 Dec 2026 09:30:00 +0100', ...mail.headers } })
   })
   const body = JSON.stringify({ type: 'email.received', data: { email_id: emailId, from: mail.from ?? FA, to: ['copies@fjordanglers.com'], subject: 'About the trip' } })
   const res = await POST(new Request('http://localhost/api/webhooks/email-inbound', { method: 'POST', body, headers }))
@@ -154,6 +162,134 @@ describe('a copy of our own mail finds its card', () => {
     expect(await state()).toEqual(before)
     expect(scheduleInquiryAi).not.toHaveBeenCalled()
     expect(autoSendReply).not.toHaveBeenCalled()
+  })
+})
+
+describe('a mail in a known thread: the thread names the client, the recipients whom it was written to', () => {
+  const at = (name: string) => `${name}-${run}@guide.test`
+  let gil: string
+  let una: string
+  let id: string
+  let client: string
+  /** Message-IDs of the client's and of Gil's last mail about this inquiry. */
+  let fromClient: string
+  let fromGil: string
+  beforeAll(async () => { [gil, una] = [await guide('Gil Testson', at('gil')), await guide('Una Testson', at('una'))] })
+  beforeEach(async () => {
+    // Gil has another open client: only the thread says which one the mail is about.
+    await inquiry({ assigned_guide_id: gil })
+    id = await inquiry({ assigned_guide_id: gil, status: 'qualifying', last_contact_at: '2026-12-10T10:00:00Z' })
+    client = `client-${id}@inquiry.test`
+    ;[fromClient, fromGil] = ['c', 'g'].map(who => `<${who}-${id}@mail.test>`)
+    const { error } = await db.from('messages').insert([
+      { inquiry_id: id, channel: 'email', direction: 'inbound', counterpart: 'angler', body: 'x', status: 'received', occurred_at: '2026-12-10T10:00:00Z', email_message_id: fromClient },
+      { inquiry_id: id, channel: 'email', direction: 'inbound', counterpart: 'guide', counterpart_id: gil, body: 'x', status: 'received', occurred_at: '2026-12-11T10:00:00Z', email_message_id: fromGil },
+    ])
+    if (error != null) throw new Error(error.message)
+  })
+  const sent = async () => (await messagesOf(id)).filter(m => m.direction === 'outbound').map(m => [m.counterpart, m.counterpart_id])
+
+  it('a client’s mail forwarded to a guide: to the guide, and nothing changes on the client’s side', async () => {
+    const state = async () => ({
+      card: await readInquiryCard(id).then(card => ({ phase: card?.phase, silence: card?.silence.client })),
+      row: (await db.from('inquiries').select('status, last_contact_at, stage_reached').eq('id', id).single()).data,
+    })
+    const before = await state()
+    expect((await arrive({ to: at('gil'), headers: { References: fromClient } })).status).toBe(200)
+    expect(await sent()).toEqual([['guide', gil]])
+    expect(await state()).toEqual(before)
+    expect(scheduleInquiryAi).not.toHaveBeenCalled()
+    expect(autoSendReply).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, () => Mail & { cites: string }, () => [string, string | null][]]>([
+    ['the client’s thread, to the client and a guide: to the client', () => ({ to: `${at('gil')}, ${client.toUpperCase()}`, cites: fromClient }), () => [['angler', null]]],
+    ['the client’s thread, to a guide with the client in copy: to the client', () => ({ to: at('gil'), cc: client, cites: fromClient }), () => [['angler', null]]],
+    ['the client’s thread, to an address nobody knows: to the client', () => ({ to: `work-${run}@client.test`, cites: fromClient }), () => [['angler', null]]],
+    ['the client’s thread, to a guide who never had this client: to that guide', () => ({ to: at('una'), cites: fromClient }), () => [['guide', una]]],
+    ['a guide’s thread, only to the client: to the client', () => ({ to: client, cites: fromGil }), () => [['angler', null]]],
+    ['a guide’s thread, to another guide: to that one', () => ({ to: at('una'), cites: fromGil }), () => [['guide', una]]],
+    ['a guide’s thread, to an address nobody knows: to the guide of the thread', () => ({ to: `boat-${run}@office.test`, cites: fromGil }), () => [['guide', gil]]],
+    ['a guide’s thread, to that guide and another: to the guide of the thread', () => ({ to: at('gil'), cc: at('una'), cites: fromGil }), () => [['guide', gil]]],
+  ])('%s', async (_what, mail, expected) => {
+    const { cites, ...rest } = mail()
+    await arrive({ ...rest, headers: { 'In-Reply-To': cites } })
+    expect(await sent()).toEqual(expected())
+    expect(scheduleInquiryAi).toHaveBeenCalledTimes(expected()[0][0] === 'angler' ? 1 : 0)
+  })
+
+  it('RED: the client’s thread, to two guides: whose it is is not certain, so on no card', async () => {
+    const { status, emailId } = await arrive({ to: `${at('gil')}, ${at('una')}`, headers: { 'In-Reply-To': fromClient } })
+    expect(status).toBe(200)
+    expect(await sent()).toEqual([])
+    expect(logged.at(-1)).toBe(`[email-inbound] outbound ${emailId} not placed: several guides`)
+  })
+})
+
+describe('what could not be read is not lost: 500, no new row, and the next delivery stores it once', () => {
+  const unmatched = async (from: string) => (await db.from('unmatched_messages').select('id').eq('from_identifier', from)).data?.length
+  const down = { resend: () => new Response('down', { status: 503 }) }
+  const strange = { resend: () => Response.json({ text: 42 }) }
+  const offline = { resend: () => { throw new TypeError('fetch failed') } }
+  // The two lookups of the route: by the ids a mail cites, and by an address.
+  const byIds = { database: 'email_message_id=in.' }
+  const byAddress = { database: 'angler_email=ilike.' }
+  const byGuide = { database: 'rpc/guide_mail_candidates' }
+
+  it.each<[string, 'in' | 'out', Parameters<typeof arrive>[1]]>([
+    ['a client’s mail, Resend answers 503', 'in', down],
+    ['a client’s mail, Resend cannot be reached', 'in', offline],
+    ['a client’s mail, Resend answers something else', 'in', strange],
+    ['a client’s mail, the lookup by ids fails', 'in', byIds],
+    ['a client’s mail, the lookup by address fails', 'in', byAddress],
+    ['our mail, Resend answers 503', 'out', down],
+    ['our mail, Resend cannot be reached', 'out', offline],
+    ['our mail, the lookup by ids fails', 'out', byIds],
+    ['our mail, the lookup by address fails', 'out', byAddress],
+  ])('RED: %s', async (_what, direction, failure) => {
+    const id = await inquiry()
+    const client = `client-${id}@inquiry.test`
+    const mail = { ...(direction === 'in' ? { from: client, to: 'hello@fjordanglers.com' } : { to: client }), headers: { 'In-Reply-To': `<nobody-has-${id}@mail.test>` } }
+    const { status, emailId } = await arrive(mail, failure)
+    expect(status).toBe(500)
+    expect(await storedAs(emailId)).toEqual([])
+    expect(await unmatched(client)).toBe(0)
+    expect(logged.join('\n')).not.toMatch(/not placed|unmatched list|@inquiry\.test/)
+    expect((await arrive(mail, { emailId })).status).toBe(200)
+    expect((await arrive(mail, { emailId })).status).toBe(200)
+    expect(await storedAs(emailId)).toEqual([{ inquiry_id: id }])
+    expect(await unmatched(client)).toBe(0)
+  })
+
+  it.each<[string, () => string, Parameters<typeof arrive>[1]]>([
+    ['the guide’s open clients', () => `<nobody-has-${run}@mail.test>`, byGuide],
+    ['the guide, for a mail in a client’s thread', () => `<thread-lost-${run}@mail.test>`, byGuide],
+    ['the client of the thread', () => `<thread-lost-${run}@mail.test>`, { database: 'select=angler_email' }],
+  ])('RED: our mail to a guide, reading %s fails', async (_what, cites, failure) => {
+    const email = `lost-${randomUUID()}@guide.test`
+    const lost = await guide('Lost Testson', email)
+    const id = await inquiry({ assigned_guide_id: lost })
+    await db.from('messages').insert({ inquiry_id: id, channel: 'email', direction: 'inbound', counterpart: 'angler', body: 'x', status: 'received', email_message_id: `<thread-lost-${run}@mail.test>` })
+    const mail = { to: email, headers: { 'In-Reply-To': cites() } }
+    const { status, emailId } = await arrive(mail, failure)
+    expect(status).toBe(500)
+    expect(await storedAs(emailId)).toEqual([])
+    expect((await arrive(mail, { emailId })).status).toBe(200)
+    expect(await storedAs(emailId)).toEqual([{ inquiry_id: id }])
+    await db.from('messages').delete().eq('email_message_id', `<thread-lost-${run}@mail.test>`)
+  })
+
+  it('RED: an empty text beside a written HTML part is not a mail without text', async () => {
+    const id = await inquiry()
+    const { emailId } = await arrive({ to: `client-${id}@inquiry.test`, text: '', html: '<p>Hello <b>Ann</b></p>' })
+    expect((await db.from('messages').select('body').eq('external_id', emailId).single()).data?.body).toContain('Hello Ann')
+  })
+
+  it.each(['in', 'out'])('a mail that was read and has no text is skipped with 200 (%s)', async direction => {
+    const client = `client-${await inquiry()}@inquiry.test`
+    const { status, emailId } = await arrive({ ...(direction === 'in' ? { from: client, to: 'hello@fjordanglers.com' } : { to: client }), text: '  ' })
+    expect(status).toBe(200)
+    expect(await storedAs(emailId)).toEqual([])
   })
 })
 
