@@ -2,7 +2,7 @@
 id: FA-A.36
 title: AI czyta ofertę — pola ze źródłem, wybór wariantu, potwierdzanie
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -143,3 +143,4 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-25, tj: ekran przyjęty. Prawdziwej oferty nie wgrywamy drugi raz: jej jedyny odczyt jest z 25 XII, 13:07, sprzed pola „Waters”. „Waters” sprawdzono więc tylko na wymyślonych ofertach, nie na prawdziwej; do sprawdzenia przy pierwszej prawdziwej ofercie po wdrożeniu (wiersz w `docs/deferred-tasks.md`).
 - 2026-12-25 · Koszt i czas prawdziwej oferty: 33 063 tokeny wejścia, 1 542 wyjścia, ok. 0,08 USD, 17,0 s. Wymyślone oferty na 1–2 strony: 0,010–0,023 USD i do 7 s; te liczby nie dotyczą prawdziwych ofert.
 - 2026-12-25, tj sprawdził jedną prawdziwą ofertę: odczytane 9 z 11 pól, dobrze 9, źle 0, poprawione ręcznie 0, puste 2 i obu naprawdę nie ma w ofercie. Dwa warianty jednego pola to prawdziwy wybór w ofercie. Odczyt jest sprzed pola „Waters”, więc „Waters” na prawdziwej ofercie nie sprawdzono.
+- 2026-12-25, przyjęte przez tj; „Waters” do sprawdzenia przy pierwszej prawdziwej ofercie po wdrożeniu.

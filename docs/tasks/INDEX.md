@@ -264,7 +264,7 @@ Oferty klientów (tj 23 XII 2026, razem z FA-M.23 i FA-M.24):
 |---|---|---|---|---|---|
 | FA-A.34 | Klient gotowy dla przewodnika — przypisanie, daty, wyjątek voucher, kwota z opcjonalnym rozbiciem, czerwone oznaczenia | L | opus | done | FA-A.27 |
 | FA-A.35 | Plik oferty na karcie klienta — znacznik, PDF albo Word, historia, dołączanie do odpowiedzi jednym kliknięciem | M | sonnet | done | FA-A.34 |
-| FA-A.36 | AI czyta ofertę — pola ze źródłem, wybór wariantu, potwierdzanie | L | opus | review | FA-A.35 |
+| FA-A.36 | AI czyta ofertę — pola ze źródłem, wybór wariantu, potwierdzanie | L | opus | done | FA-A.35 |
 
 Braki nowego panelu (tj 25 XII 2026):
 
