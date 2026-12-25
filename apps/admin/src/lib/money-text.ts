@@ -1,13 +1,13 @@
 /** How the panel writes money and days on the owner's screens. */
-import { ALLOWED_DEPOSIT_CURRENCIES, formatDepositAmount } from '@fa/core/inquiries/deposit'
-
 export const spaced = (value: number) => Math.round(value).toLocaleString('en-US').replace(/,/g, ' ')
 /** Whole euros, "18 400 €". The sum is in cents; only the display rounds. */
 export const euros = (cents: number) => `${spaced(cents / 100)} €`
 
-/** An amount in its own currency, with cents when it has any. */
-export const amountText = ({ cents, currency }: { cents: number; currency: string }) =>
-  (ALLOWED_DEPOSIT_CURRENCIES.some(c => c === currency) ? formatDepositAmount(cents, currency) : `${currency} ${spaced(cents / 100)}`)
+/** An amount in its own currency, to the cent: "1250.00 USD", as the rest of the panel writes deposits. */
+export const amountText = ({ cents, currency }: { cents: number; currency: string }) => `${(cents / 100).toFixed(2)} ${currency}`
+
+/** Amounts left out of the sums: no day rate yet, or a payment saved without its amount. */
+export const leftOut = (count: number) => `${count} without a known amount in EUR, not in the sums.`
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 

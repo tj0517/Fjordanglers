@@ -351,6 +351,21 @@ Mianownikiem jest liczba **zrealizowanych** wyjazdów, więc ekran jest tak wiar
 | M4 | Powracający podróżni | Udział zapytań od `customer_id`, który ma wcześniejszy zapłacony depozyt | `customers`, `inquiries`, `payments` | Finanse | Tabeli `customers` i normalizacji e-maila | 4 |
 | M4b | Marża per destynacja | `commission_pln − przypisany spend_pln`, per destynacja i typ wyjazdu | `deals`, `ad_campaigns`, `destinations` | Finanse | `ad_campaign_defs.destination_id` | 5 |
 
+**Week, Finances, Ads (FA-A.40)** — jedna reguła dla trzech ekranów, `packages/core/src/money/`:
+
+| Liczba | Definicja |
+|---|---|
+| Earned | zaliczka minus zwroty, które się liczą (`deposit_refunds` bez cofniętych i nieudanych), przeliczona raz po `deposit_eur_rate`; w dniu wpłaty (`deposit_paid_at`, czas warszawski), także gdy zwrot był później |
+| Booking / Paid | opłacona zaliczka niezwrócona w całości |
+| Costs | wydatki Google Ads z dnia, stałe opłaty z miesięcy, w których obowiązują (kurs z 1. dnia miesiąca), koszty jednorazowe z dnia, prowizje Stripe (`stripe_fees`) z dnia wpłaty albo wypłaty; PLN po `daily_rates` |
+| Left | Earned − Costs |
+| Ads vs earnings | wydatki na reklamy ÷ Earned z ostatnich 3 miesięcy; bez zarobku kreska |
+| Behind / ahead by | Earned w roku minus cel × część roku, która minęła |
+| Offers (Week) | zapytania, które w tygodniu pierwszy raz doszły do `offer_presented` albo dalej |
+| Open offers | zaliczki zapytań w `awaiting_payment` bez wpłaty; poza Earned |
+| Bookings from ads | rezerwacje z zapisanym `gclid` |
+| Cost per booking | wydatki kraju ÷ rezerwacje kraju, osobno wszystkie i te z reklamy |
+
 ### 7.2 Popyt (Marketing + Request Management + north-star)
 
 | # | Metryka | Definicja i formuła | Źródło | Ekran | Brakuje dziś | Etap |

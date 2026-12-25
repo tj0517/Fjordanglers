@@ -4,7 +4,7 @@ import { PeriodPicker } from '@/components/numbers/period-picker'
 import { SECTION_TITLE } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { RIGHT, ROW_HEAD, TD, TH, Table } from '@/components/ui/table'
-import { dayText, euros } from '@/lib/money-text'
+import { dayText, euros, leftOut } from '@/lib/money-text'
 import { CampaignCountry } from './campaign-country'
 
 const NOT_ASSIGNED = 'Not assigned'
@@ -46,12 +46,12 @@ export function AdsScreen({ data, year }: { data: Ads; year: string }) {
         </Table>
         <p className="text-[12.5px] text-muted">
           Inquiries count on the day they came in, bookings and earnings on the day of payment, unlike in Numbers.
-          {data.noRate > 0 && ` ${data.noRate} without a known exchange rate, not in the sums.`}
+          {data.noRate > 0 && ` ${leftOut(data.noRate)}`}
         </p>
         {data.campaigns.length > 0 && (
           <section className="flex flex-col gap-2">
             <h2 className={SECTION_TITLE}>Campaigns</h2>
-            <Table data-table="campaigns" className="lg:max-w-[760px]">
+            <div className="lg:max-w-[760px]"><Table data-table="campaigns">
               <thead><tr><th scope="col" className={TH}>Campaign</th><th scope="col" className={TH}>Country</th></tr></thead>
               <tbody>
                 {data.campaigns.map(c => (
@@ -61,7 +61,7 @@ export function AdsScreen({ data, year }: { data: Ads; year: string }) {
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </Table></div>
           </section>
         )}
       </PageBody>

@@ -69,7 +69,7 @@ async function signInAs({ email, password }: { email: string; password: string }
   vi.clearAllMocks()
 }
 const NO_QUERY = { searchParams: Promise.resolve({ period: 'all_time' }) }
-const PAGES = { Week: () => WeekPage({}), Finances: () => FinancesPage({}), Ads: () => AdsPage(NO_QUERY) }
+const PAGES = { Week: () => WeekPage(NO_QUERY), Finances: () => FinancesPage({}), Ads: () => AdsPage(NO_QUERY) }
 const cardFor = async () => renderToStaticMarkup(await InquiryPage({ params: Promise.resolve({ id: inquiry }), searchParams: Promise.resolve({ tab: 'history' }) }))
 
 const CALLS: Record<keyof typeof actions, () => unknown> = {

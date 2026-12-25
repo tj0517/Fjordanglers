@@ -6,7 +6,7 @@ import { SECTION_TITLE } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { EmptyState } from '@/components/ui/states'
 import { ROW, ROWS } from '@/components/ui/table'
-import { amountText, dayText, euros, monthYear } from '@/lib/money-text'
+import { amountText, dayText, euros, leftOut, monthYear } from '@/lib/money-text'
 import { FixedFees, OneOffCosts } from './costs'
 
 const card = (inquiryId: string) => `/inquiries/${inquiryId}`
@@ -64,7 +64,7 @@ export function FinancesScreen({ data }: { data: Finances }) {
                     ))}
                   </div>
                 )}
-              {openOffers.noRate > 0 && <p className={NOTE}>{openOffers.noRate} without an amount in EUR, not in the sum.</p>}
+              {openOffers.noRate > 0 && <p className={NOTE}>{leftOut(openOffers.noRate)}</p>}
             </Section>
             <Section title="Fixed fees"><FixedFees fees={data.fixedFees} today={today} /></Section>
             <Section title="One-off costs"><OneOffCosts costs={data.oneOff} today={today} /></Section>
@@ -116,7 +116,7 @@ function Month({ data, year }: { data: MonthMoney; year: string }) {
             </li>
           ))}
         </Lines>
-        {data.noRate > 0 && <p className={NOTE}>{data.noRate} without a known exchange rate, not in the sums.</p>}
+        {data.noRate > 0 && <p className={NOTE}>{leftOut(data.noRate)}</p>}
       </div>
     </details>
   )

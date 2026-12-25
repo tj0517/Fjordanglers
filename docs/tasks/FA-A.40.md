@@ -64,6 +64,8 @@ Ad spend        310 €        290 €
 - Nowa kwota stałej opłaty liczy się od bieżącego miesiąca; wcześniejsze miesiące zostają ze starą.
 - Osobno „Open offers”: suma naszych opłat z ofert czekających na wpłatę i lista klientów, najstarsi na górze. Nie wlicza się do zarobku.
 - Zwrot zrobiony w Stripe panel zauważa sam. Zwrot zrobiony inaczej tj zaznacza na karcie klienta: kwota i data. Zaznaczony ręcznie może cofnąć („Take back”).
+- Ten sam zwrot zrobiony w Stripe i zaznaczony ręcznie liczy się dwa razy, a karta ostrzega o dwóch identycznych zwrotach. Kwoty są znów dobre, gdy tj cofnie swój wpis (tj 2026-12-25).
+- Zwrot ze Stripe, który nie mieści się w zaliczce, nie jest liczony, ale widać go na karcie i w Finances. Po cofnięciu ręcznego wpisu zapisuje się sam.
 
 **Ads**
 ```
@@ -141,6 +143,15 @@ supabase db diff --local   # diff pusty
 - 2026-12-25 · „Na pewno z reklamy” znaczy zapisany identyfikator kliknięcia Google (`gclid`).
 - 2026-12-25 · Koszty w złotówkach przelicza się kursem z dnia kosztu: reklamy z danego dnia, stałe opłaty z pierwszego dnia miesiąca.
 - 2026-12-25 · Zaznaczenie zwrotu na karcie to osobny komponent, a wspólne z torem A są tylko małe dopiski (`sections.ts`, katalog zdarzeń, strona karty). Dlatego zadanie może iść równolegle.
+- 2026-12-25 · Zarobek przelicza się na euro raz na wpłatę, po odjęciu zwrotów, zapisanym kursem wpłaty: jedna funkcja dla trzech ekranów. Odrzucone: przeliczanie wpłaty i zwrotów osobno, bo zaokrąglenia rozjeżdżają sumy.
+- 2026-12-25 · Webhook, codzienne zadanie i skrypt pytają Stripe o stan wpłaty i zapisują różnicę. Odrzucone: branie kwot z treści zdarzenia, bo zdarzenia przychodzą podwójnie i nie po kolei.
+- 2026-12-25 · Prowizja jeszcze nieznana w chwili wpłaty: webhook odpowiada 200, a prowizję dopisuje codzienne zadanie. Odrzucone: odpowiedź 500 (Stripe ponawiałby całe zdarzenie) i `charge.updated` (kolejne zdarzenie do włączenia).
+- 2026-12-25 · Odrzucony zwrot ze Stripe to zdarzenie `payment.refund_refused` ze stałym id, więc jest jedno także przy powtórkach. Próba ponowna po „Take back” i co dzień. Odrzucone: osobna tabela, bo wymagałaby drugiej migracji.
+- 2026-12-25 · Kurs dzienny z EBC (frankfurter.app); weekend i święto biorą ostatni opublikowany, najwyżej sprzed 10 dni. Dzień bez kursu używa ostatniego zapisanego, najwyżej 7 dni; dalej kwota jest poza sumą i ekran podaje, ile takich jest.
+- 2026-12-25 · Prowizja od wpłaty należy do dnia wpłaty, od wypłaty do dnia wypłaty. Opłata roczna liczy się po 1/12 na miesiąc, jednorazowa raz. Odrzucone: cała opłata roczna w jednym miesiącu, bo psuje porównanie miesięcy.
+- 2026-12-25 · „Offers” w Week to zapytania, które w tym tygodniu pierwszy raz doszły do „Offer presented” albo dalej, według `status.changed`.
+- 2026-12-25 · Kampanie nie dostają kraju same z nazwy: wskazuje go tj. Odrzucone: zgadywanie, bo błąd byłby niewidoczny.
+- 2026-12-25 · Skrypt (`apps/web/scripts/money-backfill.mts`) odmawia pracy, gdy baza i klucz Stripe są z różnych światów (lokalna i live albo odwrotnie).
 
 ## Notatki z realizacji
 
@@ -156,3 +167,8 @@ supabase db diff --local   # diff pusty
 - Prowizje Stripe obejmują też opłatę za wypłatę na konto, w miesiącu wypłaty.
 - Zwrot zaznaczony ręcznie tj może cofnąć; historia pokazuje i zwrot, i cofnięcie.
 - Wpłata, przy której zapisana kwota jest wyższa niż pobrana przez Stripe: liczy się kwota zapisana, jak w Numbers.
+
+**2026-12-25, tj, przy zgodzie na migrację:**
+- Zwrot zrobiony w Stripe i zaznaczony też ręcznie: liczą się oba, karta ostrzega o dwóch identycznych zwrotach, a kwoty są znów dobre po cofnięciu ręcznego wpisu. Bez zmiany bazy.
+- Odrzucony zwrot ze Stripe ma być widoczny w panelu i zapisać się po „Take back” bez nowego zdarzenia ze Stripe.
+- `updateFixedCost` w starym panelu zmienia przeszłe miesiące: nie naprawiamy, kwoty zmienia się tylko w nowym panelu.
