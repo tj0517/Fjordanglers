@@ -14,3 +14,14 @@ export async function fetchEurRateOn(date: string, toCurrency: string): Promise<
     return null
   }
 }
+
+/**
+ * The ECB reference rates published from `from` to `to` ('YYYY-MM-DD', both included), by day. Weekends
+ * and holidays have none. Throws when they cannot be read: the caller tries again another day.
+ */
+export async function fetchEurRatesBetween(from: string, to: string, toCurrency: string): Promise<Map<string, number>> {
+  const res = await fetch(`https://api.frankfurter.app/${from}..${to}?from=EUR&to=${toCurrency}`)
+  if (!res.ok) throw new Error(`exchange rates: HTTP ${res.status}`)
+  const data = (await res.json()) as { rates?: Record<string, Record<string, number>> }
+  return new Map(Object.entries(data.rates ?? {}).flatMap(([day, rates]) => (rates[toCurrency] > 0 ? [[day, rates[toCurrency]] as const] : [])))
+}

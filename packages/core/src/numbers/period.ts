@@ -23,7 +23,7 @@ export type PeriodKey = PeriodPreset | 'custom'
 const DEFAULT_PRESET: PeriodPreset = 'last_4_weeks'
 
 /** Calendar days, both ends included, 'YYYY-MM-DD'. `from` is null only for All time. */
-interface DayRange { from: string | null; to: string }
+export interface DayRange { from: string | null; to: string }
 
 export interface Period extends DayRange {
   key:      PeriodKey

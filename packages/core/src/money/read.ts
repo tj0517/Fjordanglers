@@ -1,0 +1,200 @@
+/**
+ * Week, Finances and Ads (FA-A.40): what the owner sees, read behind requireOwner(). SERVER-ONLY. The
+ * rules are in ./rules.ts and ./screens.ts; this file only reads the rows they need.
+ */
+import { requireOwner } from '@fa/db/auth/guards'
+import { PAGE, readAll } from '@fa/db/read-all'
+import { createServiceClient } from '@fa/db/server'
+import { warsawToday } from '../inquiries/dates'
+import { eurCents, locationOf, OFFER_STATUSES, warsawDayOf } from '../numbers/funnel'
+import { addDays, resolvePeriod, type DayRange, type Period, type PeriodInput } from '../numbers/period'
+import { readRates } from './rates'
+import { AD_COUNTRIES, adCountryOf, rateBook, type AdCountry, type AdSpend, type FixedFee, type OneOffCost, type Payment, type RateOf, type StripeFee } from './rules'
+import { computeAds, computeMonths, computeWeek, lastFullWeek, type AdsRow, type Goals, type MonthMoney, type Week } from './screens'
+
+type Db = ReturnType<typeof createServiceClient>
+
+const LOCATION = 'trip_country, inquiry_events(from_status, to_status, occurred_at, facts:payload->facts)' as const
+
+interface LocationRow {
+  trip_country:   string | null
+  inquiry_events: { from_status: string | null; to_status: string | null; occurred_at: string; facts: unknown }[]
+}
+
+const countryOf = (row: LocationRow): AdCountry | null => adCountryOf(locationOf({
+  tripCountry:   row.trip_country,
+  statusChanges: row.inquiry_events.map(e => ({ from: e.from_status, to: e.to_status, occurredAt: e.occurred_at, facts: e.facts })),
+}))
+
+async function readPayments(db: Db): Promise<Payment[]> {
+  const rows = await readAll(after => db.from('inquiries')
+    .select(`id, angler_name, deposit_paid_at, deposit_amount_cents, deposit_currency, deposit_eur_rate, gclid, ${LOCATION},
+      deposit_refunds(id, amount_cents, refunded_on, taken_back_at)`)
+    .eq('inquiry_events.type', 'status.changed').not('deposit_paid_at', 'is', null)
+    .gt('id', after).order('id').limit(PAGE))
+  return rows.map(row => ({
+    inquiryId: row.id,
+    name:      row.angler_name,
+    paidAt:    row.deposit_paid_at!,
+    deposit:   row.deposit_amount_cents != null && row.deposit_currency != null
+      ? { cents: row.deposit_amount_cents, currency: row.deposit_currency, eurRate: row.deposit_eur_rate }
+      : null,
+    refunds:   row.deposit_refunds.filter(r => r.taken_back_at == null)
+      .map(r => ({ id: r.id, cents: r.amount_cents, on: r.refunded_on }))
+      .sort((a, b) => a.on.localeCompare(b.on)),
+    country:   countryOf(row),
+    fromAd:    (row.gclid ?? '').trim() !== '',
+  }))
+}
+
+/** Google Ads only: other platforms are not part of these screens. */
+async function readAds(db: Db, range: DayRange): Promise<AdSpend[]> {
+  const rows = await readAll(after => {
+    let query = db.from('ad_campaigns').select('id, date, campaign_name, spend_cents').eq('platform', 'google_ads').lte('date', range.to)
+    if (range.from != null) query = query.gte('date', range.from)
+    return query.gt('id', after).order('id').limit(PAGE)
+  })
+  return rows.map(r => ({ day: r.date, campaign: r.campaign_name, plnCents: r.spend_cents ?? 0 }))
+}
+
+const readRateBook = async (db: Db): Promise<RateOf> => rateBook(await readRates(db))
+
+// ─── Week ─────────────────────────────────────────────────────────────────────
+
+const NO_GOALS: Goals = { earnedEurCents: null, bookingsPerMonth: null, adsMaxPercent: null }
+
+async function readGoals(db: Db, year: number): Promise<Goals> {
+  const { data, error } = await db.from('yearly_goals').select('earned_eur_cents, bookings_per_month, ads_max_percent').eq('year', year).maybeSingle()
+  if (error != null) throw new Error(`goals: ${error.message}`)
+  return data == null ? NO_GOALS : { earnedEurCents: data.earned_eur_cents, bookingsPerMonth: data.bookings_per_month, adsMaxPercent: data.ads_max_percent }
+}
+
+/** The Warsaw day each inquiry first got as far as an offer, or further. */
+async function readOfferDays(db: Db): Promise<string[]> {
+  const rows = await readAll(after => db.from('inquiry_events').select('id, inquiry_id, occurred_at')
+    .eq('type', 'status.changed').in('to_status', OFFER_STATUSES).gt('id', after).order('id').limit(PAGE))
+  const first = new Map<string, number>()
+  for (const { inquiry_id, occurred_at } of rows) first.set(inquiry_id, Math.min(first.get(inquiry_id) ?? Infinity, Date.parse(occurred_at)))
+  return [...first.values()].map(at => warsawDayOf(new Date(at).toISOString()))
+}
+
+/** The Week screen. Owner only: throws for anyone else. */
+export async function readWeek(): Promise<Week> {
+  await requireOwner()
+  const db = createServiceClient()
+  const today = warsawToday()
+  const quarter = resolvePeriod({ period: 'last_3_months' }, today)
+  const [payments, ads, rateOf, offerDays, goals, inquiries] = await Promise.all([
+    readPayments(db), readAds(db, quarter), readRateBook(db), readOfferDays(db), readGoals(db, Number(today.slice(0, 4))),
+    // A day of margin for the Warsaw offset; computeWeek() keeps the exact days.
+    readAll(after => db.from('inquiries').select('id, created_at').gte('created_at', `${addDays(lastFullWeek(today).from, -8)}T00:00:00Z`)
+      .gt('id', after).order('id').limit(PAGE)),
+  ])
+  return computeWeek({ payments, ads, rateOf, offerDays, goals, inquiryDays: inquiries.map(i => warsawDayOf(i.created_at)) }, today)
+}
+
+// ─── Finances ─────────────────────────────────────────────────────────────────
+
+export interface OpenOffer { inquiryId: string; name: string; since: string; amount: { cents: number; currency: string } | null; eurCents: number | null }
+
+export interface Finances {
+  today:      string
+  months:     MonthMoney[]
+  openOffers: { totalCents: number; noRate: number; offers: OpenOffer[] }
+  /** On now, or switched off with months that are not set yet; the rest is history. */
+  fixedFees:  FixedFee[]
+  oneOff:     OneOffCost[]
+}
+
+async function readOpenOffers(db: Db): Promise<Finances['openOffers']> {
+  const rows = await readAll(after => db.from('inquiries')
+    .select('id, angler_name, created_at, deposit_amount_cents, deposit_currency, deposit_eur_rate, inquiry_events(to_status, occurred_at)')
+    .eq('status', 'awaiting_payment').is('deposit_paid_at', null).eq('inquiry_events.type', 'status.changed').eq('inquiry_events.to_status', 'awaiting_payment')
+    .gt('id', after).order('id').limit(PAGE))
+  const offers = rows.map((row): OpenOffer => {
+    const amount = row.deposit_amount_cents == null || row.deposit_currency == null ? null : { cents: row.deposit_amount_cents, currency: row.deposit_currency }
+    const waitingSince = row.inquiry_events.map(e => e.occurred_at).sort((a, b) => Date.parse(b) - Date.parse(a))[0]
+    return {
+      inquiryId: row.id, name: row.angler_name, since: warsawDayOf(waitingSince ?? row.created_at), amount,
+      eurCents: amount == null ? null : eurCents(amount, row.deposit_eur_rate),
+    }
+  }).sort((a, b) => a.since.localeCompare(b.since) || a.name.localeCompare(b.name))
+  return { offers, totalCents: offers.reduce((sum, o) => sum + (o.eurCents ?? 0), 0), noRate: offers.filter(o => o.eurCents == null).length }
+}
+
+async function readCosts(db: Db, today: string) {
+  const [ads, fixed, oneOff, stripe, rateOf] = await Promise.all([
+    readAds(db, { from: null, to: today }),
+    readAll(after => db.from('fixed_costs').select('id, name, amount_cents, billing_cycle, active, first_month, last_month').gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('manual_cost_entries').select('id, name, amount_cents, month, spent_on').gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('stripe_fees').select('id:balance_transaction_id, inquiry_id, fee_cents, currency, charged_at').gt('balance_transaction_id', after).order('balance_transaction_id').limit(PAGE)),
+    readRateBook(db),
+  ])
+  return {
+    ads, rateOf,
+    fixed:  fixed.map((f): FixedFee => ({ id: f.id, name: f.name, plnCents: f.amount_cents ?? 0, cycle: f.billing_cycle, active: f.active, firstMonth: f.first_month, lastMonth: f.last_month }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    // An entry of the old panel knows only its month.
+    oneOff: oneOff.map((c): OneOffCost => ({ id: c.id, name: c.name, plnCents: c.amount_cents ?? 0, day: c.spent_on ?? `${c.month}-01` }))
+      .sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name)),
+    stripe: stripe.map((s): StripeFee => ({ inquiryId: s.inquiry_id, money: { cents: s.fee_cents, currency: s.currency }, chargedAt: s.charged_at })),
+  }
+}
+
+/** The Finances screen. Owner only: throws for anyone else. */
+export async function readFinances(): Promise<Finances> {
+  await requireOwner()
+  const db = createServiceClient()
+  const today = warsawToday()
+  const [payments, costs, openOffers] = await Promise.all([readPayments(db), readCosts(db, today), readOpenOffers(db)])
+  return {
+    today, openOffers,
+    months:    computeMonths({ ...costs, payments }, today),
+    fixedFees: costs.fixed.filter(f => f.active || f.firstMonth == null),
+    oneOff:    costs.oneOff,
+  }
+}
+
+// ─── Ads ──────────────────────────────────────────────────────────────────────
+
+export interface Ads {
+  period:    Period
+  rows:      AdsRow[]
+  /** Payments and inquiries left out of the sums because no rate is known. */
+  noRate:    number
+  /** Every campaign ever seen, the ones without a country first. */
+  campaigns: { name: string; country: AdCountry | null }[]
+}
+
+/** The Ads screen for the period the address asks for. Owner only: throws for anyone else. */
+export async function readAdsScreen(input: PeriodInput): Promise<Ads> {
+  await requireOwner()
+  const db = createServiceClient()
+  const today = warsawToday()
+  const period = resolvePeriod(input, today)
+  const [payments, ads, rateOf, assigned, inquiries] = await Promise.all([
+    readPayments(db), readAds(db, { from: null, to: today }), readRateBook(db),
+    db.from('ad_campaign_countries').select('campaign_name, country'),
+    readAll(after => {
+      let query = db.from('inquiries').select(`id, created_at, ${LOCATION}`).eq('inquiry_events.type', 'status.changed')
+        .lt('created_at', `${addDays(period.to, 2)}T00:00:00Z`)
+      if (period.from != null) query = query.gte('created_at', `${addDays(period.from, -1)}T00:00:00Z`)
+      return query.gt('id', after).order('id').limit(PAGE)
+    }),
+  ])
+  if (assigned.error != null) throw new Error(`campaign countries: ${assigned.error.message}`)
+  const campaigns = new Map(assigned.data.flatMap(c => {
+    const country = AD_COUNTRIES.find(a => a === c.country)
+    return country == null ? [] : [[c.campaign_name, country] as const]
+  }))
+  const rows = computeAds({
+    payments, ads, rateOf, campaigns,
+    inquiries: inquiries.map(i => ({ day: warsawDayOf(i.created_at), country: countryOf(i) })),
+  }, period)
+  return {
+    period, rows,
+    noRate:    rows.reduce((sum, r) => sum + r.noRate + r.spend.noRate, 0),
+    campaigns: [...new Set(ads.map(a => a.campaign))].map(name => ({ name, country: campaigns.get(name) ?? null }))
+      .sort((a, b) => Number(a.country != null) - Number(b.country != null) || a.name.localeCompare(b.name)),
+  }
+}

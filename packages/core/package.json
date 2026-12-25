@@ -47,6 +47,26 @@
       "browser": null,
       "default": "./src/messages/*.ts"
     },
+    "./money/daily": {
+      "browser": null,
+      "default": "./src/money/daily.ts"
+    },
+    "./money/rates": {
+      "browser": null,
+      "default": "./src/money/rates.ts"
+    },
+    "./money/read": {
+      "browser": null,
+      "default": "./src/money/read.ts"
+    },
+    "./money/stripe-sync": {
+      "browser": null,
+      "default": "./src/money/stripe-sync.ts"
+    },
+    "./money/write": {
+      "browser": null,
+      "default": "./src/money/write.ts"
+    },
     "./numbers/read": {
       "browser": null,
       "default": "./src/numbers/read.ts"
