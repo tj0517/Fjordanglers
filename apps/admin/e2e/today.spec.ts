@@ -8,7 +8,7 @@ import { offerCardPath } from '@fa/core/offers/request-text'
 import { pdfFile } from '@fa/core/testing/office-files'
 import { createServiceClient } from '@fa/db/server'
 import { MESSAGE_ATTACHMENTS_BUCKET, storedAttachmentsOf } from '@fa/db/shared/message-attachments'
-import { createTestInquiries } from '@fa/db/testing/inquiries'
+import { createTestInquiries, type TestInquiry } from '@fa/db/testing/inquiries'
 
 const PDF = { name: 'Example_Iceland_Offer.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdfFile('first')) }
 const FORM = 'Wants: A week of trout and salmon, lodge near the river\nDates: 10–16 Jul 2027\nAnglers: 2\nOffer by 2027-01-10: could you send it before the 11th?\ncould you send it before the 11th?'
@@ -16,9 +16,9 @@ const FORM = 'Wants: A week of trout and salmon, lodge near the river\nDates: 10
 const db = createServiceClient()
 const made: Awaited<ReturnType<typeof createTestInquiries>>[] = []
 /** Inquiry of the test running in this worker, with its unique client. */
-async function client(message = FORM) {
+async function client(message = FORM, row: NonNullable<TestInquiry['row']> = {}) {
   const name = `E2E Today ${Date.now()}-${Math.floor(Math.random() * 1e6)}`
-  const inquiries = await createTestInquiries([{ row: { angler_name: name, trip_country: 'Iceland', message } }])
+  const inquiries = await createTestInquiries([{ row: { angler_name: name, trip_country: 'Iceland', message, ...row } }])
   made.push(inquiries)
   return { id: inquiries.ids[0], name }
 }
@@ -128,6 +128,27 @@ test('the whole way on two accounts: asked → prepared → ready → sent with 
   // For changes the offer is asked for again.
   await admin.goto(offerCardPath(id))
   await expect(request(admin).getByRole('button', { name: 'Ask for an offer' })).toBeVisible()
+})
+
+test('a client without an e-mail, the number of people not known: the form, the mail and "Today"', async ({ browser }) => {
+  const { id, name } = await client('Wants: Pike from a boat', { angler_email: null, angler_instagram: `e2e.${Date.now()}`, party_size: null, trip_country: null })
+  const [admin, staff] = await Promise.all([person(browser, 'admin'), person(browser, 'staff')])
+  await admin.goto(offerCardPath(id))
+  await request(admin).getByRole('button', { name: 'Ask for an offer' }).click()
+  await expect(request(admin).getByLabel('What the client wants')).toHaveValue('Pike from a boat')
+  await expect(request(admin).getByLabel('Anglers')).toHaveValue('')
+  // Dates, anglers, budget and the deadline.
+  await expect(request(admin).getByText('not in the conversation')).toHaveCount(4)
+  await request(admin).getByLabel('Deadline').fill('2099-01-10')
+  await request(admin).getByLabel('For').selectOption({ label: 'Stefan Seed (staff)' })
+  await request(admin).getByRole('button', { name: 'Accept and ask' }).click()
+  await expect(request(admin)).toContainText('Asked Stefan · due 10 Jan 2099')
+  expect(await orders(id)).toEqual([{ state: 'asked', email_state: 'sent' }])
+  await staff.goto('/today')
+  await expect(row(staff, 'Offers to prepare', id).locator('p').first()).toHaveText(`${name} · due 10 Jan 2099`)
+  await expect(row(staff, 'Offers to prepare', id)).toContainText('Pike from a boat. Budget: not known.')
+  await admin.goto('/today')
+  await expect(row(admin, 'Waiting for an offer', id)).toHaveText(`${name} · Stefan · due 10 Jan 2099`)
 })
 
 test('RED: "Cancel" leaves nothing behind; a failed reading leaves the fields to fill in; without a deadline nothing is ordered', async ({ browser }) => {

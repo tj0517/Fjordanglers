@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries, type TestInquiry } from '@fa/db/testing/inquiries'
+import { createRoleTestUser } from '@fa/db/testing/role-user'
 import { warsawToday } from '../inquiries/dates'
 import {
-  askForOffer, changeOfferDeadline, countToday, markOfferReady, markOfferSent, OfferRequestInput, readOfferRequests, readToday, withdrawOfferRequest,
+  askForOffer, changeOfferDeadline, countToday, markOfferReady, markOfferSent, OfferRequestInput, readOfferRequestMail, readOfferRequests, readToday, withdrawOfferRequest,
 } from './offer-requests'
 import { deadlineGroup, daysLate } from './request-text'
 
@@ -80,6 +81,16 @@ describe('"Today"', () => {
     expect([await rowsOf(STAFF, id), await rowsOf(ADMIN, id)]).toEqual([NOWHERE, NOWHERE])
   })
 
+  it('a client known only from Instagram, the number of people not known: on both lists, in the mail and on the card', async () => {
+    const id = await make({ row: { angler_name: 'Ida Example', angler_email: null, angler_instagram: 'ida.example', party_size: null } })
+    const requestId = await ask(id, { wants: null, dates: null, anglers: null })
+    const empty = { requestId, client: 'Ida Example', country: null }
+    expect((await rowsOf(STAFF, id)).prepare).toMatchObject([{ ...empty, dates: null, anglers: null, wants: null, budget: null }])
+    expect((await rowsOf(ADMIN, id)).waiting).toMatchObject([empty])
+    expect(await readOfferRequestMail(db, { inquiryId: id, requestId })).toMatchObject({ to: 'staff@seed.test', client: 'Ida Example', country: null })
+    expect((await readOfferRequests(db, id))!.open).toMatchObject({ id: requestId, state: 'asked' })
+  })
+
   it('only a file uploaded after the order counts', async () => {
     const id = await make()
     await db.rpc('client_offer_mark', { p_inquiry_id: id, p_actor: ADMIN, p_on: true })
@@ -126,20 +137,19 @@ describe('"Today"', () => {
   })
 
   it('the number is everything on one\'s own "Today", each order once, also one asked of oneself', async () => {
-    const total = async (userId: string) => {
-      const { prepare, ready, waiting } = await readToday(db, userId)
-      const count = prepare.length + ready.length + waiting.length
-      expect(await countToday(db, userId)).toBe(count)
-      return count
-    }
-    const start = [await total(ADMIN), await total(STAFF)]
+    // People of their own: every other test asks in the name of the seed accounts, some at the same moment.
     const [own, asked, lost] = [await make(), await make(), await make()]
-    await ask(own, { assigneeId: ADMIN })
-    await ask(asked)
-    await ask(lost)
+    const [asks, prepares] = [await createRoleTestUser('admin'), await createRoleTestUser('staff')]
+    cleanUp.push(asks.remove, prepares.remove)
+    const order = (inquiryId: string, assigneeId: string) =>
+      askForOffer(db, { inquiryId, assigneeId, deadline: '2099-01-10', wants: null, dates: null, anglers: null, budget: null, actor: by(asks.id) })
+    await order(own, asks.id)
+    await order(asked, prepares.id)
+    await order(lost, prepares.id)
     await db.from('inquiries').update({ status: 'lost' }).eq('id', lost)
-    expect([await total(ADMIN) - start[0], await total(STAFF) - start[1]]).toEqual([2, 1])
-    expect((await rowsOf(ADMIN, own)).waiting).toEqual([])
+    expect([await countToday(db, asks.id), await countToday(db, prepares.id)]).toEqual([2, 1])
+    const { prepare, ready, waiting } = await readToday(db, asks.id)
+    expect([prepare.map(r => r.inquiryId), ready, waiting.map(r => r.inquiryId)]).toEqual([[own], [], [asked]])
   })
 })
 

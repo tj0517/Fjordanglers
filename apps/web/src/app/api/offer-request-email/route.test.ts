@@ -92,6 +92,16 @@ describe('the mail', () => {
     expect(await emailEvents()).toEqual([{ actor_kind: 'system', payload: { request_id: requestId, sent: true } }])
   })
 
+  it('a client without an e-mail, the country and the number of people not known: the mail goes to the person of the team all the same', async () => {
+    await db.from('inquiries').update({ angler_email: null, angler_instagram: 'anna.example', party_size: null, trip_country: null }).eq('id', inquiryId).throwOnError()
+    const requestId = await order()
+    expect((await post(sendMail, { inquiryId, requestId, actorId: ADMIN })).status).toBe(200)
+    expect(mails.map(m => m.to.toString())).toEqual(['staff@seed.test'])
+    expect(mails[0].subject).toContain('[Offer] Anna Example · due 29 Dec 2099')
+    expect(mails[0].text).toContain('Country: Not known')
+    expect(mails[0].html + mails[0].text).not.toMatch(/null|undefined|anna\.example/)
+  })
+
   it('the provider refuses: the order stays, and the next try goes out, still one order', async () => {
     const requestId = await order()
     providerFails = true

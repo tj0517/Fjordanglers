@@ -80,6 +80,19 @@ it('RED: a command in the client\'s message is only text: extra answers are drop
   expect([orders.data, events.data, inquiry.data]).toEqual([[], [], { has_custom_offer: false }])
 })
 
+it('a client without an e-mail who has not said how many: read all the same, and the number is not made up', async () => {
+  const { ids: [id], remove } = await createTestInquiries([{
+    row: { angler_email: null, angler_instagram: 'ida.example', party_size: null, message: null },
+    messages: [{ who: 'client', body: 'Trout, please.', at: '2026-12-21T10:00:00Z', channel: 'instagram' }],
+  }])
+  try {
+    const ask = saying({ wants: 'Trout' })
+    expect(await readOfferBrief(db, id, ask)).toEqual({ ...NOTHING, wants: 'Trout' })
+    expect(ask.mock.calls[0][0].facts.party_size).toBeNull()
+    expect(ask.mock.calls[0][0].thread.map(e => e.text)).toEqual(['Trout, please.'])
+  } finally { await remove() }
+})
+
 it('the guide\'s side of the thread is not read', async () => {
   const id = await conversation('Trout.', [{ who: 'us-to-guide', body: 'our secret price', at: '2026-12-21T10:00:00Z' }, { who: 'guide', body: 'the guide answers', at: '2026-12-21T11:00:00Z' }])
   const ask = saying({})
