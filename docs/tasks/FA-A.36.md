@@ -113,6 +113,8 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-24 · Cytat musi się zgadzać znak w znak poza odstępami, dzieleniem wyrazu na końcu linii i ligaturami, i zaczynać się oraz kończyć na granicy słowa albo liczby · „2 days” nie potwierdza się w „12 days” · odrzucone: porównanie przybliżone.
 - 2026-12-24 · Jeden cytat spoza pliku opróżnia całe pole, także gdy druga opcja była dobra · jedna opcja z dwóch wyglądałaby jak brak wyboru.
 - 2026-12-24 · Data ma stały zapis (`RRRR-MM-DD/RRRR-MM-DD`), więc kod sprawdza dodatkowo, czy dzień, miesiąc i rok stoją w cytacie · sam cytat nie dowodzi przepisanej daty.
+- 2026-12-25 · Każda liczba w dniach łowienia, wędkarzach i przewodnikach musi stać w cytacie tego samego wpisu jako osobna liczba, cyframi albo angielskim słowem · prawdziwy cytat „4 days of fishing” nie dowodzi „5” · „4” z „14”, „4.5”, „4th” i „4:30” się nie liczy; liczby, której kod nie umie odczytać, nie przepuszczamy.
+- 2026-12-25 · Dni łowienia i liczba przewodników to sama liczba cyframi (np. „4”, „4.5”); każda inna odpowiedź („four”, „2 guides”, „4–5”) opróżnia pole · odrzucone: wyciąganie liczby z tekstu, bo „at least 4” stałoby się „4”.
 - 2026-12-24 · Odczyt trwa po odpowiedzi dla człowieka, a karta sama pyta o wynik co 3 sekundy · zamknięcie karty nie przerywa odczytu · odrzucone: czekanie w przeglądarce.
 - 2026-12-24 · Plik .docx rozpakowujemy kawałkami i przerywamy po 20 MB prawdziwego tekstu, PDF po 100 stronach albo milionie znaków · limity nie zależą od tego, co plik o sobie mówi.
 - 2026-12-24 · „Confirm” jest nieaktywne także wtedy, gdy przewodnik ma już dokładnie tę wersję · baza i tak odmawia, a przycisk nie obiecuje zmiany, której nie będzie.
@@ -129,3 +131,4 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-24, tj: po „Remove” nowy plik zaczyna od zera; haczyki przechodzą tylko przy „Replace”.
 - 2026-12-24, tj: gdy Krzychu podmieni sprawdzony plik na zły, a zły na kolejny, zanim AI skończy go czytać, wszystkie pola nowego pliku zaczynają bez haczyków, poprawek i wybranych opcji. Tak samo, gdy pliku pośrodku nie dało się odczytać. Baza z PR #338 już tak działa, test jest w PR z kodem.
 - 2026-12-24, tj: zgoda na migrację z PR #338 w commicie `616af122`; tj sam merguje i uruchamia `deploy-db.yml`. Klucz Claude'a później; do tego czasu wybór modelu, tabela trafności, koszt jednej oferty, podgląd i przejście czterech prawdziwych ofert zostają otwarte.
+- 2026-12-24, tj: gdy AI poda wartość, której cytat nie zgadza się z plikiem, pole jest puste, a ekran mówi „not in the file”, tak samo jak przy polu, którego w pliku naprawdę nie ma. Bez osobnego komunikatu i bez zmiany w bazie.

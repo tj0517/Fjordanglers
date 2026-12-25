@@ -12,7 +12,8 @@
 export interface FilePage { page: number | null; text: string }
 
 const LIGATURES: Record<string, string> = { 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl', 'ﬅ': 'st', 'ﬆ': 'st' }
-const tidy = (text: string) => text.normalize('NFC').replace(/[ﬀ-ﬆ]/g, c => LIGATURES[c]).replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+/** Joined letters taken apart and invisible characters left out. */
+export const tidy = (text: string) => text.normalize('NFC').replace(/[ﬀ-ﬆ]/g, c => LIGATURES[c]).replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
 
 const isSpace = (c: string | undefined) => c != null && /\s/u.test(c)
 const isDigit = (c: string | undefined) => c != null && /\p{Nd}/u.test(c)

@@ -3,14 +3,14 @@
  * SERVER-ONLY, on the site. Nothing is written here: the panel records the result.
  *
  * A value reaches the panel only when each passage it is based on stands in the file, and the page is the
- * one our code found it on. One passage that is not there empties the whole field: showing one house of
- * two would look like there was no choice.
+ * one our code found it on. Dates and numbers also have to follow from those passages. One passage that is
+ * not there empties the whole field: showing one house of two would look like there was no choice.
  */
 import { z } from 'zod'
 import { offerFileAnswer, OfferFileReadError, type AskOfferFile, type OfferFileEntry } from '../ai/read-offer-file'
 import { OFFER_FIELDS, OFFER_VALUE_MAX, parseOfferDates, type OfferFieldName, type OfferOption } from './fields'
 import { hasReadableText, offerFileText } from './file-text'
-import { quoteFinder, type FilePage } from './find-quote'
+import { quoteFinder, tidy, type FilePage } from './find-quote'
 
 /** The limits of the table (client_offer_options_ok). */
 const MAX_OPTIONS = 12
@@ -50,14 +50,42 @@ function datesStandIn(value: string, quotes: string[]): boolean {
   })
 }
 
+const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+const TEENS = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
+const NUMBER_WORDS = new Map([['zero', 0], ...[...UNITS, ...TEENS].map((word, i): [string, number] => [word, i + 1]), ...TENS.map((word, i): [string, number] => [word, (i + 2) * 10])])
+/** A number that stands by itself: not the 4 of "14", "4.5", "4th" or "4:30", nor the "one" of "someone" or "twenty-one". */
+const NUMBER = new RegExp(
+  `(?<![\\p{L}\\p{N}]|\\d[.,:])(?:(?<digits>\\d+(?:[.,]\\d+)?)(?![.,:]?\\d)|(?<tens>${TENS.join('|')})[-‐‑\\s]+(?<unit>${UNITS.join('|')})|(?<word>${[...NUMBER_WORDS.keys()].join('|')}))(?![\\p{L}\\p{N}])`, 'giu')
+
+const numbersIn = (text: string) => [...text.matchAll(NUMBER)].map(({ groups = {} }) =>
+  groups.digits != null ? Number(groups.digits.replace(',', '.'))
+    : [groups.tens, groups.unit, groups.word].reduce((sum, word) => sum + (NUMBER_WORDS.get(word?.toLowerCase()) ?? 0), 0))
+
+const NUMBER_ALONE: readonly OfferFieldName[] = ['fishing_days', 'guides']
+const COUNTS: readonly OfferFieldName[] = [...NUMBER_ALONE, 'anglers']
+
+/**
+ * A real passage does not prove the number put next to it: "5" from "4 days of fishing". Every number of
+ * the value has to stand in its own passages, in digits or as an English word. A number we cannot make
+ * out ("4th", "½") proves nothing and is not let through either.
+ */
+function numbersStandIn(field: OfferFieldName, value: string, quotes: string[]): boolean {
+  if (NUMBER_ALONE.includes(field) && !/^\d+(?:[.,]\d+)?$/.test(value)) return false
+  if (/\p{N}/u.test(value.replace(NUMBER, ''))) return false
+  const said = new Set(quotes.flatMap(quote => numbersIn(tidy(quote))))
+  return numbersIn(value).every(number => said.has(number))
+}
+
 const sameText = (text: string) => text.toLowerCase().replace(/\s+/g, ' ')
 
-/** Null: a passage is not in the file, or the value is not one the field can hold. */
+/** Null: a passage is not in the file, or the value does not follow from it or is not one the field can hold. */
 function checkEntry(field: OfferFieldName, entry: OfferFileEntry, find: (quote: string) => FilePage | null): OfferOption | null {
   const value = entry.value.trim()
   const quotes = [...new Set(entry.quotes.map(q => q.trim()))]
   if (value === '' || value.length > OFFER_VALUE_MAX || quotes.length === 0 || quotes.length > MAX_PASSAGES) return null
   if (field === 'dates' && !datesStandIn(value, quotes)) return null
+  if (COUNTS.includes(field) && !numbersStandIn(field, value, quotes)) return null
   const passages = quotes.map(quote => {
     const page = quote.length > OFFER_VALUE_MAX ? null : find(quote)
     return page == null ? null : { quote, page: page.page }

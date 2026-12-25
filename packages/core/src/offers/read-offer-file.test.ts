@@ -110,6 +110,45 @@ describe('the answer of the model is checked', () => {
   ])('RED: %s: the field stays empty', (_what, fields) => {
     expect(check(fields)).toEqual({ fields: {}, rejected: Object.keys(fields) })
   })
+  // The passage itself is in the file each time: only the number is in question.
+  const count = (field: 'fishing_days' | 'anglers' | 'guides', value: string, quotes: string[]) =>
+    checkOfferAnswer({ ...NOTHING, [field]: [{ value, quotes }] }, page(quotes.join('.\n')))
+  it.each<[Parameters<typeof count>[0], string, ...string[]]>([
+    ['fishing_days', '5', '4 days of fishing'],
+    ['anglers', '2 anglers, 1 companion', 'two anglers'],
+    ['anglers', '5 anglers', 'Four anglers'],
+    ['guides', '1', 'twenty-one guides'],
+    ['guides', '4', 'fourteen guides'],
+    ['fishing_days', '4', '14 days'],
+    ['fishing_days', '4', '4.5 days'],
+    ['fishing_days', '5', '4.5 days'],
+    ['fishing_days', '4', 'fishing until the 4th'],
+    ['fishing_days', '8', 'out at 8:30 every day'],
+    ['guides', '1', 'someone from our team'],
+    ['anglers', '4th angler', 'the 4th angler'],
+    ['guides', '2 guides', '2 guides'],
+    ['fishing_days', 'four', 'four days'],
+    ['fishing_days', '4–5', '4–5 days'],
+  ])('RED: %s "%s" does not follow from "%s": the field stays empty', (field, value, ...quotes) => {
+    expect(quotes.every(quote => stands(quote, quotes.join('.\n')))).toBe(true)
+    expect(count(field, value, quotes)).toEqual({ fields: {}, rejected: [field] })
+  })
+  it.each<[Parameters<typeof count>[0], string, ...string[]]>([
+    ['fishing_days', '4', 'four days'],
+    ['fishing_days', '4', '4-day trip'],
+    ['fishing_days', '5', 'ﬁve days'],
+    ['fishing_days', '4.5', '4,5 days'],
+    ['guides', '21', 'Twenty-one guides'],
+    ['anglers', '2 anglers, 1 companion', 'two anglers', 'one companion'],
+    ['anglers', 'Two anglers', '2 anglers'],
+    ['anglers', 'a family', 'a family'],
+  ])('%s "%s" follows from "%s"', (field, value, ...quotes) => {
+    expect(count(field, value, quotes)).toMatchObject({ fields: { [field]: [{ value }] }, rejected: [] })
+  })
+  it('RED: one of two options with a number its quote does not say empties the field', () => {
+    expect(checkOfferAnswer({ ...NOTHING, guides: [{ value: '1', quotes: ['one guide'] }, { value: '3', quotes: ['two guides'] }] }, page('one guide or two guides')))
+      .toEqual({ fields: {}, rejected: ['guides'] })
+  })
   it('the same value twice is one, not a choice', () => {
     const { fields } = check({ lodging: [{ value: 'House A', quotes: ['House A by the lake'] }, { value: 'house  a', quotes: ['House A by the lake'] }] })
     expect(fields.lodging).toHaveLength(1)
