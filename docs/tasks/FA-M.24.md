@@ -2,7 +2,7 @@
 id: FA-M.24
 title: Treść oferty u przewodnika i „Notify guide”
 stage: M
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -80,7 +80,7 @@ Not included   jedna rzecz w wierszu
 - [x] Red proof: trasa odrzuca brak lub zły sekret oraz klienta, którego przewodnik nie widzi; potwierdzenie oferty samo nie wysyła pusha.
 - [x] Test: jedno kliknięcie to jeden push i jedno zdarzenie; błąd wysyłki nie zapisuje „Last notified”.
 - [x] Test całej drogi na fikcyjnej ofercie z dwoma domami: plik → odczyt → wybór domu → „Confirm” → karta przewodnika → „Notify guide”.
-- [ ] Komendy z „Weryfikacji” i CI zielone.
+- [x] Komendy z „Weryfikacji” i CI zielone.
 
 ## Poza zakresem
 - Automatyczne powiadomienia, przypomnienia, mail i WhatsApp do przewodnika.
@@ -125,3 +125,4 @@ Do raportu: wyjście każdej komendy, wklejony błąd z każdego red proof i zrz
 - 2026-12-25, tj: prawdziwego pusha pomijamy; nikt go nie dostał i nie był sprawdzony.
 - 2026-12-25, tj: wygląd obu ekranów i wpis „Guide notified about the offer” w History zostają bez zmian.
 - 2026-12-25, tj: dwa kliknięcia „Notify guide” dają dwa osobne powiadomienia; bez `tag`.
+- 2026-12-26, tj: odebrane, PR #353. CI zielone na `f307c409` (typy, lint, build, testy); testy w przeglądarce lokalnie: 109 zielonych, czerwony tylko znany `hub-pages.spec.ts:115`. Lokalny `turbo` nie przeszedł w całości za jednym razem, za dowód uznane CI. Prawdziwy push na telefon niesprawdzony, wiersz w `docs/deferred-tasks.md`.
