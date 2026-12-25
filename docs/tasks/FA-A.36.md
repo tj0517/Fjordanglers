@@ -46,7 +46,7 @@ Pick-up          not in the file          (Fill in)
 (Confirm)
 ```
 
-Pola: daty, dni wędkowania, wędkarze i osoby towarzyszące, liczba przewodników, rejon, plan z wodą na każdy dzień, ryby i metoda, nocleg i kto go rezerwuje, dojazd lub odbiór, w cenie, poza ceną. Każde to osobny wiersz z własnym haczykiem.
+Pola: daty, dni wędkowania, wędkarze i osoby towarzyszące, liczba przewodników, wody („Waters”: każda rzeka i jezioro, które grupa łowi, po jednej w wierszu, a w ostatnim wierszu rejon), plan z wodą na każdy dzień, ryby i metoda, nocleg i kto go rezerwuje, dojazd lub odbiór, w cenie, poza ceną. Każde to osobny wiersz z własnym haczykiem.
 
 - Odczyt zaczyna się sam po wgraniu pliku.
 - Haczyk stawia się jednym kliknięciem na liście, bez otwierania pola. Znaczy: sprawdził to człowiek.
@@ -136,3 +136,4 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-24, tj: gdy AI poda wartość, której cytat nie zgadza się z plikiem, pole jest puste, a ekran mówi „not in the file”, tak samo jak przy polu, którego w pliku naprawdę nie ma. Bez osobnego komunikatu i bez zmiany w bazie.
 - 2026-12-25, tj: gdy oferta nie podaje jednej liczby dni łowienia albo przewodników („a private guide”, „4–5 days”), pole zostaje puste z „not in the file” i przyciskiem do wpisania wartości. Słów z oferty nie pokazujemy tam zamiast liczby.
 - 2026-12-25: PR #338 zmergowany przez tj (`f61a8eb4`), `deploy-db.yml` uruchomiony przez tj (przebieg 51779612140, zielony), baza produkcyjna odczytana. Klucz Claude'a dodany przez tj. PR z kodem: #339, wersja robocza.
+- 2026-12-25, tj: pole „Area” nazywa się „Waters”, na karcie i w historii. Wartość to każda rzeka, jezioro albo inna woda, którą według oferty łowi grupa, po jednej w wierszu, a na końcu rejon. Bez nazwanej wody: sam rejon. Bez rejonu: same wody. Niczego nie dopowiadamy z wiedzy ogólnej. Kilka wariantów tylko wtedy, gdy oferta daje klientowi wybór wód. „Plan” bez zmian, także gdy powtarza te same wody. W bazie pole dalej ma nazwę `area`, bez migracji.

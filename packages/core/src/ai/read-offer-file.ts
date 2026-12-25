@@ -21,7 +21,7 @@ const FORMS: Record<OfferFieldName, string> = {
   fishing_days:  'how many days of fishing, the number alone, e.g. 4',
   anglers:       'how many people fish, and people who come along without fishing, e.g. "4 anglers" or "2 anglers, 1 companion"',
   guides:        'how many guides, the number alone, e.g. 2',
-  area:          'the region or place where the trip is',
+  area:          'the waters and the region. Every river, lake or other water the offer names and says the group fishes, wherever it says so, also when only the day plan does: the name alone, each water once, one on a line. Then the region or place of the trip on the last line. All of it is one entry, with a quote for each line, e.g. "Hólaá\nLaugarvatn\nLaugardalur, Iceland". Several entries only when the offer lets the client choose between waters. No region in the offer: the waters alone; no named water: the region alone. Leave out a water the group does not fish',
   plan:          'the plan day by day, only when the offer itself says what happens on which day; a list of dates is not a plan. One entry with one line for each day: the day, then the water and what is done, e.g. "Day 1: Hólaá". A day of travel or rest is a day too',
   fish_method:   'the fish and how they are fished, e.g. "Brown trout, dry fly and nymph"',
   lodging:       'where the group sleeps, for how many nights, and who books it when the offer says so',

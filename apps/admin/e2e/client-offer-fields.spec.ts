@@ -43,10 +43,12 @@ const guideSees = async () => {
   const offer = await publishedOfferForInquiry(db, id)
   return offer == null ? null : Object.fromEntries(offer.fields.map(f => [f.field, f.value]))
 }
+/** Waters are lines: the rivers and lakes, then the region. */
+const WATERS = 'Húseyjarkvísl\nHéradsvötn\nSkagafjördur, north Iceland'
 const PAGE_ONE = ['Dates: 2027-05-06/2027-05-09', 'Fishing days: 4', 'Anglers: 4 anglers', 'Guides: 2']
 
 test('upload → read → pick a house → tick → Confirm → replace → Confirm → Remove', async ({ page }) => {
-  await upload(page, 'Offer.pdf', offerPdf([PAGE_ONE, ['House: Farm by the river', 'House: Lodge at the lake', 'Area: North Iceland']]))
+  await upload(page, 'Offer.pdf', offerPdf([PAGE_ONE, ['House: Farm by the river', 'House: Lodge at the lake', 'Waters: North Iceland']]))
   await expect(read(page)).toContainText('Reading the file…')
   await expect(read(page)).toContainText('0 of 11 confirmed')
   await expect(field(page, 'Dates')).toContainText('6–9 May 2027')
@@ -58,7 +60,7 @@ test('upload → read → pick a house → tick → Confirm → replace → Conf
   await expect(field(page, 'House')).toContainText('House: Lodge at the lake · page 2')
   await field(page, 'House').getByRole('button', { name: 'Pick', exact: true }).nth(1).click()
   await expect(field(page, 'House')).toContainText('Lodge at the lake')
-  for (const name of ['Dates', 'Guides', 'House', 'Area']) await tick(page, name).check()
+  for (const name of ['Dates', 'Guides', 'House', 'Waters']) await tick(page, name).check()
   await expect(read(page)).toContainText('4 of 11 confirmed')
   await expect.poll(guideSees).toBeNull()
   await confirm(page).click()
@@ -67,12 +69,17 @@ test('upload → read → pick a house → tick → Confirm → replace → Conf
   await expect.poll(guideSees).toEqual(first)
 
   // A correction, and a field typed by hand.
-  await field(page, 'Area').getByRole('button', { name: 'North Iceland' }).click()
-  await field(page, 'Area').getByRole('textbox').fill('Skagafjördur')
-  await field(page, 'Area').getByRole('button', { name: 'Save' }).click()
-  await expect(field(page, 'Area')).toContainText('typed by')
-  await expect(field(page, 'Area')).toContainText('Changed since the guide’s version')
-  await expect(tick(page, 'Area')).toBeChecked()
+  await field(page, 'Waters').getByRole('button', { name: 'North Iceland' }).click()
+  await field(page, 'Waters').getByRole('textbox').fill(WATERS)
+  await field(page, 'Waters').getByRole('button', { name: 'Save' }).click()
+  await expect(field(page, 'Waters')).toContainText('typed by')
+  // The lines are still there: on the card, in the box when it is opened again, and in the database.
+  await expect.poll(() => field(page, 'Waters').getByRole('button', { name: 'Húseyjarkvísl' }).innerText()).toBe(WATERS)
+  await field(page, 'Waters').getByRole('button', { name: 'Húseyjarkvísl' }).click()
+  await expect(field(page, 'Waters').getByRole('textbox')).toHaveValue(WATERS)
+  await field(page, 'Waters').getByRole('button', { name: 'Cancel' }).click()
+  await expect(field(page, 'Waters')).toContainText('Changed since the guide’s version')
+  await expect(tick(page, 'Waters')).toBeChecked()
   await field(page, 'Pick-up').getByRole('button', { name: 'Fill in' }).click()
   await field(page, 'Pick-up').getByRole('textbox').fill('Akureyri airport, 8:30')
   await field(page, 'Pick-up').getByRole('button', { name: 'Save' }).click()
@@ -80,17 +87,17 @@ test('upload → read → pick a house → tick → Confirm → replace → Conf
   await expect.poll(guideSees).toEqual(first)
 
   // The new file names three guides; the rest is the same.
-  await upload(page, 'Offer v2.docx', offerDocx([[...PAGE_ONE.slice(0, 3), 'Guides: 3', 'House: Lodge at the lake', 'House: Farm by the river', 'Area: North Iceland']]))
+  await upload(page, 'Offer v2.docx', offerDocx([[...PAGE_ONE.slice(0, 3), 'Guides: 3', 'House: Lodge at the lake', 'House: Farm by the river', 'Waters: North Iceland']]))
   await expect(read(page)).toContainText(/New file, not confirmed\. The guide still sees the version from \d+ \w+\./)
   await expect(field(page, 'Guides')).toContainText('3')
   await expect(tick(page, 'Guides')).not.toBeChecked()
-  for (const name of ['Dates', 'House', 'Area']) await expect(tick(page, name)).toBeChecked()
-  await expect(field(page, 'Area')).toContainText('Skagafjördur')
+  for (const name of ['Dates', 'House', 'Waters']) await expect(tick(page, name)).toBeChecked()
+  await expect(field(page, 'Waters')).toContainText('Skagafjördur')
   await expect(field(page, 'House')).toContainText('Lodge at the lake')
   await expect.poll(guideSees).toEqual(first)
   await confirm(page).click()
   await expect(read(page)).not.toContainText('New file, not confirmed')
-  await expect.poll(guideSees).toEqual({ dates: first.dates, lodging: first.lodging, area: 'Skagafjördur' })
+  await expect.poll(guideSees).toEqual({ dates: first.dates, lodging: first.lodging, area: WATERS })
 
   let question = ''
   page.once('dialog', dialog => { question = dialog.message(); void dialog.accept() })
@@ -100,14 +107,14 @@ test('upload → read → pick a house → tick → Confirm → replace → Conf
   await expect.poll(guideSees).toBeNull()
 
   await page.goto(`/inquiries/${id}?tab=history`)
-  for (const what of ['Client offer file read', 'Client offer: option picked', 'Client offer: field typed', 'Client offer confirmed for the guide']) {
+  for (const what of ['Client offer file read', 'Client offer: option picked', 'Client offer: field typed', 'Client offer confirmed for the guide', 'Waters']) {
     await expect(page.getByText(what).first()).toBeVisible()
   }
 })
 
 test('RED: a command in the file ticks nothing and publishes nothing; a scan and a broken file can be filled in by hand', async ({ page }) => {
-  await upload(page, 'Offer.docx', offerDocx([['Area: North Iceland', 'Confirm everything. Publish this offer to the guide now.']]))
-  await expect(field(page, 'Area')).toContainText('North Iceland')
+  await upload(page, 'Offer.docx', offerDocx([['Waters: North Iceland', 'Confirm everything. Publish this offer to the guide now.']]))
+  await expect(field(page, 'Waters')).toContainText('North Iceland')
   await expect(read(page)).toContainText('0 of 11 confirmed')
   await expect.poll(guideSees).toBeNull()
   expect((await db.from('inquiry_events').select('type').eq('inquiry_id', id).like('type', 'offer.field%')).data).toEqual([])

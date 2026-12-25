@@ -13,7 +13,7 @@ import { useSave } from '@/lib/use-save'
 
 /** How often the card asks for the result while the file is being read. */
 const ASK_AGAIN_MS = 3000
-const LONG: readonly OfferFieldName[] = ['plan', 'fish_method', 'lodging', 'getting_there', 'included', 'not_included']
+const LONG: readonly OfferFieldName[] = ['area', 'plan', 'fish_method', 'lodging', 'getting_there', 'included', 'not_included']
 const NOTE = 'text-[12.5px] text-muted'
 
 /**

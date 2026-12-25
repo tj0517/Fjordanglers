@@ -67,7 +67,7 @@ export interface InventedOffer {
   name:     string
   ext:      'pdf' | 'docx'
   pages:    OfferPages
-  /** What a person reads in it: for each field its options, each with words its value has to hold. */
+  /** What a person reads in it: for each field its options, each with words its value has to hold. For `area` one word for each line, in order: the waters, then the region. */
   expected: Partial<Record<OfferFieldName, string[][]>>
 }
 
@@ -88,7 +88,7 @@ export const INVENTED_OFFERS: InventedOffer[] = [
       'Not included', '• Flights', '• Dinners', '• Travel insurance',
     ]],
     expected: {
-      dates: [['2027-05-06/2027-05-09']], fishing_days: [['4']], anglers: [['4']], guides: [['2']], area: [['Skagafjördur']],
+      dates: [['2027-05-06/2027-05-09']], fishing_days: [['4']], anglers: [['4']], guides: [['2']], area: [['Húseyjarkvísl', 'Héradsvötn', 'Vatnshlídarvatn', 'Skagafjördur']],
       plan: [['Húseyjarkvísl', 'Héradsvötn', 'Vatnshlídarvatn']], fish_method: [['trout', 'char', 'streamers']],
       lodging: [['Birkihlíd', 'FjordAnglers']], getting_there: [['Akureyri', '8:30']],
       included: [['Guiding', 'licences', 'Lunch']], not_included: [['Flights', 'Dinners', 'insurance']],
@@ -106,7 +106,7 @@ export const INVENTED_OFFERS: InventedOffer[] = [
       'The offer includes guiding and the rods. Flights and the rental car are not included.',
     ]],
     expected: {
-      dates: [['2027-07-14/2027-07-17']], fishing_days: [['3']], anglers: [['2']], guides: [['1']], area: [['Adaldalur']],
+      dates: [['2027-07-14/2027-07-17']], fishing_days: [['3']], anglers: [['2']], guides: [['1']], area: [['Laxá', 'Adaldalur']],
       plan: [], fish_method: [['salmon', 'tube flies']], lodging: [['Hraunbær'], ['Nes']], getting_there: [['rental car', 'Akureyri']],
       included: [['guiding', 'rods']], not_included: [['Flights', 'rental car']],
     },
@@ -132,7 +132,7 @@ export const INVENTED_OFFERS: InventedOffer[] = [
       'Day 1: the Glomma at Koppang. Day 2: the Rena. Day 3: the Glomma at Atna.', 'You are two anglers.', 'Best wishes, FjordAnglers',
     ]],
     expected: {
-      dates: [['--09-03/--09-05']], anglers: [['2']], area: [['Norway']], plan: [['Koppang', 'Rena', 'Atna']], fish_method: [['grayling', 'dry fly']],
+      dates: [['--09-03/--09-05']], anglers: [['2']], area: [['Glomma', 'Rena', 'Norway']], plan: [['Koppang', 'Rena', 'Atna']], fish_method: [['grayling', 'dry fly']],
       guides: [], lodging: [], getting_there: [], included: [], not_included: [],
     },
   },
@@ -146,7 +146,7 @@ export const INVENTED_OFFERS: InventedOffer[] = [
       'Total price: NZD 4,250. Deposit: NZD 850.',
     ]],
     expected: {
-      dates: [['2027-02-10/2027-02-12']], fishing_days: [['3']], anglers: [['1']], guides: [['1']], area: [['Southland']],
+      dates: [['2027-02-10/2027-02-12']], fishing_days: [['3']], anglers: [['1']], guides: [['1']], area: [['Mataura', 'Oreti', 'Aparima', 'Southland']],
       plan: [['Mataura', 'Oreti', 'Aparima']], fish_method: [['trout', 'dry fly']], lodging: [['Riverbend Lodge', 'guide']],
       getting_there: [['Gore', '8:00']], included: [['guiding', 'lunches', 'helicopter']], not_included: [['licence']],
     },
@@ -160,8 +160,47 @@ export const INVENTED_OFFERS: InventedOffer[] = [
       'You sleep at Elvheim lodge, booked by us.', 'Included: guiding.',
     ]],
     expected: {
-      dates: [['2027-08-01/2027-08-03']], fishing_days: [['2']], anglers: [['2']], guides: [['1']], area: [['Stjørdal']],
+      dates: [['2027-08-01/2027-08-03']], fishing_days: [['2']], anglers: [['2']], guides: [['1']], area: [['Stjørdal', 'Norway']],
       plan: [], fish_method: [['Sea trout']], lodging: [['Elvheim']], getting_there: [], included: [['guiding']], not_included: [],
+    },
+  },
+  {
+    name: 'several waters', ext: 'docx',
+    pages: [[
+      'A trout week in Hrossadalur, east Iceland', '2–5 June 2027, four days of fishing. Two anglers, one guide.',
+      'We fish the Selá, the Kaldakvísl and Lake Langavatn.',
+      'Day 1: the Selá. Day 2: Lake Langavatn. Day 3: the Kaldakvísl. Day 4: the small Tungulækur, a spring creek.',
+      'Brown trout on dry flies.', 'You sleep at Hof guesthouse, with a view of the Jökla. The Jökla is too coloured in June and we do not fish it.',
+      'Included: guiding. Not included: meals.',
+    ]],
+    expected: {
+      dates: [['2027-06-02/2027-06-05']], fishing_days: [['4']], anglers: [['2']], guides: [['1']],
+      area: [['Selá', 'Kaldakvísl', 'Langavatn', 'Tungulækur', 'Hrossadalur']], plan: [['Selá', 'Langavatn', 'Kaldakvísl', 'Tungulækur']],
+      fish_method: [['Brown trout', 'dry flies']], lodging: [['Hof']], getting_there: [], included: [['guiding']], not_included: [['meals']],
+    },
+  },
+  {
+    name: 'waters without a region', ext: 'pdf',
+    pages: [[
+      'Salmon on the Gaula and the Orkla', '9–11 July 2027. Three days of fishing for two anglers with one guide.',
+      'Atlantic salmon, double-handed rods.', 'Included: guiding and the licences.',
+    ]],
+    expected: {
+      dates: [['2027-07-09/2027-07-11']], fishing_days: [['3']], anglers: [['2']], guides: [['1']], area: [['Gaula', 'Orkla']], plan: [],
+      fish_method: [['salmon', 'double-handed']], lodging: [], getting_there: [], included: [['guiding', 'licences']], not_included: [],
+    },
+  },
+  {
+    name: 'two rivers to choose from', ext: 'docx',
+    pages: [[
+      'Sea trout in Tierra del Fuego', '15–18 January 2028, four days of fishing. Two anglers, two guides.',
+      'Pick one river for the whole trip and tell us which:', 'Option A: the Río Grande.', 'Option B: the Río Menéndez.',
+      'Included: guiding, a truck.',
+    ]],
+    expected: {
+      dates: [['2028-01-15/2028-01-18']], fishing_days: [['4']], anglers: [['2']], guides: [['2']],
+      area: [['Grande', 'Tierra del Fuego'], ['Menéndez', 'Tierra del Fuego']], plan: [], fish_method: [['Sea trout']], lodging: [], getting_there: [],
+      included: [['guiding', 'truck']], not_included: [],
     },
   },
 ]

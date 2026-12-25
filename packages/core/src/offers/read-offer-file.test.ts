@@ -180,6 +180,9 @@ describe('readOfferFile', () => {
         expect(values, field).toHaveLength(offer.expected[field]!.length)
         offer.expected[field]!.forEach((words, i) => { for (const word of words) expect(values[i], field).toContain(word.toLowerCase()) })
       }
+      // Waters: one on a line, the region last.
+      expect(fields.area?.map(o => o.value.split('\n').map((line, i) => line.includes(offer.expected.area![0][i]) || line.includes(offer.expected.area!.at(-1)![i])))).toEqual(
+        offer.expected.area!.map(words => words.map(() => true)))
       const options = Object.values(fields).flat()
       expect(options.filter(o => mentionsPrice(o.value))).toEqual([])
       expect(options.flatMap(o => o.passages).every(p => (p.page == null) === (ext === 'docx'))).toBe(true)

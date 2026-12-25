@@ -16,7 +16,7 @@ export const OFFER_FIELD_LABELS: Record<OfferFieldName, string> = {
   fishing_days:  'Fishing days',
   anglers:       'Anglers',
   guides:        'Guides',
-  area:          'Area',
+  area:          'Waters',
   plan:          'Plan',
   fish_method:   'Fish and method',
   lodging:       'House',
