@@ -1,0 +1,108 @@
+---
+id: FA-A.39
+title: Blog i opinie w nowym panelu — edytor z podglądem artykułu, opinie z Trustpilot wklejane ręcznie ze zdjęciem
+stage: A
+status: todo
+difficulty: M
+model: sonnet
+model_approved:
+effort: high
+agent: fa-admin
+branch: feat/fa-a.39-blog-and-testimonials (code) · db/fa-a.39-testimonial-client (migration)
+pr:
+depends_on: [FA-A.32]
+blocked_by_questions: []
+touches_db: true
+touches_prod: true
+estimate_h: 9
+owner: tj
+pipe: B
+conflicts_with: [FA-A.41]
+---
+
+# FA-A.39 — Blog i opinie w nowym panelu
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md`, `docs/02-data-model.md` (`testimonials`, `blog_posts`), `docs/05-agent-operations.md` §3
+- `apps/web/src/actions/blog.ts`, `apps/web/src/lib/blog/`, `packages/db/src/blog-admin.ts` — zapis, reguły publikacji, dziennik zmian
+- `apps/web/src/actions/testimonials.ts`, `apps/web/src/components/admin/testimonial-form.tsx`, `packages/db/src/testimonials.ts`
+- `apps/web/src/app/api/cms-refresh/route.ts` — odświeżanie strony po zapisie z panelu
+- `apps/admin/src/components/newsletters/` — wzór: edytor z podglądem w nowym panelu
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Blog i opinie klientów prowadzi się w nowym panelu, bez starego. Artykuł widać w gotowej postaci już w trakcie pisania, a opinia jest powiązana z klientem, którego dotyczy.
+
+## Jak to ma wyglądać
+Obraz zatwierdzony przez tj 2026-12-25. Dla tj i Krzycha. Dwie nowe pozycje w menu: „Blog” i „Reviews”.
+
+**Blog**
+- Lista wpisów: tytuł, stan (Draft, Published), kategoria, data. „New post”.
+- Edytor jak dziś: jedno pole tekstowe ze znacznikami i pola wpisu. Obok widać gotowy artykuł, taki jak na stronie, zmieniający się w trakcie pisania. Na telefonie są dwie zakładki: Write i Preview.
+- Tekst wklejony z AI działa od razu.
+- „Publish” mówi, czego brakuje. Adres opublikowanego wpisu się nie zmienia. „Unpublish” działa zawsze.
+- Wyjście z niezapisanymi zmianami pyta o potwierdzenie.
+
+**Reviews**
+```
+Trustpilot link   [ https://www.trustpilot.com/reviews/…            ]
+Review            [                                                  ]
+Name · country    [            ]  [        ]     Rating  [5]
+Client            [ find client…                                     ]
+Photo             ( Upload )   one photo
+[ ] The client agreed that we use this photo and text
+( ) Show on the website
+```
+- Kopiujesz link i treść z Trustpilot, dodajesz zdjęcie i wskazujesz klienta. Po wskazaniu klienta imię, kraj i wyjazd uzupełniają się same i można je poprawić.
+- Jedna opinia ma jedno zdjęcie. Można ją zapisać bez klienta, na liście widać wtedy „No client”.
+- Bez zaznaczonej zgody opinii nie da się pokazać na stronie.
+
+## Zakres
+- [ ] Odczyt bieżącego stanu: pliki z kontekstu, sposób rysowania artykułu na stronie, prod przez SELECT.
+- [ ] Migracja: opcjonalne powiązanie opinii z zapytaniem; usunięcie zapytania zostawia opinię bez powiązania. Osobny PR z typami i testem.
+- [ ] Zapis bloga i opinii przeniesiony do wspólnej warstwy; stary i nowy panel wołają ten sam kod, z tymi samymi regułami.
+- [ ] Jeden kod rysuje artykuł na stronie i w podglądzie.
+- [ ] Ekrany Blog i Reviews, pozycje w `sections.ts`, akcje z `requireStaff()`.
+- [ ] Wgrywanie zdjęć do istniejących bucketów, z typem sprawdzanym po zawartości.
+- [ ] Odświeżenie strony po zapisie, publikacji i wycofaniu.
+
+## Gotowe, gdy
+- [ ] Test w przeglądarce: nowy wpis → podgląd → Publish → artykuł na stronie wygląda tak jak w podglądzie; Unpublish zdejmuje go ze strony.
+- [ ] Test: każdy z dzisiejszych opublikowanych wpisów daje w podglądzie ten sam HTML treści co strona publiczna.
+- [ ] Red proof: publikacja bez wymaganego pola, zmiana adresu opublikowanego wpisu i wklejony skrypt są odrzucane albo unieszkodliwione po stronie serwera.
+- [ ] Test w przeglądarce: opinia z linkiem, zdjęciem i klientem pojawia się na stronie w miejscu dzisiejszych opinii.
+- [ ] Red proof: link spoza trustpilot.com, opinia bez zgody ustawiona jako widoczna i plik niebędący zdjęciem są odrzucane.
+- [ ] Red proof: akcje odmawiają każdemu poza staff i admin; strona publiczna nie dostaje informacji, którego klienta dotyczy opinia.
+- [ ] Odczyt proda po migracji wklejony w PR z kodem; komendy z „Weryfikacji” i CI zielone na obu PR.
+
+## Poza zakresem
+- Automatyczne pobieranie z Trustpilot (decyzja tj; API jest płatnym dodatkiem).
+- Wysyłka linku do Trustpilot po wyjeździe → FA-A.38. Statystyki opinii → FA-A.41.
+- Średnia ocena, gwiazdki firmy i widżety Trustpilot na stronie.
+- Zmiana wyglądu bloga i opinii na stronie publicznej. Edytor w stylu Worda albo z bloków (decyzja tj).
+- Usunięcie ekranów ze starego `/admin`; stary panel znika osobnym zadaniem.
+
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- Przed scaleniem PR z migracją: opis zmiany prostymi słowami i zgoda tj. `db push` na prod wyłącznie przez `deploy-db.yml` (`workflow_dispatch`, uruchamia tj); agent go nie uruchamia.
+- Kolejność: PR z migracją i wdrożenie na prod, dopiero potem PR z kodem (`docs/05-agent-operations.md` §3).
+- Zadanie nie włącza na produkcji żadnej nowej opinii. Zanim tj włączy pierwszą, sprawdza zasady Trustpilot (niżej, „Decyzje techniczne”).
+- **STOP, podgląd:** przed prośbą o review działający ekran na lokalnym serwerze, tj ogląda go i akceptuje.
+
+## Weryfikacja
+```
+pnpm turbo run typecheck lint test build
+pnpm knip
+pnpm --filter @fa/admin test:e2e
+supabase db diff --local   # diff pusty
+```
+
+## Decyzje techniczne
+- 2026-12-25 · Klienta wskazuje się przez zapytanie, a przewodnik wynika z zapytania. Nie ma osobnego pola przewodnika.
+- 2026-12-25 · Zasady Trustpilot sprawdzone u źródła ([Legal Brand Guidelines, v2.0](https://corporate.trustpilot.com/legal/for-businesses/legal-brand-guidelines/feb-2023), [cennik](https://business.trustpilot.com/pricing)). Firma bez żadnego planu nie może pokazywać na stronie TrustScore ani Star Rating. Strony **nie rozstrzygają**, czy na darmowym planie wolno ręcznie skopiować treść opinii. Wymagają logo Trustpilot przy opiniach i linku do profilu. Pewną odpowiedź da sekcja „Showcase” na koncie firmowym albo sam Trustpilot.
+
+## Notatki z realizacji
+
