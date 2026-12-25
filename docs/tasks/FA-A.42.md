@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.42-today (code) · db/fa-a.42-offer-requests (migration)
-pr: 343
+pr: 343, 345
 depends_on: [FA-A.36]
 blocked_by_questions: []
 touches_db: true
