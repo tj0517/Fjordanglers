@@ -5,7 +5,8 @@
  * With the flag set the site's Stripe client is this fake: a payment link is
  * `https://buy.stripe.test/<id>`, switching one off succeeds, and every other Stripe call throws, so
  * nothing silently pretends to work. The AI read of the offer draft returns no facts, so the form opens
- * for a person to fill. The read of a guide's conversations (FA-A.15) proposes nothing. Nothing leaves the machine.
+ * for a person to fill. The read of a guide's conversations (FA-A.15) proposes nothing. The read of a
+ * client's offer file (FA-A.36) takes lines like "House: the lodge". Nothing leaves the machine.
  *
  * Production refuses to start with the flag set — see assertNoProviderFakeInProduction() in src/lib/env.ts.
  *
@@ -16,6 +17,8 @@ import type Stripe from 'stripe'
 import type { AskGuideFacts } from '@fa/core/ai/read-guide-facts'
 import type { AskLocationFacts } from '@fa/core/ai/read-location-facts'
 import type { AskModel } from '@fa/core/ai/read-offer'
+import type { AskOfferFile, OfferFileEntry } from '@fa/core/ai/read-offer-file'
+import { OFFER_FIELD_LABELS, OFFER_FIELDS } from '@fa/core/offers/fields'
 
 export function areProvidersFaked(): boolean {
   return process.env.PROVIDERS_DEV_FAKE === '1'
@@ -82,4 +85,18 @@ export const fakeGuideFacts: AskGuideFacts = async () => {
 export const fakeLocationFacts: AskLocationFacts = async () => {
   console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: location facts read')
   return { answer: { items: [] }, usage: { inputTokens: 0, outputTokens: 0 }, model: 'fake' }
+}
+
+/**
+ * The read of a client's offer file (FA-A.36): each line "House: the lodge" is a value of that field, by
+ * the name it has on the card; the same name on more lines gives options. The quotes are checked as real ones are.
+ */
+export const fakeOfferFile: AskOfferFile = async ({ text }) => {
+  console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: offer file read')
+  const lines = text.split('\n').map(l => l.trim())
+  const answer = Object.fromEntries(OFFER_FIELDS.map(field => [field, lines.flatMap((l): OfferFileEntry[] => {
+    const label = `${OFFER_FIELD_LABELS[field]}: `
+    return l.startsWith(label) ? [{ value: l.slice(label.length), quotes: [l] }] : []
+  })]))
+  return { answer, usage: { inputTokens: 0, outputTokens: 0 }, model: 'fake' }
 }
