@@ -9,7 +9,7 @@
 import type Stripe from 'stripe'
 import type { DbClient } from '@fa/db/db-client'
 import { readAll, PAGE } from '@fa/db/read-all'
-import { recordStripeRefund } from './refunds'
+import { recordStripeRefund, type StripeRefund } from './refunds'
 
 type Source = 'webhook' | 'backfill' | 'cron'
 
@@ -25,32 +25,50 @@ export interface SyncResult {
 const idOf = (value: string | { id: string } | null) => (typeof value === 'string' ? value : value?.id ?? null)
 const isoOf = (seconds: number) => new Date(seconds * 1000).toISOString()
 
-/** The fee and the refunds of the payment behind one checkout session, saved on its inquiry. */
-export async function syncStripePayment(db: DbClient, stripe: Stripe, inquiryId: string, sessionId: string, source: Source): Promise<SyncResult> {
+export interface PaymentInStripe {
+  /** `pending`: not settled yet; null: no charge. */
+  fee:     { id: string; cents: number; currency: string; chargedAt: string } | 'pending' | null
+  refunds: Pick<StripeRefund, 'refundId' | 'cents' | 'currency' | 'refundedAt' | 'failed'>[]
+}
+
+/** The payment behind one checkout session as Stripe holds it now. Reads only. */
+export async function readStripePayment(stripe: Stripe, sessionId: string): Promise<PaymentInStripe> {
   const session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ['payment_intent.latest_charge.balance_transaction'] })
   const intent = session.payment_intent
-  const result: SyncResult = { fee: 'none', refunds: 0, refused: 0 }
-  if (intent == null || typeof intent === 'string') return result
+  if (intent == null || typeof intent === 'string') return { fee: null, refunds: [] }
 
+  let fee: PaymentInStripe['fee'] = null
   const charge = intent.latest_charge
   if (charge != null && typeof charge !== 'string') {
     const settled = charge.balance_transaction
-    if (settled == null || typeof settled === 'string') result.fee = 'pending'
-    else {
-      const { data, error } = await db.rpc('record_payment_fee', {
-        p_inquiry_id: inquiryId, p_stripe_session_id: sessionId, p_balance_transaction_id: settled.id,
-        p_fee_cents: settled.fee, p_currency: settled.currency, p_charged_at: isoOf(charge.created),
-      })
-      if (error != null) throw new Error(`stripe fee: ${error.message}`)
-      result.fee = data ? 'saved' : 'unchanged'
-    }
+    fee = settled == null || typeof settled === 'string'
+      ? 'pending'
+      : { id: settled.id, cents: settled.fee, currency: settled.currency, chargedAt: isoOf(charge.created) }
   }
-
+  const refunds: PaymentInStripe['refunds'] = []
   for await (const refund of stripe.refunds.list({ payment_intent: intent.id, limit: 100 })) {
-    const saved = await recordStripeRefund(db, {
-      inquiryId, sessionId, refundId: refund.id, cents: refund.amount, currency: refund.currency, refundedAt: isoOf(refund.created),
+    refunds.push({
+      refundId: refund.id, cents: refund.amount, currency: refund.currency, refundedAt: isoOf(refund.created),
       failed: refund.status === 'failed' || refund.status === 'canceled',
-    }, source)
+    })
+  }
+  return { fee, refunds }
+}
+
+/** The fee and the refunds of the payment behind one checkout session, saved on its inquiry. */
+export async function syncStripePayment(db: DbClient, stripe: Stripe, inquiryId: string, sessionId: string, source: Source): Promise<SyncResult> {
+  const { fee, refunds } = await readStripePayment(stripe, sessionId)
+  const result: SyncResult = { fee: fee === 'pending' ? 'pending' : 'none', refunds: 0, refused: 0 }
+  if (fee != null && fee !== 'pending') {
+    const { data, error } = await db.rpc('record_payment_fee', {
+      p_inquiry_id: inquiryId, p_stripe_session_id: sessionId, p_balance_transaction_id: fee.id,
+      p_fee_cents: fee.cents, p_currency: fee.currency, p_charged_at: fee.chargedAt,
+    })
+    if (error != null) throw new Error(`stripe fee: ${error.message}`)
+    result.fee = data ? 'saved' : 'unchanged'
+  }
+  for (const refund of refunds) {
+    const saved = await recordStripeRefund(db, { inquiryId, sessionId, ...refund }, source)
     if (saved === 'refused') result.refused++
     else if (saved === 'recorded' || saved === 'failed') result.refunds++
   }

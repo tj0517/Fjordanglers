@@ -47,6 +47,10 @@
       "browser": null,
       "default": "./src/messages/*.ts"
     },
+    "./money/backfill": {
+      "browser": null,
+      "default": "./src/money/backfill.ts"
+    },
     "./money/daily": {
       "browser": null,
       "default": "./src/money/daily.ts"
