@@ -3,7 +3,7 @@ import type { AdsRow } from '@fa/core/money/screens'
 import { PeriodPicker } from '@/components/numbers/period-picker'
 import { SECTION_TITLE } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
-import { RIGHT, ROW_HEAD, TD, TH, Table } from '@/components/ui/table'
+import { RIGHT, ROW, ROWS, ROW_HEAD, TD, TH, Table } from '@/components/ui/table'
 import { dayText, euros, leftOut } from '@/lib/money-text'
 import { CampaignCountry } from './campaign-country'
 
@@ -28,7 +28,8 @@ export function AdsScreen({ data, year }: { data: Ads; year: string }) {
         actions={<PeriodPicker path="/ads" value={period.key} from={period.from} to={period.to} tab={null} />}
       />
       <PageBody>
-        <Table data-table="ads" className="min-w-[760px]">
+        <AdsBlocks rows={data.rows} />
+        <div className="hidden lg:block"><Table data-table="ads" className="min-w-[760px]">
           <thead>
             <tr>
               <th scope="col" className={TH}>Country</th>
@@ -43,7 +44,7 @@ export function AdsScreen({ data, year }: { data: Ads; year: string }) {
               </tr>
             ))}
           </tbody>
-        </Table>
+        </Table></div>
         <p className="text-[12.5px] text-muted">
           Inquiries count on the day they came in, bookings and earnings on the day of payment, unlike in Numbers.
           {data.noRate > 0 && ` ${leftOut(data.noRate)}`}
@@ -66,5 +67,25 @@ export function AdsScreen({ data, year }: { data: Ads; year: string }) {
         )}
       </PageBody>
     </>
+  )
+}
+
+/** The same rows on a phone: a block per country with every number in it, nothing beyond the edge (tj 2026-12-25). */
+function AdsBlocks({ rows }: { rows: AdsRow[] }) {
+  return (
+    <ul className={`${ROWS} lg:hidden`} data-list="ads">
+      {rows.map(row => (
+        <li key={row.country} className={ROW} data-country={row.country ?? NOT_ASSIGNED}>
+          <h2 className="font-semibold">{row.country ?? NOT_ASSIGNED}</h2>
+          <dl className="flex flex-col gap-1">
+            {COLUMNS.map(([label, of]) => (
+              <div key={label} className="flex items-baseline justify-between gap-3">
+                <dt className="text-muted">{label}</dt><dd className="text-right">{of(row)}</dd>
+              </div>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ul>
   )
 }

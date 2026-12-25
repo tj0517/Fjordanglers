@@ -6,6 +6,7 @@
  */
 import type Stripe from 'stripe'
 import type { DbClient } from '@fa/db/db-client'
+import { PAGE, readAll } from '@fa/db/read-all'
 import { warsawDayOf } from '../numbers/funnel'
 import { fillDailyRates, missingRateDays, type FetchRates } from './rates'
 import { payoutFees, readStripePayment, savePayoutFees, stripeDeposits, syncStripePayment, type PayoutFee } from './stripe-sync'
@@ -18,6 +19,11 @@ export interface BackfillPlan {
   paymentFees: { count: number; pending: number; cents: Record<string, number> }
   /** Refunds not recorded yet, without saying whose. */
   refunds:     { cents: number; currency: string; on: string; failed: boolean }[]
+  /**
+   * Refunded in full in Stripe, yet partial here: the saved deposit is higher than what Stripe took, and
+   * the saved amount counts. They stay bookings with `leftCents` earned. Of all deposits, also on a later run.
+   */
+  fullOnlyInStripe: { savedCents: number; chargedCents: number; refundedCents: number; leftCents: number; currency: string }[]
   payoutFees:  PayoutFee[]
   rateDays:    { count: number; from: string | null; to: string | null }
   /** Fixed fees without months, with the months proposed for them ('YYYY-MM'). */
@@ -36,10 +42,22 @@ async function feesWithoutMonths(db: DbClient): Promise<FeeMonths[]> {
   }))
 }
 
+/** The saved deposits, with what was marked as refunded by hand. */
+async function savedDeposits(db: DbClient) {
+  const rows = await readAll(after => db.from('inquiries').select('id, deposit_amount_cents, deposit_currency, deposit_refunds(amount_cents, stripe_refund_id, taken_back_at)')
+    .not('deposit_paid_at', 'is', null).gt('id', after).order('id').limit(PAGE))
+  return new Map(rows.map(r => [r.id, {
+    cents: r.deposit_amount_cents, currency: r.deposit_currency,
+    byHand: r.deposit_refunds.reduce((sum, f) => sum + (f.stripe_refund_id == null && f.taken_back_at == null ? f.amount_cents : 0), 0),
+  }]))
+}
+
+const sumOf = (refunds: { cents: number }[]) => refunds.reduce((sum, r) => sum + r.cents, 0)
+
 export async function planBackfill(db: DbClient, stripe: Stripe): Promise<BackfillPlan> {
-  const [deposits, missingFee, payouts, days, fixedFees, savedFees, savedRefunds] = await Promise.all([
+  const [deposits, missingFee, payouts, days, fixedFees, saved, savedFees, savedRefunds] = await Promise.all([
     stripeDeposits(db, { onlyWithoutFee: false }), stripeDeposits(db, { onlyWithoutFee: true }), payoutFees(stripe, null),
-    missingRateDays(db), feesWithoutMonths(db),
+    missingRateDays(db), feesWithoutMonths(db), savedDeposits(db),
     db.from('stripe_fees').select('balance_transaction_id').is('inquiry_id', null),
     db.from('deposit_refunds').select('stripe_refund_id').not('stripe_refund_id', 'is', null),
   ])
@@ -52,17 +70,26 @@ export async function planBackfill(db: DbClient, stripe: Stripe): Promise<Backfi
     deposits, fixedFees,
     paymentFees: { count: 0, pending: 0, cents: {} },
     refunds:     [],
+    fullOnlyInStripe: [],
     payoutFees:  payouts.filter(f => !knownPayouts.has(f.id)),
     rateDays:    { count: days.length, from: days[0] ?? null, to: days.at(-1) ?? null },
   }
   for (const { inquiryId, sessionId } of deposits) {
-    const { fee, refunds } = await readStripePayment(stripe, sessionId)
+    const { charged, fee, refunds } = await readStripePayment(stripe, sessionId)
     if (withoutFee.has(inquiryId) && fee === 'pending') plan.paymentFees.pending++
     else if (withoutFee.has(inquiryId) && fee != null && fee !== 'pending') {
       plan.paymentFees.count++
       addTo(plan.paymentFees.cents, fee.currency.toUpperCase(), fee.cents)
     }
     for (const r of refunds) if (!knownRefunds.has(r.refundId)) plan.refunds.push({ cents: r.cents, currency: r.currency.toUpperCase(), on: warsawDayOf(r.refundedAt), failed: r.failed })
+
+    const deposit = saved.get(inquiryId)
+    const refundedCents = sumOf(refunds.filter(r => !r.failed))
+    if (deposit?.cents == null || charged == null || refundedCents === 0 || refundedCents < charged.cents) continue
+    const leftCents = deposit.cents - refundedCents - deposit.byHand
+    if (leftCents > 0 && charged.currency.toUpperCase() === deposit.currency) {
+      plan.fullOnlyInStripe.push({ savedCents: deposit.cents, chargedCents: charged.cents, refundedCents, leftCents, currency: deposit.currency })
+    }
   }
   return plan
 }

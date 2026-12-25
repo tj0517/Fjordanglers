@@ -26,6 +26,8 @@ const idOf = (value: string | { id: string } | null) => (typeof value === 'strin
 const isoOf = (seconds: number) => new Date(seconds * 1000).toISOString()
 
 export interface PaymentInStripe {
+  /** What the client paid; null: no charge. */
+  charged: { cents: number; currency: string } | null
   /** `pending`: not settled yet; null: no charge. */
   fee:     { id: string; cents: number; currency: string; chargedAt: string } | 'pending' | null
   refunds: Pick<StripeRefund, 'refundId' | 'cents' | 'currency' | 'refundedAt' | 'failed'>[]
@@ -35,11 +37,13 @@ export interface PaymentInStripe {
 export async function readStripePayment(stripe: Stripe, sessionId: string): Promise<PaymentInStripe> {
   const session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ['payment_intent.latest_charge.balance_transaction'] })
   const intent = session.payment_intent
-  if (intent == null || typeof intent === 'string') return { fee: null, refunds: [] }
+  if (intent == null || typeof intent === 'string') return { charged: null, fee: null, refunds: [] }
 
+  let charged: PaymentInStripe['charged'] = null
   let fee: PaymentInStripe['fee'] = null
   const charge = intent.latest_charge
   if (charge != null && typeof charge !== 'string') {
+    charged = { cents: charge.amount, currency: charge.currency }
     const settled = charge.balance_transaction
     fee = settled == null || typeof settled === 'string'
       ? 'pending'
@@ -52,7 +56,7 @@ export async function readStripePayment(stripe: Stripe, sessionId: string): Prom
       failed: refund.status === 'failed' || refund.status === 'canceled',
     })
   }
-  return { fee, refunds }
+  return { charged, fee, refunds }
 }
 
 /** The fee and the refunds of the payment behind one checkout session, saved on its inquiry. */

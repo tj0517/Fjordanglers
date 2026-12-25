@@ -52,6 +52,11 @@ console.log(`Deposits paid through Stripe: ${plan.deposits.length}`)
 console.log(`  fees to save: ${plan.paymentFees.count} (${money(plan.paymentFees.cents)}), not known yet: ${plan.paymentFees.pending}`)
 console.log(`  refunds to save: ${plan.refunds.length}`)
 for (const r of plan.refunds) console.log(`    ${(r.cents / 100).toFixed(2)} ${r.currency} on ${r.on}${r.failed ? ' (did not go through, will not count)' : ''}`)
+console.log(`  refunded in full in Stripe, only in part here (the saved deposit is higher): ${plan.fullOnlyInStripe.length}`)
+for (const d of plan.fullOnlyInStripe) {
+  const [saved, charged, refunded, left] = [d.savedCents, d.chargedCents, d.refundedCents, d.leftCents].map(c => (c / 100).toFixed(2))
+  console.log(`    saved ${saved}, taken by Stripe ${charged}, refunded ${refunded}: ${left} ${d.currency} stays as earned, and the booking stays`)
+}
 console.log(`Payout fees to save: ${plan.payoutFees.length} (${money(payoutSums)})`)
 console.log(`Days without an exchange rate: ${plan.rateDays.count}${plan.rateDays.from == null ? '' : ` (${plan.rateDays.from} to ${plan.rateDays.to})`}`)
 

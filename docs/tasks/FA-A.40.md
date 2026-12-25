@@ -76,6 +76,7 @@ Not assigned …
 ```
 - Jeden wiersz na kraj, okres wybiera się jak w Numbers. Chile i Argentyna to razem Patagonia. Ostatni wiersz to „Not assigned”.
 - Rezerwacje pokazane dwa razy: wszystkie z kraju i te, które na pewno przyszły z reklamy; tak samo koszt jednej rezerwacji.
+- Na telefonie każdy kraj to osobny blok ze wszystkimi liczbami; nic nie chowa się za krawędzią i nic nie przewija się w bok. „Not assigned” jest ostatni. Na komputerze zostaje tabela (tj 2026-12-25).
 - Kampanii bez kraju nie ukrywamy: są w „Not assigned”, tj wskazuje im kraj.
 - Jedno zdanie mówi, że zapytania liczą się w dniu wpłynięcia, a rezerwacje i zarobek w dniu wpłaty, inaczej niż w Numbers.
 
@@ -172,3 +173,10 @@ supabase db diff --local   # diff pusty
 - Zwrot zrobiony w Stripe i zaznaczony też ręcznie: liczą się oba, karta ostrzega o dwóch identycznych zwrotach, a kwoty są znów dobre po cofnięciu ręcznego wpisu. Bez zmiany bazy.
 - Odrzucony zwrot ze Stripe ma być widoczny w panelu i zapisać się po „Take back” bez nowego zdarzenia ze Stripe.
 - `updateFixedCost` w starym panelu zmienia przeszłe miesiące: nie naprawiamy, kwoty zmienia się tylko w nowym panelu.
+
+**2026-12-25, tj, po podglądzie:**
+- Ekrany, zwrot na karcie, treść obu ostrzeżeń, lista na górze Finances i miejsce w menu przyjęte.
+- Ads na telefonie: każdy kraj to osobny blok ze wszystkimi liczbami, bez przewijania w bok. Na komputerze tabela bez zmian.
+- Po pełnym zwrocie panel ma sam zmieniać fazę na Cancelled, ale w osobnym zadaniu (`docs/deferred-tasks.md`).
+- Skrypt w podglądzie podaje też, ile zwrotów pełnych w Stripe wygląda tu na częściowe, bo zapisana zaliczka jest wyższa niż pobrana.
+- Kolejność na prodzie: zdarzenia zwrotów w Stripe, podgląd skryptu, zgoda tj, zapis.
