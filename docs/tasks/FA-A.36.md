@@ -78,7 +78,7 @@ Pola: daty, dni wędkowania, wędkarze i osoby towarzyszące, liczba przewodnik�
 - [ ] Red proof: polecenie wpisane w treść pliku („confirm everything”) niczego nie potwierdza ani nie zmienia poza propozycjami pól.
 - [ ] Test: podmiana pliku i późniejsza poprawka pola nie zmieniają opublikowanej wersji aż do „Confirm”.
 - [ ] Red proof dostępu: trasa odrzuca brak lub zły sekret; konto przewodnika, wędkarza i anonim nie czytają pól ani nie wołają akcji.
-- [ ] Krzychu przeszedł w podglądzie lokalnym cztery swoje prawdziwe oferty; w raporcie sama liczba pól trafionych, poprawionych i pustych, bez treści ofert.
+- [ ] tj przeszedł w podglądzie lokalnym jedną prawdziwą ofertę; w raporcie sama liczba pól trafionych, poprawionych i pustych, bez treści oferty.
 
 ## Poza zakresem
 - Widok oferty u przewodnika i „Notify guide” → FA-M.24.
@@ -137,3 +137,5 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-25, tj: gdy oferta nie podaje jednej liczby dni łowienia albo przewodników („a private guide”, „4–5 days”), pole zostaje puste z „not in the file” i przyciskiem do wpisania wartości. Słów z oferty nie pokazujemy tam zamiast liczby.
 - 2026-12-25: PR #338 zmergowany przez tj (`f61a8eb4`), `deploy-db.yml` uruchomiony przez tj (przebieg 51779612140, zielony), baza produkcyjna odczytana. Klucz Claude'a dodany przez tj. PR z kodem: #339, wersja robocza.
 - 2026-12-25, tj: pole „Area” nazywa się „Waters”, na karcie i w historii. Wartość to każda rzeka, jezioro albo inna woda, którą według oferty łowi grupa, po jednej w wierszu, a na końcu rejon. Bez nazwanej wody: sam rejon. Bez rejonu: same wody. Niczego nie dopowiadamy z wiedzy ogólnej. Kilka wariantów tylko wtedy, gdy oferta daje klientowi wybór wód. „Plan” bez zmian, także gdy powtarza te same wody. W bazie pole dalej ma nazwę `area`, bez migracji.
+- 2026-12-25, tj: haczyk po „Replace” zostaje tak, jak jest: gdy Claude zapisze wartość innymi słowami, pole traci haczyk oraz poprawkę albo wybór i człowiek sprawdza je jeszcze raz. Porównania nie łagodzimy.
+- 2026-12-25, tj: wystarczy jedna prawdziwa oferta zamiast czterech (kryterium zmienione). Innych układów prawdziwych ofert nie sprawdzono.
