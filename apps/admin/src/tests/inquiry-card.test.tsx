@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { CardEvent, CardMessage, InquiryCard } from '@fa/core/inquiries/card'
 import type { ClientOffer } from '@fa/core/offers/client-offer'
+import { OFFER_FIELDS, type OfferFieldName } from '@fa/core/offers/fields'
+import type { OfferFieldView, OfferReadingView } from '@fa/core/offers/offer-reading'
 
 vi.mock('@/actions/inquiries', () => ({}))
 vi.mock('@/actions/reply', () => ({}))
 vi.mock('@/actions/client-offer', () => ({}))
+vi.mock('next/navigation', async original => ({ ...await original<typeof import('next/navigation')>(), useRouter: () => ({ refresh: () => {} }) }))
 import { CardHeader } from '@/components/inquiries/card-header'
 import { ClientOfferSection } from '@/components/inquiries/client-offer'
 import { Composer } from '@/components/inquiries/composer'
@@ -181,9 +184,35 @@ it('history: the guide, the voucher and the amount of a paid client (FA-A.34)', 
   ])
 })
 
+it('history: the fields of the client offer (FA-A.36)', () => {
+  const said = (e: CardEvent) => { const { what, details } = eventText(e, NOW); return [what, details] }
+  expect([
+    event('offer.read_started', { payload: { file_id: 'f' } }),
+    event('offer.file_read', { payload: { state: 'done', fields_read: 9 } }),
+    event('offer.file_read', { payload: { state: 'failed', fields_read: 0 } }),
+    event('offer.file_read', { payload: { state: 'no_text', fields_read: 0 } }),
+    event('offer.field_picked', { payload: { field: 'lodging' } }),
+    event('offer.field_typed', { payload: { field: 'dates' } }),
+    event('offer.field_ticked', { payload: { field: 'dates', value: true } }),
+    event('offer.field_ticked', { payload: { field: 'dates', value: false } }),
+    event('offer.published', { payload: { fields: ['dates', 'lodging'] } }),
+  ].map(said)).toEqual([
+    ['Reading the client offer file', null],
+    ['Client offer file read', '9 of 11 fields'],
+    ['Client offer file could not be read', null],
+    ['Client offer file has no text to read', null],
+    ['Client offer: option picked', 'House'],
+    ['Client offer: field typed', 'Dates'],
+    ['Client offer: field confirmed', 'Dates'],
+    ['Client offer: field no longer confirmed', 'Dates'],
+    ['Client offer confirmed for the guide', 'Dates · House'],
+  ])
+})
+
 describe('the client offer (FA-A.35)', () => {
   const file = (name: string) => ({ id: name, name, size: 1000, by: 'Krzysztof', at: '2026-12-23T13:10:00Z' })
-  const section = (offer: ClientOffer) => renderToStaticMarkup(<ClientOfferSection inquiryId="a" offer={offer} now={NOW} />)
+  const section = (offer: ClientOffer, reading: OfferReadingView | null = null) =>
+    renderToStaticMarkup(<ClientOfferSection inquiryId="a" offer={offer} reading={reading} now={NOW} />)
   const text = (html: string) => html.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|')
 
   it('off: only the checkbox, also when there are files', () => {
@@ -199,6 +228,61 @@ describe('the client offer (FA-A.35)', () => {
     expect(said).toContain('|Offer.pdf| · Krzysztof · 23 Dec, 14:10|Replace|Remove|')
     expect(said).toContain('|Previous files (1)|Old.pdf| · Krzysztof · 23 Dec, 14:10|')
   })
+  describe('the fields read from the file (FA-A.36)', () => {
+    const option = (value: string) => ({ value, passages: [{ quote: value, page: 1 }] })
+    const reading = (change: Partial<OfferReadingView>, fields: Partial<Record<OfferFieldName, Partial<OfferFieldView>>> = {}): OfferReadingView => ({
+      state: 'done', rev: 3, published: null, confirmed: null, ...change,
+      fields: OFFER_FIELDS.map(field => ({ field, rev: 1, value: null, options: [], picked: null, typed: null, ticked: false, changed: false, ...fields[field] })),
+    })
+    const shown = (change: Partial<OfferReadingView>, fields?: Parameters<typeof reading>[1]) =>
+      section({ on: true, current: file('Offer.pdf'), previous: [] }, reading(change, fields))
+    const confirmButton = (html: string) => /<button[^>]*>Confirm</.exec(html)?.[0] ?? null
+
+    it('a value, a choice and a field that is not in the file, with the count of ticks', () => {
+      const html = shown({}, {
+        dates: { value: '2027-05-06/2027-05-09', ticked: true }, lodging: { options: [option('Farm'), option('Lodge')] },
+        area: { value: '<b>North</b>', typed: { by: 'Krzysztof' } },
+      })
+      const said = text(html)
+      expect(said).toContain('|Read from the file|1 of 11 confirmed|')
+      expect(said).toContain('|Dates|6–9 May 2027|')
+      expect(said).toContain('|House|2 options in the file|Pick one|')
+      expect(said).toContain('|Pick-up|not in the file|Fill in|')
+      expect(said).toContain('typed by Krzysztof')
+      expect(html).toContain('&lt;b&gt;North')
+      expect(html.match(/type="checkbox"/g)).toHaveLength(3) // the marker and the two fields with a value
+      expect(confirmButton(html)).not.toMatch(/disabled=""/)
+    })
+    it('"Confirm" is off with no tick, and when the guide has exactly this', () => {
+      expect(confirmButton(shown({}, { area: { value: 'North' } }))).toMatch(/disabled=""/)
+      const same = { published: { at: '2026-12-23T13:10:00Z', thisFile: true } }
+      expect(confirmButton(shown(same, { area: { value: 'North', ticked: true } }))).toMatch(/disabled=""/)
+      const changed = shown(same, { area: { value: 'South', ticked: true, changed: true } })
+      expect(confirmButton(changed)).not.toMatch(/disabled=""/)
+      expect(text(changed)).toContain('Changed since the guide’s version')
+    })
+    it('what the card warns about', () => {
+      const said = text(shown({ confirmed: { start: '2027-05-06', end: '2027-05-09' }, published: { at: '2026-12-23T13:10:00Z', thisFile: false } }, {
+        dates: { value: '2027-05-07/2027-05-10' }, included: { value: 'A flight worth €200' },
+      }))
+      expect(said).toContain('New file, not confirmed. The guide still sees the version from 23 Dec.')
+      expect(said).toContain('Differs from the confirmed dates (6–9 May)')
+      expect(said).toContain('This text mentions a price. The guide will see it.')
+    })
+    it('being read, failed, and without text', () => {
+      const waiting = text(shown({ state: 'reading' }))
+      expect(waiting).toContain('Reading the file…')
+      expect(waiting).not.toMatch(/confirmed|Confirm|Fill in/)
+      const failed = text(shown({ state: 'failed' }))
+      expect(failed).toContain('|Couldn’t read the file. Fill in the fields or try again.|Try again|')
+      expect(failed).toContain('|Dates|Fill in|')
+      expect(failed).not.toContain('not in the file')
+      const scan = text(shown({ state: 'no_text' }))
+      expect(scan).toContain('This file has no text we can read. Fill in the fields or upload a version with text.')
+      expect(scan).not.toContain('Try again')
+    })
+  })
+
   it('"Attach offer" is in the reply only when there is an offer to attach; "Attach file" always', () => {
     const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} offer={offer} />)
     expect(reply(null)).not.toContain('Attach offer')
