@@ -51,6 +51,12 @@ const BASE: BaseFilterParams = {
 // ─── applyBaseFilters ─────────────────────────────────────────────────────────
 
 describe('applyBaseFilters', () => {
+  it('a client without an e-mail (FA-A.37) is found by name and does not break a search', () => {
+    const rows = [makeRow({ id: 'instagram', angler_name: 'Bo Sample', angler_email: null }), makeRow({ id: 'mail' })]
+    expect(applyBaseFilters(rows, { ...BASE, q: 'bo sam' }).map(r => r.id)).toEqual(['instagram'])
+    expect(applyBaseFilters(rows, { ...BASE, q: 'test@example' }).map(r => r.id)).toEqual(['mail'])
+  })
+
   // Criterion 2: calendar rows must NOT be filtered by created_at date range.
   // If this test fails, it means from/to were accidentally added to base filters.
   it('does not exclude rows by created_at — from/to are list-only', () => {

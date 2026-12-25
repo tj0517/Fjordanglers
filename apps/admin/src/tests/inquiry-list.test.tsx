@@ -121,6 +121,12 @@ describe('the screen', () => {
     expect(rowOf(render([item('anna', { lastMessage: { from, channel: 'email', text: 'Hi' } })], 'tab=active'), 'anna')).toContain(`>${author}: “Hi”<`)
   })
 
+  it.each([['form', 'Inquiry form', 'lucide-file-text'], ['typed', 'First message', 'lucide-pencil']] as const)('no message yet: the text of the inquiry (%s) has the icon "%s"', (channel, label, icon) => {
+    const row = rowOf(render([item('anna', { lastMessage: { from: 'client', channel, text: 'Hi' } })], 'tab=active'), 'anna')
+    expect(row).toContain(`aria-label="${label}"`)
+    expect(row).toContain(icon)
+  })
+
   it('what is unknown is left out: no label, separator or dash', () => {
     const row = rowOf(render([item('anna', { country: null, tripLength: null, partySize: 1 })], 'tab=active'), 'anna')
     expect(row).toContain('>1 angler<')

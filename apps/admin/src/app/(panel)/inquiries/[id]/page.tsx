@@ -23,6 +23,7 @@ import { Thread } from '@/components/inquiries/thread'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { ErrorBox } from '@/components/ui/states'
 import { pickTab } from '@/components/ui/tabs'
+import { ownerCaller } from '@/lib/auth'
 import { carriedOf, listAddressOf } from '@/lib/inquiry-list'
 import type { NoticeView } from '@/lib/offer-notice'
 import { readNoticeView } from '@/lib/offer-notice-read'
@@ -69,7 +70,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
   const now = Date.now()
   return (
     <>
-      <CardHeader card={card} now={now} back={back}
+      <CardHeader card={card} now={now} back={back} owner={(await ownerCaller()) != null}
         tabs={<CardTabs id={card.id} active={tab} messages={card.thread.length} keep={carriedOf(query)} />} />
       <PageBody>
         {tab === 'conversation' && sms != null && (
@@ -77,7 +78,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-6">
               <div className="min-w-0"><Thread inquiryId={card.id} messages={card.thread} now={now} /></div>
               <div className="min-w-0">
-                <Composer inquiryId={card.id} sms={sms} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
+                <Composer inquiryId={card.id} sms={sms} hasEmail={card.email != null} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
                 {clientOffer == null && <ErrorText>{CLIENT_OFFER_FAILED}</ErrorText>}
               </div>
             </div>

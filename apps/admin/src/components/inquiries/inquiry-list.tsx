@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/states'
 import { Table, TH } from '@/components/ui/table'
 import { Tabs } from '@/components/ui/tabs'
 import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, keptOf, LIST_TABS, readFilters, silenceTexts, tripText, type InquiryFilters, type ListTab } from '@/lib/inquiry-list'
+import { AddConversation } from './add-conversation'
 import { AUTHORS, ChannelIcon } from './message-meta'
 import { MissingMarks } from './missing-marks'
 
@@ -69,6 +70,7 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
         tabs={<Tabs path="/inquiries" active={tab} keep={keptOf(filters)} onPick={open} items={LIST_TABS.map(key => ({ key, label: TAB_LABELS[key], count: tabs[key].length, note: NOTED[key]?.(tabs[key]) }))} />}
       />
       <PageBody>
+        <AddConversation inquiries={inquiries} now={now} />
         <div className="flex flex-wrap items-center gap-2">
           <input type="search" aria-label="Search by name or e-mail" placeholder="Search by name or e-mail" className={`${INPUT} lg:w-80`} value={filters.q} onChange={e => change({ q: e.target.value })} />
           <select aria-label="Phase" className={`${INPUT} min-w-0 flex-1 lg:w-[170px] lg:flex-none`} value={filters.phase} onChange={e => change({ phase: e.target.value })}>

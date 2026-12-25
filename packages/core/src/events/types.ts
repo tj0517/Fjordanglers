@@ -21,9 +21,10 @@ export type EventChannel = typeof EVENT_CHANNELS[number]
 
 /**
  * How the row got here. Metrics must be able to tell an event the app produced from
- * one a backfill guessed, so this is never optional.
+ * one a backfill guessed, so this is never optional. `import`: a real message with its real time, copied
+ * from a screenshot by a person (FA-A.37).
  */
-export const EVENT_SOURCES = ['app', 'webhook', 'cron', 'backfill'] as const
+export const EVENT_SOURCES = ['app', 'webhook', 'cron', 'backfill', 'import'] as const
 export type EventSource = typeof EVENT_SOURCES[number]
 
 // ─── Types emitted from stage 1 ───────────────────────────────────────────────
@@ -32,7 +33,9 @@ const EMITTED_EVENT_TYPES = [
   'inquiry.created',          // core.inquiries.create
   'inquiry.qualified_set',    // classification + correction (FA-1.04)
   'message.sent',             // sending from the thread (FA-1.12)
-  'message.received',         // webhooks + matching from unmatched_messages (FA-1.12)
+  'message.received',         // webhooks + matching from unmatched_messages (FA-1.12); source import: from a screenshot (FA-A.37), payload: added_by
+  'conversation.added',       // a person adds messages from screenshots (FA-A.37, add_conversation_messages / create_inquiry_from_panel, same transaction); payload: channel, messages (how many)
+  'inquiry.contact_added',    // a person adds an e-mail to an inquiry without one (FA-A.37, set_inquiry_email, same transaction); payload: field ('email'), never the address
   'guide.contacted',          // first outbound message to a guide on this inquiry (FA-1.12)
   'guide.offer_received',     // admin marks an inbound guide message as "this is the offer" (FA-1.12)
   'offer.presented',          // outbound message to the angler marked "presents an offer" (FA-1.12)
@@ -70,6 +73,8 @@ const EMITTED_EVENT_TYPES = [
                               // payload: refund_id, amount_cents, currency, refunded_on ('YYYY-MM-DD'), stripe_refund_id when made in Stripe; phase unchanged
   'payment.refund_taken_back', // the owner takes back a refund marked by mistake (FA-A.40, take_back_refund, same transaction); payload: refund_id, amount_cents, currency, refunded_on
   'payment.refund_failed',    // Stripe reports that a refund did not go through, so it does not count (FA-A.40, record_stripe_refund, same transaction); payload as payment.refunded
+  'payment.refund_refused',   // the database refused a Stripe refund that does not fit the deposit (FA-A.40), once per refund: more than what is left, another currency, before the payment;
+                              // payload: stripe_refund_id, stripe_session_id, amount_cents, currency, refunded_at, reason. Open until deposit_refunds has that stripe_refund_id
   'guide.notified_paid',      // message to the guide marked "told about the deposit" (FA-1.12)
   'contacts.exchanged',       // contacts sent to both sides (FA-1.12); sets the handover tick, phase unchanged (FA-A.20)
   'status.changed',           // transition(); payload: reason, facts (FunnelFacts), evidence_message_id when the AI did it (FA-A.21), postponed_until when to_status = postponed (FA-A.20)

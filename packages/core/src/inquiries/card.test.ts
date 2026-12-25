@@ -45,6 +45,11 @@ describe('the conversation', () => {
     ])
   })
 
+  it.each([['web_form', 'form'], [null, 'form'], ['manual', 'typed']] as const)('an inquiry with the source %s starts with the kind "%s" (FA-A.37)', async (source, channel) => {
+    const { thread } = await card(await make({ row: { message: 'Hello', source }, messages: [message('client', 1)] }))
+    expect(thread.map(m => m.channel)).toEqual([channel, 'email'])
+  })
+
   it('the form stays first when a message has an earlier date, and the text is never cut', async () => {
     const long = 'word '.repeat(4000)
     const { thread } = await card(await make({ row: { message: 'Form', created_at: at(5) }, messages: [message('client', 1, { body: long })] }))

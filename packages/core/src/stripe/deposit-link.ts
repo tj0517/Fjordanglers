@@ -72,7 +72,8 @@ export async function switchOffInquiryLink(
 }
 
 export type CreateDepositLinkResult =
-  | { success: true;  url: string; draftId?: string; draftError?: string }
+  /** `noEmail`: the client has no e-mail yet, so no message was drafted (FA-A.37). */
+  | { success: true;  url: string; draftId?: string; draftError?: string; noEmail?: true }
   | { success: false; error: string }
 
 /**
@@ -249,7 +250,8 @@ export async function createDepositLink(
   // If the draft fails, the link is still valid and visible on the card (O-23).
   let draftId:    string | undefined
   let draftError: string | undefined
-  if (deps.ai != null) {
+  const noEmail = deps.ai != null && !inq.angler_email?.trim()
+  if (deps.ai != null && !noEmail) {
     try {
       const amountString = formatDepositAmount(amountCents, currency)
 
@@ -346,7 +348,7 @@ export async function createDepositLink(
     }
   }
 
-  return { success: true, url: paymentLink.url, draftId, draftError }
+  return { success: true, url: paymentLink.url, draftId, draftError, ...(noEmail ? { noEmail } : {}) }
 }
 
 /**

@@ -21,8 +21,8 @@ import { closedRequestsOf, eventText, eventWho } from '@/lib/inquiry-history'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const CARD: InquiryCard = {
-  id: 'a', name: 'John P.', email: 'john@example.test', phone: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
-  depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null,
+  id: 'a', name: 'John P.', email: 'john@example.test', phone: null, instagram: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
+  depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null, refunds: [], twinRefunds: [], refusedRefunds: [], refundable: null,
   summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
@@ -91,8 +91,12 @@ describe('the conversation', () => {
     expect(html).toContain(`>${author}</span>`)
     expect(html).toContain('12 Dec, 14:02')
   })
-  it('the form is "Inquiry form"', () => {
-    expect(thread(message({ channel: 'form' }))).toContain('>Inquiry form</span>')
+  it.each([['form', 'Inquiry form', 'lucide-file-text'], ['typed', 'First message', 'lucide-pencil']] as const)('the text of the inquiry (%s) is "%s", with its icon', (channel, label, icon) => {
+    const html = thread(message({ channel }))
+    expect(html).toContain(`>${label}</span>`)
+    expect(html).toContain(`aria-label="${label}"`)
+    expect(html).toContain(icon)
+    expect(html).not.toContain('>Client</span>')
   })
   it('a long message is collapsed, except the last one; a short one never', () => {
     const long = 'word '.repeat(300)
@@ -317,7 +321,7 @@ describe('the client offer (FA-A.35)', () => {
   })
 
   it('"Attach offer" is in the reply only when there is an offer to attach; "Attach file" always', () => {
-    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} offer={offer} />)
+    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} hasEmail offer={offer} />)
     expect(reply(null)).not.toContain('Attach offer')
     expect(reply(null)).toContain('Attach file')
     expect(reply(file('Offer.pdf'))).toContain('Attach offer')

@@ -42,6 +42,9 @@ const STAGE_OF_STATUS: Record<string, number> = {
   paid: 5, handed_over: 5, deposit_paid: 5, completed: 5,
 }
 
+/** Offer presented or any later phase, the old names included. */
+export const OFFER_STATUSES = Object.keys(STAGE_OF_STATUS).filter(s => STAGE_OF_STATUS[s] >= OFFER_PRESENTED)
+
 export interface Money { cents: number; currency: string }
 
 export interface NumbersInquiry {
@@ -127,7 +130,7 @@ export interface CohortNumbers {
 }
 
 /** The Warsaw calendar day of an instant, 'YYYY-MM-DD'. */
-function warsawDayOf(instant: string): string {
+export function warsawDayOf(instant: string): string {
   return new Date(instant).toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw' })
 }
 
@@ -151,7 +154,7 @@ function factsOf(value: unknown): Record<string, unknown> {
 }
 
 /** The newest facts that answer `has`, newest phase change first. */
-function newestFacts(inquiry: NumbersInquiry, has: (facts: Record<string, unknown>) => boolean) {
+function newestFacts(inquiry: Pick<NumbersInquiry, 'statusChanges'>, has: (facts: Record<string, unknown>) => boolean) {
   return [...inquiry.statusChanges]
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
     .map(c => factsOf(c.facts))
@@ -162,7 +165,7 @@ const text = (value: unknown) => (typeof value === 'string' && value.trim() !== 
 const positiveInt = (value: unknown) => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null)
 const positive = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null)
 
-export function locationOf(inquiry: NumbersInquiry): string {
+export function locationOf(inquiry: Pick<NumbersInquiry, 'statusChanges' | 'tripCountry'>): string {
   const facts = newestFacts(inquiry, f => text(f.location) != null)
   return text(facts?.location) ?? text(inquiry.tripCountry) ?? UNKNOWN_LOCATION
 }

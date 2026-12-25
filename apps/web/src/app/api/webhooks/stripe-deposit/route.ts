@@ -1,7 +1,7 @@
 /**
  * Stripe deposit webhook — /api/webhooks/stripe-deposit
  *
- * Listens for: checkout.session.completed
+ * Listens for: checkout.session.completed, refund.created, refund.updated, refund.failed
  * Identifies inquiry deposit sessions by metadata.payment_type === 'inquiry_deposit'
  *
  * Two metadata paths (D1 — FA-1.16):
@@ -18,8 +18,13 @@
  * Idempotent: UPDATE … WHERE deposit_paid_at IS NULL RETURNING id — only the first
  * writer gets a row back; a second delivery sees 0 rows and returns without emitting.
  *
+ * Then, on every delivery, also a repeated one (FA-A.40): what Stripe took for the payment and what was
+ * refunded, read from Stripe and saved once by the database (@fa/core/money/stripe-sync). The deposit is
+ * recorded before that and stays recorded whatever happens there.
+ *
  * Error handling:
  *   • stripe.paymentLinks.retrieve failure → 500 (Stripe retries; safe due to D2)
+ *   • fee or refund not read or not saved → 500 (Stripe retries; nothing is saved twice)
  *   • All other errors → 200 (logged; no retry needed)
  */
 
@@ -29,6 +34,7 @@ import { funnelDeps, stripe } from '@/lib/core-deps'
 import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
 import { emitEvent } from '@fa/core/events/emit'
+import { depositInquiryOf, syncStripePayment, syncStripeRefund } from '@fa/core/money/stripe-sync'
 import { transitionToPaid } from '@fa/core/inquiries/state'
 import { getInquiryExperience, tripTitleOf } from '@fa/core/inquiries/experience-lookup'
 import {
@@ -71,7 +77,12 @@ export async function POST(req: Request): Promise<Response> {
 
   try {
     if (event.type === 'checkout.session.completed') {
-      await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session)
+      const session = event.data.object
+      const inquiryId = await handleCheckoutCompleted(session)
+      if (inquiryId != null) await orRetry(() => syncStripePayment(createServiceClient(), stripe, inquiryId, session.id, 'webhook'))
+    } else if (event.type === 'refund.created' || event.type === 'refund.updated' || event.type === 'refund.failed') {
+      const refund = event.data.object
+      await orRetry(() => syncStripeRefund(createServiceClient(), stripe, refund))
     }
   } catch (err) {
     console.error('[stripe-deposit/webhook] Handler error:', err)
@@ -83,44 +94,30 @@ export async function POST(req: Request): Promise<Response> {
   return new Response('OK', { status: 200 })
 }
 
+/** A fee or a refund that was not read or saved: Stripe must send the event again. */
+async function orRetry(run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run()
+  } catch (err) {
+    throw new RetriableError(err instanceof Error ? err.message : 'money not saved')
+  }
+}
+
 // ─── checkout.session.completed ───────────────────────────────────────────────
 
-async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promise<void> {
-  if (session.payment_status !== 'paid') return
+/** Records the deposit, once. Returns the inquiry of a paid deposit, also on a repeated delivery; null: not ours. */
+async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promise<string | null> {
+  if (session.payment_status !== 'paid') return null
 
-  // Resolve metadata: directly from session (Checkout Session path),
-  // or from the payment link when session.metadata is empty (Payment Link path — D1).
-  //
-  // Note (D3 pętla, 21 IX 2026, API 2026-02-25.clover): Stripe copies payment link
-  // metadata onto the session, so session.metadata was populated in the live test.
-  // The paymentLinks.retrieve branch below is a fallback for older API versions or
-  // future Stripe behaviour changes — the logic is correct regardless of which path
-  // delivers the metadata.
-  let metadata: Stripe.Metadata | null = session.metadata
-
-  if (metadata?.payment_type == null) {
-    const paymentLinkId = typeof session.payment_link === 'string' ? session.payment_link : null
-    if (paymentLinkId == null) {
-      // Neither metadata path: not our session.
-      return
-    }
-    try {
-      const link = await stripe.paymentLinks.retrieve(paymentLinkId)
-      metadata = link.metadata
-    } catch (err) {
-      console.error('[stripe-deposit/webhook] Could not retrieve payment link metadata:', session.id, err)
-      throw new RetriableError(`Payment link metadata unavailable: ${paymentLinkId}`)
-    }
+  // The metadata of the session, or of its payment link when the session has none (Payment Link path — D1).
+  let inquiryId: string | null
+  try {
+    inquiryId = await depositInquiryOf(stripe, session)
+  } catch (err) {
+    console.error('[stripe-deposit/webhook] Could not retrieve payment link metadata:', session.id, err)
+    throw new RetriableError(`Payment link metadata unavailable: ${session.id}`)
   }
-
-  // Filter: must be an inquiry deposit (applies to both metadata paths).
-  if (metadata?.payment_type !== 'inquiry_deposit') return
-
-  const inquiryId = metadata?.inquiry_id
-  if (inquiryId == null) {
-    console.warn('[stripe-deposit/webhook] No inquiry_id in metadata:', session.id)
-    return
-  }
+  if (inquiryId == null) return null
 
   const svc = createServiceClient()
 
@@ -139,7 +136,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
   if (!updated || updated.length === 0) {
     // Idempotency guard: already processed, or inquiry_id not found.
     console.log('[stripe-deposit/webhook] Skipped — already processed or not found:', inquiryId)
-    return
+    return inquiryId
   }
 
   const existing = updated[0]
@@ -207,7 +204,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
       anglerEmail:      existing.angler_email ?? 'No e-mail yet',
       tripTitle,
       requestedDates,
-      partySize:        existing.party_size ?? 1,
+      partySize:        existing.party_size,
       depositAmountEur,
       stripeSessionId:  session.id,
       inquiryId,
@@ -216,7 +213,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
     console.error('[stripe-deposit/webhook] FA email error:', err)
   }
 
-  if (!POST_DEPOSIT_PARTY_EMAILS_ENABLED) return
+  if (!POST_DEPOSIT_PARTY_EMAILS_ENABLED) return inquiryId
 
   if (existing.angler_email != null) try {
     await sendDepositConfirmedAnglerEmail({
@@ -234,7 +231,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
     console.error('[stripe-deposit/webhook] Angler email error:', err)
   }
 
-  if (guideEmail == null) return
+  if (guideEmail == null) return inquiryId
 
   try {
     await sendBookingConfirmedGuideEmail({
@@ -250,4 +247,5 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
   } catch (err) {
     console.error('[stripe-deposit/webhook] Guide email error:', err)
   }
+  return inquiryId
 }

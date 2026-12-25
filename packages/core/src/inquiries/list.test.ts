@@ -95,6 +95,11 @@ describe('the last message', () => {
     expect(of(0).lastMessage).toEqual(want)
   })
 
+  it.each([['web_form', 'form'], [null, 'form'], ['manual', 'typed']] as const)('with no message yet, the source %s gives the kind "%s" (FA-A.37)', async (source, channel) => {
+    const { of } = await listed({ row: { message: 'Hello', source } })
+    expect(of(0).lastMessage).toEqual({ from: 'client', channel, text: 'Hello' })
+  })
+
   it('nothing written at all is null, and a long one is cut', async () => {
     const { of } = await listed({}, { messages: [client(1, 'word '.repeat(2000))] })
     expect(of(0).lastMessage).toBeNull()

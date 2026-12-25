@@ -54,6 +54,8 @@ vi.mock('@fa/core/stripe/client', async () => {
   Object.assign(client.products, { create: async () => ({ id: 'prod_faa21' }) })
   Object.assign(client.prices, { create: async () => ({ id: 'price_faa21' }) })
   Object.assign(client.paymentLinks, { create: async () => ({ id: 'plink_faa21', url: 'https://buy.stripe.test/faa21' }) })
+  // FA-A.40: no fee and no refunds here; without this the webhook would call api.stripe.com.
+  Object.assign(client.checkout.sessions, { retrieve: async () => ({ payment_intent: null }) })
   return { createStripeClient: () => client }
 })
 vi.mock('@fa/core/ai/draft-deposit-link', () => ({ draftDepositLinkMessage: async () => 'Here is the link' }))

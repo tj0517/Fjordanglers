@@ -234,6 +234,11 @@ describe('team mails', () => {
     expect(visible(html)).toContain('cs_test_abc')
     expect(depositConfirmedFaSubject(props)).toBe('[Deposit] Multi-day fly fishing · William Example · €700.00')
     expectPlainText(depositConfirmedFaText(props).replace(props.adminUrl, ''))
+
+    // FA-A.37: a client from Instagram may not have said how many come; 1 would be a guess.
+    const unknown = { ...props, partySize: null }
+    expect(visible(await render(<DepositConfirmedFaEmail {...unknown} />))).toMatch(/Anglers\s+To be confirmed/)
+    expect(depositConfirmedFaText(unknown)).toContain('Anglers: To be confirmed')
   })
 
   it('offer SLA', async () => {

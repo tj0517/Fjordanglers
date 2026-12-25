@@ -23,4 +23,7 @@ regexes = [
   '^sk_test_placeholder$',
   # FA-A.24 — panel secret of apps/web/src/app/api/inquiry-reply/route.test.ts (a test value, never deployed)
   '^test-secret-for-the-reply-route-000001$',
+  # FA-A.37 — panel secrets of conversation-read/route.test.ts and conversation-access.test.tsx (test values, never deployed)
+  '^test-secret-for-the-conversation-route-1$',
+  '^test-secret-for-the-conversations-001$',
 ]

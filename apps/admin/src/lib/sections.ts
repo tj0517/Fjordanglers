@@ -10,6 +10,9 @@ export const SECTIONS = [
   { label: '2027 page', href: '/season-page', ownerOnly: false },
   { label: 'Emails', href: '/emails', ownerOnly: false },
   { label: 'Newsletter', href: '/newsletter', ownerOnly: false },
+  { label: 'Week', href: '/week', ownerOnly: true },
+  { label: 'Finances', href: '/finances', ownerOnly: true },
+  { label: 'Ads', href: '/ads', ownerOnly: true },
   { label: 'Numbers', href: '/numbers', ownerOnly: true },
   { label: 'Bot settings', href: '/bot-settings', ownerOnly: false },
 ] as const

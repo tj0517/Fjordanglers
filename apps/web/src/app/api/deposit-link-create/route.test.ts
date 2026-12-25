@@ -115,3 +115,12 @@ it('creates the link of the saved offer, for its saved amount, as the person', a
   expect(sent).toEqual([{ actor_id: STAFF, payload: expect.objectContaining({ amount_cents: 33_000, currency: 'NZD' }) }])
   expect((await stateOf()).row).toMatchObject({ status: 'awaiting_payment', deposit_payment_link_id: 'plink_faa26route' })
 })
+
+it('a client without an e-mail (FA-A.37): the link is created, no message is drafted', async () => {
+  const { data: before } = await db.from('inquiries').update({ angler_email: null, angler_instagram: 'route.test' }).eq('id', inquiries.ids[0]).select('angler_email').single()
+  expect(before).toEqual({ angler_email: null })
+  const { count: drafts } = await db.from('messages').select('id', { count: 'exact', head: true }).eq('inquiry_id', inquiries.ids[0])
+  const response = await link(good())
+  expect([response.status, await response.json()]).toMatchObject([200, { url: 'https://buy.stripe.test/faa26route' }])
+  expect((await db.from('messages').select('id', { count: 'exact', head: true }).eq('inquiry_id', inquiries.ids[0])).count).toBe(drafts)
+})

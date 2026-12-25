@@ -16,16 +16,16 @@ export async function callSite(path: string, body: object, timeoutMs = TIMEOUT_M
   await askSite(path, body, timeoutMs)
 }
 
-/** The same call, returning what the site answered (JSON, unchecked: the caller checks it with a schema). */
-export async function askSite(path: string, body: object, timeoutMs = TIMEOUT_MS): Promise<unknown> {
+/** The same call, returning what the site answered (JSON, unchecked: the caller checks it with a schema). A form goes as it is, with its files. */
+export async function askSite(path: string, body: object | FormData, timeoutMs = TIMEOUT_MS): Promise<unknown> {
   const secret = panelSiteSecret()
   if (secret == null) throw new Error('PANEL_SITE_SECRET is not set')
   const url = new URL(path, publicSiteUrl())
   if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') throw new Error('PUBLIC_SITE_URL must be https')
   const response = await fetch(url, {
     method: 'POST',
-    headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    headers: { authorization: `Bearer ${secret}`, ...(body instanceof FormData ? {} : { 'content-type': 'application/json' }) },
+    body: body instanceof FormData ? body : JSON.stringify(body),
     // The secret goes to the address we were given, never to wherever it redirects.
     redirect: 'manual',
     cache: 'no-store',

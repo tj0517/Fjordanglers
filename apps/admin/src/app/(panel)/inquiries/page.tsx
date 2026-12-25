@@ -4,6 +4,9 @@ import { PageBody, PageHeader } from '@/components/ui/page'
 import { ErrorBox } from '@/components/ui/states'
 import { staffPage } from '@/lib/panel-page'
 
+/** Reading ten screenshots takes a while (FA-A.37); the action runs under this page's limit. */
+export const maxDuration = 120
+
 export default staffPage(async (_props, { userId }) => {
   const now = Date.now()
   const inquiries = await read(userId, now)
