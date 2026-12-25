@@ -301,19 +301,24 @@ describe('the e-mail about the order', () => {
 })
 
 describe('the event and the change are one transaction', () => {
-  it.each([
+  it.each<[name: string, call: string, first?: 'made ready' | 'e-mail failed']>([
     ['offer_request_add',          `select public.offer_request_add('$OTHER', '${OWNER}', '${STAFF}', '${DUE}')`],
     ['offer_request_deadline',     `select public.offer_request_deadline('$ID', '${OWNER}', '$REQUEST', '2099-08-01')`],
     ['offer_request_withdraw',     `select public.offer_request_withdraw('$ID', '${OWNER}', '$REQUEST')`],
     ['offer_request_ready',        `select public.offer_request_ready('$ID', '${OWNER}', '$REQUEST')`],
     ['offer_request_sent_with',    `select public.offer_request_sent_with('$ID', '${OWNER}', '$MESSAGE', '$FILE')`],
+    ['offer_request_mark_sent',    `select public.offer_request_mark_sent('$ID', '${OWNER}', '$REQUEST')`, 'made ready'],
+    ['offer_request_email_again',  `select public.offer_request_email_again('$ID', '${OWNER}', '$REQUEST')`, 'e-mail failed'],
     ['offer_request_email_done',   `select public.offer_request_email_done('$ID', '$REQUEST', true)`],
     ['client_offer_file_withdraw', `select public.client_offer_file_withdraw('$ID', '${OWNER}', '$FILE')`],
-  ])('RED: when the event cannot be written, %s changes nothing', async (_name, call) => {
+  ])('RED: when the event cannot be written, %s changes nothing', async (_name, call, first) => {
     const [id, other] = [await make(), await make()]
     const request = must(await ask(id))
     const file = await addFile(id)
     const messageId = await message(id)
+    // Each function is called on an order it would change.
+    if (first === 'made ready') must(await ready(id, request).then(r => ({ ...r, data: true })))
+    if (first === 'e-mail failed') must(await svc.rpc('offer_request_email_done', { p_inquiry_id: id, p_request_id: request, p_sent: false }).then(r => ({ ...r, data: true })))
     const before = await stateOf(id)
     // The broken event log lives only inside this transaction, which is rolled back.
     const run = spawnSync('psql', [PG_URL, '-X', '-q', '-At'], {
@@ -329,7 +334,7 @@ describe('the event and the change are one transaction', () => {
         rollback;`,
     })
     expect(run.stderr).toContain('event log is broken')
-    expect(run.stdout.trim()).toBe(`asked ${DUE} sending`)
+    expect(run.stdout.trim()).toBe(`${first === 'made ready' ? 'ready' : 'asked'} ${DUE} ${first === 'e-mail failed' ? 'failed' : 'sending'}`)
     expect(await stateOf(id)).toEqual(before)
     expect(await requestsOf(other)).toEqual([])
   })

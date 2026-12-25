@@ -6,7 +6,8 @@
  * `https://buy.stripe.test/<id>`, switching one off succeeds, and every other Stripe call throws, so
  * nothing silently pretends to work. The AI read of the offer draft returns no facts, so the form opens
  * for a person to fill. The read of a guide's conversations (FA-A.15) proposes nothing. The read of a
- * client's offer file (FA-A.36) takes lines like "House: the lodge". Nothing leaves the machine.
+ * client's offer file (FA-A.36) takes lines like "House: the lodge", the read of a conversation for an
+ * order of an offer (FA-A.42) lines like "Budget: EUR 5000". Nothing leaves the machine.
  *
  * Production refuses to start with the flag set — see assertNoProviderFakeInProduction() in src/lib/env.ts.
  *
@@ -17,6 +18,7 @@ import type Stripe from 'stripe'
 import type { AskGuideFacts } from '@fa/core/ai/read-guide-facts'
 import type { AskLocationFacts } from '@fa/core/ai/read-location-facts'
 import type { AskModel } from '@fa/core/ai/read-offer'
+import type { AskOfferBrief } from '@fa/core/ai/read-offer-brief'
 import type { AskOfferFile, OfferFileEntry } from '@fa/core/ai/read-offer-file'
 import { OFFER_FIELD_LABELS, OFFER_FIELDS } from '@fa/core/offers/fields'
 
@@ -99,4 +101,22 @@ export const fakeOfferFile: AskOfferFile = async ({ text }) => {
     return l.startsWith(label) ? [{ value: l.slice(label.length), quotes: [l] }] : []
   })]))
   return { answer, usage: { inputTokens: 0, outputTokens: 0 }, model: 'fake' }
+}
+
+/**
+ * The read of a conversation for an order of an offer (FA-A.42): the client's lines "Wants: …", "Dates: …",
+ * "Anglers: 2", "Budget: …", and "Offer by 2027-01-10: words of the message" for the deadline, whose words
+ * are checked as real ones are. A line "Reading fails" makes it fail.
+ */
+export const fakeOfferBrief: AskOfferBrief = async ({ thread }) => {
+  console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: conversation read for an offer')
+  const lines = thread.filter(e => e.from === 'client').flatMap(e => e.text.split('\n').map(text => ({ ref: e.ref, text: text.trim() })))
+  if (lines.some(l => l.text === 'Reading fails')) throw new Error('PROVIDERS_DEV_FAKE: asked to fail')
+  const after = (label: string) => lines.findLast(l => l.text.startsWith(`${label}: `))?.text.slice(label.length + 2) ?? null
+  const anglers = after('Anglers')
+  const deadline = lines.flatMap(({ ref, text }) => {
+    const [, date, quote] = /^Offer by (\d{4}-\d{2}-\d{2}): (.+)$/.exec(text) ?? []
+    return date == null ? [] : [{ message: ref, quote, date }]
+  }).at(-1) ?? null
+  return { wants: after('Wants'), dates: after('Dates'), anglers: anglers == null ? null : Number(anglers), budget: after('Budget'), deadline }
 }

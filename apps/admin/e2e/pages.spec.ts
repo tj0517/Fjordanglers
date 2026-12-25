@@ -24,7 +24,7 @@ async function offerPage(title: string, options: Omit<Parameters<typeof createTe
 }
 test.beforeEach(async ({ page }) => {
   await signIn(page, 'staff')
-  await page.waitForURL('**/inquiries')
+  await page.waitForURL('**/today')
 })
 test.afterEach(async () => { for (const offer of made.splice(0)) await offer.remove() })
 

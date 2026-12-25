@@ -25,6 +25,9 @@ const LABELS: Record<string, string> = {
   'offer.read_started':                   'Reading the client offer file',
   'offer.field_picked':                   'Client offer: option picked',
   'offer.field_typed':                    'Client offer: field typed',
+  'offer.request_withdrawn':              'Request for an offer withdrawn',
+  'offer.request_ready':                  'Offer ready to send',
+  'offer.request_email_retried':          'E-mail about the offer: sent again',
   'offer.presented':                      'Offer presented to the client',
   'offer.accepted':                       'Client accepted the offer',
   'offer.declined':                       'Client declined the offer',
@@ -114,6 +117,14 @@ export function eventText(
       return { what: payload.value === true ? 'Marked as qualified' : 'Marked as not qualified', details: null }
     case 'offer.custom_set':
       return { what: payload.value === true ? 'Marked: has a custom offer' : 'Unmarked: no custom offer', details: null }
+    case 'offer.requested':
+      return { what: 'Offer asked for', details: join(day(payload.deadline) == null ? null : `due ${day(payload.deadline)}`, payload.marked === true ? 'marked: has a custom offer' : null) }
+    case 'offer.request_deadline_changed':
+      return { what: `Deadline of the offer: ${[day(payload.from), day(payload.to)].filter(d => d != null).join(' → ')}`, details: null }
+    case 'offer.request_sent':
+      return { what: payload.by_hand === true ? 'Offer marked as sent' : 'Offer sent to the client', details: null }
+    case 'offer.request_emailed':
+      return { what: payload.sent === true ? 'E-mail about the offer sent' : 'The e-mail about the offer didn\'t go out', details: null }
     case 'offer.file_read':
       return {
         what:    READ_RESULTS[text(payload.state) ?? ''] ?? 'Client offer file could not be read',

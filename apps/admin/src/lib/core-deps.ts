@@ -12,6 +12,7 @@ import type { LocationExtractionDeps } from '@fa/core/locations/extract-facts'
 import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
 import type { OfferDeps } from '@fa/core/offers/card-offer'
+import { OfferBriefSchema, type OfferBrief } from '@fa/core/offers/offer-brief'
 import { OfferFileReadingSchema, type OfferFileReading } from '@fa/core/offers/read-offer-file'
 import { askSite, callSite } from './cms/public-site'
 
@@ -57,3 +58,11 @@ export const locationFactsDeps = (locationId: string, actorId: string): Location
 /** One reading of a client's offer file (FA-A.36): the site loads the file and asks the model; its answer is checked here again. */
 export const readOfferFileOnSite = async (inquiryId: string, fileId: string, actorId: string): Promise<OfferFileReading> =>
   OfferFileReadingSchema.parse(await askSite('/api/offer-file-read', { inquiryId, fileId, actorId }, 115_000))
+
+/** What the form "Ask for an offer" is filled in with (FA-A.42): the site reads the conversation; its answer is checked here again. */
+export const readOfferBriefOnSite = async (inquiryId: string, actorId: string): Promise<OfferBrief> =>
+  OfferBriefSchema.parse(await askSite('/api/offer-brief-read', { inquiryId, actorId }, 60_000))
+
+/** The mail to the person who prepares the offer (FA-A.42). Throws when it did not go out, or did not answer in time. */
+export const mailOfferRequestFromSite = (inquiryId: string, requestId: string, actorId: string): Promise<void> =>
+  callSite('/api/offer-request-email', { inquiryId, requestId, actorId }, 30_000)
