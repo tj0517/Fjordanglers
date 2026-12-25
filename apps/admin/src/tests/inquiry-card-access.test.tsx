@@ -15,6 +15,7 @@ vi.mock('next/headers', () => ({
     set: (name: string, value: string) => { jar.set(name, value) },
   }),
 }))
+vi.mock('next/navigation', async original => ({ ...await original<typeof import('next/navigation')>(), useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@fa/core/inquiries/card', async (original) => {
   const real = await original<typeof import('@fa/core/inquiries/card')>()

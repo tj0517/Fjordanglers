@@ -96,7 +96,7 @@ describe('deleting', () => {
 
 describe('the open payment pages of the link', () => {
   const stripe = (complete: string[], open: string[]) => {
-    const expire = vi.fn(async () => ({}))
+    const expire = vi.fn(async (_id: string) => ({}))
     const list = ({ status }: { status: string }) => {
       const data = (status === 'open' ? open : complete).map(id => ({ id }))
       return Object.assign(Promise.resolve({ data }), { async *[Symbol.asyncIterator]() { yield* data } })
@@ -109,8 +109,12 @@ describe('the open payment pages of the link', () => {
     expect(expire.mock.calls).toEqual([['cs_1'], ['cs_2']])
   })
   it('RED: one that was paid stops the deletion', async () => {
-    const { client, expire } = stripe(['cs_9'], ['cs_1'])
+    await expect(closeLinkPages(stripe(['cs_9'], ['cs_1']).client, 'plink_1')).rejects.toBeInstanceOf(LinkPaidError)
+  })
+  it('RED: so does one paid while the others were being closed', async () => {
+    const complete: string[] = []
+    const { client, expire } = stripe(complete, ['cs_1', 'cs_2'])
+    expire.mockImplementationOnce(async () => { complete.push('cs_2'); return {} })
     await expect(closeLinkPages(client, 'plink_1')).rejects.toBeInstanceOf(LinkPaidError)
-    expect(expire).not.toHaveBeenCalled()
   })
 })

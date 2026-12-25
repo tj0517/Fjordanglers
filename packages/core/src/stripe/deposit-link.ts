@@ -84,11 +84,12 @@ export class LinkPaidError extends Error {
  * paid. Throws LinkPaidError when one was paid already, or the payment is on its way.
  */
 export async function closeLinkPages(stripe: Stripe, linkId: string): Promise<void> {
-  const complete = await stripe.checkout.sessions.list({ payment_link: linkId, status: 'complete', limit: 1 })
-  if (complete.data.length > 0) throw new LinkPaidError()
   for await (const page of stripe.checkout.sessions.list({ payment_link: linkId, status: 'open', limit: 100 })) {
     await stripe.checkout.sessions.expire(page.id)
   }
+  // Last: whoever paid while the pages were being closed is found here, before our webhook has it.
+  const complete = await stripe.checkout.sessions.list({ payment_link: linkId, status: 'complete', limit: 1 })
+  if (complete.data.length > 0) throw new LinkPaidError()
 }
 
 export type CreateDepositLinkResult =
