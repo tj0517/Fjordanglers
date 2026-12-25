@@ -1,12 +1,13 @@
 /**
- * FA-A.37 — the invented screenshots read by the REAL model, each set twice: 10 calls. Costs money, so it
- * runs only with FA_A37_LIVE=1; a person starts it with ANTHROPIC_API_KEY in the environment of that one
+ * FA-A.37 — the invented screenshots read by the REAL model, each set twice, and ten full screenshots
+ * once: 11 calls. Costs money, so it runs only with FA_A37_LIVE=1; a person starts it with ANTHROPIC_API_KEY in the environment of that one
  * command. No database is read or written. What is expected was written before the first run.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { ScreenConversation } from '@fa/db/shared/conversation-screens'
+import { LONG_CONTACT, LONG_MESSAGES, LONG_SCREENS, LONG_TAKEN_ON, longName } from '@fa/db/testing/screens/long-conversation'
 import { claudeReadConversation, plainText, readConversation, type Screenshot } from './read-conversation'
 
 const shot = (name: string): Screenshot => ({
@@ -66,5 +67,47 @@ describe.runIf(process.env.FA_A37_LIVE === '1').each([1, 2])('the real model, ro
   it('a picture that is no conversation is refused', { timeout: 120_000 }, async () => {
     await expect(read('not-a-chat')).rejects.toThrow('no messages were found')
     report.push(`— no conversation, round ${round}: refused`)
+  })
+})
+
+/**
+ * Ten screenshots is what the panel promises. The verdict is production's own: the same call, the same
+ * time limit. The request itself is let run on after that limit, so that one paid call also says how long
+ * the answer takes and whether it would have been right.
+ */
+describe.runIf(process.env.FA_A37_LIVE === '1')('the real model, ten full screenshots', () => {
+  interface Answer { content: { type: string; text?: string }[]; stop_reason: string; usage: { input_tokens: number; output_tokens: number } }
+
+  it('about ten messages on each: all of them, once, in order, inside the time limit', { timeout: 300_000 }, async () => {
+    const screenshots = LONG_SCREENS.map((_, i): Screenshot => ({
+      type: 'image/jpeg', bytes: readFileSync(join(__dirname, '../../../db/src/testing/screens', `${longName(i)}.jpg`)), takenOn: LONG_TAKEN_ON,
+    }))
+    let whole: Promise<{ answer: Answer; seconds: number }> | undefined
+    const realFetch = globalThis.fetch
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, { signal, ...init }: RequestInit = {}) => {
+      const started = Date.now()
+      const response = realFetch(input, init)
+      whole = response.then(async r => ({ answer: await r.clone().json() as Answer, seconds: (Date.now() - started) / 1000 }))
+      whole.catch(() => {})
+      return Promise.race([response, new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))))])
+    })
+    const got = await readConversation(screenshots, claudeReadConversation(process.env.ANTHROPIC_API_KEY)).catch((err: unknown) => err instanceof Error ? err : new Error(String(err)))
+    vi.unstubAllGlobals()
+
+    if (whole == null) throw got
+    const { answer, seconds } = await whole
+    report.push(`— ten screenshots: ${seconds.toFixed(1)} s, ${answer.usage?.output_tokens} output tokens, ${answer.usage?.input_tokens} input tokens, ${answer.stop_reason}; in production: ${got instanceof Error ? `FAILED, ${got.message}` : 'read'}`)
+    // What the panel would have shown, had it waited.
+    const read = got instanceof Error ? await readConversation(screenshots, async () => JSON.parse(answer.content.find(b => b.type === 'text')?.text ?? '')) : got
+    report.push(`    ${read.messages.length} messages of ${LONG_MESSAGES.length} · ${read.channel} · ${JSON.stringify(read.contact)} · ${JSON.stringify(read.trip)}`)
+    const expected = LONG_MESSAGES.map(m => `${m.from} 2026-12-${String(m.day).padStart(2, '0')} ${m.time}: ${plainText(m.text)}`)
+    const found = lines(read)
+    report.push(...expected.filter(l => !found.includes(l)).map(l => `    not read as it stands: ${l}`), ...found.filter(l => !expected.includes(l)).map(l => `    read instead: ${l}`))
+
+    expect.soft(got instanceof Error ? got.message : 'read').toBe('read')
+    expect.soft(read.messages).toHaveLength(LONG_MESSAGES.length)
+    expect.soft(read.messages.map(m => m.from)).toEqual(LONG_MESSAGES.map(m => m.from))
+    expect.soft(found).toEqual(expected)
+    expect.soft(read).toMatchObject({ channel: 'whatsapp', contact: { name: LONG_CONTACT.title } })
   })
 })
