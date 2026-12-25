@@ -29,7 +29,8 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel('Email address').fill('staff@seed.test')
   await page.getByLabel('Password').fill('seed-staff-password-2026')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.waitForURL('**/inquiries')
+  await page.waitForURL('**/today')
+  await page.goto('/inquiries')
 })
 test.afterAll(clean)
 
@@ -233,7 +234,7 @@ test('the first message: "First message" when typed by hand, "Inquiry form" from
 
   for (const [id, label, other] of [[typed!.id, 'First message', 'Inquiry form'], [website, 'Inquiry form', 'First message']]) {
     await page.goto('/inquiries')
-    const row = page.locator(`a[href^="/inquiries/${id}"]`).first()
+    const row = page.locator(`[data-inquiry="${id}"]`)
     await expect(row.getByRole('img', { name: label })).toBeVisible()
     await expect(row.getByRole('img', { name: other })).toHaveCount(0)
     await page.goto(`/inquiries/${id}`)
