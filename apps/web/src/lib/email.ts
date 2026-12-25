@@ -16,11 +16,13 @@ import { env } from '@/lib/env'
 import { isEmailFaked, logFakeSend } from '@/lib/email-fake'
 import { createServiceClient } from '@fa/db/server'
 import { getEmailTemplateTexts } from '@fa/db/email-templates'
+import { PANEL_URL } from '@fa/db/shared/site'
 import { DEFAULT_EMAIL_TEMPLATES, type EmailTemplateKey, type EmailTemplateTexts } from '@fa/db/shared/email-templates/templates'
 import { replyHeaders, replySubject } from '@fa/core/channels/email-ids'
 import { fetchSentMessageId } from '@fa/core/channels/resend-lookup'
 import { recordAutomaticEmail } from '@fa/core/messages/automatic'
 import { loadEmailThread, NO_THREAD, type EmailThread } from '@fa/core/messages/email-thread'
+import { offerCardPath } from '@fa/core/offers/request-text'
 import { channelConfig } from '@/lib/core-deps'
 import { PASSWORD_RESET_SUBJECT, PasswordResetEmail, passwordResetText } from '@/emails/password-reset'
 import { NewsletterConfirmEmail, newsletterConfirmText, type NewsletterConfirmEmailProps } from '@/emails/newsletter-confirm'
@@ -30,6 +32,7 @@ import { InquiryReceivedAnglerEmail, inquiryReceivedAnglerSubject, inquiryReceiv
 import { DepositLinkAnglerEmail, depositLinkAnglerSubject, depositLinkAnglerText } from '@/emails/deposit-link-angler'
 import { DepositConfirmedAnglerEmail, depositConfirmedAnglerSubject, depositConfirmedAnglerText } from '@/emails/deposit-confirmed-angler'
 import { DepositConfirmedFaEmail, depositConfirmedFaSubject, depositConfirmedFaText } from '@/emails/deposit-confirmed-fa'
+import { OfferRequestedFaEmail, offerRequestedFaSubject, offerRequestedFaText, type OfferRequestedFaEmailProps } from '@/emails/offer-requested-fa'
 import { BookingConfirmedGuideEmail, bookingConfirmedGuideSubject, bookingConfirmedGuideText } from '@/emails/booking-confirmed-guide'
 import type { PasswordResetEmailProps } from '@/emails/password-reset'
 import type { InquiryReceivedFaEmailProps } from '@/emails/inquiry-received-fa'
@@ -292,6 +295,19 @@ export async function sendInquiryReceivedFaEmail(
     subject: inquiryReceivedFaSubject(templateProps),
     react:   createElement(InquiryReceivedFaEmail, templateProps),
     text:    inquiryReceivedFaText(templateProps),
+  })
+}
+
+/** Sent to the person of the team who is to prepare an offer (FA-A.42). */
+export async function sendOfferRequestedFaEmail(
+  { to, inquiryId, ...order }: { to: string; inquiryId: string } & Omit<OfferRequestedFaEmailProps, 'cardUrl' | 'assetBase'>,
+): Promise<void> {
+  const props = { ...order, cardUrl: `${PANEL_URL}${offerCardPath(inquiryId)}` }
+  await sendEmail({
+    to,
+    subject: offerRequestedFaSubject(props),
+    react:   createElement(OfferRequestedFaEmail, props),
+    text:    offerRequestedFaText(props),
   })
 }
 

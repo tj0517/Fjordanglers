@@ -7,6 +7,7 @@ import type { EmailSampleCase } from '@fa/db/shared/email-templates/preview'
 import { DEFAULT_EMAIL_TEMPLATES, type EmailTemplateKey, type EmailTemplateTexts } from '@fa/db/shared/email-templates/templates'
 import { BookingConfirmedGuideEmail, bookingConfirmedGuideSubject, bookingConfirmedGuideText } from './booking-confirmed-guide'
 import { DepositConfirmedAnglerEmail, depositConfirmedAnglerSubject, depositConfirmedAnglerText } from './deposit-confirmed-angler'
+import { OfferRequestedFaEmail, offerRequestedFaSubject, offerRequestedFaText } from './offer-requested-fa'
 import { DepositConfirmedFaEmail, depositConfirmedFaSubject, depositConfirmedFaText } from './deposit-confirmed-fa'
 import { DepositLinkAnglerEmail, depositLinkAnglerSubject, depositLinkAnglerText } from './deposit-link-angler'
 import { InquiryReceivedAnglerEmail, inquiryReceivedAnglerSubject, inquiryReceivedAnglerText } from './inquiry-received-angler'
@@ -62,6 +63,7 @@ export function buildAllSamples(assetBase?: string): Array<{ name: string } & Bu
     listUrl: SAMPLE_ADMIN,
     assetBase,
   }
+  const offerFa = { client: 'William Carter', country: 'Iceland', deadline: '2026-12-29', cardUrl: `${SAMPLE_ADMIN}/${SAMPLE_ID}`, assetBase }
   const guide = { guideName: 'Jon', tripTitle: CASE.iceland.tripTitle, anglerName: 'William Carter', anglerCountry: 'United Kingdom', requestedDates: CASE.iceland.dates, partySize: 2, inquiryId: SAMPLE_ID, assetBase }
   const reset = { resetUrl: 'https://www.fjordanglers.com/reset-password?token=example', assetBase }
   return [
@@ -74,6 +76,7 @@ export function buildAllSamples(assetBase?: string): Array<{ name: string } & Bu
     { name: 'booking-confirmed-guide', subject: bookingConfirmedGuideSubject(guide), react: <BookingConfirmedGuideEmail {...guide} />, text: bookingConfirmedGuideText(guide) },
     { name: 'team-inquiry', subject: inquiryReceivedFaSubject(inquiryFa), react: <InquiryReceivedFaEmail {...inquiryFa} />, text: inquiryReceivedFaText(inquiryFa) },
     { name: 'team-deposit', subject: depositConfirmedFaSubject(depositFa), react: <DepositConfirmedFaEmail {...depositFa} />, text: depositConfirmedFaText(depositFa) },
+    { name: 'team-offer', subject: offerRequestedFaSubject(offerFa), react: <OfferRequestedFaEmail {...offerFa} />, text: offerRequestedFaText(offerFa) },
     { name: 'team-sla', subject: offerSlaFaSubject(sla), react: <OfferSlaFaEmail {...sla} />, text: offerSlaFaText(sla) },
   ]
 }
