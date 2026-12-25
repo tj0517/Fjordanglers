@@ -556,6 +556,37 @@ service role only.
 session by a restrictive policy. A file gets in through a signed address issued after `requireStaff()`. The copy that goes
 out with a reply is kept in `message-attachments`, so the conversation opens what the client got.
 
+### Added in FA-A.40 — money: goals, refunds, Stripe fees, daily rates
+
+Migration `20261225200000_fa_a40_money.sql`. Service role only, no session reads or calls any of it.
+
+```
+yearly_goals          (year PK, earned_eur_cents, bookings_per_month, ads_max_percent, updated_at, updated_by)
+                      NULL in a goal: not set for that year
+daily_rates           (day, currency, per_eur, published_on, created_at)  PK (day, currency)
+                      one frozen rate per calendar day; add only, the service role cannot change or delete
+ad_campaign_countries (campaign_name PK, country, set_at, set_by)
+                      no row: "Not assigned"; Chile and Argentina are 'Patagonia'
+deposit_refunds       (id, inquiry_id FK cascade, amount_cents, currency, refunded_on,
+                       stripe_refund_id UNIQUE | marked_by, taken_back_at, taken_back_by, created_at)
+                      counts while taken_back_at is NULL
+stripe_fees           (balance_transaction_id PK, inquiry_id UNIQUE FK cascade, fee_cents, currency, charged_at)
+                      inquiry_id NULL: the fee of a payout to our bank account; add only
+fixed_costs           + first_month, last_month (first day of the month), amount_cents (generated)
+manual_cost_entries   + spent_on, amount_cents (generated)
+ad_campaigns          + spend_cents (generated); PLN
+```
+
+- `deposit_refunds_fit_deposit` (trigger) holds for every caller: a counting refund needs a paid deposit in
+  the same currency, a date between the payment and today, and room in what is left of the deposit.
+- `mark_refund`, `take_back_refund`, `record_stripe_refund` write the refund and its event in one transaction;
+  `record_payment_fee` saves the fee of a deposit once. The last two change nothing for a payment that is not
+  the one recorded on the inquiry (`deposit_stripe_session_id`).
+- `change_fixed_fee` ends a fee with the previous month and starts a new row now, so past months keep the old
+  amount. A fee switched off by the old panel (`active = false` alone) gets the current month as its last.
+- A `fixed_costs` row with `first_month` NULL is from before FA-A.40 and its months are not set yet. One whose
+  `last_month` is the month before `first_month` counts in no month.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),
