@@ -587,6 +587,61 @@ ad_campaigns          + spend_cents (generated); PLN
 - A `fixed_costs` row with `first_month` NULL is from before FA-A.40 and its months are not set yet. One whose
   `last_month` is the month before `first_month` counts in no month.
 
+### Added in FA-A.36 — what the client's offer says, and what the guide gets
+
+Migration `20261224200000_fa_a36_offer_fields.sql`.
+
+```
+client_offer_files.replaces_file_id                the version this one replaced; empty after "Remove"
+client_offer_readings (file_id, state, attempt, started_at, started_by, finished_at, model,
+                       input_tokens, output_tokens, rev)
+                                                    one reading per version: reading, done, failed, no_text (a scan)
+client_offer_fields (file_id, field, options, picked, value, typed_at, typed_by, ticked_at, ticked_by, rev)
+                                                    eleven rows per version that was read; `options` is what the file says,
+                                                    [{ value, passages: [{ quote, page }] }], page empty for a Word file
+client_offer_publications (id, inquiry_id, file_id, fields, published_at, published_by, ended_at, ended_by)
+                                                    "Confirm": a snapshot of the ticked fields, [{ field, value }]
+```
+
+AI proposes `options`; a person picks, types and ticks; only ticked fields are published. The guide's version changes only
+with the next "Confirm". `dates` holds `YYYY-MM-DD/YYYY-MM-DD`, or `--MM-DD/--MM-DD` when the file names no year.
+
+| Rule | Enforced by |
+|---|---|
+| A value read by AI has a passage of the file behind it, on the page our code found it on | `checkOfferAnswer()` in `packages/core/src/offers/read-offer-file.ts`; the shape by `client_offer_options_ok()` |
+| No tick without a value; several options need a pick first | CHECK, `client_offer_field_tick()`, `client_offer_field_type()` |
+| Only ticked fields are published, and the caller names none | `client_offer_publish()` |
+| At most one current publication per inquiry | partial unique index |
+| A change based on an older file, field or set of fields is refused (`FA409`) | `rev` of the field and of the reading, `lock_client_offer_file()`, `lock_client_offer_field()` |
+| After "Replace", a field read the same keeps the tick and the person's part; after a failed reading, a scan or "Remove" nothing is kept | `client_offer_read_finish()` |
+| "Remove" ends the publication in the same transaction, with one event | `client_offer_file_withdraw()` |
+| What the guide gets | only `publishedOfferForInquiry()` in `packages/core/src/offers/offer-reading.ts`; the caller first checks that the guide sees this client |
+
+**RLS:** enabled on the three tables, one policy each, for `service_role` only; all privileges of `anon` and
+`authenticated` revoked, EXECUTE for the service role only.
+
+### Added in FA-A.37 — inquiries without an e-mail, conversations from screenshots
+```
+inquiries.angler_email       may be empty; no longer required
+inquiries.angler_instagram   the client's Instagram name, lower case, without @; team only, never shown to a guide
+inquiries.party_size         may be empty: the client has not said (the default 1 stays for the public form)
+inquiry_events.source        + 'import': a real message with its real time, copied from a screenshot by a person
+```
+
+The screenshots themselves are stored nowhere.
+
+| Rule | Enforced by |
+|---|---|
+| Every inquiry has an e-mail, a phone or an Instagram name; blank text is not a contact | CHECK `inquiries_one_contact`, `inquiries_angler_instagram_format` |
+| Messages, their events and "read by the person who added them" are one transaction | `add_conversation_messages()` |
+| A message is not added twice: the caller names the messages it compared with, and another one there by now is refused (`FA409`) | `add_conversation_messages()`, under a lock on the inquiry |
+| A new inquiry, its messages and all events are one transaction; the same form sent twice makes one inquiry | `create_inquiry_from_panel()` |
+| It starts in `qualifying` when a message of ours is among them, otherwise in `new` | `create_inquiry_from_panel()` |
+| An e-mail is added only where there is none | `set_inquiry_email()` (`FA409` otherwise); the event carries no address |
+| Who it may be is a proposal, compared by whole values, never by a pattern | `find_client_inquiries()`, read only |
+
+EXECUTE for the service role only.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),

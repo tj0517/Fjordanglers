@@ -22,8 +22,14 @@ vi.mock('next/headers', () => ({
   }),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+/** What an action leaves for after its answer: the reading of the file (FA-A.36). */
+const later = vi.hoisted(() => [] as (() => Promise<void>)[])
+vi.mock('next/server', async original => ({ ...await original<typeof import('next/server')>(), after: (run: () => Promise<void>) => { later.push(run) } }))
+const site = vi.hoisted(() => ({ read: vi.fn() }))
+vi.mock('@/lib/core-deps', async original => ({ ...await original<typeof import('@/lib/core-deps')>(), readOfferFileOnSite: site.read }))
 
 import { readClientOffer } from '@fa/core/offers/client-offer'
+import { publishedOfferForInquiry, readOfferReading } from '@fa/core/offers/offer-reading'
 import { signIn } from '@/actions/auth'
 import * as offerActions from '@/actions/client-offer'
 import { openMessageFile, prepareReplyFile, removeReplyFile } from '@/actions/reply'
@@ -32,12 +38,15 @@ const STAFF = { email: 'staff@seed.test', password: 'seed-staff-password-2026' }
 const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
 const actions = { ...offerActions, prepareReplyFile, removeReplyFile, openMessageFile }
 
+/** staff@seed.test */
+const STAFF_ID = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
+
 const db = createServiceClient()
 let guide: RoleTestUser
 let cleanUp: (() => Promise<void>)[] = []
 beforeAll(async () => { guide = await createRoleTestUser('guide') })
 afterAll(async () => { await guide.remove() })
-beforeEach(() => { jar.clear() })
+beforeEach(() => { jar.clear(); later.length = 0; site.read.mockReset() })
 afterEach(async () => {
   for (const remove of cleanUp) await remove()
   cleanUp = []
@@ -64,6 +73,11 @@ const calls: Record<keyof typeof actions, (inquiryId: string) => Promise<unknown
   finishOfferFile:  inquiryId => actions.finishOfferFile({ inquiryId, path: `${inquiryId}/${randomUUID()}/offer.pdf`, expectedFileId: null }),
   removeOfferFile:  inquiryId => actions.removeOfferFile({ inquiryId, fileId: randomUUID() }),
   openOfferFile:    inquiryId => actions.openOfferFile({ inquiryId, fileId: randomUUID() }),
+  readOfferAgain:       inquiryId => actions.readOfferAgain({ inquiryId, fileId: randomUUID() }),
+  saveOfferField:       inquiryId => actions.saveOfferField({ inquiryId, fileId: randomUUID(), field: 'area', rev: 0, value: 'North' }),
+  pickOfferFieldOption: inquiryId => actions.pickOfferFieldOption({ inquiryId, fileId: randomUUID(), field: 'lodging', rev: 0, option: 0 }),
+  setOfferFieldTick:    inquiryId => actions.setOfferFieldTick({ inquiryId, fileId: randomUUID(), field: 'area', rev: 0, on: true }),
+  confirmOffer:         inquiryId => actions.confirmOffer({ inquiryId, fileId: randomUUID(), rev: 0 }),
   prepareReplyFile: inquiryId => actions.prepareReplyFile({ inquiryId, name: 'cabin.jpg', size: 10, alreadyAttachedBytes: 0 }),
   removeReplyFile:  inquiryId => actions.removeReplyFile({ inquiryId, path: `${inquiryId}/${randomUUID()}/cabin.jpg` }),
   openMessageFile:  inquiryId => actions.openMessageFile({ inquiryId, messageId: randomUUID(), path: `${inquiryId}/${randomUUID()}/cabin.jpg` }),
@@ -91,6 +105,37 @@ describe('a member of the team', () => {
     expect(await actions.setClientOffer({ inquiryId: id, on: true })).toMatchObject({ ok: false, reason: 'stale' })
     expect(await actions.setClientOffer({ inquiryId: id, on: false })).toEqual({ ok: true })
     expect(await eventsOf(id)).toEqual(['offer.custom_set', 'offer.custom_set'])
+  })
+
+  it('reads, picks, ticks, corrects and confirms the fields of the current file (FA-A.36)', async () => {
+    const id = await make()
+    await actions.setClientOffer({ inquiryId: id, on: true })
+    // The row alone: the bucket is not needed here.
+    const added = await db.rpc('client_offer_file_add', {
+      p_inquiry_id: id, p_actor: STAFF_ID, p_path: `${id}/${randomUUID()}/offer.pdf`, p_name: 'offer.pdf', p_mime_type: 'application/pdf', p_size_bytes: 10,
+    })
+    const file = { inquiryId: id, fileId: added.data! }
+    const passages = [{ quote: 'words of the file', page: 1 }]
+    site.read.mockResolvedValue({
+      state: 'done', model: 'test', usage: { inputTokens: 1, outputTokens: 1 },
+      fields: { area: [{ value: 'North', passages }], lodging: [{ value: 'Farm', passages }, { value: 'Lodge', passages }] },
+    })
+    expect(await actions.readOfferAgain(file)).toEqual({ ok: true })
+    expect(await actions.readOfferAgain(file)).toMatchObject({ ok: false, reason: 'stale' })
+    expect(later).toHaveLength(1)
+    await later[0]()
+    expect(site.read).toHaveBeenCalledExactlyOnceWith(id, file.fileId, STAFF_ID)
+
+    const view = () => readOfferReading(db, id, file.fileId)
+    const ref = async (field: string) => ({ ...file, field, rev: (await view()).fields.find(f => f.field === field)!.rev })
+    expect(await actions.setOfferFieldTick({ ...await ref('lodging'), on: true })).toMatchObject({ ok: false, reason: 'refused' })
+    expect(await actions.pickOfferFieldOption({ ...await ref('lodging'), option: 1 })).toEqual({ ok: true })
+    expect(await actions.setOfferFieldTick({ ...await ref('lodging'), on: true })).toEqual({ ok: true })
+    expect(await actions.saveOfferField({ ...await ref('area'), value: 'South' })).toEqual({ ok: true })
+    expect(await actions.confirmOffer({ ...file, rev: (await view()).rev - 1 })).toMatchObject({ ok: false, reason: 'stale' })
+    expect(await actions.confirmOffer({ ...file, rev: (await view()).rev })).toEqual({ ok: true })
+    expect((await publishedOfferForInquiry(db, id))?.fields).toEqual([{ field: 'lodging', value: 'Lodge' }])
+    expect(await actions.saveOfferField({ ...await ref('area'), field: 'price', value: '1' })).toMatchObject({ ok: false, reason: 'refused' })
   })
 
   it('RED: a wrong type, a file over 25 MB and a malformed request get no upload', async () => {
@@ -125,6 +170,8 @@ describe.skipIf(!storageUp)('with the real bucket (needs storage-api)', () => {
     const [pdf, word] = [pdfFile(), officeFile('docx')]
     expect((await upload(id, 'Offer.pdf', pdf, null)).result).toEqual({ ok: true })
     const first = (await offerOf(id)).current!
+    expect(later).toHaveLength(1)
+    expect(await readOfferReading(db, id, first.id)).toMatchObject({ state: 'reading' })
     expect((await upload(id, 'Offer.docx', word, first.id)).result).toEqual({ ok: true })
     const second = (await offerOf(id)).current!
     for (const [file, bytes, disposition] of [[first, pdf, null], [second, word, 'attachment']] as const) {

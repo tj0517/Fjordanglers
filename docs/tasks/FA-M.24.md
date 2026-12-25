@@ -42,7 +42,7 @@ House   Farm house, 6 nights · you book it
 Included / Not included
 ```
 
-- Widać tylko opublikowane pola, w kolejności: plan na dni, grupa i liczba przewodników, rejon, ryby i metoda, nocleg i kto rezerwuje, dojazd lub odbiór, w cenie, poza ceną. Pustych pól nie ma, także ich nazw.
+- Widać tylko opublikowane pola, w kolejności: plan na dni, grupa i liczba przewodników, wody, ryby i metoda, nocleg i kto rezerwuje, dojazd lub odbiór, w cenie, poza ceną. Pustych pól nie ma, także ich nazw.
 - Klasyczny wyjazd, wyłączony znacznik albo brak publikacji: sekcji nie ma w ogóle, bez „coming soon”.
 - Nie ma linku do pliku ani wzmianki, że plik istnieje.
 

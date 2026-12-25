@@ -77,7 +77,7 @@ export async function extractTripDetailsAI(
     anglerName,
     inquiry.message as string | null,
     requestedDates,
-    inquiry.party_size as number,
+    inquiry.party_size,
     experienceTitle,
     (messages ?? []) as ConversationMessage[],
   )
