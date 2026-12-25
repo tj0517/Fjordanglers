@@ -3,6 +3,7 @@ import { readInquiryCard, type InquiryCard } from '@fa/core/inquiries/card'
 import { readClientReady, type ClientReady } from '@fa/core/inquiries/client-ready-read'
 import { readCardOffer, type CardOfferView } from '@fa/core/offers/card-offer'
 import { readClientOffer, type ClientOffer } from '@fa/core/offers/client-offer'
+import { readOfferReading, type OfferReadingView } from '@fa/core/offers/offer-reading'
 import { readGuideRequestChoices, type GuideRequestChoices } from '@fa/core/guide-requests/choices'
 import { createServiceClient } from '@fa/db/server'
 import { InquiryIdSchema } from '@fa/core/inquiries/screen-input'
@@ -29,6 +30,9 @@ interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
+/** Reading an offer file goes on after the answer to its upload, up to two minutes (FA-A.36). */
+export const maxDuration = 300
+
 const CLIENT_OFFER_FAILED = 'The client offer file could not be loaded. Please reload the page.'
 
 export default staffPage(async ({ params, searchParams }: Props) => {
@@ -43,7 +47,7 @@ export default staffPage(async ({ params, searchParams }: Props) => {
     tab === 'conversation' ? smsOptionOf(id.data) : null,
     tab === 'offer' ? readChoices(id.data) : null,
     tab === 'offer' ? readReady(id.data) : null,
-    tab === 'offer' || tab === 'conversation' ? readClientFile(id.data) : null,
+    tab === 'offer' || tab === 'conversation' ? readClientFile(id.data, tab === 'offer') : null,
   ])
   if (card === null) notFound()
   const back = listAddressOf(query)
@@ -68,7 +72,7 @@ export default staffPage(async ({ params, searchParams }: Props) => {
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-6">
               <div className="min-w-0"><Thread inquiryId={card.id} messages={card.thread} now={now} /></div>
               <div className="min-w-0">
-                <Composer inquiryId={card.id} sms={sms} hasEmail={card.email != null} offer={clientOffer?.on === true ? clientOffer.current : null} />
+                <Composer inquiryId={card.id} sms={sms} hasEmail={card.email != null} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
                 {clientOffer == null && <ErrorText>{CLIENT_OFFER_FAILED}</ErrorText>}
               </div>
             </div>
@@ -84,7 +88,7 @@ export default staffPage(async ({ params, searchParams }: Props) => {
               <Offer inquiryId={card.id} view={offer} trip={{ anglers: card.partySize, days: daysOf(card.tripLength) }} />
               {clientOffer == null
                 ? <ErrorText>{CLIENT_OFFER_FAILED}</ErrorText>
-                : <ClientOfferSection inquiryId={card.id} offer={clientOffer} now={now} />}
+                : <ClientOfferSection inquiryId={card.id} {...clientOffer} now={now} />}
               {choices == null
                 ? <ErrorText>The guides could not be loaded. Please reload the page.</ErrorText>
                 : <AskGuide inquiryId={card.id} choices={choices} />}
@@ -115,10 +119,14 @@ async function readOffer(id: string): Promise<CardOfferView | null> {
   }
 }
 
-/** The client's own offer file (FA-A.35); null when it could not be read, and the card says so. */
-async function readClientFile(id: string): Promise<ClientOffer | null> {
+/** The client's own offer file (FA-A.35) and what was read from it (FA-A.36); null when it could not be read, and the card says so. */
+async function readClientFile(id: string, withFields: boolean): Promise<{ offer: ClientOffer; reading: OfferReadingView | null } | null> {
   try {
-    return await readClientOffer(createServiceClient(), id)
+    const client = createServiceClient()
+    const offer = await readClientOffer(client, id)
+    if (offer == null) return null
+    const fields = withFields && offer.on && offer.current != null ? await readOfferReading(client, id, offer.current.id) : null
+    return { offer, reading: fields }
   } catch (error) {
     console.error('[inquiries] the client offer could not be read:', error instanceof Error ? error.message : 'unknown error')
     return null
