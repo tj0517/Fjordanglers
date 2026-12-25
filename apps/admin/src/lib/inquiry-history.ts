@@ -4,6 +4,7 @@ import { guideAmountText } from '@fa/core/inquiries/client-ready'
 import { formatDepositAmount } from '@fa/core/inquiries/deposit'
 import { isLostReasonCode, LOST_REASON_LABELS } from '@fa/core/inquiries/state'
 import { dayMonth, shortDates } from '@fa/core/guide-requests/text'
+import { tripDatesText } from '@fa/core/offers/text'
 import { OFFER_FIELD_LABELS, OFFER_FIELDS } from '@fa/core/offers/fields'
 import { dateText, dayOf, phaseText } from './inquiry-list'
 
@@ -19,6 +20,9 @@ const LABELS: Record<string, string> = {
   'trip.no_dates_allowed':                'No dates allowed: voucher',
   'guide.request_push_sent':              'Guide notified about the request',
   'guide.request_reminded':               'Guide reminded about the request',
+  'review.link_sent':                     'Review link sent',
+  'incident.opened':                      'Problem added',
+  'incident.resolved':                    'Problem resolved',
   'offer.file_added':                     'Client offer file added',
   'offer.file_replaced':                  'Client offer file replaced',
   'offer.file_removed':                   'Client offer file removed',
@@ -90,6 +94,12 @@ function guideAmountDetails({ amount_cents: cents, currency, lines }: Record<str
   return `${guideAmountText(cents, currency)}${parts.length === 0 ? '' : ` (${parts.join('; ')})`}`
 }
 
+/** "3–6 May 2027" of two days of a payload; null when they are not days. */
+function trip(start: unknown, end: unknown): string | null {
+  const [from, to] = [isoDates([start]), isoDates([end])]
+  return from.length + to.length < 2 ? null : tripDatesText(from[0], to[0])
+}
+
 export function eventText(
   { type, fromStatus, toStatus, payload, guideName }: CardEvent,
   now: number,
@@ -108,6 +118,8 @@ export function eventText(
         details: join(until == null ? null : `returns ${until}`, text(payload.reason), text(payload.note)),
       }
     }
+    case 'trip.dates_changed':
+      return { what: `Trip dates changed: ${[trip(payload.from_start, payload.from_end), trip(payload.trip_start, payload.trip_end)].filter(d => d != null).join(' → ')}`, details: null }
     case 'inquiry.return_date_changed':
       return { what: `Return date: ${[day(payload.from), day(payload.to)].filter(d => d != null).join(' → ')}`, details: null }
     case 'inquiry.lost': {

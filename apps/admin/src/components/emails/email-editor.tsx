@@ -15,13 +15,15 @@ const UNREACHABLE = { ok: false as const, message: 'No connection. Try again.', 
 type Shown = { subject: string; html: string }
 
 /** The texts of one client mail, the mail they make, and a test send of it. */
-export function EmailEditor({ templateKey, title, sub, initial, variables, subjectNote }: {
+export function EmailEditor({ templateKey, title, sub, initial, variables, subjectNote, plainReply = false }: {
   templateKey: EmailTemplateKey
   title:       string
   sub:         string
   initial:     EmailTemplateForm
   variables:   readonly EmailVariable[]
   subjectNote: string | null
+  /** Sent by a person from the reply box: only the text and the signature are used. */
+  plainReply?: boolean
 }) {
   const router = useRouter()
   const [form, setForm] = useState(initial)
@@ -69,7 +71,7 @@ export function EmailEditor({ templateKey, title, sub, initial, variables, subje
       if (result.ok) {
         setSaved(form)
         setErrors({})
-        setMessage({ tone: 'done', text: 'Saved. The next e-mail goes out with these texts.' })
+        setMessage({ tone: 'done', text: plainReply ? 'Saved. The next message opens with this text.' : 'Saved. The next e-mail goes out with these texts.' })
         router.refresh()
       } else {
         setErrors(result.errors)
@@ -131,11 +133,15 @@ export function EmailEditor({ templateKey, title, sub, initial, variables, subje
             <p className="text-[12.5px] text-muted">
               Variables you can use here: {variables.map(v => `{${v}}`).join(' ')}. A variable with no value for a client is left out.
             </p>
-            {line('subject', 'Subject', subjectNote)}
-            {line('preheader', 'Preview line', 'The grey line next to the subject in the inbox.')}
-            {line('eyebrow', 'Label above the heading')}
-            {line('heading', 'Heading')}
-            {block('intro', 'Text above the card', 6)}
+            {!plainReply && (
+              <>
+                {line('subject', 'Subject', subjectNote)}
+                {line('preheader', 'Preview line', 'The grey line next to the subject in the inbox.')}
+                {line('eyebrow', 'Label above the heading')}
+                {line('heading', 'Heading')}
+              </>
+            )}
+            {plainReply ? block('intro', 'Text', 14) : block('intro', 'Text above the card', 6)}
             {steps != null && (
               <fieldset>
                 <legend className={SMALL_LABEL}>Steps</legend>
@@ -166,7 +172,7 @@ export function EmailEditor({ templateKey, title, sub, initial, variables, subje
               </fieldset>
             )}
             {form.ctaLabel != null && line('ctaLabel', 'Button')}
-            {block('outro', 'Text at the end', 4)}
+            {!plainReply && block('outro', 'Text at the end', 4)}
             {block('signature', 'Signature', 2)}
           </section>
 

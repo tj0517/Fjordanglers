@@ -37,7 +37,7 @@ export function GuideSees({ ready, choices }: { ready: ClientReady; choices: Gui
         </Row>
         <Row label="Dates"
           form={open === 'dates' ? <DatesForm ready={ready} onClose={close} /> : open === 'voucher' && <VoucherForm inquiryId={ready.inquiryId} onClose={close} />}
-          buttons={dates == null && <>{button('dates', 'Set dates')}{!noDates && button('voucher', 'No dates: voucher')}</>}>
+          buttons={dates != null ? button('dates', 'Change dates') : <>{button('dates', 'Set dates')}{!noDates && button('voucher', 'No dates: voucher')}</>}>
           {dates != null ? tripDatesText(dates.start, dates.end)
             : noDates ? 'No dates · voucher'
             : <span className="text-muted">not confirmed{ready.askedDates != null && ` · client asked for “${ready.askedDates}”`}</span>}

@@ -16,7 +16,7 @@ export default staffPage(async () => {
     <>
       <PageHeader
         crumbs={[['Emails']]} label="FjordAnglers Admin" title="Emails"
-        sub="The texts of the e-mails clients get automatically. A saved change is in the next e-mail that goes out."
+        sub="The texts of the e-mails clients get automatically, and of the message after a trip. A saved change is in the next one that goes out."
       />
       <PageBody>
         <div className={`overflow-hidden text-[13.5px] ${CARD}`}>

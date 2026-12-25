@@ -8,7 +8,7 @@
 import type { DbClient } from '@fa/db/db-client'
 import { readAll, PAGE } from '@fa/db/read-all'
 import type { EventActor } from '../events/emit'
-import { isTripOver, type CareContact } from './care'
+import { isTripOver, type CareContact, type TripDates } from './care'
 import { parseIsoDateStrict, warsawToday } from './dates'
 import { transition, TransitionError } from './state'
 
@@ -46,14 +46,32 @@ export async function call(run: () => PromiseLike<{ error: { code: string; messa
   throw new Error(`care: ${error.message}`)
 }
 
-/** The trip dates a person confirms: once, start ≤ end. */
+function checkDates({ start, end }: TripDates): void {
+  if (!parseIsoDateStrict(start) || !parseIsoDateStrict(end)) throw new CareError('Both dates are needed.')
+  if (start > end) throw new CareError('The end of the trip cannot be before its start.')
+}
+
+/** The trip dates a person confirms: once, start ≤ end. Later they change through changeTripDates(). */
 export async function confirmTripDates(
   client: DbClient, inquiryId: string, { start, end, actor }: { start: string; end: string; actor: EventActor },
 ): Promise<void> {
   const person = personOf(actor)
-  if (!parseIsoDateStrict(start) || !parseIsoDateStrict(end)) throw new CareError('Both dates are needed.')
-  if (start > end) throw new CareError('The end of the trip cannot be before its start.')
+  checkDates({ start, end })
   await call(() => client.rpc('care_confirm_dates', { p_inquiry_id: inquiryId, p_actor: person, p_start: start, p_end: end }))
+}
+
+/**
+ * Confirmed dates changed (FA-A.38). `from`: the dates the person saw, so two people do not change them one
+ * over the other. Ticked contacts stay; a Completed trip with days ahead goes back to Paid in the database.
+ */
+export async function changeTripDates(
+  client: DbClient, inquiryId: string, { from, to, actor }: { from: TripDates; to: TripDates; actor: EventActor },
+): Promise<void> {
+  const person = personOf(actor)
+  checkDates(to)
+  await call(() => client.rpc('care_change_dates', {
+    p_inquiry_id: inquiryId, p_actor: person, p_from_start: from.start, p_from_end: from.end, p_start: to.start, p_end: to.end,
+  }))
 }
 
 /** One contact done, once, when it is due. */

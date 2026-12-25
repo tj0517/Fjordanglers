@@ -3,7 +3,7 @@
  * the copy kept in code, and the rules of the editor.
  *
  * `DEFAULT_EMAIL_TEMPLATES` is the same copy the migration seeds into `email_templates`
- * (`20261220120000_fa_7_19_email_templates.sql`; a test compares the two). The sender falls back to
+ * (`20261220120000_fa_7_19_email_templates.sql`, `20261226100000_fa_a38_client_handling.sql`; a test compares the two). The sender falls back to
  * it when a row is missing or cannot be read — a mail never waits for the CMS.
  *
  * Pure: zod only — the site renders with it, the panel checks a form with it before saving.
@@ -11,7 +11,7 @@
 import { z } from 'zod'
 import { type EmailVariable, variableProblem } from './variables'
 
-export const EMAIL_TEMPLATE_KEYS = ['inquiry_received_angler', 'deposit_link_angler', 'deposit_confirmed_angler'] as const
+export const EMAIL_TEMPLATE_KEYS = ['inquiry_received_angler', 'deposit_link_angler', 'deposit_confirmed_angler', 'after_trip_message'] as const
 export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number]
 
 export function isEmailTemplateKey(value: unknown): value is EmailTemplateKey {
@@ -105,6 +105,23 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, EmailTemplateText
     ctaLabel: null,
     signature: 'Tymon\nFjordAnglers',
   },
+  after_trip_message: {
+    subject: 'After the trip',
+    preheader: '',
+    eyebrow: '',
+    heading: 'After the trip',
+    body: `Hi {firstName},
+
+Thank you for fishing with us. I hope the days on the water with {guideName} were what you came for.
+
+If you have two minutes, would you tell other anglers how it went? It helps them more than anything we could write ourselves:
+{reviewLink}
+
+And if something wasn't right, just reply to this message. I'd like to know.`,
+    steps: null,
+    ctaLabel: null,
+    signature: 'Tymon\nFjordAnglers',
+  },
 }
 
 // ─── What the panel says about each mail ──────────────────────────────────────
@@ -122,6 +139,11 @@ export interface EmailTemplateInfo {
   sentNow: boolean
   /** The variables that can have a value in this mail; the others are always empty in it. */
   variables: readonly EmailVariable[]
+  /**
+   * A plain reply in the client's conversation, sent by a person from the reply box (FA-A.38): only the
+   * text and the signature are used, so only they are edited.
+   */
+  plainReply?: true
   /** A note under the subject field, where the subject is not always the one in the row. */
   subjectNote: string | null
 }
@@ -146,6 +168,14 @@ export const EMAIL_TEMPLATE_INFO: Record<EmailTemplateKey, EmailTemplateInfo> = 
     sentWhen: 'After the client pays the deposit.',
     sentNow: false,
     variables: ['firstName', 'tripTitle', 'guideName', 'dates', 'ref', 'country'],
+    subjectNote: null,
+  },
+  after_trip_message: {
+    title: 'After the trip',
+    sentWhen: 'Ready in the reply box from “Opieka”, at the after-trip contact. A person edits it and sends it.',
+    sentNow: true,
+    plainReply: true,
+    variables: ['firstName', 'guideName', 'reviewLink'],
     subjectNote: null,
   },
 }

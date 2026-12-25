@@ -2,8 +2,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 
-const h = vi.hoisted(() => ({ update: vi.fn() }))
-vi.mock('@fa/core/stripe/client', () => ({ createStripeClient: () => ({ paymentLinks: { update: h.update } }) }))
+const h = vi.hoisted(() => ({ update: vi.fn(), pages: vi.fn(), expire: vi.fn() }))
+vi.mock('@fa/core/stripe/client', () => ({ createStripeClient: () => ({ paymentLinks: { update: h.update }, checkout: { sessions: { list: h.pages, expire: h.expire } } }) }))
 
 import { env } from '@fa/db/env'
 import { POST } from './route'
@@ -26,6 +26,35 @@ const good = () => ({ inquiryId: inquiries.ids[0], linkId: LINK })
 it('switches off the link the inquiry holds, and only does that', async () => {
   expect((await call(good())).status).toBe(200)
   expect(h.update.mock.calls).toEqual([[LINK, { active: false }]])
+  expect(h.pages).not.toHaveBeenCalled()
+})
+
+describe('before an inquiry is deleted (FA-A.38) the open payment pages are closed too', () => {
+  const pages = (complete: string[], open: string[]) => h.pages.mockImplementation(({ payment_link, status }: { payment_link: string; status: string }) => {
+    expect(payment_link).toBe(LINK)
+    const data = (status === 'open' ? open : complete).map(id => ({ id }))
+    return Object.assign(Promise.resolve({ data }), { async *[Symbol.asyncIterator]() { yield* data } })
+  })
+  const closing = () => call({ ...good(), closePages: true })
+
+  it('the link first, then each open page', async () => {
+    pages([], ['cs_open'])
+    expect((await closing()).status).toBe(200)
+    expect(h.update).toHaveBeenCalledTimes(1)
+    expect(h.expire.mock.calls).toEqual([['cs_open']])
+  })
+  it('RED: paid already → 409 with the reason for a person', async () => {
+    pages(['cs_paid'], [])
+    const response = await closing()
+    expect([response.status, await response.json()]).toEqual([409, { error: 'The client has just paid through this link. Reload the page in a minute.' }])
+  })
+  it('RED: a page that cannot be closed → 502', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    pages([], ['cs_open'])
+    h.expire.mockRejectedValueOnce(new Error('secret detail'))
+    expect((await closing()).status).toBe(502)
+    log.mockRestore()
+  })
 })
 
 describe('RED: refused, and Stripe is not called', () => {

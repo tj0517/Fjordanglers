@@ -15,5 +15,8 @@
  */
 export const SITE_URL = 'https://www.fjordanglers.com'
 
+/** Our Trustpilot profile: where the after-trip message asks a client for a review (FA-A.38). */
+export const TRUSTPILOT_PROFILE_URL = 'https://www.trustpilot.com/review/fjordanglers.com'
+
 /** The team's panel (`apps/admin`), a deployment of its own: links in mails to the team. */
 export const PANEL_URL = 'https://admin.fjordanglers.com'

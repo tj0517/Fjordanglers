@@ -22,7 +22,7 @@ const NOW = Date.parse('2026-12-20T12:00:00Z')
 const CARD: InquiryCard = {
   id: 'a', name: 'John P.', email: 'john@example.test', phone: null, instagram: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
   depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null, refunds: [], twinRefunds: [], refusedRefunds: [], refundable: null,
-  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, requestedDates: [],
+  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, reviewLinkSentAt: null, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
 const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', guideName: null, files: [], ...over })
@@ -37,6 +37,11 @@ describe('the header', () => {
     for (const text of ['John P.', 'john@example.test · +64 21 000', 'NZ · 2 anglers · 3 days']) expect(html).toContain(text)
     expect([...html.matchAll(/<option value="(\w+)"/g)].map(m => m[1])).toEqual(['qualifying', 'waiting_guide', 'lost'])
     expect(html).not.toContain('Handed over')
+  })
+
+  it('says when the review link went out (FA-A.38), and nothing before that', () => {
+    expect(header({ reviewLinkSentAt: '2026-12-18T09:30:00Z' }).replace(/<[^>]*>/g, '')).toContain('Review link sent 18 Dec, 10:30')
+    expect(header()).not.toContain('Review link sent')
   })
 
   it('what is unknown leaves no label, dash or separator', () => {
@@ -292,7 +297,7 @@ describe('the client offer (FA-A.35)', () => {
   })
 
   it('"Attach offer" is in the reply only when there is an offer to attach; "Attach file" always', () => {
-    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} hasEmail offer={offer} />)
+    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} hasEmail offer={offer} afterTrip={null} />)
     expect(reply(null)).not.toContain('Attach offer')
     expect(reply(null)).toContain('Attach file')
     expect(reply(file('Offer.pdf'))).toContain('Attach offer')

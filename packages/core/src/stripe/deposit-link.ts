@@ -71,6 +71,26 @@ export async function switchOffInquiryLink(
   return true
 }
 
+/** The client paid, or is paying, through the link of an inquiry that was to be deleted (FA-A.38). */
+export class LinkPaidError extends Error {
+  constructor() {
+    super('The client has just paid through this link. Reload the page in a minute.')
+    this.name = 'LinkPaidError'
+  }
+}
+
+/**
+ * Closes the payment pages opened from a link: a page opened before the link was switched off can still be
+ * paid. Throws LinkPaidError when one was paid already, or the payment is on its way.
+ */
+export async function closeLinkPages(stripe: Stripe, linkId: string): Promise<void> {
+  const complete = await stripe.checkout.sessions.list({ payment_link: linkId, status: 'complete', limit: 1 })
+  if (complete.data.length > 0) throw new LinkPaidError()
+  for await (const page of stripe.checkout.sessions.list({ payment_link: linkId, status: 'open', limit: 100 })) {
+    await stripe.checkout.sessions.expire(page.id)
+  }
+}
+
 export type CreateDepositLinkResult =
   /** `noEmail`: the client has no e-mail yet, so no message was drafted (FA-A.37). */
   | { success: true;  url: string; draftId?: string; draftError?: string; noEmail?: true }

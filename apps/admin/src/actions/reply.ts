@@ -22,6 +22,7 @@ const DraftInput = z.object({ inquiryId: z.uuid(), channel: z.enum(CHANNELS), hi
 const SendInput = z.object({
   inquiryId: z.uuid(), channel: z.enum(CHANNELS), draftId: z.uuid(), body: z.string().max(20_000),
   attachmentPaths: z.array(z.string().max(300)).max(ATTACHMENTS_MAX_FILES).optional(), offerFileId: z.uuid().optional(),
+  written: z.literal(true).optional(), afterTrip: z.literal(true).optional(),
 })
 const FileInput = z.object({ inquiryId: z.uuid(), name: z.string().max(300), size: z.number(), alreadyAttachedBytes: z.number() })
 const RemoveFileInput = z.object({ inquiryId: z.uuid(), path: z.string().max(300) })
@@ -66,6 +67,8 @@ export async function sendReply(input: unknown): Promise<ReplySendAnswer> {
     revalidatePath('/inquiries')
     // A reply that carried the offer closes its order (FA-A.42).
     revalidatePath('/today')
+    // The after-trip message ticks its contact (FA-A.38).
+    revalidatePath('/care')
     revalidatePath(`/inquiries/${inquiryId}`)
   }
 }

@@ -4,6 +4,7 @@ import { EMAIL_VARIABLES, fillLine, fillParagraphs, fillParts, fillText, variabl
 const ALL = {
   firstName: 'William', tripTitle: 'Multi-day fly fishing, Iceland', replyBy: 'Wednesday, 23 December',
   guideName: 'Andri', dates: '12–16 August 2027', ref: 'FA-7548', country: 'Iceland',
+  reviewLink: 'https://www.trustpilot.com/review/fjordanglers.com',
 }
 
 describe('fillText — every variable has a value', () => {
@@ -14,9 +15,9 @@ describe('fillText — every variable has a value', () => {
       .toBe('Iceland, 12–16 August 2027: your inquiry is with us')
   })
 
-  it('knows all seven variables', () => {
+  it('knows all eight variables', () => {
     expect(fillText(EMAIL_VARIABLES.map(name => `{${name}}`).join(' | '), ALL))
-      .toBe('William | Multi-day fly fishing, Iceland | Wednesday, 23 December | Andri | 12–16 August 2027 | FA-7548 | Iceland')
+      .toBe('William | Multi-day fly fishing, Iceland | Wednesday, 23 December | Andri | 12–16 August 2027 | FA-7548 | Iceland | https://www.trustpilot.com/review/fjordanglers.com')
   })
 
   it('keeps a value on one line', () => {

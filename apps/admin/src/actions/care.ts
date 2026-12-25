@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
-import { CareError, confirmTripDates, markCareContactDone } from '@fa/core/inquiries/care-write'
-import { ConfirmTripDatesInput, MarkCareDoneInput } from '@fa/core/inquiries/screen-input'
+import { CareError, changeTripDates, confirmTripDates, markCareContactDone } from '@fa/core/inquiries/care-write'
+import { ChangeTripDatesInput, ConfirmTripDatesInput, MarkCareDoneInput } from '@fa/core/inquiries/screen-input'
 import type { SaveResult } from '@/lib/save-result'
 
 // "Opieka" (FA-A.29). Each action: who is calling, then the shape of the input, then one @fa/core
@@ -35,6 +35,15 @@ export async function confirmDates(input: unknown): Promise<SaveResult> {
   if (!parsed.success) return BAD_INPUT
   const { inquiryId, start, end } = parsed.data
   return save(inquiryId, () => confirmTripDates(createServiceClient(), inquiryId, { start, end, actor: { kind: 'admin', id: userId } }))
+}
+
+/** Confirmed dates changed on the card (FA-A.38). */
+export async function changeDates(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = ChangeTripDatesInput.safeParse(input)
+  if (!parsed.success) return BAD_INPUT
+  const { inquiryId, from, to } = parsed.data
+  return save(inquiryId, () => changeTripDates(createServiceClient(), inquiryId, { from, to, actor: { kind: 'admin', id: userId } }))
 }
 
 export async function markDone(input: unknown): Promise<SaveResult> {

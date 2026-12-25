@@ -82,6 +82,8 @@ export interface InquiryCard extends TripFacts {
   seenThrough:    string
   /** Days of silence on each side, as on the list (FA-A.25). */
   silence:        Silence
+  /** When the after-trip message last went out with our Trustpilot link (FA-A.38). */
+  reviewLinkSentAt: string | null
   /** The dates the client asked for, 'YYYY-MM-DD', sorted (FA-A.27). */
   requestedDates: string[]
 }
@@ -214,6 +216,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
       ...messages.map(m => m.created_at),
     ),
     silence,
+    reviewLinkSentAt: events.findLast(e => e.type === 'review.link_sent')?.occurred_at ?? null,
     requestedDates: [...(row.requested_dates ?? [])].sort(),
   }
 }

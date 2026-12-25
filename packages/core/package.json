@@ -23,6 +23,10 @@
       "browser": null,
       "default": "./src/channels/*.ts"
     },
+    "./inquiries/after-trip": {
+      "browser": null,
+      "default": "./src/inquiries/after-trip.ts"
+    },
     "./inquiries/care-board": {
       "browser": null,
       "default": "./src/inquiries/care-board.ts"
@@ -30,6 +34,14 @@
     "./inquiries/card": {
       "browser": null,
       "default": "./src/inquiries/card.ts"
+    },
+    "./inquiries/delete-inquiry": {
+      "browser": null,
+      "default": "./src/inquiries/delete-inquiry.ts"
+    },
+    "./inquiries/incidents": {
+      "browser": null,
+      "default": "./src/inquiries/incidents.ts"
     },
     "./inquiries/list": {
       "browser": null,
