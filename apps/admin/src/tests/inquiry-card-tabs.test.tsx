@@ -12,6 +12,7 @@ vi.mock('@/lib/reply-options', () => ({ smsOptionOf: vi.fn(async () => ({ ok: tr
 vi.mock('@fa/core/offers/card-offer', () => ({ readCardOffer: vi.fn(async () => ({ offer: null, readOnly: false, linkFresh: false, linkUrl: null, linkBlock: null, choices: { guides: [], entries: [] } })) }))
 vi.mock('@fa/core/offers/client-offer', () => ({ readClientOffer: vi.fn(async () => ({ on: true, current: { id: 'f', name: 'Offer.pdf', size: 1000, by: null, at: '2026-12-12T13:02:00Z' }, previous: [] })) }))
 vi.mock('@fa/core/offers/offer-reading', () => ({ readOfferReading: vi.fn(async () => ({ state: 'failed', rev: 0, fields: [], published: null, confirmed: null })) }))
+vi.mock('@/lib/offer-notice-read', () => ({ readNoticeView: vi.fn(async () => ({ reason: 'Confirm the offer first', link: null, last: null })) }))
 vi.mock('@fa/core/offers/offer-requests', () => ({ readOfferRequests: vi.fn(async () => ({ open: null, canAsk: true, team: [] })) }))
 vi.mock('next/navigation', async original => ({ ...await original<typeof import('next/navigation')>(), useRouter: () => ({ refresh: () => {} }) }))
 vi.mock('@fa/core/inquiries/card', () => ({

@@ -103,6 +103,13 @@ Do raportu: wyjście każdej komendy, wklejony błąd z każdego red proof i zrz
 ## Decyzje techniczne
 - 2026-12-23 · Push bez nazwiska i kwoty · widać go na zablokowanym ekranie.
 - 2026-12-23 · „Last notified” liczone ze zdarzenia · nie potrzeba kolumny ani migracji.
+- 2026-12-25 · Jedna reguła „czy można powiadomić” (`readOfferNotice()` w `packages/core`) dla przycisku w panelu i dla trasy na stronie · nie rozjadą się · odrzucone: osobne sprawdzanie w panelu i na stronie.
+- 2026-12-25 · Zdarzenie niesie numer przypisania przewodnika (`guide_assignment_no`) · dzięki temu powrót do wcześniejszego przewodnika zaczyna „Last notified” od zera · odrzucone: samo id przewodnika.
+- 2026-12-25 · Push o ofercie nie ma znacznika `tag` · drugie kliknięcie znów daje znać na telefonie · odrzucone: znacznik jak przy prośbach, bo po cichu podmienia poprzednie powiadomienie.
+- 2026-12-25 · Gdy karta klienta jest już otwarta, dotknięcie powiadomienia ładuje ją od nowa · inaczej przewodnik zobaczyłby ją bez oferty · odrzucone: samo pokazanie otwartej karty.
+- 2026-12-25 · Atrapa pusha ma własny przełącznik `PUSH_DEV_FAKE`, a produkcja z nim nie wstaje · na podglądzie AI i maile są sztuczne, a push prawdziwy · odrzucone: wspólny przełącznik `PROVIDERS_DEV_FAKE`.
+- 2026-12-25 · Gdy push wyszedł, a zapis zdarzenia się nie udał, zapis jest ponawiany raz, a panel mówi, że wysłano · odrzucone: „didn't go out”, bo prowokuje drugi push.
+- 2026-12-25 · Lista klientów czyta oferty wszystkich jednym zapytaniem i oddaje tylko tak lub nie · odrzucone: zapytanie na klienta.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: powiadomienie do przewodnika tylko po kliknięciu.
