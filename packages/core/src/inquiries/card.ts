@@ -24,6 +24,8 @@ export interface CardMessage {
   channel: MessageChannel | FirstMessageChannel
   at:      string
   text:    string
+  /** The guide it was written to or by, when the message names one (FA-A.38). */
+  guideName: string | null
   /** Files that went out with it (FA-A.35); `path` says which one to open. */
   files:   { path: string; name: string; size: number }[]
 }
@@ -135,7 +137,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
   if (row == null) return null
 
   const [messages, events, countries, refusals] = await Promise.all([
-    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, automatic, media, occurred_at, created_at')
+    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, counterpart_id, automatic, media, occurred_at, created_at')
       .eq('inquiry_id', inquiryId).in('status', REACHED).gt('id', after).order('id').limit(PAGE)),
     readAll(after => db.from('inquiry_events')
       .select('id, type, from_status, to_status, channel, payload, actor_kind, actor_id, occurred_at, created_at')
@@ -149,7 +151,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
   const actors = (kind: string) => [...new Set(events.filter(e => e.actor_kind === kind).map(e => e.actor_id).filter(id => id != null))]
   const [people, guides] = await Promise.all([
     namesOf([...new Set([...actors('admin'), ...(row.handed_over_by != null ? [row.handed_over_by] : [])])]),
-    guideNames([...new Set([...actors('guide'), ...events.map(e => guideIdOf(e.payload)).filter(id => id != null)])]),
+    guideNames([...new Set([...actors('guide'), ...events.map(e => guideIdOf(e.payload)), ...messages.map(m => m.counterpart_id)].filter(id => id != null))]),
   ])
 
   // Newest first among what counts for a silence: an automatic mail never breaks one.
@@ -188,9 +190,10 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     handedOver:     row.handed_over_at == null ? null : { at: row.handed_over_at, by: people[row.handed_over_by ?? ''] ?? null },
     summary:        summaryOf(row.ai),
     thread:         [
-      ...(form === '' ? [] : [{ id: 'form', from: 'client' as const, channel: firstMessageChannel(row.source), at: row.created_at, text: form, files: [] }]),
+      ...(form === '' ? [] : [{ id: 'form', from: 'client' as const, channel: firstMessageChannel(row.source), at: row.created_at, text: form, guideName: null, files: [] }]),
       ...messages.map((m): CardMessage => ({
         id: m.id, from: authorOf(m), channel: m.channel as MessageChannel, at: m.occurred_at, text: m.body,
+        guideName: guides[m.counterpart_id ?? ''] ?? null,
         files: storedAttachmentsOf(m.media).map(({ path, name, size }) => ({ path, name, size })),
       })),
     ],

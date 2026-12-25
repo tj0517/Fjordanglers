@@ -21,6 +21,7 @@ const receivedSchema = z.object({
   html:       z.string().nullish(),
   to:         z.array(z.string()).nullish(),
   headers:    z.record(z.string(), z.unknown()).nullish(),
+  created_at: z.string().nullish(),
 })
 
 async function get(config: EmailConfig, path: string): Promise<unknown> {
@@ -65,8 +66,19 @@ export interface ReceivedEmail {
   references: string[]
   /** Addresses of the `To` header as written, e.g. `Name <a@b.c>`. */
   to:         string[]
+  /** When it was written (its Date header), or else when Resend got it; ISO, never in the future. */
+  sentAt:     string | null
   text:       string | null
   html:       string | null
+}
+
+/** The first of these that is a real moment after 2000 and not ahead of now: a header is outside input. */
+function momentOf(...values: unknown[]): string | null {
+  for (const value of values) {
+    const at = typeof value === 'string' ? Date.parse(value) : NaN
+    if (at > Date.UTC(2000) && at <= Date.now()) return new Date(at).toISOString()
+  }
+  return null
 }
 
 function header(headers: Record<string, unknown> | null | undefined, name: string): unknown {
@@ -81,13 +93,14 @@ export async function fetchReceivedEmail(config: EmailConfig, emailId: string): 
   try {
     const parsed = receivedSchema.safeParse(await get(config, `receiving/${emailId}`))
     if (!parsed.success) return null
-    const { message_id, headers, to, text, html } = parsed.data
+    const { message_id, headers, to, text, html, created_at } = parsed.data
     const toHeader = header(headers, 'to')
     return {
       messageId:  normalizeMessageId(message_id) ?? parseMessageIds(header(headers, 'message-id'))[0] ?? null,
       inReplyTo:  parseMessageIds(header(headers, 'in-reply-to'))[0] ?? null,
       references: parseMessageIds(header(headers, 'references')),
       to:         typeof toHeader === 'string' ? toHeader.split(',').map(a => a.trim()).filter(Boolean) : to ?? [],
+      sentAt:     momentOf(header(headers, 'date'), created_at),
       text:       text ?? null,
       html:       html ?? null,
     }

@@ -80,6 +80,13 @@ function setupDb(seed: { status: string; messages: Row[] }) {
   const inquiry = { id: 'inq-1', status: seed.status, angler_email: 'angler@example.com' }
 
   vi.mocked(createServiceClient).mockReturnValue({
+    // record_email(): the message and its event together (FA-A.38).
+    rpc: async (_name: string, args: Record<string, unknown>) => {
+      const id = `messages-${tables.messages.length + 1}`
+      tables.messages.push({ id, automatic: false, inquiry_id: args.p_inquiry_id, direction: args.p_direction, counterpart: args.p_counterpart, status: 'received', drafted_by: null, external_id: args.p_external_id, body: args.p_body })
+      tables.inquiry_events.push({ id: `event-${id}`, inquiry_id: args.p_inquiry_id, type: 'message.received', actor_kind: 'angler', message_id: id })
+      return { data: id, error: null }
+    },
     from: (name: string) => {
       if (name === 'messages' || name === 'inquiry_events') {
         const rows = tables[name]

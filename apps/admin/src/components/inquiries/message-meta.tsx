@@ -15,8 +15,12 @@ const CHANNELS: Record<InquiryListMessage['channel'], { label: string; icon: Rea
 }
 
 /** Over a message of the conversation; the text of the inquiry itself says how it reached us. */
-export const signatureOf = ({ channel, from }: Pick<InquiryListMessage, 'channel' | 'from'>) =>
-  channel === 'form' || channel === 'typed' ? CHANNELS[channel].label : AUTHORS[from]
+export function signatureOf({ channel, from, guideName }: Pick<InquiryListMessage, 'channel' | 'from'> & { guideName: string | null }): string {
+  if (channel === 'form' || channel === 'typed') return CHANNELS[channel].label
+  if (from !== 'us-to-guide') return AUTHORS[from]
+  const [firstName] = guideName?.trim().split(/\s+/) ?? []
+  return firstName ? `To guide: ${firstName}` : 'To guide'
+}
 
 export function ChannelIcon({ channel }: { channel: InquiryListMessage['channel'] }) {
   const { label, icon } = CHANNELS[channel]

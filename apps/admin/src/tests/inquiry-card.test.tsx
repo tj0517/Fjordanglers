@@ -25,7 +25,7 @@ const CARD: InquiryCard = {
   summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
-const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', files: [], ...over })
+const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', guideName: null, files: [], ...over })
 const thread = (...messages: CardMessage[]) => renderToStaticMarkup(<Thread inquiryId="a" messages={messages} now={NOW} />)
 const event = (type: string, over: Partial<CardEvent> = {}): CardEvent => ({
   id: type, type, fromStatus: null, toStatus: null, channel: null, payload: {}, actor: 'admin', actorName: null, guideName: null, at: '2026-12-12T13:02:00Z', ...over,
@@ -85,7 +85,11 @@ describe('the conversation', () => {
   it.each([['email', 'Email'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram']] as const)('%s has its icon', (channel, label) => {
     expect(thread(message({ channel }))).toContain(`aria-label="${label}"`)
   })
-  it.each([['client', 'Client'], ['us', 'You'], ['us-to-guide', 'You to guide'], ['guide', 'Guide']] as const)('from %s is signed "%s", with the Warsaw time', (from, author) => {
+  it('a mail to a guide says which guide, by the first name', () => {
+    expect(thread(message({ from: 'us-to-guide', guideName: ' Jon  Testson ' }))).toContain('To guide: Jon<')
+  })
+
+  it.each([['client', 'Client'], ['us', 'You'], ['us-to-guide', 'To guide'], ['guide', 'Guide']] as const)('from %s is signed "%s", with the Warsaw time', (from, author) => {
     const html = thread(message({ from }))
     expect(html).toContain(`>${author}</span>`)
     expect(html).toContain('12 Dec, 14:02')

@@ -8,24 +8,26 @@
  * Setup:
  *  1. Resend dashboard → Inbound → Create email (e.g. leads@fjordanglers.com)
  *  2. Webhook URL: https://www.fjordanglers.com/api/webhooks/email-inbound
- *  3. Copy signing secret → RESEND_INBOUND_SECRET env var
+ *  3. Copy signing secret → RESEND_INBOUND_SECRET env var. Without it production refuses every call.
+ *
+ * A mail that cannot be stored is answered with 500, so Resend delivers it again; storing is idempotent.
+ * Logs carry ids and outcomes only, never an address, a name or a text.
  */
 
-import crypto from 'crypto'
 import { z } from 'zod'
 import type { Json } from '@fa/db/database.types'
 import { env } from '@/lib/env'
 import { createServiceClient } from '@fa/db/server'
 import { matchInquiryByEmail, matchInquiryByRecipient } from '@/lib/inquiry-matcher'
-import { emitEvent } from '@fa/core/events/emit'
 import { headerLine } from '@fa/core/channels/email-ids'
 import { fetchReceivedEmail, type ReceivedEmail } from '@fa/core/channels/resend-lookup'
 import { matchEmailByIds } from '@fa/core/messages/email-thread'
-import { recordGuideReply } from '@fa/core/messages/guide-reply'
+import { placeGuideMail, recordMail, recordUnmatchedMail } from '@fa/core/messages/mailbox-mail'
 import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { autoSendDeps, channelConfig, funnelDeps } from '@/lib/core-deps'
 import { scheduleInquiryAi } from '@/lib/inquiry-ai'
+import { isSvixSignatureValid } from '@/lib/svix-signature'
 
 // ─── FA outbound address set ──────────────────────────────────────────────────
 
@@ -74,30 +76,11 @@ type ParsedEmailData = z.infer<typeof emailDataSchema>
 export async function POST(req: Request) {
   const rawBody = await req.text()
 
-  // Verify Resend inbound signature (svix-style)
-  if (env.RESEND_INBOUND_SECRET) {
-    const svixId        = req.headers.get('svix-id')        ?? ''
-    const svixTimestamp = req.headers.get('svix-timestamp') ?? ''
-    const svixSignature = req.headers.get('svix-signature') ?? ''
-
-    if (svixId && svixTimestamp && svixSignature) {
-      const toSign   = `${svixId}.${svixTimestamp}.${rawBody}`
-      const secretKey = Buffer.from(
-        env.RESEND_INBOUND_SECRET.replace(/^whsec_/, ''),
-        'base64',
-      )
-      const computed = 'v1,' + crypto
-        .createHmac('sha256', secretKey)
-        .update(toSign)
-        .digest('base64')
-
-      const sigs  = svixSignature.split(' ')
-      const valid = sigs.some(s => s === computed)
-      if (!valid) {
-        console.warn('[email-inbound] Signature verification failed')
-        return new Response('Invalid signature', { status: 401 })
-      }
-    }
+  const secret = env.RESEND_INBOUND_SECRET
+  const trusted = secret ? isSvixSignatureValid(req.headers, rawBody, secret) : process.env.NODE_ENV !== 'production'
+  if (!trusted) {
+    console.warn(`[email-inbound] refused: ${secret ? 'signature' : 'no secret set'}`)
+    return new Response('Invalid signature', { status: 401 })
   }
 
   // Parse JSON first — keep the original object for raw_payload storage.
@@ -132,17 +115,16 @@ export async function POST(req: Request) {
   const subject    = headerLine(emailData.subject ?? '')
 
   if (!fromEmail) {
-    console.warn('[email-inbound] Could not parse from address:', fromRaw)
+    console.warn('[email-inbound] Could not parse from address:', emailData.email_id)
     return new Response('OK', { status: 200 })
   }
 
   // ── Outbound detection ──────────────────────────────────────────────────────
   // If the sender is a known FA address, this is a copy of a Zoho outbound mail.
   // Match by recipient (to), not by sender.
-  if (getFaOutboundAddresses().has(fromEmail)) {
-    // emailData.email_id is guaranteed non-null — checked above
-    return handleOutbound(emailData as ParsedEmailData & { email_id: string }, subject)
-  }
+  const own = getFaOutboundAddresses()
+  const externalId = emailData.email_id
+  if (own.has(fromEmail)) return handleOutbound({ ...emailData, email_id: externalId }, subject, own)
 
   // ── Inbound path ────────────────────────────────────────────────────────────
 
@@ -152,7 +134,7 @@ export async function POST(req: Request) {
     'dmarc', 'bounce', 'notifications', 'do-not-reply', 'donotreply',
   ]
   if (autoSenders.some(s => fromEmail.includes(s))) {
-    console.log('[email-inbound] Auto-sender filtered:', fromEmail)
+    console.log('[email-inbound] Auto-sender filtered:', emailData.email_id)
     return new Response('OK', { status: 200 })
   }
 
@@ -161,7 +143,7 @@ export async function POST(req: Request) {
   const bodyText = mail.text
 
   if (!bodyText) {
-    console.log('[email-inbound] Empty body after fetch — skipping:', fromEmail)
+    console.log('[email-inbound] Empty body after fetch — skipping:', emailData.email_id)
     return new Response('OK', { status: 200 })
   }
 
@@ -171,212 +153,134 @@ export async function POST(req: Request) {
   const cited     = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
   const content   = subject ? `**${subject}**\n\n${bodyText}` : bodyText
 
+  const stored = { direction: 'inbound' as const, subject, body: content, externalId, ...threadOf(mail) }
+
+  // A guide answered a mail we sent them. It joins the conversation as a guide message: no client phase
+  // logic, no AI reply, no AI pass — those belong to the client's side.
   if (cited?.counterpart === 'guide') {
-    return handleGuideReply(supabase, { inquiryId: cited.inquiryId, guideId: cited.counterpartId, emailId: emailData.email_id, subject, content, mail })
+    try {
+      const id = await recordMail(supabase, { ...stored, inquiryId: cited.inquiryId, counterpart: 'guide', counterpartId: cited.counterpartId, sentAt: null })
+      if (id != null) console.log(`[email-inbound] guide reply → inquiry ${cited.inquiryId}`)
+    } catch (err) {
+      return notStored(externalId, err)
+    }
+    return new Response('OK', { status: 200 })
   }
 
   const inquiryId = cited?.inquiryId ?? await matchInquiryByEmail(fromEmail)
 
-  if (inquiryId) {
-    const receivedAt = new Date().toISOString()
-    const { data: newMsg, error } = await supabase.from('messages').insert({
-      inquiry_id:  inquiryId,
-      direction:   'inbound',
-      channel:     'email',
-      counterpart: 'angler',
-      body:        content,
-      subject:     subject || null,
-      external_id: emailData.email_id,
-      status:      'received',
-      drafted_by:  null,
-      occurred_at: receivedAt,
-      ...threadColumns(mail),
-    }).select('id').single()
-
-    if (error) {
-      console.error('[email-inbound] messages insert error:', error)
-    } else {
-      await supabase
-        .from('inquiries')
-        .update({ last_contact_at: receivedAt })
-        .eq('id', inquiryId)
-
-      await emitEvent(supabase, {
-        inquiryId,
-        type:      'message.received',
-        actor:     { kind: 'angler' },
-        source:    'webhook',
-        channel:   'email',
-        messageId: newMsg?.id ?? null,
-      })
-
-      console.log(`[email-inbound] Email from ${fromEmail} → inquiry ${inquiryId}`)
-
-      // The phase follows the client's message whether or not the agent is switched on, and
-      // before the agent runs, so it reads the new phase.
-      try {
-        await applyAnglerMessage(supabase, { inquiryId, channel: 'email', source: 'webhook', receivedAt, funnel: funnelDeps })
-      } catch (err) {
-        console.error('[email-inbound] angler message phase error:', err)
-      }
-
-      if (env.AI_AUTO_REPLY_ENABLED) {
-        try {
-          await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
-        } catch (err) {
-          console.error('[email-inbound] Auto-send error:', err)
-        }
-      }
-
-      // After the reply: the agent decided on the phase as it was, and the pass reads its reply too.
-      scheduleInquiryAi(inquiryId)
+  if (inquiryId == null) {
+    try {
+      await recordUnmatchedMail(supabase, { from: fromEmail, senderName, content, payload: rawPayload as Json })
+    } catch (err) {
+      return notStored(externalId, err)
     }
-  } else {
-    const { error } = await supabase.from('unmatched_messages').insert({
-      source:          'email',
-      from_identifier: fromEmail,
-      sender_name:     senderName,
-      content,
-      raw_payload:     rawPayload as Json,
-    })
+    console.log(`[email-inbound] ${externalId} matches no inquiry — unmatched list`)
+    return new Response('OK', { status: 200 })
+  }
 
-    if (error) {
-      console.error('[email-inbound] unmatched_messages insert error:', error)
-    } else {
-      console.log(`[email-inbound] Unmatched email from ${fromEmail} queued`)
+  const receivedAt = new Date().toISOString()
+  try {
+    const id = await recordMail(supabase, { ...stored, inquiryId, counterpart: 'angler', sentAt: receivedAt })
+    // The same mail again: what follows ran the first time.
+    if (id == null) return new Response('OK', { status: 200 })
+  } catch (err) {
+    return notStored(externalId, err)
+  }
+  console.log(`[email-inbound] ${externalId} → inquiry ${inquiryId}`)
+
+  // The phase follows the client's message whether or not the agent is switched on, and
+  // before the agent runs, so it reads the new phase.
+  try {
+    await applyAnglerMessage(supabase, { inquiryId, channel: 'email', source: 'webhook', receivedAt, funnel: funnelDeps })
+  } catch (err) {
+    console.error('[email-inbound] angler message phase error:', err)
+  }
+
+  if (env.AI_AUTO_REPLY_ENABLED) {
+    try {
+      await autoSendReply({ inquiryId, counterpart: 'angler', channel: 'email' }, autoSendDeps)
+    } catch (err) {
+      console.error('[email-inbound] Auto-send error:', err)
     }
   }
 
+  // After the reply: the agent decided on the phase as it was, and the pass reads its reply too.
+  scheduleInquiryAi(inquiryId)
   return new Response('OK', { status: 200 })
 }
 
 // ─── handleOutbound ───────────────────────────────────────────────────────────
 
 /**
- * Process an outbound mail that arrived via BCC/rule copy.
- * Matches by recipient (to[]), writes an outbound messages row, emits message.sent.
- * Does NOT touch last_contact_at, autoSendReply, or D2.
- * No unmatched_messages entry — unmatched outbound mail (accountant etc.) is silently dropped.
+ * A copy of a mail we sent from our own mailbox (FA-1.49, FA-A.38). Its conversation is the one of the
+ * mail it answers; failing that, the client's it was written to; failing that, the one open client of the
+ * guide it was written to. When none of these is certain it is stored nowhere: the log has its id and why.
+ *
+ * It keeps the date it was sent. A mail to a guide starts nothing on the client's side: no AI pass, no
+ * phase, no agent, and it does not end the client's silence.
  */
-async function handleOutbound(
-  emailData: ParsedEmailData & { email_id: string },
-  subject:   string,
-): Promise<Response> {
-  const toAddresses = (emailData.to ?? [])
-    .map(a => extractEmail(a))
-    .filter(Boolean)
-
-  const mail     = await readMail(emailData)
-  const bodyText = mail.text
-
-  if (!bodyText) {
-    console.log('[email-inbound] outbound empty body — skipping:', emailData.email_id)
+async function handleOutbound(emailData: ParsedEmailData & { email_id: string }, subject: string, own: ReadonlySet<string>): Promise<Response> {
+  const externalId = emailData.email_id
+  const mail       = await readMail(emailData)
+  if (!mail.text) {
+    console.log('[email-inbound] outbound empty body — skipping:', externalId)
     return new Response('OK', { status: 200 })
   }
 
-  // A copy of a mail tj sent from his own mailbox. It is ours by the thread it answers; failing
-  // that, by who it was written to (the To header — the envelope may name only the forward address).
   const supabase = createServiceClient()
-  const cited    = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
-  if (cited?.counterpart === 'guide') {
-    console.log('[email-inbound] outbound copy in a guide thread — skipping')
-    return new Response('OK', { status: 200 })
-  }
-  const headerTo  = mail.to.map(a => extractEmail(a)).filter(Boolean)
-  const inquiryId = cited?.inquiryId ?? await matchInquiryByRecipient([...new Set([...headerTo, ...toAddresses])])
-
-  if (!inquiryId) {
-    console.log('[email-inbound] outbound without matching inquiry — skipping')
-    return new Response('OK', { status: 200 })
-  }
-
-  const content = subject ? `**${subject}**\n\n${bodyText}` : bodyText
-
-  const { data: newMsg, error } = await supabase
-    .from('messages')
-    .insert({
-      inquiry_id:  inquiryId,
-      direction:   'outbound',
-      channel:     'email',
-      counterpart: 'angler',
-      body:        content,
-      subject:     subject || null,
-      external_id: emailData.email_id,
-      status:      'sent',
-      drafted_by:  'admin',
-      occurred_at: new Date().toISOString(),
-      ...threadColumns(mail),
+  let place: { inquiryId: string; counterpart: 'angler' | 'guide'; counterpartId: string | null } | null
+  try {
+    place = await matchEmailByIds(supabase, mail.inReplyTo, mail.references)
+    if (place == null) {
+      // Who it was written to: the To header first — the envelope may name only the forward address.
+      const to = [...new Set([...mail.to, ...emailData.to ?? []].map(extractEmail))].filter(a => a !== '' && !own.has(a))
+      const clientInquiry = await matchInquiryByRecipient(to)
+      if (clientInquiry != null) {
+        place = { inquiryId: clientInquiry, counterpart: 'angler', counterpartId: null }
+      } else {
+        const guide = await placeGuideMail(supabase, to)
+        if ('reason' in guide) {
+          console.log(`[email-inbound] outbound ${externalId} not placed: ${guide.reason}`)
+          return new Response('OK', { status: 200 })
+        }
+        place = { inquiryId: guide.inquiryId, counterpart: 'guide', counterpartId: guide.guideId }
+      }
+    }
+    const id = await recordMail(supabase, {
+      ...place, direction: 'outbound', externalId, subject, sentAt: mail.sentAt, ...threadOf(mail),
+      body: subject ? `**${subject}**\n\n${mail.text}` : mail.text,
     })
-    .select('id')
-    .single()
-
-  if (error) {
-    // 23505 = unique_violation — duplicate delivery; idempotent, not an error
-    if ((error as { code?: string }).code === '23505') {
-      console.log('[email-inbound] outbound duplicate delivery — skipping:', emailData.email_id)
+    if (id == null) {
+      console.log('[email-inbound] outbound duplicate delivery — skipping:', externalId)
       return new Response('OK', { status: 200 })
     }
-    console.error('[email-inbound] outbound messages insert error:', error)
-    return new Response('OK', { status: 200 })
-  }
-
-  await emitEvent(supabase, {
-    inquiryId,
-    type:      'message.sent',
-    actor:     { kind: 'admin' },
-    source:    'webhook',
-    channel:   'email',
-    messageId: newMsg?.id ?? null,
-    payload:   { drafted_by: 'admin' },
-  })
-
-  scheduleInquiryAi(inquiryId)
-
-  console.log(`[email-inbound] outbound from Zoho → inquiry ${inquiryId}`)
-  return new Response('OK', { status: 200 })
-}
-
-// ─── handleGuideReply ─────────────────────────────────────────────────────────
-
-/**
- * A guide answered a mail we sent them. It joins the conversation as a guide message: no client
- * phase logic, no AI reply, no AI pass — those belong to the client's side.
- */
-async function handleGuideReply(
-  supabase: ReturnType<typeof createServiceClient>,
-  reply: { inquiryId: string; guideId: string | null; emailId: string; subject: string; content: string; mail: InboundMail },
-): Promise<Response> {
-  try {
-    const stored = await recordGuideReply(supabase, {
-      inquiryId:  reply.inquiryId,
-      guideId:    reply.guideId,
-      externalId: reply.emailId,
-      subject:    reply.subject,
-      body:       reply.content,
-      messageId:  reply.mail.messageId,
-      inReplyTo:  reply.mail.inReplyTo,
-      references: reply.mail.references,
-    })
-    if (!stored) return new Response('OK', { status: 200 })
   } catch (err) {
-    console.error('[email-inbound] guide reply error:', err instanceof Error ? err.message : err)
-    return new Response('OK', { status: 200 })
+    return notStored(externalId, err)
   }
-  console.log(`[email-inbound] guide reply → inquiry ${reply.inquiryId}`)
+
+  if (place.counterpart === 'angler') scheduleInquiryAi(place.inquiryId)
+  console.log(`[email-inbound] outbound ${externalId} (${place.counterpart}) → inquiry ${place.inquiryId}`)
   return new Response('OK', { status: 200 })
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** A received mail: its text, its own Message-ID and the ids it cites. */
-type InboundMail = Pick<ReceivedEmail, 'messageId' | 'inReplyTo' | 'references' | 'to'> & { text: string }
+/** Not stored: Resend sees a failure and delivers the mail again. */
+function notStored(emailId: string, err: unknown): Response {
+  console.error(`[email-inbound] ${emailId}:`, err instanceof Error ? err.message : 'failed')
+  return new Response('Not stored', { status: 500 })
+}
+
+/** A received mail: its text, when it was sent, its own Message-ID and the ids it cites. */
+type InboundMail = Omit<ReceivedEmail, 'text' | 'html'> & { text: string }
 
 /**
  * Reads the mail from Resend. In dev/fake mode (RESEND_DEV_FAKE=1) the text comes from the payload,
  * so the webhook can be exercised without a real email_id.
  */
 async function readMail(emailData: ParsedEmailData & { email_id?: string }): Promise<InboundMail> {
-  const none: InboundMail = { text: '', messageId: null, inReplyTo: null, references: [], to: [] }
+  const none: InboundMail = { text: '', messageId: null, inReplyTo: null, references: [], to: [], sentAt: null }
   if (process.env.RESEND_DEV_FAKE === '1' && typeof emailData.text === 'string') {
     return { ...none, text: emailData.text.trim() }
   }
@@ -389,15 +293,8 @@ async function readMail(emailData: ParsedEmailData & { email_id?: string }): Pro
   return { ...full, text: full.text?.trim() ?? stripHtml(full.html ?? '').trim() }
 }
 
-/** The thread columns of a stored mail. All values were validated when the mail was read. */
-function threadColumns(mail: InboundMail) {
-  return {
-    email_message_id:  mail.messageId,
-    email_in_reply_to: mail.inReplyTo,
-    email_references:  mail.references,
-  }
-}
-
+/** The thread headers of a stored mail. All values were validated when the mail was read. */
+const threadOf = ({ messageId, inReplyTo, references }: InboundMail) => ({ messageId, inReplyTo, references })
 
 function extractEmail(from: string): string {
   const match = from.match(/<([^>]+)>/)
