@@ -23,7 +23,7 @@ import { tripFacts } from './screen-facts'
 export interface GuideClient {
   inquiryId:   string
   name:        string
-  email:       string
+  email:       string | null
   phone:       string | null
   anglers:     number | null
   country:     string | null
