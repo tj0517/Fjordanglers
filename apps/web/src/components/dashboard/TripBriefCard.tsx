@@ -32,7 +32,7 @@ function BriefRow({ label, value }: { label: string; value: string | null | unde
 interface Props {
   anglerName:     string
   requestedDates: string[]
-  partySize:      number
+  partySize:      number | null
   details:        TripDetails | null
 }
 
@@ -82,7 +82,7 @@ export function TripBriefCard({ anglerName, requestedDates, partySize, details }
 
         {/* Group size */}
         <BriefRow label="Group size"
-          value={`${partySize} ${partySize === 1 ? 'person' : 'people'}`} />
+          value={partySize == null ? undefined : `${partySize} ${partySize === 1 ? 'person' : 'people'}`} />
 
         {/* Manual: species */}
         <BriefRow label="Target species" value={details?.target_species ?? undefined} />

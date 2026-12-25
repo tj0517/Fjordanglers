@@ -189,7 +189,7 @@ export async function buildDraftContent(
     inquiry.angler_name,
     inquiry.message ?? null,
     inquiry.requested_dates ?? [],
-    inquiry.party_size ?? 1,
+    inquiry.party_size,
     tripTitle,
     thread,
     guideName,

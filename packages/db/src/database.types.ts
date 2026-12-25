@@ -3074,7 +3074,8 @@ export type Database = {
           agent_round: number
           agent_status: string | null
           angler_country: string | null
-          angler_email: string
+          angler_email: string | null
+          angler_instagram: string | null
           angler_name: string
           angler_phone: string | null
           assigned_at: string | null
@@ -3142,7 +3143,7 @@ export type Database = {
           offer_what_to_bring: Json
           page_slug: string | null
           page_version: number | null
-          party_size: number
+          party_size: number | null
           postponed_client_wrote_at: string | null
           postponed_from: string | null
           postponed_until: string | null
@@ -3167,7 +3168,8 @@ export type Database = {
           agent_round?: number
           agent_status?: string | null
           angler_country?: string | null
-          angler_email: string
+          angler_email?: string | null
+          angler_instagram?: string | null
           angler_name: string
           angler_phone?: string | null
           assigned_at?: string | null
@@ -3235,7 +3237,7 @@ export type Database = {
           offer_what_to_bring?: Json
           page_slug?: string | null
           page_version?: number | null
-          party_size?: number
+          party_size?: number | null
           postponed_client_wrote_at?: string | null
           postponed_from?: string | null
           postponed_until?: string | null
@@ -3260,7 +3262,8 @@ export type Database = {
           agent_round?: number
           agent_status?: string | null
           angler_country?: string | null
-          angler_email?: string
+          angler_email?: string | null
+          angler_instagram?: string | null
           angler_name?: string
           angler_phone?: string | null
           assigned_at?: string | null
@@ -3328,7 +3331,7 @@ export type Database = {
           offer_what_to_bring?: Json
           page_slug?: string | null
           page_version?: number | null
-          party_size?: number
+          party_size?: number | null
           postponed_client_wrote_at?: string | null
           postponed_from?: string | null
           postponed_until?: string | null
@@ -5564,6 +5567,16 @@ export type Database = {
           summary_updated: boolean
         }[]
       }
+      add_conversation_messages: {
+        Args: {
+          p_actor: string
+          p_channel: string
+          p_inquiry_id: string
+          p_known: string[]
+          p_messages: Json
+        }
+        Returns: number
+      }
       addauth: { Args: { "": string }; Returns: boolean }
       addgeometrycolumn:
         | {
@@ -5942,6 +5955,7 @@ export type Database = {
           refusal: string
         }[]
       }
+      conversation_text: { Args: { p_text: string }; Returns: string }
       create_guide_request: {
         Args: {
           p_admin_id: string
@@ -5955,6 +5969,25 @@ export type Database = {
           sent_at: string
           token_expires_at: string
         }[]
+      }
+      create_inquiry_from_panel: {
+        Args: {
+          p_actor: string
+          p_channel?: string
+          p_email?: string
+          p_id: string
+          p_instagram?: string
+          p_internal_notes?: string
+          p_message?: string
+          p_messages?: Json
+          p_name: string
+          p_party_size?: number
+          p_phone?: string
+          p_received_at?: string
+          p_requested_dates?: string[]
+          p_trip_country?: string
+        }
+        Returns: boolean
       }
       create_offer_with_options: {
         Args: {
@@ -6010,6 +6043,24 @@ export type Database = {
         | { Args: { table_name: string }; Returns: string }
       enablelongtransactions: { Args: never; Returns: string }
       equals: { Args: { geom1: unknown; geom2: unknown }; Returns: boolean }
+      find_client_inquiries: {
+        Args: {
+          p_emails?: string[]
+          p_instagrams?: string[]
+          p_names?: string[]
+          p_phones?: string[]
+          p_texts?: string[]
+        }
+        Returns: {
+          by_email: boolean
+          by_instagram: boolean
+          by_phone: boolean
+          inquiry_id: string
+          name_match: string
+          other_instagram: boolean
+          shared_texts: number
+        }[]
+      }
       find_guide_request: {
         Args: { p_token_hash: string }
         Returns: {
@@ -6663,7 +6714,8 @@ export type Database = {
           agent_round: number
           agent_status: string | null
           angler_country: string | null
-          angler_email: string
+          angler_email: string | null
+          angler_instagram: string | null
           angler_name: string
           angler_phone: string | null
           assigned_at: string | null
@@ -6731,7 +6783,7 @@ export type Database = {
           offer_what_to_bring: Json
           page_slug: string | null
           page_version: number | null
-          party_size: number
+          party_size: number | null
           postponed_client_wrote_at: string | null
           postponed_from: string | null
           postponed_until: string | null
@@ -6760,6 +6812,11 @@ export type Database = {
         }
       }
       longtransactionsenabled: { Args: never; Returns: boolean }
+      mark_inquiry_seen: {
+        Args: { p_at: string; p_inquiry_id: string; p_user: string }
+        Returns: undefined
+      }
+      name_words: { Args: { p_name: string }; Returns: string[] }
       newsletter_content_hash: {
         Args: {
           p_body_text: string
@@ -6820,6 +6877,7 @@ export type Database = {
           request_id: string
         }[]
       }
+      phone_digits: { Args: { p_phone: string }; Returns: string }
       populate_geometry_columns:
         | { Args: { tbl_oid: unknown; use_typmod?: boolean }; Returns: number }
         | { Args: { use_typmod?: boolean }; Returns: string }
@@ -6944,6 +7002,10 @@ export type Database = {
           p_inquiry_id: string
           p_lines: Json
         }
+        Returns: undefined
+      }
+      set_inquiry_email: {
+        Args: { p_actor: string; p_email: string; p_inquiry_id: string }
         Returns: undefined
       }
       set_inquiry_requested_dates: {
@@ -7559,6 +7621,16 @@ export type Database = {
       withdraw_guide_request: {
         Args: { p_admin_id: string; p_request_id: string }
         Returns: string
+      }
+      write_conversation_messages: {
+        Args: {
+          p_actor: string
+          p_at: string
+          p_channel: string
+          p_inquiry_id: string
+          p_messages: Json
+        }
+        Returns: number
       }
     }
     Enums: {
