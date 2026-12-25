@@ -44,7 +44,8 @@ export interface CardEvent {
 export interface InquiryCard extends TripFacts {
   id:             string
   name:           string
-  email:          string
+  /** Null: only a phone or an Instagram name is known (FA-A.37). */
+  email:          string | null
   phone:          string | null
   /** As stored: an action sends it back, to say which phase the person saw. */
   status:         string

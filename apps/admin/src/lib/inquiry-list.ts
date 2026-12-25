@@ -79,7 +79,7 @@ export function countriesOf(items: InquiryListItem[]): string[] {
 export function filterInquiries(items: InquiryListItem[], filters: InquiryFilters): Record<ListTab, InquiryListItem[]> {
   const q = filters.q.trim().toLowerCase()
   const matching = items.filter(i =>
-    (i.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q))
+    (i.name.toLowerCase().includes(q) || (i.email ?? '').toLowerCase().includes(q))
     && (filters.phase === '' || i.phase === filters.phase)
     && (filters.country === '' || i.country === filters.country)
     && (!filters.unread || i.unread))

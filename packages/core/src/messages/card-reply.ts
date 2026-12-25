@@ -70,7 +70,10 @@ async function recipient(client: DbClient, id: string, to: CardReplyChannel, cha
   const { data, error } = await client.from('inquiries').select('angler_email, angler_phone').eq('id', id).maybeSingle()
   if (error != null) throw new Error(`inquiry: ${error.message}`)
   if (data == null) throw new CardReplyError('This inquiry does not exist.')
-  if (to === 'email') return data.angler_email
+  if (to === 'email') {
+    if (!data.angler_email?.trim()) throw new CardReplyError('No e-mail yet. Add one to reply by e-mail.')
+    return data.angler_email
+  }
   const sms = smsAvailability(data.angler_phone, smsConfigured(channels.sms))
   if (!sms.ok) throw new SmsRefusedError(sms.reason)
   return data.angler_phone ?? ''

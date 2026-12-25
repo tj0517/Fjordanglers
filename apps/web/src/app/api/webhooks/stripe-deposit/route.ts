@@ -204,7 +204,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
     await sendDepositConfirmedFaEmail({
       to:               env.FA_EMAIL ?? 'contact@fjordanglers.com',
       anglerName:       existing.angler_name,
-      anglerEmail:      existing.angler_email,
+      anglerEmail:      existing.angler_email ?? 'No e-mail yet',
       tripTitle,
       requestedDates,
       partySize:        existing.party_size ?? 1,
@@ -218,7 +218,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
 
   if (!POST_DEPOSIT_PARTY_EMAILS_ENABLED) return
 
-  try {
+  if (existing.angler_email != null) try {
     await sendDepositConfirmedAnglerEmail({
       to:               existing.angler_email,
       anglerName:       existing.angler_name,

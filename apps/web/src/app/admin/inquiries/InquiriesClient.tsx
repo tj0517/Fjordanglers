@@ -35,10 +35,10 @@ export interface InquiryRow {
   id:                      string
   status:                  string
   angler_name:             string
-  angler_email:            string
+  angler_email:            string | null
   angler_phone:            string | null
   requested_dates:         string[] | null
-  party_size:              number
+  party_size:              number | null
   created_at:              string
   trip_id:                 string | null
   experience_page_id:      string | null

@@ -105,7 +105,7 @@ export function assembleConversation(
   anglerName:     string,
   anglerMessage:  string | null,
   requestedDates: string[],
-  partySize:      number,
+  partySize:      number | null,
   experienceTitle: string | null,
   messages:       ConversationMessage[],
   guideName?:     string | null,
@@ -129,7 +129,7 @@ export function assembleConversation(
   const option = extras?.selectedOption?.trim()
   if (option) lines.push(`Option the client picked on that page: ${option}`)
   if (requestedDates.length > 0) lines.push(`Requested dates: ${requestedDates.join(', ')}`)
-  lines.push(`Party size: ${partySize}`)
+  if (partySize != null) lines.push(`Party size: ${partySize}`)
   if (typedText?.trim()) {
     lines.push(`${inquiryMessageLabel(source)}: "${typedText.trim()}"`)
   }

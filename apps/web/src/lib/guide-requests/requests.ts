@@ -233,7 +233,8 @@ export interface GuideRequestListItem {
   anglerName:       string
   anglerCountry:    string | null
   requestedDates:   string[]
-  partySize:        number
+  /** Null: the client has not said yet (FA-A.37). */
+  partySize:        number | null
   tripId:           string | null
   experiencePageId: string | null
   /** The trip page (and its Accept / Decline) opens only while the trip is assigned to this guide. */

@@ -332,7 +332,7 @@ export function InquiriesCalendar({ rows, tripMap, slugMap }: Props) {
                           )}
 
                           <div className="flex items-center gap-3 flex-wrap">
-                            {row.party_size > 1 && (
+                            {row.party_size != null && row.party_size > 1 && (
                               <span className="text-[11px] f-body px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
                                 {row.party_size} pax
                               </span>
