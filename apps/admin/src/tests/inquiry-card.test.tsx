@@ -90,8 +90,12 @@ describe('the conversation', () => {
     expect(html).toContain(`>${author}</span>`)
     expect(html).toContain('12 Dec, 14:02')
   })
-  it('the form is "Inquiry form"', () => {
-    expect(thread(message({ channel: 'form' }))).toContain('>Inquiry form</span>')
+  it.each([['form', 'Inquiry form', 'lucide-file-text'], ['typed', 'First message', 'lucide-pencil']] as const)('the text of the inquiry (%s) is "%s", with its icon', (channel, label, icon) => {
+    const html = thread(message({ channel }))
+    expect(html).toContain(`>${label}</span>`)
+    expect(html).toContain(`aria-label="${label}"`)
+    expect(html).toContain(icon)
+    expect(html).not.toContain('>Client</span>')
   })
   it('a long message is collapsed, except the last one; a short one never', () => {
     const long = 'word '.repeat(300)

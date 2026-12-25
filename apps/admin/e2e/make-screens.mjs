@@ -62,8 +62,8 @@ function page({ mark, channel, title, sub, messages, dense = false }) {
     .photo { display: block; width: 220px; height: 130px; border-radius: 10px; margin-bottom: 6px; background: linear-gradient(#9cc7e8 55%, #4d7a55 55%) } .voice { white-space: nowrap }
     footer { position: absolute; bottom: 0; width: 390px; padding: 14px 18px 26px; color: #888; background: ${look.head}; border-top: 1px solid #ddd }
     ${dense ? DENSE : ''}
-  </style>${mark == null ? '' : '<div class="mark"></div>'}<div class="bar"><span>9:41</span><span>5G 80%</span></div>
-  <header><b>${escape(title)}</b><small>${escape(sub)}</small></header><main>${rows}</main><footer>Message…</footer>`
+  </style>${mark == null ? '' : '<div class="mark"></div>'}${title == null ? '' : `<div class="bar"><span>9:41</span><span>5G 80%</span></div>
+  <header><b>${escape(title)}</b><small>${escape(sub)}</small></header>`}<main>${rows}</main><footer>Message…</footer>`
 }
 
 const browser = await chromium.launch()

@@ -24,8 +24,11 @@ export const fakeReadConversation: AskConversation = async screenshots => {
   const names = await Promise.all(screenshots.map(s => screenOf(s.bytes)))
   const screens = names.map(name => (name == null ? null : SCREENS[name]))
   if (screens.some(s => s == null)) throw new Error('not an invented screenshot')
-  const [first] = screens
+  // A screenshot without the top of the conversation names nobody, and that is no reason to refuse.
+  const named = screens.filter(s => s!.title != null)
+  const first = named[0] ?? screens[0]
   return {
+    several_clients: new Set(named.map(s => s!.title)).size > 1,
     channel: first!.channel, contact: first!.contact, trip: first!.trip,
     messages: screens.flatMap((s, i) => s!.messages.map(m => ({ ...m, screenshot: i + 1 }))),
   } satisfies ConversationAnswer

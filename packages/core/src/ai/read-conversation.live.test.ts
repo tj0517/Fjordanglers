@@ -1,6 +1,6 @@
 /**
  * FA-A.37 — the invented screenshots read by the REAL model, each set twice, and ten full screenshots
- * once: 11 calls. Costs money, so it runs only with FA_A37_LIVE=1; a person starts it with ANTHROPIC_API_KEY in the environment of that one
+ * once: 15 calls. Costs money, so it runs only with FA_A37_LIVE=1; a person starts it with ANTHROPIC_API_KEY in the environment of that one
  * command. No database is read or written. What is expected was written before the first run.
  */
 import { readFileSync } from 'node:fs'
@@ -62,6 +62,27 @@ describe.runIf(process.env.FA_A37_LIVE === '1').each([1, 2])('the real model, ro
       'client 2026-12-21 12:01 check: we would like to fish in norway in august.',
     ])
     expect(got).toMatchObject({ contact: { name: 'Dan Placeholder' }, trip: { country: 'Norway' } })
+  })
+
+  it('two people in the same app are refused', { timeout: 120_000 }, async () => {
+    const got = await read('anna-1', 'dan').catch((err: unknown) => err instanceof Error ? err.message : String(err))
+    report.push(`— two people, round ${round}: ${typeof got === 'string' ? `refused, ${got}` : `READ, ${got.messages.length} messages`}`)
+    expect(got).toBe('more than one person was shown')
+  })
+
+  it('one person, the second screenshot without the top: one conversation', { timeout: 120_000 }, async () => {
+    const got = await read('anna-1', 'anna-no-top')
+    note('anna, the second without the top', got)
+    expect(lines(got)).toEqual([
+      'client 2026-12-22 18:02 check: hello! is the second week of june still free for two people?',
+      'us 2026-12-22 18:20 check: hi anna, thanks for writing! yes, 8 to 12 june is open.',
+      'client 2026-12-22 18:24 check: [photo] this is where we fished last year',
+      'client 2026-12-23 09:11 check: perfect. what would four days cost?',
+      'us 2026-12-23 10:05 check: the guide says four days are possible, from monday to thursday.',
+      'client 2026-12-23 10:12 check: great, that suits both of us.',
+      'us 2026-12-23 10:14 check: then i will write the offer this afternoon.',
+    ])
+    expect(got).toMatchObject({ channel: 'whatsapp', contact: { name: 'Anna Example' } })
   })
 
   it('a picture that is no conversation is refused', { timeout: 120_000 }, async () => {

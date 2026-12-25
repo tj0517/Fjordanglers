@@ -7,8 +7,10 @@
  * conversation it is, is looked up by the panel. Sentry does not see this body (sentry.server.config.ts).
  */
 import { z } from 'zod'
-import { claudeReadConversation, ConversationReadError, readConversation } from '@fa/core/ai/read-conversation'
-import { SCREENSHOTS_BODY_LIMIT, SCREENSHOTS_UNREADABLE_TEXT } from '@fa/db/shared/conversation-screens'
+import { claudeReadConversation, ConversationReadError, readConversation, SeveralClientsError } from '@fa/core/ai/read-conversation'
+import {
+  SCREENSHOTS_BODY_LIMIT, SCREENSHOTS_SEVERAL_CLIENTS_STATUS, SCREENSHOTS_SEVERAL_CLIENTS_TEXT, SCREENSHOTS_UNREADABLE_TEXT,
+} from '@fa/db/shared/conversation-screens'
 import { aiConfig } from '@/lib/core-deps'
 import { fromPanel, isTeamMember, panelAnswer } from '@/lib/panel-request'
 import { areProvidersFaked } from '@/lib/provider-fake'
@@ -36,6 +38,7 @@ export async function POST(req: Request): Promise<Response> {
   } catch (err) {
     // Our own reasons name no content; of any other error only its kind is logged, it could quote the request.
     console.error('[conversation-read]', err instanceof ConversationReadError ? err.message : err instanceof Error ? err.name : 'unknown error')
+    if (err instanceof SeveralClientsError) return panelAnswer(SCREENSHOTS_SEVERAL_CLIENTS_STATUS, { error: SCREENSHOTS_SEVERAL_CLIENTS_TEXT })
     return panelAnswer(502, { error: SCREENSHOTS_UNREADABLE_TEXT })
   }
 }

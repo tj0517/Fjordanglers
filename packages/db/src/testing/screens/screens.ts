@@ -13,9 +13,9 @@ interface Message { from: 'client' | 'us'; text: string; day: Day; time: string 
 interface Screen {
   mark:     readonly [number, number, number]
   channel:  'whatsapp' | 'instagram' | 'sms'
-  /** The two lines at the top. */
-  title:    string
-  sub:      string
+  /** The two lines at the top; null on a screenshot cut below them. */
+  title:    string | null
+  sub:      string | null
   contact:  { name: string | null; phone: string | null; email: string | null; instagram: string | null }
   trip:     { country: string | null; dates: string[]; people: number | null }
   messages: Message[]
@@ -51,6 +51,16 @@ export const SCREENS = {
       says('us', today, '09:30', 'I am asking the guide and will come back to you today.'),
       says('client', today, '09:31', 'Ok'),
       says('client', today, '09:31', 'Thank you!'),
+    ],
+  },
+  // Runs on from the first one too, cut below the top: nothing on it says who writes.
+  'anna-no-top': {
+    mark: [110, 110, 30], channel: 'whatsapp', title: null, sub: null,
+    contact: { name: null, phone: null, email: null, instagram: null }, trip: noTrip,
+    messages: [
+      says('us', today, '10:05', 'The guide says four days are possible, from Monday to Thursday.'),
+      says('client', today, '10:12', 'Great, that suits both of us.'),
+      says('us', today, '10:14', 'Then I will write the offer this afternoon.'),
     ],
   },
   'bo-1': {

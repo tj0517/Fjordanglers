@@ -1,11 +1,12 @@
 /** What the code makes of the model's answer (FA-A.37). The model is not called; invented people only. */
 import { describe, expect, it } from 'vitest'
 import { SCREENS, type ScreenName } from '@fa/db/testing/screens/screens'
-import { ConversationReadError, dayOnScreen, readConversation, ScreenConversationSchema, type ConversationAnswer, type Screenshot } from './read-conversation'
+import { ConversationReadError, dayOnScreen, readConversation, ScreenConversationSchema, SeveralClientsError, type ConversationAnswer, type Screenshot } from './read-conversation'
 
 const TAKEN = '2026-12-23' // a Wednesday
 const shot = (takenOn = TAKEN): Screenshot => ({ type: 'image/jpeg', bytes: Buffer.from('x'), takenOn })
 const answerOf = (...names: ScreenName[]) => ({
+  several_clients: false,
   channel: SCREENS[names[0]].channel, contact: SCREENS[names[0]].contact, trip: SCREENS[names[0]].trip,
   messages: names.flatMap((name, i) => SCREENS[name].messages.map(m => ({ ...m, screenshot: i + 1 }))),
 })
@@ -67,11 +68,23 @@ describe('the conversation', () => {
   })
 })
 
+describe('screenshots of more than one client', () => {
+  it.each([['with the messages copied', answerOf('anna-1', 'dan').messages], ['with none', []]])('RED: refused for that reason, %s', async (_name, messages) => {
+    const answer = { ...answerOf('anna-1', 'dan'), several_clients: true, messages }
+    await expect(read(answer, [shot(), shot()])).rejects.toThrow(new SeveralClientsError())
+  })
+  it('the model did not say so: read as before, whatever names stand on them', async () => {
+    expect((await read(answerOf('anna-1', 'dan'), [shot(), shot()])).messages).toHaveLength(6)
+    expect((await read(answerOf('anna-1', 'anna-no-top'), [shot(), shot()])).messages).toHaveLength(7)
+  })
+})
+
 describe('RED: the whole answer is refused', () => {
   const good = () => answerOf('dan')
   it.each<[string, () => unknown]>([
     ['it names a client of ours', () => ({ ...good(), inquiry_id: 'a2400000-0000-4000-8000-0000000000aa' })],
     ['a message names one', () => ({ ...good(), messages: good().messages.map(m => ({ ...m, client_id: 'x' })) })],
+    ['it does not say whether there is one client', () => ({ ...good(), several_clients: undefined })],
     ['another sender', () => ({ ...good(), messages: good().messages.map(m => ({ ...m, from: 'guide' })) })],
     ['a screenshot that was not sent', () => ({ ...good(), messages: good().messages.map(m => ({ ...m, screenshot: 2 })) })],
     ['no messages', () => ({ ...good(), messages: [] })],

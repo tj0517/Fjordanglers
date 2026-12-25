@@ -130,6 +130,19 @@ describe('the team', () => {
     expect(JSON.stringify(error.mock.calls)).not.toContain('Secret Person')
   })
 
+  it('RED: screenshots of more than one person: that message, and nothing is written', async () => {
+    await signInAs(STAFF)
+    const before = await rowsOf(inquiry)
+    const all = async () => (await db.from('inquiries').select('id', { count: 'exact', head: true }).eq('angler_phone', '+447700900111')).count
+    const people = await all()
+    site.mockImplementation(() => Response.json({ error: 'x' }, { status: 422 }))
+    expect(await readScreenshots(screens(2))).toEqual({ ok: false, message: 'These screenshots show more than one person. Add one conversation at a time.' })
+    site.mockImplementation(() => Response.json({ error: 'x' }, { status: 502 }))
+    expect(await readScreenshots(screens(2))).toEqual({ ok: false, message: 'Could not read this screenshot.' })
+    expect(await rowsOf(inquiry)).toEqual(before)
+    expect(await all()).toBe(people)
+  })
+
   it('adds, and says how many', async () => {
     await signInAs(STAFF)
     expect(await addToConversation(add())).toEqual({ ok: true, name: 'Access Client', added: 1, phaseOk: true })

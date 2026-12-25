@@ -6,6 +6,9 @@
 export const SCREENSHOTS_MAX = 10
 export const SCREENSHOTS_TOO_MANY_TEXT = `You can add up to ${SCREENSHOTS_MAX} screenshots at once.`
 export const SCREENSHOTS_UNREADABLE_TEXT = 'Could not read this screenshot.'
+export const SCREENSHOTS_SEVERAL_CLIENTS_TEXT = 'These screenshots show more than one person. Add one conversation at a time.'
+/** How the site tells the panel that this is the reason; every other failure has another status. */
+export const SCREENSHOTS_SEVERAL_CLIENTS_STATUS = 422
 /**
  * All pictures of one request together. Vercel refuses a body over 4.5 MB, twice on the way (browser →
  * panel → site); the rest is the form around the pictures.

@@ -199,6 +199,50 @@ test('a picture that cannot be read, and eleven of them: a plain message, nothin
   await expect(page.getByText('You can add up to 10 screenshots at once.')).toBeVisible()
 })
 
+test('two people at once: refused with that reason, nothing saved; one of them alone is read', async ({ page }) => {
+  const id = await one({ row: { angler_name: 'Anna Example', angler_phone: ANNA } })
+  await page.reload()
+  const before = await counts(id)
+  await choose(page, 'anna-1', 'dan')
+  const SEVERAL = 'These screenshots show more than one person. Add one conversation at a time.'
+  await expect(review(page).getByRole('alert')).toHaveText(SEVERAL)
+  await expect(review(page).getByRole('button')).toHaveText(['Cancel', 'Try again'])
+  await expect(rows(page)).toHaveCount(0)
+  await review(page).getByRole('button', { name: 'Try again' }).click()
+  await expect(review(page).getByRole('alert')).toHaveText(SEVERAL)
+  await review(page).getByRole('button', { name: 'Cancel' }).click()
+  expect(await counts(id)).toEqual(before)
+
+  // One screenshot names nobody: no reason to refuse.
+  await choose(page, 'anna-1', 'anna-no-top')
+  await expect(review(page)).toContainText('Looks like: Anna Example')
+  await expect(rows(page)).toHaveCount(7)
+})
+
+test('the first message: "First message" when typed by hand, "Inquiry form" from the website', async ({ page }) => {
+  const website = await one({ row: { angler_name: 'Anna Example', angler_phone: ANNA, message: 'Sent from the website', source: 'web_form' } })
+  await page.reload()
+  await page.getByRole('button', { name: 'New inquiry' }).click()
+  const form = page.getByRole('form', { name: 'New inquiry' })
+  await form.getByRole('textbox', { name: 'Name' }).fill('Dan Placeholder')
+  await form.getByRole('textbox', { name: 'Phone' }).fill('+44 7700 900166')
+  await form.getByRole('textbox', { name: 'First message' }).fill('Called and asked about salmon in July.')
+  await form.getByRole('button', { name: 'Create inquiry' }).click()
+  await expect(page.getByRole('status')).toContainText('New inquiry: Dan Placeholder')
+  const { data: typed } = await db.from('inquiries').select('id').eq('angler_phone', PHONES[2]).single()
+
+  for (const [id, label, other] of [[typed!.id, 'First message', 'Inquiry form'], [website, 'Inquiry form', 'First message']]) {
+    await page.goto('/inquiries')
+    const row = page.locator(`a[href^="/inquiries/${id}"]`).first()
+    await expect(row.getByRole('img', { name: label })).toBeVisible()
+    await expect(row.getByRole('img', { name: other })).toHaveCount(0)
+    await page.goto(`/inquiries/${id}`)
+    const thread = page.getByRole('region', { name: 'Conversation' })
+    await expect(thread).toContainText(label)
+    await expect(thread).not.toContainText(other)
+  }
+})
+
 test('ten of the heaviest screenshots fit into one request', async ({ page }) => {
   await one({ row: { angler_name: 'Anna Example', angler_phone: ANNA } })
   // Noise is the worst a picture can be for JPEG; the mark in the corner is what the stand-in reads.

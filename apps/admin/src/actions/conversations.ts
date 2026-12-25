@@ -6,8 +6,8 @@ import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import { ALL_COUNTRIES } from '@fa/db/shared/all-countries'
 import {
-  INQUIRY_ORIGINS, instagramName, MESSAGE_MAX_LENGTH, MESSAGES_MAX, SCREEN_CHANNELS, SCREENSHOTS_MAX, SCREENSHOTS_MAX_BYTES, SCREENSHOTS_TOO_MANY_TEXT,
-  SCREENSHOTS_UNREADABLE_TEXT, type ScreenConversation,
+  INQUIRY_ORIGINS, instagramName, MESSAGE_MAX_LENGTH, MESSAGES_MAX, SCREEN_CHANNELS, SCREENSHOTS_MAX, SCREENSHOTS_MAX_BYTES,
+  SCREENSHOTS_SEVERAL_CLIENTS_STATUS, SCREENSHOTS_SEVERAL_CLIENTS_TEXT, SCREENSHOTS_TOO_MANY_TEXT, SCREENSHOTS_UNREADABLE_TEXT, type ScreenConversation,
 } from '@fa/db/shared/conversation-screens'
 import { ScreenConversationSchema } from '@fa/core/ai/read-conversation'
 import {
@@ -15,7 +15,7 @@ import {
 } from '@fa/core/inquiries/conversation-import'
 import { createPanelInquiry } from '@fa/core/inquiries/create'
 import { HistoryError } from '@fa/core/inquiries/history'
-import { askSite } from '@/lib/cms/public-site'
+import { askSite, SiteError } from '@/lib/cms/public-site'
 import { funnelDeps } from '@/lib/core-deps'
 import type { SaveResult } from '@/lib/save-result'
 
@@ -62,6 +62,7 @@ export async function readScreenshots(form: unknown): Promise<ReadScreenshotsAns
     const known = proposal.best == null ? [] : await alreadyThere(db, proposal.best.id, conversation.messages)
     return { ok: true, conversation, proposal, known }
   } catch (error) {
+    if (error instanceof SiteError && error.status === SCREENSHOTS_SEVERAL_CLIENTS_STATUS) return { ok: false, message: SCREENSHOTS_SEVERAL_CLIENTS_TEXT }
     // A ZodError quotes what it refused: its kind is enough.
     failed('read', error instanceof z.ZodError ? new Error('the answer does not match the schema') : error)
     return { ok: false, message: SCREENSHOTS_UNREADABLE_TEXT }

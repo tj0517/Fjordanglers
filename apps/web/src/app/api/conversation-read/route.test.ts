@@ -24,7 +24,7 @@ const ANGLER = '9b9b9b9b-9b9b-4b9b-8b9b-9b9b9b9b9b02'
 const png = (name: string) => readFileSync(join(__dirname, '../../../../../../packages/db/src/testing/screens', `${name}.png`))
 const DAN = png('dan')
 const { channel, contact, trip, messages } = SCREENS.dan
-const answer = { channel, contact, trip, messages: messages.map(m => ({ ...m, screenshot: 1 })) }
+const answer = { several_clients: false, channel, contact, trip, messages: messages.map(m => ({ ...m, screenshot: 1 })) }
 
 /** Everything the route asks of the database and the storage: counting rows would also count what other test files write. */
 const realFetch = globalThis.fetch
@@ -79,6 +79,7 @@ describe('whatever the model answers, nothing is written anywhere', () => {
     ['a good answer', () => {}, 200],
     ['an answer that names a client', () => h.ask.mockResolvedValue({ ...answer, inquiry_id: 'a2400000-0000-4000-8000-0000000000aa' }), 502],
     ['an answer outside the schema', () => h.ask.mockResolvedValue('Dan Placeholder wrote: We would like to fish'), 502],
+    ['an answer that shows two people', () => h.ask.mockResolvedValue({ ...answer, several_clients: true }), 422],
     ['an error that quotes the request', () => h.ask.mockRejectedValue(new Error('Dan Placeholder 900166')), 502],
   ])('%s', async (_name, prepare, status) => {
     prepare()
@@ -87,12 +88,13 @@ describe('whatever the model answers, nothing is written anywhere', () => {
     expect(response.status).toBe(status)
     const body = await response.text()
     if (status === 200) expect(JSON.parse(body)).toMatchObject({ contact: { name: 'Dan Placeholder' }, messages: [{ text: messages[0].text }, {}] })
-    else expect(JSON.parse(body)).toEqual({ error: 'Could not read this screenshot.' })
+    else expect(JSON.parse(body)).toEqual({ error: status === 422 ? 'These screenshots show more than one person. Add one conversation at a time.' : 'Could not read this screenshot.' })
     // The team check is the only thing it asks, and it reads.
     expect(asked).toEqual([{ method: 'GET', path: '/rest/v1/profiles' }])
     expect(picturesOnDisk()).toEqual(before)
     const log = logged.join('\n')
     expect(log).toContain('conversation-read')
+    expect(log.includes('more than one person was shown')).toBe(status === 422)
     for (const secret of [...secrets, DAN.toString('base64').slice(0, 40)]) expect(log).not.toContain(secret)
   })
 })
