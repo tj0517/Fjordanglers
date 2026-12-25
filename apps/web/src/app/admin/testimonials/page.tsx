@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Plus, Quote, ImageIcon, ExternalLink } from 'lucide-react'
 import { listTestimonialsForAdmin } from '@fa/db/testimonials'
-import { anglerCountryName } from '@/lib/angler-countries'
+import { anglerCountryName } from '@fa/db/shared/angler-countries'
 import { TestimonialRowActions } from './TestimonialRowActions'
 import { requireAdminPage } from '@/lib/auth/admin-page'
 

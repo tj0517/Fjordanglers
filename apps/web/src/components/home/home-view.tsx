@@ -12,7 +12,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
-import { anglerCountryName } from '@/lib/angler-countries'
+import { anglerCountryName } from '@fa/db/shared/angler-countries'
 import { formatCents } from '@fa/db/shared/format-price'
 import { hubCrumbName } from '@/lib/seo/hub-jsonld'
 import type { DestinationHubData, FeaturedGuide, HubOffer } from '@fa/db/queries'

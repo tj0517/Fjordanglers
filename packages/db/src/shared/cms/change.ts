@@ -1,5 +1,6 @@
 /**
- * What a save in the Pages editor, or of a guide's profile (FA-A.33), changed on the public site (FA-A.30). One vocabulary for both apps:
+ * What a save in the Pages editor, of a guide's profile (FA-A.33), an article or a client review (FA-A.39)
+ * changed on the public site (FA-A.30). One vocabulary for both apps:
  *
  *   CmsChange    what a shared write (packages/db/src/cms) reports to the app that called it
  *   CmsRefresh   the same as a message from the panel to apps/web — ids only, never an address:
@@ -24,6 +25,10 @@ export type CmsChange =
   | { type: 'hubs' }
   /** A guide's public profile, or whether it is public: the profile, the guide lists, every page that shows them. */
   | { type: 'guide'; guideId: string; path: string | null }
+  /** An article. `onSite`: it was public before the save or is after it. */
+  | { type: 'blog-post'; postId: string; slug: string; onSite: boolean }
+  /** A client review, or their order. */
+  | { type: 'testimonials' }
 
 /** Pages in one message. A hub or a shared section reaches all its pages at once; the whole CMS holds a few dozen. */
 const REFRESH_PAGES_MAX = 500
@@ -32,6 +37,8 @@ export const cmsRefreshSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(PAGE_CHANGES), pageIds: z.array(z.uuid()).max(REFRESH_PAGES_MAX) }),
   z.strictObject({ type: z.literal('hubs') }),
   z.strictObject({ type: z.literal('guide'), guideId: z.uuid() }),
+  z.strictObject({ type: z.literal('blog-post'), postId: z.uuid() }),
+  z.strictObject({ type: z.literal('testimonials') }),
 ])
 export type CmsRefresh = z.infer<typeof cmsRefreshSchema>
 
@@ -40,6 +47,8 @@ export function cmsRefreshOf(change: CmsChange): CmsRefresh | null {
   if (change.type === 'shared-list') return null
   if (change.type === 'hubs') return { type: 'hubs' }
   if (change.type === 'guide') return { type: 'guide', guideId: change.guideId }
+  if (change.type === 'blog-post') return change.onSite ? { type: 'blog-post', postId: change.postId } : null
+  if (change.type === 'testimonials') return { type: 'testimonials' }
   return { type: change.type, pageIds: change.pages.map(p => p.id) }
 }
 

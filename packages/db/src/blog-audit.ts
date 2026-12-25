@@ -8,7 +8,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import type { Json } from '@fa/db/database.types'
+import type { Json } from './database.types'
 
 /** The columns an editor change can touch. `updated_at` is the trigger's, `id`/`created_at` never change. */
 const TRACKED = [

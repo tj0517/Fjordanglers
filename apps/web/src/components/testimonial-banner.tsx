@@ -23,7 +23,7 @@ import { Star } from 'lucide-react'
 import { Eyebrow, SALMON } from '@/components/site/ui'
 import grain from '@/components/site/grain.module.css'
 import type { Testimonial } from '@fa/db/testimonials'
-import { anglerCountryName } from '@/lib/angler-countries'
+import { anglerCountryName } from '@fa/db/shared/angler-countries'
 
 function Stars({ rating }: { rating: number }) {
   const full = Math.max(0, Math.min(5, Math.round(rating)))

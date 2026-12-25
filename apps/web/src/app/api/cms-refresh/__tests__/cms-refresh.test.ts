@@ -62,6 +62,22 @@ describe('with the secret', () => {
     expect((await call({ type: 'guide', guideId: 'a1300000-0000-4000-8000-000000000001' })).status).toBe(200)
     expect(paths()).toEqual(['/guides', '/sitemap.xml'])
   })
+
+  it('blog-post: the blog at once, the list, the article, the sitemap and the hubs; one without an address still expires the rest', async () => {
+    expect((await call({ type: 'blog-post', postId: 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b701' })).status).toBe(200)
+    expect(h.tag.mock.calls).toEqual([['blog', { expire: 0 }]])
+    expect(paths()).toEqual(['/blog', '/blog/seed-iceland-month-by-month', '/sitemap.xml', '/patagonia', '/iceland', '/norway', '/sweden', '/finland', '/new-zealand'])
+    vi.clearAllMocks()
+    expect((await call({ type: 'blog-post', postId: 'a1300000-0000-4000-8000-000000000001' })).status).toBe(200)
+    expect(h.tag.mock.calls).toEqual([['blog', { expire: 0 }]])
+    expect(paths()).not.toContain('/blog/null')
+  })
+
+  it('testimonials: the pages built from sections at once, home, every hub and every offer', async () => {
+    expect((await call({ type: 'testimonials' })).status).toBe(200)
+    expect(h.tag.mock.calls).toEqual([['landing', { expire: 0 }]])
+    expect(h.path.mock.calls).toEqual([['/'], ['/patagonia'], ['/iceland'], ['/norway'], ['/sweden'], ['/finland'], ['/new-zealand'], ['/experiences/[slug]', 'page']])
+  })
 })
 
 describe('RED: refused, and nothing expires', () => {
@@ -91,6 +107,9 @@ describe('RED: refused, and nothing expires', () => {
     ['an extra path', { type: 'pages', pageIds: [], path: '/' }],
     ['an address as a guide', { type: 'guide', guideId: '/guides/x' }],
     ['a guide with a path', { type: 'guide', guideId: 'a1300000-0000-4000-8000-000000000001', path: '/admin' }],
+    ['an address as an article', { type: 'blog-post', postId: 'fishing-in-norway' }],
+    ['an article with its address', { type: 'blog-post', postId: 'a1300000-0000-4000-8000-000000000001', slug: 'x' }],
+    ['a client with reviews', { type: 'testimonials', inquiryId: 'a1300000-0000-4000-8000-000000000001' }],
     ['a path with hubs', { type: 'hubs', paths: ['/'] }],
     ['too many pages', { type: 'pages', pageIds: Array.from({ length: 501 }, () => 'a1300000-0000-4000-8000-000000000001') }],
   ])('%s → 400', async (_name, body) => {
