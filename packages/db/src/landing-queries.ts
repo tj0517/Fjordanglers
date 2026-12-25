@@ -501,34 +501,45 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
 /** A visible page as one card on a listing (/trips): its title, description and first hero photo, all from the panel. */
 export type LandingPageCard = {
   hubSlug: string
-  slug: string
+  /** `null` for a hub page (kind 'hub') at /<hubSlug>; non-null for /<hubSlug>/<slug>. */
+  slug: string | null
   title: string
   description: string | null
   photo: LandingPhoto | null
   /** From the page's visible trip cards (`tripCardsSummary`): their species, once each, and lowest price. */
   species: string[]
   price: TripCardsPrice | null
+  /** FA-7.24: when true the page is shown as one region card and map area on /trips. */
+  showOnTripsMap: boolean
 }
 
 /**
- * The card for the page at /<hubSlug>/<slug>, or null when it is hidden or missing — the card is not
- * drawn then (FA-7.09). Title = the page's h1, description = its hero description, photo = the first
- * hero_gallery item; species and price from the page's visible trip cards (`tripCardsSummary`). Throws on
- * a failed read (the listing catches it and shows no card).
+ * The card for the page at /<hubSlug>/<slug> (kind 'page') or /<hubSlug> (kind 'hub', slug null),
+ * or null when it is hidden or missing (FA-7.09/FA-7.24). Title = the page's h1, description = its
+ * hero description, photo = the first hero_gallery item; species and price from the page's visible
+ * trip cards (`tripCardsSummary`). Throws on a failed read.
  */
-export async function getLandingPageCard(hubSlug: string, slug: string): Promise<LandingPageCard | null> {
-  if (!isPageAddress(hubSlug, slug)) return null
+export async function getLandingPageCard(hubSlug: string, slug: string | null): Promise<LandingPageCard | null> {
+  if (slug === null) {
+    if (getHubForSlug(hubSlug) == null) return null
+  } else {
+    if (!isPageAddress(hubSlug, slug)) return null
+  }
+  const cacheKey = slug == null ? `hub-${hubSlug}` : slug
   return unstable_cache(
     async (): Promise<LandingPageCard | null> => {
       const db = createPublicClient()
-      const { data, error } = await db
+      let query = db
         .from('landing_pages')
-        .select('id, hub_slug, slug, h1, hero_description, hero_gallery')
-        .eq('kind', 'page')
+        .select('id, hub_slug, slug, h1, hero_description, hero_gallery, show_on_trips_map')
         .eq('hub_slug', hubSlug)
-        .eq('slug', slug)
         .eq('visible', true)
-        .maybeSingle()
+      if (slug === null) {
+        query = query.eq('kind', 'hub').is('slug', null)
+      } else {
+        query = query.eq('kind', 'page').eq('slug', slug)
+      }
+      const { data, error } = await query.maybeSingle()
       if (error != null) throw new Error(`[getLandingPageCard] ${error.message}`)
       if (data == null) return null
       const { data: sections, error: sectionsError } = await db
@@ -543,15 +554,16 @@ export async function getLandingPageCard(hubSlug: string, slug: string): Promise
       const description = data.hero_description?.trim() ?? ''
       return {
         hubSlug: data.hub_slug,
-        slug,
+        slug: data.slug,
         title: data.h1,
         description: description === '' ? null : description,
-        photo: parseLandingPhotos(data.hero_gallery, env.NEXT_PUBLIC_SUPABASE_URL, `page ${hubSlug}/${slug} card`)[0] ?? null,
+        photo: parseLandingPhotos(data.hero_gallery, env.NEXT_PUBLIC_SUPABASE_URL, `page ${hubSlug}/${slug ?? ''} card`)[0] ?? null,
         species,
         price,
+        showOnTripsMap: data.show_on_trips_map,
       }
     },
-    ['landing-page-card-v2', hubSlug, slug],
+    ['landing-page-card-v3', hubSlug, cacheKey],
     { revalidate: 300, tags: [CACHE_TAG_LANDING] },
   )()
 }

@@ -10,6 +10,9 @@ type Row = Record<string, unknown>
 const listCalls: { ilike?: [string, string]; range?: [number, number]; not?: [string, string, string] }[] = []
 // FA-7.09: the iceland/trips card, as the panel gives it — null = the page is hidden.
 let icelandCard: Row | null = null
+// FA-7.24: hub cards for NZ and Patagonia; null = page hidden or showOnTripsMap off.
+let nzCard: Row | null = null
+let patCard: Row | null = null
 let rows: Row[] = []
 let count = 0
 
@@ -36,7 +39,12 @@ vi.mock('@fa/db/queries', () => ({
   withOfferPaths: async (pages: { slug: string }[]) => pages.map(p => ({ ...p, path: `/experiences/${p.slug}` })),
 }))
 vi.mock('@fa/db/landing-queries', () => ({
-  getLandingPageCard: async (hubSlug: string, slug: string) => (hubSlug === 'iceland' && slug === 'trips' ? icelandCard : null),
+  getLandingPageCard: async (hubSlug: string, slug: string | null) => {
+    if (hubSlug === 'iceland'     && slug === 'trips') return icelandCard
+    if (hubSlug === 'new-zealand' && slug === null)    return nzCard
+    if (hubSlug === 'patagonia'   && slug === null)    return patCard
+    return null
+  },
 }))
 vi.mock('@/components/layout/nav', () => ({ SiteNav: () => null }))
 vi.mock('@/components/layout/footer', () => ({ SiteFooter: () => null }))
@@ -59,7 +67,7 @@ const render = async (searchParams: Record<string, string> = {}) =>
   renderToStaticMarkup(await TripsPage({ searchParams: Promise.resolve(searchParams) }))
 const decode = (s: string) => s.replace(/&amp;/g, '&')
 
-beforeEach(() => { listCalls.length = 0; rows = [trip()]; count = 1; icelandCard = null })
+beforeEach(() => { listCalls.length = 0; rows = [trip()]; count = 1; icelandCard = null; nzCard = null; patCard = null })
 
 describe('/trips', () => {
   it('trips on the site trip card: region tag, species, price, link; the gallery photo first', async () => {
@@ -121,6 +129,8 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
     photo: { path: 'iceland/trips/a.jpg', alt: 'A river', focus: '50% 50%', url: 'https://x.supabase.co/storage/v1/object/public/landing/iceland/trips/a.jpg' },
     species: ['Sea trout', 'Arctic char'],
     price: { cents: 120000, currency: 'USD', unit: '/ 2 anglers' },
+    showOnTripsMap: true,  // FA-7.24: region cards require this to be true
+    cardLabel: 'All of Iceland',
   }
   const nz = trip({ id: 'e-2', slug: 'nz-day', country: 'New Zealand', region: 'Otago' })
 
@@ -153,11 +163,11 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
     expect(card).not.toContain('Sea trout')
   })
 
-  it('page visible: the moved Iceland offers are left out of the list query, active or not', async () => {
+  it('page visible: Iceland offers are left out of the list query by country (FA-7.24)', async () => {
     icelandCard = CARD
     await render()
-    expect(listCalls[0]!.not).toEqual(['slug', 'in',
-      '("iceland-guided-fly-fishing-reykjavik","brynjar-arnarsson-iceland-fly-fishing","iceland-fly-fishing-andri-fannberg","magnus-haukur-iceland-fly-fishing","bergur-birgisson-far-away-fishing-iceland")'])
+    // FA-7.24: exclusion is by country, not slug
+    expect(listCalls[0]!.not).toEqual(['country', 'in', '("Iceland")'])
   })
 
   it('page 2 and a country filter: no card in the grid', async () => {
@@ -171,5 +181,56 @@ describe('/trips — FA-7.09 Iceland as one card', () => {
     expect(html).not.toContain('data-testid="trips-country-card"')
     expect(html).not.toContain('/iceland/trips')
     expect(listCalls[0]!.not).toBeUndefined()
+  })
+})
+
+// ─── FA-7.24 NZ and Patagonia as region cards ─────────────────────────────────
+
+/** Minimal LandingPageCard for a hub page; cardLabel / countries / outline come from TRIP_REGIONS. */
+const hubCard = (hubSlug: string, over: Row = {}): Row => ({
+  hubSlug, slug: null, title: `${hubSlug} title`, description: null,
+  photo: null, species: ['Brown trout'], price: null, showOnTripsMap: true, ...over,
+})
+
+describe('/trips — FA-7.24 NZ and Patagonia region cards', () => {
+  it('NZ card: link to /new-zealand, "All of New Zealand" label, NZ offers excluded from query', async () => {
+    nzCard = hubCard('new-zealand')
+    const html = await render()
+    expect(html).toContain('data-testid="trips-country-card"')
+    expect(html).toContain('href="/new-zealand"')
+    expect(html).toContain('All of New Zealand')
+    // The area and pin come from trip-regions.ts (MultiPolygon outline loaded in production code).
+    expect(listCalls[0]!.not).toEqual(['country', 'in', '("New Zealand")'])
+  })
+
+  it('Patagonia card: link to /patagonia, "All of Patagonia" label, Argentina and Chile excluded', async () => {
+    patCard = hubCard('patagonia')
+    const html = await render()
+    expect(html).toContain('data-testid="trips-country-card"')
+    expect(html).toContain('href="/patagonia"')
+    expect(html).toContain('All of Patagonia')
+    expect(listCalls[0]!.not).toEqual(['country', 'in', '("Argentina","Chile")'])
+  })
+
+  it('red: showOnTripsMap = false → no card, country not excluded', async () => {
+    nzCard = hubCard('new-zealand', { showOnTripsMap: false })
+    const html = await render()
+    expect(html).not.toContain('href="/new-zealand"')
+    expect(html).not.toContain('All of New Zealand')
+    expect(listCalls[0]!.not).toBeUndefined()
+  })
+
+  it('all three regions active: three cards in order, all four countries excluded', async () => {
+    icelandCard = { ...hubCard('iceland'), slug: 'trips', showOnTripsMap: true }
+    nzCard = hubCard('new-zealand')
+    patCard = hubCard('patagonia')
+    const html = await render()
+    const cards = html.split('data-testid="trips-country-card"')
+    expect(cards.length - 1).toBe(3)
+    // Order: Iceland first, then NZ, then Patagonia — from TRIP_REGIONS order.
+    const idx = (s: string) => html.indexOf(s)
+    expect(idx('href="/iceland/trips"')).toBeLessThan(idx('href="/new-zealand"'))
+    expect(idx('href="/new-zealand"')).toBeLessThan(idx('href="/patagonia"'))
+    expect(listCalls[0]!.not).toEqual(['country', 'in', '("Iceland","New Zealand","Argentina","Chile")'])
   })
 })

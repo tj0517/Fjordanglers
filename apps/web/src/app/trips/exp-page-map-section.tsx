@@ -32,10 +32,14 @@ export const TRIPS_LIST_PHOTO_SIZES = [
   'calc((100vw - 40px) * 1.6)',
 ].join(', ')
 
-/** The country's area on the map: its outline, leading to its page. */
+/** The region's area on the map: its outline, leading to its page (hub or page). */
 function countryRegion(card: TripsCountryCard): MapRegion | null {
   if (card.outline == null) return null
-  return { key: card.country, href: landingPagePath({ kind: 'page', hubSlug: card.hubSlug, slug: card.slug }), label: `All of ${countryName(card.country)}`, title: card.title, outline: card.outline, pin: card.pin, card: countryTripCard(card) }
+  const href = card.slug == null
+    ? landingPagePath({ kind: 'hub', hubSlug: card.hubSlug, slug: null })
+    : landingPagePath({ kind: 'page', hubSlug: card.hubSlug, slug: card.slug })
+  if (href == null) return null
+  return { key: card.country, href, label: card.cardLabel, title: card.title, outline: card.outline, pin: card.pin, card: countryTripCard(card) }
 }
 
 // ─── Bounds helper ────────────────────────────────────────────────────────────
@@ -63,12 +67,15 @@ function isInBounds(page: ExpPage, b: MapBounds): boolean {
   return false
 }
 
-/** Does the map's view show any part of the country's outline (its bounding box)? */
+/** Does the map's view show any part of the region's outline (bounding box over all rings)? */
 function cardInBounds(card: TripsCountryCard, b: MapBounds): boolean {
-  const ring = card.outline?.coordinates[0]
-  if (ring == null || ring.length === 0) return false
-  const lngs = ring.map(([lng]) => lng)
-  const lats = ring.map(([, lat]) => lat)
+  if (card.outline == null) return false
+  const rings = card.outline.type === 'Polygon'
+    ? [card.outline.coordinates[0]]
+    : card.outline.coordinates.map(poly => poly[0])
+  if (rings.length === 0) return false
+  const lngs = rings.flatMap(ring => ring.map(([lng]) => lng))
+  const lats = rings.flatMap(ring => ring.map(([, lat]) => lat))
   return Math.min(...lats) <= b.north && Math.max(...lats) >= b.south && Math.min(...lngs) <= b.east && Math.max(...lngs) >= b.west
 }
 

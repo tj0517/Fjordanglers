@@ -7,6 +7,7 @@ import { getLandingPageForAdmin, sectionsWithNoGuide, type AdminLandingPage } fr
 import { getPageCalendarChoice, listSharedSectionOptions } from '@fa/db/landing-shared'
 import { sharingRefusal } from '@fa/db/shared/landing/shared-section-types'
 import { landingPagePath, type LandingSection } from '@fa/db/shared/landing/page'
+import { isTripRegionPage } from '@fa/db/shared/trips/trip-regions'
 import { pagePhotoLibrary } from '@fa/db/shared/landing/editor'
 import { sectionSchema, sectionTypeLabel, sectionTypeOptions } from '@fa/db/shared/landing/section-types'
 import { LandingEditorProvider } from '../editor-context'
@@ -112,6 +113,7 @@ export async function PageScreen({ links, id, state, controls }: {
               experienceId={page.kind === 'experience' ? page.experienceId ?? null : null}
               visibleIn={page.kind !== 'page' ? 'form' : links.offerSwitch == null ? 'page' : page.experienceId != null ? 'new-panel' : 'form'}
               redirectPath={links.offerSwitch == null ? page.redirectsTo?.path : undefined}
+              isRegionPage={isTripRegionPage(page.hubSlug, page.slug, page.kind ?? 'page')}
               initial={{
                 metaTitle: page.metaTitle,
                 metaDescription: page.metaDescription,
@@ -125,6 +127,7 @@ export async function PageScreen({ links, id, state, controls }: {
                 backHref: page.backHref ?? '',
                 heroStyle: page.heroStyle ?? 'gallery',
                 visible: page.visible,
+                showOnTripsMap: page.showOnTripsMap ?? false,
               }}
             />
           </section>

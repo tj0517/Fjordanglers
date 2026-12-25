@@ -2,14 +2,14 @@
 id: FA-7.24
 title: Patagonia i Nowa Zelandia jako regiony na /trips — karta, obszar na mapie, przełącznik w panelu
 stage: 7
-status: todo
+status: done
 difficulty: M
 model: sonnet
 model_approved:
 effort: medium
 agent: fa-web
 branch: feat/fa-7.24-trips-regions (code) · db/fa-7.24-trips-regions (migration)
-pr:
+pr: "#336, #337"
 depends_on: [FA-7.09, FA-7.14, FA-7.16]
 blocked_by_questions: []
 touches_db: true
@@ -115,4 +115,6 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test run && pnpm build
 - 2026-12-22, tj: Patagonia to region od ok. 38°S w dół, nie całe Argentyna i Chile. Islandia też przechodzi na przełącznik w panelu.
 - 2026-12-24, tj: karta prowadzi na obecną stronę regionu; wyjazdy regionu znikają z listy i mapy, zostaje karta; obraz w „Jak to ma wyglądać” zatwierdzony.
 - 2026-12-24, odczyt prod: 29 aktywnych ofert, w tym 8 z Argentyny i Chile oraz 9 z Nowej Zelandii. `/patagonia` ma 4 karty wyjazdów, `/new-zealand` 2. Podstron `/patagonia/trips` i `/new-zealand/trips` nie ma.
+- 2026-12-24: wyjazdy Islandii są ukrywane po kolumnie `country`, nie po liście slugów — `NOT (country IN ('Iceland'))`, tak samo jak NZ i Patagonia. Stare `slugsCoveredBy` zastąpione przez `coveredCountries(cards)` z `TRIP_REGIONS`.
+- 2026-12-25, tj: podgląd `/trips` i przełącznika w panelu zaakceptowany.
 - Zadanie było wcześniej szkicem pod numerem FA-7.19; ten numer ma na `main` branding maili.
