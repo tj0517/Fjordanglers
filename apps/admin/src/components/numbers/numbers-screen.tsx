@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/states'
 import { RIGHT, ROW_HEAD, TD, TH, Table } from '@/components/ui/table'
 import { Tabs, type TabItem } from '@/components/ui/tabs'
 import { Tile } from '@/components/ui/tile'
+import { euros, spaced } from '@/lib/money-text'
 import { Bars, ChangeBars, ChartCard, Columns, Delta, Heat, Lines, Spark, type BarRow, type Ink, type LegendItem, type Part } from './charts'
 import { PeriodPicker } from './period-picker'
 
@@ -43,9 +44,6 @@ function bucketText(point: SeriesPoint, bucket: Numbers['series']['bucket'], yea
   return `${ROMAN[Number(m) - 1]}${y === year ? '' : ` ${y}`}`
 }
 
-const spaced = (value: number) => Math.round(value).toLocaleString('en-US').replace(/,/g, ' ')
-/** Whole euros, "18 400 €". The sum is in cents; only the display rounds. */
-const euros = (cents: number) => `${spaced(cents / 100)} €`
 const wholeEuros = (value: number) => `${spaced(value)} €`
 const percent = (pct: number | null) => (pct == null ? '—' : `${pct}%`)
 const share = (part: number, whole: number) => (whole === 0 ? null : Math.round((part / whole) * 100))
@@ -86,7 +84,7 @@ export function NumbersScreen({ numbers, tab, keep }: Props) {
       <PageHeader
         crumbs={[['Numbers']]} label="Only for the owner" title="Numbers"
         sub={<><span data-range="now">{range.now}</span>{range.before != null && <span data-range="before">{' vs '}{range.before}</span>}</>}
-        actions={<PeriodPicker value={period.key} from={period.from} to={period.to} tab={tab === NUMBERS_TABS[0] ? null : tab} />}
+        actions={<PeriodPicker path="/numbers" value={period.key} from={period.from} to={period.to} tab={tab === NUMBERS_TABS[0] ? null : tab} />}
         tabs={<Tabs items={TABS} active={tab} path="/numbers" keep={keep} />}
       />
       <PageBody>

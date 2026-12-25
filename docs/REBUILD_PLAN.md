@@ -351,6 +351,21 @@ Mianownikiem jest liczba **zrealizowanych** wyjazdów, więc ekran jest tak wiar
 | M4 | Powracający podróżni | Udział zapytań od `customer_id`, który ma wcześniejszy zapłacony depozyt | `customers`, `inquiries`, `payments` | Finanse | Tabeli `customers` i normalizacji e-maila | 4 |
 | M4b | Marża per destynacja | `commission_pln − przypisany spend_pln`, per destynacja i typ wyjazdu | `deals`, `ad_campaigns`, `destinations` | Finanse | `ad_campaign_defs.destination_id` | 5 |
 
+**Week, Finances, Ads (FA-A.40)** — jedna reguła dla trzech ekranów, `packages/core/src/money/`:
+
+| Liczba | Definicja |
+|---|---|
+| Earned | zaliczka minus zwroty, które się liczą (`deposit_refunds` bez cofniętych i nieudanych), przeliczona raz po `deposit_eur_rate`; w dniu wpłaty (`deposit_paid_at`, czas warszawski), także gdy zwrot był później |
+| Booking / Paid | opłacona zaliczka niezwrócona w całości |
+| Costs | wydatki Google Ads z dnia, stałe opłaty z miesięcy, w których obowiązują (kurs z 1. dnia miesiąca), koszty jednorazowe z dnia, prowizje Stripe (`stripe_fees`) z dnia wpłaty albo wypłaty; PLN po `daily_rates` |
+| Left | Earned − Costs |
+| Ads vs earnings | wydatki na reklamy ÷ Earned z ostatnich 3 miesięcy; bez zarobku kreska |
+| Behind / ahead by | Earned w roku minus cel × część roku, która minęła |
+| Offers (Week) | zapytania, które w tygodniu pierwszy raz doszły do `offer_presented` albo dalej |
+| Open offers | zaliczki zapytań w `awaiting_payment` bez wpłaty; poza Earned |
+| Bookings from ads | rezerwacje z zapisanym `gclid` |
+| Cost per booking | wydatki kraju ÷ rezerwacje kraju, osobno wszystkie i te z reklamy |
+
 ### 7.2 Popyt (Marketing + Request Management + north-star)
 
 | # | Metryka | Definicja i formuła | Źródło | Ekran | Brakuje dziś | Etap |
@@ -639,6 +654,7 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `payment.refunded` | system / admin | stripe / app | zwrot zaliczki (FA-A.40), w jednej transakcji z zapisem: zrobiony w Stripe (`record_stripe_refund`, source `webhook` albo `backfill`, `occurred_at` = chwila zwrotu) albo zaznaczony przez właściciela (`mark_refund`); `payload.refund_id`, `payload.amount_cents`, `payload.currency`, `payload.refunded_on`, przy zwrocie w Stripe `payload.stripe_refund_id`; faza bez zmian | zarobek, rezerwacje |
 | `payment.refund_taken_back` | admin | app | właściciel cofa zwrot zaznaczony przez pomyłkę (FA-A.40, `take_back_refund`, ta sama transakcja); `payload.refund_id`, `payload.amount_cents`, `payload.currency`, `payload.refunded_on` | zarobek, rezerwacje |
 | `payment.refund_failed` | system | stripe | Stripe zgłasza, że zwrot się nie udał, więc się nie liczy (FA-A.40, `record_stripe_refund`, ta sama transakcja); payload jak `payment.refunded` | zarobek, rezerwacje |
+| `payment.refund_refused` | system | stripe | baza odmówiła zapisania zwrotu ze Stripe, bo nie mieści się w zaliczce (za duży, inna waluta, sprzed wpłaty) — raz na zwrot, `recordStripeRefund()` (FA-A.40); `payload.stripe_refund_id`, `payload.stripe_session_id`, `payload.amount_cents`, `payload.currency`, `payload.refunded_at`, `payload.reason`. Otwarte, dopóki `deposit_refunds` nie ma tego `stripe_refund_id`; próba ponowna po „Take back” i co dzień | ostrzeżenie na karcie i w Finances |
 | `guide.notified_paid` | admin | j.w. | wiadomość do przewodnika oznaczona „poinformowano o wpłacie"; od FA-1.76 wiadomość opcjonalna (powiadomienie poza wątkiem) | M11 |
 | `contacts.exchanged` | admin | j.w. | wiadomości z numerami do obu stron (jedna akcja w wątku); od FA-1.76 wiadomość opcjonalna; od FA-A.20 stawia ptaszek `handed_over_at` / `handed_over_by`, faza zostaje `paid` | hand-over |
 | `status.changed` | admin / system / agent / angler | app / webhook | `transition()`; payload: `reason`, `facts` (lokalizacja, osoby, długość, wartość z kursem — tylko znane, FA-A.21), `evidence_message_id` przy zmianie przez AI; także `source='backfill'` z FA-1.38 (`recordPastLoss()`, jedno z dwóch zdarzeń przy przeskoku do `lost` z przeszłą datą) | lejek, `stage_reached` |

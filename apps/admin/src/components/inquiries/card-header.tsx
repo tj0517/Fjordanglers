@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/ui/page'
 import { dateText, dayOf, momentText, silenceTexts, tripText } from '@/lib/inquiry-list'
 import { HandedOver } from './handed-over'
 import { PhaseControl } from './phase-control'
+import { Refunds } from './refunds'
 import { ReturnDate } from './return-date'
 import { Summary } from './summary'
 
@@ -11,11 +12,12 @@ import { Summary } from './summary'
  * Who it is, what trip, the phase and what can be done with it, the summary, and the tabs under them.
  * Nothing unknown leaves a trace.
  */
-export function CardHeader({ card, now, back, tabs }: { card: InquiryCard; now: number; back: string; tabs?: ReactNode }) {
+export function CardHeader({ card, now, back, tabs, owner = false }: { card: InquiryCard; now: number; back: string; tabs?: ReactNode; owner?: boolean }) {
   const contact = [card.email, card.phone, card.instagram == null ? null : `@${card.instagram}`].filter(Boolean).join(' · ')
   const trip = [tripText(card), ...silenceTexts(card.silence)].filter(Boolean).join(' · ')
   const { handedOver, postponedUntil } = card
   const today = dayOf(now)
+  const showRefunds = card.refunds.length > 0 || card.refusedRefunds.length > 0 || (owner && card.refundable != null)
   return (
     <PageHeader
       crumbs={[['Inquiries', back], [card.name]]} label="Inquiry" title={<span className="break-words">{card.name}</span>}
@@ -33,6 +35,10 @@ export function CardHeader({ card, now, back, tabs }: { card: InquiryCard; now: 
           )}
           {(card.phase === 'paid' || handedOver != null) && (
             <HandedOver inquiryId={card.id} done={handedOver == null ? null : [handedOver.by, momentText(handedOver.at, now)].filter(Boolean).join(', ')} />
+          )}
+          {showRefunds && (
+            <Refunds inquiryId={card.id} refunds={card.refunds} twinRefunds={card.twinRefunds} refusedRefunds={card.refusedRefunds} today={today}
+              owner={owner ? { refundable: card.refundable } : null} />
           )}
         </div>
       }

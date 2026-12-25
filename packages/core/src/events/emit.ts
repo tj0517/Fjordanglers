@@ -45,6 +45,11 @@ export interface EmitEventParams {
   payload?:    Record<string, unknown>
   /** Real time of the fact, when it differs from now (backfills, imported history). */
   occurredAt?: string | Date | null
+  /**
+   * The event's own id, for a fact that may be reported many times: the database keeps the first one
+   * and ignores the rest.
+   */
+  onceId?:     string
 }
 
 export class EventError extends Error {
@@ -102,6 +107,7 @@ export async function emitEvent(
   const { data, error } = await client
     .from('inquiry_events')
     .insert({
+      ...(params.onceId != null ? { id: params.onceId } : {}),
       inquiry_id:  params.inquiryId,
       type:        params.type,
       actor_kind:  params.actor.kind,
@@ -117,6 +123,7 @@ export async function emitEvent(
     .select('id')
     .single()
 
+  if (params.onceId != null && error?.code === '23505') return params.onceId
   if (error != null || data == null) {
     throw new EventError(
       `emitEvent: failed to write ${params.type} for inquiry ${params.inquiryId}: ` +

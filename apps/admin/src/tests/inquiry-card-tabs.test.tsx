@@ -17,7 +17,7 @@ vi.mock('next/navigation', async original => ({ ...await original<typeof import(
 vi.mock('@fa/core/inquiries/card', () => ({
   readInquiryCard: vi.fn(async () => ({
     id: 'a2300000-0000-4000-8000-000000000001', name: 'John P.', email: 'john@example.test', phone: null, status: 'qualifying', phase: 'qualifying',
-    next: [], depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null,
+    next: [], depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null, refunds: [], twinRefunds: [], refusedRefunds: [], refundable: null,
     summary: null, history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null },
     thread: [{ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello from the thread', files: [] }],
   })),
