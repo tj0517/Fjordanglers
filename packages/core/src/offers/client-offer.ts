@@ -105,16 +105,17 @@ async function removeObject(client: DbClient, path: string): Promise<void> {
 
 /**
  * Makes the file that arrived at `path` the current one. `expectedFileId`: the current file the person
- * saw, null when there was none. A second call for the same file changes nothing.
+ * saw, null when there was none. A second call for the same file changes nothing. Returns the new file,
+ * or null when another call recorded it.
  */
 export async function finishOfferUpload(
   client: DbClient, input: { inquiryId: string; path: string; expectedFileId: string | null; actor: EventActor },
-): Promise<void> {
+): Promise<string | null> {
   const { inquiryId, path } = input
   const person = personOf(input.actor)
   const name = offerFileNameOfPath(path, inquiryId)
   if (name == null) throw new CareError(NOT_ARRIVED)
-  if (await isRecorded(client, path)) return
+  if (await isRecorded(client, path)) return null
 
   const { data, error } = await client.storage.from(CLIENT_OFFERS_BUCKET).download(path)
   if (error != null || data == null) throw new CareError(NOT_ARRIVED)
@@ -129,13 +130,19 @@ export async function finishOfferUpload(
   }
 
   try {
-    await call(() => client.rpc('client_offer_file_add', {
-      p_inquiry_id: inquiryId, p_actor: person, p_path: path, p_name: file.name, p_mime_type: file.contentType,
-      p_size_bytes: bytes.length, p_expected_file_id: input.expectedFileId ?? undefined,
-    }))
+    let added: string | null = null
+    await call(async () => {
+      const answer = await client.rpc('client_offer_file_add', {
+        p_inquiry_id: inquiryId, p_actor: person, p_path: path, p_name: file.name, p_mime_type: file.contentType,
+        p_size_bytes: bytes.length, p_expected_file_id: input.expectedFileId ?? undefined,
+      })
+      added = answer.data
+      return answer
+    })
+    return added
   } catch (refused) {
     // The same file recorded by another call a moment ago is a success; its object must stay.
-    if (await isRecorded(client, path)) return
+    if (await isRecorded(client, path)) return null
     await removeObject(client, path)
     throw refused
   }

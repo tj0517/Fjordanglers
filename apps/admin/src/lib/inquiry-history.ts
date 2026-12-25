@@ -4,6 +4,7 @@ import { guideAmountText } from '@fa/core/inquiries/client-ready'
 import { formatDepositAmount } from '@fa/core/inquiries/deposit'
 import { isLostReasonCode, LOST_REASON_LABELS } from '@fa/core/inquiries/state'
 import { dayMonth, shortDates } from '@fa/core/guide-requests/text'
+import { OFFER_FIELD_LABELS, OFFER_FIELDS } from '@fa/core/offers/fields'
 import { dateText, dayOf, phaseText } from './inquiry-list'
 
 /** Types whose own name, with spaces, would read badly; every other type is shown by its name. */
@@ -21,6 +22,9 @@ const LABELS: Record<string, string> = {
   'offer.file_added':                     'Client offer file added',
   'offer.file_replaced':                  'Client offer file replaced',
   'offer.file_removed':                   'Client offer file removed',
+  'offer.read_started':                   'Reading the client offer file',
+  'offer.field_picked':                   'Client offer: option picked',
+  'offer.field_typed':                    'Client offer: field typed',
   'offer.presented':                      'Offer presented to the client',
   'offer.accepted':                       'Client accepted the offer',
   'offer.declined':                       'Client declined the offer',
@@ -53,6 +57,9 @@ export function closedRequestsOf(events: readonly CardEvent[]): Set<string> {
     .map(e => text(e.payload.request_id))
     .filter(id => id != null))
 }
+
+const offerField = (value: unknown) => OFFER_FIELDS.find(field => field === value)
+const READ_RESULTS: Record<string, string> = { done: 'Client offer file read', no_text: 'Client offer file has no text to read' }
 
 const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] || 'Guide'
 const isoDates = (value: unknown) => (Array.isArray(value) ? value.filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) : [])
@@ -107,6 +114,23 @@ export function eventText(
       return { what: payload.value === true ? 'Marked as qualified' : 'Marked as not qualified', details: null }
     case 'offer.custom_set':
       return { what: payload.value === true ? 'Marked: has a custom offer' : 'Unmarked: no custom offer', details: null }
+    case 'offer.file_read':
+      return {
+        what:    READ_RESULTS[text(payload.state) ?? ''] ?? 'Client offer file could not be read',
+        details: payload.state === 'done' && typeof payload.fields_read === 'number' ? `${payload.fields_read} of ${OFFER_FIELDS.length} fields` : null,
+      }
+    case 'offer.field_picked':
+    case 'offer.field_typed':
+    case 'offer.field_ticked': {
+      const field = offerField(payload.field)
+      const ticked = payload.value === true ? 'Client offer: field confirmed' : 'Client offer: field no longer confirmed'
+      return { what: LABELS[type] ?? ticked, details: field == null ? null : OFFER_FIELD_LABELS[field] }
+    }
+    case 'offer.published':
+      return {
+        what:    'Client offer confirmed for the guide',
+        details: Array.isArray(payload.fields) ? join(...payload.fields.map(f => { const field = offerField(f); return field == null ? null : OFFER_FIELD_LABELS[field] })) : null,
+      }
     case 'agent.auto_send_decided':
       return {
         what:    payload.sent === true ? 'Bot sent its reply' : 'Bot did not send its reply',

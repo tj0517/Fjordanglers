@@ -2,6 +2,7 @@
 
 import { useRef, useTransition } from 'react'
 import type { ClientOffer, OfferFile } from '@fa/core/offers/client-offer'
+import type { OfferReadingView } from '@fa/core/offers/offer-reading'
 import { uploadClientOffer } from '@fa/db/client-offer-upload'
 import { OFFER_FILE_ACCEPT, checkOfferFile } from '@fa/db/shared/client-offer'
 import { finishOfferFile, openOfferFile, prepareOfferFile, removeOfferFile, setClientOffer } from '@/actions/client-offer'
@@ -10,13 +11,20 @@ import { momentText } from '@/lib/inquiry-list'
 import { useOpenFile } from '@/lib/use-open-file'
 import { useSave } from '@/lib/use-save'
 import { FileName } from './file-name'
+import { OfferFields } from './offer-fields'
 
 /**
  * On the Offer tab (FA-A.35, agreed with tj 23 Dec): whether this client has a custom offer, and its
  * file. Replacing or removing it keeps the old one under "Previous files"; turning the marker off only
- * hides them. The guide never gets the file.
+ * hides them. The guide never gets the file, only the fields confirmed under it (FA-A.36).
  */
-export function ClientOfferSection({ inquiryId, offer, now }: { inquiryId: string; offer: ClientOffer; now: number }) {
+export function ClientOfferSection({ inquiryId, offer, reading, now }: {
+  inquiryId: string
+  offer:     ClientOffer
+  /** What was read from the current file; null without one. */
+  reading:   OfferReadingView | null
+  now:       number
+}) {
   const input = useRef<HTMLInputElement>(null)
   const { run, error, setError, pending } = useSave()
   const marker = useSave()
@@ -46,7 +54,8 @@ export function ClientOfferSection({ inquiryId, offer, now }: { inquiryId: strin
   }
 
   function remove(shown: OfferFile) {
-    if (!window.confirm(`Remove ${shown.name}? It stays in Previous files.`)) return
+    const question = `Remove ${shown.name}? It stays in Previous files.`
+    if (!window.confirm(reading?.published == null ? question : `${question} The guide will no longer see the offer.`)) return
     run(() => removeOfferFile({ inquiryId, fileId: shown.id }), () => {})
   }
 
@@ -77,6 +86,9 @@ export function ClientOfferSection({ inquiryId, offer, now }: { inquiryId: strin
               ? <><span className="text-muted">No file yet</span>{pick('Upload PDF or Word')}</>
               : <>{line(current)}<span className="flex gap-2">{pick('Replace')}<Button size="sm" disabled={busy} onClick={() => remove(current)}>Remove</Button></span></>}
           </div>
+          {current != null && reading != null && (
+            <OfferFields key={current.id} inquiryId={inquiryId} fileId={current.id} reading={reading} now={now} />
+          )}
           {previous.length > 0 && (
             <details>
               <summary className="cursor-pointer text-muted">Previous files ({previous.length})</summary>
