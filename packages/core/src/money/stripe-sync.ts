@@ -9,6 +9,7 @@
 import type Stripe from 'stripe'
 import type { DbClient } from '@fa/db/db-client'
 import { readAll, PAGE } from '@fa/db/read-all'
+import { recordStripeRefund } from './refunds'
 
 type Source = 'webhook' | 'backfill' | 'cron'
 
@@ -17,12 +18,9 @@ export interface SyncResult {
   fee:     'saved' | 'unchanged' | 'pending' | 'none'
   /** Refunds that changed something. */
   refunds: number
-  /** Refunds the database refuses for good (more than what is left, another currency). */
+  /** Refunds that do not fit the deposit: kept as an open refusal the owner sees (./refunds.ts). */
   refused: number
 }
-
-/** A refund the database will never take, however often it is sent. */
-const REFUSED_FOR_GOOD = ['23514', '22008']
 
 const idOf = (value: string | { id: string } | null) => (typeof value === 'string' ? value : value?.id ?? null)
 const isoOf = (seconds: number) => new Date(seconds * 1000).toISOString()
@@ -49,16 +47,12 @@ export async function syncStripePayment(db: DbClient, stripe: Stripe, inquiryId:
   }
 
   for await (const refund of stripe.refunds.list({ payment_intent: intent.id, limit: 100 })) {
-    const { data, error } = await db.rpc('record_stripe_refund', {
-      p_inquiry_id: inquiryId, p_stripe_session_id: sessionId, p_stripe_refund_id: refund.id,
-      p_amount_cents: refund.amount, p_currency: refund.currency, p_refunded_at: isoOf(refund.created),
-      p_failed: refund.status === 'failed' || refund.status === 'canceled', p_source: source,
-    })
-    if (error != null && REFUSED_FOR_GOOD.includes(error.code)) {
-      console.error('[stripe-sync] refund refused:', refund.id, error.message)
-      result.refused++
-    } else if (error != null) throw new Error(`stripe refund: ${error.message}`)
-    else if (data === 'recorded' || data === 'failed') result.refunds++
+    const saved = await recordStripeRefund(db, {
+      inquiryId, sessionId, refundId: refund.id, cents: refund.amount, currency: refund.currency, refundedAt: isoOf(refund.created),
+      failed: refund.status === 'failed' || refund.status === 'canceled',
+    }, source)
+    if (saved === 'refused') result.refused++
+    else if (saved === 'recorded' || saved === 'failed') result.refunds++
   }
   return result
 }

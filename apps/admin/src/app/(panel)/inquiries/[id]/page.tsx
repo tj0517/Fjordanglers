@@ -20,6 +20,7 @@ import { Thread } from '@/components/inquiries/thread'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { ErrorBox } from '@/components/ui/states'
 import { pickTab } from '@/components/ui/tabs'
+import { ownerCaller } from '@/lib/auth'
 import { carriedOf, listAddressOf } from '@/lib/inquiry-list'
 import { smsOptionOf } from '@/lib/reply-options'
 import { staffPage } from '@/lib/panel-page'
@@ -60,7 +61,7 @@ export default staffPage(async ({ params, searchParams }: Props) => {
   const now = Date.now()
   return (
     <>
-      <CardHeader card={card} now={now} back={back}
+      <CardHeader card={card} now={now} back={back} owner={(await ownerCaller()) != null}
         tabs={<CardTabs id={card.id} active={tab} messages={card.thread.length} keep={carriedOf(query)} />} />
       <PageBody>
         {tab === 'conversation' && sms != null && (

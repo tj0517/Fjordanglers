@@ -4,6 +4,7 @@
  */
 import type { DbClient } from '@fa/db/db-client'
 import { warsawToday } from '../inquiries/dates'
+import { retryRefusals } from './refunds'
 import type { AdCountry } from './rules'
 import type { Goals } from './screens'
 
@@ -86,8 +87,14 @@ export async function markRefund(db: DbClient, refund: { inquiryId: string; cent
   assertSaved(error)
 }
 
-/** Only one marked by hand, only once. */
-export async function takeBackRefund(db: DbClient, refundId: string, person: string): Promise<void> {
+/**
+ * Only one marked by hand, only once. A Stripe refund that did not fit because of it is recorded right
+ * after; if that fails, the refund is still taken back and the daily job records the other one.
+ */
+export async function takeBackRefund(db: DbClient, { inquiryId, refundId }: { inquiryId: string; refundId: string }, person: string): Promise<void> {
   const { error } = await db.rpc('take_back_refund', { p_refund_id: refundId, p_actor: person })
   assertSaved(error)
+  await retryRefusals(db, inquiryId, 'app').catch((err: unknown) => {
+    console.error('[money] refused refund not recorded after take back:', err instanceof Error ? err.message : 'unknown error')
+  })
 }

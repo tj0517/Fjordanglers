@@ -9,6 +9,7 @@ import { warsawToday } from '../inquiries/dates'
 import { eurCents, locationOf, OFFER_STATUSES, warsawDayOf } from '../numbers/funnel'
 import { addDays, resolvePeriod, type DayRange, type Period, type PeriodInput } from '../numbers/period'
 import { readRates } from './rates'
+import { openRefusals, shownRefunds, twinsOf } from './refunds'
 import { AD_COUNTRIES, adCountryOf, rateBook, type AdCountry, type AdSpend, type FixedFee, type OneOffCost, type Payment, type RateOf, type StripeFee } from './rules'
 import { computeAds, computeMonths, computeWeek, lastFullWeek, type AdsRow, type Goals, type MonthMoney, type Week } from './screens'
 
@@ -29,7 +30,7 @@ const countryOf = (row: LocationRow): AdCountry | null => adCountryOf(locationOf
 async function readPayments(db: Db): Promise<Payment[]> {
   const rows = await readAll(after => db.from('inquiries')
     .select(`id, angler_name, deposit_paid_at, deposit_amount_cents, deposit_currency, deposit_eur_rate, gclid, ${LOCATION},
-      deposit_refunds(id, amount_cents, refunded_on, taken_back_at)`)
+      deposit_refunds(id, amount_cents, currency, refunded_on, stripe_refund_id, taken_back_at)`)
     .eq('inquiry_events.type', 'status.changed').not('deposit_paid_at', 'is', null)
     .gt('id', after).order('id').limit(PAGE))
   return rows.map(row => ({
@@ -39,9 +40,7 @@ async function readPayments(db: Db): Promise<Payment[]> {
     deposit:   row.deposit_amount_cents != null && row.deposit_currency != null
       ? { cents: row.deposit_amount_cents, currency: row.deposit_currency, eurRate: row.deposit_eur_rate }
       : null,
-    refunds:   row.deposit_refunds.filter(r => r.taken_back_at == null)
-      .map(r => ({ id: r.id, cents: r.amount_cents, on: r.refunded_on }))
-      .sort((a, b) => a.on.localeCompare(b.on)),
+    refunds:   shownRefunds(row.deposit_refunds),
     country:   countryOf(row),
     fromAd:    (row.gclid ?? '').trim() !== '',
   }))
@@ -99,6 +98,8 @@ export interface OpenOffer { inquiryId: string; name: string; since: string; amo
 
 export interface Finances {
   today:      string
+  /** Clients whose refunds need the owner: one that does not fit the deposit, or probably one counted twice. */
+  refundProblems: { inquiryId: string; name: string; kind: 'refused' | 'twin' }[]
   months:     MonthMoney[]
   openOffers: { totalCents: number; noRate: number; offers: OpenOffer[] }
   /** On now, or switched off with months that are not set yet; the rest is history. */
@@ -146,9 +147,12 @@ export async function readFinances(): Promise<Finances> {
   await requireOwner()
   const db = createServiceClient()
   const today = warsawToday()
-  const [payments, costs, openOffers] = await Promise.all([readPayments(db), readCosts(db, today), readOpenOffers(db)])
+  const [payments, costs, openOffers, refusals] = await Promise.all([readPayments(db), readCosts(db, today), readOpenOffers(db), openRefusals(db, null)])
+  const refused = new Set(refusals.map(r => r.inquiryId))
+  const of = (list: Payment[], kind: 'refused' | 'twin') => list.map(p => ({ inquiryId: p.inquiryId, name: p.name, kind }))
   return {
     today, openOffers,
+    refundProblems: [...of(payments.filter(p => refused.has(p.inquiryId)), 'refused'), ...of(payments.filter(p => twinsOf(p.refunds).length > 0), 'twin')],
     months:    computeMonths({ ...costs, payments }, today),
     fixedFees: costs.fixed.filter(f => f.active || f.firstMonth == null),
     oneOff:    costs.oneOff,
@@ -160,7 +164,7 @@ export async function readFinances(): Promise<Finances> {
 export interface Ads {
   period:    Period
   rows:      AdsRow[]
-  /** Payments and inquiries left out of the sums because no rate is known. */
+  /** Payments and days of ad spend left out of the sums because no rate is known. */
   noRate:    number
   /** Every campaign ever seen, the ones without a country first. */
   campaigns: { name: string; country: AdCountry | null }[]

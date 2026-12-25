@@ -10,7 +10,7 @@ const pay = (id: string, paidAt: string, cents: number, over: Partial<Payment> &
   const { currency = 'EUR', eurRate = null, ...rest } = over
   return { inquiryId: id, name: id, paidAt, deposit: { cents, currency, eurRate }, refunds: [], country: 'Iceland', fromAd: false, ...rest }
 }
-const refund = (cents: number, on: string) => ({ id: `${on}-${cents}`, cents, on })
+const refund = (cents: number, on: string) => ({ id: `${on}-${cents}`, cents, on, stripe: false })
 const fee = (over: Partial<FixedFee> = {}): FixedFee => ({ id: 'f', name: 'Tool', plnCents: 40000, cycle: 'monthly', active: true, firstMonth: '2026-01-01', lastMonth: null, ...over })
 const costs = (over: Partial<CostRows> = {}): CostRows => ({ ads: [], fixed: [], oneOff: [], stripe: [], rateOf, ...over })
 const monthOf = (rows: CostRows & { payments: Payment[] }, today: string, month: string) => computeMonths(rows, today).find(m => m.month === month)!

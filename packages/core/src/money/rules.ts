@@ -25,7 +25,7 @@ export function adCountryOf(location: string): AdCountry | null {
   return AD_COUNTRIES.find(c => c === location) ?? null
 }
 
-export interface Refund { id: string; cents: number; on: string }
+export interface Refund { id: string; cents: number; on: string; /** Made in Stripe; otherwise marked by hand. */ stripe: boolean }
 
 export interface Payment {
   inquiryId: string

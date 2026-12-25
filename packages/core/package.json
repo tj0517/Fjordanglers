@@ -59,6 +59,10 @@
       "browser": null,
       "default": "./src/money/read.ts"
     },
+    "./money/refunds": {
+      "browser": null,
+      "default": "./src/money/refunds.ts"
+    },
     "./money/stripe-sync": {
       "browser": null,
       "default": "./src/money/stripe-sync.ts"

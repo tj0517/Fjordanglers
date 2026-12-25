@@ -62,6 +62,8 @@ const EMITTED_EVENT_TYPES = [
                               // payload: refund_id, amount_cents, currency, refunded_on ('YYYY-MM-DD'), stripe_refund_id when made in Stripe; phase unchanged
   'payment.refund_taken_back', // the owner takes back a refund marked by mistake (FA-A.40, take_back_refund, same transaction); payload: refund_id, amount_cents, currency, refunded_on
   'payment.refund_failed',    // Stripe reports that a refund did not go through, so it does not count (FA-A.40, record_stripe_refund, same transaction); payload as payment.refunded
+  'payment.refund_refused',   // the database refused a Stripe refund that does not fit the deposit (FA-A.40), once per refund: more than what is left, another currency, before the payment;
+                              // payload: stripe_refund_id, stripe_session_id, amount_cents, currency, refunded_at, reason. Open until deposit_refunds has that stripe_refund_id
   'guide.notified_paid',      // message to the guide marked "told about the deposit" (FA-1.12)
   'contacts.exchanged',       // contacts sent to both sides (FA-1.12); sets the handover tick, phase unchanged (FA-A.20)
   'status.changed',           // transition(); payload: reason, facts (FunnelFacts), evidence_message_id when the AI did it (FA-A.21), postponed_until when to_status = postponed (FA-A.20)
