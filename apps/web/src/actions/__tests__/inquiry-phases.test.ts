@@ -45,6 +45,8 @@ vi.mock('@fa/core/stripe/client', async () => {
     create:   async (params: { metadata?: Record<string, string> }) => { h.linkMetadata = params.metadata ?? {}; return { id: 'plink_faa20', url: 'https://buy.stripe.test/faa20' } },
     retrieve: async () => ({ metadata: h.linkMetadata }),
   })
+  // FA-A.40: no fee and no refunds here; without this the webhook would call api.stripe.com.
+  Object.assign(client.checkout.sessions, { retrieve: async () => ({ payment_intent: null }) })
   return { createStripeClient: () => client }
 })
 vi.mock('@fa/core/ai/draft-deposit-link', () => ({ draftDepositLinkMessage: vi.fn().mockResolvedValue('Here is the link') }))
