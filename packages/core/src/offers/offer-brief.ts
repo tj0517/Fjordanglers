@@ -33,7 +33,7 @@ export const OfferBriefSchema = z.object({
 export type OfferBrief = z.infer<typeof OfferBriefSchema>
 
 /** What the client and we said to each other; a message of ours that never went out is not said. */
-export const withClient = (thread: readonly ThreadEntry[]) =>
+const withClient = (thread: readonly ThreadEntry[]) =>
   thread.filter(e => e.kind !== 'guide_request' && e.kind !== 'note' && e.from !== 'guide' && e.to !== 'guide' && e.delivered)
 
 type RawDeadline = NonNullable<z.infer<typeof offerBriefAnswer>['deadline']>

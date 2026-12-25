@@ -120,7 +120,7 @@ export async function closeOfferRequestWith(
 export interface TeamMember { id: string; name: string }
 
 /** Everyone an offer can be asked of, by name. */
-export async function teamMembers(client: DbClient): Promise<TeamMember[]> {
+async function teamMembers(client: DbClient): Promise<TeamMember[]> {
   const { data, error } = await client.from('profiles').select('id').in('role', ['admin', 'staff'])
   if (error != null) throw new Error(`team: ${error.message}`)
   const names = await namesOf(data.map(p => p.id))
@@ -188,8 +188,8 @@ export interface OfferToPrepare extends TodayRow {
   /** A file uploaded after the order is there, so "Offer ready" works. */
   hasFile:          boolean
 }
-export interface OfferToSend extends TodayRow { by: string | null; readyAt: string }
-export interface OfferAwaited extends TodayRow { assignee: string | null }
+interface OfferToSend extends TodayRow { by: string | null; readyAt: string }
+interface OfferAwaited extends TodayRow { assignee: string | null }
 
 export interface Today {
   day:      string
