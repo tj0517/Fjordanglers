@@ -2,7 +2,7 @@
 id: FA-A.37
 title: Screeny rozmów i nowe zapytania — jedno pole w Inquiries, AI czyta i wskazuje klienta, człowiek potwierdza
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -128,3 +128,8 @@ supabase db diff --local   # diff pusty
 
 ## Notatki z realizacji
 
+- 2026-12-25 · Odpowiedzi tj (z promptu): daty względne („Today”, „Yesterday”, dzień tygodnia) liczą się od dnia zrobienia screena i są oznaczone „check date”; ten sam klient może mieć drugie zapytanie; faza startowa zależy od tego, czy odpisaliśmy; ucięta wiadomość jest oznaczona i można ją dodać.
+- 2026-12-25 · Stare wiadomości ze screenów na istniejącej karcie (odpowiedź tj w sesji: „Only newer ones count”): fazę i znak „client wrote” zmienia tylko wiadomość klienta nowsza niż moment, w którym karta weszła w obecną fazę. Starsze po prostu stoją w rozmowie.
+- 2026-12-25 · Po zapisie zostajemy na liście (tj): pole znów puste, jedna linia „3 messages added to Anna Example” z linkiem do karty; tak samo po utworzeniu zapytania.
+- 2026-12-25 · Widok przewodnika dla klienta z samym Instagramem (tj, własna odpowiedź): bez kontaktu. „when offer went to phase with guide we'll add those contact, at least one real” — mail albo telefon dopisujemy sami, zanim sprawa trafi do przewodnika. Bez przycisku Instagram i bez blokady.
+- 2026-12-25 · Link do zaliczki w starym panelu dla klienta bez maila (tj: „Link only, no e-mail”): link powstaje, szkicu maila nie ma, zamiast niego linia „No e-mail yet”.
