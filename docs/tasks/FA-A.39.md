@@ -105,6 +105,14 @@ supabase db diff --local   # diff pusty
 ## Decyzje techniczne
 - 2026-12-25 · Klienta wskazuje się przez zapytanie, a przewodnik wynika z zapytania. Nie ma osobnego pola przewodnika.
 - 2026-12-25 · Zasady Trustpilot sprawdzone u źródła ([Legal Brand Guidelines, v2.0](https://corporate.trustpilot.com/legal/for-businesses/legal-brand-guidelines/feb-2023), [cennik](https://business.trustpilot.com/pricing)). Firma bez żadnego planu nie może pokazywać na stronie TrustScore ani Star Rating. Strony **nie rozstrzygają**, czy na darmowym planie wolno ręcznie skopiować treść opinii. Wymagają logo Trustpilot przy opiniach i linku do profilu. Pewną odpowiedź da sekcja „Showcase” na koncie firmowym albo sam Trustpilot.
+- 2026-12-26 · Zapis bloga i opinii oraz ich reguły leżą w `@fa/db` (`blog-write`, `testimonials-write`, `shared/blog/editor`, `shared/testimonials`), obok istniejącego zapisu stron CMS. Oba panele wołają ten sam kod, a każda aplikacja najpierw sprawdza, kto woła. Odrzucone: `@fa/core`, bo zapis nie dotyczy zapytań i rozdzieliłby treści strony na dwa miejsca.
+- 2026-12-26 · Podgląd to strona publicznej witryny w ramce (`/article-draft/preview`). Panel wysyła jej tekst przy każdej zmianie, a ona rysuje go tym samym kodem co artykuł. Ramkę wolno osadzić tylko panelowi. Dzięki temu ścieżki zdjęć i linków działają bez przeróbek. Odrzucone: przeniesienie komponentów do wspólnego pakietu (style strony i ładowanie zdjęć zostałyby skopiowane) i podgląd z zapisanego szkicu (zmieniałby się dopiero po zapisie).
+- 2026-12-26 · Podgląd nie jest pomniejszany. W węższej ramce artykuł wygląda jak na stronie o tej szerokości, więc spis treści jest zwijany, jak na tablecie. Odrzucone: skalowanie do szerokości komputera, bo tekst byłby za mały do czytania.
+- 2026-12-26 · Wgrane zdjęcie serwer otwiera, sprawdza po treści i zapisuje jako własną kopię JPG bez danych z aparatu, najwyżej 2000 px. Kształt zdjęcia jest w nazwie pliku, więc układ opinii wynika z pliku, a nie z tego, co przyśle przeglądarka. Odrzucone: sprawdzanie samych pierwszych bajtów, bo przepuszcza uszkodzone pliki.
+- 2026-12-26 · Zdjęcie kwadratowe stoi obok cytatu, jak pionowe. Odrzucone: pas nad cytatem, bo ucina górę i dół kwadratu.
+- 2026-12-26 · Listy bloga i opinii czyta teraz także rola staff (`requireStaff()`); zapis w starym panelu dalej wymaga admina.
+- 2026-12-26 · Lokalnie strona podaje pliki z lokalnego magazynu pod własnym adresem, bo optymalizator zdjęć odrzuca adresy lokalne. Na Vercelu ta reguła się nie włącza.
+- 2026-12-26 · Strona do testów przeglądarkowych pokazuje oferty w nowym układzie, jak na produkcji, bo tylko tam stoi opinia ze zdjęciem i źródłem.
 
 ## Notatki z realizacji
 
