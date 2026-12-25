@@ -51,6 +51,8 @@ export default defineConfig({
         TWILIO_ACCOUNT_SID: 'ACe2e-not-real', TWILIO_AUTH_TOKEN: 'e2e-not-real', TWILIO_SMS_FROM: '+15005550006',
         // Calendar connecting is on (FA-A.16): the panel asks the site before it issues a calendar link.
         CALENDAR_LINK_KEY: randomBytes(32).toString('base64'),
+        // Offer pages as visitors get them; the test env has the old layout, without client reviews (FA-A.39).
+        EXPERIENCE_V2_ENABLED: 'true',
       },
       reuseExistingServer: false,
       timeout: 300_000,
