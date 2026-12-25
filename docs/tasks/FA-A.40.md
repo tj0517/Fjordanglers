@@ -2,7 +2,7 @@
 id: FA-A.40
 title: Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
@@ -96,18 +96,18 @@ Not assigned …
 - [ ] Definicje liczb i nowe zdarzenia dopisane do `REBUILD_PLAN.md` §7 i Appendix C.
 
 ## Gotowe, gdy
-- [ ] Test: suma zarobku krajów w Ads (z „Not assigned”) = zarobek w Finances = zarobek z liczenia Week dla tego samego okresu. Wpłata bez kraju albo z „Other” jest w „Not assigned”.
-- [ ] Test na przypadkach: wpłata w USD i NZD, zwrot w innym miesiącu niż wpłata, zwrot częściowy, dwa zwroty częściowe dające całość, wpłata w sylwestra około północy czasu warszawskiego. (Przypadek z częścią przewodnika wypadł: tj 2026-12-25, takich wpłat nie ma.)
-- [ ] Test: po pełnym zwrocie zaliczka nie jest rezerwacją w Week i Ads i zarabia 0; po częściowym nadal jest rezerwacją.
-- [ ] Test: zmiana dzisiejszego kursu nie zmienia żadnej kwoty z przeszłości; wyłączenie stałej opłaty nie zmienia minionych miesięcy.
-- [ ] Red proof: to samo zdarzenie Stripe dostarczone dwa razy, także równolegle, daje jeden zwrot i jedną prowizję; zwrot większy niż to, co zostało z wpłaty, baza odrzuca.
-- [ ] Red proof: zwrot obciążenia, które nie jest wpłatą zapisaną na zapytaniu, niczego nie zmienia.
-- [ ] Red proof: zdarzenie Stripe ze złym podpisem niczego nie zapisuje.
-- [ ] Test: gdy zapis prowizji się nie uda, zaliczka i tak jest zapisana, a prowizja zapisuje się przy kolejnej próbie.
-- [ ] Red proof: konto staff nie otworzy żadnego z trzech ekranów wpisanym adresem, nie wywoła ich akcji ani nie zaznaczy zwrotu; w odpowiedzi nie ma kwot. To samo konto widzi zwrot na karcie klienta.
-- [ ] Red proof: przewodnik, klient i anon nie czytają nowych tabel i nie uruchamiają nowych funkcji.
-- [ ] Test: tydzień bez danych, rok bez celu, trzy miesiące bez zarobku i kraj bez rezerwacji nie pokazują błędu ani dzielenia przez zero.
-- [ ] Skrypt na lokalnej bazie: podgląd niczego nie zapisuje (liczba wierszy przed i po), drugie uruchomienie z zapisem niczego nie zmienia.
+- [x] Test: suma zarobku krajów w Ads (z „Not assigned”) = zarobek w Finances = zarobek z liczenia Week dla tego samego okresu. Wpłata bez kraju albo z „Other” jest w „Not assigned”.
+- [x] Test na przypadkach: wpłata w USD i NZD, zwrot w innym miesiącu niż wpłata, zwrot częściowy, dwa zwroty częściowe dające całość, wpłata w sylwestra około północy czasu warszawskiego. (Przypadek z częścią przewodnika wypadł: tj 2026-12-25, takich wpłat nie ma.)
+- [x] Test: po pełnym zwrocie zaliczka nie jest rezerwacją w Week i Ads i zarabia 0; po częściowym nadal jest rezerwacją.
+- [x] Test: zmiana dzisiejszego kursu nie zmienia żadnej kwoty z przeszłości; wyłączenie stałej opłaty nie zmienia minionych miesięcy.
+- [x] Red proof: to samo zdarzenie Stripe dostarczone dwa razy, także równolegle, daje jeden zwrot i jedną prowizję; zwrot większy niż to, co zostało z wpłaty, baza odrzuca.
+- [x] Red proof: zwrot obciążenia, które nie jest wpłatą zapisaną na zapytaniu, niczego nie zmienia.
+- [x] Red proof: zdarzenie Stripe ze złym podpisem niczego nie zapisuje.
+- [x] Test: gdy zapis prowizji się nie uda, zaliczka i tak jest zapisana, a prowizja zapisuje się przy kolejnej próbie.
+- [x] Red proof: konto staff nie otworzy żadnego z trzech ekranów wpisanym adresem, nie wywoła ich akcji ani nie zaznaczy zwrotu; w odpowiedzi nie ma kwot. To samo konto widzi zwrot na karcie klienta.
+- [x] Red proof: przewodnik, klient i anon nie czytają nowych tabel i nie uruchamiają nowych funkcji.
+- [x] Test: tydzień bez danych, rok bez celu, trzy miesiące bez zarobku i kraj bez rezerwacji nie pokazują błędu ani dzielenia przez zero.
+- [x] Skrypt na lokalnej bazie: podgląd niczego nie zapisuje (liczba wierszy przed i po), drugie uruchomienie z zapisem niczego nie zmienia.
 - [ ] Zarobek z ostatnich trzech pełnych miesięcy porównany z zapytaniem SELECT na prodzie; tj dostaje wynik w rozmowie, nie w PR.
 - [ ] Odczyt proda po migracji wykonany; komendy z „Weryfikacji” zielone, a `check`, `knip`, `db`, `secrets` zielone na ostatnim commicie obu PR.
 
@@ -180,3 +180,9 @@ supabase db diff --local   # diff pusty
 - Po pełnym zwrocie panel ma sam zmieniać fazę na Cancelled, ale w osobnym zadaniu (`docs/deferred-tasks.md`).
 - Skrypt w podglądzie podaje też, ile zwrotów pełnych w Stripe wygląda tu na częściowe, bo zapisana zaliczka jest wyższa niż pobrana.
 - Kolejność na prodzie: zdarzenia zwrotów w Stripe, podgląd skryptu, zgoda tj, zapis.
+
+**2026-12-25, migracja na prodzie:**
+- PR #342 zmergowany, `deploy-db.yml` (`workflow_dispatch`) zielony na jego merge commicie; odczyt proda zgodny z migracją.
+- Migracja ma numer `20261225210000`, bo numer `20261225200000` zajęła FA-A.42 (PR #343), która weszła pierwsza. Treść bez zmian.
+- Ads na telefonie przyjęte przez tj.
+- Otwarte do czasu merge'u kodu: porównanie trzech ostatnich pełnych miesięcy z prodem i uruchomienie skryptu na prodzie (podgląd, zgoda tj, zapis).
