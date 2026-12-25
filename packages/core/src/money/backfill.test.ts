@@ -52,7 +52,8 @@ async function state() {
   return [fees, refunds, events, fixed, payouts].map(r => r.data)
 }
 
-it('preview: says what is missing and writes nothing; write saves it; a second write changes nothing', async () => {
+// Walks through every paid deposit in the database, also those of tests running beside it.
+it('preview: says what is missing and writes nothing; write saves it; a second write changes nothing', { timeout: 30_000 }, async () => {
   const before = await state()
   const plan = await planBackfill(db, stripe)
   expect(await state()).toEqual(before)

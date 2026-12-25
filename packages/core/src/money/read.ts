@@ -94,7 +94,7 @@ export async function readWeek(): Promise<Week> {
 
 // ─── Finances ─────────────────────────────────────────────────────────────────
 
-export interface OpenOffer { inquiryId: string; name: string; since: string; amount: { cents: number; currency: string } | null; eurCents: number | null }
+interface OpenOffer { inquiryId: string; name: string; since: string; amount: { cents: number; currency: string } | null; eurCents: number | null }
 
 export interface Finances {
   today:      string

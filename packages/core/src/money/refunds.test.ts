@@ -104,7 +104,8 @@ function fakeStripe(payouts: Partial<Record<string, Txn[]>>, fee: number | null 
   return { stripe: client as unknown as Stripe, asked }
 }
 
-describe('daily job', () => {
+// Each run walks through every paid deposit in the database, also those of tests running beside it.
+describe('daily job', { timeout: 30_000 }, () => {
   const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {})
   const tag = randomUUID()
   const seconds = (iso: string) => Date.parse(iso) / 1000

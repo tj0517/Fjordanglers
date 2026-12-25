@@ -41,7 +41,7 @@ export interface Payment {
 }
 
 export const paidOn = (payment: Payment) => warsawDayOf(payment.paidAt)
-export const refundedCents = (payment: Payment) => payment.refunds.reduce((sum, r) => sum + r.cents, 0)
+const refundedCents = (payment: Payment) => payment.refunds.reduce((sum, r) => sum + r.cents, 0)
 
 export function isBooking(payment: Payment): boolean {
   return payment.deposit == null || refundedCents(payment) < payment.deposit.cents

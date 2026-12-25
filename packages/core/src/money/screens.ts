@@ -82,7 +82,7 @@ export function computeWeek(rows: WeekRows, today: string): Week {
 
 // ─── Finances ─────────────────────────────────────────────────────────────────
 
-export interface MonthPayment {
+interface MonthPayment {
   inquiryId:   string
   name:        string
   day:         string

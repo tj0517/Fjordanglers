@@ -156,12 +156,13 @@ describe('refunds', () => {
     expect(await stateOf(id)).toEqual(before)
   })
 
-  it('a refund larger than what is left is refused by the database and not asked for again', async () => {
+  it('a refund larger than what is left is refused by the database, kept once for the panel to show, and not asked for again', async () => {
     const { id, session } = await deposit()
     await paid(session)
     h.sessions.get(session)!.refunds = [{ id: `re_big_${id}`, amount: 50001, status: 'succeeded' }]
-    expect((await refunded(session)).status).toBe(200)
-    expect(await stateOf(id)).toMatchObject({ refunds: [], events: ['payment.received'] })
+    for (let i = 0; i < 2; i++) expect((await refunded(session)).status).toBe(200)
+    const { refunds, events } = await stateOf(id)
+    expect([refunds, [...events].sort()]).toEqual([[], ['payment.received', 'payment.refund_refused']])
   })
 })
 
