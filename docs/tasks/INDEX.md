@@ -273,7 +273,7 @@ Braki nowego panelu (tj 25 XII 2026):
 | FA-A.37 | Screeny rozmów i nowe zapytania — jedno pole w Inquiries, AI czyta i wskazuje klienta, człowiek potwierdza | L | opus | done | FA-A.24, FA-A.32 |
 | FA-A.38 | Obsługa klienta na karcie — maile ze skrzynki, pisanie bez AI, zmiana dat, usuwanie, Trustpilot po wyjeździe, problemy z wyjazdów | L | opus | todo | FA-A.36, FA-A.37, FA-M.24 |
 | FA-A.39 | Blog i opinie w nowym panelu — edytor z podglądem artykułu, opinie z Trustpilot wklejane ręcznie ze zdjęciem | M | sonnet | todo | FA-A.32 |
-| FA-A.40 | Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów | L | opus | review | FA-A.28, FA-A.32 |
+| FA-A.40 | Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów | L | opus | done | FA-A.28, FA-A.32 |
 | FA-A.41 | Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie | L | opus | todo | FA-A.38, FA-A.39, FA-A.40 |
 | FA-A.42 | Today — oferty do zrobienia i do wysłania: AI wypełnia dane z rozmowy, tj akceptuje i zleca z deadline'em | L | opus | review | FA-A.36 |
 

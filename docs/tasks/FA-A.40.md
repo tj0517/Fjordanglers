@@ -2,14 +2,14 @@
 id: FA-A.40
 title: Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.40-money (code) · db/fa-a.40-money (migration)
-pr: #342 (migration) · #346 (code)
+pr: #342 (migration) · #346 (code) · fix/fa-a.40-week-icon (icon, close)
 depends_on: [FA-A.28, FA-A.32]
 blocked_by_questions: []
 touches_db: true
@@ -108,8 +108,8 @@ Not assigned …
 - [x] Red proof: przewodnik, klient i anon nie czytają nowych tabel i nie uruchamiają nowych funkcji.
 - [x] Test: tydzień bez danych, rok bez celu, trzy miesiące bez zarobku i kraj bez rezerwacji nie pokazują błędu ani dzielenia przez zero.
 - [x] Skrypt na lokalnej bazie: podgląd niczego nie zapisuje (liczba wierszy przed i po), drugie uruchomienie z zapisem niczego nie zmienia.
-- [ ] Zarobek z ostatnich trzech pełnych miesięcy porównany z zapytaniem SELECT na prodzie; tj dostaje wynik w rozmowie, nie w PR.
-- [ ] Odczyt proda po migracji wykonany; komendy z „Weryfikacji” zielone, a `check`, `knip`, `db`, `secrets` zielone na ostatnim commicie obu PR.
+- [x] Zarobek z ostatnich trzech pełnych miesięcy porównany z zapytaniem SELECT na prodzie; tj dostaje wynik w rozmowie, nie w PR.
+- [x] Odczyt proda po migracji wykonany; komendy z „Weryfikacji” zielone, a `check`, `knip`, `db`, `secrets` zielone na ostatnim commicie obu PR.
 
 ## Poza zakresem
 - Porównanie krajów w Destynacjach → FA-A.41, korzysta z liczb stąd.
@@ -191,3 +191,11 @@ supabase db diff --local   # diff pusty
 - Kod przyjęty. Codzienne zadanie zostaje, jakie jest, choć jego pierwsze uruchomienie po merge'u zapisałoby też prowizje i zwroty dawnych wpłat. tj włącza zdarzenia, ogląda podgląd i zapisuje między dwoma uruchomieniami (codziennie 7:30 czasu warszawskiego zimą). Jeśli nie zdąży, zadanie zapisuje swoją część samo, a skrypt robi resztę.
 - Skrypt na prodzie uruchamia tj. Zapis dopiero po jego wyraźnej zgodzie na podgląd.
 - W skrypcie dwie opłaty o tej samej nazwie podaje się jako „nazwa (on)” i „nazwa (off)”; wcześniej skrypt odmawiał zmiany ich miesięcy.
+
+**2026-12-25, dane na prodzie (bez kwot, te są tylko w rozmowie):**
+- PR #346 zmergowany i wdrożony. W Stripe włączone `refund.created`, `refund.updated` i `refund.failed`; pierwsze prawdziwe zdarzenie zwrotu jeszcze nie przyszło.
+- Zamiast skryptu, decyzja tj: dane zapisuje Vercel, bo tam są już klucze. Podgląd policzył agent z odczytu Stripe i bazy, a tj go zatwierdził. Miesiące sześciu stałych opłat i pięć najstarszych prowizji od wypłat tj zapisał w edytorze SQL, resztę zapisało codzienne zadanie uruchomione ręcznie w Vercelu. Skryptu na prodzie nikt nie uruchomił.
+- Miesiące opłat (tj): włączone Supabase, Vercel i Zus od maja 2026; wyłączone Supabase, Vercel i Zeus nie liczą się w żadnym.
+- Odczyt po zapisie zgodny z podglądem: 30 prowizji od wpłat, 13 od wypłat, 1 zwrot, kurs na każdy dzień od 1 maja, żadnej opłaty bez miesięcy i żadnej wpłaty ze Stripe bez prowizji.
+- Zarobek z września, października i listopada: reguły z kodu i osobny SELECT dają to samo co do centa.
+- Week dostał własną ikonę (tarcza); Today zostaje z kalendarzem. tj obejrzał menu i zamknął zadanie.
