@@ -21,7 +21,7 @@ interface UnmatchedMessage {
 interface InquiryOption {
   id:           string
   angler_name:  string
-  angler_email: string
+  angler_email: string | null
   angler_phone: string | null
   status:       string
   created_at:   string

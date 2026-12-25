@@ -47,6 +47,8 @@ export interface InquiryCard extends TripFacts {
   /** Null: only a phone or an Instagram name is known (FA-A.37). */
   email:          string | null
   phone:          string | null
+  /** Without @; for the team only. */
+  instagram:      string | null
   /** As stored: an action sends it back, to say which phase the person saw. */
   status:         string
   /** Through canonicalStatus(). */
@@ -73,7 +75,7 @@ export interface InquiryCard extends TripFacts {
 }
 
 const COLUMNS = `
-  id, angler_name, angler_email, angler_phone, status, message, created_at, deposit_paid_at,
+  id, angler_name, angler_email, angler_phone, angler_instagram, status, message, created_at, deposit_paid_at,
   postponed_until, postponed_from, postponed_client_wrote_at, handed_over_at, handed_over_by,
   trip_country, party_size, trip_length, brief, trip_id, experience_page_id, requested_dates,
   details:inquiry_trip_details(confirmed_party_size),
@@ -154,8 +156,9 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     ...tripFacts(row, countries.get(row.id) ?? null),
     id:             row.id,
     name:           row.angler_name,
-    email:          row.angler_email,
+    email:          row.angler_email?.trim() || null,
     phone:          row.angler_phone?.trim() || null,
+    instagram:      row.angler_instagram,
     status:         row.status,
     phase,
     next:           nextStatuses(row.status, row.postponed_from),

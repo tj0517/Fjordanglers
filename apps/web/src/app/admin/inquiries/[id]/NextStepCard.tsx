@@ -576,7 +576,9 @@ export function NextStepCard({
       const res = await createPaymentLink(inquiryId, product)
       if (res.success) {
         setDepositUrl(res.url)
-        if (res.draftError) {
+        if (res.noEmail) {
+          setDepositError('No e-mail yet')
+        } else if (res.draftError) {
           setDepositError(`Link created — draft failed: ${res.draftError}`)
         } else {
           flash(setDepositFlash)

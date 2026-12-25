@@ -93,6 +93,7 @@ date unclear    Client   Great!                              (Set date)
 - [ ] Test: te same screeny wrzucone drugi raz nie dodają żadnej wiadomości.
 - [ ] Test: ani dodanie screenów, ani ręczne zapytanie nie wysyła klientowi niczego i nie uruchamia automatycznej odpowiedzi agenta.
 - [ ] Test: zapytanie bez maila nie wywraca listy, karty, linku do zaliczki ani karty u przewodnika.
+- [ ] Test na żywo z prawdziwym modelem na fikcyjnych screenach zrobionych skryptem: właściwi autorzy, kolejność, daty i oznaczenia; tekst z poleceniem odczytany jak zwykła wiadomość.
 - [ ] Odczyt proda po migracji wklejony w PR z kodem; komendy z „Weryfikacji” i CI zielone na obu PR.
 
 ## Poza zakresem
@@ -125,6 +126,16 @@ supabase db diff --local   # diff pusty
 - 2026-12-25 · Data otrzymania nowego zapytania to data pierwszej wiadomości klienta, nie data wrzucenia screenów. Od niej liczą się Numbers.
 - 2026-12-25 · Kraj wyjazdu wybiera się z pełnej listy krajów, także tych bez przewodników. Z tego korzysta FA-A.41 (kraje, których nie obsługujemy).
 - 2026-12-25 · FA-A.36 (pipeline B) też dotyka karty zapytania, ale w zakładce Offer. Wspólne są tylko małe dopiski, więc zadania mogą iść równolegle; kto scala drugi, rozwiązuje konflikt.
+- 2026-12-25 · Model mówi, co stoi na screenie („Yesterday”, „Monday”, 10 Dec), a dzień liczy kod od daty zrobienia screena. Odrzucone: daty liczone przez model, bo nie da się ich sprawdzić testem.
+- 2026-12-25 · Odpowiedź modelu przechodzi przez ścisły schemat i jedno obce pole odrzuca całość. Nie ma w niej miejsca na wskazanie klienta. Odrzucone: pomijanie obcych pól po cichu.
+- 2026-12-25 · Samo imię nigdy nie wskazuje klienta, trafia tylko na listę do wyboru; wskazuje dopiero razem z tekstem, który już jest w rozmowie. Odrzucone: wskazanie po imieniu, bo łatwo dopisać rozmowę obcej osobie.
+- 2026-12-25 · Ponowne wrzucenie i dwa kliknięcia naraz: serwer porównuje treść, autora i czas, a baza odmawia zapisu (FA409), gdy w rozmowie przybyła wiadomość, której serwer nie widział; wtedy porównuje jeszcze raz. Odrzucone: unikalny klucz z treści i minuty, bo dwa razy „ok” w jednej minucie to dwie wiadomości.
+- 2026-12-25 · Formularz „New inquiry” nadaje id sam, więc wysłany dwa razy tworzy jedno zapytanie. Odrzucone: szukanie duplikatu po kontakcie, bo drugi raz ten sam klient jest dozwolony.
+- 2026-12-25 · Przeglądarka zamienia screeny na JPEG i wysyła jednym żądaniem do 4 MB; dzień zrobienia bierze z nazwy pliku, potem z danych w obrazie, na końcu z daty pliku. Odrzucone: osobne żądanie na screen, bo model musi widzieć całą rozmowę naraz.
+- 2026-12-25 · Serwer sprawdza obraz przez pełne rozpakowanie (JPEG, PNG, WebP), nie po nazwie ani typie. Odrzucone: sprawdzenie pierwszych bajtów.
+- 2026-12-25 · Sentry na stronie nie widzi treści żądania z trasy odczytu, bo domyślnie zapamiętuje jego początek. Odrzucone: czyszczenie w `beforeSend`, bo wtedy obraz i tak przechodzi przez pamięć Sentry.
+- 2026-12-25 · `party_size` może być puste: klient z Instagrama często nie mówi, ile osób jedzie. Odrzucone: wpisywanie 1.
+- 2026-12-25 · Zastępnik AI w testach i podglądzie rozpoznaje fikcyjny screen po kolorowym kwadracie w rogu. Odrzucone: rozpoznanie po nazwie pliku, bo nazwa celowo nie wychodzi z przeglądarki.
 
 ## Notatki z realizacji
 

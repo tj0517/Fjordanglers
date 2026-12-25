@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
       ...(localStorage ? [new URL(`${localStorage}/storage/v1/object/public/**`)] : []),
     ],
   },
+  // SCREENSHOTS_BODY_LIMIT: ten shrunk screenshots in one action (FA-A.37). Next's default is 1 MB; Vercel's limit is 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: 4_400_000 } },
   poweredByHeader: false,
   // Development only: Next's own badge sits in a corner; bottom-left it covered the menu's "Collapse" button.
   devIndicators: { position: 'bottom-right' },

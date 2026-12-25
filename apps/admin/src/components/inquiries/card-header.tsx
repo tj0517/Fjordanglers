@@ -12,7 +12,7 @@ import { Summary } from './summary'
  * Nothing unknown leaves a trace.
  */
 export function CardHeader({ card, now, back, tabs }: { card: InquiryCard; now: number; back: string; tabs?: ReactNode }) {
-  const contact = [card.email, card.phone].filter(Boolean).join(' · ')
+  const contact = [card.email, card.phone, card.instagram == null ? null : `@${card.instagram}`].filter(Boolean).join(' · ')
   const trip = [tripText(card), ...silenceTexts(card.silence)].filter(Boolean).join(' · ')
   const { handedOver, postponedUntil } = card
   const today = dayOf(now)

@@ -6,6 +6,9 @@
  * in `src/actions/inquiries.ts`) go through this function. No other code should
  * insert into `inquiries` directly.
  *
+ * "New inquiry" in the new panel (FA-A.37) goes through `createPanelInquiry()` below: the inquiry, its
+ * messages from screenshots and their events are one database transaction.
+ *
  * Every inquiry starts as `new` — nobody has replied to it yet. A caller that wants
  * to start further along (the admin form can open at `qualifying`) calls
  * `transition()` afterwards, so that step leaves its own `status.changed` row instead
@@ -13,10 +16,13 @@
  */
 
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js'
+import type { DbClient } from '@fa/db/db-client'
 import { createServiceClient } from '@fa/db/server'
+import type { ConfirmedMessage, InquiryOrigin, ScreenChannel } from '@fa/db/shared/conversation-screens'
 import { emitEvent, type EventActor } from '../events/emit'
+import { momentOf, placeNew } from './conversation-place'
 import { warsawToday } from './dates'
-import { assertNotFutureDate, instantOf } from './history'
+import { assertNotFutureDate, HistoryError, instantOf } from './history'
 import type { Brief } from './brief'
 
 /**
@@ -219,4 +225,56 @@ export async function createInquiry(params: CreateInquiryParams): Promise<Create
   })
 
   return { id: data.id, status: data.status }
+}
+
+// ─── "New inquiry" in the new panel (FA-A.37) ─────────────────────────────────
+
+export interface PanelInquiry {
+  /** Made by the open form: the same form sent twice makes one inquiry. */
+  id:        string
+  actorId:   string
+  name:      string
+  /** At least one of the three; the database refuses none. Instagram as instagramName() gives it. */
+  email:     string | null
+  phone:     string | null
+  instagram: string | null
+  country:   string | null
+  /** 'YYYY-MM-DD' */
+  dates:     string[]
+  people:    number | null
+  origin:    InquiryOrigin | null
+  /** The day it arrived, 'YYYY-MM-DD'; for an inquiry typed by hand. */
+  receivedOn: string
+  /** The first message, typed by hand. */
+  message:   string | null
+  /** From screenshots: the messages say when it arrived and in which phase it starts. */
+  conversation: { channel: ScreenChannel; messages: ConfirmedMessage[] } | null
+}
+
+/**
+ * Creates it and returns its id. Nothing is sent to the client. Typed by hand it starts in `new`; from
+ * screenshots in `qualifying` when they hold a reply of ours, otherwise in `new`.
+ */
+export async function createPanelInquiry(client: DbClient, inquiry: PanelInquiry): Promise<string> {
+  const { conversation } = inquiry
+  const messages = conversation == null ? [] : placeNew(conversation.messages, [])
+  if (conversation == null) assertNotFutureDate(inquiry.receivedOn, 'The date')
+  if (conversation?.messages.some(m => momentOf(m) > Date.now() + 60_000)) throw new HistoryError('A message cannot have a date in the future.')
+  // The client's first message; when only we wrote, the first of ours. Today by hand is now, as above.
+  const receivedAt = conversation != null
+    ? (messages.find(m => m.from === 'client') ?? messages[0]).at
+    : inquiry.receivedOn === warsawToday() ? undefined : instantOf(inquiry.receivedOn)
+
+  const { error } = await client.rpc('create_inquiry_from_panel', {
+    p_id: inquiry.id, p_actor: inquiry.actorId, p_name: inquiry.name,
+    p_email: inquiry.email ?? undefined, p_instagram: inquiry.instagram ?? undefined,
+    // No country is guessed for a number without its prefix: the trip country says nothing about it.
+    p_phone: normalisePhoneForStorage(inquiry.phone) ?? undefined,
+    p_trip_country: inquiry.country ?? undefined, p_requested_dates: inquiry.dates, p_party_size: inquiry.people ?? undefined,
+    p_message: inquiry.message ?? undefined, p_internal_notes: inquiry.origin == null ? undefined : `Source: ${inquiry.origin}`,
+    p_received_at: receivedAt,
+    ...(conversation == null ? {} : { p_channel: conversation.channel, p_messages: messages.map(m => ({ ...m })) }),
+  })
+  if (error != null) throw new Error(`create_inquiry_from_panel: ${error.code}`)
+  return inquiry.id
 }
