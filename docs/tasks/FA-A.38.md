@@ -17,7 +17,7 @@ touches_prod: true
 estimate_h: 16
 owner: tj
 pipe: A
-conflicts_with: [FA-A.36, FA-A.37, FA-M.24]
+conflicts_with: [FA-A.36, FA-A.37, FA-A.42, FA-M.24]
 ---
 
 # FA-A.38 — Obsługa klienta na karcie

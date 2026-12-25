@@ -47,13 +47,21 @@ const EMITTED_EVENT_TYPES = [
   'offer.file_added',         // the client's offer file was uploaded and there was no current one (FA-A.35, client_offer_file_add, same transaction); payload: file_id
   'offer.file_replaced',      // a new version took the place of the current file, which stays in the history (as above); payload: file_id, previous_file_id
   'offer.file_removed',       // the current file was withdrawn, it stays in the history (FA-A.35, client_offer_file_withdraw, same transaction); payload: file_id
-                              // + publication_id when the guide had a published version, which ends with it (FA-A.36)
+                              // + publication_id when the guide had a published version, which ends with it (FA-A.36);
+                              // + request_id when an offer that was ready goes back to be prepared (FA-A.42)
   'offer.read_started',       // AI starts reading the current offer file, after an upload or on "Try again" (FA-A.36, client_offer_read_start, same transaction); payload: file_id
   'offer.file_read',          // the reading ended (FA-A.36, client_offer_read_finish, same transaction); actor agent; payload: file_id, state (done|failed|no_text), fields_read (how many)
   'offer.field_picked',       // a person picks one of several options in the file (FA-A.36, client_offer_field_pick, same transaction); payload: file_id, field
   'offer.field_typed',        // a person corrects or types a field (FA-A.36, client_offer_field_type, same transaction); payload: file_id, field (its name, never its text)
   'offer.field_ticked',       // a person ticks a field as checked, or takes that back (FA-A.36, client_offer_field_tick, same transaction); payload: file_id, field, value (boolean)
   'offer.published',          // "Confirm": the ticked fields become the guide's version (FA-A.36, client_offer_publish, same transaction); payload: file_id, publication_id, fields (names)
+  'offer.requested',          // "Accept and ask": a person orders the client's offer from someone of the team (FA-A.42, offer_request_add, same transaction); payload: request_id, assignee_id, deadline, marked (true when it also turned the marker on)
+  'offer.request_deadline_changed', // the deadline of an order was moved (FA-A.42, offer_request_deadline, same transaction); payload: request_id, from, to ('YYYY-MM-DD')
+  'offer.request_withdrawn',  // an order was withdrawn, the files stay (FA-A.42, offer_request_withdraw, same transaction); payload: request_id
+  'offer.request_ready',      // "Offer ready": the file waits to be sent (FA-A.42, offer_request_ready, same transaction); payload: request_id, file_id
+  'offer.request_sent',       // the ordered offer went to the client (FA-A.42, offer_request_sent_with / offer_request_mark_sent, same transaction); payload: request_id, by_hand, + message_id, file_id when a reply carried it
+  'offer.request_emailed',    // the e-mail to the person who prepares the offer went out or not (FA-A.42, offer_request_email_done, same transaction); actor system; payload: request_id, sent (boolean). No address
+  'offer.request_email_retried', // "Send again" after that e-mail failed (FA-A.42, offer_request_email_again, same transaction); payload: request_id
   'payment.link_switched_off', // the active link was switched off in Stripe and taken off the inquiry without a new amount being saved (FA-A.26); payload: link_id, reason
   'payment.link_sent',        // Stripe Payment Link generated from the app (FA-1.12); payload: amount_cents, currency, link_id (+ product_id, name, description from FA-1.77)
   'payment.link_details_updated', // admin renames the active link's Stripe product, URL unchanged (FA-1.77); payload: link_id, product_id, before, after
