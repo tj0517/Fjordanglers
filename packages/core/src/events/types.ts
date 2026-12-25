@@ -91,7 +91,7 @@ const EMITTED_EVENT_TYPES = [
   'agent.auto_send_decided',  // hybrid auto-send decision: score, send, reasons (FA-1.27)
   'deposit.amount_set',       // admin sets deposit amount (FA-1.28); payload: amount_cents, currency, eur_rate, eur_rate_at
   'inquiry.history_corrected', // admin corrects a past fact by hand (FA-1.38, correctReceivedDate); payload: field, from, to
-  'review.requested',         // admin generates a review link (FA-1.59); payload: experience_id
+  'review.requested',         // a link to our own review form was made (FA-1.59); payload: experience_id; not emitted since FA-A.38, stays for the history
   'review.link_sent',         // the ready message after a trip went out with the link to our Trustpilot profile (FA-A.38, after_trip_message_sent); message_id = that message
   'review.submitted',         // angler submits the review (FA-1.59); payload: publish_consent
   'incident.opened',          // a person writes down a problem on a trip (FA-A.38, incident_open, same transaction); payload: incident_id, guide_id, never the text

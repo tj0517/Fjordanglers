@@ -688,7 +688,7 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `agent.auto_send_decided` | agent | email | `autoSendReply()` po każdej próbie auto-wysyłki (FA-1.27); `payload.sent`, `payload.score`, `payload.reasons`, `payload.draft_message_id` | M11 (nie liczy się jako ręczne dotknięcie) |
 | `deposit.amount_set` | admin | app | admin ustawia kwotę depozytu na karcie zapytania (FA-1.28); `payload.amount_cents`, `payload.currency`, `payload.eur_rate`, `payload.eur_rate_at` | M1, M3 |
 | `inquiry.history_corrected` | admin | app | admin koryguje `inquiries.created_at` na wcześniejszą datę (FA-1.38, `correctReceivedDate()`, zawsze `source='backfill'`); `payload.field='created_at'`, `payload.from`, `payload.to` | M5, M7, M9b (baza kohorty po `created_at`) |
-| `review.requested` | admin | app | admin generuje link do recenzji (`generateReviewLink`, FA-1.59); nowa recenzja dostaje `experience_id` z zapytania; `payload.experience_id` (może być null) | S10, M14–M15 |
+| `review.requested` | admin | app | powstał link do własnego formularza opinii (FA-1.59); od FA-A.38 nie jest emitowane, zostaje dla historii; nowa recenzja dostaje `experience_id` z zapytania; `payload.experience_id` (może być null) | S10, M14–M15 |
 | `review.link_sent` | admin | kanał wiadomości | gotowa wiadomość po wyjeździe wyszła z linkiem do profilu na Trustpilot (FA-A.38, funkcja DB `after_trip_message_sent`); `message_id` = ta wiadomość | — |
 | `review.submitted` | angler | app | klient wysyła recenzję (`submitReview`, FA-1.59); `payload.publish_consent` (bool) | S10, M15 |
 | `incident.opened` | admin | app | osoba zapisuje problem na wyjeździe (FA-A.38, funkcja DB `incident_open`, tabela `trip_incidents`); `payload.incident_id`, `payload.guide_id`, nigdy treść | M16 |

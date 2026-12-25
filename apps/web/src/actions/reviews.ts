@@ -2,10 +2,12 @@
 
 import { z } from 'zod'
 import { createServiceClient } from '@fa/db/server'
-import { getAppUrl } from '@/lib/app-url'
-import { requireAdmin, requireToken } from '@fa/db/auth/guards'
+import { requireToken } from '@fa/db/auth/guards'
 import { getInquiryExperience } from '@fa/core/inquiries/experience-lookup'
 import { emitEvent } from '@fa/core/events/emit'
+
+// Our own review form, by the link in a mail. No new links are made (FA-A.38: the after-trip message asks for
+// a review on Trustpilot); the ones sent before keep working.
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,60 +45,6 @@ const reviewSubmitSchema = z.object({
 })
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
-
-/**
- * FA generates a one-time review link for a completed inquiry.
- * Safe to call multiple times — returns the existing token if one already exists.
- * A new review is pinned to the experience page of its inquiry (NULL if it has none).
- */
-export async function generateReviewLink(
-  inquiryId: string,
-): Promise<{ url: string; token: string }> {
-  const { userId } = await requireAdmin()
-  const svc = createServiceClient()
-
-  // Return existing token if already generated
-  const { data: existing } = await svc
-    .from('reviews')
-    .select('token')
-    .eq('inquiry_id', inquiryId)
-    .maybeSingle()
-
-  if (existing != null) {
-    const token = existing.token as string
-    const url = `${await getAppUrl()}/reviews/${token}`
-    return { url, token }
-  }
-
-  const { data: inquiry } = await svc
-    .from('inquiries')
-    .select('experience_page_id')
-    .eq('id', inquiryId)
-    .maybeSingle()
-  const experienceId = inquiry?.experience_page_id ?? null
-
-  const token = crypto.randomUUID().replace(/-/g, '')
-
-  const { error } = await svc.from('reviews').insert({
-    inquiry_id:    inquiryId,
-    token,
-    experience_id: experienceId,
-  })
-
-  if (error) throw new Error(`Failed to create review link: ${error.message}`)
-
-  await emitEvent(svc, {
-    inquiryId,
-    type:    'review.requested',
-    actor:   { kind: 'admin', id: userId },
-    source:  'app',
-    channel: 'app',
-    payload: { experience_id: experienceId },
-  })
-
-  const url = `${await getAppUrl()}/reviews/${token}`
-  return { url, token }
-}
 
 /**
  * Public — fetches review data by token (for the angler-facing review page).

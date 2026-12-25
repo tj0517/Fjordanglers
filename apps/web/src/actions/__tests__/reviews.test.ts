@@ -1,15 +1,13 @@
 /**
  * Review actions — FA-1.59.
  *
- * generateReviewLink pins the new review to the inquiry's experience page and emits
- * review.requested. submitReview stores the publication consent it is given (never a default),
+ * submitReview stores the publication consent it is given (never a default),
  * emits review.submitted with it, and rejects input that does not pass zod.
  */
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 const db = vi.hoisted(() => ({
   tables:  {} as Record<string, Record<string, unknown>[]>,
-  inserts: [] as { table: string; values: Record<string, unknown> }[],
   updates: [] as { table: string; values: Record<string, unknown>; id: unknown }[],
 }))
 
@@ -23,10 +21,6 @@ vi.mock('@fa/db/server', () => ({
         eq:          (col: string, val: unknown) => { filters.push([col, val]); return api },
         maybeSingle: async () => ({ data: find()[0] ?? null, error: null }),
         single:      async () => ({ data: find()[0] ?? null, error: null }),
-        insert:      async (values: Record<string, unknown>) => {
-          db.inserts.push({ table, values })
-          return { error: null }
-        },
         update: (values: Record<string, unknown>) => ({
           eq: async (_col: string, id: unknown) => {
             db.updates.push({ table, values, id })
@@ -41,12 +35,7 @@ vi.mock('@fa/db/server', () => ({
 
 vi.mock('@fa/db/auth/guards', async importOriginal => ({
   ...(await importOriginal<typeof import('@fa/db/auth/guards')>()),
-  requireAdmin: vi.fn().mockResolvedValue({ userId: 'admin-1' }),
   requireToken: vi.fn().mockResolvedValue({ id: 'rev-1' }),
-}))
-
-vi.mock('@/lib/app-url', () => ({
-  getAppUrl: async () => 'https://fa.test',
 }))
 
 vi.mock('@fa/core/events/emit', () => ({
@@ -54,7 +43,7 @@ vi.mock('@fa/core/events/emit', () => ({
 }))
 
 import { emitEvent } from '@fa/core/events/emit'
-import { generateReviewLink, submitReview, type ReviewSubmitInput } from '../reviews'
+import { submitReview, type ReviewSubmitInput } from '../reviews'
 
 const mockEmitEvent = vi.mocked(emitEvent)
 
@@ -73,49 +62,8 @@ beforeEach(() => {
     ],
     reviews: [{ id: 'rev-1', inquiry_id: 'inq-with-page', token: 'tok-1', submitted_at: null }],
   }
-  db.inserts = []
   db.updates = []
   mockEmitEvent.mockClear()
-})
-
-describe('generateReviewLink — FA-1.59', () => {
-  it('pins the new review to the inquiry\'s experience page and emits review.requested', async () => {
-    db.tables.reviews = []
-
-    await generateReviewLink('inq-with-page')
-
-    expect(db.inserts).toHaveLength(1)
-    expect(db.inserts[0].values).toMatchObject({ inquiry_id: 'inq-with-page', experience_id: 'exp-1' })
-    expect(mockEmitEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        inquiryId: 'inq-with-page',
-        type:      'review.requested',
-        actor:     { kind: 'admin', id: 'admin-1' },
-        payload:   { experience_id: 'exp-1' },
-      }),
-    )
-  })
-
-  it('an inquiry without an experience page → experience_id NULL, event still emitted', async () => {
-    db.tables.reviews = []
-
-    await generateReviewLink('inq-no-page')
-
-    expect(db.inserts[0].values.experience_id).toBeNull()
-    expect(mockEmitEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ inquiryId: 'inq-no-page', type: 'review.requested' }),
-    )
-  })
-
-  it('an existing link is returned without a second insert or event', async () => {
-    const { token } = await generateReviewLink('inq-with-page')
-
-    expect(db.inserts).toHaveLength(0)
-    expect(mockEmitEvent).not.toHaveBeenCalled()
-    expect(token).toBe('tok-1')
-  })
 })
 
 describe('submitReview — FA-1.59', () => {
