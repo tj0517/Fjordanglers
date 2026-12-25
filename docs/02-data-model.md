@@ -485,6 +485,24 @@ through a signed address issued after `requireStaff()`, or from the server.
 **`site_pages`, row `newsletter`** — the texts of the footer (`footerReason`, `footerUnsubscribe`, `footerCompany`).
 It is not a page and is never visible.
 
+### Added in FA-7.24 — `show_on_trips_map` on `landing_pages`
+
+Migration `20261224100000_fa_7_24_trips_map_region.sql`.
+
+```
+landing_pages.show_on_trips_map  boolean NOT NULL DEFAULT false
+```
+
+When `true`, the page's hub/region appears as a card and a shaded map area on `/trips`, and all individual trip offers
+under that hub are hidden from the listing and the map (they are represented by the card instead). Three pages may
+have it set: `/iceland/trips`, `/new-zealand` hub, `/patagonia` hub — the `TRIP_REGIONS` constant in
+`packages/db/src/shared/trips/trip-regions.ts` is the single source of truth.
+
+| Rule | Enforced by |
+|---|---|
+| Only the three region pages in `TRIP_REGIONS` can set this column | `isTripRegionPage(hubSlug, slug, kind)` check in `saveLandingPage` (`packages/db/src/cms/landing-write.ts`) — rejects with an error on any other page |
+| Match is on `hubSlug + slug + kind` (not just `hubSlug + slug`) | `isTripRegionPage` — prevents experience pages under the same hub from being accepted |
+
 ### Added in FA-A.34 — `inquiry_guide_terms`, and `inquiries` closed to the browser
 
 Migration `20261223180000_fa_a34_client_ready.sql`.

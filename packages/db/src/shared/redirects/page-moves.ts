@@ -45,7 +45,7 @@ const ICELAND_OFFER_SLUGS = [
   'bergur-birgisson-far-away-fishing-iceland',
 ] as const
 
-export const PAGE_MOVES: readonly PageMove[] = [
+const PAGE_MOVES: readonly PageMove[] = [
   // The old Iceland hub → the new Iceland page (FA-7.07).
   { from: '/iceland', to: ICELAND_TRIPS },
   // The Iceland v2 offers (FA-7.09).
@@ -54,6 +54,11 @@ export const PAGE_MOVES: readonly PageMove[] = [
   { from: '/trips', query: { name: 'country', value: 'iceland' }, to: ICELAND_TRIPS },
   // Coyhaique, archived (FA-7.16, tj 2026-12-15) → the Patagonia hub page (FA-7.14).
   { from: '/experiences/fly-fishing-coyhaique-aysen', to: { hubSlug: 'patagonia', slug: null } },
+  // FA-7.24: /trips?country=Argentina|Chile → Patagonia hub; ?country=New Zealand → NZ hub.
+  // Active only while the target page is visible (checked by the proxy on every hit, as above).
+  { from: '/trips', query: { name: 'country', value: 'argentina' }, to: { hubSlug: 'patagonia', slug: null } },
+  { from: '/trips', query: { name: 'country', value: 'chile' }, to: { hubSlug: 'patagonia', slug: null } },
+  { from: '/trips', query: { name: 'country', value: 'new zealand' }, to: { hubSlug: 'new-zealand', slug: null } },
 ]
 
 function normalPath(pathname: string): string {

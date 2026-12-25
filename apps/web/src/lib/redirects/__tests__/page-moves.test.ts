@@ -171,6 +171,64 @@ describe('pageMoveFor — FA-7.16 Coyhaique', () => {
   })
 })
 
+// ─── FA-7.24: /trips?country=Argentina|Chile|New Zealand → region pages ────────
+
+describe('pageMoveFor — FA-7.24 country redirects', () => {
+  const q = (s: string) => new URLSearchParams(s)
+
+  it('/trips?country=Argentina → patagonia hub; ?country=Chile too; trimmed and case-insensitive', () => {
+    expect(pageMoveFor('/trips', q('country=Argentina'))?.to).toEqual({ hubSlug: 'patagonia', slug: null })
+    expect(pageMoveFor('/trips', q('country=chile'))?.to).toEqual({ hubSlug: 'patagonia', slug: null })
+    expect(pageMoveFor('/trips', q('country=%20CHILE%20'))?.to).toEqual({ hubSlug: 'patagonia', slug: null })
+  })
+
+  it('/trips?country=New Zealand → new-zealand hub; URL-encoded %20 and + both decode to space', () => {
+    expect(pageMoveFor('/trips', q('country=New Zealand'))?.to).toEqual({ hubSlug: 'new-zealand', slug: null })
+    expect(pageMoveFor('/trips', q('country=new+zealand'))?.to).toEqual({ hubSlug: 'new-zealand', slug: null })
+    expect(pageMoveFor('/trips', q('country=New%20Zealand'))?.to).toEqual({ hubSlug: 'new-zealand', slug: null })
+  })
+
+  it('/trips?country=Norway returns null — no redirect for Norway', () => {
+    expect(pageMoveFor('/trips', q('country=Norway'))).toBeNull()
+  })
+})
+
+describe('proxy — FA-7.24 country redirects', () => {
+  it('?country=Argentina: 301 to /patagonia, country dropped, UTMs kept', async () => {
+    state.visible.add('patagonia')
+    const a = await proxy(req('/trips?country=Argentina&utm_source=google'))
+    expect(a.status).toBe(301)
+    expect(a.headers.get('location')).toBe('https://www.fjordanglers.com/patagonia?utm_source=google')
+  })
+
+  it('?country=Chile: 301 to /patagonia; both countries land on the same hub', async () => {
+    state.visible.add('patagonia')
+    const b = await proxy(req('/trips?country=Chile&utm_source=x'))
+    expect(b.status).toBe(301)
+    expect(b.headers.get('location')).toBe('https://www.fjordanglers.com/patagonia?utm_source=x')
+  })
+
+  it('?country=New%20Zealand: 301 to /new-zealand, country dropped, UTMs kept', async () => {
+    state.visible.add('new-zealand')
+    const res = await proxy(req('/trips?country=New%20Zealand&utm_source=x'))
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe('https://www.fjordanglers.com/new-zealand?utm_source=x')
+  })
+
+  it('red: target hidden → 200, served as before; Norway never redirects', async () => {
+    // Target not visible — patagonia not in visible set
+    const a = await proxy(req('/trips?country=Argentina'))
+    expect(state.asked).toContain('patagonia')
+    expect(a.status).toBe(200)
+    expect(a.headers.get('location')).toBeNull()
+    // Norway always 200, never asks the database
+    state.asked = []
+    const b = await proxy(req('/trips?country=Norway'))
+    expect(b.status).toBe(200)
+    expect(state.asked).toEqual([])
+  })
+})
+
 describe('proxy — FA-7.16 Coyhaique', () => {
   it('the Patagonia hub page visible: 301 to /patagonia with the query string kept', async () => {
     state.visible.add('patagonia')

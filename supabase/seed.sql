@@ -1141,3 +1141,82 @@ BEGIN
         "photos": [{"alt": "Sea trout", "path": "iceland/multi-day/fish-sea-trout.jpg", "focus": "50% 50%"}]}]'::jsonb);
   END IF;
 END $$;
+
+-- ═════════════════════════════════════════════════════════════════════════════
+-- FA-7.24 — Patagonia and NZ hub pages start with show_on_trips_map = false
+-- (tj switches them on via the panel) but get a hero photo and trip cards here
+-- so the cards look complete when tj enables them via the panel toggle.
+-- `show_on_trips_map = true` on iceland/trips is set by the FA-7.24 migration.
+-- NOTE: iceland/trips intentionally stays visible=false as the FA-7.07 migration
+-- left it; the route-suggestion.test.ts depends on that state. Toggle it on
+-- manually in /admin/pages when needed locally.
+-- ═════════════════════════════════════════════════════════════════════════════
+
+-- FA-7.24 — Patagonia hub: hero photo + trip cards section so the region card
+-- shows species and price when tj enables it via the panel.
+DO $$
+DECLARE v_page_id uuid;
+        v_section_id uuid;
+BEGIN
+  SELECT id INTO v_page_id
+  FROM   landing_pages
+  WHERE  hub_slug = 'patagonia' AND kind = 'hub'
+  LIMIT  1;
+
+  IF v_page_id IS NOT NULL THEN
+    UPDATE landing_pages
+    SET    hero_gallery = '[{"alt":"A brown trout river in Patagonia","path":"patagonia/photo-patagonia-river.jpg","focus":"50% 50%"}]'::jsonb
+    WHERE  id = v_page_id
+      AND  hero_gallery = '[]'::jsonb;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM landing_sections WHERE page_id = v_page_id AND type = 'trip_cards'
+    ) THEN
+      v_section_id := gen_random_uuid();
+      INSERT INTO landing_sections (id, page_id, type, position, background, visible, items)
+      VALUES (
+        v_section_id,
+        v_page_id,
+        'trip_cards',
+        (SELECT COALESCE(MAX(position), -1) + 1 FROM landing_sections WHERE page_id = v_page_id),
+        'cream',
+        true,
+        '[{"species":"Brown trout, Rainbow trout","price_from_cents":85000,"currency":"USD","price_unit":"/ angler","text":"SEED — world-class wild trout on freestone Patagonian rivers."}]'::jsonb
+      );
+    END IF;
+  END IF;
+END $$;
+
+-- FA-7.24 — New Zealand hub: hero photo + trip cards section.
+DO $$
+DECLARE v_page_id uuid;
+        v_section_id uuid;
+BEGIN
+  SELECT id INTO v_page_id
+  FROM   landing_pages
+  WHERE  hub_slug = 'new-zealand' AND kind = 'hub'
+  LIMIT  1;
+
+  IF v_page_id IS NOT NULL THEN
+    UPDATE landing_pages
+    SET    hero_gallery = '[{"alt":"A river valley in New Zealand","path":"new-zealand/photo-new-zealand-river.jpg","focus":"50% 50%"}]'::jsonb
+    WHERE  id = v_page_id
+      AND  hero_gallery = '[]'::jsonb;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM landing_sections WHERE page_id = v_page_id AND type = 'trip_cards'
+    ) THEN
+      v_section_id := gen_random_uuid();
+      INSERT INTO landing_sections (id, page_id, type, position, background, visible, items)
+      VALUES (
+        v_section_id,
+        v_page_id,
+        'trip_cards',
+        (SELECT COALESCE(MAX(position), -1) + 1 FROM landing_sections WHERE page_id = v_page_id),
+        'cream',
+        true,
+        '[{"species":"Brown trout, Rainbow trout","price_from_cents":65000,"currency":"NZD","price_unit":"/ angler","text":"SEED — sight-fishing wild brown trout in pristine New Zealand backcountry."}]'::jsonb
+      );
+    END IF;
+  END IF;
+END $$;

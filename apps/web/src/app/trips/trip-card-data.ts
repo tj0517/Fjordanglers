@@ -29,10 +29,10 @@ export function countryName(country: string): string {
 }
 
 /**
- * A country card (FA-7.09): its page's title and first hero photo from the panel; the one word of our
- * own is the tag on the photo ("All of Iceland"). Like every other card (tj 2026-12-14): species and
- * "from" price, summed up from the page's own trip cards (their species, and the lowest price with its
- * unit, "from $1,200 / 2 anglers"), and no description under the title.
+ * A region card (FA-7.09/FA-7.24): its page's title and first hero photo from the panel; the tag is the
+ * region's own label ("All of Iceland"). Like every other card: species and "from" price summed from the
+ * page's own trip cards, and no description under the title.
+ * slug null = hub page at /<hubSlug> (kind 'hub', FA-7.14/FA-7.24).
  */
 export function countryTripCard(card: TripsCountryCard): TripCardData {
   return {
@@ -42,7 +42,9 @@ export function countryTripCard(card: TripsCountryCard): TripCardData {
     cover:       card.photo?.url ?? null,
     species:     card.species,
     priceText:   card.price == null ? '' : `from ${formatCents(card.price.cents, card.price.currency)}${card.price.unit == null ? '' : ` ${card.price.unit}`}`,
-    href:        landingPagePath({ kind: 'page', hubSlug: card.hubSlug, slug: card.slug }),
-    tags:        [`All of ${countryName(card.country)}`],
+    href:        card.slug == null
+                   ? landingPagePath({ kind: 'hub', hubSlug: card.hubSlug, slug: null })
+                   : landingPagePath({ kind: 'page', hubSlug: card.hubSlug, slug: card.slug }),
+    tags:        [card.cardLabel],
   }
 }

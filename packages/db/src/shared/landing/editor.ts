@@ -81,6 +81,9 @@ export const landingPagePayloadSchema = z.object({
   heroStyle: z.enum(LANDING_HERO_STYLES).default('gallery'),
   // Absent = as stored: in the new panel a page under a country has its own Publish button (FA-A.31).
   visible: z.boolean().optional(),
+  // FA-7.24: show this page as one region card and map area on /trips. Only valid for pages in
+  // TRIP_REGIONS; the write action rejects it for other pages (server-side check in landing-write.ts).
+  showOnTripsMap: z.boolean().optional(),
 }).superRefine((v, ctx) => {
   for (const [label, href] of [['ctaLabel', 'ctaHref'], ['cta2Label', 'cta2Href']] as const) {
     if (v[label] === '' && v[href] !== '') ctx.addIssue({ code: 'custom', path: [label], message: 'A button with a link needs its text' })

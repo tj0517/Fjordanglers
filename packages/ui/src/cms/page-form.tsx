@@ -24,7 +24,7 @@ import {
 import { PhotoField, type PhotoValue } from './photo-field'
 import { useCms } from './cms-context'
 
-type Values = Omit<LandingPagePayload, 'heroGallery' | 'cta2Label' | 'cta2Href' | 'backHref' | 'heroStyle'> & { heroGallery: (PhotoValue | null)[]; cta2Label: string; cta2Href: string; backHref: string; heroStyle: LandingHeroStyle }
+type Values = Omit<LandingPagePayload, 'heroGallery' | 'cta2Label' | 'cta2Href' | 'backHref' | 'heroStyle'> & { heroGallery: (PhotoValue | null)[]; cta2Label: string; cta2Href: string; backHref: string; heroStyle: LandingHeroStyle; showOnTripsMap?: boolean }
 
 const smallButton = 'px-3 py-1.5 rounded-xl text-xs font-semibold f-body disabled:opacity-30 disabled:cursor-not-allowed'
 const smallButtonStyle = { border: '1.5px solid rgba(10,46,77,0.2)', color: '#0A2E4D', background: '#FDFAF7' }
@@ -37,7 +37,7 @@ const smallButtonStyle = { border: '1.5px solid rgba(10,46,77,0.2)', color: '#0A
  * or, for the old panel's view of a page linked to an offer, the new panel. Only the first sends the value.
  * `redirectPath`: where the address of an offer's page leads now; there is no switch meanwhile.
  */
-export function LandingPageForm({ pageId, initial, experienceId = null, visibleIn = 'form', redirectPath }: { pageId: string; initial: Values; experienceId?: string | null; visibleIn?: 'form' | 'page' | 'new-panel'; redirectPath?: string }) {
+export function LandingPageForm({ pageId, initial, experienceId = null, visibleIn = 'form', redirectPath, isRegionPage = false }: { pageId: string; initial: Values; experienceId?: string | null; visibleIn?: 'form' | 'page' | 'new-panel'; redirectPath?: string; isRegionPage?: boolean }) {
   const { actions: { saveLandingPage }, links } = useCms()
   const router = useRouter()
   const [values, setValues] = useState<Values>(initial)
@@ -71,6 +71,7 @@ export function LandingPageForm({ pageId, initial, experienceId = null, visibleI
         ...values,
         visible: visibleIn === 'form' ? values.visible : undefined,
         heroGallery: gallery.filter((p): p is PhotoValue => p != null),
+        showOnTripsMap: isRegionPage ? values.showOnTripsMap : undefined,
       })
       if (!result.success) {
         setErrors(result.fieldErrors ?? {})
@@ -114,6 +115,12 @@ export function LandingPageForm({ pageId, initial, experienceId = null, visibleI
           <label className="inline-flex items-center gap-3 text-sm f-body" style={{ color: '#0A2E4D' }}>
             <input type="checkbox" checked={values.visible} onChange={e => set('visible', e.target.checked)} data-testid="page-visible" />
             <span><strong>Page is public.</strong> Unticked, the page answers 404 to everyone; admins still see it in the preview.</span>
+          </label>
+        )}
+        {isRegionPage && (
+          <label className="inline-flex items-center gap-3 text-sm f-body" style={{ color: '#0A2E4D' }}>
+            <input type="checkbox" checked={values.showOnTripsMap ?? false} onChange={e => set('showOnTripsMap', e.target.checked)} data-testid="page-show-on-trips-map" />
+            <span><strong>Show as region on /trips.</strong> Shows this region&apos;s card and map area on the /trips listing. The region&apos;s individual offers are hidden from the list and the map while this is on.</span>
           </label>
         )}
       </section>
