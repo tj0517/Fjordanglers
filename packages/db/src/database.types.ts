@@ -34,6 +34,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_campaign_countries: {
+        Row: {
+          campaign_name: string
+          country: string
+          set_at: string
+          set_by: string
+        }
+        Insert: {
+          campaign_name: string
+          country: string
+          set_at?: string
+          set_by: string
+        }
+        Update: {
+          campaign_name?: string
+          country?: string
+          set_at?: string
+          set_by?: string
+        }
+        Relationships: []
+      }
       ad_campaign_defs: {
         Row: {
           active: boolean
@@ -78,6 +99,7 @@ export type Database = {
           impressions: number
           platform: string
           spend: number
+          spend_cents: number | null
         }
         Insert: {
           avg_cpc?: number
@@ -89,6 +111,7 @@ export type Database = {
           impressions?: number
           platform?: string
           spend?: number
+          spend_cents?: number | null
         }
         Update: {
           avg_cpc?: number
@@ -100,6 +123,7 @@ export type Database = {
           impressions?: number
           platform?: string
           spend?: number
+          spend_cents?: number | null
         }
         Relationships: []
       }
@@ -877,6 +901,84 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      daily_rates: {
+        Row: {
+          created_at: string
+          currency: string
+          day: string
+          per_eur: number
+          published_on: string
+        }
+        Insert: {
+          created_at?: string
+          currency: string
+          day: string
+          per_eur: number
+          published_on: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          day?: string
+          per_eur?: number
+          published_on?: string
+        }
+        Relationships: []
+      }
+      deposit_refunds: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          id: string
+          inquiry_id: string
+          marked_by: string | null
+          refunded_on: string
+          stripe_refund_id: string | null
+          taken_back_at: string | null
+          taken_back_by: string | null
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          currency: string
+          id?: string
+          inquiry_id: string
+          marked_by?: string | null
+          refunded_on: string
+          stripe_refund_id?: string | null
+          taken_back_at?: string | null
+          taken_back_by?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          inquiry_id?: string
+          marked_by?: string | null
+          refunded_on?: string
+          stripe_refund_id?: string | null
+          taken_back_at?: string | null
+          taken_back_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deposit_refunds_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deposit_refunds_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
       }
       destination_hubs: {
         Row: {
@@ -1835,33 +1937,42 @@ export type Database = {
       fixed_costs: {
         Row: {
           active: boolean
+          amount_cents: number | null
           amount_pln: number
           billing_cycle: string
           category: string
           created_at: string
+          first_month: string | null
           id: string
+          last_month: string | null
           name: string
           notes: string | null
           updated_at: string
         }
         Insert: {
           active?: boolean
+          amount_cents?: number | null
           amount_pln: number
           billing_cycle?: string
           category?: string
           created_at?: string
+          first_month?: string | null
           id?: string
+          last_month?: string | null
           name: string
           notes?: string | null
           updated_at?: string
         }
         Update: {
           active?: boolean
+          amount_cents?: number | null
           amount_pln?: number
           billing_cycle?: string
           category?: string
           created_at?: string
+          first_month?: string | null
           id?: string
+          last_month?: string | null
           name?: string
           notes?: string | null
           updated_at?: string
@@ -4212,6 +4323,7 @@ export type Database = {
       }
       manual_cost_entries: {
         Row: {
+          amount_cents: number | null
           amount_pln: number
           category: string
           created_at: string
@@ -4219,8 +4331,10 @@ export type Database = {
           month: string
           name: string
           notes: string | null
+          spent_on: string | null
         }
         Insert: {
+          amount_cents?: number | null
           amount_pln: number
           category?: string
           created_at?: string
@@ -4228,8 +4342,10 @@ export type Database = {
           month: string
           name: string
           notes?: string | null
+          spent_on?: string | null
         }
         Update: {
+          amount_cents?: number | null
           amount_pln?: number
           category?: string
           created_at?: string
@@ -4237,6 +4353,7 @@ export type Database = {
           month?: string
           name?: string
           notes?: string | null
+          spent_on?: string | null
         }
         Relationships: []
       }
@@ -5200,6 +5317,48 @@ export type Database = {
           },
         ]
       }
+      stripe_fees: {
+        Row: {
+          balance_transaction_id: string
+          charged_at: string
+          created_at: string
+          currency: string
+          fee_cents: number
+          inquiry_id: string | null
+        }
+        Insert: {
+          balance_transaction_id: string
+          charged_at: string
+          created_at?: string
+          currency: string
+          fee_cents: number
+          inquiry_id?: string | null
+        }
+        Update: {
+          balance_transaction_id?: string
+          charged_at?: string
+          created_at?: string
+          currency?: string
+          fee_cents?: number
+          inquiry_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stripe_fees_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stripe_fees_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: true
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
       testimonials: {
         Row: {
           author_country: string | null
@@ -5413,6 +5572,33 @@ export type Database = {
           step?: number | null
           utm_campaign?: string | null
           utm_content?: string | null
+        }
+        Relationships: []
+      }
+      yearly_goals: {
+        Row: {
+          ads_max_percent: number | null
+          bookings_per_month: number | null
+          earned_eur_cents: number | null
+          updated_at: string
+          updated_by: string
+          year: number
+        }
+        Insert: {
+          ads_max_percent?: number | null
+          bookings_per_month?: number | null
+          earned_eur_cents?: number | null
+          updated_at?: string
+          updated_by: string
+          year: number
+        }
+        Update: {
+          ads_max_percent?: number | null
+          bookings_per_month?: number | null
+          earned_eur_cents?: number | null
+          updated_at?: string
+          updated_by?: string
+          year?: number
         }
         Relationships: []
       }
@@ -5672,6 +5858,14 @@ export type Database = {
         }
         Returns: number
       }
+      add_fixed_fee: {
+        Args: { p_amount_cents: number; p_first_month: string; p_name: string }
+        Returns: string
+      }
+      add_one_off_cost: {
+        Args: { p_amount_cents: number; p_name: string; p_spent_on: string }
+        Returns: string
+      }
       addauth: { Args: { "": string }; Returns: boolean }
       addgeometrycolumn:
         | {
@@ -5920,6 +6114,10 @@ export type Database = {
       }
       care_mark_done: {
         Args: { p_actor: string; p_contact: string; p_inquiry_id: string }
+        Returns: undefined
+      }
+      change_fixed_fee: {
+        Args: { p_amount_cents: number; p_id: string }
         Returns: undefined
       }
       check_offer_deadline: { Args: { p_deadline: string }; Returns: undefined }
@@ -6947,6 +7145,15 @@ export type Database = {
         Args: { p_at: string; p_inquiry_id: string; p_user: string }
         Returns: undefined
       }
+      mark_refund: {
+        Args: {
+          p_actor: string
+          p_amount_cents: number
+          p_inquiry_id: string
+          p_refunded_on: string
+        }
+        Returns: string
+      }
       name_words: { Args: { p_name: string }; Returns: string[] }
       newsletter_content_hash: {
         Args: {
@@ -7123,6 +7330,30 @@ export type Database = {
           p_counterpart_id?: string
           p_inquiry_id: string
           p_message_sid: string
+        }
+        Returns: string
+      }
+      record_payment_fee: {
+        Args: {
+          p_balance_transaction_id: string
+          p_charged_at: string
+          p_currency: string
+          p_fee_cents: number
+          p_inquiry_id: string
+          p_stripe_session_id: string
+        }
+        Returns: boolean
+      }
+      record_stripe_refund: {
+        Args: {
+          p_amount_cents: number
+          p_currency: string
+          p_failed: boolean
+          p_inquiry_id: string
+          p_refunded_at: string
+          p_source: string
+          p_stripe_refund_id: string
+          p_stripe_session_id: string
         }
         Returns: string
       }
@@ -7775,6 +8006,10 @@ export type Database = {
       st_wrapx: {
         Args: { geom: unknown; move: number; wrap: number }
         Returns: unknown
+      }
+      take_back_refund: {
+        Args: { p_actor: string; p_refund_id: string }
+        Returns: undefined
       }
       take_google_calendar_state: {
         Args: { p_state_hash: string }
