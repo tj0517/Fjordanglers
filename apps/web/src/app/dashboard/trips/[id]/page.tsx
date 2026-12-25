@@ -63,7 +63,7 @@ export default async function GuideTripDetailPage({
     id: string
     angler_name: string
     angler_country: string | null
-    party_size: number
+    party_size: number | null
     requested_dates: string[] | null
     message: string | null
     guide_acceptance: string | null
