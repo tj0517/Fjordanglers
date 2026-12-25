@@ -558,7 +558,7 @@ out with a reply is kept in `message-attachments`, so the conversation opens wha
 
 ### Added in FA-A.40 — money: goals, refunds, Stripe fees, daily rates
 
-Migration `20261225200000_fa_a40_money.sql`. Service role only, no session reads or calls any of it.
+Migration `20261225210000_fa_a40_money.sql`. Service role only, no session reads or calls any of it.
 
 ```
 yearly_goals          (year PK, earned_eur_cents, bookings_per_month, ads_max_percent, updated_at, updated_by)
