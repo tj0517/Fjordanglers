@@ -648,7 +648,13 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `offer.custom_set` | admin | app | osoba zaznacza albo odznacza, że klient ma własną ofertę (FA-A.35, funkcja DB `client_offer_mark`); `payload.value` = true / false | — |
 | `offer.file_added` | admin | app | wgrany plik oferty klienta, gdy bieżącego nie było (FA-A.35, funkcja DB `client_offer_file_add`); `payload.file_id` | — |
 | `offer.file_replaced` | admin | app | nowa wersja pliku oferty w miejsce bieżącej, poprzednia zostaje w historii (FA-A.35, funkcja DB `client_offer_file_add`); `payload.file_id`, `payload.previous_file_id` | — |
-| `offer.file_removed` | admin | app | bieżący plik oferty wycofany, zostaje w historii (FA-A.35, funkcja DB `client_offer_file_withdraw`); `payload.file_id` | — |
+| `offer.file_removed` | admin | app | bieżący plik oferty wycofany, zostaje w historii (FA-A.35, funkcja DB `client_offer_file_withdraw`); `payload.file_id`; od FA-A.36 kończy też wersję przewodnika, wtedy `payload.publication_id` | — |
+| `offer.read_started` | admin | app | AI zaczyna czytać bieżący plik oferty, po wgraniu albo po „Try again” (FA-A.36, funkcja DB `client_offer_read_start`); `payload.file_id` | — |
+| `offer.file_read` | agent | app | odczyt się skończył (FA-A.36, funkcja DB `client_offer_read_finish`); `payload.file_id`, `payload.state` = done / failed / no_text, `payload.fields_read` (liczba) | — |
+| `offer.field_picked` | admin | app | osoba wybiera jeden z wariantów z pliku (FA-A.36, funkcja DB `client_offer_field_pick`); `payload.file_id`, `payload.field` | — |
+| `offer.field_typed` | admin | app | osoba poprawia albo wpisuje pole (FA-A.36, funkcja DB `client_offer_field_type`); `payload.file_id`, `payload.field` (nazwa, nigdy treść) | — |
+| `offer.field_ticked` | admin | app | osoba odhacza pole jako sprawdzone albo to cofa (FA-A.36, funkcja DB `client_offer_field_tick`); `payload.file_id`, `payload.field`, `payload.value` = true / false | — |
+| `offer.published` | admin | app | „Confirm”: pola z haczykiem stają się wersją dla przewodnika (FA-A.36, funkcja DB `client_offer_publish`); `payload.file_id`, `payload.publication_id`, `payload.fields` (nazwy) | — |
 | `guide.amount_set` | admin | app | osoba potwierdza kwotę, którą dostanie przewodnik (FA-A.34, funkcja DB `set_guide_amount`); `payload.guide_id`, `payload.amount_cents`, `payload.currency`, `payload.lines` (nazwa, centy) | — |
 | `agent.auto_send_decided` | agent | email | `autoSendReply()` po każdej próbie auto-wysyłki (FA-1.27); `payload.sent`, `payload.score`, `payload.reasons`, `payload.draft_message_id` | M11 (nie liczy się jako ręczne dotknięcie) |
 | `deposit.amount_set` | admin | app | admin ustawia kwotę depozytu na karcie zapytania (FA-1.28); `payload.amount_cents`, `payload.currency`, `payload.eur_rate`, `payload.eur_rate_at` | M1, M3 |

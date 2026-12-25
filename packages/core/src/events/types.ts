@@ -47,6 +47,13 @@ const EMITTED_EVENT_TYPES = [
   'offer.file_added',         // the client's offer file was uploaded and there was no current one (FA-A.35, client_offer_file_add, same transaction); payload: file_id
   'offer.file_replaced',      // a new version took the place of the current file, which stays in the history (as above); payload: file_id, previous_file_id
   'offer.file_removed',       // the current file was withdrawn, it stays in the history (FA-A.35, client_offer_file_withdraw, same transaction); payload: file_id
+                              // + publication_id when the guide had a published version, which ends with it (FA-A.36)
+  'offer.read_started',       // AI starts reading the current offer file, after an upload or on "Try again" (FA-A.36, client_offer_read_start, same transaction); payload: file_id
+  'offer.file_read',          // the reading ended (FA-A.36, client_offer_read_finish, same transaction); actor agent; payload: file_id, state (done|failed|no_text), fields_read (how many)
+  'offer.field_picked',       // a person picks one of several options in the file (FA-A.36, client_offer_field_pick, same transaction); payload: file_id, field
+  'offer.field_typed',        // a person corrects or types a field (FA-A.36, client_offer_field_type, same transaction); payload: file_id, field (its name, never its text)
+  'offer.field_ticked',       // a person ticks a field as checked, or takes that back (FA-A.36, client_offer_field_tick, same transaction); payload: file_id, field, value (boolean)
+  'offer.published',          // "Confirm": the ticked fields become the guide's version (FA-A.36, client_offer_publish, same transaction); payload: file_id, publication_id, fields (names)
   'payment.link_switched_off', // the active link was switched off in Stripe and taken off the inquiry without a new amount being saved (FA-A.26); payload: link_id, reason
   'payment.link_sent',        // Stripe Payment Link generated from the app (FA-1.12); payload: amount_cents, currency, link_id (+ product_id, name, description from FA-1.77)
   'payment.link_details_updated', // admin renames the active link's Stripe product, URL unchanged (FA-1.77); payload: link_id, product_id, before, after
