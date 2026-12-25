@@ -67,6 +67,14 @@
       "browser": null,
       "default": "./src/offers/card-offer.ts"
     },
+    "./offers/offer-brief": {
+      "browser": null,
+      "default": "./src/offers/offer-brief.ts"
+    },
+    "./offers/offer-requests": {
+      "browser": null,
+      "default": "./src/offers/offer-requests.ts"
+    },
     "./offers/offer-reading": {
       "browser": null,
       "default": "./src/offers/offer-reading.ts"

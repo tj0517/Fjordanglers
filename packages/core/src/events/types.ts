@@ -69,6 +69,10 @@ const EMITTED_EVENT_TYPES = [
   'payment.link_sent',        // Stripe Payment Link generated from the app (FA-1.12); payload: amount_cents, currency, link_id (+ product_id, name, description from FA-1.77)
   'payment.link_details_updated', // admin renames the active link's Stripe product, URL unchanged (FA-1.77); payload: link_id, product_id, before, after
   'payment.received',         // checkout.session.completed webhook; UnmatchedLinker as fallback
+  'payment.refunded',         // a refund of the deposit (FA-A.40, same transaction): made in Stripe (record_stripe_refund, actor system) or marked by the owner (mark_refund);
+                              // payload: refund_id, amount_cents, currency, refunded_on ('YYYY-MM-DD'), stripe_refund_id when made in Stripe; phase unchanged
+  'payment.refund_taken_back', // the owner takes back a refund marked by mistake (FA-A.40, take_back_refund, same transaction); payload: refund_id, amount_cents, currency, refunded_on
+  'payment.refund_failed',    // Stripe reports that a refund did not go through, so it does not count (FA-A.40, record_stripe_refund, same transaction); payload as payment.refunded
   'guide.notified_paid',      // message to the guide marked "told about the deposit" (FA-1.12)
   'contacts.exchanged',       // contacts sent to both sides (FA-1.12); sets the handover tick, phase unchanged (FA-A.20)
   'status.changed',           // transition(); payload: reason, facts (FunnelFacts), evidence_message_id when the AI did it (FA-A.21), postponed_until when to_status = postponed (FA-A.20)

@@ -14,3 +14,6 @@
  * Plain module on purpose — no imports, safe in server and client code.
  */
 export const SITE_URL = 'https://www.fjordanglers.com'
+
+/** The team's panel (`apps/admin`), a deployment of its own: links in mails to the team. */
+export const PANEL_URL = 'https://admin.fjordanglers.com'

@@ -52,11 +52,12 @@ describe('RED: staff@seed.test', () => {
 
   it('on /numbers sees "No access", and the data layer is called zero times', async () => {
     const page = await NumbersPage(QUERY)
+    // Before the layout is drawn: its menu reads the number beside "Today" for everyone of the team (FA-A.42).
+    expect(createServiceClient).not.toHaveBeenCalled()
     const screen = renderToStaticMarkup(await PanelLayout({ children: page }))
     expect(renderToStaticMarkup(page)).toContain('No access')
     expect(screen).not.toContain('Funnel')
     expect(readNumbers).not.toHaveBeenCalled()
-    expect(createServiceClient).not.toHaveBeenCalled()
   })
 
   it('calling readNumbers itself is refused before any query', async () => {

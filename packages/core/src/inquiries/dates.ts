@@ -1,8 +1,8 @@
 /** Calendar dates of an inquiry. Europe/Warsaw is the one clock FA works by. */
 
-/** Today's calendar date in Europe/Warsaw, 'YYYY-MM-DD'. */
-export function warsawToday(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw' })
+/** The calendar date in Europe/Warsaw at a moment, now when left out: 'YYYY-MM-DD'. */
+export function warsawToday(at: number = Date.now()): string {
+  return new Date(at).toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw' })
 }
 
 /** Strict 'YYYY-MM-DD' parse — rejects both malformed strings and non-existent dates (e.g. Feb 30). */

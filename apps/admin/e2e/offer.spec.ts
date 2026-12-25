@@ -23,7 +23,7 @@ test.beforeEach(async ({ page, context }, info) => {
   await page.getByLabel('Email address').fill('staff@seed.test')
   await page.getByLabel('Password').fill('seed-staff-password-2026')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.waitForURL('**/inquiries')
+  await page.waitForURL('**/today')
 })
 test.afterEach(async () => {
   await createServiceClient().from('offers').delete().eq('inquiry_id', inquiries.ids[0])

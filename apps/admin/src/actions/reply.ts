@@ -64,6 +64,8 @@ export async function sendReply(input: unknown): Promise<ReplySendAnswer> {
     return { ok: false, message: reasonOf(error, 'Not sent. Please try again.'), draftId: null }
   } finally {
     revalidatePath('/inquiries')
+    // A reply that carried the offer closes its order (FA-A.42).
+    revalidatePath('/today')
     revalidatePath(`/inquiries/${inquiryId}`)
   }
 }

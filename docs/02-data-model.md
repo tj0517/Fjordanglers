@@ -556,6 +556,37 @@ service role only.
 session by a restrictive policy. A file gets in through a signed address issued after `requireStaff()`. The copy that goes
 out with a reply is kept in `message-attachments`, so the conversation opens what the client got.
 
+### Added in FA-A.40 — money: goals, refunds, Stripe fees, daily rates
+
+Migration `20261225210000_fa_a40_money.sql`. Service role only, no session reads or calls any of it.
+
+```
+yearly_goals          (year PK, earned_eur_cents, bookings_per_month, ads_max_percent, updated_at, updated_by)
+                      NULL in a goal: not set for that year
+daily_rates           (day, currency, per_eur, published_on, created_at)  PK (day, currency)
+                      one frozen rate per calendar day; add only, the service role cannot change or delete
+ad_campaign_countries (campaign_name PK, country, set_at, set_by)
+                      no row: "Not assigned"; Chile and Argentina are 'Patagonia'
+deposit_refunds       (id, inquiry_id FK cascade, amount_cents, currency, refunded_on,
+                       stripe_refund_id UNIQUE | marked_by, taken_back_at, taken_back_by, created_at)
+                      counts while taken_back_at is NULL
+stripe_fees           (balance_transaction_id PK, inquiry_id UNIQUE FK cascade, fee_cents, currency, charged_at)
+                      inquiry_id NULL: the fee of a payout to our bank account; add only
+fixed_costs           + first_month, last_month (first day of the month), amount_cents (generated)
+manual_cost_entries   + spent_on, amount_cents (generated)
+ad_campaigns          + spend_cents (generated); PLN
+```
+
+- `deposit_refunds_fit_deposit` (trigger) holds for every caller: a counting refund needs a paid deposit in
+  the same currency, a date between the payment and today, and room in what is left of the deposit.
+- `mark_refund`, `take_back_refund`, `record_stripe_refund` write the refund and its event in one transaction;
+  `record_payment_fee` saves the fee of a deposit once. The last two change nothing for a payment that is not
+  the one recorded on the inquiry (`deposit_stripe_session_id`).
+- `change_fixed_fee` ends a fee with the previous month and starts a new row now, so past months keep the old
+  amount. A fee switched off by the old panel (`active = false` alone) gets the current month as its last.
+- A `fixed_costs` row with `first_month` NULL is from before FA-A.40 and its months are not set yet. One whose
+  `last_month` is the month before `first_month` counts in no month.
+
 ### Added in FA-A.36 — what the client's offer says, and what the guide gets
 
 Migration `20261224200000_fa_a36_offer_fields.sql`.
@@ -610,6 +641,34 @@ The screenshots themselves are stored nowhere.
 | Who it may be is a proposal, compared by whole values, never by a pattern | `find_client_inquiries()`, read only |
 
 EXECUTE for the service role only.
+
+### Added in FA-A.42 — ordering an offer inside the team
+
+Migration `20261225200000_fa_a42_offer_requests.sql`.
+
+```
+offer_requests (id, inquiry_id, assignee_id, asked_by, asked_at,
+                wants, trip_dates, anglers, budget, deadline,       what a person accepted; `deadline` is a day in Warsaw
+                state, stale_file_id, ready_at, ready_by,           asked → ready → sent, or withdrawn
+                closed_at, closed_by, sent_message_id,              the reply that carried the offer; empty after "Mark as sent"
+                email_state, email_started_at)                      sending, sent, failed
+```
+
+One row per order; an inquiry can have several, one after another. AI proposes the fields and nothing is stored before a
+person accepts them; afterwards only the deadline can change. A lost or cancelled client leaves the lists, the order stays.
+
+| Rule | Enforced by |
+|---|---|
+| At most one open order (asked or ready) per inquiry | partial unique index `offer_requests_one_open` |
+| A proposed deadline stands on words of the message it names, written by the client or by us to the client | `checkOfferBrief()` in `packages/core/src/offers/offer-brief.ts` |
+| No order without a deadline, with one in the past, for someone outside the team, for a lost or cancelled client | `offer_request_add()`, `check_offer_deadline()` |
+| "Offer ready" needs a current file uploaded after the order | `offer_request_ready()`, `stale_file_id` |
+| Removing the file of a ready offer sends the order back to be prepared; the marker stays on while an order is open | `client_offer_file_withdraw()`, `client_offer_mark()` |
+| A reply closes the order only when it went out with the offer file | `offer_request_sent_with()`, called by `sendCardReply()` |
+| One e-mail per order; "Send again" only after a failure or two minutes of silence | `offer_request_email_again()`, `offer_request_email_done()` |
+
+**RLS:** enabled, one policy, for `service_role` only; all privileges of `anon` and `authenticated` revoked, EXECUTE for the
+service role only.
 
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
