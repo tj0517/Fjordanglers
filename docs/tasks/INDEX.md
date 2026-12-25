@@ -164,7 +164,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.21 | Zwrot depozytu z przedpłatą — przycisk w adminie, pełny zwrot + cofnięcie przelewu, roszczenie przy nieudanym cofnięciu | M | sonnet | dropped | FA-M.20 |
 | FA-M.22 | Treści modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności, potwierdzenie z rozbiciem | S | sonnet | dropped | FA-M.16 |
 | FA-M.23 | Zakładka Clients w aplikacji przewodnika — lista i karta klienta z kontaktem i kwotą | M | sonnet | done | FA-A.34 |
-| FA-M.24 | Treść oferty u przewodnika i „Notify guide” | M | sonnet | in_progress | FA-A.36, FA-M.23 |
+| FA-M.24 | Treść oferty u przewodnika i „Notify guide” | M | sonnet | review | FA-A.36, FA-M.23 |
 
 ## Stage 7 — front: strony z sekcji (Islandia, grudzień 2026)
 

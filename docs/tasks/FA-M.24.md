@@ -2,7 +2,7 @@
 id: FA-M.24
 title: Treść oferty u przewodnika i „Notify guide”
 stage: M
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
@@ -67,18 +67,18 @@ Not included   jedna rzecz w wierszu
 - „Last notified” dotyczy przewodnika przypisanego teraz. Po zmianie przewodnika znika.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: `publishedOfferForInquiry()`, karta z FA-M.23, trasa i nadawca pushy.
-- [ ] Sekcja „The offer” na karcie i dopisek „Offer” na liście.
-- [ ] Trasa strony do wysłania pusha: Bearer `PANEL_SITE_SECRET`, w żądaniu tylko id zapytania, adresata i treść ustala serwer.
-- [ ] Przycisk w panelu ze stanami, akcja z `requireStaff()`; zdarzenie po udanej wysyłce, dopisane do `types.ts` i `REBUILD_PLAN.md` Appendix C.
-- [ ] Testy i zrzuty obu ekranów.
+- [x] Odczyt bieżącego stanu: `publishedOfferForInquiry()`, karta z FA-M.23, trasa i nadawca pushy.
+- [x] Sekcja „The offer” na karcie i dopisek „Offer” na liście.
+- [x] Trasa strony do wysłania pusha: Bearer `PANEL_SITE_SECRET`, w żądaniu tylko id zapytania, adresata i treść ustala serwer.
+- [x] Przycisk w panelu ze stanami, akcja z `requireStaff()`; zdarzenie po udanej wysyłce, dopisane do `types.ts` i `REBUILD_PLAN.md` Appendix C.
+- [x] Testy i zrzuty obu ekranów.
 
 ## Gotowe, gdy
-- [ ] Red proof: pole niepotwierdzone albo zmienione po publikacji nie trafia na kartę ani do danych przesłanych do przeglądarki.
-- [ ] Test: klasyczny wyjazd i wyłączony znacznik → brak sekcji i brak dopisku na liście.
-- [ ] Red proof: trasa odrzuca brak lub zły sekret oraz klienta, którego przewodnik nie widzi; potwierdzenie oferty samo nie wysyła pusha.
-- [ ] Test: jedno kliknięcie to jeden push i jedno zdarzenie; błąd wysyłki nie zapisuje „Last notified”.
-- [ ] Test całej drogi na fikcyjnej ofercie z dwoma domami: plik → odczyt → wybór domu → „Confirm” → karta przewodnika → „Notify guide”.
+- [x] Red proof: pole niepotwierdzone albo zmienione po publikacji nie trafia na kartę ani do danych przesłanych do przeglądarki.
+- [x] Test: klasyczny wyjazd i wyłączony znacznik → brak sekcji i brak dopisku na liście.
+- [x] Red proof: trasa odrzuca brak lub zły sekret oraz klienta, którego przewodnik nie widzi; potwierdzenie oferty samo nie wysyła pusha.
+- [x] Test: jedno kliknięcie to jeden push i jedno zdarzenie; błąd wysyłki nie zapisuje „Last notified”.
+- [x] Test całej drogi na fikcyjnej ofercie z dwoma domami: plik → odczyt → wybór domu → „Confirm” → karta przewodnika → „Notify guide”.
 - [ ] Komendy z „Weryfikacji” i CI zielone.
 
 ## Poza zakresem
