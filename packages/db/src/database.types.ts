@@ -4598,6 +4598,101 @@ export type Database = {
           },
         ]
       }
+      offer_requests: {
+        Row: {
+          anglers: number | null
+          asked_at: string
+          asked_by: string
+          assignee_id: string
+          budget: string | null
+          closed_at: string | null
+          closed_by: string | null
+          deadline: string
+          email_started_at: string
+          email_state: string
+          id: string
+          inquiry_id: string
+          ready_at: string | null
+          ready_by: string | null
+          sent_message_id: string | null
+          stale_file_id: string | null
+          state: string
+          trip_dates: string | null
+          wants: string | null
+        }
+        Insert: {
+          anglers?: number | null
+          asked_at?: string
+          asked_by: string
+          assignee_id: string
+          budget?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          deadline: string
+          email_started_at?: string
+          email_state?: string
+          id?: string
+          inquiry_id: string
+          ready_at?: string | null
+          ready_by?: string | null
+          sent_message_id?: string | null
+          stale_file_id?: string | null
+          state?: string
+          trip_dates?: string | null
+          wants?: string | null
+        }
+        Update: {
+          anglers?: number | null
+          asked_at?: string
+          asked_by?: string
+          assignee_id?: string
+          budget?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          deadline?: string
+          email_started_at?: string
+          email_state?: string
+          id?: string
+          inquiry_id?: string
+          ready_at?: string | null
+          ready_by?: string | null
+          sent_message_id?: string | null
+          stale_file_id?: string | null
+          state?: string
+          trip_dates?: string | null
+          wants?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_requests_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_requests_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+          {
+            foreignKeyName: "offer_requests_sent_message_id_fkey"
+            columns: ["sent_message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_requests_stale_file_id_fkey"
+            columns: ["stale_file_id"]
+            isOneToOne: false
+            referencedRelation: "client_offer_files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       offers: {
         Row: {
           created_at: string
@@ -5827,6 +5922,7 @@ export type Database = {
         Args: { p_actor: string; p_contact: string; p_inquiry_id: string }
         Returns: undefined
       }
+      check_offer_deadline: { Args: { p_deadline: string }; Returns: undefined }
       claim_inquiry_deposit_link: {
         Args: {
           p_inquiry_id: string
@@ -6708,6 +6804,41 @@ export type Database = {
         Args: { p_actor: string; p_file_id: string; p_inquiry_id: string }
         Returns: undefined
       }
+      lock_offer_request: {
+        Args: {
+          p_actor: string
+          p_inquiry_id: string
+          p_request_id: string
+          p_states: string[]
+        }
+        Returns: {
+          anglers: number | null
+          asked_at: string
+          asked_by: string
+          assignee_id: string
+          budget: string | null
+          closed_at: string | null
+          closed_by: string | null
+          deadline: string
+          email_started_at: string
+          email_state: string
+          id: string
+          inquiry_id: string
+          ready_at: string | null
+          ready_by: string | null
+          sent_message_id: string | null
+          stale_file_id: string | null
+          state: string
+          trip_dates: string | null
+          wants: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "offer_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       lock_ready_trip: {
         Args: { p_actor: string; p_inquiry_id: string }
         Returns: {
@@ -6868,6 +6999,57 @@ export type Database = {
           p_trip_days: number
         }
         Returns: string
+      }
+      offer_request_add: {
+        Args: {
+          p_actor: string
+          p_anglers?: number
+          p_assignee: string
+          p_budget?: string
+          p_deadline: string
+          p_inquiry_id: string
+          p_trip_dates?: string
+          p_wants?: string
+        }
+        Returns: string
+      }
+      offer_request_deadline: {
+        Args: {
+          p_actor: string
+          p_deadline: string
+          p_inquiry_id: string
+          p_request_id: string
+        }
+        Returns: undefined
+      }
+      offer_request_email_again: {
+        Args: { p_actor: string; p_inquiry_id: string; p_request_id: string }
+        Returns: undefined
+      }
+      offer_request_email_done: {
+        Args: { p_inquiry_id: string; p_request_id: string; p_sent: boolean }
+        Returns: undefined
+      }
+      offer_request_mark_sent: {
+        Args: { p_actor: string; p_inquiry_id: string; p_request_id: string }
+        Returns: undefined
+      }
+      offer_request_ready: {
+        Args: { p_actor: string; p_inquiry_id: string; p_request_id: string }
+        Returns: undefined
+      }
+      offer_request_sent_with: {
+        Args: {
+          p_actor: string
+          p_file_id: string
+          p_inquiry_id: string
+          p_message_id: string
+        }
+        Returns: boolean
+      }
+      offer_request_withdraw: {
+        Args: { p_actor: string; p_inquiry_id: string; p_request_id: string }
+        Returns: undefined
       }
       open_guide_request: {
         Args: { p_token_hash: string }

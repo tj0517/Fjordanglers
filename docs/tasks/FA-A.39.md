@@ -16,7 +16,7 @@ touches_db: true
 touches_prod: true
 estimate_h: 9
 owner: tj
-pipe: B
+pipe: C
 conflicts_with: [FA-A.41]
 ---
 
