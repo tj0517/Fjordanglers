@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.37-screens-and-new-inquiry (code) · db/fa-a.37-screens-and-new-inquiry (migration)
-pr:
+pr: 341, 344
 depends_on: [FA-A.24, FA-A.32]
 blocked_by_questions: []
 touches_db: true
