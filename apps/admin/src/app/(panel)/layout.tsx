@@ -1,5 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { countToday } from '@fa/core/offers/offer-requests'
+import { createServiceClient } from '@fa/db/server'
 import { LogoutButton } from '@/components/logout-button'
 import { NAV_COOKIE, PanelFrame } from '@/components/panel-nav'
 import { getPanelAccess } from '@/lib/auth'
@@ -12,7 +14,17 @@ export default async function PanelLayout({ children }: { children: React.ReactN
 
   // The menu folded to icons is remembered in a cookie, so the server draws it right the first time.
   const folded = (await cookies()).getAll().some(({ name, value }) => name === NAV_COOKIE && value === '1')
-  return <PanelFrame name={access.name} role={access.role} folded={folded}>{children}</PanelFrame>
+  return <PanelFrame name={access.name} role={access.role} folded={folded} today={{ count: await todayOf(access.userId) }}>{children}</PanelFrame>
+}
+
+/** The number beside "Today"; a failed read must not take the whole panel down. */
+async function todayOf(userId: string): Promise<number | null> {
+  try {
+    return await countToday(createServiceClient(), userId)
+  } catch (error) {
+    console.error('[today] the number could not be read:', error instanceof Error ? error.message : 'unknown error')
+    return null
+  }
 }
 
 /** Signed in, but not one of the team: a message and a way out, no menu and no path. */

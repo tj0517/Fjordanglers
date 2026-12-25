@@ -3,6 +3,7 @@ import { readInquiryCard, type InquiryCard } from '@fa/core/inquiries/card'
 import { readClientReady, type ClientReady } from '@fa/core/inquiries/client-ready-read'
 import { readCardOffer, type CardOfferView } from '@fa/core/offers/card-offer'
 import { readClientOffer, type ClientOffer } from '@fa/core/offers/client-offer'
+import { readOfferRequests, type CardOfferRequests } from '@fa/core/offers/offer-requests'
 import { readOfferReading, type OfferReadingView } from '@fa/core/offers/offer-reading'
 import { readGuideRequestChoices, type GuideRequestChoices } from '@fa/core/guide-requests/choices'
 import { createServiceClient } from '@fa/db/server'
@@ -17,6 +18,7 @@ import { GuideSees } from '@/components/inquiries/guide-sees'
 import { History } from '@/components/inquiries/history'
 import { MarkRead } from '@/components/inquiries/mark-read'
 import { Offer } from '@/components/inquiries/offer'
+import { OfferRequest } from '@/components/inquiries/offer-request'
 import { Thread } from '@/components/inquiries/thread'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { ErrorBox } from '@/components/ui/states'
@@ -35,19 +37,20 @@ export const maxDuration = 300
 
 const CLIENT_OFFER_FAILED = 'The client offer file could not be loaded. Please reload the page.'
 
-export default staffPage(async ({ params, searchParams }: Props) => {
+export default staffPage(async ({ params, searchParams }: Props, { userId }) => {
   const id = InquiryIdSchema.safeParse((await params).id)
   if (!id.success) notFound()
   const query = await searchParams
   const tab = pickTab(query.tab, CARD_TABS)
   // What only one tab draws is read only for that tab.
-  const [card, offer, sms, choices, ready, clientOffer] = await Promise.all([
+  const [card, offer, sms, choices, ready, clientOffer, requests] = await Promise.all([
     read(id.data),
     tab === 'offer' ? readOffer(id.data) : null,
     tab === 'conversation' ? smsOptionOf(id.data) : null,
     tab === 'offer' ? readChoices(id.data) : null,
     tab === 'offer' ? readReady(id.data) : null,
     tab === 'offer' || tab === 'conversation' ? readClientFile(id.data, tab === 'offer') : null,
+    tab === 'offer' ? readRequests(id.data) : null,
   ])
   if (card === null) notFound()
   const back = listAddressOf(query)
@@ -86,6 +89,9 @@ export default staffPage(async ({ params, searchParams }: Props) => {
           ? <ErrorBox>The offer could not be loaded. Please reload the page.</ErrorBox>
           : <>
               <Offer inquiryId={card.id} view={offer} trip={{ anglers: card.partySize, days: daysOf(card.tripLength) }} />
+              {requests == null
+                ? <ErrorText>The request for an offer could not be loaded. Please reload the page.</ErrorText>
+                : <OfferRequest inquiryId={card.id} requests={requests} userId={userId} now={now} />}
               {clientOffer == null
                 ? <ErrorText>{CLIENT_OFFER_FAILED}</ErrorText>
                 : <ClientOfferSection inquiryId={card.id} {...clientOffer} now={now} />}
@@ -129,6 +135,16 @@ async function readClientFile(id: string, withFields: boolean): Promise<{ offer:
     return { offer, reading: fields }
   } catch (error) {
     console.error('[inquiries] the client offer could not be read:', error instanceof Error ? error.message : 'unknown error')
+    return null
+  }
+}
+
+/** The order of an offer (FA-A.42); null when it could not be read, and the card says so. */
+async function readRequests(id: string): Promise<CardOfferRequests | null> {
+  try {
+    return await readOfferRequests(createServiceClient(), id)
+  } catch (error) {
+    console.error('[inquiries] the request for an offer could not be read:', error instanceof Error ? error.message : 'unknown error')
     return null
   }
 }

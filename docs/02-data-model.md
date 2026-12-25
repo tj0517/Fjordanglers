@@ -589,6 +589,34 @@ with the next "Confirm". `dates` holds `YYYY-MM-DD/YYYY-MM-DD`, or `--MM-DD/--MM
 **RLS:** enabled on the three tables, one policy each, for `service_role` only; all privileges of `anon` and
 `authenticated` revoked, EXECUTE for the service role only.
 
+### Added in FA-A.42 — ordering an offer inside the team
+
+Migration `20261225200000_fa_a42_offer_requests.sql`.
+
+```
+offer_requests (id, inquiry_id, assignee_id, asked_by, asked_at,
+                wants, trip_dates, anglers, budget, deadline,       what a person accepted; `deadline` is a day in Warsaw
+                state, stale_file_id, ready_at, ready_by,           asked → ready → sent, or withdrawn
+                closed_at, closed_by, sent_message_id,              the reply that carried the offer; empty after "Mark as sent"
+                email_state, email_started_at)                      sending, sent, failed
+```
+
+One row per order; an inquiry can have several, one after another. AI proposes the fields and nothing is stored before a
+person accepts them; afterwards only the deadline can change. A lost or cancelled client leaves the lists, the order stays.
+
+| Rule | Enforced by |
+|---|---|
+| At most one open order (asked or ready) per inquiry | partial unique index `offer_requests_one_open` |
+| A proposed deadline stands on words of the message it names, written by the client or by us to the client | `checkOfferBrief()` in `packages/core/src/offers/offer-brief.ts` |
+| No order without a deadline, with one in the past, for someone outside the team, for a lost or cancelled client | `offer_request_add()`, `check_offer_deadline()` |
+| "Offer ready" needs a current file uploaded after the order | `offer_request_ready()`, `stale_file_id` |
+| Removing the file of a ready offer sends the order back to be prepared; the marker stays on while an order is open | `client_offer_file_withdraw()`, `client_offer_mark()` |
+| A reply closes the order only when it went out with the offer file | `offer_request_sent_with()`, called by `sendCardReply()` |
+| One e-mail per order; "Send again" only after a failure or two minutes of silence | `offer_request_email_again()`, `offer_request_email_done()` |
+
+**RLS:** enabled, one policy, for `service_role` only; all privileges of `anon` and `authenticated` revoked, EXECUTE for the
+service role only.
+
 ### Still in `public`, dead or near-dead (candidates for later tasks)
 `guide_images` (admin insert + guide profile read — FA-1.07/1.08),
 `guide_submissions` (read-only archive; writer component unrendered — FA-1.07),

@@ -52,12 +52,14 @@ import NewsletterPage from '@/app/(panel)/newsletter/page'
 import NumbersPage from '@/app/(panel)/numbers/page'
 import PagesPage from '@/app/(panel)/pages/page'
 import SeasonPagePage from '@/app/(panel)/season-page/page'
+import TodayPage from '@/app/(panel)/today/page'
 
 /** What Next hands every page: the address's query, empty here. */
 type PageProps = { searchParams: Promise<Record<string, string>> }
 const NO_QUERY: PageProps = { searchParams: Promise.resolve({}) }
 
 const PAGES: Record<(typeof SECTIONS)[number]['href'], (props: PageProps) => Promise<ReactNode>> = {
+  '/today': TodayPage,
   '/inquiries': InquiriesPage,
   '/care': CarePage,
   '/guides': GuidesPage,
@@ -155,19 +157,29 @@ describe('no session', () => {
 })
 
 describe('signing in', () => {
-  it('goes back to the section asked for; without one, to Inquiries', async () => {
+  it('goes back to the section asked for; without one, to Today', async () => {
     expect(await redirectOf(() => submit({ email: guide.email, password: guide.password, next: '/numbers' }))).toBe('/numbers')
-    expect(await redirectOf(() => submit({ email: guide.email, password: guide.password }))).toBe('/inquiries')
+    expect(await redirectOf(() => submit({ email: guide.email, password: guide.password }))).toBe('/today')
   })
 
-  it.each(['https://evil.example', '//evil.example', '/\\evil.example', '/inquiries?x=//evil.example', '/inquiries//evil.example'])(
-    'next=%s lands on Inquiries — after the form and for someone already signed in',
+  it.each(['https://evil.example', '//evil.example', '/\\evil.example', '/inquiries?x=//evil.example', '/inquiries//evil.example', '/inquiries/abc?tab=//evil', '/inquiries/abc?tab=offer&x=1'])(
+    'next=%s lands on Today — after the form and for someone already signed in',
     async (next) => {
-      expect(await redirectOf(() => submit({ email: guide.email, password: guide.password, next }))).toBe('/inquiries')
+      expect(await redirectOf(() => submit({ email: guide.email, password: guide.password, next }))).toBe('/today')
       const response = await request(`/login?next=${encodeURIComponent(next)}`)
-      expect(response.headers.get('location')).toBe(`${ORIGIN}/inquiries`)
+      expect(response.headers.get('location')).toBe(`${ORIGIN}/today`)
     },
   )
+
+  it('the link in a mail opens that card on its Offer tab, also when sign-in comes first', async () => {
+    const card = '/inquiries/9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c01?tab=offer'
+    const login = new URL((await request(card)).headers.get('location') ?? '')
+    expect(login.searchParams.get('next')).toBe(card)
+    expect(await redirectOf(() => submit({ email: guide.email, password: guide.password, next: card }))).toBe(card)
+    // A query that is not a tab is dropped, the page stays.
+    jar.clear()
+    expect(new URL((await request('/inquiries/abc?tab=%2F%2Fevil&x=1')).headers.get('location') ?? '').searchParams.get('next')).toBe('/inquiries/abc')
+  })
 
   it('a wrong password and an unknown address get the same answer and no session', async () => {
     const known = await submit({ email: guide.email, password: 'wrong' })
@@ -208,14 +220,14 @@ describe('signed in', () => {
     for (const { href } of SECTIONS) expect(renderOf(href)).not.toHaveBeenCalled()
   })
 
-  it('staff@seed.test → eight sections in the menu, without Numbers', async () => {
+  it('staff@seed.test → nine sections in the menu, without Numbers', async () => {
     await redirectOf(() => submit(STAFF))
 
     const { page, screen } = await open('/inquiries')
-    expect(menuOf(screen)).toEqual(['/inquiries', '/care', '/guides', '/pages', '/season-page', '/emails', '/newsletter', '/bot-settings'])
+    expect(menuOf(screen)).toEqual(['/today', '/inquiries', '/care', '/guides', '/pages', '/season-page', '/emails', '/newsletter', '/bot-settings'])
     expect(screen).not.toContain('Numbers')
     expect(page).toContain('>Inquiries</h1>')
-    for (const [href, text] of [['/care', 'Na dziś'], ['/bot-settings', 'href="/bot-settings/import"'], ['/guides', 'Search by name'], ['/pages', 'Country settings'], ['/season-page', 'Pick your month'], ['/emails', 'Inquiry received'], ['/newsletter', 'New newsletter']] as const) {
+    for (const [href, text] of [['/today', 'Offers to prepare'], ['/care', 'Na dziś'], ['/bot-settings', 'href="/bot-settings/import"'], ['/guides', 'Search by name'], ['/pages', 'Country settings'], ['/season-page', 'Pick your month'], ['/emails', 'Inquiry received'], ['/newsletter', 'New newsletter']] as const) {
       expect((await open(href)).page).toContain(text)
     }
   })
@@ -226,7 +238,7 @@ describe('signed in', () => {
     const { page, screen } = await open('/numbers')
     expect(page).toContain('>No access</h1>')
     expect(page).not.toContain('Numbers')
-    expect(menuOf(screen)).toHaveLength(8)
+    expect(menuOf(screen)).toHaveLength(9)
     expect(renderOf('/numbers')).not.toHaveBeenCalled()
   })
 
@@ -246,7 +258,7 @@ describe('signed in', () => {
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
       expect(page).toContain(`>${label}</h1>`)
-      expect(page).toContain({ Inquiries: 'Waiting for us', Opieka: 'Na dziś', Guides: 'Search by name', Pages: 'Country settings', '2027 page': 'Pick your month', Emails: 'Inquiry received', Newsletter: 'New newsletter', 'Bot settings': 'Import conversations', Numbers: 'Conversion from previous stage' }[label as string])
+      expect(page).toContain({ Today: 'Ready to send', Inquiries: 'Waiting for us', Opieka: 'Na dziś', Guides: 'Search by name', Pages: 'Country settings', '2027 page': 'Pick your month', Emails: 'Inquiry received', Newsletter: 'New newsletter', 'Bot settings': 'Import conversations', Numbers: 'Conversion from previous stage' }[label as string])
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }

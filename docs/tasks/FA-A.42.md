@@ -150,6 +150,15 @@ supabase db diff --local   # diff pusty
 - 2026-12-25 · Klient przegrany lub anulowany znika z list, ale zlecenia nic nie zamyka; gdy klient wróci, wraca też zlecenie · odrzucone: automatyczne wycofanie.
 - 2026-12-25 · „Send again” działa po nieudanej wysyłce albo gdy przez 2 minuty nie ma wyniku; wynik „sent” jest ostateczny · odrzucone: ponawianie bez ograniczeń, bo dałoby dwa maile.
 - 2026-12-25 · `client_offer_mark` i `client_offer_file_withdraw` są podmienione z tymi samymi argumentami · panel, który już działa, zachowuje się bez zmian, dopóki nie ma zleceń.
+- 2026-12-25 · Cytat musi stać w tej wiadomości, którą wskazał model, i nie może to być wiadomość do ani od przewodnika, ani nasza niewysłana · data liczona jest od daty wiadomości, więc cytat z innej nic nie potwierdza · odrzucone: szukanie w całej rozmowie.
+- 2026-12-25 · Deadline sprzed daty wiadomości albo ponad rok po niej odpada; taki, który już minął, zostaje w polu ze swoimi słowami, a formularz go nie przyjmie · człowiek widzi, co klient napisał · odrzucone: ukrywanie go.
+- 2026-12-25 · Właściciel ma na „Today” zawsze „Ready to send”, reszta zespołu zawsze „Offers to prepare”; każda inna lista pokazuje się, gdy coś na niej jest · odrzucone: trzy listy u każdego, w większości puste.
+- 2026-12-25 · „For” ma listę całego zespołu, z wybraną osobą, gdy druga jest tylko jedna · odrzucone: osoba wpisana na sztywno.
+- 2026-12-25 · Zmiana deadline'u nie wysyła maila · uzgodniony jest jeden mail na zlecenie.
+- 2026-12-25 · Gdy strona nie odpowie panelowi na czas, wynik maila zostaje nieznany i dopiero po 2 minutach liczy się jako nieudany · odrzucone: od razu „failed”, bo „Send again” dałoby drugi mail.
+- 2026-12-25 · Link w mailu prowadzi zawsze na `admin.fjordanglers.com` (`PANEL_URL`), także ze środowisk testowych · odrzucone: adres z żądania i nowa zmienna środowiskowa.
+- 2026-12-25 · Logowanie zapamiętuje z adresu tylko ścieżkę i `?tab=słowo` · bez tego link z maila po zalogowaniu otwierałby rozmowę zamiast zakładki Offer · odrzucone: przepuszczanie całego adresu.
+- 2026-12-25 · Liczbę w menu liczy serwer przy rysowaniu menu, a na ekranie „Today” bierze się ona z list obok · menu nie rysuje się od nowa przy przechodzeniu między ekranami · odrzucone: odpytywanie co jakiś czas.
 
 ## Notatki z realizacji
 - 2026-12-25 tj: mail przy zleceniu; braki w danych poza panelem, jak dziś; ekran „Today”, startowy u obu; AI wypełnia dane i deadline, jeśli padł w rozmowie, człowiek akceptuje.
