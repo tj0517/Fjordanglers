@@ -144,3 +144,4 @@ supabase db diff --local   # diff pusty
 - 2026-12-25 · Po zapisie zostajemy na liście (tj): pole znów puste, jedna linia „3 messages added to Anna Example” z linkiem do karty; tak samo po utworzeniu zapytania.
 - 2026-12-25 · Widok przewodnika dla klienta z samym Instagramem (tj, własna odpowiedź): bez kontaktu. „when offer went to phase with guide we'll add those contact, at least one real” — mail albo telefon dopisujemy sami, zanim sprawa trafi do przewodnika. Bez przycisku Instagram i bez blokady.
 - 2026-12-25 · Link do zaliczki w starym panelu dla klienta bez maila (tj: „Link only, no e-mail”): link powstaje, szkicu maila nie ma, zamiast niego linia „No e-mail yet”.
+- 2026-12-25 · Migracja (PR #341): tj zgodził się na scalenie i wdrożenie, sam scalił i uruchomił `deploy-db.yml` (`workflow_dispatch`, run 51835393801 na commicie scalenia `dd727ea9`, zielony). Odczyt proda po wdrożeniu jest w PR z kodem.

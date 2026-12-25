@@ -63,7 +63,7 @@ describe('texts', () => {
 })
 
 describe('contactLinks', () => {
-  const links = (phone: string | null, email = 'a@seed.test') => contactLinks({ phone, email })
+  const links = (phone: string | null, email: string | null = 'a@seed.test') => contactLinks({ phone, email })
 
   it.each([
     ['+354 555 0199',        'tel:+3545550199',   'https://wa.me/3545550199'],
@@ -78,6 +78,7 @@ describe('contactLinks', () => {
   it('no phone → no Call, no WhatsApp; no email → no Email', () => {
     expect(links(null)).toEqual({ call: null, whatsapp: null, email: 'mailto:a@seed.test' })
     expect(links('+354 555 0199', '')).toEqual({ call: 'tel:+3545550199', whatsapp: 'https://wa.me/3545550199', email: null })
+    expect(links(null, null)).toEqual({ call: null, whatsapp: null, email: null })
   })
 
   it('RED: what a client typed cannot add anything to a link', () => {

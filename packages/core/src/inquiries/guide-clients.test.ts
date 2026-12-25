@@ -82,6 +82,17 @@ describe('which clients a guide may see', () => {
     expect(await sees(PAGE_GUIDE, id)).toBe(false)
   })
 
+  it('only an Instagram name (FA-A.37): returned with no contact, and the name is not in it', async () => {
+    const id = await make()
+    await assign(id, A); await dates(id); await pay(id)
+    const { error } = await db.from('inquiries').update({ angler_email: null, angler_phone: null, angler_instagram: 'guide.view.test' }).eq('id', id)
+    expect(error).toBeNull()
+    expect(await sees(A, id)).toBe(true)
+    const client = await clientForGuide(A, id)
+    expect(client).toMatchObject({ email: null, phone: null })
+    expect(JSON.stringify(client)).not.toContain('guide.view.test')
+  })
+
   it('completed after "Opieka" shipped is still returned', async () => {
     const id = await make()
     await assign(id, A); await dates(id); await pay(id)
