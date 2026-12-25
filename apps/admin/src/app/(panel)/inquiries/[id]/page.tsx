@@ -24,6 +24,8 @@ import { PageBody, PageHeader } from '@/components/ui/page'
 import { ErrorBox } from '@/components/ui/states'
 import { pickTab } from '@/components/ui/tabs'
 import { carriedOf, listAddressOf } from '@/lib/inquiry-list'
+import type { NoticeView } from '@/lib/offer-notice'
+import { readNoticeView } from '@/lib/offer-notice-read'
 import { smsOptionOf } from '@/lib/reply-options'
 import { staffPage } from '@/lib/panel-page'
 
@@ -125,14 +127,15 @@ async function readOffer(id: string): Promise<CardOfferView | null> {
   }
 }
 
-/** The client's own offer file (FA-A.35) and what was read from it (FA-A.36); null when it could not be read, and the card says so. */
-async function readClientFile(id: string, withFields: boolean): Promise<{ offer: ClientOffer; reading: OfferReadingView | null } | null> {
+/** The client's own offer file (FA-A.35), what was read from it (FA-A.36) and telling the guide (FA-M.24); null when it could not be read, and the card says so. */
+async function readClientFile(id: string, withFields: boolean): Promise<{ offer: ClientOffer; reading: OfferReadingView | null; notice: NoticeView | null } | null> {
   try {
     const client = createServiceClient()
     const offer = await readClientOffer(client, id)
     if (offer == null) return null
-    const fields = withFields && offer.on && offer.current != null ? await readOfferReading(client, id, offer.current.id) : null
-    return { offer, reading: fields }
+    if (!withFields || !offer.on || offer.current == null) return { offer, reading: null, notice: null }
+    const [reading, notice] = await Promise.all([readOfferReading(client, id, offer.current.id), readNoticeView(client, id)])
+    return { offer, reading, notice }
   } catch (error) {
     console.error('[inquiries] the client offer could not be read:', error instanceof Error ? error.message : 'unknown error')
     return null

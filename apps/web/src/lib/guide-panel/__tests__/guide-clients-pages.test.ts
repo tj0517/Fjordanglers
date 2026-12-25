@@ -25,6 +25,7 @@ vi.mock('@fa/db/server', async (original) => (
 
 import { confirmTripDates } from '@fa/core/inquiries/care-write'
 import { allowNoDates, assignGuide, setGuideAmount } from '@fa/core/inquiries/client-ready-write'
+import { addTestOffer } from '@fa/core/testing/guide-offer'
 import { createServiceClient } from '@fa/db/server'
 import { createAnonTestClient } from '@fa/db/testing/anon-client'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
@@ -190,5 +191,53 @@ describe('what is on the pages', () => {
     expect(html).toMatch(/<details[^>]*data-testid="clients-past"/)
     expect(html).not.toMatch(/<details[^>]*\sopen/)
     expect(html).toContain('1 angler · Iceland')
+  })
+})
+
+describe('the offer (FA-M.24)', () => {
+  const rows = (html: string) => [...html.matchAll(/<dt style="[^"]*">([^<]+)<\/dt><dd class="min-w-0 whitespace-pre-line[^"]*">([^<]*)<\/dd>/g)].map(m => [m[1], m[2]])
+  const greyLine = (html: string, name: string) => new RegExp(`${name}</span>.*?<span class="block text-xs[^"]*"[^>]*>([^<]*)</span>`).exec(html)?.[1]
+
+  it('the confirmed fields as plain text, in order; "Offer" at the end of the grey line; no file', async () => {
+    const id = await make('Olga Offer')
+    await addTestOffer(db, id, { fields: { included: 'Boat\nLunch <b>daily</b>', lodging: 'Farm house', plan: 'Day 1: Hólaá\nDay 2: Brúará' }, actor: actor() })
+    await signIn(users[0])
+    const html = await card(id)
+    expect(html).toContain('The offer</h2>')
+    expect(rows(html)).toEqual([['Plan', 'Day 1: Hólaá\nDay 2: Brúará'], ['House', 'Farm house'], ['Included', 'Boat\nLunch &lt;b&gt;daily&lt;/b&gt;']])
+    expect(html).not.toMatch(/Offer\.pdf|file/i)
+    const seen = await list()
+    expect(greyLine(seen, 'Olga Offer')).toBe('4 anglers · Iceland · Offer')
+    expect(seen).not.toMatch(/Farm house|Hólaá/)
+  })
+
+  it('RED: an unconfirmed field, a change after "Confirm" and the offer’s own dates are on neither page, a voucher too', async () => {
+    for (const dates of [['2027-05-06', '2027-05-09'], 'voucher'] as const) {
+      const id = await make('Rolf Red', { dates: dates === 'voucher' ? dates : [...dates] })
+      const offer = await addTestOffer(db, id, { fields: { dates: '2031-08-01/2031-08-04', lodging: 'Farm house', area: 'UNTICKED water' }, ticked: ['dates', 'lodging'], actor: actor() })
+      await offer.type('lodging', 'LATER house')
+      await signIn(users[0])
+      expect(rows(await card(id))).toEqual([['House', 'Farm house']])
+      for (const html of [await card(id), await list()]) expect(withoutIds(html)).not.toMatch(/2031|Aug|UNTICKED|LATER/)
+    }
+  })
+
+  it('RED: another guide gets nothing of it, on the list or by address', async () => {
+    const id = await make('Gina Guarded')
+    await addTestOffer(db, id, { fields: { lodging: 'Guarded house' }, actor: actor() })
+    await signIn(users[1])
+    expect(await list()).not.toMatch(/Gina Guarded|Guarded house|Offer/)
+    await expect(card(id)).rejects.toThrow('notFound')
+  })
+
+  it('a classic trip, the marker off, only the dates confirmed → no section, no "Offer"', async () => {
+    const [classic, off, dates] = [await make('Clara Classic'), await make('Otto Off'), await make('Dina Dates')]
+    await addTestOffer(db, off, { fields: { lodging: 'Farm house' }, actor: actor() })
+    await db.rpc('client_offer_mark', { p_inquiry_id: off, p_actor: users[0].id, p_on: false }).throwOnError()
+    await addTestOffer(db, dates, { fields: { dates: '2031-08-01/2031-08-04' }, actor: actor() })
+    await signIn(users[0])
+    for (const id of [classic, off, dates]) expect(await card(id)).not.toMatch(/client-offer|the offer|coming soon/i)
+    const seen = await list()
+    for (const name of ['Clara Classic', 'Otto Off', 'Dina Dates']) expect(greyLine(seen, name)).toBe('4 anglers · Iceland')
   })
 })
