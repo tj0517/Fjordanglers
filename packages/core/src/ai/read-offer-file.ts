@@ -22,12 +22,12 @@ const FORMS: Record<OfferFieldName, string> = {
   anglers:       'how many people fish, and people who come along without fishing, e.g. "4 anglers" or "2 anglers, 1 companion"',
   guides:        'how many guides, the number alone, e.g. 2',
   area:          'the region or place where the trip is',
-  plan:          'the plan day by day, one line for each day: the day, then the water and what is done, e.g. "Day 1: Hólaá". A day of travel or rest is a day too',
+  plan:          'the plan day by day, only when the offer itself says what happens on which day; a list of dates is not a plan. One entry with one line for each day: the day, then the water and what is done, e.g. "Day 1: Hólaá". A day of travel or rest is a day too',
   fish_method:   'the fish and how they are fished, e.g. "Brown trout, dry fly and nymph"',
   lodging:       'where the group sleeps, for how many nights, and who books it when the offer says so',
   getting_there: 'how the group gets there or is picked up: where, when, by whom',
-  included:      'what the trip includes, one thing on a line',
-  not_included:  'what the trip does not include, one thing on a line',
+  included:      'what the trip includes: one entry for the whole list, with one thing on a line',
+  not_included:  'what the trip does not include: one entry for the whole list, with one thing on a line',
 }
 
 const entry = z.object({

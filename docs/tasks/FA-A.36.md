@@ -118,6 +118,8 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-24 · Odczyt trwa po odpowiedzi dla człowieka, a karta sama pyta o wynik co 3 sekundy · zamknięcie karty nie przerywa odczytu · odrzucone: czekanie w przeglądarce.
 - 2026-12-24 · Plik .docx rozpakowujemy kawałkami i przerywamy po 20 MB prawdziwego tekstu, PDF po 100 stronach albo milionie znaków · limity nie zależą od tego, co plik o sobie mówi.
 - 2026-12-24 · „Confirm” jest nieaktywne także wtedy, gdy przewodnik ma już dokładnie tę wersję · baza i tak odmawia, a przycisk nie obiecuje zmiany, której nie będzie.
+- 2026-12-25 · Ofertę czyta `claude-sonnet-5-6` (effort `medium`) · na sześciu wymyślonych ofertach, PDF i .docx, 384 z 384 pól jak oczekiwano w 36 odczytach, ok. 0,013 USD i do 5 s za ofertę · odrzucone: `claude-opus-5-6` (128 z 128, ten sam wynik, dwa razy drożej), `claude-haiku-5-5` (127 z 128: plan rozbity na warianty, wolniejszy, 0,001 USD).
+- 2026-12-25 · Polecenie dla modelu mówi wprost, że plan jest tylko wtedy, gdy oferta sama opisuje dni, a „included” i „not included” to jeden wpis z listą · przed tą zmianą modele układały plan z samych dat i czasem rozbijały listę na warianty do wyboru.
 
 ## Notatki z realizacji
 - 2026-12-23, tj: AI wyciąga dane z pliku, Krzychu akceptuje, przewodnik widzi ofertę tekstową.
@@ -133,3 +135,4 @@ Do raportu: wyjście każdej komendy i wklejony błąd z każdego red proof.
 - 2026-12-24, tj: zgoda na migrację z PR #338 w commicie `616af122`; tj sam merguje i uruchamia `deploy-db.yml`. Klucz Claude'a później; do tego czasu wybór modelu, tabela trafności, koszt jednej oferty, podgląd i przejście czterech prawdziwych ofert zostają otwarte.
 - 2026-12-24, tj: gdy AI poda wartość, której cytat nie zgadza się z plikiem, pole jest puste, a ekran mówi „not in the file”, tak samo jak przy polu, którego w pliku naprawdę nie ma. Bez osobnego komunikatu i bez zmiany w bazie.
 - 2026-12-25, tj: gdy oferta nie podaje jednej liczby dni łowienia albo przewodników („a private guide”, „4–5 days”), pole zostaje puste z „not in the file” i przyciskiem do wpisania wartości. Słów z oferty nie pokazujemy tam zamiast liczby.
+- 2026-12-25: PR #338 zmergowany przez tj (`f61a8eb4`), `deploy-db.yml` uruchomiony przez tj (przebieg 51779612140, zielony), baza produkcyjna odczytana. Klucz Claude'a dodany przez tj. PR z kodem: #339, wersja robocza.
