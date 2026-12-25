@@ -2,7 +2,7 @@
 id: FA-A.38
 title: Obsługa klienta na karcie — maile ze skrzynki, pisanie bez AI, zmiana dat, usuwanie, Trustpilot po wyjeździe, problemy z wyjazdów
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -41,26 +41,30 @@ Karta klienta pokazuje całą rozmowę, także maile napisane prosto ze skrzynki
 ## Jak to ma wyglądać
 Obraz zatwierdzony przez tj 2026-12-25. Dla tj i Krzycha, chyba że napisano inaczej.
 
-**A. Maile pisane ze skrzynki.** Dziś kopia, której system nie rozpozna, znika bez śladu.
-- Mail do klienta trafia do jego rozmowy. Mail do przewodnika trafia do rozmowy klienta, którego dotyczy, z widocznym „To guide: <imię>”.
-- Gdy nie wiadomo, do kogo należy, mail trafia na krótką listę „Unassigned” w Inquiries: do kogo, temat, data. Można wskazać klienta albo usunąć pozycję. Przypisany mail wchodzi do rozmowy ze swoją datą.
-- Są tam także maile klientów, których system nie rozpoznał. Newsletterów i powiadomień z automatów tam nie ma.
+**A. Maile pisane ze skrzynki.** Zoho przesyła kopie naszych wysłanych maili do Resend.
+- Mail do klienta sam dołącza do jego rozmowy, jako wysłany przez nas.
+- Mail do przewodnika dołącza do rozmowy klienta, którego dotyczy, jako wysłany przez nas, z widocznym „To guide: <imię>”.
+- Nie ma listy „Unassigned” ani nowego ekranu na maile. Kopia, której nie da się przypisać na pewno, nie trafia na żadną kartę i nie widać jej w nowym panelu, jak dziś.
 
 **B. Pisanie bez AI.** Pole odpowiedzi jest od razu otwarte: piszesz i wysyłasz. „Generate draft” zostaje obok jako pomoc. Gdy coś już napisałeś, panel pyta, zanim zastąpi tekst szkicem.
 
 **C. Zmiana potwierdzonych dat.** Przy datach jest „Change dates”. Po zapisaniu panel pyta: „Notify the guide about the new dates?” z „Notify” i „Not now”. Historia pokazuje stare daty, nowe, kto i kiedy zmienił. Przypomnienia w „Opiece” liczą się od nowych dat.
+- Powiadomienie mówi „Trip dates changed” i podaje nowe daty, bez nazwiska klienta.
+- Gdy przewodnik nie ma konta albo ma wyłączone powiadomienia, w miejscu „Notify” jest powód.
+- Odhaczone kontakty zostają odhaczone po zmianie dat.
+- Wyjazd „Completed”, który dostaje daty jeszcze przed nami, wraca do „Paid”: przypomnienia liczą się od nowych dat, sam kończy się po nowym końcu, a historia pokazuje krok wstecz.
 
-**D. Usuwanie zapytania (tylko tj).** „Delete inquiry” na dole karty. Trzeba wpisać imię klienta. Znika na stałe razem z rozmową i plikami. Przy opłaconym zapytaniu przycisku nie ma, a w jego miejscu jest powód.
+**D. Usuwanie zapytania (tylko tj).** „Delete inquiry” na dole karty. Trzeba wpisać imię klienta. Znika na stałe razem z rozmową, plikami i zaimportowaną rozmową klienta (Bot settings, Import), z której korzysta AI. Przy opłaconym zapytaniu przycisku nie ma, a w jego miejscu jest powód.
 
-**E. Po wyjeździe.** W „Opiece”, przy kontakcie po wyjeździe, jest gotowa wiadomość z podziękowaniem i linkiem do Trustpilot. Otwiera się w polu odpowiedzi, poprawiasz i wysyłasz sam. Na karcie widać „Review link sent” z datą. Własnego formularza opinii już nie wysyłamy; linki wysłane wcześniej dalej działają.
+**E. Po wyjeździe.** W „Opiece”, przy kontakcie po wyjeździe, jest gotowa wiadomość z podziękowaniem i linkiem do naszego profilu na Trustpilot. Otwiera się w polu odpowiedzi, poprawiasz i wysyłasz sam. Wysłanie samo odhacza kontakt po wyjeździe, z kim i kiedy. Na karcie widać „Review link sent” z datą. Własnego formularza opinii już nie wysyłamy; linki wysłane wcześniej dalej działają.
 
 **F. Problem na wyjeździe.** Na karcie wyjazdu jest „Add problem”: co się stało, a później jak się skończyło i „Resolved”. Ten sam problem widać na karcie przewodnika.
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu: pliki z kontekstu, stan po FA-A.36, FA-A.37 i FA-M.24, logi pominiętych kopii maili, prod przez SELECT.
-- [ ] Migracja: kierunek i adresat wiadomości nieprzypisanej, zmiana potwierdzonych dat z zapisem starych, problemy z wyjazdów, ślad wysłania linku do opinii, usunięcie zapytania; każda zmiana z jednym zdarzeniem w tej samej transakcji.
+- [ ] Migracja: zmiana potwierdzonych dat z zapisem starych i powrotem z Completed do Paid, problemy z wyjazdów, ślad wysłania linku do opinii, usunięcie zapytania; każda zmiana ze zdarzeniem w tej samej transakcji, a usunięcie z wpisem w `audit_log`, bo zdarzenia znikają z zapytaniem.
 - [ ] Osobny PR z migracją: migracja, wygenerowane typy, test dostępu.
-- [ ] A: dopasowanie kopii maili do klienta i do przewodnika, zapis nierozpoznanych, filtr automatów, lista „Unassigned”; przypisanie zapisuje `message.sent` albo `message.received`; webhook odrzuca każde wywołanie bez ważnego podpisu; adres jest sprawdzany przed szukaniem klienta.
+- [ ] A: dopasowanie kopii po wątku, potem po adresacie (najpierw klient, potem przewodnik z dokładnie jednym otwartym klientem); wiadomość ma datę wysłania maila; mail do przewodnika nie zeruje ciszy, nie zmienia fazy i nie uruchamia agenta; nieprzypisana kopia zostawia w logu tylko id i powód; webhook odrzuca każde wywołanie bez ważnego podpisu; adres jest sprawdzany przed szukaniem klienta.
 - [ ] B: wysyłka własnego tekstu mailem i SMS-em tą samą drogą co szkic, z załącznikami z FA-A.35.
 - [ ] C: „Change dates”, pytanie o powiadomienie przewodnika, wysyłka przez mechanizm z FA-M.24.
 - [ ] D: usunięcie z `requireOwner()`; najpierw wyłączenie aktywnego linku do zaliczki w Stripe, potem pliki i wiersze; wpis w `audit_log` bez danych klienta.
@@ -69,19 +73,22 @@ Obraz zatwierdzony przez tj 2026-12-25. Dla tj i Krzycha, chyba że napisano ina
 - [ ] Zdarzenia dopisane do `types.ts` i `REBUILD_PLAN.md` Appendix C, zamknięte wiersze w `docs/deferred-tasks.md`.
 
 ## Gotowe, gdy
-- [ ] Test: kopia maila do klienta, kopia do przewodnika z jednym pasującym klientem i odpowiedź w istniejącym wątku lądują na właściwej karcie z właściwą datą.
-- [ ] Red proof: kopia do nieznanego adresata oraz do przewodnika z kilkoma klientami nie znika i nie trafia na żadną kartę, tylko na listę; na kodzie z `main` ten sam test nie przechodzi.
-- [ ] Red proof: webhook odrzuca wywołanie bez nagłówków podpisu i ze złym podpisem, bez wiersza w bazie; adres ze znakami `%` i `_` nie dopasowuje obcego klienta.
+- [ ] Test: kopia maila do klienta, kopia do przewodnika z jednym pasującym klientem i odpowiedź w istniejącym wątku, także przewodnika, lądują raz na właściwej karcie, jako wysłane przez nas, z datą wysłania; na kodzie z `main` ten sam test nie przechodzi dla przewodnika.
+- [ ] Red proof: kopia do nieznanego adresata oraz do przewodnika z kilkoma otwartymi klientami nie trafia na żadną kartę.
+- [ ] Test: mail do przewodnika nie rusza fazy ani licznika ciszy i nie uruchamia odpowiedzi agenta.
+- [ ] Test: wyjazd Completed z nowymi datami przed nami jest znów Paid, z krokiem w historii, a dzienne zadanie kończy go dopiero po nowym końcu; żadna inna droga nie prowadzi z Completed do Paid.
+- [ ] Red proof: webhook odrzuca wywołanie bez nagłówków podpisu, ze złym podpisem i ze starym znacznikiem czasu, bez wiersza w bazie; adres ze znakami `%` i `_` nie dopasowuje obcego klienta.
 - [ ] Test w przeglądarce: odpowiedź napisana ręcznie, bez „Generate draft”, wychodzi mailem i SMS-em i jest w rozmowie jako napisana przez człowieka.
 - [ ] Test w przeglądarce: zmiana dat → „Notify” wysyła jedno powiadomienie, „Not now” żadnego; historia ma stare i nowe daty; terminy w „Opiece” się przesunęły.
 - [ ] Red proof: dat nie da się zmienić z pominięciem funkcji ani przez konto przewodnika, a odhaczonych kontaktów nadal nie da się cofnąć.
 - [ ] Red proof: Krzychu (staff) nie usunie zapytania, opłaconego nie usunie nikt, a gdy Stripe nie wyłączy linku, nic nie zostaje usunięte.
-- [ ] Test: po usunięciu nie ma wierszy ani plików klienta, a wpis w `audit_log` nie zawiera jego danych.
+- [ ] Test: po usunięciu nie ma wierszy, plików, zaimportowanej rozmowy ani wpisów wyszukiwania klienta, dane innej osoby z tego samego eksportu są nietknięte, a wpis w `audit_log` nie zawiera jego danych.
 - [ ] Test w przeglądarce: gotowa wiadomość z linkiem do Trustpilot otwiera się w polu odpowiedzi i nic nie wychodzi bez „Send”; stary link do własnego formularza nadal się otwiera.
 - [ ] Test w przeglądarce: problem dodany na karcie klienta widać u przewodnika w panelu, a przewodnik w swojej aplikacji go nie widzi.
 - [ ] Odczyt proda po migracji wklejony w PR z kodem; komendy z „Weryfikacji” i CI zielone na obu PR.
 
 ## Poza zakresem
+- Lista „Unassigned”, ręczne przypisywanie maili i stare niedopasowane maile na prodzie; strona starego panelu zostaje.
 - Screeny i „New inquiry” → FA-A.37.
 - Zbiorczy ekran problemów i opinii → FA-A.41. Wklejanie opinii z Trustpilot → FA-A.39.
 - Wysyłanie wiadomości do przewodnika z karty (decyzja tj). Maile do przewodników tylko się pokazują.
@@ -92,7 +99,6 @@ Obraz zatwierdzony przez tj 2026-12-25. Dla tj i Krzycha, chyba że napisano ina
 Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
 
 ## Bramki STOP
-- **Przed startem części E:** tj podaje adres profilu FjordAnglers na Trustpilot. W repo go nie ma; nie zgaduj.
 - Przed scaleniem PR z migracją: opis zmiany prostymi słowami i zgoda tj, osobno na poluzowanie reguły „potwierdzonych dat nie da się zmienić”. `db push` na prod wyłącznie przez `deploy-db.yml` (`workflow_dispatch`, uruchamia tj); agent go nie uruchamia.
 - Kolejność: PR z migracją i wdrożenie na prod, dopiero potem PR z kodem (`docs/05-agent-operations.md` §3).
 - Przed zaostrzeniem podpisu w webhooku: potwierdzenie od tj, że sekret jest ustawiony na produkcji. Inaczej poczta przestanie wpadać.
@@ -108,11 +114,18 @@ supabase db diff --local   # diff pusty
 ```
 
 ## Decyzje techniczne
-- 2026-12-25 · Mail do przewodnika przypina się sam tylko wtedy, gdy wskazuje na to wątek albo przewodnik ma dokładnie jednego otwartego klienta. W pozostałych przypadkach idzie na listę, bo zła karta jest gorsza niż jedno kliknięcie.
-- 2026-12-25 · Listę „Unassigned” widzi tylko tj: mogą tam trafić prywatne albo księgowe maile z jego skrzynki. Do potwierdzenia przy podglądzie.
+- 2026-12-25 · Mail do przewodnika przypina się sam tylko wtedy, gdy wskazuje na to wątek albo przewodnik ma dokładnie jednego otwartego klienta. W pozostałych przypadkach nie trafia na żadną kartę, bo zła karta jest gorsza niż brak maila.
 - 2026-12-25 · Mail do przewodnika nie liczy się jako wiadomość do klienta: nie zeruje licznika ciszy, nie zmienia fazy i nie uruchamia agenta.
-- 2026-12-25 · Podpis webhooka wchodzi do tego zadania, bo od teraz także nierozpoznany mail zostawia ślad w bazie.
+- 2026-12-25 · Podpis webhooka wchodzi do tego zadania, bo sfałszowane wywołanie mogłoby dopisać wiadomość do cudzej rozmowy.
 - 2026-12-25 · `depends_on` FA-M.24, bo zmiana dat używa jego wysyłki powiadomień zamiast budować drugą.
 
 ## Notatki z realizacji
-
+- 2026-12-25, tj: bez listy „Unassigned”; pewne dopasowania dołączają same jako nasze, reszta przepada jak dziś.
+- 2026-12-25, tj: zaimportowana rozmowa klienta jest usuwana razem z zapytaniem.
+- 2026-12-25, tj: link prowadzi do naszego profilu na Trustpilot, https://www.trustpilot.com/review/fjordanglers.com.
+- 2026-12-25, tj: wyjazd Completed z nowymi datami przed nami wraca do Paid.
+- 2026-12-25, tj: wysłanie gotowej wiadomości odhacza kontakt po wyjeździe.
+- 2026-12-25, tj: gotowa wiadomość wysłana bez linku do Trustpilot → kontakt odhaczony, na karcie bez „Review link sent”.
+- 2026-12-25, tj: klient z kilkoma zapytaniami → zaimportowana rozmowa zostaje i przechodzi na jego inne zapytanie; znika z ostatnim.
+- 2026-12-25, tj: grupa kilku osób podpięta do klienta → znikają tylko wiadomości podpisane jego imieniem z zapytania, reszta grupy zostaje bez osoby; gdy imię się nie zgadza, panel o tym mówi.
+- 2026-12-25, tj: `RESEND_INBOUND_SECRET` jest ustawiony na produkcji i zgodny z Resend (potwierdzone przez tj, nie sprawdzane przez agenta).
