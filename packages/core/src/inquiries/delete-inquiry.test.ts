@@ -7,11 +7,14 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type Stripe from 'stripe'
 import { createServiceClient } from '@fa/db/server'
+import { storageUp } from '@fa/db/testing/archive-storage'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
+import { memoryStorage } from '@fa/db/testing/memory-storage'
 import { closeLinkPages, LinkPaidError } from '../stripe/deposit-link'
 import { deleteInquiry, readDeleteCheck, sweepDeletedFiles } from './delete-inquiry'
 
-const db = createServiceClient()
+// CI's stack has no storage: there the files are kept in memory, the database is real either way.
+const db = storageUp ? createServiceClient() : memoryStorage().client
 const OWNER = { kind: 'admin' as const, id: '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01' }
 const BUCKETS = ['message-attachments', 'client-offers']
 const PDF = new Blob(['%PDF-1.4 invented'], { type: 'application/pdf' })

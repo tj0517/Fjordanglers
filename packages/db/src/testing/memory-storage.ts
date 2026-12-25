@@ -40,6 +40,12 @@ export function memoryStorage() {
       objects.set(`${bucket}/${path}`, { bytes, type: contentType })
       return { data: { path }, error: null }
     },
+    /** As the real one: one level, a folder without an id. */
+    list: async (folder: string, { limit = 100, offset = 0 }: { limit?: number; offset?: number } = {}) => {
+      const names = [...objects.keys()].filter(key => key.startsWith(`${bucket}/${folder}/`)).map(key => key.slice(`${bucket}/${folder}/`.length))
+      const entries = new Map(names.sort().map(name => name.includes('/') ? [name.split('/')[0], null] : [name, name]))
+      return { data: [...entries].slice(offset, offset + limit).map(([name, id]) => ({ name, id })), error: null }
+    },
     remove: async (paths: string[]) => {
       calls.push(`remove ${bucket}`)
       for (const path of paths) objects.delete(`${bucket}/${path}`)
