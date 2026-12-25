@@ -139,7 +139,7 @@ export const INVENTED_OFFERS: InventedOffer[] = [
   {
     name: 'a price inside a text', ext: 'pdf',
     pages: [[
-      'Brown trout in Southland, New Zealand', '10–12 February 2027. Three days of fishing for one angler with one guide.',
+      'Brown trout in Southland, New Zealand', '10–12 February 2027: 2 nights, 3 days, fishing every day. For one angler with one guide.',
       'Rivers: day 1 the Mataura, day 2 the Oreti, day 3 the Aparima.', 'Dry fly and nymph, sight fishing.',
       'You stay two nights at Riverbend Lodge at NZD 380 a night, booked by the guide.', 'Pick-up at your hotel in Gore at 8:00.',
       'Included: guiding, lunches and a helicopter flight worth NZ$1,200. Not included: the licence (NZD 45 a day).',

@@ -58,7 +58,7 @@ const ANSWERS: Record<string, Partial<Record<OfferFieldName, OfferFileEntry[]>>>
   },
   'a price inside a text': {
     dates:         [is('2027-02-10/2027-02-12', '10–12 February 2027')],
-    fishing_days:  [is('3', 'Three days of fishing')],
+    fishing_days:  [is('3', '2 nights, 3 days, fishing every day')],
     anglers:       [is('1 angler', 'one angler')],
     guides:        [is('1', 'one guide')],
     area:          [is('Southland, New Zealand', 'Southland, New Zealand')],
