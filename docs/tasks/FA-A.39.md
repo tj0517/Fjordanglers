@@ -2,7 +2,7 @@
 id: FA-A.39
 title: Blog i opinie w nowym panelu — edytor z podglądem artykułu, opinie z Trustpilot wklejane ręcznie ze zdjęciem
 stage: A
-status: todo
+status: in_progress
 difficulty: M
 model: sonnet
 model_approved:
@@ -36,28 +36,30 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 Blog i opinie klientów prowadzi się w nowym panelu, bez starego. Artykuł widać w gotowej postaci już w trakcie pisania, a opinia jest powiązana z klientem, którego dotyczy.
 
 ## Jak to ma wyglądać
-Obraz zatwierdzony przez tj 2026-12-25. Dla tj i Krzycha. Dwie nowe pozycje w menu: „Blog” i „Reviews”.
+Obraz zatwierdzony przez tj 2026-12-25 i uzupełniony tego samego dnia w prompcie zadania. Dla tj i Krzycha (admin i staff). Dwie nowe pozycje w menu: „Blog” i „Reviews”.
 
 **Blog**
 - Lista wpisów: tytuł, stan (Draft, Published), kategoria, data. „New post”.
-- Edytor jak dziś: jedno pole tekstowe ze znacznikami i pola wpisu. Obok widać gotowy artykuł, taki jak na stronie, zmieniający się w trakcie pisania. Na telefonie są dwie zakładki: Write i Preview.
+- Edytor jak dziś: jedno pole tekstowe ze znacznikami Markdown i pola wpisu. Obok stoi gotowy artykuł, taki jak na stronie, zmieniający się w trakcie pisania. Na telefonie są dwie zakładki: Write i Preview.
+- Podgląd pokazuje tytuł, zdjęcie, spis treści i tekst. Nie pokazuje menu strony, stopki ani „More from the Journal”.
 - Tekst wklejony z AI działa od razu.
 - „Publish” mówi, czego brakuje. Adres opublikowanego wpisu się nie zmienia. „Unpublish” działa zawsze.
 - Wyjście z niezapisanymi zmianami pyta o potwierdzenie.
 
-**Reviews**
-```
-Trustpilot link   [ https://www.trustpilot.com/reviews/…            ]
-Review            [                                                  ]
-Name · country    [            ]  [        ]     Rating  [5]
-Client            [ find client…                                     ]
-Photo             ( Upload )   one photo
-[ ] The client agreed that we use this photo and text
-( ) Show on the website
-```
-- Kopiujesz link i treść z Trustpilot, dodajesz zdjęcie i wskazujesz klienta. Po wskazaniu klienta imię, kraj i wyjazd uzupełniają się same i można je poprawić.
-- Jedna opinia ma jedno zdjęcie. Można ją zapisać bez klienta, na liście widać wtedy „No client”.
+**Reviews** — formularz, w tej kolejności:
+1. Skąd jest: „Trustpilot” albo „Sent to us directly”. Pole „Trustpilot link” jest tylko przy Trustpilot i jest wtedy wymagane.
+2. „Review”: treść.
+3. Imię, kraj, ocena.
+4. „Client”: „find client”. Wybór klienta uzupełnia imię (nigdy nazwisko), kraj i wyjazd; każde można poprawić.
+5. „Photo”: „Upload”, jedno zdjęcie. Układ wybiera się sam z kształtu zdjęcia: pionowe obok cytatu, poziome nad nim. W formularzu nie ma wyboru układu.
+6. Pole wyboru: „The client agreed that we use this photo and text”.
+7. „Show on the website”.
+
+- Link i treść z Trustpilot kopiuje się ręcznie. Opinia przysłana bezpośrednio ma na stronie tę samą adnotację co dziś.
+- Opinię można zapisać bez klienta; lista pokazuje wtedy „No client”. Opinia bez kraju wyjazdu jest ogólna, jak dziś.
 - Bez zaznaczonej zgody opinii nie da się pokazać na stronie.
+- Lista ma strzałki w górę i w dół. Strona pokazuje jedną opinię: pierwszą widoczną od góry dla danego kraju, a gdy jej nie ma, pierwszą ogólną. Nowa opinia trafia na koniec.
+- W formularzu nie ma wewnętrznej notatki o zgodzie.
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu: pliki z kontekstu, sposób rysowania artykułu na stronie, prod przez SELECT.
@@ -106,3 +108,7 @@ supabase db diff --local   # diff pusty
 
 ## Notatki z realizacji
 
+2026-12-25, odpowiedzi tj (z promptu zadania):
+- Kolejność opinii ustawia się ręcznie, strzałkami.
+- Opinie przysłane bezpośrednio do nas zostają możliwe, obok tych z Trustpilot.
+- Układ zdjęcia wybiera się sam, z kształtu zdjęcia.
