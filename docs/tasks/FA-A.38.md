@@ -118,6 +118,12 @@ supabase db diff --local   # diff pusty
 - 2026-12-25 · Mail do przewodnika nie liczy się jako wiadomość do klienta: nie zeruje licznika ciszy, nie zmienia fazy i nie uruchamia agenta.
 - 2026-12-25 · Podpis webhooka wchodzi do tego zadania, bo sfałszowane wywołanie mogłoby dopisać wiadomość do cudzej rozmowy.
 - 2026-12-25 · `depends_on` FA-M.24, bo zmiana dat używa jego wysyłki powiadomień zamiast budować drugą.
+- 2026-12-25 · Mail ze skrzynki i jego zdarzenie zapisuje jedna funkcja w bazie, a gdy zapis się nie uda, webhook odpowiada 500 i Resend ponawia. Odrzucone: dwa osobne zapisy, bo mail zostawałby bez zdarzenia.
+- 2026-12-25 · Potwierdzone daty zmienia tylko funkcja `care_change_dates`, z pozwoleniem ważnym w tej jednej transakcji. Odrzucone: zdjęcie blokady z tabeli, bo wtedy każdy zapis mógłby ruszyć daty. Powrót Completed → Paid jest w tej samej funkcji, a mapa zwykłych przejść zostaje bez zmian.
+- 2026-12-25 · Kolejność usuwania: link i otwarte strony płatności w Stripe, potem wiersze, na końcu pliki; pliki, których magazyn nie oddał, dobiera nocne zadanie po samych id z `audit_log`. Odrzucone: pliki przed wierszami, bo wpłata w trakcie usuwania zostawiłaby opłacone zapytanie bez plików.
+- 2026-12-25 · Tekst po wyjeździe to nowy klucz w `email_templates`, edytowany w „Emails” (sama treść i podpis). Odrzucone: tekst w kodzie, bo każda poprawka wymagałaby wdrożenia.
+- 2026-12-25 · Wiadomość pisana ręcznie dostaje id w przeglądarce i idzie tą samą drogą co szkic, więc dwa kliknięcia wysyłają jedną. Odrzucone: porównywanie treści po stronie serwera, bo blokowałoby świadome powtórzenie.
+- 2026-12-25 · Wyczyszczenie pola odpina szkic AI; następny tekst liczy się jako napisany przez człowieka.
 
 ## Notatki z realizacji
 - 2026-12-25, tj: bez listy „Unassigned”; pewne dopasowania dołączają same jako nasze, reszta przepada jak dziś.
@@ -129,3 +135,5 @@ supabase db diff --local   # diff pusty
 - 2026-12-25, tj: klient z kilkoma zapytaniami → zaimportowana rozmowa zostaje i przechodzi na jego inne zapytanie; znika z ostatnim.
 - 2026-12-25, tj: grupa kilku osób podpięta do klienta → znikają tylko wiadomości podpisane jego imieniem z zapytania, reszta grupy zostaje bez osoby; gdy imię się nie zgadza, panel o tym mówi.
 - 2026-12-25, tj: `RESEND_INBOUND_SECRET` jest ustawiony na produkcji i zgodny z Resend (potwierdzone przez tj, nie sprawdzane przez agenta).
+- 2026-12-25, tj: zgoda na migrację z PR #349 na produkcję; tj sam merguje i uruchamia `deploy-db.yml`.
+- 2026-12-25, tj: zgoda na poluzowanie blokady „potwierdzonych dat nie da się zmienić”: zmiana tylko przez przycisk w panelu, ze śladem w historii.
