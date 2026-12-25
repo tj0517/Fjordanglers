@@ -275,6 +275,7 @@ Braki nowego panelu (tj 25 XII 2026):
 | FA-A.39 | Blog i opinie w nowym panelu — edytor z podglądem artykułu, opinie z Trustpilot wklejane ręcznie ze zdjęciem | M | sonnet | todo | FA-A.32 |
 | FA-A.40 | Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów | L | opus | in_progress | FA-A.28, FA-A.32 |
 | FA-A.41 | Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie | L | opus | todo | FA-A.38, FA-A.39, FA-A.40 |
+| FA-A.42 | Today — oferty do zrobienia i do wysłania: AI wypełnia dane z rozmowy, tj akceptuje i zleca z deadline'em | L | opus | in_progress | FA-A.36 |
 
 Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.18/A.19 na O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 
@@ -322,3 +323,5 @@ FA-A.01–A.30 i FA-S.03 dopisane 17 XII 2026 (/wf-plan fa „nowy panel admina�
 FA-A.34–A.36 i FA-M.23–M.24 dopisane 23 XII 2026 (/wf-plan fa „oferty klientów”). Decyzje tj: przewodnik widzi potwierdzoną treść oferty jako tekst, nigdy plik; widzi tylko kwotę, którą sam dostanie, opcjonalnie z rozbiciem; nigdy nie widzi niepotwierdzonych dat (wyjątek: voucher, akceptowany przez nas); konto obowiązkowe; powiadomienie tylko po kliknięciu. Kolejność: FA-A.34, potem FA-M.23 ∥ FA-A.35 → FA-A.36 → FA-M.24.
 
 FA-A.37–A.41 dopisane 25 XII 2026 (/wf-plan fa „braki nowego panelu”). Decyzje tj: screeny wrzuca się w jedno pole w Inquiries, zapisuje się sam tekst po potwierdzeniu; zapytanie wymaga jednego dowolnego kontaktu; maile pisane ze skrzynki, także do przewodników, trafiają do rozmowy klienta; usunięcie zapytania na stałe; po wyjeździe tylko link do Trustpilot; zarobek = nasza opłata z dnia wpłaty, w euro, zwrot obniża miesiąc wpłaty; reklamy według krajów; gotowość kraju = 3 przewodników, 3 cenniki, strona kraju i jedna strona wyjazdu. Bez edytora starych ofert: strony pod krajem mają własne ceny i przewodników. Kolejka: A: 37 → 38 · B: A.36 → M.24 → 39 → 41 · C: 40. Nierozpisane: uprawnienia i konta zespołu, błędy panelu w Sentry, usunięcie starego `/admin`.
+
+FA-A.42 dopisane 25 XII 2026 (/wf-plan fa „Today”). Decyzje tj: na razie tylko oferty; AI wypełnia dane i deadline z rozmowy, człowiek akceptuje; mail przy zleceniu; ekran startowy u obu. Kolejka po zmianie (blog i destynacje przechodzą z B do C): A: 37 → 38 · B: A.36 → 42 → M.24 · C: 40 → 39 → 41. Pomysł na później, po FA-A.38: sterowanie panelem z Claude (MCP).
