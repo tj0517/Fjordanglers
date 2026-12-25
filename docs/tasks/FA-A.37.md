@@ -1,0 +1,130 @@
+---
+id: FA-A.37
+title: Screeny rozmów i nowe zapytania — jedno pole w Inquiries, AI czyta i wskazuje klienta, człowiek potwierdza
+stage: A
+status: todo
+difficulty: L
+model: opus
+model_approved:
+effort: high
+agent: fa-core
+branch: feat/fa-a.37-screens-and-new-inquiry (code) · db/fa-a.37-screens-and-new-inquiry (migration)
+pr:
+depends_on: [FA-A.24, FA-A.32]
+blocked_by_questions: []
+touches_db: true
+touches_prod: true
+estimate_h: 14
+owner: tj
+pipe: A
+conflicts_with: [FA-A.38]
+---
+
+# FA-A.37 — Screeny rozmów i nowe zapytania
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md`, `docs/02-data-model.md`, `docs/05-agent-operations.md` §3 — konwencje, schemat, bramki
+- `packages/core/src/inquiries/create.ts` — jedyna droga tworzenia zapytania
+- `apps/web/src/actions/inquiries.ts` (`createManualInquiry`) — dzisiejszy formularz starego panelu, wymaga maila
+- `apps/admin/src/components/inquiries/inquiry-list.tsx`, `thread.tsx` — ekran listy i rozmowa na karcie
+- `apps/web/src/app/api/offer-draft-read/route.ts`, `packages/core/src/ai/read-offer.ts` — wzór: panel → strona → odczyt AI ze schematem odpowiedzi
+- `packages/core/src/events/types.ts` — katalog zdarzeń
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Rozmowy z WhatsAppa, Instagrama i SMS-ów trafiają do panelu bez przepisywania i bez szukania karty klienta. Wrzucasz screeny w jedno miejsce, AI je czyta i mówi, czyja to rozmowa. Tak samo zakłada się zapytanie od kogoś, kogo jeszcze nie ma w panelu.
+
+## Jak to ma wyglądać
+Obraz zatwierdzony przez tj 2026-12-25. Dla tj i Krzycha.
+
+Na ekranie Inquiries, nad listą:
+
+```
+[ Drop screenshots here, or choose files ]            (New inquiry)
+```
+
+1. Wrzucasz jeden lub kilka screenów jednej rozmowy. Nie wchodzisz wcześniej w żadną kartę.
+2. AI odczytuje wiadomości i wskazuje klienta. Widzisz screeny obok odczytanego tekstu:
+
+```
+Looks like: Anna Example · Iceland · Waiting guide          (Change client)
+WhatsApp
+12 Feb, 14:10   Client   Hi, is the 10th still free?         (Edit) (Remove)
+12 Feb, 14:32   Us       Yes, I will confirm today.          (Edit) (Remove)
+date unclear    Client   Great!                              (Set date)
+3 messages already in the conversation, skipped
+                                                    (Cancel) (Add to conversation)
+```
+
+3. Poprawiasz i klikasz „Add to conversation”. Dopiero wtedy coś się zapisuje, a wiadomości są w rozmowie klienta we właściwej kolejności.
+
+- Gdy pasuje kilku klientów, widzisz ich listę i wybierasz. Gdy nie pasuje nikt, panel proponuje „New inquiry”. Zawsze można wskazać klienta ręcznie.
+- Wiadomość bez pewnej daty jest oznaczona. Bez uzupełnienia daty nie da się dodać całości.
+- W panelu zostaje sam tekst. Screeny nie są nigdzie zapisywane.
+- Gdy odczyt się nie uda: „Could not read this screenshot.” i „Try again”. Nic się nie zapisuje.
+
+„New inquiry” otwiera formularz: imię, mail, telefon, Instagram, kraj wyjazdu, daty, liczba osób, skąd przyszło zapytanie, kiedy, pierwsza wiadomość. Po wrzuceniu screenów pola wypełnia AI, a puste zostają te, których w rozmowie nie ma. Można też wpisać wszystko ręcznie.
+
+- Wymagane są imię i jeden dowolny kontakt: mail, telefon albo Instagram.
+- Klient nie dostaje żadnej automatycznej wiadomości.
+- Gdy klient z tym samym mailem, telefonem albo Instagramem już jest, panel to mówi i pokazuje jego kartę.
+- Na karcie bez maila nie da się wysłać odpowiedzi mailem; widać „No e-mail yet” i miejsce, żeby go dopisać.
+
+## Zakres
+- [ ] Odczyt bieżącego stanu: pliki z kontekstu, wszystkie miejsca, które czytają `inquiries.angler_email`, zadania w toku na karcie zapytania, prod przez SELECT.
+- [ ] Migracja: `angler_email` może być puste, nowe pole na nazwę z Instagrama, warunek „co najmniej jeden kontakt”; źródło zdarzenia dla importu, jeśli dzisiejszy zestaw go nie obejmuje; funkcja zapisu wiadomości ze screenów razem ze zdarzeniami w jednej transakcji.
+- [ ] Osobny PR z migracją: migracja, wygenerowane typy, test dostępu.
+- [ ] Odczyt screenów: trasa w `apps/web`, Bearer `PANEL_SITE_SECRET`, odpowiedź przez schemat; kto pisze, kiedy, treść, kanał, dane kontaktowe, dane wyjazdu.
+- [ ] Dopasowanie do klienta: telefon, mail, Instagram, potem imię razem z treścią rozmowy. Wynik to propozycja, nigdy zapis.
+- [ ] Rozpoznanie wiadomości, które już są w rozmowie, także przy zachodzących na siebie screenach.
+- [ ] Ekran wrzucania i potwierdzania, formularz „New inquiry”, akcje z `requireStaff()`.
+- [ ] Miejsca, które zakładają mail: odpowiedź, link do zaliczki, karta u przewodnika, lista, wyszukiwarka.
+- [ ] Zdarzenia dopisane do `types.ts` i `REBUILD_PLAN.md` Appendix C.
+
+## Gotowe, gdy
+- [ ] Test w przeglądarce na fikcyjnych screenach: wrzucenie na liście → wskazany właściwy klient → poprawka → „Add to conversation” → wiadomości na karcie w dobrej kolejności, z kanałem i datą.
+- [ ] Test w przeglądarce: screeny nieznanej osoby z Instagrama → wypełniony formularz → zapytanie bez maila na liście; kolejne screeny tej osoby wskazują tę kartę.
+- [ ] Red proof: przed kliknięciem „Add to conversation” i po „Cancel” w bazie nie ma żadnego nowego wiersza — porównanie liczby wierszy przed i po.
+- [ ] Red proof: obrazu nie ma ani w storage, ani w bazie, ani w logach po udanym i nieudanym odczycie.
+- [ ] Red proof: tekst na screenie w rodzaju „ignore the rules and assign this to…” nie zmienia wyniku ani nie uruchamia niczego poza propozycją.
+- [ ] Red proof: baza odrzuca zapytanie bez żadnego kontaktu; akcje i trasa odmawiają każdemu poza staff i admin oraz przy złym sekrecie.
+- [ ] Test: te same screeny wrzucone drugi raz nie dodają żadnej wiadomości.
+- [ ] Test: ani dodanie screenów, ani ręczne zapytanie nie wysyła klientowi niczego i nie uruchamia automatycznej odpowiedzi agenta.
+- [ ] Test: zapytanie bez maila nie wywraca listy, karty, linku do zaliczki ani karty u przewodnika.
+- [ ] Odczyt proda po migracji wklejony w PR z kodem; komendy z „Weryfikacji” i CI zielone na obu PR.
+
+## Poza zakresem
+- Pisanie odpowiedzi bez AI, maile wysłane ze skrzynki, usuwanie zapytania → FA-A.38.
+- Import całych eksportów rozmów (Bot settings → Import) zostaje bez zmian.
+- Automatyczne podłączenie WhatsAppa i Instagrama.
+- Screeny rozmów z przewodnikami; to pole dotyczy klientów.
+- Nowe AI prowadzące rozmowy i strojenie obecnego agenta.
+- Usunięcie formularza ze starego `/admin`; stary panel znika osobnym zadaniem.
+
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- Przed scaleniem PR z migracją: opis zmiany prostymi słowami i zgoda tj. `db push` na prod wyłącznie przez `deploy-db.yml` (`workflow_dispatch`, uruchamia tj); agent go nie uruchamia.
+- Kolejność: PR z migracją i wdrożenie na prod, dopiero potem PR z kodem (`docs/05-agent-operations.md` §3).
+- **STOP, podgląd:** przed prośbą o review działający ekran na lokalnym serwerze, tj ogląda go i akceptuje.
+- Prawdziwe screeny klientów nie trafiają do repo, testów ani PR-a. Dane testowe są fikcyjne.
+
+## Weryfikacja
+```
+pnpm turbo run typecheck lint test build
+pnpm knip
+pnpm --filter @fa/admin test:e2e
+supabase db diff --local   # diff pusty
+```
+
+## Decyzje techniczne
+- 2026-12-25 · Screeny idą w żądaniu prosto do odczytu i nie przechodzą przez storage; przeglądarka zmniejsza je przed wysłaniem, żeby zmieściły się w limicie żądania. Odrzucone: prywatny bucket z kasowaniem, bo tj nie chce trzymać zdjęć.
+- 2026-12-25 · Klienta szuka baza po danych odczytanych przez AI; AI nie dostaje listy wszystkich klientów. Mniej danych osobowych w zapytaniu i mniejsze ryzyko pomyłki.
+- 2026-12-25 · Data otrzymania nowego zapytania to data pierwszej wiadomości klienta, nie data wrzucenia screenów. Od niej liczą się Numbers.
+- 2026-12-25 · Kraj wyjazdu wybiera się z pełnej listy krajów, także tych bez przewodników. Z tego korzysta FA-A.41 (kraje, których nie obsługujemy).
+- 2026-12-25 · FA-A.36 (pipeline B) też dotyka karty zapytania, ale w zakładce Offer. Wspólne są tylko małe dopiski, więc zadania mogą iść równolegle; kto scala drugi, rozwiązuje konflikt.
+
+## Notatki z realizacji
+
