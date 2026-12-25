@@ -69,6 +69,9 @@ function Row({ label, value }: { label: string; value: string | null | undefined
   )
 }
 
+/** "3 people"; null when the client has not said (FA-A.37). */
+const partyText = (size: number | null) => (size != null && size > 0 ? `${size} ${size === 1 ? 'person' : 'people'}` : null)
+
 /** "v2 · <slug>" — which template the angler saw, on which page (FA-1.60). Null = nothing recorded. */
 function pageSourceLabel(version: number | null, slug: string | null): string | null {
   if (version == null && slug == null) return null
@@ -469,7 +472,7 @@ export default async function AdminInquiryDetailPage({
               inquiryId={inquiry.id}
               initialDates={requestedDates ?? []}
             />
-            <Row label="Party size" value={`${inquiry.party_size} ${inquiry.party_size === 1 ? 'person' : 'people'}`} />
+            <Row label="Party size" value={partyText(inquiry.party_size)} />
             {inquiry.selected_option != null && (
               <Row label="Option" value={inquiry.selected_option} />
             )}
@@ -756,7 +759,7 @@ export default async function AdminInquiryDetailPage({
   const facts: HeaderFacts = {
     trip:    headerTrip.trip,
     country: headerTrip.country,
-    group:   inquiry.party_size > 0 ? `${inquiry.party_size} ${inquiry.party_size === 1 ? 'person' : 'people'}` : null,
+    group:   partyText(inquiry.party_size),
     // Date parsing deliberately unchanged (deferred row from FA-1.30) — renders whatever today's value renders.
     dates:   requestedDates != null && requestedDates.length > 0
       ? new Date(requestedDates[0] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })

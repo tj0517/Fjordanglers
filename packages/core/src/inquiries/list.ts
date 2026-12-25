@@ -31,7 +31,7 @@ export interface InquiryListMessage {
 export interface InquiryListItem extends TripFacts {
   id:             string
   name:           string
-  email:          string
+  email:          string | null
   /** Through canonicalStatus(). */
   phase:          string
   section:        InquirySection

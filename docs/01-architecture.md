@@ -98,7 +98,7 @@ the design is wrong — the action itself has to happen in the app.
 inquiry_events(id, inquiry_id, type, from_status, to_status,
                actor_kind ∈ {admin,guide,system,agent,angler}, actor_id,
                channel ∈ {email,whatsapp,instagram,stripe,app} NULL,   -- where it happened
-               source  ∈ {app,webhook,cron,backfill},                   -- how it got here
+               source  ∈ {app,webhook,cron,backfill,import},            -- how it got here (import: copied from a screenshot)
                message_id → messages.id NULL,                           -- for message.* types
                payload jsonb, occurred_at, created_at)      -- append-only, no UPDATE/DELETE policy
 ```

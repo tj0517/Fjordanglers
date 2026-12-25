@@ -14,7 +14,7 @@ export interface HeaderFacts {
 
 interface Props {
   name:       string
-  email:      string
+  email:      string | null
   phone:      string | null
   status:     InquiryStatus
   /** e.g. { label: 'Received', at: '2026-09-25T16:32:00Z' } — shown left of the status pill */
@@ -49,7 +49,7 @@ export function InquiryHeader({ name, email, phone, status, statusLine, handover
           <div className="flex flex-col gap-0.5 min-w-0">
             <h1 className="f-display text-[28px] font-bold leading-[1.15] text-foreground truncate">{name}</h1>
             <p className="text-sm f-body text-muted-foreground truncate">
-              {email}{phone != null && phone !== '' ? ` · ${phone}` : ''}
+              {[email, phone].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>
