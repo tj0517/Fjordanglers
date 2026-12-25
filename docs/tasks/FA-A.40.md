@@ -2,7 +2,7 @@
 id: FA-A.40
 title: Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -36,14 +36,14 @@ Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zam
 W poniedziałek rano tj widzi, czy firma dowozi cel, ile naprawdę zostało i który kraj zarabia na swoje reklamy.
 
 ## Jak to ma wyglądać
-Obraz zatwierdzony przez tj 2026-12-25. Trzy pozycje w menu tylko dla tj: „Week”, „Finances”, „Ads”. Wszystkie kwoty w euro.
+Obraz zatwierdzony przez tj 2026-12-25, doprecyzowany tego samego dnia. Trzy pozycje w menu tylko dla tj: „Week”, „Finances”, „Ads”. Wszystkie kwoty w euro.
 
 **Week** (liczby przykładowe)
 ```
 WEEK 15–21 Dec
-Earned 2027      12 400 / 40 000 €    behind by 1 200 €
+Earned 2026      12 400 / 40 000 €    behind by 1 200 €
 Bookings Dec     11 / 16
-Ads vs earnings  14% / max 10%                        (Edit goals)
+Ads vs earnings  14% / max 10%        last 3 months     (Edit goals)
 ------------------------------------------
               this week   week before
 Inquiries         9            7
@@ -52,15 +52,18 @@ Paid              3            2
 Ad spend        310 €        290 €
 ```
 - Na górze cele: zarobek w roku, rezerwacje w miesiącu, koszt reklam jako część zarobku. tj wpisuje je sam, osobno na każdy rok. Bez celu widać sam wynik i „Set a goal”.
+- „Ads vs earnings” obejmuje ostatnie 3 miesiące i ekran to mówi. Bez zarobku w tym czasie jest kreska.
+- Góra pokazuje zawsze bieżący rok i miesiąc, także gdy tydzień poniżej należy jeszcze do poprzedniego.
 - Pod spodem ostatni pełny tydzień obok poprzedniego. Nie ma listy spraw, które stoją.
 
 **Finances**
 - Miesiąc po miesiącu: zarobek, koszty, ile zostało. Po rozwinięciu miesiąca widać wpłaty i koszty, z których się składa.
-- Zarobek to nasza opłata, liczona w dniu wpłaty. Przedpłata przewodnika nie jest zarobkiem.
+- Zarobek to nasza opłata, liczona w dniu wpłaty. Cała zaliczka jest naszą opłatą: nie ma wpłat z częścią przewodnika.
 - Zwrot obniża zarobek w miesiącu wpłaty, nie w miesiącu zwrotu. Miesiąc pokazuje wtedy „1 refund”.
-- Koszty: Google Ads, stałe opłaty, koszty jednorazowe, prowizje Stripe. Stałą opłatę wpisuje się raz i liczy się co miesiąc, dopóki się jej nie wyłączy; miesiące sprzed wyłączenia się nie zmieniają.
+- Koszty: Google Ads, stałe opłaty, koszty jednorazowe, prowizje Stripe (od wpłat klientów i od wypłat na konto). Stałą opłatę wpisuje się raz i liczy się co miesiąc, dopóki się jej nie wyłączy; miesiące sprzed wyłączenia się nie zmieniają. Przy wyłączaniu tj wybiera ostatni miesiąc, który się liczy.
+- Nowa kwota stałej opłaty liczy się od bieżącego miesiąca; wcześniejsze miesiące zostają ze starą.
 - Osobno „Open offers”: suma naszych opłat z ofert czekających na wpłatę i lista klientów, najstarsi na górze. Nie wlicza się do zarobku.
-- Zwrot zrobiony w Stripe panel zauważa sam. Zwrot zrobiony inaczej tj zaznacza na karcie klienta: kwota i data.
+- Zwrot zrobiony w Stripe panel zauważa sam. Zwrot zrobiony inaczej tj zaznacza na karcie klienta: kwota i data. Zaznaczony ręcznie może cofnąć („Take back”).
 
 **Ads**
 ```
@@ -69,9 +72,14 @@ Patagonia   …       …           8 · 2 from ads   …       … · … from 
 Iceland     …       …           9 · 4 from ads   …       … · … from ads
 Not assigned …
 ```
-- Jeden wiersz na kraj, okres wybiera się jak w Numbers. Chile i Argentyna to razem Patagonia.
+- Jeden wiersz na kraj, okres wybiera się jak w Numbers. Chile i Argentyna to razem Patagonia. Ostatni wiersz to „Not assigned”.
 - Rezerwacje pokazane dwa razy: wszystkie z kraju i te, które na pewno przyszły z reklamy; tak samo koszt jednej rezerwacji.
 - Kampanii bez kraju nie ukrywamy: są w „Not assigned”, tj wskazuje im kraj.
+- Jedno zdanie mówi, że zapytania liczą się w dniu wpłynięcia, a rezerwacje i zarobek w dniu wpłaty, inaczej niż w Numbers.
+
+**Zwrot, wszędzie**
+- Zaliczka zwrócona w całości przestaje być rezerwacją w Week, Finances i Ads. Zwrot częściowy obniża tylko zarobek; rezerwacja zostaje.
+- Na karcie klienta każdy z zespołu, kto może ją otworzyć, widzi zwrot z kwotą i datą. Zaznaczyć może tylko tj.
 
 ## Zakres
 - [ ] Odczyt bieżącego stanu: pliki z kontekstu, prod przez SELECT, tylko odczyt w Stripe: opłaty i zwroty przy dotychczasowych wpłatach.
@@ -85,15 +93,20 @@ Not assigned …
 - [ ] Definicje liczb i nowe zdarzenia dopisane do `REBUILD_PLAN.md` §7 i Appendix C.
 
 ## Gotowe, gdy
-- [ ] Test: suma zarobku krajów w Ads (z „Not assigned”) = zarobek w Finances = zarobek w Week dla tego samego okresu.
-- [ ] Test na przypadkach: wpłata z przedpłatą przewodnika, wpłata w USD i NZD, zwrot w innym miesiącu niż wpłata, zwrot częściowy, wpłata w sylwestra około północy czasu warszawskiego.
+- [ ] Test: suma zarobku krajów w Ads (z „Not assigned”) = zarobek w Finances = zarobek z liczenia Week dla tego samego okresu. Wpłata bez kraju albo z „Other” jest w „Not assigned”.
+- [ ] Test na przypadkach: wpłata w USD i NZD, zwrot w innym miesiącu niż wpłata, zwrot częściowy, dwa zwroty częściowe dające całość, wpłata w sylwestra około północy czasu warszawskiego. (Przypadek z częścią przewodnika wypadł: tj 2026-12-25, takich wpłat nie ma.)
+- [ ] Test: po pełnym zwrocie zaliczka nie jest rezerwacją w Week i Ads i zarabia 0; po częściowym nadal jest rezerwacją.
 - [ ] Test: zmiana dzisiejszego kursu nie zmienia żadnej kwoty z przeszłości; wyłączenie stałej opłaty nie zmienia minionych miesięcy.
-- [ ] Red proof: to samo zdarzenie Stripe dostarczone dwa razy daje jeden zwrot i jedną prowizję; zwrot większy niż wpłata jest odrzucany.
+- [ ] Red proof: to samo zdarzenie Stripe dostarczone dwa razy, także równolegle, daje jeden zwrot i jedną prowizję; zwrot większy niż to, co zostało z wpłaty, baza odrzuca.
+- [ ] Red proof: zwrot obciążenia, które nie jest wpłatą zapisaną na zapytaniu, niczego nie zmienia.
 - [ ] Red proof: zdarzenie Stripe ze złym podpisem niczego nie zapisuje.
-- [ ] Red proof: konto staff nie otworzy żadnego z trzech ekranów wpisanym adresem ani nie wywoła akcji; w odpowiedzi nie ma kwot.
-- [ ] Test: tydzień bez danych, rok bez celu i kraj bez rezerwacji nie pokazują błędu ani dzielenia przez zero.
+- [ ] Test: gdy zapis prowizji się nie uda, zaliczka i tak jest zapisana, a prowizja zapisuje się przy kolejnej próbie.
+- [ ] Red proof: konto staff nie otworzy żadnego z trzech ekranów wpisanym adresem, nie wywoła ich akcji ani nie zaznaczy zwrotu; w odpowiedzi nie ma kwot. To samo konto widzi zwrot na karcie klienta.
+- [ ] Red proof: przewodnik, klient i anon nie czytają nowych tabel i nie uruchamiają nowych funkcji.
+- [ ] Test: tydzień bez danych, rok bez celu, trzy miesiące bez zarobku i kraj bez rezerwacji nie pokazują błędu ani dzielenia przez zero.
+- [ ] Skrypt na lokalnej bazie: podgląd niczego nie zapisuje (liczba wierszy przed i po), drugie uruchomienie z zapisem niczego nie zmienia.
 - [ ] Zarobek z ostatnich trzech pełnych miesięcy porównany z zapytaniem SELECT na prodzie; tj dostaje wynik w rozmowie, nie w PR.
-- [ ] Odczyt proda po migracji wykonany; komendy z „Weryfikacji” i CI zielone na obu PR.
+- [ ] Odczyt proda po migracji wykonany; komendy z „Weryfikacji” zielone, a `check`, `knip`, `db`, `secrets` zielone na ostatnim commicie obu PR.
 
 ## Poza zakresem
 - Porównanie krajów w Destynacjach → FA-A.41, korzysta z liczb stąd.
@@ -131,3 +144,15 @@ supabase db diff --local   # diff pusty
 
 ## Notatki z realizacji
 
+**2026-12-25, tj, przy starcie (prompt):**
+- Cała zaliczka jest naszą opłatą, wpłat z częścią przewodnika nie ma; test z przedpłatą przewodnika wypada.
+- Pełny zwrot zdejmuje rezerwację w Week, Finances i Ads; częściowy obniża tylko zarobek. Zwrot na karcie widzi cały zespół, zaznacza tylko tj.
+- „Ads vs earnings” to ostatnie 3 miesiące, ekran to mówi; bez zarobku kreska. Góra Week pokazuje zawsze bieżący rok i miesiąc.
+- `deposit_eur_rate` zostaje, jaki jest, choć bywa z dnia ustalenia kwoty: Numbers liczy tym samym kursem.
+
+**2026-12-25, tj, odpowiedzi na pytania:**
+- Wyłączenie stałej opłaty: tj wybiera ostatni miesiąc, który się liczy. W starym panelu nie ma czego wybrać, więc tam liczy się jeszcze bieżący miesiąc.
+- Zmiana kwoty stałej opłaty: nowa kwota od bieżącego miesiąca, stare miesiące bez zmian.
+- Prowizje Stripe obejmują też opłatę za wypłatę na konto, w miesiącu wypłaty.
+- Zwrot zaznaczony ręcznie tj może cofnąć; historia pokazuje i zwrot, i cofnięcie.
+- Wpłata, przy której zapisana kwota jest wyższa niż pobrana przez Stripe: liczy się kwota zapisana, jak w Numbers.
