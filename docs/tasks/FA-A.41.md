@@ -128,3 +128,9 @@ supabase db diff --local   # diff pusty
 **2026-12-26 — odpowiedzi tj w trakcie pracy:**
 - „Asked for, not offered” liczy zawsze od początku, niezależnie od okresu wybranego w „Compare”.
 - Klient z zaliczką zwróconą w całości nie liczy się w „Reviews left”: wypada z obu liczb.
+
+**2026-12-26 — odpowiedzi tj po podglądzie na żywo (podgląd przyjęty):**
+- Destinations i Quality obejrzane na działającym podglądzie, razem z brakami i kliknięciem klienta z odhaczonym kontaktem. Bez uwag: wygląd i działanie zostają.
+- Serwer strony na porcie 3431, pozostałość po FA-A.39 w folderze tego pipeline'u, można było zatrzymać, żeby przeszły pełne testy w przeglądarce.
+- „Guides” na Quality pokazuje każdego przewodnika, także z zerami, a „Reviews left” zostaje pod listą.
+- „Compare” pokazuje tylko kraje. Zapytania bez znanego kraju do niego nie wchodzą, nie ma wiersza „Not assigned” i ekran o nich nie wspomina.
