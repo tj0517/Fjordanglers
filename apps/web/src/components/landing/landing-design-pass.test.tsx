@@ -226,6 +226,28 @@ describe('design pass 3 — pkt 1: the sidebar CTA card', () => {
   })
 })
 
+describe('the map of a country hub (FA-7.25)', () => {
+  const choose = () => section('trip_cards', { heading: 'What are you looking for?', items: [{
+    title: 'Day Trips', text: null, photo: null, tags: [], species: null, price_from_cents: null, currency: 'USD',
+    price_unit: null, guide_id: null, offer_id: null, link_href: '/iceland/day-trips', cta_label: 'View trip',
+  }] })
+
+  it('stands between the heading and the cards; a click opens the full-size file', () => {
+    render(<LandingPageView page={{ ...page([choose()]), slug: 'trips' }} />)
+    const map = screen.getByTestId('hub-map')
+    expect(map.getAttribute('alt')).toBe('Map of Iceland: fly fishing with local guides')
+    expect(map.closest('a')!.getAttribute('href')).toBe('/maps/iceland-fly-fishing-map.svg')
+    const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    expect(follows(screen.getByRole('heading', { name: 'What are you looking for?' }), map)).toBe(true)
+    expect(follows(map, screen.getByText('Day Trips'))).toBe(true)
+  })
+
+  it('red: no map on any other page', () => {
+    render(<LandingPageView page={page([choose()])} />)
+    expect(screen.queryByTestId('hub-map')).toBeNull()
+  })
+})
+
 describe('design pass 3 — pkt 2: "What kind of day?" cards', () => {
   const cards = (items: unknown[]) => section('trip_cards', { heading: 'What kind of day?', subtitle: 'Pick the kind of day you want.', items })
   const card = (over: Record<string, unknown>) => ({

@@ -1,5 +1,5 @@
 /**
- * The maps drawn in "Choose" on the three country hubs (FA-7.25): under the heading, above the cards.
+ * The maps drawn in "Choose" on the three country hubs (FA-7.25): beside the heading, above the cards.
  * Drawings made for these pages, kept in public/maps and shown as images, never pasted into the HTML.
  * By the page's address, because a map belongs to one page and changes only together with its drawing.
  */

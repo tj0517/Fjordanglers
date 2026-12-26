@@ -286,6 +286,10 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test
 - Przycisk w ramce: na stronach wielodniowych „Plan your trip” (formularz planowania), na pozostałych „Check availability”.
 - Lista stron, braków i 18 kopii do usunięcia: OK, budować podgląd.
 
+### Mapy na hubach, tj 2026-12-26 (po podglądzie)
+
+Zastępuje wcześniejszy zapis o rozmiarze map (pełna szerokość). Komputer: w „Choose” dwie kolumny, po lewej nagłówek i tekst, po prawej mapa, najwyżej 480 px wysokości, z zachowanymi proporcjami i bez przycinania; karty od razu pod spodem, na pełną szerokość. Telefon: nagłówek, mapa na szerokość treści, karty. Kliknięcie otwiera pełny plik SVG. Tak samo na `/new-zealand`, `/patagonia` i `/iceland/trips`.
+
 ### Decyzje techniczne
 
 - 2026-12-26 · S1, S4, S6, S7, S8 to odwołania do istniejących sekcji wspólnych · jedna edycja zmienia wszystkie strony · odrzucone: kopie na stronach.
