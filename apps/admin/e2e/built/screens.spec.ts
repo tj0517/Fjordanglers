@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries, type TestInquiry } from '@fa/db/testing/inquiries'
 import { createRoleTestUser } from '@fa/db/testing/role-user'
-import { SECTIONS } from '../../src/lib/sections'
+import { GROUPS, SECTIONS } from '../../src/lib/sections'
 import { forgetCalls, reactionTo, readCalls, setRoad, signIn, watchFor } from './measure'
 
 const ROAD = 400
@@ -50,6 +50,7 @@ const settled = async (page: Page) => { await expect(skeleton(page)).toHaveCount
 test.describe('a click answers at once', () => {
   test('every item of the menu', async ({ page }) => {
     await openPanel(page, '/today')
+    for (const group of Object.values(GROUPS)) await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: group, exact: true }).click()
     await setRoad(ROAD)
     const slow: string[] = []
     for (const { label } of [...SECTIONS.slice(1), SECTIONS[0]]) {

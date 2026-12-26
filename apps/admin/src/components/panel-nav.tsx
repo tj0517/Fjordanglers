@@ -6,7 +6,7 @@ import { Link } from '@/components/ui/link'
 import { BadgeCheck, Bot, CalendarCheck, ChartColumn, ChevronDown, ChevronRight, Coins, Globe, HeartHandshake, LayoutTemplate, Mail, Mails, MapPin, Megaphone, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, PenLine, Star, Target, Ticket, Users, Wallet, X } from 'lucide-react'
 import type { StaffRole } from '@fa/db/auth/guards'
 import type { CmsLinks } from '@fa/ui/cms/links'
-import { GROUPS, menuFor, sectionAt, type GroupKey, type Section } from '@/lib/sections'
+import { type GroupKey, GROUPS, GROUPS_COOKIE, menuFor, NAV_COOKIE, type Section, sectionAt } from '@/lib/sections'
 import { LogoutButton } from './logout-button'
 import { PanelCms } from './pages/panel-cms'
 import { ReadMarksProvider } from './read-marks'
@@ -34,11 +34,6 @@ const ICONS: Record<Section['href'], typeof Users> = {
 }
 
 const GROUP_ICONS: Record<GroupKey, typeof Users> = { site: Globe, mail: Mails, money: Coins }
-
-/** '1' while the side menu shows icons only. */
-export const NAV_COOKIE = 'fa_nav_folded'
-/** The open groups of the menu, read with openGroupsOf(). */
-export const GROUPS_COOKIE = 'fa_nav_open'
 
 const remember = (cookie: string, value: string) => { document.cookie = `${cookie}=${value}; path=/; max-age=31536000; samesite=lax` }
 

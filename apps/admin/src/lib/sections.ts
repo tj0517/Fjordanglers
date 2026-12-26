@@ -1,5 +1,12 @@
 import type { StaffRole } from '@fa/db/auth/guards'
 
+// The names of the cookies stand here, not beside the menu: on the server an import from a 'use client' file is
+// a reference, not the text, and a cookie compared with it is never found.
+/** '1' while the side menu shows icons only. */
+export const NAV_COOKIE = 'fa_nav_folded'
+/** The open groups of the menu, read with openGroupsOf(). */
+export const GROUPS_COOKIE = 'fa_nav_open'
+
 /** The groups of the menu, in menu order (tj, 2026-12-26). */
 export const GROUPS = { site: 'Site', mail: 'Mail', money: 'Money' } as const
 export type GroupKey = keyof typeof GROUPS

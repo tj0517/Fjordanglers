@@ -4,10 +4,10 @@ import { countToday } from '@fa/core/offers/offer-requests'
 import { createServiceClient } from '@fa/db/server'
 import { EveryAction } from '@/components/every-action'
 import { LogoutButton } from '@/components/logout-button'
-import { GROUPS_COOKIE, NAV_COOKIE, PanelFrame } from '@/components/panel-nav'
+import { PanelFrame } from '@/components/panel-nav'
 import { getPanelAccess } from '@/lib/auth'
 import { panelLinks } from '@/lib/cms/panel-links'
-import { openGroupsOf } from '@/lib/sections'
+import { GROUPS_COOKIE, NAV_COOKIE, openGroupsOf } from '@/lib/sections'
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const access = await getPanelAccess()

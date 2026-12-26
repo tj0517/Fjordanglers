@@ -34,6 +34,7 @@ test.afterEach(async () => {
 })
 
 test('the list, the form and a preview that follows the form and the example client', async ({ page }, info) => {
+  await page.getByRole('button', { name: 'Mail', exact: true }).click()
   await page.getByRole('link', { name: 'Emails' }).first().click()
   await expect(page.getByRole('heading', { name: 'Emails', level: 1 })).toBeVisible()
   for (const title of ['Inquiry received', 'Deposit link', 'Deposit confirmed']) await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
