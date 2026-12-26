@@ -321,7 +321,7 @@ Karta przewodnika to te same liczby w czasie plus historia zapytań. Razem daje 
 
 ### 6.6 `/destinations` — NOWY
 
-Najpilniejszy ekran w całym planie, bo dotyczy jedynego celu z datą 30 IX. Lista destynacji z **checklistą trzech warunków live** (≥ 3 aktywnych przewodników / materiały / opublikowana oferta) i wyraźnym zaznaczeniem, czego brakuje. Metryka i lista zadań to ten sam widok — nie ma sensu osobno liczyć „ile destynacji jest live" i osobno prowadzić listy tego, co zostało do zrobienia.
+Najpilniejszy ekran w całym planie, bo dotyczy jedynego celu z datą 30 IX. Lista destynacji z **checklistą czterech warunków live** (definicja w §7.5, FA-A.41) i wyraźnym zaznaczeniem, czego brakuje. Metryka i lista zadań to ten sam widok — nie ma sensu osobno liczyć „ile destynacji jest live" i osobno prowadzić listy tego, co zostało do zrobienia.
 
 Do tego: przewodnicy na destynację, tygodnie od pierwszego kontaktu do live (mediana i per destynacja), popyt bez podaży — czyli zapytania o kraje, których nie obsługujecie, posortowane malejąco. To ostatnie jest darmową listą kandydatów na kolejne destynacje; dziś te dane leżą w `trip_country` i nikt na nie nie patrzy.
 
@@ -390,7 +390,7 @@ Mianownikiem jest liczba **zrealizowanych** wyjazdów, więc ekran jest tak wiar
 
 | # | Metryka | Definicja i formuła | Źródło | Ekran | Brakuje dziś | Etap |
 |---|---|---|---|---|---|---|
-| M14 | Review rate | `opinie ÷ zrealizowane wyjazdy` w oknie sezonowym; cel 75% | `reviews`, `inquiries.trip_end_date` | Quality | Daty zakończenia wyjazdu (dziś `completed` ustawiane ręcznie) | 4 |
+| M14 | Review rate („Reviews left”) | klienci po wyjeździe z powiązaną opinią ÷ klienci po wyjeździe, tylko wyjazdy od startu Opieki i bez zaliczek zwróconych w całości; pełna definicja pod tabelą M18–M20b (FA-A.41); cel 75% | `inquiries`, `inquiry_care`, `testimonials`, `reviews`, `deposit_refunds` | Quality | — | A |
 | M15 | Odsetek ocen 4+ | `COUNT(rating >= 4) ÷ COUNT(*)`; cel 90% | `reviews` | Quality | — | 4 |
 | M16 | Odsetek wyjazdów z incydentem | `wyjazdy z incydentem ÷ zrealizowane`; cel < 5% | `incidents` | Quality | Tabeli `incidents` (dziś nigdzie nie rejestrowane) | 4 |
 | M17 | Negatywne opinie per przewodnik | `oceny ≤ 2 tego przewodnika ÷ jego wyjazdy`; cel < 5% | `reviews`, `mv_guide_performance` | Guides | Jawnego `reviews.guide_id` | 4 |
@@ -401,10 +401,23 @@ Wszystkie cztery mają w panelu **okno sezonowe z datą odczytu 31 III 2027**, n
 
 | # | Metryka | Definicja i formuła | Źródło | Ekran | Brakuje dziś | Etap |
 |---|---|---|---|---|---|---|
-| M18 | Live destynacje | Liczba destynacji spełniających trzy warunki: ≥ 3 przewodników `active`, materiały, opublikowana oferta; cel 3 do **30 IX** | `mv_destination_status` | Destynacje, Przegląd | Tabel `destinations` i `guide_destinations` | 4 |
-| M19 | Przewodnicy per live destynacja | `COUNT(guide_destinations WHERE status='active')`; min. 3 | `guide_destinations` | Destynacje | j.w. | 4 |
+| M18 | Live destynacje | Liczba krajów „Ready” na ekranie Destinations: cztery warunki, pełna definicja pod tabelą (FA-A.41); cel 3 do **30 IX** | `guides`, `guide_price_entries`, `landing_pages` | Destinations | — | A |
+| M19 | Przewodnicy per destynacja | Przewodnicy `active` z kraju, także ukryci na stronie; Chile i Argentyna razem; min. 3 | `guides` | Destinations | — | A |
 | M20 | Tygodnie od kontaktu do live | `destinations.live_at − first_contact_at`; cel < 6 tygodni | `destinations` | Destynacje | j.w. | 4 |
-| M20b | Popyt bez podaży | Zapytania per `trip_country` bez aktywnej destynacji, malejąco | `inquiries`, `destinations` | Destynacje | Niczego — dane są, brak ekranu | 6 |
+| M20b | Popyt bez podaży („Asked for, not offered”) | Zapytania od początku per kraj, w którym nie ma aktywnego przewodnika, malejąco; kraj z rozmowy, potem z formularza (`tripFacts()`) | `inquiries`, `inquiry_ai_summaries`, `guides` | Destinations | — | A |
+
+**Destinations i Quality (FA-A.41)** — reguły w `packages/core/src/destinations/readiness.ts` i `packages/core/src/quality/rules.ts`, liczone przy każdym otwarciu, nigdzie nie zapisywane:
+
+| Liczba | Definicja |
+|---|---|
+| Ready (kraj) | ≥ 3 przewodników `active` (ukryci na stronie też), ≥ 3 z nich z cennikiem, włączona strona kraju i ≥ 1 włączona strona wyjazdu |
+| Price lists | aktywni przewodnicy z co najmniej jednym wpisem `confirmed`, który nie jest po `valid_to`; wpis na przyszły sezon się liczy |
+| Country page | strona, pod którą prowadzi adres kraju: strona huba albo cel przekierowania (`/iceland` → `/iceland/trips`) |
+| Trip page | każda inna włączona strona kraju; strona oferty tylko przy aktywnej ofercie; stary wygląd oferty się nie liczy |
+| Compare | te same liczby co w Ads dla tego samego okresu (`computeAds()`), bez „Not assigned” |
+| Po wyjeździe | zapytanie Completed albo opłacone z potwierdzonym końcem w przeszłości |
+| Ask for a review, Reviews left | po wyjeździe, od startu Opieki (`predates_care = false`), bez zaliczki zwróconej w całości; „left” = klient ma opinię w Reviews albo ze starego formularza |
+| Guides: Trips / Problems / Reviews | wyjazdy zakończone (także sprzed Opieki) po `assigned_guide_id`; `trip_incidents` po `guide_id`; opinie po przewodniku zapytania, jedna na klienta |
 
 ### 7.6 Binarki i dane zewnętrzne
 

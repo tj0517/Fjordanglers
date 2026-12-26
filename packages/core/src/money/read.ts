@@ -1,8 +1,9 @@
 /**
- * Week, Finances and Ads (FA-A.40): what the owner sees, read behind requireOwner(). SERVER-ONLY. The
+ * Week, Finances and Ads (FA-A.40): what the owner sees, read behind requireOwner(), and the figures of each
+ * country for Destinations (FA-A.41), behind requireStaff(). SERVER-ONLY. The
  * rules are in ./rules.ts and ./screens.ts; this file only reads the rows they need.
  */
-import { requireOwner } from '@fa/db/auth/guards'
+import { requireOwner, requireStaff } from '@fa/db/auth/guards'
 import { PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { warsawToday } from '../inquiries/dates'
@@ -10,8 +11,8 @@ import { eurCents, locationOf, OFFER_STATUSES, warsawDayOf } from '../numbers/fu
 import { addDays, resolvePeriod, type DayRange, type Period, type PeriodInput } from '../numbers/period'
 import { readRates } from './rates'
 import { openRefusals, shownRefunds, twinsOf } from './refunds'
-import { AD_COUNTRIES, adCountryOf, rateBook, type AdCountry, type AdSpend, type FixedFee, type OneOffCost, type Payment, type RateOf, type StripeFee } from './rules'
-import { computeAds, computeMonths, computeWeek, lastFullWeek, type AdsRow, type Goals, type MonthMoney, type Week } from './screens'
+import { AD_COUNTRIES, adCountryOf, depositOf, rateBook, type AdCountry, type AdSpend, type FixedFee, type OneOffCost, type Payment, type RateOf, type StripeFee } from './rules'
+import { computeAds, computeMonths, computeWeek, countryFigures, lastFullWeek, type AdsRow, type CountryFigures, type Goals, type MonthMoney, type Week } from './screens'
 
 type Db = ReturnType<typeof createServiceClient>
 
@@ -37,9 +38,7 @@ async function readPayments(db: Db): Promise<Payment[]> {
     inquiryId: row.id,
     name:      row.angler_name,
     paidAt:    row.deposit_paid_at!,
-    deposit:   row.deposit_amount_cents != null && row.deposit_currency != null
-      ? { cents: row.deposit_amount_cents, currency: row.deposit_currency, eurRate: row.deposit_eur_rate }
-      : null,
+    deposit:   depositOf(row),
     refunds:   shownRefunds(row.deposit_refunds),
     country:   countryOf(row),
     fromAd:    (row.gclid ?? '').trim() !== '',
@@ -170,9 +169,8 @@ export interface Ads {
   campaigns: { name: string; country: AdCountry | null }[]
 }
 
-/** The Ads screen for the period the address asks for. Owner only: throws for anyone else. */
-export async function readAdsScreen(input: PeriodInput): Promise<Ads> {
-  await requireOwner()
+/** The table of Ads, for the screens below. It checks nobody: each caller does. */
+async function readAdsTable(input: PeriodInput) {
   const db = createServiceClient()
   const today = warsawToday()
   const period = resolvePeriod(input, today)
@@ -195,10 +193,33 @@ export async function readAdsScreen(input: PeriodInput): Promise<Ads> {
     payments, ads, rateOf, campaigns,
     inquiries: inquiries.map(i => ({ day: warsawDayOf(i.created_at), country: countryOf(i) })),
   }, period)
+  return { period, rows, ads, campaigns }
+}
+
+/** The Ads screen for the period the address asks for. Owner only: throws for anyone else. */
+export async function readAdsScreen(input: PeriodInput): Promise<Ads> {
+  await requireOwner()
+  const { period, rows, ads, campaigns } = await readAdsTable(input)
   return {
     period, rows,
     noRate:    rows.reduce((sum, r) => sum + r.noRate + r.spend.noRate, 0),
     campaigns: [...new Set(ads.map(a => a.campaign))].map(name => ({ name, country: campaigns.get(name) ?? null }))
       .sort((a, b) => Number(a.country != null) - Number(b.country != null) || a.name.localeCompare(b.name)),
   }
+}
+
+// ─── Compare, on Destinations ─────────────────────────────────────────────────
+
+export interface CountryComparison {
+  period: Period
+  rows:   CountryFigures[]
+  /** As in Ads, of these countries only. */
+  noRate: number
+}
+
+/** The figures of each country, the same as in Ads (FA-A.41). For staff too: no campaign, payment or client leaves this function. */
+export async function readCountryComparison(input: PeriodInput): Promise<CountryComparison> {
+  await requireStaff()
+  const { period, rows } = await readAdsTable(input)
+  return { period, ...countryFigures(rows) }
 }

@@ -91,6 +91,14 @@
       "browser": null,
       "default": "./src/money/write.ts"
     },
+    "./destinations/read": {
+      "browser": null,
+      "default": "./src/destinations/read.ts"
+    },
+    "./quality/read": {
+      "browser": null,
+      "default": "./src/quality/read.ts"
+    },
     "./numbers/read": {
       "browser": null,
       "default": "./src/numbers/read.ts"
