@@ -32,6 +32,7 @@ import PanelLayout from '@/app/(panel)/layout'
 import PagesPage from '@/app/(panel)/pages/page'
 import EditPage from '@/app/(panel)/pages/[id]/page'
 import { GET as openPreview } from '@/app/(panel)/pages/[id]/preview/route'
+import { GET as openPreviewAt } from '@/app/(panel)/pages/preview/route'
 import SectionPage from '@/app/(panel)/pages/[id]/sections/[sectionId]/page'
 import NewSectionPage from '@/app/(panel)/pages/[id]/sections/new/page'
 import WatersPage from '@/app/(panel)/pages/[id]/waters/page'
@@ -76,6 +77,7 @@ async function signInAs({ email, password }: { email: string; password: string }
 
 const params = <T,>(value: T) => ({ params: Promise.resolve(value) })
 const preview = (id: string) => openPreview(new Request(`http://localhost:3420/pages/${id}/preview`), params({ id }))
+const previewAt = (path: string) => openPreviewAt(new Request(`http://localhost:3420/pages/preview?path=${encodeURIComponent(path)}`))
 const told = () => h.site.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string) as unknown)
 
 const NOTHING = {} as never
@@ -164,7 +166,7 @@ describe('RED: an account that is neither admin nor staff', () => {
   })
 
   it('gets no preview link: back to the list, which says why', async () => {
-    for (const open of [() => preview(offer.pageId), async () => { await signInAs(ANGLER); return preview(offer.pageId) }]) {
+    for (const open of [() => preview(offer.pageId), () => previewAt(`/finland/${hidden.slug}`), async () => { await signInAs(ANGLER); return preview(offer.pageId) }]) {
       expect((await open()).headers.get('location')).toBe('http://localhost:3420/pages')
     }
     expect(getLandingPageForAdmin).not.toHaveBeenCalled()
@@ -309,6 +311,13 @@ describe('staff', () => {
     await actions.setLandingSectionVisible((await offer.sectionIds())[0]!, false)
     expect(told()).toHaveLength(1)
     for (const message of told()) expect(cmsRefreshSchema.safeParse(message).success).toBe(true)
+  })
+
+  it('a preview by address, from a card of another preview: to that page\'s own preview link, hidden or not', async () => {
+    const answer = await previewAt(`/finland/${hidden.slug}`)
+    expect([answer.status, answer.headers.get('location')]).toEqual([307, `http://localhost:3420/pages/${hidden.id}/preview`])
+    // Red: an address with no page, and one that is not an address of ours, lead nowhere.
+    for (const path of ['/finland/no-such-page', 'https://example.com', '']) expect((await previewAt(path)).status, path).toBe(404)
   })
 
   it('one click on a preview: a link for that page on the site, never stored', async () => {

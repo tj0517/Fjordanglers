@@ -106,26 +106,17 @@ async function readPageWithContent(db: Db, filter: { id: string } | { offerId: s
   if (error != null) throw new Error(`page: ${error.message}`)
   if (page == null) return null
 
-  const [own, resolved, waters] = await Promise.all([
+  const [own, sharedGuides, waters] = await Promise.all([
     db.from('landing_sections').select('*').eq('page_id', page.id).order('position'),
-    db.from('landing_sections_resolved').select('*').eq('page_id', page.id).eq('type', 'guide_portraits'),
+    db.from('landing_shared_sections').select('id, items').eq('type', 'guide_portraits'),
     db.from('map_water_pages').select('water_id, position').eq('page_id', page.id).order('position'),
   ])
-  for (const read of [own, resolved, waters]) if (read.error != null) throw new Error(`page content: ${read.error.message}`)
+  for (const read of [own, sharedGuides, waters]) if (read.error != null) throw new Error(`page content: ${read.error.message}`)
 
   const sections: SectionContent[] = own.data ?? []
-  // Where a shared "Your guides" has nobody in it, it becomes the copy's own section with the same words, so
-  // that it can hold the offer's guides; one with people in it stays shared (FA-A.33).
-  const words = new Map((resolved.data ?? []).map(s => [s.id, s]))
-  const withOwnGuides = () => (own.data ?? []).map((s): SectionContent => {
-    const shown = s.shared_section_id != null ? words.get(s.id) : undefined
-    if (shown == null || referencedIds(shown.items).guideIds.length > 0) return s
-    return {
-      ...s, shared_section_id: null, eyebrow: shown.eyebrow, heading: shown.heading, subtitle: shown.subtitle,
-      body: shown.body, items: shown.items ?? [], form_texts: shown.form_texts ?? {},
-    }
-  })
-  return { page, sections, withOwnGuides, waters: waters.data ?? [] }
+  // Shared "Your guides" sections with people of their own: a copy of an offer's page adds nobody there.
+  const peopled = new Set((sharedGuides.data ?? []).filter(s => referencedIds(s.items).guideIds.length > 0).map(s => s.id))
+  return { page, sections, peopled, waters: waters.data ?? [] }
 }
 type Source = NonNullable<Awaited<ReturnType<typeof readPageWithContent>>>
 
@@ -173,7 +164,7 @@ export async function createPageFromOffer(by: CmsWriter, input: NewPageFromOffer
     const guideIds = guides.map(g => g.id)
     const row = { hub_slug: hubSlug, slug }
     if (source != null) {
-      return create(by, db, { ...copiedFields(source, hubSlug), ...row }, copiedSections(source.withOwnGuides(), guideIds), source)
+      return create(by, db, { ...copiedFields(source, hubSlug), ...row }, copiedSections(source.sections, guideIds, source.peopled), source)
     }
     const hours = offer.response_sla_hours
     return create(by, db, {
@@ -188,7 +179,7 @@ export async function createPageFromOffer(by: CmsWriter, input: NewPageFromOffer
       cta_label: offer.offer_mode === 'custom' ? 'Plan your trip' : 'Check availability',
       cta_href: FORM_LINK,
       back_href: `/${hubSlug}`,
-    }, copiedSections(offerStartingSections({ currency: offer.currency, responseSlaHours: hours }), guideIds), null)
+    }, copiedSections(offerStartingSections({ currency: offer.currency }), guideIds), null)
   })
 }
 
@@ -220,7 +211,7 @@ export async function duplicatePage(by: CmsWriter, input: NewPageCopy): Promise<
     const { kind, experience_id: offerId } = source.page
     const guideIds = kind !== 'experience' || offerId == null ? null : (await offerShownGuides(db, offerId)).map(g => g.id)
     return create(by, db, { ...copiedFields(source, hubSlug), hub_slug: hubSlug, slug },
-      copiedSections(guideIds == null ? source.sections : source.withOwnGuides(), guideIds), source)
+      copiedSections(source.sections, guideIds, source.peopled), source)
   })
 }
 

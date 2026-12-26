@@ -6,8 +6,9 @@
  * only content and layout (docs/tasks/FA-7.13.md). So the data layer hands the route a copy of the
  * page whose sections carry the offer's numbers, filled in here, in memory, on every render — nothing
  * here is ever written back to `landing_sections`:
- *   - `offer_summary`: the sidebar's "from" price = the hub card's (`offerFromPrice`); a stored price
- *     is overwritten, an offer with no price shows none;
+ *   - `offer_summary`: the box's "From" price = the hub card's (`offerFromPrice`); it overwrites a
+ *     stored one. An offer with no price leaves the box the price typed in the panel (FA-7.25: the
+ *     price of /experiences/half-and-full-day-trips is known only on the page), else "Price on request";
  *   - `guide_portraits`: the guides chosen in the section; where nobody is chosen, the offer's shown guides
  *     (`experience_guides`), in their order (FA-A.33) — the latter on the offer's own page only: a page at
  *     /<hub>/<slug> never takes them (FA-A.31);
@@ -67,10 +68,9 @@ function withOfferData(section: LandingSection, offer: CmsOffer, from: OfferFrom
       const items = Array.isArray(section.items) ? section.items : []
       const first = asRecord(items[0])
       const summary = {
-        facts: [], promises: [], price_label: null, price_unit: null, cta_note: null, footnote: null,
+        facts: [], price_unit: null, cta_note: null, footnote: null,
         ...first,
-        price_from_cents: from?.cents ?? null,
-        currency: from?.currency ?? offer.currency,
+        ...(from != null ? { price_from_cents: from.cents, currency: from.currency } : { currency: first.currency ?? offer.currency }),
       }
       return { ...section, items: [summary] }
     }

@@ -4,6 +4,7 @@
  */
 import type { Json } from '../../database.types'
 import { referencedIds } from './section-types'
+import { SHARED_SECTION_IDS } from './shared-section-types'
 
 export const PAGE_SLUG_MAX = 60
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -44,7 +45,7 @@ export function clip(text: string, max: number): string {
 
 // ─── Sections ────────────────────────────────────────────────────────────────
 
-/** A section as it is stored; a shared one holds no content of its own. */
+/** A section as it is stored; a shared one holds no content of its own, or only its guides / questions (FA-7.25). */
 export type SectionContent = {
   type: string
   position: number
@@ -68,11 +69,9 @@ const section = (type: string, position: number, own: Partial<SectionContent> = 
 const SECTION_CURRENCIES = new Set(['USD', 'EUR', 'ISK', 'GBP', 'NOK', 'SEK', 'NZD'])
 const PRICE_HEADING = { eyebrow: 'Money', heading: 'Price' }
 
-const summary = (currency: string, answerHours: number): Partial<SectionContent> => ({
+const summary = (currency: string): Partial<SectionContent> => ({
   items: [{
     facts: [],
-    promises: ['Inquiry is free and non-binding', 'Deposit only after you accept the offer', `We answer within ${answerHours} h`],
-    price_label: null,
     price_from_cents: null,
     currency: SECTION_CURRENCIES.has(currency) ? currency : 'USD',
     price_unit: null,
@@ -81,23 +80,32 @@ const summary = (currency: string, answerHours: number): Partial<SectionContent>
   }],
 })
 
-/** The default set of an offer's page: the summary with the three v2 promises, guides, price table, form. */
-export function offerStartingSections(offer: { currency: string; responseSlaHours: number }): SectionContent[] {
+const shared = (type: string, position: number, id: string) => section(type, position, { shared_section_id: id })
+
+/**
+ * An offer's page starts as the pattern's trip page (FA-7.25): the price box, who takes you out, the
+ * offer's price table, booking, good to know, the form. The shared texts are references, so they are the
+ * same as everywhere; the guides and the page's own questions are added on the page.
+ */
+export function offerStartingSections(offer: { currency: string }): SectionContent[] {
   return [
-    section('offer_summary', 0, summary(offer.currency, offer.responseSlaHours)),
-    section('guide_portraits', 1),
+    section('offer_summary', 0, summary(offer.currency)),
+    shared('guide_portraits', 1, SHARED_SECTION_IDS.guides),
     section('offer_prices', 2, PRICE_HEADING),
-    section('inquiry_form', 3),
+    shared('step_cards', 3, SHARED_SECTION_IDS.booking),
+    shared('faq', 4, SHARED_SECTION_IDS.faq),
+    section('inquiry_form', 5),
   ]
 }
 
-/** A blank page: the same without an offer, so the price list is filled in by hand. */
+/** A blank page: the same without an offer. Its price is typed into the box; until then it says “Price on request”. */
 export function blankStartingSections(): SectionContent[] {
   return [
-    section('offer_summary', 0, summary('USD', 24)),
-    section('guide_portraits', 1),
-    section('price_list', 2, PRICE_HEADING),
-    section('inquiry_form', 3),
+    section('offer_summary', 0, summary('USD')),
+    shared('guide_portraits', 1, SHARED_SECTION_IDS.guides),
+    shared('step_cards', 2, SHARED_SECTION_IDS.booking),
+    shared('faq', 3, SHARED_SECTION_IDS.faq),
+    section('inquiry_form', 4),
   ]
 }
 
@@ -119,19 +127,21 @@ function withoutStoredPrice(items: Json): Json {
  * The sections of a copy, in the source's order (FA-A.33: a page under a country has no offer). A shared
  * section stays shared; the offer's price table becomes an empty list to fill in by hand (tj, 2026-12-19).
  * `offerGuides`: when an offer's page is copied, the offer's guides. They fill a "Your guides" nobody was
- * chosen in, as that page draws them; a shared one passed here has its people in the shared row.
+ * chosen in, as that page draws them — a shared one too (FA-7.25: it keeps the shared words and gets its
+ * own guides); `peopled` names the shared sections that have people of their own.
  */
-export function copiedSections(source: readonly SectionContent[], offerGuides: readonly string[] | null): SectionContent[] {
+export function copiedSections(source: readonly SectionContent[], offerGuides: readonly string[] | null, peopled: ReadonlySet<string> = new Set()): SectionContent[] {
   return [...source]
     .sort((a, b) => a.position - b.position)
     .map((s, position): SectionContent => {
       if (s.type === 'offer_prices') {
         return section('price_list', position, { visible: s.visible, background: s.background, eyebrow: s.eyebrow, heading: s.heading })
       }
-      if (s.shared_section_id != null) return { ...s, position }
-      if (s.type === 'guide_portraits' && offerGuides != null && referencedIds(s.items).guideIds.length === 0) {
+      const nobody = referencedIds(s.items).guideIds.length === 0 && (s.shared_section_id == null || !peopled.has(s.shared_section_id))
+      if (s.type === 'guide_portraits' && offerGuides != null && nobody) {
         return { ...s, position, items: offerGuides.map(guide_id => ({ guide_id })) }
       }
+      if (s.shared_section_id != null) return { ...s, position }
       const items = withoutOffers(s.items)
       return { ...s, position, items: s.type === 'offer_summary' && offerGuides != null ? withoutStoredPrice(items) : items }
     })
