@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { getLandingPageForAdmin, listLandingRefOptions } from '@fa/db/landing-admin'
 import { getSharedSectionForAdmin } from '@fa/db/landing-shared'
 import { toFormValue } from '@fa/db/shared/landing/editor'
+import { OWN_LIST_SECTION_TYPES } from '@fa/db/shared/landing/shared-section-types'
 import { SectionEditorPage } from '../section-editor-page'
 import type { CmsLinks } from '../links'
 
@@ -10,8 +11,13 @@ export async function SectionScreen({ links, id, sectionId, added }: { links: Cm
   const page = await getLandingPageForAdmin(id)
   const section = page?.sections.find(s => s.id === sectionId)
   if (page == null || section == null) notFound()
-  // FA-7.12: a section drawing a shared section edits only its background and visibility here.
+  // FA-7.12: a section drawing a shared section edits only its background and visibility here, and (FA-7.25)
+  // its own guides / questions — the rows the page draws before the shared section's.
   const shared = section.sharedSectionId != null ? await getSharedSectionForAdmin(section.sharedSectionId) : null
+
+  const drawn = Array.isArray(section.items) ? section.items : []
+  const sharedCount = Array.isArray(shared?.items) ? shared.items.length : 0
+  const ownItems = OWN_LIST_SECTION_TYPES.has(section.type) ? toFormValue(drawn.slice(0, drawn.length - sharedCount)) : null
 
   return (
     <SectionEditorPage
@@ -22,7 +28,7 @@ export async function SectionScreen({ links, id, sectionId, added }: { links: Cm
       sectionId={section.id}
       type={section.type}
       note={added === '1' ? 'Section added (hidden). Tick “Section is shown on the page” when it is ready.' : undefined}
-      shared={shared == null ? undefined : { id: shared.id, name: shared.name, heading: shared.heading, usedOnCount: shared.usedOn.length }}
+      shared={shared == null ? undefined : { id: shared.id, name: shared.name, heading: shared.heading, usedOnCount: shared.usedOn.length, ownItems }}
       initial={{
         background: section.background,
         visible: section.visible,

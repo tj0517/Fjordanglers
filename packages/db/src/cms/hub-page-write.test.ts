@@ -95,7 +95,7 @@ describe('from an experience', () => {
     }
   })
 
-  it('a shared “Your guides” with people in it stays shared; an empty one becomes the copy’s own, with the offer’s guides', async () => {
+  it('a shared “Your guides” with people in it stays shared; with an empty one the copy keeps the shared words and gets the offer’s guides (FA-7.25)', async () => {
     const shared = randomUUID()
     const { error } = await db.from('landing_shared_sections').insert({ id: shared, name: `Guides ${tag}`, type: 'guide_portraits', heading: 'Shared words', items: [{ guide_id: OTHER_GUIDE }] })
     expect(error).toBeNull()
@@ -106,8 +106,8 @@ describe('from an experience', () => {
       expect((await sections(kept))[0]).toMatchObject({ shared_section_id: shared, items: [] })
       await db.from('landing_shared_sections').update({ items: [] }).eq('id', shared)
       const filled = await ok(createPageFromOffer(by(), { hubSlug: 'patagonia', slug: slug('unshared'), offerId: patagonia.offerId }))
-      expect((await sections(filled))[0]).toMatchObject({ shared_section_id: null, heading: 'Shared words', items: [{ guide_id: SEED_GUIDE }] })
-      await db.from('landing_pages').delete().eq('id', kept)
+      expect((await sections(filled))[0]).toMatchObject({ shared_section_id: shared, heading: null, items: [{ guide_id: SEED_GUIDE }] })
+      await db.from('landing_pages').delete().in('id', [kept, filled])
     } finally {
       await db.from('landing_sections').update({ shared_section_id: null }).eq('page_id', patagonia.pageId).eq('type', 'guide_portraits')
       await db.from('landing_shared_sections').delete().eq('id', shared)
@@ -117,7 +117,7 @@ describe('from an experience', () => {
   it('an offer with no page of its own: the default set, with a price list to fill in', async () => {
     const { data: offer } = await db.from('experience_pages').select('id').eq('status', 'active').eq('country', 'Norway').neq('id', norway.offerId).limit(1).single()
     const id = await ok(createPageFromOffer(by(), { hubSlug: 'norway', slug: slug('default'), offerId: offer!.id }))
-    expect(await types(id)).toEqual(['offer_summary', 'guide_portraits', 'price_list', 'inquiry_form'])
+    expect(await types(id)).toEqual(['offer_summary', 'guide_portraits', 'price_list', 'step_cards', 'faq', 'inquiry_form'])
     expect(await page(id)).toMatchObject({ experience_id: null, location: null, back_href: '/norway', cta_href: '#zapytanie' })
   })
 
@@ -137,7 +137,7 @@ describe('blank', () => {
   it('has its title from the address, a price list to fill in and no offer', async () => {
     const id = await ok(createBlankPage(by(), { hubSlug: 'finland', slug: slug('blank') }))
     expect(await page(id)).toMatchObject({ h1: `T blank ${tag}`, experience_id: null, visible: false })
-    expect(await types(id)).toEqual(['offer_summary', 'guide_portraits', 'price_list', 'inquiry_form'])
+    expect(await types(id)).toEqual(['offer_summary', 'guide_portraits', 'step_cards', 'faq', 'inquiry_form'])
   })
 
   it.each([['taken', 'patagonia'], ['preview', 'patagonia'], ['Bad Slug', 'patagonia'], ['fine', 'atlantis']])('RED: address “%s” under %s', async (name, hubSlug) => {
@@ -271,7 +271,7 @@ describe('publish, hide, delete', () => {
     await setPagePublic(by(), id, false)
     expect(await deletePage(by(), id)).toMatchObject({ success: true, changed: true })
     expect(await page(id)).toBeNull()
-    expect((await audit(id)).at(-1)).toMatchObject({ operation: 'DELETE', changed_by: staff.id, old_data: { slug: slug('gone'), sections: expect.arrayContaining([expect.objectContaining({ type: 'price_list' })]) } })
+    expect((await audit(id)).at(-1)).toMatchObject({ operation: 'DELETE', changed_by: staff.id, old_data: { slug: slug('gone'), sections: expect.arrayContaining([expect.objectContaining({ type: 'step_cards' })]) } })
     const retired = async () => (await db.from('landing_retired_addresses').select('slug').eq('slug', slug('gone'))).data
     expect(await retired()).toHaveLength(1)
     await setPagePublic(by(), await ok(createBlankPage(by(), { hubSlug: 'patagonia', slug: slug('gone') })), true)

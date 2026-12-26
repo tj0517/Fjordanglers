@@ -645,7 +645,7 @@ describe('a page without a sidebar — full width, full grids', () => {
 
   it('a page with a sidebar keeps the same sections in its column, two cards a row (unchanged)', () => {
     const { container } = render(<LandingPageView page={page([
-      section('offer_summary', { items: [{ facts: ['1 day'], promises: ['We answer within 24 h'], price_label: 'From', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
+      section('offer_summary', { items: [{ facts: ['1 day'], price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
       icons, steps(4),
     ])} />)
     expect(grid(container, 'step_cards')).not.toContain('grid-cols-4')

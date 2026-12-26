@@ -115,7 +115,7 @@ describe('create → switch to new → back to old', () => {
     expect(state?.page?.visible).toBe(false)
     expect(state?.problems).toEqual([])
     const { data: sections } = await createServiceClient().from('landing_sections').select('type, position').eq('page_id', state!.page!.id).order('position')
-    expect(sections?.map(s => s.type)).toEqual(['offer_summary', 'guide_portraits', 'offer_prices', 'inquiry_form'])
+    expect(sections?.map(s => s.type)).toEqual(['offer_summary', 'guide_portraits', 'offer_prices', 'step_cards', 'faq', 'inquiry_form'])
     expect(await getExperienceRouting(OFFERS.fixed.slug)).toMatchObject({ cmsLive: false, experienceId: OFFERS.fixed.id })
     expect(await getExperienceCmsPage(OFFERS.fixed.slug, OFFERS.fixed.id)).toBeNull()
     expect((await getExperienceCmsStates())[OFFERS.fixed.id]).toBe('hidden')

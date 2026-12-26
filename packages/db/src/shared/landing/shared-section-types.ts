@@ -27,3 +27,22 @@ export const NON_SHAREABLE_SECTION_TYPES: ReadonlyMap<string, string> = new Map(
 export function sharingRefusal(type: string): string | null {
   return NON_SHAREABLE_SECTION_TYPES.get(type) ?? null
 }
+
+/**
+ * Types whose page may add its own list to a shared section (FA-7.25): the words are shared, the
+ * guides / questions are the page's and are drawn before the shared ones. The database enforces the
+ * same two types (CHECK landing_sections_shared_has_no_content) and merges the lists
+ * (landing_sections_resolved).
+ */
+export const OWN_LIST_SECTION_TYPES: ReadonlySet<string> = new Set(['guide_portraits', 'faq'])
+
+/** The shared sections every page of the pattern uses; migration 20261226200000 puts them in every database. */
+export const SHARED_SECTION_IDS = {
+  suggestion: '66ca8947-2d2d-46d2-90a5-d88dd2c4459e',
+  booking: '72c0eef1-0559-4d95-ba28-705f4b4507a3',
+  guides: 'b16e1ca8-af1f-4c58-80b4-8145663397d9',
+  faq: '9ee01f3a-f9b3-4958-84e8-f468b7666b0c',
+  whyGuide: '2a802178-d1f2-468b-9320-13d107693f26',
+  stay: '451b6d6f-d88c-42c2-9869-2162572bd8ef',
+  notSure: '921d3dfd-23e1-4bf3-8f75-2d4c797d6033',
+} as const

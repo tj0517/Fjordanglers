@@ -27,6 +27,7 @@ import { env } from './env'
 import { authorizePreview, type PreviewGrant } from './cms/preview-link'
 import { getHubCountries, getHubForSlug } from './shared/destinations'
 import {
+  guideNamesOnPage,
   landingPageFromRows,
   landingPageAddressOf,
   landingPagePath,
@@ -452,11 +453,12 @@ async function withRefs(db: SupabaseClient<Database>, page: LandingPage): Promis
       .eq('is_hidden', false)
     if (error != null) throw new Error(`[landing refs] guides: ${error.message}`)
     const byId = new Map((data ?? []).map(g => [g.id, g]))
+    const ownNames = guideNamesOnPage(page.sections)
     for (const id of guideIds) {
       const g = byId.get(id)
       if (g == null) continue
       const city = g.city?.trim() ?? ''
-      guides[id] = { id, firstName: guideFirstName(g.full_name), base: city === '' ? null : city, photo: g.avatar_url }
+      guides[id] = { id, firstName: ownNames.get(id) ?? guideFirstName(g.full_name), base: city === '' ? null : city, photo: g.avatar_url }
     }
     for (const [offerId, guideId] of offerGuide) {
       const g = byId.get(guideId)
