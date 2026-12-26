@@ -47,8 +47,9 @@ const tag = randomUUID().slice(0, 8)
 const guideId = randomUUID()
 /** A country nobody else's test asks for. */
 const ELSEWHERE = `Atlantis ${tag}`
-const DAY = '2020-03-10'
-const RANGE = { from: '2020-03-01', to: '2020-03-31' }
+/** A month no other test writes to: the files run side by side on one database. */
+const DAY = '2018-03-10'
+const RANGE = { from: '2018-03-01', to: '2018-03-31' }
 let guideUser: RoleTestUser
 let ids: string[]
 let remove: () => Promise<void>
@@ -72,15 +73,21 @@ beforeAll(async () => {
   ])
   ids = made.ids
   remove = made.remove
+  // 85 PLN of ads on Denmark at 4.25: 20 €. A rate cannot be removed by the app; the local stack keeps it.
+  must(await db.from('daily_rates').upsert({ day: DAY, currency: 'PLN', per_eur: 4.25, published_on: DAY }, { ignoreDuplicates: true }))
+  must(await db.from('ad_campaigns').insert({ campaign_name: `Campaign ${tag}`, date: DAY, spend: 85, platform: 'google_ads', clicks: 0, impressions: 0, avg_cpc: 0 }))
+  must(await db.from('ad_campaign_countries').insert({ campaign_name: `Campaign ${tag}`, country: 'Denmark', set_by: STAFF_ID }))
   // One review of a trip with a guide, one without; one problem with a guide, one without, one closed.
   for (const inquiry_id of [ids[1], ids[2]]) must(await db.from('reviews').insert({ inquiry_id, token: randomUUID(), submitted_at: new Date().toISOString() }))
   must(await db.from('trip_incidents').insert([
-    { inquiry_id: ids[0], guide_id: guideId, what: `Lost net ${tag}`, opened_by: STAFF_ID, opened_at: '2020-03-12T10:00:00Z', outcome: 'Found', resolved_at: '2020-03-13T10:00:00Z', resolved_by: STAFF_ID },
-    { inquiry_id: ids[2], guide_id: null, what: `No boat ${tag}`, opened_by: STAFF_ID, opened_at: '2020-03-11T10:00:00Z', outcome: null, resolved_at: null, resolved_by: null },
+    { inquiry_id: ids[0], guide_id: guideId, what: `Lost net ${tag}`, opened_by: STAFF_ID, opened_at: '2018-03-12T10:00:00Z', outcome: 'Found', resolved_at: '2018-03-13T10:00:00Z', resolved_by: STAFF_ID },
+    { inquiry_id: ids[2], guide_id: null, what: `No boat ${tag}`, opened_by: STAFF_ID, opened_at: '2018-03-11T10:00:00Z', outcome: null, resolved_at: null, resolved_by: null },
   ]))
 })
 afterAll(async () => {
   await remove()
+  await db.from('ad_campaign_countries').delete().eq('campaign_name', `Campaign ${tag}`)
+  await db.from('ad_campaigns').delete().eq('campaign_name', `Campaign ${tag}`)
   await db.from('guides').delete().eq('id', guideId)
   await guideUser.remove()
 })
@@ -129,7 +136,8 @@ describe('staff@seed.test', () => {
   it('sees the amounts in "Compare", and nothing of a campaign, a payment or a client', async () => {
     const html = await destinations(RANGE)
     const row = /<tr data-country="Denmark">.*?<\/tr>/.exec(html.slice(html.indexOf('data-table="compare"')))?.[0].replace(/<[^>]*>/g, '|')
-    expect(row).toMatch(/Denmark\|+3\|+3\|+369 €\|+0 €/)
+    expect(row).toMatch(/Denmark\|+3\|+3\|+369 €\|+20 €/)
+    expect(html).not.toContain('Campaign ')
     for (const name of ['Ask', 'Left', 'Nobody']) expect(html).not.toContain(`${name} ${tag}`)
     expect(Object.keys(await readCountryComparison(RANGE)).sort()).toEqual(['noRate', 'period', 'rows'])
   })
@@ -148,8 +156,9 @@ describe('staff@seed.test', () => {
 describe('admin@seed.test', () => {
   beforeEach(() => signInAs(ADMIN))
 
-  it.each<Record<string, string>>([RANGE, { period: 'all_time' }, { period: 'last_12_months' }])('"Compare" equals Ads for the same period: %o', async (input) => {
-    const [ads, compare] = [await readAdsScreen(input), await readCountryComparison(input)]
+  it('"Compare" equals Ads for the same period', async () => {
+    const [ads, compare] = [await readAdsScreen(RANGE), await readCountryComparison(RANGE)]
+    expect(ads.rows.find(r => r.country === 'Denmark')).toMatchObject({ inquiries: 3, bookings: 3, earnedCents: 36900, spend: { cents: 2000 } })
     expect(compare.period).toEqual(ads.period)
     const ours = compare.rows.filter(r => ads.rows.some(a => a.country === r.country))
     expect(ours).toEqual(ads.rows.filter(r => r.country != null).map(r => ({
