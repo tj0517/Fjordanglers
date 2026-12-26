@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { CONVERSATIONS_PAGE, type ArchivedConversation, type ArchivedPerson, type ImportItem } from '@fa/db/archive/screen'
 import { CARD } from '@/components/ui/controls'
 import { EmptyState } from '@/components/ui/states'

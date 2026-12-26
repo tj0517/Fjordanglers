@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import {
@@ -24,9 +24,9 @@ function failed(error: unknown, where: string): SaveResult {
   return refused('Not saved. Please try again.')
 }
 
-function refresh(inquiryId: string) {
-  revalidatePath('/inquiries')
-  revalidatePath(`/inquiries/${inquiryId}`)
+async function refresh(inquiryId: string): Promise<void> {
+  await dataChanged('/inquiries')
+  await dataChanged(`/inquiries/${inquiryId}`)
 }
 
 export type DraftAnswer = SaveResult | { ok: false; reason: 'open'; message: string; facts: OfferFacts }
@@ -53,10 +53,10 @@ export async function draftOffer(input: unknown): Promise<DraftAnswer> {
     const result = await draftCardOffer(createServiceClient(), inquiryId, facts, {
       expectedOfferId, actor: { kind: 'admin', id: userId },
     }, offerDeps(inquiryId))
-    refresh(inquiryId)
+    await refresh(inquiryId)
     return result.kind === 'saved' ? { ok: true } : { ok: false, reason: 'open', message: result.message, facts: result.facts }
   } catch (error) {
-    refresh(inquiryId)
+    await refresh(inquiryId)
     return failed(error, 'draft')
   }
 }
@@ -73,7 +73,7 @@ export async function saveOffer(input: unknown): Promise<SaveResult> {
   } catch (error) {
     return failed(error, 'save')
   } finally {
-    refresh(inquiryId)
+    await refresh(inquiryId)
   }
 }
 
@@ -99,6 +99,6 @@ export async function createLink(input: unknown): Promise<LinkAnswer> {
     console.error('[admin/offers] creating the link failed:', error instanceof Error ? error.message : error)
     return { ok: false, reason: 'refused', message: 'The link could not be created. Please try again.' }
   } finally {
-    refresh(inquiryId)
+    await refresh(inquiryId)
   }
 }

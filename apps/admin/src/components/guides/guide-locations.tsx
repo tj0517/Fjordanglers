@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { GuideLocation } from '@fa/db/locations/read'
 import { rankText } from '@/lib/location-text'
 import { FIELD_GRID } from './field-grid'

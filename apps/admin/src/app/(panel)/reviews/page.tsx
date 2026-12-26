@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { Plus } from 'lucide-react'
 import { anglerCountryName } from '@fa/db/shared/angler-countries'
 import { listTestimonialsForAdmin } from '@fa/db/testimonials'

@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { requireStaff } from '@fa/db/auth/guards'
 import { saveEmailTemplate } from '@fa/db/email-templates'
 import { emailPreviewInputSchema, emailSaveInputSchema } from '@fa/db/shared/email-templates/preview'
@@ -33,8 +33,8 @@ export async function saveEmailTexts(input: unknown): Promise<EmailSaveResult> {
     console.error('[admin/emails] save failed:', error instanceof Error ? error.message : error)
     return { ok: false, message: NOT_SAVED, errors: {} }
   }
-  revalidatePath('/emails')
-  revalidatePath(`/emails/${parsed.data.key}`)
+  await dataChanged('/emails')
+  await dataChanged(`/emails/${parsed.data.key}`)
   return { ok: true }
 }
 

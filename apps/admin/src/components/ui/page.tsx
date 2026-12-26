@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { EYEBROW } from './controls'
 
 /** One step of the path in the top bar; the last one has no link. */

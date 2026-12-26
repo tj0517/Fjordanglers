@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
 import {
@@ -36,9 +36,9 @@ function failed(what: string, error: unknown): No {
   console.error(`[admin/newsletter] ${what} failed:`, error instanceof Error ? error.message : error)
   return no(TRY_AGAIN)
 }
-function refresh(id?: string) {
-  revalidatePath('/newsletter')
-  if (id != null) revalidatePath(`/newsletter/${id}`)
+async function refresh(id?: string): Promise<void> {
+  await dataChanged('/newsletter')
+  if (id != null) await dataChanged(`/newsletter/${id}`)
 }
 
 const cut = (value: string, max: number) => {
@@ -75,7 +75,7 @@ export async function startNewsletter(input: unknown): Promise<Made> {
     const checked = newsletterDraftSchema.safeParse(draft)
     if (!checked.success) return no('This post cannot be copied. Start without a post.')
     const id = await createNewsletter(checked.data, userId)
-    refresh()
+    await refresh()
     return { ok: true, id }
   } catch (error) {
     return failed('start', error)
@@ -136,7 +136,7 @@ export async function scheduleNewsletter(input: unknown): Promise<Done> {
   if (!parsed.success || at == null) return no('Choose a day and a time.')
   const { id } = parsed.data
   const result = await askNewsletterSite({ op: 'schedule', actorId: userId, id, at }, doneAnswerSchema)
-  refresh(id)
+  await refresh(id)
   return result ?? no('Not scheduled as far as we know. Look at the list before you try again.')
 }
 
@@ -146,7 +146,7 @@ export async function sendNewsletter(input: unknown): Promise<Done> {
   if (!parsed.success) return no(TRY_AGAIN)
   const { id } = parsed.data
   const result = await askNewsletterSite({ op: 'send', actorId: userId, id }, doneAnswerSchema, 290_000)
-  refresh(id)
+  await refresh(id)
   // No answer says nothing about the mail; the row does, once the site is done with it.
   return result ?? no('We did not hear back, so it may have gone out. Look at the list in a few minutes before you try again.')
 }
@@ -171,7 +171,7 @@ async function withRow(input: unknown, what: string, change: (id: string, userId
   if (!parsed.success) return no(TRY_AGAIN)
   try {
     const done = await change(parsed.data.id, userId)
-    refresh(parsed.data.id)
+    await refresh(parsed.data.id)
     return done ? { ok: true } : no(GONE)
   } catch (error) {
     return failed(what, error)
@@ -187,7 +187,7 @@ export async function copyNewsletter(input: unknown): Promise<Made> {
     const row = await getNewsletter(parsed.data.id)
     if (row?.content == null) return no('This newsletter cannot be copied.')
     const id = await createNewsletter({ subject: row.subject, inboxText: row.inboxText, signature: row.signature, content: row.content }, userId)
-    refresh()
+    await refresh()
     return { ok: true, id }
   } catch (error) {
     return failed('copy', error)
@@ -204,6 +204,6 @@ export async function saveFooter(input: unknown): Promise<Done> {
   } catch (error) {
     return { ...failed('footer', error), message: 'Not saved. Please try again.' }
   }
-  refresh()
+  await refresh()
   return { ok: true }
 }

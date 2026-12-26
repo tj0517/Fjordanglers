@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { OfferToPrepare, Today } from '@fa/core/offers/offer-requests'
 import { offerCardPath, type DeadlineGroup } from '@fa/core/offers/request-text'
 import { TodayCountIs } from '@/components/panel-nav'

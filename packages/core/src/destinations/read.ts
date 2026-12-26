@@ -4,7 +4,7 @@
  */
 import { requireStaff } from '@fa/db/auth/guards'
 import { listGuideNames } from '@fa/db/guides/names'
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { warsawToday } from '../inquiries/dates'
 import { experienceCountriesOf } from '../inquiries/experience-lookup'
@@ -23,13 +23,13 @@ export async function readDestinations(): Promise<Destinations> {
   const db = createServiceClient()
   const [names, guideRows, prices, pages, inquiries] = await Promise.all([
     listGuideNames(),
-    readAll(after => db.from('guides').select('id, country, status').gt('id', after).order('id').limit(PAGE)),
-    readAll(after => db.from('guide_price_entries').select('id, guide_id, state, valid_to').eq('state', 'confirmed').gt('id', after).order('id').limit(PAGE)),
-    readAll(after => db.from('landing_pages').select('id, h1, kind, hub_slug, slug, visible, experience_pages(status)').gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('guides').select('id, country, status', COUNTED).gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('guide_price_entries').select('id, guide_id, state, valid_to', COUNTED).eq('state', 'confirmed').gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('landing_pages').select('id, h1, kind, hub_slug, slug, visible, experience_pages(status)', COUNTED).gt('id', after).order('id').limit(PAGE)),
     // The same facts as the Inquiries list.
     readAll(after => db.from('inquiries')
       .select(`id, trip_country, party_size, trip_length, brief, trip_id, experience_page_id,
-        details:inquiry_trip_details(confirmed_party_size), ai:inquiry_ai_summaries(trip_location, trip_party_size, trip_days)`)
+        details:inquiry_trip_details(confirmed_party_size), ai:inquiry_ai_summaries(trip_location, trip_party_size, trip_days)`, COUNTED)
       .gt('id', after).order('id').limit(PAGE)),
   ])
   const experienceCountries = await experienceCountriesOf(inquiries)

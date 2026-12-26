@@ -4,7 +4,7 @@
  * SERVER-ONLY and guarded by the caller: requireStaff() first, then these functions with that person's
  * id. The tables and the bucket are closed to every browser role.
  */
-import { PAGE, readAll } from '../read-all'
+import { COUNTED, PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 import type { Json } from '../database.types'
 
@@ -158,7 +158,7 @@ export async function sharedConversations(channel: string, dedupKeys: string[]):
 export async function emailsWithoutId() {
   const db = createServiceClient()
   const rows = await readAll(after => db.from('archive_messages')
-    .select('id, direction, occurred_at, subject, body, archive_conversations!inner(match_key, channel)')
+    .select('id, direction, occurred_at, subject, body, archive_conversations!inner(match_key, channel)', COUNTED)
     .eq('archive_conversations.channel', 'email').is('external_id', null).gt('id', after).order('id').limit(PAGE), archiveError)
   return rows.map(r => ({
     id: r.id, address: r.archive_conversations.match_key, direction: r.direction, at: new Date(r.occurred_at), subject: r.subject, body: r.body,
@@ -181,10 +181,10 @@ export async function finishImport(importId: string, result: {
 export async function readPeople() {
   const db = createServiceClient()
   const [guides, contacts, details, inquiries] = await Promise.all([
-    readAll(after => db.from('guides').select('id, full_name, user_id, invite_email, instagram_url').gt('id', after).order('id').limit(PAGE), archiveError),
+    readAll(after => db.from('guides').select('id, full_name, user_id, invite_email, instagram_url', COUNTED).gt('id', after).order('id').limit(PAGE), archiveError),
     db.from('guide_contacts').select('guide_id, phone_e164'),
     db.from('guide_private').select('guide_id, email, invite_email, phone, whatsapp'),
-    readAll(after => db.from('inquiries').select('id, angler_name, angler_email, angler_phone, angler_country, created_at').gt('id', after).order('id').limit(PAGE), archiveError),
+    readAll(after => db.from('inquiries').select('id, angler_name, angler_email, angler_phone, angler_country, created_at', COUNTED).gt('id', after).order('id').limit(PAGE), archiveError),
   ])
   if (contacts.error != null) throw archiveError(contacts.error)
   if (details.error != null) throw archiveError(details.error)

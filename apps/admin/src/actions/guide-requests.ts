@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { after } from 'next/server'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
@@ -37,9 +37,9 @@ const SEND_ERRORS = {
   inquiry_not_found:  'Inquiry not found.',
 } as const
 
-function refresh(inquiryId: string) {
-  revalidatePath('/inquiries')
-  revalidatePath(`/inquiries/${inquiryId}`)
+async function refresh(inquiryId: string): Promise<void> {
+  await dataChanged('/inquiries')
+  await dataChanged(`/inquiries/${inquiryId}`)
 }
 
 /** The push, after the answer: the site checks the link against the request and pushes. Never throws. */
@@ -63,7 +63,7 @@ export async function askGuide(input: unknown): Promise<AskGuideAnswer> {
     await saveRequestedDates(client, { inquiryId, dates, adminId: userId })
   } catch (error) {
     console.error('[admin/guide-requests] the dates could not be saved:', error instanceof Error ? error.message : 'unknown error')
-    refresh(inquiryId)
+    await refresh(inquiryId)
     return { ok: false, message: 'Not sent: the dates could not be saved. Please try again.' }
   }
 
@@ -77,11 +77,11 @@ export async function askGuide(input: unknown): Promise<AskGuideAnswer> {
     })
   } catch (error) {
     console.error('[admin/guide-requests] the request could not be sent:', error instanceof Error ? error.name : 'unknown error')
-    refresh(inquiryId)
+    await refresh(inquiryId)
     return { ok: false, message: 'Not sent. Please try again.' }
   }
   if (!result.ok) {
-    refresh(inquiryId)
+    await refresh(inquiryId)
     return { ok: false, message: SEND_ERRORS[result.reason] }
   }
 
@@ -94,6 +94,6 @@ export async function askGuide(input: unknown): Promise<AskGuideAnswer> {
     warning = 'The request was sent, but the phase did not change. Set it to Waiting guide by hand.'
   }
 
-  refresh(inquiryId)
+  await refresh(inquiryId)
   return { ok: true, channel: result.channel, waUrl: result.waUrl, link: result.link, warning }
 }

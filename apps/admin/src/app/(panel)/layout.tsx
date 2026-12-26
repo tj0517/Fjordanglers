@@ -2,9 +2,11 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { countToday } from '@fa/core/offers/offer-requests'
 import { createServiceClient } from '@fa/db/server'
+import { EveryAction } from '@/components/every-action'
 import { LogoutButton } from '@/components/logout-button'
 import { NAV_COOKIE, PanelFrame } from '@/components/panel-nav'
 import { getPanelAccess } from '@/lib/auth'
+import { panelLinks } from '@/lib/cms/panel-links'
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const access = await getPanelAccess()
@@ -14,10 +16,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
 
   // The menu folded to icons is remembered in a cookie, so the server draws it right the first time.
   const folded = (await cookies()).getAll().some(({ name, value }) => name === NAV_COOKIE && value === '1')
-  return <PanelFrame name={access.name} role={access.role} folded={folded} today={{ count: await todayOf(access.userId) }}>{children}</PanelFrame>
+  return <PanelFrame name={access.name} role={access.role} folded={folded} today={todayOf(access.userId)} pages={panelLinks()}><EveryAction />{children}</PanelFrame>
 }
 
-/** The number beside "Today"; a failed read must not take the whole panel down. */
+/** The number beside "Today". The frame does not wait for it, and a failed read must not take the whole panel down. */
 async function todayOf(userId: string): Promise<number | null> {
   try {
     return await countToday(createServiceClient(), userId)

@@ -4,7 +4,7 @@
  * SERVER-ONLY and guarded by the caller: requireStaff() first, or a server process of our own (FA-A.15,
  * FA-A.19). The tables and functions are closed to every browser role.
  */
-import { PAGE, readAll } from '../read-all'
+import { COUNTED, PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 import type { Json } from '../database.types'
 
@@ -39,9 +39,9 @@ export async function readConversationSources(ids: string[]): Promise<Conversati
   const db = createServiceClient()
   const [conversations, messages, documents] = await Promise.all([
     db.from('archive_conversations').select('id, title, channel').in('id', ids),
-    readAll(after => db.from('archive_messages').select('id, conversation_id, author, occurred_at, position, subject, body, media')
+    readAll(after => db.from('archive_messages').select('id, conversation_id, author, occurred_at, position, subject, body, media', COUNTED)
       .in('conversation_id', ids).gt('id', after).order('id').limit(PAGE), storeError),
-    readAll(after => db.from('archive_documents').select('id, conversation_id, body, created_at')
+    readAll(after => db.from('archive_documents').select('id, conversation_id, body, created_at', COUNTED)
       .in('conversation_id', ids).gt('id', after).order('id').limit(PAGE), storeError),
   ])
   if (conversations.error != null) throw storeError(conversations.error)
@@ -64,7 +64,7 @@ export async function storedChunkHashes(ids: string[]): Promise<Map<string, Set<
   const out = new Map<string, Set<string>>(ids.map(id => [id, new Set()]))
   if (ids.length === 0) return out
   const db = createServiceClient()
-  const rows = await readAll(after => db.from('archive_chunks').select('id, conversation_id, content_hash')
+  const rows = await readAll(after => db.from('archive_chunks').select('id, conversation_id, content_hash', COUNTED)
     .in('conversation_id', ids).gt('id', after).order('id').limit(PAGE), storeError)
   for (const r of rows) out.get(r.conversation_id)?.add(r.content_hash)
   return out

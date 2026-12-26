@@ -7,7 +7,7 @@
  * a message of another guide, or of a conversation since reassigned, is simply not there. For a location
  * (FA-A.17) the guide is `ANY_GUIDE`: conversations of whichever guide, never a client's or an unassigned one.
  */
-import { PAGE, readAll } from '../read-all'
+import { COUNTED, PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 
 class GuideMessagesError extends Error {
@@ -72,7 +72,7 @@ export async function findTalksWith(words: string[]): Promise<string[]> {
   const patterns = words.map(word => `%${word.replace(/[\\%_]/g, '\\$&')}%`)
   const db = createServiceClient()
   const holding = (column: 'body' | 'subject') => readAll(after => db.from('archive_messages')
-    .select('id, conversation_id, archive_conversations!inner(guide_id)').not('archive_conversations.guide_id', 'is', null)
+    .select('id, conversation_id, archive_conversations!inner(guide_id)', COUNTED).not('archive_conversations.guide_id', 'is', null)
     .ilikeAnyOf(column, patterns).gt('id', after).order('id').limit(PAGE), failed)
   const rows = await Promise.all([holding('body'), holding('subject')])
   return [...new Set(rows.flat().map(r => r.conversation_id))]
@@ -86,7 +86,7 @@ export async function readTalks(conversationIds: string[]): Promise<TalkMessage[
   const rows = []
   for (let i = 0; i < conversationIds.length; i += IDS_PER_READ) {
     rows.push(...await readAll(after => db.from('archive_messages')
-      .select('id, conversation_id, author, direction, occurred_at, position, subject, body, archive_conversations!inner(channel, guide_id)')
+      .select('id, conversation_id, author, direction, occurred_at, position, subject, body, archive_conversations!inner(channel, guide_id)', COUNTED)
       .in('conversation_id', conversationIds.slice(i, i + IDS_PER_READ)).not('archive_conversations.guide_id', 'is', null)
       .gt('id', after).order('id').limit(PAGE), failed))
   }
@@ -120,7 +120,7 @@ export async function readGuideConversation(guide: GuideScope, messageId: string
   if (conversation == null) return null
 
   const rows = await readAll(after => db.from('archive_messages')
-    .select('id, author, direction, occurred_at, position, body')
+    .select('id, author, direction, occurred_at, position, body', COUNTED)
     .eq('conversation_id', conversation.id).gt('id', after).order('id').limit(PAGE), failed)
   rows.sort(inOrder)
   return {

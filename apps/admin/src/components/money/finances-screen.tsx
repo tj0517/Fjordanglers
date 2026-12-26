@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { Finances } from '@fa/core/money/read'
 import type { MonthMoney } from '@fa/core/money/screens'
 import { SECTION_TITLE } from '@/components/ui/controls'

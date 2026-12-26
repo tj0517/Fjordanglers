@@ -7,7 +7,7 @@
  */
 import { namesOf } from '@fa/db/auth/names'
 import type { DbClient } from '@fa/db/db-client'
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import type { EventActor } from '../events/emit'
 import { call, personOf } from './care-write'
 
@@ -28,7 +28,7 @@ export interface TripIncident {
 export async function readTripIncidents(client: DbClient, of: { inquiryId: string } | { guideId: string } | 'all'): Promise<TripIncident[]> {
   const data = await readAll(after => {
     const query = client.from('trip_incidents')
-      .select('id, inquiry_id, guide_id, what, opened_at, opened_by, outcome, resolved_at, resolved_by, inquiry:inquiries!inner(angler_name)')
+      .select('id, inquiry_id, guide_id, what, opened_at, opened_by, outcome, resolved_at, resolved_by, inquiry:inquiries!inner(angler_name)', COUNTED)
       .gt('id', after).order('id').limit(PAGE)
     if (of === 'all') return query
     return 'inquiryId' in of ? query.eq('inquiry_id', of.inquiryId) : query.eq('guide_id', of.guideId)

@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
 import {
@@ -77,7 +77,7 @@ export async function saveBotInstruction(input: unknown): Promise<SaveResult> {
     // B9: pass body as-is; the data layer stores exactly what was typed.
     const result = await saveKnowledgeBody(parsed.data.id, parsed.data.body, userId, parsed.data.expectedUpdatedAt)
     if (result.saved) {
-      revalidatePath('/bot-settings/instructions')
+      await dataChanged('/bot-settings/instructions')
       return { ok: true, newUpdatedAt: result.newUpdatedAt, newUpdatedByName: result.newUpdatedByName }
     }
     if (result.conflict) {
@@ -111,7 +111,7 @@ export async function restoreBotInstruction(input: unknown): Promise<SaveResult>
       parsed.data.expectedUpdatedAt,
     )
     if (result.saved) {
-      revalidatePath('/bot-settings/instructions')
+      await dataChanged('/bot-settings/instructions')
       return { ok: true, newUpdatedAt: result.newUpdatedAt, newUpdatedByName: result.newUpdatedByName }
     }
     if (result.conflict) {

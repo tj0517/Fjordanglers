@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@fa/db/server'
+import { forgetKeptScreens } from '@/lib/data-changed'
 import { safeNextPath } from '@/lib/safe-next'
 
 export interface SignInState {
@@ -34,6 +35,7 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
     return { email, errors: { form: unavailable ? UNAVAILABLE : WRONG_CREDENTIALS } }
   }
 
+  await forgetKeptScreens()
   redirect(safeNextPath(form.get('next')))
 }
 
@@ -41,6 +43,8 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
 export async function signOut(): Promise<never> {
   const supabase = await createClient()
   await supabase.auth.signOut({ scope: 'local' })
+  // Another tab of this browser may still hold screens of this person (FA-A.43).
+  await forgetKeptScreens()
   redirect('/login')
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { useSearchParams } from 'next/navigation'
 import type { GuideListItem, ShownValue } from '@fa/db/guides/overview'
 import { countryCode } from '@fa/db/shared/countries'

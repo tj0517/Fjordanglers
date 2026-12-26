@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import { readGuideRequestChoices, type GuideRequestChoices } from '@fa/core/guide-requests/choices'
@@ -27,9 +27,9 @@ async function save(inquiryId: string, write: () => Promise<void>): Promise<Save
       result = { ok: false, reason: 'refused', message: 'Not saved. Please try again.' }
     }
   }
-  revalidatePath('/inquiries')
-  revalidatePath(`/inquiries/${inquiryId}`)
-  revalidatePath('/care')
+  await dataChanged('/inquiries')
+  await dataChanged(`/inquiries/${inquiryId}`)
+  await dataChanged('/care')
   return result
 }
 

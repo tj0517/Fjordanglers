@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { after } from 'next/server'
 import { requireOwner } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
@@ -30,6 +30,6 @@ export async function removeInquiry(input: unknown): Promise<SaveResult> {
     if (error instanceof SiteError) return refused(error.status === 409 && error.reason != null ? `Not deleted. ${error.reason}` : 'Not deleted: the payment link could not be switched off in Stripe. Please try again.')
     return refused('Not deleted. Please try again.')
   }
-  for (const path of ['/inquiries', '/today', '/care', '/bot-settings/import']) revalidatePath(path)
+  for (const path of ['/inquiries', '/today', '/care', '/bot-settings/import']) await dataChanged(path)
   return { ok: true }
 }

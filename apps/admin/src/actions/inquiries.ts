@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import { parsePrice } from '@fa/db/shared/guides/price-form'
@@ -37,8 +37,8 @@ async function save(inquiryId: string, write: () => Promise<unknown>): Promise<S
       result = refused('Not saved. Please try again.')
     }
   }
-  revalidatePath('/inquiries')
-  revalidatePath(`/inquiries/${inquiryId}`)
+  await dataChanged('/inquiries')
+  await dataChanged(`/inquiries/${inquiryId}`)
   return result
 }
 
@@ -86,6 +86,6 @@ export async function markRead(input: unknown): Promise<void> {
   const { userId } = await requireStaff()
   const parsed = MarkReadInput.safeParse(input)
   if (!parsed.success) return
+  // Draws nothing anew: the card would be read a second time. The browser puts the dot out itself (read-marks.tsx).
   await markInquiryRead(userId, parsed.data.inquiryId, parsed.data.seenThrough)
-  revalidatePath('/inquiries')
 }

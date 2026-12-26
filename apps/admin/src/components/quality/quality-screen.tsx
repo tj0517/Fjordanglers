@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { Quality } from '@fa/core/quality/read'
 import type { GuideResult, ReviewClientRow } from '@fa/core/quality/rules'
 import { ProblemStory } from '@/components/inquiries/problem-story'

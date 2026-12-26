@@ -7,7 +7,7 @@
  * data-tab="{key}" and aria-current="page" for the active one.
  * Use page.locator('[data-tab=...]') — not getByRole('tab') which finds nothing.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import { localPsql } from '@fa/db/testing/guide-facts'
@@ -71,6 +71,19 @@ test.afterEach(() => {
     commit;`)
 })
 
+/**
+ * Types over the whole text once the page listens: "Save" wakes up only then. The text drawn by the server can
+ * be typed into a moment earlier, and what is typed then is lost or mixed with the old one when React takes over.
+ */
+async function type(page: Page, body: string) {
+  const textarea = page.locator('textarea#bot-body')
+  await expect(async () => {
+    await textarea.fill(body)
+    await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled({ timeout: 500 })
+    await expect(textarea).toHaveValue(body, { timeout: 100 })
+  }).toPass({ timeout: 10_000 })
+}
+
 test('instructions page loads as staff and shows textarea', async ({ page }) => {
   await page.goto('/bot-settings/instructions')
   await expect(page.getByRole('heading', { name: 'Bot instructions' })).toBeVisible()
@@ -93,7 +106,7 @@ test('Save button enabled only when textarea is dirty', async ({ page }) => {
   const save = page.getByRole('button', { name: 'Save' })
   await expect(save).toBeDisabled()
 
-  await page.locator('textarea#bot-body').fill('Changed body for save test')
+  await type(page, 'Changed body for save test')
   await expect(save).toBeEnabled()
 })
 
@@ -102,7 +115,7 @@ test('edit → Try (fake AI) → Save → Save again (idempotent) → history �
 
   // ── 1. Edit the body
   const textarea = page.locator('textarea#bot-body')
-  await textarea.fill('E2E test instructions body.')
+  await type(page, 'E2E test instructions body.')
 
   // ── 2. Try-out (PROVIDERS_DEV_FAKE makes it fast; testInquiry is in the DB)
   await page.getByRole('button', { name: 'Try' }).click()
@@ -147,7 +160,7 @@ test('edit → Try (fake AI) → Save → Save again (idempotent) → history �
 
 test('unsaved-changes guard: switching tabs with dirty body shows confirm', async ({ page }) => {
   await page.goto('/bot-settings/instructions')
-  await page.locator('textarea#bot-body').fill('I changed this.')
+  await type(page, 'I changed this.')
 
   // Cancel → stay on instructions
   page.once('dialog', dialog => dialog.dismiss())
@@ -166,7 +179,7 @@ test('unsaved-changes guard: Restore with dirty body shows confirm', async ({ pa
 
   // Save to create a history entry
   const textarea = page.locator('textarea#bot-body')
-  await textarea.fill('Version to restore.')
+  await type(page, 'Version to restore.')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('status')).toContainText('Saved.')
 
@@ -191,7 +204,7 @@ test('Instructions history does not appear in Tone history', async ({ page }) =>
 
   // Save a body with a distinctive marker → creates an Instructions audit row
   const marker = `HIST-INSTRUX-${Date.now()}`
-  await page.locator('textarea#bot-body').fill(marker)
+  await type(page, marker)
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('status')).toContainText('Saved.')
 
@@ -236,7 +249,7 @@ test('Instructions history does not appear in Tone history', async ({ page }) =>
 test('tabs do nothing while a save is running', async ({ page }) => {
   const savedText = 'Body for tab-lock-during-save test.'
   await page.goto('/bot-settings/instructions')
-  await page.locator('textarea#bot-body').fill(savedText)
+  await type(page, savedText)
 
   // Count any discard dialogs (the guard must not open one while saving)
   let dialogCount = 0
@@ -314,7 +327,7 @@ test('tabs do nothing while a restore is running', async ({ page }) => {
   await page.goto('/bot-settings/instructions')
 
   // Save once so the history panel has a Restore button
-  await page.locator('textarea#bot-body').fill('Body for restore-tab-lock test.')
+  await type(page, 'Body for restore-tab-lock test.')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('status')).toContainText('Saved.')
 
@@ -355,7 +368,7 @@ test('Restore is disabled while a tab is loading', async ({ page }) => {
   await page.goto('/bot-settings/instructions')
 
   // Save once so the history panel has a Restore button
-  await page.locator('textarea#bot-body').fill('Body for Restore-disabled-during-load test.')
+  await type(page, 'Body for Restore-disabled-during-load test.')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('status')).toContainText('Saved.')
 

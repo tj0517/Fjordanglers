@@ -3,10 +3,10 @@
  * AI's one line. SERVER-ONLY and guarded by the caller, like `@fa/db/guides/overview`. It returns only
  * what the screen shows or searches, and throws when anything cannot be read.
  */
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { experienceCountriesOf } from './experience-lookup'
-import { readingSince } from './read-marks'
+import { askAgain, readingSince } from './read-marks'
 import { followUpReason, silenceOf, warsawDayOf, type FollowUpReason, type Silence } from './follow-up'
 import {
   arrivalOf, authorOf, firstMessageChannel, latestOf, REACHED, tripFacts, type FirstMessageChannel, type MessageAuthor, type MessageChannel, type TripFacts,
@@ -49,6 +49,8 @@ export interface InquiryListItem extends TripFacts {
   clientWrote:    boolean
   /** Something from the client or the guide, or the inquiry itself, that this person has not opened yet. */
   unread:         boolean
+  /** When the newest of it reached us. */
+  newsAt:         string
   /** Days of silence on each side (FA-A.25); null where there is no counter. */
   silence:        Silence
   /** Why it is in "Do odezwania się dziś"; null when it is not. */
@@ -78,10 +80,10 @@ const COLUMNS = `
   read:inquiry_read_marks(seen_through)
 ` as const
 
-function readInquiries(userId: string) {
+function readInquiries(userId: string, signal?: AbortSignal) {
   const db = createServiceClient()
   const newest = (referencedTable: string) => ({ referencedTable, ascending: false })
-  return readAll(after => db.from('inquiries').select(COLUMNS)
+  const page = (after: string) => db.from('inquiries').select(COLUMNS, COUNTED)
     // An automatic mail ("Inquiry received") is not the last thing said: the client's message stays.
     .in('last.status', REACHED).eq('last.automatic', false)
     .order('occurred_at', newest('last')).order('created_at', newest('last')).order('id', newest('last'))
@@ -99,7 +101,8 @@ function readInquiries(userId: string) {
     .eq('returned.type', 'status.changed').eq('returned.from_status', 'postponed').eq('returned.source', 'cron')
     .order('occurred_at', newest('returned')).limit(1, { referencedTable: 'returned' })
     .eq('read.user_id', userId)
-    .gt('id', after).order('id').limit(PAGE))
+    .gt('id', after).order('id').limit(PAGE)
+  return readAll(after => signal == null ? page(after) : page(after).abortSignal(signal))
 }
 
 function snippet(text: string): string {
@@ -153,6 +156,7 @@ function toItem(row: Row, experienceCountry: string | null, since: string, today
     postponedUntil: row.postponed_until,
     clientWrote:    row.postponed_client_wrote_at != null,
     unread:         Date.parse(news) > Date.parse(readThrough),
+    newsAt:         news,
     silence,
     followUp,
     missing:        missingFor(row),
@@ -177,10 +181,11 @@ function compare(a: InquiryListItem, b: InquiryListItem): number {
 /** All inquiries, in the order of the screen, with what this person has not read. `now`: the screen's clock. */
 export async function listInquiries(userId: string, now: number = Date.now()): Promise<InquiryListItem[]> {
   const today = warsawDayOf(now)
-  // First, so that nothing arriving during the read slips in before a first-timer's start.
-  const since = await readingSince(userId)
-  const rows = await readInquiries(userId)
-  const countries = await experienceCountriesOf(rows)
+  const asking = readInquiries(userId)
+  const [{ since, firstTime }, read, matched] = await Promise.all([readingSince(userId), asking, experienceCountriesOf(asking)])
+  // For a first-timer the list is read after the start, so that nothing arriving in between slips in before it.
+  const rows = firstTime ? await readInquiries(userId, askAgain()) : read
+  const countries = firstTime ? await experienceCountriesOf(rows) : matched
   return rows
     .map(row => toItem(row, countries.get(row.id) ?? null, since, today))
     .sort(compare)

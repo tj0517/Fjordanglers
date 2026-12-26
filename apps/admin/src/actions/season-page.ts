@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
 import { saveSeasonPage } from '@fa/db/season-page'
@@ -24,6 +24,6 @@ export async function saveSeasonPageTexts(input: unknown): Promise<SeasonPageSav
     console.error('[admin/season-page] save failed:', error instanceof Error ? error.message : error)
     return { ok: false, message: NOT_SAVED, errors: {} }
   }
-  revalidatePath('/season-page')
+  await dataChanged('/season-page')
   return { ok: true }
 }

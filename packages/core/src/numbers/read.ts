@@ -3,7 +3,7 @@
  * ./funnel.ts; this file only reads the rows they need.
  */
 import { requireOwner } from '@fa/db/auth/guards'
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { warsawToday } from '../inquiries/dates'
 import { valueFromOffers } from '../inquiries/funnel-facts'
@@ -26,7 +26,7 @@ const SELECT = `id, created_at, status, deposit_paid_at, deposit_amount_cents, d
 async function readInquiries(from: string | null, to: string): Promise<NumbersInquiry[]> {
   const db = createServiceClient()
   const rows = await readAll(after => {
-    let query = db.from('inquiries').select(SELECT)
+    let query = db.from('inquiries').select(SELECT, COUNTED)
       .eq('inquiry_events.type', 'status.changed')
       .lt('created_at', `${addDays(to, 2)}T00:00:00Z`)
     if (from != null) query = query.gte('created_at', `${addDays(from, -1)}T00:00:00Z`)

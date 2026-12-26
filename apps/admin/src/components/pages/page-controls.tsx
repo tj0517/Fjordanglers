@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { getPublishProblems } from '@fa/db/hub-page-admin'
 import type { AdminLandingPage } from '@fa/db/landing-admin'
 import { getExperienceCmsAdmin } from '@fa/db/landing-experience'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { Plus } from 'lucide-react'
 import { listBlogPostsForAdmin } from '@fa/db/blog-admin'
 import { StateBadge } from '@/components/pages/state-badge'

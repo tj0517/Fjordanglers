@@ -62,14 +62,20 @@ export const OFFER_PUSH_EVENT = 'guide.offer_push_sent'
 /** `by` is null for a deleted account. */
 export interface LastOfferNotice { at: string; by: string | null }
 
-/** When the guide assigned now was last notified, in this very assignment; null: not yet. */
-export async function readLastOfferNotice(client: DbClient, inquiryId: string, { guide, assignmentNo }: OfferNotice): Promise<LastOfferNotice | null> {
-  if (guide == null) return null
-  const { data, error } = await client.from('inquiry_events').select('occurred_at, actor_id')
-    .eq('inquiry_id', inquiryId).eq('type', OFFER_PUSH_EVENT).contains('payload', { guide_id: guide.id, assignment_no: assignmentNo })
-    .order('occurred_at', { ascending: false }).limit(1).maybeSingle()
+/**
+ * When the guide assigned now was last notified, in this very assignment; null: not yet. `notice` may
+ * still be on its way: the newest notification of this inquiry is that one, or there is none.
+ */
+export async function readLastOfferNotice(client: DbClient, inquiryId: string, notice: OfferNotice | PromiseLike<OfferNotice>): Promise<LastOfferNotice | null> {
+  const newest = client.from('inquiry_events').select('occurred_at, actor_id, guide_id:payload->>guide_id, assignment_no:payload->assignment_no')
+    .eq('inquiry_id', inquiryId).eq('type', OFFER_PUSH_EVENT)
+    .order('occurred_at', { ascending: false }).limit(1).maybeSingle().then(found => found)
+  const [{ data, error }, names, { guide, assignmentNo }] = await Promise.all([
+    newest,
+    newest.then(found => namesOf([found.data?.actor_id].filter(id => id != null))),
+    notice,
+  ])
   if (error != null) throw new Error(`offer notice: ${error.message}`)
-  if (data == null) return null
-  const by = data.actor_id == null ? null : (await namesOf([data.actor_id]))[data.actor_id] ?? null
-  return { at: data.occurred_at, by }
+  if (data == null || data.guide_id !== guide?.id || data.assignment_no !== assignmentNo) return null
+  return { at: data.occurred_at, by: names[data.actor_id ?? ''] ?? null }
 }

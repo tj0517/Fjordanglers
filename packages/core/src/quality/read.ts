@@ -4,7 +4,7 @@
  */
 import { requireStaff } from '@fa/db/auth/guards'
 import { listGuideNames } from '@fa/db/guides/names'
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { confirmedDates, READY_COLUMNS } from '../inquiries/client-ready'
 import { warsawToday } from '../inquiries/dates'
@@ -28,11 +28,11 @@ export async function readQuality(): Promise<Quality> {
     readAll(after => db.from('inquiries')
       .select(`id, angler_name, deposit_amount_cents, deposit_currency, deposit_eur_rate, ${READY_COLUMNS},
         deposit_refunds(id, amount_cents, currency, refunded_on, stripe_refund_id, taken_back_at),
-        links:inquiry_events!inquiry_events_inquiry_id_fkey(occurred_at)`)
+        links:inquiry_events!inquiry_events_inquiry_id_fkey(occurred_at)`, COUNTED)
       .in('status', TRIP_STATUSES).eq('links.type', 'review.link_sent')
       .gt('id', after).order('id').limit(PAGE)),
-    readAll(after => db.from('testimonials').select('id, inquiry:inquiries!inner(id, assigned_guide_id)').gt('id', after).order('id').limit(PAGE)),
-    readAll(after => db.from('reviews').select('id, inquiry:inquiries!inner(id, assigned_guide_id)').not('submitted_at', 'is', null).gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('testimonials').select('id, inquiry:inquiries!inner(id, assigned_guide_id)', COUNTED).gt('id', after).order('id').limit(PAGE)),
+    readAll(after => db.from('reviews').select('id, inquiry:inquiries!inner(id, assigned_guide_id)', COUNTED).not('submitted_at', 'is', null).gt('id', after).order('id').limit(PAGE)),
     readTripIncidents(db, 'all'),
   ])
   const trips = tripRows.map((row): QualityTrip => ({

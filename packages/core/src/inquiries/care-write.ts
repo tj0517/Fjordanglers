@@ -6,7 +6,7 @@
  * a finished trip to Completed through transition(), like every other phase change.
  */
 import type { DbClient } from '@fa/db/db-client'
-import { readAll, PAGE } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import type { EventActor } from '../events/emit'
 import { isTripOver, type CareContact, type TripDates } from './care'
 import { parseIsoDateStrict, warsawToday } from './dates'
@@ -97,7 +97,7 @@ export interface CompletionResult {
  */
 export async function completeFinishedTrips(client: DbClient, today: string = warsawToday()): Promise<CompletionResult> {
   const rows = await readAll(after => client.from('inquiry_care')
-    .select('inquiry_id, trip_start, trip_end, inquiry:inquiries!inner(status)')
+    .select('inquiry_id, trip_start, trip_end, inquiry:inquiries!inner(status)', COUNTED)
     .not('trip_end', 'is', null).lt('trip_end', today)
     .in('inquiry.status', ['paid', 'handed_over'])
     .gt('inquiry_id', after).order('inquiry_id').limit(PAGE)

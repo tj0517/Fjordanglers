@@ -13,10 +13,10 @@
  */
 import type { DbClient } from '@fa/db/db-client'
 import { readGuidesAt, readLocations, type LocationRow } from '@fa/db/locations/read'
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { COUNTRIES } from '@fa/db/shared/countries'
 import { fold } from '@fa/db/shared/fold'
-import { getInquiryExperience } from '../inquiries/experience-lookup'
+import { experiencePlacesOf } from '../inquiries/experience-lookup'
 import { guidesWithPhone } from './send'
 
 interface GuideChoice {
@@ -58,17 +58,22 @@ function locationsNamed(parts: string[], locations: LocationRow[]): { places: Lo
 
 /** Null when there is no such inquiry. Throws when anything cannot be read. */
 export async function readGuideRequestChoices(client: DbClient, inquiryId: string): Promise<GuideRequestChoices | null> {
-  const { data: inquiry, error } = await client.from('inquiries')
-    .select('requested_dates, trip_country, experience_page_id, trip_id, ai:inquiry_ai_summaries(trip_location)')
-    .eq('id', inquiryId).maybeSingle()
+  const asking = client.from('inquiries')
+    .select('id, requested_dates, trip_country, experience_page_id, trip_id, ai:inquiry_ai_summaries(trip_location)')
+    .eq('id', inquiryId).maybeSingle().then(found => found)
+  const [{ data: inquiry, error }, guides, locations, experiences] = await Promise.all([
+    asking,
+    readAll(after => client.from('guides').select('id, full_name', COUNTED).gt('id', after).order('id').limit(PAGE)),
+    readLocations(),
+    // Only the order of the guides hangs on it: without it they are all still there.
+    experiencePlacesOf(asking.then(({ data }) => (data == null ? [] : [data]))).catch((failed: unknown) => {
+      console.error('[guide-requests] the experience could not be read:', failed instanceof Error ? failed.message : 'unknown error')
+      return new Map<string, { country: string; region: string }>()
+    }),
+  ])
   if (error != null) throw new Error(`inquiry: ${error.message}`)
   if (inquiry == null) return null
-
-  const [guides, locations, experience] = await Promise.all([
-    readAll(after => client.from('guides').select('id, full_name').gt('id', after).order('id').limit(PAGE)),
-    readLocations(),
-    getInquiryExperience({ experience_page_id: inquiry.experience_page_id, trip_id: inquiry.trip_id }),
-  ])
+  const experience = experiences.get(inquiry.id)
   const { places, countries } = locationsNamed([
     ...(inquiry.ai?.trip_location ?? '').split(','),
     experience?.region ?? '', experience?.country ?? '', inquiry.trip_country ?? '',

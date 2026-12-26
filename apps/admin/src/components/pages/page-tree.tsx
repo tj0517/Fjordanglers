@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { LandingPageListItem } from '@fa/db/landing-admin'
 import { getHubForSlug } from '@fa/db/shared/destinations'
 import { pageStateText, pageTree, type PageCountry } from '@fa/db/shared/landing/page-tree'
