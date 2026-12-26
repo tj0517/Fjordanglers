@@ -5434,6 +5434,64 @@ export type Database = {
           },
         ]
       }
+      trip_incidents: {
+        Row: {
+          guide_id: string | null
+          id: string
+          inquiry_id: string
+          opened_at: string
+          opened_by: string
+          outcome: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          what: string
+        }
+        Insert: {
+          guide_id?: string | null
+          id?: string
+          inquiry_id: string
+          opened_at?: string
+          opened_by: string
+          outcome?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          what: string
+        }
+        Update: {
+          guide_id?: string | null
+          id?: string
+          inquiry_id?: string
+          opened_at?: string
+          opened_by?: string
+          outcome?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          what?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_incidents_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_incidents_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_incidents_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiry_acquisition_channel"
+            referencedColumns: ["inquiry_id"]
+          },
+        ]
+      }
       unmatched_messages: {
         Row: {
           content: string
@@ -5922,6 +5980,15 @@ export type Database = {
             }
             Returns: string
           }
+      after_trip_message_sent: {
+        Args: {
+          p_actor: string
+          p_inquiry_id: string
+          p_message_id: string
+          p_with_link: boolean
+        }
+        Returns: boolean
+      }
       allow_no_dates: {
         Args: { p_actor: string; p_inquiry_id: string }
         Returns: undefined
@@ -6111,6 +6178,17 @@ export type Database = {
       calendar_connect_link_refusal: {
         Args: { p_token_hash: string }
         Returns: string
+      }
+      care_change_dates: {
+        Args: {
+          p_actor: string
+          p_end: string
+          p_from_end: string
+          p_from_start: string
+          p_inquiry_id: string
+          p_start: string
+        }
+        Returns: boolean
       }
       care_confirm_dates: {
         Args: {
@@ -6692,6 +6770,13 @@ export type Database = {
         Args: { p_actor: string; p_file_id: string; p_guide_id: string }
         Returns: string
       }
+      guide_mail_candidates: {
+        Args: { p_emails: string[] }
+        Returns: {
+          guide_id: string
+          inquiry_id: string
+        }[]
+      }
       guide_photo_add: {
         Args: { p_actor: string; p_guide_id: string; p_url: string }
         Returns: string
@@ -6841,6 +6926,19 @@ export type Database = {
         }
         Returns: string
       }
+      incident_open: {
+        Args: { p_actor: string; p_inquiry_id: string; p_what: string }
+        Returns: string
+      }
+      incident_resolve: {
+        Args: {
+          p_actor: string
+          p_incident_id: string
+          p_inquiry_id: string
+          p_outcome: string
+        }
+        Returns: undefined
+      }
       inquiry_ai_begin: {
         Args: { p_inquiry_id: string; p_only_if_due?: boolean }
         Returns: {
@@ -6850,6 +6948,23 @@ export type Database = {
       }
       inquiry_ai_due: { Args: { p_limit: number }; Returns: string[] }
       inquiry_ai_is_due: { Args: { p_inquiry_id: string }; Returns: boolean }
+      inquiry_delete: {
+        Args: {
+          p_actor: string
+          p_inquiry_id: string
+          p_link_off?: string
+          p_name: string
+        }
+        Returns: Json
+      }
+      inquiry_delete_check: {
+        Args: { p_inquiry_id: string }
+        Returns: {
+          groups: Json
+          has_deposit: boolean
+          other_inquiry: string
+        }[]
+      }
       is_panel_staff: { Args: never; Returns: boolean }
       issue_calendar_connect_link: {
         Args: { p_admin_id: string; p_guide_id: string; p_token_hash: string }
@@ -7334,6 +7449,22 @@ export type Database = {
         }
         Returns: string
       }
+      record_email: {
+        Args: {
+          p_body: string
+          p_counterpart: string
+          p_counterpart_id?: string
+          p_direction: string
+          p_external_id: string
+          p_in_reply_to?: string
+          p_inquiry_id: string
+          p_message_id?: string
+          p_references?: string[]
+          p_sent_at?: string
+          p_subject?: string
+        }
+        Returns: string
+      }
       record_guide_request_reminder: {
         Args: { p_admin_id: string; p_request_id: string }
         Returns: {
@@ -7394,6 +7525,7 @@ export type Database = {
         Args: { p_admin_id: string; p_invite_id: string }
         Returns: boolean
       }
+      same_person_name: { Args: { p_a: string; p_b: string }; Returns: boolean }
       save_push_subscription: {
         Args: {
           p_auth: string
