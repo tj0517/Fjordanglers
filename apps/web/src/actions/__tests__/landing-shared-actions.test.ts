@@ -315,6 +315,65 @@ describe('the suggestion form (FA-A.33)', () => {
   })
 })
 
+describe('a page\'s own questions on a shared section (FA-7.25)', () => {
+  const q = (question: string) => ({ question, answer: `Answer to ${question}` })
+  const questions = async (slug: string) => {
+    const page = await getLandingPage(HUB, slug)
+    const faq = page?.sections.find(s => s.type === 'faq')
+    return { heading: faq?.heading, list: ((faq?.items ?? []) as { question: string }[]).map(i => i.question) }
+  }
+  let sharedId = ''
+  const on: Record<string, string> = {}
+
+  it('each page shows its own questions first, then the shared ones; the heading is shared', async () => {
+    const created = await createSharedSection({ name: 'FA-7.12 test — Good to know', type: 'faq' })
+    sharedId = (created as { sharedSectionId: string }).sharedSectionId
+    sharedIds.push(sharedId)
+    expect(await saveSharedSection(sharedId, { name: 'FA-7.12 test — Good to know', content: { heading: 'Good to know', photos: [], items: [q('Is it free?')] } })).toMatchObject({ success: true })
+    for (const slug of ['fa712-a', 'fa712-b']) {
+      const added = await addSharedSectionToPage(pageIds[slug]!, sharedId)
+      on[slug] = (added as { sectionId: string }).sectionId
+      expect(await saveSharedSectionPlacement(on[slug]!, { background: 'cream', visible: true, items: [q(`Only on ${slug}?`)] })).toMatchObject({ success: true, changed: true })
+    }
+    expect(await questions('fa712-a')).toEqual({ heading: 'Good to know', list: ['Only on fa712-a?', 'Is it free?'] })
+    expect(await questions('fa712-b')).toEqual({ heading: 'Good to know', list: ['Only on fa712-b?', 'Is it free?'] })
+  })
+
+  it('an edit of the shared section reaches both pages and leaves their own questions', async () => {
+    await saveSharedSection(sharedId, { name: 'FA-7.12 test — Good to know', content: { heading: 'Good to know, edited', photos: [], items: [q('Is it free now?')] } })
+    expect(await questions('fa712-a')).toEqual({ heading: 'Good to know, edited', list: ['Only on fa712-a?', 'Is it free now?'] })
+    expect(await questions('fa712-b')).toEqual({ heading: 'Good to know, edited', list: ['Only on fa712-b?', 'Is it free now?'] })
+  })
+
+  it('saving only the background keeps the page\'s questions', async () => {
+    expect(await saveSharedSectionPlacement(on['fa712-a']!, { background: 'grain', visible: true })).toMatchObject({ success: true, changed: true })
+    expect((await questions('fa712-a')).list).toEqual(['Only on fa712-a?', 'Is it free now?'])
+  })
+
+  it('red proof: a question without an answer is refused at its field, nothing changes', async () => {
+    const r = await saveSharedSectionPlacement(on['fa712-a']!, { background: 'grain', visible: true, items: [{ question: 'No answer?', answer: '' }] })
+    expect(r).toMatchObject({ success: false, fieldErrors: { 'content.items.0.answer': expect.any(String) } })
+    expect((await questions('fa712-a')).list).toEqual(['Only on fa712-a?', 'Is it free now?'])
+  })
+
+  it('red proof: a type without own lists takes none', async () => {
+    const created = await createSharedSection({ name: 'FA-7.12 test — text only', type: 'rich_text' })
+    const id = (created as { sharedSectionId: string }).sharedSectionId
+    sharedIds.push(id)
+    const added = await addSharedSectionToPage(pageIds['fa712-c']!, id)
+    const r = await saveSharedSectionPlacement((added as { sectionId: string }).sectionId, { background: 'cream', visible: false, items: [q('Sneaky?')] })
+    expect(r).toEqual({ success: false, error: 'This shared section has no list of its own on a page.' })
+  })
+
+  it('"Detach" keeps what the page showed: its own questions, then the shared ones', async () => {
+    const before = await questions('fa712-b')
+    expect(await detachSharedSection(on['fa712-b']!)).toMatchObject({ success: true, changed: true })
+    expect(await questions('fa712-b')).toEqual(before)
+    await saveSharedSection(sharedId, { name: 'FA-7.12 test — Good to know', content: { heading: 'Later', photos: [], items: [q('Later?')] } })
+    expect(await questions('fa712-b')).toEqual(before)
+  })
+})
+
 describe('red proofs: types that cannot be shared', () => {
   it('the exclusion list is the approved one (tj 2026-12-16; without `suggestion`, FA-A.33)', () => {
     expect([...NON_SHAREABLE_SECTION_TYPES.keys()].sort()).toEqual(['hub_articles', 'hub_guides', 'hub_season', 'inquiry_form', 'offer_prices', 'offer_summary', 'plan_form'])

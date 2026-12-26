@@ -2,7 +2,7 @@
  * FA-7.11 — a page's public address and its photo folder, by kind (docs/tasks/_cms-tory.md contract).
  */
 import { describe, it, expect } from 'vitest'
-import { landingPageAddressOf, landingPagePath, landingPhotoFolder, sharedSectionPhotoFolder } from './page'
+import { guideNamesOnPage, landingPageAddressOf, landingPagePath, landingPhotoFolder, sharedSectionPhotoFolder } from './page'
 
 const OFFER_ID = 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e101'
 
@@ -37,5 +37,17 @@ describe('landingPhotoFolder', () => {
   })
   it('a shared section’s photos sit under shared/<id>/', () => {
     expect(sharedSectionPhotoFolder('abc')).toBe('shared/abc/')
+  })
+})
+
+describe('guideNamesOnPage — FA-7.25', () => {
+  const guides = (items: unknown) => [{ type: 'guide_portraits', items }]
+  it('takes the name the page gives, by guide id in small letters', () => {
+    expect([...guideNamesOnPage(guides([{ guide_id: OFFER_ID.toUpperCase(), name: ' Janne ' }]))]).toEqual([[OFFER_ID, 'Janne']])
+  })
+  it('red: no name, an empty one, another section type or a broken list leave the profile’s name', () => {
+    expect(guideNamesOnPage(guides([{ guide_id: OFFER_ID }, { guide_id: OFFER_ID, name: null }, { guide_id: OFFER_ID, name: ' ' }])).size).toBe(0)
+    expect(guideNamesOnPage([{ type: 'trip_cards', items: [{ guide_id: OFFER_ID, name: 'Janne' }] }]).size).toBe(0)
+    expect(guideNamesOnPage(guides('broken')).size).toBe(0)
   })
 })

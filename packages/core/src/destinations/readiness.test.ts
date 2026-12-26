@@ -84,8 +84,12 @@ describe('pages', () => {
     expect(iceland(trips)).toEqual({ countryPage: true, tripPage: false, gaps: ['trip_page'] })
     expect(iceland(trips, page('day-trips', { hubSlug: 'iceland' }))).toEqual({ countryPage: true, tripPage: true, gaps: [] })
     expect(iceland({ ...trips, visible: false }, page('day-trips', { hubSlug: 'iceland' }))).toEqual({ countryPage: false, tripPage: true, gaps: ['country_page'] })
-    // A page called "trips" of another country is a trip page like any other.
-    expect(norway({ pages: [HUB, page('trips')] })).toMatchObject({ tripPage: true })
+    // The same for the Nordic countries (FA-7.25): /norway/trips takes over from /norway, and is no trip page.
+    expect(norway({ pages: [HUB, page('trips', { visible: false }), TRIP] })).toMatchObject({ countryPage: true, tripPage: true })
+    expect(norway({ pages: [{ ...HUB, visible: false }, page('trips')] })).toMatchObject({ countryPage: true, tripPage: false })
+    // A page called "trips" of a country whose address does not move is a trip page like any other.
+    const newZealand = computeReadiness({ guides: [], prices: [], pages: [page('trips', { hubSlug: 'new-zealand' })] }, TODAY).find(c => c.country === 'New Zealand')
+    expect(newZealand).toMatchObject({ countryPage: false, tripPage: true })
   })
 })
 

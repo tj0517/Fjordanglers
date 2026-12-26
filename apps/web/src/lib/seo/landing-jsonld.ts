@@ -17,7 +17,7 @@ import { faqSchema } from '@fa/db/shared/landing/section-types'
 import { landingPagePath, type LandingPage } from '@fa/db/shared/landing/page'
 import { buildFaqPageJsonLd, type FaqPageEntry } from './faq-jsonld'
 import { hubCrumbName } from './hub-jsonld'
-import { pageMoveFor, pageMoveTargetPath } from '@fa/db/shared/redirects/page-moves'
+import { hubAddress } from '@fa/db/shared/redirects/page-moves'
 
 export interface LandingJsonLd {
   breadcrumb: Record<string, unknown>
@@ -44,8 +44,7 @@ export function buildLandingJsonLd(
 ): LandingJsonLd {
   const hub = getHubForSlug(page.hubSlug)
   const pagePath = landingPagePath({ kind: page.kind ?? 'page', hubSlug: page.hubSlug, slug: page.slug, experienceSlug: page.experienceSlug ?? null })
-  const move = pageMoveFor(`/${page.hubSlug}`)
-  const hubPath = move != null ? pageMoveTargetPath(move.to) : `/${page.hubSlug}`
+  const hubPath = hubAddress(page.hubSlug)
   const crumbs: { name: string; item?: string }[] = [
     { name: 'Home', item: siteUrl },
     // The hub's own landing page is the hub crumb's target: on that page the crumb would repeat it.

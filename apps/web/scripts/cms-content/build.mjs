@@ -284,12 +284,7 @@ export function buildPage(raw, entry = {}) {
     const gear = typeof hf.gear_included === 'boolean' ? hf.gear_included : arr(s.includes).some(x => GEAR_WORDS.test(x))
     if (typeof hf.gear_included === 'boolean') to('hero_facts.gear_included', `sections.${idx}.content.items.0.facts`)
     if (gear) facts.push('gear included')
-    const promises = []
-    if (v2) {
-      promises.push('Inquiry is free and non-binding', 'Deposit only after you accept the offer')
-      if (s.response_sla_hours != null) { to('response_sla_hours', `sections.${idx}.content.items.0.promises.2`); promises.push(`We answer within ${s.response_sla_hours} h`) }
-    }
-    push('offer_summary', { photos: [], items: [{ facts, promises, price_label: null, price_from_cents: null, price_unit: null, cta_note: null, footnote: null }] })
+    push('offer_summary', { photos: [], items: [{ facts, price_from_cents: null, price_unit: null, cta_note: null, footnote: null }] })
   }
 
   // ── 2. About this trip: story + catches; v1 photos ──

@@ -26,7 +26,7 @@ const PAGE: LandingPage = {
   metaTitle: 't', metaDescription: 'd', h1: 'Backcountry day', heroDescription: null, heroGallery: [],
   cta: { label: 'Check availability', href: '#zapytanie' }, visible: false, updatedAt: '2026-12-16T00:00:00Z',
   sections: [
-    s('s1', 'offer_summary', [{ facts: [], promises: [], price_label: null, price_from_cents: 78_000, currency: 'NZD', price_unit: null, cta_note: null, footnote: null }]),
+    s('s1', 'offer_summary', [{ facts: [], price_from_cents: 78_000, currency: 'NZD', price_unit: null, cta_note: null, footnote: null }]),
     s('s2', 'offer_prices', [{ days: 1, anglers: 2, total_cents: 78_000, currency: 'NZD' }], { heading: 'Price' }),
     s('s3', 'inquiry_form', [], { heading: 'Send your inquiry' }),
   ],
@@ -55,7 +55,7 @@ describe('offer page — public', () => {
     render(<LandingPageView page={{ ...PAGE, visible: true }} offerPage={offerPage} />)
     expect(actions()).toEqual([['experience_view', '3', 'seed-backcountry-day-nz']])
     expect(screen.getByTestId('offer-prices').textContent).toContain('NZ$780')
-    expect(document.body.textContent).toContain('from NZ$780')
+    expect(document.body.textContent).toContain('From NZ$780')
   })
 })
 

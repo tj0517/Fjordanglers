@@ -15,7 +15,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 import { hubCrumbName } from '@/lib/seo/hub-jsonld'
-import { pageMoveTargetPath, pathMoveTarget } from '@fa/db/shared/redirects/page-moves'
+import { hubAddress } from '@fa/db/shared/redirects/page-moves'
 import { Eyebrow, GhostButton, ON_DARK, PrimaryButton } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
 import { FOR_GUIDES_HREF } from '@/lib/partner-links'
@@ -30,12 +30,6 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </div>
   )
-}
-
-/** A hub's link: straight to the page it moved to (/iceland → /iceland/trips, FA-7.09), else the hub itself. */
-function hubHref(hubSlug: string): string {
-  const moved = pathMoveTarget(`/${hubSlug}`)
-  return moved != null ? pageMoveTargetPath(moved) : `/${hubSlug}`
 }
 
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {
@@ -70,7 +64,7 @@ export function SiteFooter() {
           <div className="flex flex-wrap gap-x-14 gap-y-9">
             <Column title="Destinations">
               {DESTINATION_HUBS.map(hub => (
-                <FooterLink key={hub.slug} href={hubHref(hub.slug)}>{hubCrumbName(hub)}</FooterLink>
+                <FooterLink key={hub.slug} href={hubAddress(hub.slug)}>{hubCrumbName(hub)}</FooterLink>
               ))}
             </Column>
             <Column title="Journal">

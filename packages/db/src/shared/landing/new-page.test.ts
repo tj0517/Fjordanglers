@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { blankStartingSections, copiedSections, offerStartingSections, pageSlugFrom, pageSlugProblem, RESERVED_PAGE_SLUGS, titleFromSlug, type SectionContent } from './new-page'
 import { sectionSchema } from './section-types'
+import { SHARED_SECTION_IDS } from './shared-section-types'
 
 const OFFER = '11111111-1111-4111-8111-111111111111'
 const GUIDE = '22222222-2222-4222-8222-222222222222'
@@ -34,11 +35,17 @@ describe('the address', () => {
 
 describe('starting sections', () => {
   it('an offer’s set passes the editor’s schemas once it has a guide; a blank one waits for its rows', () => {
-    for (const x of offerStartingSections({ currency: 'PLN', responseSlaHours: 12 })) {
+    const start = offerStartingSections({ currency: 'PLN' })
+    expect(types(start)).toEqual(['offer_summary', 'guide_portraits', 'offer_prices', 'step_cards', 'faq', 'inquiry_form'])
+    // The shared ones hold no texts here: their words are the shared sections' (FA-7.25).
+    expect(start.filter(x => x.shared_section_id != null).map(x => [x.type, x.shared_section_id])).toEqual([
+      ['guide_portraits', SHARED_SECTION_IDS.guides], ['step_cards', SHARED_SECTION_IDS.booking], ['faq', SHARED_SECTION_IDS.faq],
+    ])
+    for (const x of start.filter(s => s.shared_section_id == null || s.type === 'guide_portraits')) {
       const items = x.type === 'guide_portraits' ? [{ guide_id: GUIDE }] : x.items
       expect([x.type, sectionSchema(x.type, 'page')?.safeParse({ ...x, items }).error]).toEqual([x.type, undefined])
     }
-    expect(types(blankStartingSections())).toEqual(['offer_summary', 'guide_portraits', 'price_list', 'inquiry_form'])
+    expect(types(blankStartingSections())).toEqual(['offer_summary', 'guide_portraits', 'step_cards', 'faq', 'inquiry_form'])
   })
 })
 
@@ -61,6 +68,12 @@ describe('copiedSections', () => {
     expect(copy[3]?.items).toEqual([{ label: 'Classic', offer_id: null }])
     expect(copy[4]?.shared_section_id).toBe(GUIDE)
     expect(copy[5]).toMatchObject({ heading: 'Price', items: [] })
+  })
+
+  it('from an offer’s page: a shared “Your guides” with nobody in it gets the offer’s guides and stays shared; one with people is left alone', () => {
+    const shared = [s('guide_portraits', 0, { shared_section_id: GUIDE })]
+    expect(copiedSections(shared, [OFFER])[0]).toMatchObject({ shared_section_id: GUIDE, items: [{ guide_id: OFFER }] })
+    expect(copiedSections(shared, [OFFER], new Set([GUIDE]))[0]).toMatchObject({ shared_section_id: GUIDE, items: [] })
   })
 
   it('from an offer’s page: its guides where nobody is chosen, and not the price that page never showed', () => {

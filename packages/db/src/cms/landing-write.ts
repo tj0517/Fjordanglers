@@ -20,7 +20,7 @@
  *   addSharedSectionToPage      "Add shared section": a reference at the end of the page, hidden
  *   saveSectionAsShared         "Save as shared": a page's own section becomes a shared one it points at
  *   detachSharedSection         "Detach": the page gets its own copy, photos included, and lives on alone
- *   saveSharedSectionPlacement  a reference's own background and visibility
+ *   saveSharedSectionPlacement  a reference's own background and visibility, and its own guides / questions (FA-7.25)
  *   requestSharedSectionUploadUrl  a signed upload URL into shared/<id>/
  *   setLandingPageSeasonCalendar   the page's season calendar (one of its hub's), or the hub's default
  * A shared section's photos live under shared/<id>/ of the `landing` bucket; "Save as shared" copies a
@@ -53,7 +53,7 @@ import { LIVE_OFFER_FORM_REFUSAL, liveOfferFormLoss } from '../landing-experienc
 import type { Json } from '../database.types'
 import { env } from '../env'
 import { landingPageAddressOf, landingPagePath, landingPhotoFolder, sharedSectionPhotoFolder } from '../shared/landing/page'
-import { sharingRefusal } from '../shared/landing/shared-section-types'
+import { OWN_LIST_SECTION_TYPES, sharingRefusal } from '../shared/landing/shared-section-types'
 import { calendarDrawsPicker, EMPTY_CALENDAR_RULE } from '../shared/landing/season-calendar-draws'
 import { getHubForSlug } from '../shared/destinations'
 import { isTripRegionPage } from '../shared/trips/trip-regions'
@@ -78,6 +78,7 @@ import {
   referencesIn,
   sectionContentForSave,
   type FieldErrors,
+  type FormValue,
   type LandingPagePayload,
   type LandingSectionPayload,
 } from '../shared/landing/editor'
@@ -513,7 +514,7 @@ type ContentColumns = {
   form_texts: Json
 }
 
-/** What a reference row holds of content: nothing (CHECK landing_sections_shared_has_no_content). */
+/** What a new reference row holds of content: nothing (CHECK landing_sections_shared_has_no_content). */
 const NO_CONTENT: ContentColumns = { eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], form_texts: {} }
 
 function contentColumnsOf(row: ContentColumns): ContentColumns {
@@ -628,7 +629,8 @@ export async function saveSharedSection(
   const pages = await pagesUsing(sharedSectionId)
   if (pages === 'error') return fail(`The shared section could not be saved. ${AGAIN}`)
 
-  const kinds = pages.length === 0 ? ['page'] : [...new Set(pages.map(p => p.kind))]
+  // The shared part of a type with own lists may hold no guide: each page names its own (FA-7.25).
+  const kinds = OWN_LIST_SECTION_TYPES.has(current.type) ? ['experience'] : pages.length === 0 ? ['page'] : [...new Set(pages.map(p => p.kind))]
   let out: Record<string, unknown> = {}
   for (const kind of kinds) {
     const schema = sectionSchema(current.type, kind)
@@ -823,7 +825,7 @@ export async function detachSharedSection(by: CmsWriter, sectionId: string): Pro
 
   const db = createServiceClient()
   const { data: current, error: readError } = await db
-    .from('landing_sections').select('id, page_id, shared_section_id').eq('id', sectionId).maybeSingle()
+    .from('landing_sections').select('id, page_id, shared_section_id, items').eq('id', sectionId).maybeSingle()
   if (readError != null) {
     console.error('[detachSharedSection read]', readError.message)
     return fail(`The section could not be detached. ${AGAIN}`)
@@ -844,6 +846,8 @@ export async function detachSharedSection(by: CmsWriter, sectionId: string): Pro
   const copied = await copyPhotosInto(shared, folder)
   if (copied == null) return fail(`The section’s photos could not be copied. ${AGAIN}`)
   const content = { ...contentColumnsOf(shared), ...copied }
+  // As the page drew it: its own list first, then the shared one (FA-7.25).
+  if (Array.isArray(current.items) && Array.isArray(content.items)) content.items = [...current.items, ...content.items]
 
   // One statement: the reference and the content change together (CHECK: never both, never neither half-way).
   const { error } = await db.from('landing_sections').update({ shared_section_id: null, ...content }).eq('id', sectionId).eq('shared_section_id', shared.id)
@@ -859,16 +863,55 @@ export async function detachSharedSection(by: CmsWriter, sectionId: string): Pro
   return { success: true, changed: true, sectionId }
 }
 
+/**
+ * A page's own list on a reference, checked as the page draws it — with the shared section's texts and
+ * its list after the page's: the type's limits (how many questions, at least one guide) hold for the
+ * whole, and an error names the page's own row.
+ */
+async function ownListForSave(
+  type: string,
+  pageKind: string,
+  sharedSectionId: string,
+  items: unknown[],
+): Promise<{ ok: true; items: Json } | { ok: false; result: LandingActionResult }> {
+  const refuse = (error: string, fieldErrors?: FieldErrors) => ({ ok: false as const, result: fail(error, fieldErrors) })
+  const schema = sectionSchema(type, pageKind)
+  if (schema == null || !OWN_LIST_SECTION_TYPES.has(type)) return refuse('This shared section has no list of its own on a page.')
+
+  const { data: shared, error } = await createServiceClient().from('landing_shared_sections').select('*').eq('id', sharedSectionId).maybeSingle()
+  if (error != null || shared == null) {
+    console.error('[ownListForSave shared]', error?.message)
+    return refuse(`The section could not be saved. ${AGAIN}`)
+  }
+  const sharedItems = Array.isArray(shared.items) ? shared.items : []
+  const content = schema.safeParse(sectionContentForSave({ ...contentColumnsOf(shared), items: [...items, ...sharedItems] } as LandingSectionPayload['content']))
+  if (!content.success) return refuse('Some fields need fixing.', fieldErrorsOf(content.error, 'content'))
+  const own = (listOf((content.data as Record<string, unknown>).items) as Json[]).slice(0, items.length)
+
+  try {
+    const badRefs = await invalidLandingReferences(referencesIn(own, ['content', 'items']))
+    if (Object.keys(badRefs).length > 0) return refuse('Some fields need fixing.', badRefs)
+  } catch (err) {
+    console.error('[ownListForSave references]', err instanceof Error ? err.message : err)
+    return refuse(`The section could not be saved. ${AGAIN}`)
+  }
+  return { ok: true, items: own }
+}
+
 const PlacementSchema = z.object({
   background: landingSectionPayloadSchema.shape.background,
   visible: z.boolean(),
+  items: z.array(z.unknown()).optional(),
 })
 
-/** A reference's own background and visibility — what stays the page's own (FA-7.11 contract). */
+/**
+ * What stays the page's own on a reference: its background and visibility (FA-7.11 contract) and, for a
+ * type with own lists, its own guides / questions (FA-7.25). `items` left out = the list is not touched.
+ */
 export async function saveSharedSectionPlacement(
   by: CmsWriter,
   sectionId: string,
-  payload: { background: string; visible: boolean },
+  payload: { background: string; visible: boolean; items?: FormValue[] },
 ): Promise<LandingActionResult> {
   if (!IdSchema.safeParse(sectionId).success) return fail('Unknown section')
   const parsed = PlacementSchema.safeParse(payload)
@@ -876,7 +919,7 @@ export async function saveSharedSectionPlacement(
 
   const db = createServiceClient()
   const { data: current, error: readError } = await db
-    .from('landing_sections').select('id, page_id, background, visible, shared_section_id').eq('id', sectionId).maybeSingle()
+    .from('landing_sections').select('id, page_id, type, background, visible, items, shared_section_id').eq('id', sectionId).maybeSingle()
   if (readError != null) {
     console.error('[saveSharedSectionPlacement read]', readError.message)
     return fail(`The section could not be saved. ${AGAIN}`)
@@ -884,13 +927,20 @@ export async function saveSharedSectionPlacement(
   if (current == null) return fail('The section was not found. Reload and try again.')
   if (current.shared_section_id == null) return fail('This section has its own content — save it with “Save section”.')
 
-  const diff = auditDiff<'background' | 'visible'>({ background: current.background, visible: current.visible }, parsed.data)
-  if (diff == null) return { success: true, changed: false, sectionId }
-
   const page = await readPage(current.page_id)
   if (page === 'error' || page == null) return fail(`The section could not be saved. ${AGAIN}`)
 
-  const { error } = await db.from('landing_sections').update(parsed.data).eq('id', sectionId)
+  let items = current.items
+  if (parsed.data.items != null) {
+    const own = await ownListForSave(current.type, page.kind, current.shared_section_id, parsed.data.items)
+    if (!own.ok) return own.result
+    items = own.items
+  }
+  const columns = { background: parsed.data.background, visible: parsed.data.visible, items }
+  const diff = auditDiff<keyof typeof columns>({ background: current.background, visible: current.visible, items: current.items }, columns)
+  if (diff == null) return { success: true, changed: false, sectionId }
+
+  const { error } = await db.from('landing_sections').update(columns).eq('id', sectionId)
   if (error != null) {
     console.error('[saveSharedSectionPlacement update]', error.message)
     return fail(`The section could not be saved. ${AGAIN}`)

@@ -14,6 +14,12 @@ import { LandingEditorProvider, type RefOptions } from './editor-context'
 import { LandingSectionForm } from './section-form'
 import { SharedPlacementForm } from './shared-placement-form'
 
+/** A section's form schema with only its list — what a page edits of a shared section with own lists (FA-7.25). */
+function itemsOnly(schema: Record<string, unknown> | null): Record<string, unknown> {
+  const items = (schema?.properties as Record<string, unknown> | undefined)?.items
+  return { ...schema, properties: { items }, required: [] }
+}
+
 export function SectionEditorPage({
   links,
   page,
@@ -32,8 +38,8 @@ export function SectionEditorPage({
   note?: string
   /** The guides / offers a pointer field may pick (FA-7.04 D8). */
   refOptions?: RefOptions
-  /** FA-7.12: the section draws this shared section — only its background and visibility are edited here. */
-  shared?: { id: string; name: string; heading: string | null; usedOnCount: number }
+  /** FA-7.12: the section draws this shared section — here only its background and visibility, and `ownItems`, the page's own list (null = the type has none). */
+  shared?: { id: string; name: string; heading: string | null; usedOnCount: number; ownItems: FormValue | null }
 }) {
   const schema = sectionFormSchema(type, page.kind)
   // FA-7.11: the address by kind; null only for a page whose address cannot be built (no preview link then).
@@ -77,7 +83,7 @@ export function SectionEditorPage({
         )}
 
         {shared != null && sectionId != null ? (
-          <SharedPlacementForm pageId={page.id} sectionId={sectionId} shared={shared} initial={{ background: initial.background, visible: initial.visible }} />
+          <SharedPlacementForm pageId={page.id} sectionId={sectionId} shared={shared} initial={{ background: initial.background, visible: initial.visible }} own={shared.ownItems == null ? null : { schema: itemsOnly(schema), items: shared.ownItems }} />
         ) : schema == null ? (
           <p role="alert" className="text-sm f-body" style={{ color: '#B3261E' }}>
             The code does not know the section type “{type}”, so it cannot be edited here and the page does not show it.

@@ -73,8 +73,8 @@ function section(type: string, overrides: Partial<LandingSection>): LandingSecti
   }
 }
 
-const summary = (promises: string[]) => section('offer_summary', {
-  items: [{ facts: ['South & West Iceland', '1 day'], promises, price_label: 'From', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }],
+const summary = (own: Record<string, unknown> = {}) => section('offer_summary', {
+  items: [{ facts: ['South & West Iceland', '1 day'], price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers', ...own }],
 })
 const form = () => section('inquiry_form', {
   background: 'grain', heading: 'Send your inquiry',
@@ -92,29 +92,44 @@ function page(sections: LandingSection[], refs: LandingRefs = REFS): LandingPage
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-describe('pkt 3 — the trust strip under the hero', () => {
-  const PROMISES = ['Secure payment through Stripe', 'Deposit only once the guide confirms', 'We answer within 24 h']
+describe('the price box (FA-7.25)', () => {
+  const POINTS = ['Free, non-binding inquiry', 'Reply within 24 h, personalised offer in a few days', 'Deposit only after your guide confirms the date']
+  const points = () => screen.getAllByTestId('price-box-point').map(li => li.textContent)
 
-  it('the review’s stars first, then the promises, three items at most; no fact chips', () => {
-    const { container } = render(<LandingPageView page={page([summary(PROMISES)], { ...REFS, testimonial: REVIEW })} />)
-    const strip = screen.getByTestId('trust-strip')
-    const items = strip.querySelectorAll(':scope > li')
-    expect(items).toHaveLength(3)
-    expect(items[0]!.textContent).toBe('5/5 from Jonas on Trustpilot')
-    expect(within(strip).getByRole('img', { name: '5 out of 5' })).toBeTruthy()
-    expect(items[1]!.textContent).toBe('Secure payment through Stripe')
-    expect(items[2]!.textContent).toBe('Deposit only once the guide confirms')
-    expect(container.textContent).not.toContain('We answer within 24 h')
+  it('the three points once on the page, under the button; no row under the photos', () => {
+    const { container } = render(<LandingPageView page={page([summary()])} />)
+    expect(points()).toEqual(POINTS)
+    expect(within(document.querySelector('aside')!).getAllByTestId('price-box-point')).toHaveLength(3)
+    expect(screen.queryByTestId('trust-strip')).toBeNull()
     expect(container.textContent).not.toContain('South & West Iceland')
   })
 
-  it('red: no review on the page → no stars, the promises fill the three places', () => {
-    render(<LandingPageView page={page([summary(PROMISES)])} />)
-    const strip = screen.getByTestId('trust-strip')
-    expect(within(strip).queryByTestId('trust-rating')).toBeNull()
-    expect([...strip.querySelectorAll(':scope > li')].map(li => li.textContent)).toEqual(PROMISES)
+  it('a rating is added above the points and never takes the place of one', () => {
+    render(<LandingPageView page={page([summary()], { ...REFS, testimonial: REVIEW })} />)
+    const items = [...screen.getByTestId('sidebar-trust').querySelectorAll(':scope > li')].map(li => li.textContent)
+    expect(items).toEqual(['5/5 from Jonas on Trustpilot', ...POINTS])
   })
 
+  it('“From” once, even where the old label is still stored', () => {
+    const { container } = render(<LandingPageView page={page([summary({ price_label: 'From', promises: ['Inquiry is free and non-binding'] })])} />)
+    expect(screen.getByTestId('price-box-price').textContent).toBe('From $1,000 / 2 anglers')
+    expect(container.textContent).not.toMatch(/from\s*from/i)
+    expect(container.textContent).not.toContain('Inquiry is free and non-binding')
+  })
+
+  it('no known price: “Price on request”, with the button and the points', () => {
+    render(<LandingPageView page={page([summary({ price_from_cents: null })])} />)
+    expect(screen.getByTestId('price-box-price').textContent).toBe('Price on request')
+    expect(within(document.querySelector('aside')!).getByRole('link', { name: 'Check availability' })).toBeTruthy()
+    expect(points()).toEqual(POINTS)
+  })
+
+  it('on a phone it is on the page too, before the sections', () => {
+    render(<LandingPageView page={page([summary(), section('fact_grid', { heading: 'At a glance', items: [{ label: 'Pickup', value: 'Your hotel' }] })])} />)
+    const aside = document.querySelector('aside')!
+    expect(aside.className).not.toMatch(/(^| )hidden( |$)/)
+    expect(aside.nextElementSibling!.querySelector('[data-section-type="fact_grid"]')).not.toBeNull()
+  })
 })
 
 describe('pkt 4 — "Check availability" opens the full-screen form', () => {
@@ -125,7 +140,7 @@ describe('pkt 4 — "Check availability" opens the full-screen form', () => {
   afterEach(() => { vi.unstubAllGlobals() })
 
   it('opens the v2 wizard with the first trip picked, and the page does not jump to the form', async () => {
-    render(<LandingPageView page={page([summary([]), form()])} />)
+    render(<LandingPageView page={page([summary(), form()])} />)
     const cta = within(document.querySelector('aside')!).getByRole('link', { name: 'Check availability' })
     expect(fireEvent.click(cta)).toBe(false) // default (the jump to #zapytanie) prevented
     await waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
@@ -134,7 +149,7 @@ describe('pkt 4 — "Check availability" opens the full-screen form', () => {
   })
 
   it('an option with no offer (design pass 2, tj 2026-12-09): the CTA still opens the form, the option picked', async () => {
-    render(<LandingPageView page={page([summary([]), section('inquiry_form', { heading: 'Send your inquiry', items: [{ label: 'Classic', offer_id: null }] })])} />)
+    render(<LandingPageView page={page([summary(), section('inquiry_form', { heading: 'Send your inquiry', items: [{ label: 'Classic', offer_id: null }] })])} />)
     const cta = within(document.querySelector('aside')!).getByRole('link', { name: 'Check availability' })
     expect(fireEvent.click(cta)).toBe(false)
     await waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
@@ -142,7 +157,7 @@ describe('pkt 4 — "Check availability" opens the full-screen form', () => {
   })
 
   it('red: no inquiry form on the page → no form to open, the link stays a link', () => {
-    render(<LandingPageView page={page([summary([])])} />)
+    render(<LandingPageView page={page([summary()])} />)
     const cta = within(document.querySelector('aside')!).getByRole('link', { name: 'Check availability' })
     expect(fireEvent.click(cta)).toBe(true)
     expect(document.querySelector('[role="dialog"]')).toBeNull()
@@ -197,26 +212,53 @@ describe('design pass 2 — pkt 2: the dense trip card', () => {
 })
 
 describe('design pass 3 — pkt 1: the sidebar CTA card', () => {
-  const PROMISES = ['Secure payment through Stripe', 'Deposit only after your guide confirms the date', 'We answer within 24 h']
-
-  it('a navy 3D card: the button, then the strip’s three items as a list; the rating links to #reviews', () => {
-    render(<LandingPageView page={page([summary(PROMISES)], { ...REFS, testimonial: REVIEW })} />)
-    const aside = document.querySelector('aside')!
-    const card = within(aside).getByTestId('sidebar-cta-card')
+  it('a navy 3D card with the button; the rating links to #reviews', () => {
+    render(<LandingPageView page={page([summary()], { ...REFS, testimonial: REVIEW })} />)
+    const card = within(document.querySelector('aside')!).getByTestId('sidebar-cta-card')
     expect(card.className).toMatch(/(^| )b3d( |$)/)
     expect(within(card).getByRole('link', { name: 'Check availability' })).toBeTruthy()
-    const items = [...within(card).getByTestId('sidebar-trust').querySelectorAll(':scope > li')].map(li => li.textContent)
-    expect(items).toEqual(['5/5 from Jonas on Trustpilot', 'Secure payment through Stripe', 'Deposit only after your guide confirms the date'])
     expect(within(card).getByRole('link', { name: /5\/5 from Jonas/ }).getAttribute('href')).toBe('#reviews')
-    // the strip under the hero holds the same items
-    expect([...screen.getByTestId('trust-strip').querySelectorAll(':scope > li')].map(li => li.textContent)).toEqual(items)
   })
 
-  it('red: no review → no stars in the card; the promises fill the list', () => {
-    render(<LandingPageView page={page([summary(PROMISES)])} />)
-    const card = within(document.querySelector('aside')!).getByTestId('sidebar-cta-card')
-    expect(within(card).queryByTestId('trust-rating')).toBeNull()
-    expect(card.querySelectorAll('[data-testid="sidebar-trust"] > li')).toHaveLength(3)
+  it('red: no review → no stars in the card', () => {
+    render(<LandingPageView page={page([summary()])} />)
+    expect(screen.queryByTestId('trust-rating')).toBeNull()
+  })
+})
+
+describe('the map of a country hub (FA-7.25)', () => {
+  const choose = () => section('trip_cards', { heading: 'What are you looking for?', items: [{
+    title: 'Day Trips', text: null, photo: null, tags: [], species: null, price_from_cents: null, currency: 'USD',
+    price_unit: null, guide_id: null, offer_id: null, link_href: '/iceland/day-trips', cta_label: 'View trip',
+  }] })
+
+  it('stands between the heading and the cards; a click opens the full-size file', () => {
+    render(<LandingPageView page={{ ...page([choose()]), slug: 'trips' }} />)
+    const map = screen.getByTestId('hub-map')
+    expect(map.getAttribute('alt')).toBe('Map of Iceland: fly fishing with local guides')
+    expect(map.closest('a')!.getAttribute('href')).toBe('/maps/iceland-fly-fishing-map.svg')
+    const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    expect(follows(screen.getByRole('heading', { name: 'What are you looking for?' }), map)).toBe(true)
+    expect(follows(map, screen.getByText('Day Trips'))).toBe(true)
+  })
+
+  it('in an admin’s preview a card opens the preview of its page, which may be hidden', () => {
+    const hrefs = () => screen.getAllByRole('link', { name: 'View trip' }).map(a => a.getAttribute('href'))
+    render(<LandingPageView page={{ ...page([choose()]), slug: 'trips' }} preview />)
+    expect(hrefs()).toEqual(['/iceland/day-trips/preview'])
+    cleanup()
+    // Red: the public page keeps the public address.
+    render(<LandingPageView page={{ ...page([choose()]), slug: 'trips' }} />)
+    expect(hrefs()).toEqual(['/iceland/day-trips'])
+    cleanup()
+    // Opened with a signed one-page link: through the panel, which signs the next page for staff.
+    render(<LandingPageView page={{ ...page([choose()]), slug: 'trips' }} preview previewLink="signed" />)
+    expect(hrefs()).toEqual(['https://admin.fjordanglers.com/pages/preview?path=%2Ficeland%2Fday-trips'])
+  })
+
+  it('red: no map on any other page', () => {
+    render(<LandingPageView page={page([choose()])} />)
+    expect(screen.queryByTestId('hub-map')).toBeNull()
   })
 })
 

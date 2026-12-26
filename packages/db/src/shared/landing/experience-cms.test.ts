@@ -71,17 +71,21 @@ describe('offerFromPrice — the hub card’s number', () => {
 })
 
 describe('pageWithOffer — the offer’s numbers, never the section’s', () => {
-  const stored = [{ facts: ['Region'], promises: ['Free'], price_label: 'From', price_from_cents: 1, currency: 'USD', price_unit: '/ 2', cta_note: null, footnote: null }]
+  const stored = [{ facts: ['Region'], price_from_cents: 1, currency: 'USD', price_unit: '/ 2', cta_note: null, footnote: null }]
 
   it('offer_summary: a stored price is replaced by the offer’s; the texts stay', () => {
     const out = pageWithOffer(page([section('offer_summary', stored)]), fixed)
     const parsed = offerSummarySchema.parse({ photos: [], items: out.sections[0]!.items })
-    expect(parsed.items[0]).toMatchObject({ facts: ['Region'], price_label: 'From', price_from_cents: 78_000, currency: 'NZD' })
+    expect(parsed.items[0]).toMatchObject({ facts: ['Region'], price_from_cents: 78_000, currency: 'NZD' })
   })
 
-  it('offer_summary: an offer with no price shows none, even if the section stored one', () => {
-    const out = pageWithOffer(page([section('offer_summary', stored)]), { ...fixed, prices: [] })
-    expect(offerSummarySchema.parse({ photos: [], items: out.sections[0]!.items }).items[0]!.price_from_cents).toBeNull()
+  it('offer_summary: an offer with no price keeps the one typed in the box, and shows none where none is (FA-7.25)', () => {
+    const priceOf = (items: unknown[]) => {
+      const out = pageWithOffer(page([section('offer_summary', items)]), { ...fixed, prices: [] })
+      return offerSummarySchema.parse({ photos: [], items: out.sections[0]!.items }).items[0]!
+    }
+    expect(priceOf(stored)).toMatchObject({ price_from_cents: 1, currency: 'USD' })
+    expect(priceOf([])).toMatchObject({ price_from_cents: null, currency: 'NZD' })
   })
 
   it('offer_summary with no item gets one, with the price', () => {
