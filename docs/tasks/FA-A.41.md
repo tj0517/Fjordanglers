@@ -2,13 +2,13 @@
 id: FA-A.41
 title: Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
-branch: feat/fa-a.41-destinations-and-quality (code) · db/fa-a.41-destinations-and-quality (migration, jeśli potrzebna)
+branch: feat/fa-a.41-destinations-and-quality (code; migracja niepotrzebna)
 pr:
 depends_on: [FA-A.38, FA-A.39, FA-A.40]
 blocked_by_questions: []

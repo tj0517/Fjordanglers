@@ -61,7 +61,7 @@ describe('RED: a price list that does not count', () => {
     expect(row).toMatchObject({ guides: 3, priceLists: 2, ready: false, blocking: [{ kind: 'price_lists', missing: 1, guides: links('c') }] })
   })
 
-  it.each([['ends today', TODAY], ['of a coming season', '2027-09-30']])('while one that %s counts', (_what, validTo) => {
+  it.each([['ending today', TODAY], ['of a coming season', '2027-09-30']])('while one %s counts', (_what, validTo) => {
     expect(norway({ prices: [...others, price('c', { validTo })] })).toMatchObject({ priceLists: 3, ready: true })
   })
 })
