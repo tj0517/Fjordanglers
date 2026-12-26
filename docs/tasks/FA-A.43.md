@@ -2,7 +2,7 @@
 id: FA-A.43
 title: Szybki panel — treść ekranu do 1 s, stan ładowania na każdym ekranie, powrót na listę od razu
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
