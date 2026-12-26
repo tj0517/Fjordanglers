@@ -53,6 +53,8 @@ test('"Ask for a review" opens the ready message, also when the contact was tick
     await expect(page.getByText(/Review link sent/).first()).toBeVisible()
     await expect(box(page)).toHaveValue('')
     expect(await sent(id)).toHaveLength(1)
+    const { data: links } = await db.from('inquiry_events').select('actor_id').eq('inquiry_id', id).eq('type', 'review.link_sent')
+    expect(links).toEqual([{ actor_id: STAFF_ID }])
     await page.goto('/quality')
     await expect(row.locator('[data-link=sent]')).toBeVisible()
   } finally {
