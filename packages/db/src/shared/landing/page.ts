@@ -68,6 +68,24 @@ export type LandingSection = {
 export type LandingGuideRef = { id: string; firstName: string; base: string | null; photo: string | null }
 
 /**
+ * FA-7.25: the first names a page's "Your guides" gives its own way, by guide id. The profile of a guide
+ * who works under a company name starts with the company ("Lapland Fishing"), so the card, "Planned by"
+ * and the water cards take the name from here first.
+ */
+export function guideNamesOnPage(sections: { type: string; items: unknown }[]): Map<string, string> {
+  const names = new Map<string, string>()
+  for (const section of sections) {
+    if (section.type !== 'guide_portraits' || !Array.isArray(section.items)) continue
+    for (const item of section.items) {
+      if (typeof item !== 'object' || item === null || !('guide_id' in item) || !('name' in item)) continue
+      if (typeof item.guide_id !== 'string' || typeof item.name !== 'string' || item.name.trim() === '') continue
+      names.set(item.guide_id.toLowerCase(), item.name.trim())
+    }
+  }
+  return names
+}
+
+/**
  * An offer (`experience_pages`) a section points at (FA-7.04): what the inquiry form needs to file
  * an inquiry against it, and the first name of its guide — every card says whose offer it is
  * (PAGES.md rule 1). Only active offers resolve; the inquiry API checks that again on submit.

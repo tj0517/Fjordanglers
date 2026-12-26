@@ -214,7 +214,11 @@ export type GuidePortraitsData = z.output<typeof guidePortraitsSchema>
 const guidePortraitsPageSchema = guidePortraitsSchema.extend({ items: guidePortraitItems(1) })
 
 function guidePortraitItems(min: 0 | 1) {
-  const items = z.array(z.object({ guide_id: guideRef }))
+  const items = z.array(z.object({
+    guide_id: guideRef,
+    // FA-7.25: a profile named after a company ("Lapland Fishing") has no first name of its own.
+    name: optionalText(40, { title: 'Name on the page', description: 'First name only. Empty = the first word of the name in the profile; fill it in when the profile carries a company name.' }),
+  }))
   return (min === 1 ? items.min(1, 'Add at least one guide') : items).max(8).meta({
     title: 'Guides',
     description: 'First name, photo and base come from the guide’s profile; the waters line from the page’s waters (Waters on the map).'

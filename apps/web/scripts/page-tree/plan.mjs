@@ -63,6 +63,9 @@ export const pagePath = p =>
 const emptyContent = { eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], form_texts: {} }
 const words = s => `${s.eyebrow ?? ''} ${s.heading ?? ''}`
 
+/** "Your guides" with nobody chosen draws nothing. */
+const isEmptyGuides = s => s.type === 'guide_portraits' && s.items.length === 0 && s.shared_section_id == null
+
 /** The role each section plays on its page; undefined = none, it is kept beside the section before it. */
 function rolesOf(kind, sections) {
   const roles = new Map()
@@ -71,7 +74,7 @@ function rolesOf(kind, sections) {
   const visibleFirst = list => list.find(s => s.visible) ?? list[0]
 
   take('suggestion', visibleFirst(byType('suggestion')))
-  take('guides', visibleFirst(byType('guide_portraits')))
+  take('guides', visibleFirst(byType('guide_portraits').filter(s => !isEmptyGuides(s))))
   take('booking', visibleFirst(byType('step_cards')))
   take('faq', visibleFirst(byType('faq')))
   // Two seasons on one page: the month picker is the one that stays (tj, 2026-12-26).
@@ -110,6 +113,7 @@ export function planPage(def, page, today, extra = {}) {
   for (const s of today) {
     if (kind !== 'C' && isWhyGuide(s) && ([...roles.values()].includes('when') || extra.add?.when != null)) dropped.add(s.id)
     if (WHEN.has(s.type) && roles.get(s.id) !== 'when') dropped.add(s.id)
+    if (isEmptyGuides(s)) dropped.add(s.id)
   }
 
   const slots = new Map(ORDER[kind].map(role => [role, null]))
@@ -161,17 +165,25 @@ export function planPage(def, page, today, extra = {}) {
     if (slots.get(role) != null) slots.set(role, { ...slots.get(role), ...change(slots.get(role)) })
   }
 
-  const rows = [...(beside.get(null) ?? [])]
+  // The price box stands first: what opened the page before it follows the box.
+  const top = beside.get(null) ?? []
+  const rows = kind === 'C' ? [] : [...top]
   for (const role of ORDER[kind]) {
     const s = slots.get(role)
     if (s != null) rows.push({ ...s, role })
+    if (role === 'price') rows.push(...top)
     rows.push(...(beside.get(role) ?? []))
     if (s != null && !had.has(role)) notes.push(`added: ${role}`)
     if (s == null && role !== 'stay') notes.push(`missing: ${role}`)
   }
+  // The price box needs a button. Several days are planned in the page's plan form, or in its inquiry form
+  // where it has no plan form; the other trips ask for their dates (tj, 2026-12-26).
+  const button = kind !== 'C' ? {}
+    : def.multi ? { cta_label: 'Plan your trip', cta_href: slots.get('next')?.type === 'plan_form' ? '#ask' : '#zapytanie' }
+      : page.cta_label == null ? { cta_label: 'Check availability', cta_href: '#zapytanie' } : {}
   return {
     path: def.path, kind, id: page.id,
-    page: extra.page ?? {},
+    page: { ...button, ...extra.page },
     rows: rows.map((r, position) => ({ ...r, position })),
     removed: today.filter(s => dropped.has(s.id)).map(s => s.id),
     notes,

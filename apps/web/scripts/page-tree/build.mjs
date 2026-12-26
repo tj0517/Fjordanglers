@@ -10,9 +10,9 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { CALENDARS, NORDIC } from './nordic.mjs'
-import { EXTRA } from './pages-group1.mjs'
+import { extraFor } from './pages-group1.mjs'
 import { PAGES, SHARED, pagePath, planPage } from './plan.mjs'
-import { changesSql, newPagesSql } from './sql.mjs'
+import { changesSql, deleteCopiesSql, newPagesSql } from './sql.mjs'
 
 const [input, output, ...only] = process.argv.slice(2)
 const { pages, sections } = JSON.parse(readFileSync(input, 'utf8'))
@@ -25,12 +25,14 @@ const pattern = { path: '/iceland/pattern' }
 const plans = PAGES.filter(d => wanted(d.path)).map(def => {
   const page = byPath.get(def.path)
   if (page == null) throw new Error(`no page at ${def.path}`)
-  return planPage(def, page, sectionsOf(page.id), EXTRA[def.path])
+  return planPage(def, page, sectionsOf(page.id), extraFor(def.path, { pages, sections }))
 })
-const before = Object.fromEntries(plans.map(p => [p.id, Object.fromEntries(sectionsOf(p.id).map(s => [s.id, s.fingerprint]))]))
 const nordic = NORDIC.filter(p => wanted(`/${p.hub_slug}/${p.slug}`))
 
-const sharedSql = `-- The shared "Guides" loses the one guide that belonged to ${pattern.path}; that page gets it as its own.
+// Every hidden copy of an old trip; the public one (Alta) stays.
+const copies = only.length > 0 ? [] : pages.filter(p => p.kind === 'experience' && !p.visible).map(p => ({ experience_id: p.experience_id, slug: p.exp_slug }))
+
+const sharedSql = `-- 1. The shared "Guides" loses the one guide that belonged to ${pattern.path}; that page gets it as its own.
 UPDATE public.landing_sections s SET items = sh.items
 FROM public.landing_shared_sections sh, public.landing_pages p
 WHERE sh.id = '${SHARED.guides}' AND s.shared_section_id = sh.id AND s.items = '[]'::jsonb AND sh.items <> '[]'::jsonb
@@ -39,6 +41,7 @@ UPDATE public.landing_shared_sections SET items = '[]'::jsonb WHERE id = '${SHAR
 UPDATE public.landing_shared_sections SET items = jsonb_set(items, '{0,label}', '"Get my suggestion"')
 WHERE id = '${SHARED.notSure}' AND items->0->>'label' = 'Suggest a trip';
 `
-writeFileSync(output, `${sharedSql}\n${changesSql(plans, before)}\n${newPagesSql(nordic, only.length === 0 || nordic.length > 0 ? CALENDARS : [])}`)
+writeFileSync(output, `${sharedSql}\n${changesSql(plans, sectionsOf, id => pages.find(p => p.id === id))}\n${newPagesSql(nordic, only.length === 0 || nordic.length > 0 ? CALENDARS : [])}${copies.length > 0 ? `\n${deleteCopiesSql(copies)}` : ''}`)
+console.log(`${copies.length} hidden copies to delete`)
 for (const p of plans) console.log(`${p.kind} ${p.path}\n    ${p.rows.map(r => r.role ?? `(${r.type}${r.visible ? '' : ' hidden'})`).join(' · ')}\n    ${p.notes.join(' | ')}`)
 for (const p of nordic) console.log(`new /${p.hub_slug}/${p.slug} (${p.sections.length} sections)`)

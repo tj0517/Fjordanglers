@@ -42,7 +42,7 @@ describe('pageMoveFor', () => {
     expect(pageMoveFor('/iceland/')?.to).toEqual({ hubSlug: 'iceland', slug: 'trips' })
     expect(pageMoveFor('/iceland/trips')).toBeNull()
     expect(pageMoveFor('/iceland/day-trips')).toBeNull()
-    expect(pageMoveFor('/norway')).toBeNull()
+    expect(pageMoveFor('/denmark')).toBeNull()
   })
 })
 
@@ -100,7 +100,7 @@ describe('pageMoveFor — FA-7.09', () => {
     expect(pathMoves().some(m => m.from === '/trips')).toBe(false)
     expect(pathMoveTarget('/iceland')).toEqual({ hubSlug: 'iceland', slug: 'trips' })
     expect(pathMoveTarget('/trips')).toBeNull()
-    expect(pathMoveTarget('/norway')).toBeNull()
+    expect(pathMoveTarget('/denmark')).toBeNull()
     expect(movedOfferSlugs('iceland', 'trips').map(s => `/experiences/${s}`)).toEqual(OLD_OFFERS)
     expect(movedOfferSlugs('iceland', 'day-trips')).toEqual([])
   })
@@ -168,6 +168,32 @@ describe('pageMoveFor — FA-7.16 Coyhaique', () => {
     expect(pathMoveTarget(COYHAIQUE)).toEqual({ hubSlug: 'patagonia', slug: null })
     expect(pathMoves().some(m => m.from === COYHAIQUE)).toBe(true)
     expect(movedOfferSlugs('iceland', 'trips')).not.toContain('fly-fishing-coyhaique-aysen')
+  })
+})
+
+// ─── FA-7.25: the Nordic hubs → their new pages, once published ─────────────────────────────────
+
+describe('FA-7.25 — /norway, /sweden, /finland', () => {
+  it('the new page is published: 301 to /<hub>/trips with the query string kept', async () => {
+    for (const hub of ['norway', 'sweden', 'finland']) {
+      state.visible = new Set([`${hub}/trips`])
+      const res = await proxy(req(`/${hub}?utm_source=google&gclid=abc`))
+      expect(res.status, hub).toBe(301)
+      expect(res.headers.get('location'), hub).toBe(`https://www.fjordanglers.com/${hub}/trips?utm_source=google&gclid=abc`)
+    }
+  })
+
+  it('red: the new page is hidden (again) → the old hub is served; the other two hubs do not count', async () => {
+    state.visible = new Set(['sweden/trips', 'finland/trips'])
+    const res = await proxy(req('/norway'))
+    expect(state.asked).toEqual(['norway/trips'])
+    expect(res.status).toBe(200)
+    expect(res.headers.get('location')).toBeNull()
+  })
+
+  it('the old offers of the three countries stay where they are', () => {
+    expect(pageMoveFor('/experiences/fishing-alta-norway-toni')).toBeNull()
+    expect(pageMoveFor('/norway/trips')).toBeNull()
   })
 })
 

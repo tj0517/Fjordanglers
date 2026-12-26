@@ -35,7 +35,7 @@ export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
     node: (
       <div className="flex flex-col gap-6">
         {map == null ? head : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-10">
             {head}
             <a href={map.src} target="_blank" rel="noopener" aria-label={`${map.alt} (opens the full-size map)`} className="block md:justify-self-end">
               <Image src={map.src} width={map.width} height={map.height} alt={map.alt} unoptimized className="h-auto w-full rounded-[20px] md:max-h-[480px] md:w-auto md:max-w-full" data-testid="hub-map" />

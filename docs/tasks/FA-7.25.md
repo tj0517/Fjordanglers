@@ -290,6 +290,15 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test
 
 Zastępuje wcześniejszy zapis o rozmiarze map (pełna szerokość). Komputer: w „Choose” dwie kolumny, po lewej nagłówek i tekst, po prawej mapa, najwyżej 480 px wysokości, z zachowanymi proporcjami i bez przycinania; karty od razu pod spodem, na pełną szerokość. Telefon: nagłówek, mapa na szerokość treści, karty. Kliknięcie otwiera pełny plik SVG. Tak samo na `/new-zealand`, `/patagonia` i `/iceland/trips`.
 
+### Po podglądzie 8 stron, tj 2026-12-26
+
+- Mapy: zatwierdzone. Na komputerze nagłówek wyśrodkowany w pionie obok mapy, bez dodatkowego tekstu. Małe miesiące na mapie Patagonii zostają.
+- Układ 8 stron: zatwierdzony, reszta fazy 3 może iść.
+- „No payment until your guide confirms the date.” znika spod ramki ceny na `/iceland/day-trips` i `/iceland/salmon-day` — wyjątek od „nie zmieniaj tekstów wycieczki”, do listy przed/po.
+- Karty przewodników na nowych stronach nordyckich: imię jak na stronach publicznych („Marcin”, nie „Go”). Profil przewodnika bez zmian.
+- Brak „How do I book” na hubach Norwegii, Szwecji i Finlandii jest w porządku (stare odpowiedzi obiecują dwa dni robocze).
+- `/patagonia/bariloche-day-trips` i `/patagonia/bariloche-multi-day-trips`: podpiąć istniejący kalendarz Bariloche (listopad–maj) — wyjątek, do listy przed/po.
+
 ### Decyzje techniczne
 
 - 2026-12-26 · S1, S4, S6, S7, S8 to odwołania do istniejących sekcji wspólnych · jedna edycja zmienia wszystkie strony · odrzucone: kopie na stronach.
@@ -300,4 +309,10 @@ Zastępuje wcześniejszy zapis o rozmiarze map (pełna szerokość). Komputer: w
 - 2026-12-26 · Mapy jako pliki w `public/maps`, `<Image unoptimized>`, przypisane do adresu strony w `hub-maps.ts` · bucket nie przyjmuje SVG · odrzucone: SVG wklejony w HTML.
 - 2026-12-26 · Migracja treści powstaje ze skryptu `apps/web/scripts/page-tree` · porównuje md5 każdej sekcji z odczytem, zmieniona strona zatrzymuje całość z nazwą, znacznik w `audit_log` sprawia, że drugi przebieg nic nie robi · odrzucone: ręcznie pisany SQL.
 - 2026-12-26 · Strony norweskie dostają własne kalendarze sezonu, złożone z miesięcy podanych na publicznych stronach · istniejące kalendarze opisują pojedyncze stare wyprawy.
-
+- 2026-12-26 · Karta przewodnika ma pole „Name on the page” · profile Marcina, Janne i Ville zaczynają się od nazwy firmy · odrzucone: zmiana profilu (zakaz tj), imiona zaszyte w kodzie.
+- 2026-12-26 · „Plan your trip” prowadzi do `#ask`, a na stronie bez formularza planowania do `#zapytanie` · odrzucone: dokładanie formularza na strony, które go nie mają.
+- 2026-12-26 · Karty „More ways to fish” na stronach regionów powstają z kart ich regionu, bez karty samej strony · żadnych nowych tekstów.
+- 2026-12-26 · Pusta sekcja przewodników na `/experiences/multi-day-trips` usunięta · nic nie rysowała, zostaje ta z przewodnikami.
+- 2026-12-26 · Migracja treści zapisuje tylko pola, które się zmieniają · repo jest publiczne, a część sekcji jest ukryta · odrzucone: całe sekcje.
+- 2026-12-26 · Cofnięcie: `apps/web/scripts/page-tree/restore.sql`, kopiowany do nowej migracji · czyta kopie z `audit_log`, pomija i wymienia strony edytowane później · odrzucone: zrzut treści w repo.
+- 2026-12-26 · `check.mjs` pilnuje kolejności sekcji i tekstów S1–S8 na gotowych stronach, z własną kopią wzorca · odrzucone: sprawdzanie samego planu, bo powtarzałoby jego błędy.

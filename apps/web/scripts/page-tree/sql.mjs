@@ -22,24 +22,45 @@ export const stableId = name => {
 }
 
 const COLUMNS = ['type', 'position', 'visible', 'background', 'shared_section_id', 'eyebrow', 'heading', 'subtitle', 'body', 'photos', 'items', 'form_texts']
-const row = (r, path) => ({ id: r.id ?? stableId(`${path} ${r.role}`), ...Object.fromEntries(COLUMNS.map(c => [c, r[c]])) })
+const PAGE_COLUMNS = ['cta_label', 'cta_href', 'season_calendar_id']
+const pick = (r, columns) => Object.fromEntries(columns.map(c => [c, r[c] ?? null]))
+const row = (r, path) => ({ id: r.id ?? stableId(`${path} ${r.role}`), ...pick(r, COLUMNS) })
 
 /** The row as the migration reads it: every column but the two timestamps. */
 export const FINGERPRINT = "md5((to_jsonb(s) - 'created_at' - 'updated_at')::text)"
 
-export function changesSql(plans, before) {
-  const data = plans.map(p => ({
-    page_id: p.id, path: p.path, page: p.page,
-    before: before[p.id],
-    rows: p.rows.map(r => row(r, p.path)),
-  }))
-  return `DO $do$
+/**
+ * One page's change. An existing section carries only the columns that change (`set`): the repo is public,
+ * so the text of a hidden section, or of one that only moves, never gets into the migration.
+ */
+function pageChange(plan, today, page) {
+  const before = new Map(today.map(s => [s.id, s]))
+  const rows = plan.rows.map(r => {
+    const old = before.get(r.id)
+    if (old == null) return { id: row(r, plan.path).id, add: row(r, plan.path) }
+    const set = Object.fromEntries(COLUMNS.filter(c => JSON.stringify(old[c] ?? null) !== JSON.stringify(r[c] ?? null)).map(c => [c, r[c] ?? null]))
+    return { id: r.id, set }
+  })
+  return {
+    page_id: plan.id, path: plan.path,
+    page: { ...pick(page, PAGE_COLUMNS), ...plan.page }, page_before: pick(page, PAGE_COLUMNS),
+    before: Object.fromEntries(today.map(s => [s.id, s.fingerprint])),
+    rows,
+  }
+}
+
+/** `plans` from planPage(), with `sectionsOf(id)` and `pageOf(id)` as they were read. */
+export function changesSql(plans, sectionsOf, pageOf) {
+  const data = plans.map(p => pageChange(p, sectionsOf(p.id), pageOf(p.id)))
+  return `-- 2. The public pages: the one order, the shared texts, the price box.
+DO $do$
 DECLARE
   c JSONB;
   bad TEXT;
 BEGIN
   SET CONSTRAINTS ALL DEFERRED;
   FOR c IN SELECT * FROM jsonb_array_elements(${json(data)}) LOOP
+    -- A page this database does not have (a fresh local one), or one changed by an earlier run.
     CONTINUE WHEN NOT EXISTS (SELECT 1 FROM public.landing_pages WHERE id = (c->>'page_id')::uuid);
     CONTINUE WHEN EXISTS (
       SELECT 1 FROM public.audit_log
@@ -49,6 +70,11 @@ BEGIN
     FROM jsonb_each_text(c->'before') b
     FULL JOIN (SELECT * FROM public.landing_sections WHERE page_id = (c->>'page_id')::uuid) s ON s.id = b.key::uuid
     WHERE s.id IS NULL OR b.key IS NULL OR ${FINGERPRINT} <> b.value;
+    IF bad IS NULL AND NOT EXISTS (
+      SELECT 1 FROM public.landing_pages p WHERE p.id = (c->>'page_id')::uuid AND to_jsonb(p) @> (c->'page_before')
+    ) THEN
+      bad := 'its button or calendar';
+    END IF;
     IF bad IS NOT NULL THEN
       RAISE EXCEPTION 'FA-7.25: % was edited after the plan was made (%). Nothing was changed.', c->>'path', bad;
     END IF;
@@ -61,19 +87,59 @@ BEGIN
     FROM public.landing_pages p WHERE p.id = (c->>'page_id')::uuid;
 
     UPDATE public.landing_pages SET
-      cta_label = COALESCE(c->'page'->>'cta_label', cta_label),
-      cta_href = COALESCE(c->'page'->>'cta_href', cta_href),
-      season_calendar_id = COALESCE((c->'page'->>'season_calendar_id')::uuid, season_calendar_id)
-    WHERE id = (c->>'page_id')::uuid AND c->'page' <> '{}'::jsonb;
+      cta_label = c->'page'->>'cta_label', cta_href = c->'page'->>'cta_href',
+      season_calendar_id = (c->'page'->>'season_calendar_id')::uuid
+    WHERE id = (c->>'page_id')::uuid AND c->'page' <> c->'page_before';
 
     DELETE FROM public.landing_sections s
     WHERE s.page_id = (c->>'page_id')::uuid
       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(c->'rows') r WHERE (r->>'id')::uuid = s.id);
 
+    UPDATE public.landing_sections t SET ${COLUMNS.map(k => `${k} = n.${k}`).join(', ')}
+    FROM public.landing_sections s
+    JOIN jsonb_array_elements(c->'rows') r ON (r->>'id')::uuid = s.id AND r->'set' <> '{}'::jsonb
+    CROSS JOIN LATERAL jsonb_populate_record(s, r->'set') n
+    WHERE t.id = s.id AND s.page_id = (c->>'page_id')::uuid;
+
     INSERT INTO public.landing_sections (id, page_id, ${COLUMNS.join(', ')})
-    SELECT r.id, (c->>'page_id')::uuid, ${COLUMNS.map(k => `r.${k}`).join(', ')}
-    FROM jsonb_populate_recordset(NULL::public.landing_sections, c->'rows') r
-    ON CONFLICT (id) DO UPDATE SET ${COLUMNS.map(k => `${k} = EXCLUDED.${k}`).join(', ')};
+    SELECT n.id, (c->>'page_id')::uuid, ${COLUMNS.map(k => `n.${k}`).join(', ')}
+    FROM jsonb_array_elements(c->'rows') r
+    CROSS JOIN LATERAL jsonb_populate_record(NULL::public.landing_sections, r->'add') n
+    WHERE r ? 'add';
+  END LOOP;
+END
+$do$;
+`
+}
+
+/**
+ * The hidden CMS copies of old trips, matched by offer. One that somebody published in the meantime stays and
+ * is named. The whole copy goes to audit_log first; its offer, photos and calendar are not touched, and the
+ * address keeps showing the old page.
+ */
+export function deleteCopiesSql(copies) {
+  return `-- 4. The hidden copies of the old trips. Their public addresses keep showing the old pages.
+DO $do$
+DECLARE
+  o RECORD;
+  p public.landing_pages;
+BEGIN
+  FOR o IN SELECT * FROM (VALUES
+${copies.map(c => `    ('${c.experience_id}'::uuid, '${c.slug}')`).join(',\n')}
+  ) AS v(id, slug) LOOP
+    SELECT * INTO p FROM public.landing_pages WHERE experience_id = o.id AND kind = 'experience';
+    CONTINUE WHEN NOT FOUND;
+    IF p.visible THEN
+      RAISE WARNING 'FA-7.25: the page of % has been published, so it stays.', o.slug;
+      CONTINUE;
+    END IF;
+    INSERT INTO public.audit_log (table_name, operation, record_id, old_data, new_data)
+    VALUES ('landing_pages', 'DELETE', p.id,
+      jsonb_build_object('page', to_jsonb(p),
+        'sections', (SELECT COALESCE(jsonb_agg(to_jsonb(s) ORDER BY s.position), '[]'::jsonb) FROM public.landing_sections s WHERE s.page_id = p.id),
+        'waters', (SELECT COALESCE(jsonb_agg(to_jsonb(w)), '[]'::jsonb) FROM public.map_water_pages w WHERE w.page_id = p.id)),
+      jsonb_build_object('change', 'FA-7.25', 'path', '/experiences/' || o.slug));
+    DELETE FROM public.landing_pages WHERE id = p.id;
   END LOOP;
 END
 $do$;
@@ -82,17 +148,25 @@ $do$;
 
 const insertMissing = (table, r) => {
   const cols = Object.keys(r).join(', ')
-  return `INSERT INTO public.${table} (${cols})\nSELECT ${cols} FROM jsonb_populate_record(NULL::public.${table}, ${json(r)})\nON CONFLICT DO NOTHING;\n`
+  // A database without the calendar (a fresh local one) gets the page without it.
+  const values = Object.keys(r).map(k => (k === 'season_calendar_id' ? '(SELECT c.id FROM public.hub_season_calendars c WHERE c.id = r.season_calendar_id)' : `r.${k}`)).join(', ')
+  return `INSERT INTO public.${table} (${cols})\nSELECT ${values} FROM jsonb_populate_record(NULL::public.${table}, ${json(r)}) r\nON CONFLICT DO NOTHING;\n`
 }
 
 /** New pages: hidden, and only where nothing stands at the address or was made by an earlier run. */
 export function newPagesSql(pages, calendars) {
-  const out = calendars.map(c => insertMissing('hub_season_calendars', c))
+  const out = ['-- 3. The Nordic pages, hidden until somebody publishes them in the panel, and their season calendars.\n', ...calendars.map(c => insertMissing('hub_season_calendars', c))]
   for (const p of pages) {
     const { sections, ...page } = p
     delete page.sources
     const path = `/${p.hub_slug}/${p.slug}`
     const id = stableId(path)
+    out.push(`DO $do$ BEGIN
+  IF EXISTS (SELECT 1 FROM public.landing_pages WHERE hub_slug = '${p.hub_slug}' AND slug = '${p.slug}' AND id <> '${id}') THEN
+    RAISE EXCEPTION 'FA-7.25: somebody made a page at ${path} in the meantime. Nothing was changed.';
+  END IF;
+END $do$;
+`)
     out.push(insertMissing('landing_pages', { id, kind: 'page', visible: false, ...page }))
     const rows = sections.map((s, position) => row({ visible: true, shared_section_id: null, eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], form_texts: {}, ...s, position, role: position }, path))
     out.push(`INSERT INTO public.landing_sections (id, page_id, ${COLUMNS.join(', ')})
