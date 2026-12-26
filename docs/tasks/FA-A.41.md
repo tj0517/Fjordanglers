@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.41-destinations-and-quality (code; migracja niepotrzebna)
-pr:
+pr: #355
 depends_on: [FA-A.38, FA-A.39, FA-A.40]
 blocked_by_questions: []
 touches_db: true
