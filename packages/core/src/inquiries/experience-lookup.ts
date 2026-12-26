@@ -12,10 +12,11 @@
  * No `'use server'` here on purpose: these are plain server-side helpers, not
  * client-callable actions. They never throw — a lookup failure must not take down an
  * email, a Stripe call or a webhook — they log and return null / an empty Map.
- * The one exception is `experienceCountriesOf()`, for the panel's screens, which must say that a read failed.
+ * The exceptions are `experiencePlacesOf()` and `experienceCountriesOf()`, for the panel's screens, which must
+ * say that a read failed.
  */
 
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 
 export interface InquiryExperience {
@@ -181,11 +182,23 @@ export async function getInquiryExperiences(
   return result
 }
 
-/** The country of the experience of each inquiry, by INQUIRY id; absent when it points at none. Throws. */
-export async function experienceCountriesOf(rows: Array<ExperienceRef & { id: string }>): Promise<Map<string, string>> {
+type Pointing = Array<ExperienceRef & { id: string }>
+
+/**
+ * The country and the region of the experience of each inquiry, by INQUIRY id; absent when it points at
+ * none. Throws. The pages are read whole, so this does not wait for `rows`: pass the promise (FA-A.43).
+ */
+export async function experiencePlacesOf(rows: Pointing | PromiseLike<Pointing>): Promise<Map<string, { country: string; region: string }>> {
   const db = createServiceClient()
-  const pages = await readAll(after => db.from('experience_pages').select('id, trip_id, country, created_at')
-    .gt('id', after).order('id').limit(PAGE))
-  const matched = matchExperiences(rows, pages.sort((a, b) => a.created_at.localeCompare(b.created_at)))
-  return new Map([...matched].map(([id, page]) => [id, page.country]))
+  const [inquiries, pages] = await Promise.all([
+    rows,
+    readAll(after => db.from('experience_pages').select('id, trip_id, country, region, created_at', COUNTED)
+      .gt('id', after).order('id').limit(PAGE)),
+  ])
+  return matchExperiences(inquiries, pages.sort((a, b) => a.created_at.localeCompare(b.created_at)))
+}
+
+/** The country alone. */
+export async function experienceCountriesOf(rows: Pointing | PromiseLike<Pointing>): Promise<Map<string, string>> {
+  return new Map([...await experiencePlacesOf(rows)].map(([id, page]) => [id, page.country]))
 }

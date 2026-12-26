@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import type { CmsWriter } from '@fa/db/cms/writer'
 import { cmsRefreshOf } from '@fa/db/shared/cms/change'
 import { refreshSite } from './public-site'
@@ -8,10 +8,10 @@ export function panelWriter(userId: string): CmsWriter {
   return {
     userId,
     changed: async (change) => {
-      revalidatePath('/pages', 'layout')
-      if (change.type === 'guide') revalidatePath('/guides', 'layout')
-      if (change.type === 'blog-post') revalidatePath('/blog', 'layout')
-      if (change.type === 'testimonials') revalidatePath('/reviews', 'layout')
+      await dataChanged('/pages', 'layout')
+      if (change.type === 'guide') await dataChanged('/guides', 'layout')
+      if (change.type === 'blog-post') await dataChanged('/blog', 'layout')
+      if (change.type === 'testimonials') await dataChanged('/reviews', 'layout')
       const message = cmsRefreshOf(change)
       if (message != null) await refreshSite(message)
     },

@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
@@ -106,8 +106,8 @@ export async function addToConversation(input: unknown): Promise<Failed | { ok: 
     failed('add', error)
     return NOT_SAVED
   } finally {
-    revalidatePath('/inquiries')
-    revalidatePath(`/inquiries/${parsed.data.inquiryId}`)
+    await dataChanged('/inquiries')
+    await dataChanged(`/inquiries/${parsed.data.inquiryId}`)
   }
 }
 
@@ -152,7 +152,7 @@ export async function createInquiry(input: unknown): Promise<CreateInquiryAnswer
     const exists = anyway ? [] : (await clientsWithContact(db, inquiry)).filter(c => c.id !== inquiry.id)
     if (exists.length > 0) return { ok: false, message: null, exists }
     const id = await createPanelInquiry(db, { ...inquiry, actorId: userId })
-    revalidatePath('/inquiries')
+    await dataChanged('/inquiries')
     return { ok: true, id, name: inquiry.name }
   } catch (error) {
     if (error instanceof HistoryError) return { ok: false, message: 'A date cannot be in the future.' }
@@ -177,7 +177,7 @@ export async function addInquiryEmail(input: unknown): Promise<SaveResult> {
     failed('e-mail', error)
     return { ok: false, reason: 'refused', message: NOT_SAVED.message }
   } finally {
-    revalidatePath('/inquiries')
-    revalidatePath(`/inquiries/${inquiryId}`)
+    await dataChanged('/inquiries')
+    await dataChanged(`/inquiries/${inquiryId}`)
   }
 }

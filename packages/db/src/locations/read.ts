@@ -6,7 +6,7 @@ import { ANY_GUIDE, readGuideConversation, readMessageSources, type Conversation
 import { namesOf } from '../auth/names'
 import { factError, fieldStates, type FieldState, type StoredFieldValue } from '../guides/facts-shared'
 import { listGuideNames } from '../guides/names'
-import { PAGE, readAll } from '../read-all'
+import { COUNTED, PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 import { LOCATION_FIELD_KEYS, type LocationFieldKey } from '../shared/locations/fields'
 import type { LocationName } from '../shared/locations/naming'
@@ -18,7 +18,7 @@ export interface LocationRow { id: string; name: string; countryId: string | nul
 /** Every visible location, countries and places, by name. */
 export async function readLocations(): Promise<LocationRow[]> {
   const db = createServiceClient()
-  const rows = await readAll(after => db.from('locations').select('id, name, parent_id')
+  const rows = await readAll(after => db.from('locations').select('id, name, parent_id', COUNTED)
     .is('hidden_at', null).gt('id', after).order('id').limit(PAGE), factError)
   return rows.map(r => ({ id: r.id, name: r.name, countryId: r.parent_id })).sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -50,7 +50,7 @@ export async function listLocations(): Promise<CountryListItem[]> {
   const db = createServiceClient()
   const rows = await readLocations()
   const [values, guides, names] = await Promise.all([
-    readAll(after => db.from('location_field_values').select('id, location_id, state')
+    readAll(after => db.from('location_field_values').select('id, location_id, state', COUNTED)
       .in('state', ['proposed', 'confirmed']).in('field_key', LOCATION_FIELD_KEYS).gt('id', after).order('id').limit(PAGE), factError),
     readGuidesAt(rows.map(r => r.id)),
     listGuideNames(),
@@ -75,7 +75,7 @@ async function readClientPrices(guideIds: string[]): Promise<PriceLine[]> {
   if (guideIds.length === 0) return []
   const db = createServiceClient()
   const rows = await readAll(after => db.from('guide_price_entries')
-    .select('id, name, currency, days, state, valid_to, area:guide_areas(name), guide_price_entry_prices(anglers, price_cents)')
+    .select('id, name, currency, days, state, valid_to, area:guide_areas(name), guide_price_entry_prices(anglers, price_cents)', COUNTED)
     .in('guide_id', guideIds).eq('state', 'confirmed').gt('id', after).order('id').limit(PAGE), factError)
   return clientPriceLines(rows.map(r => ({
     name: r.name, area: r.area?.name ?? null, currency: r.currency, days: r.days, state: r.state, validTo: r.valid_to,
@@ -105,7 +105,7 @@ export interface LocationCard {
 
 async function readFields(locationId: string): Promise<Record<LocationFieldKey, FieldState>> {
   const db = createServiceClient()
-  const rows = await readAll(after => db.from('location_field_values').select('*')
+  const rows = await readAll(after => db.from('location_field_values').select('*', COUNTED)
     .eq('location_id', locationId).gt('id', after).order('id').limit(PAGE), factError)
   return fieldStates(LOCATION_FIELD_KEYS, rows.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)))
 }
@@ -165,7 +165,7 @@ export async function readLocationsOfGuide(guideId: string): Promise<GuideLocati
 /** The visible location and every name FA knows, hidden locations too: what the AI's naming rule needs. Null = not there, or hidden. */
 export async function readLocationNames(locationId: string): Promise<{ location: LocationName; known: LocationName[] } | null> {
   const db = createServiceClient()
-  const rows = await readAll(after => db.from('locations').select('id, name, parent_id, hidden_at').gt('id', after).order('id').limit(PAGE), factError)
+  const rows = await readAll(after => db.from('locations').select('id, name, parent_id, hidden_at', COUNTED).gt('id', after).order('id').limit(PAGE), factError)
   const nameOf = new Map(rows.map(r => [r.id, r.name]))
   const named = (r: (typeof rows)[number]): LocationName => ({ name: r.name, country: nameOf.get(r.parent_id ?? '') ?? null })
   const own = rows.find(r => r.id === locationId && r.hidden_at == null)

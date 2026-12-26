@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { GuideFactError } from '@fa/db/guides/facts-shared'
 import { STALE, type SaveResult } from './save-result'
 
@@ -29,6 +29,6 @@ export async function saveFact(write: () => Promise<unknown>, messages: FactMess
     const stale = code === 'not_found' || code === 'already_decided' || code === 'in_use'
     result = { ok: false, reason: code === 'clash' ? 'clash' : stale ? 'stale' : 'refused', message: messages[code] }
   }
-  for (const path of paths) revalidatePath(path)
+  for (const path of paths) await dataChanged(path)
   return result
 }

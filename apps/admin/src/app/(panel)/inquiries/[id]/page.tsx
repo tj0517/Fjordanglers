@@ -7,14 +7,14 @@ import { readClientReady, type ClientReady } from '@fa/core/inquiries/client-rea
 import { readCardOffer, type CardOfferView } from '@fa/core/offers/card-offer'
 import { readClientOffer, type ClientOffer } from '@fa/core/offers/client-offer'
 import { readOfferRequests, type CardOfferRequests } from '@fa/core/offers/offer-requests'
-import { readOfferReading, type OfferReadingView } from '@fa/core/offers/offer-reading'
+import { readCurrentOfferReading, readOfferReading, type OfferReadingView } from '@fa/core/offers/offer-reading'
 import { readGuideRequestChoices, type GuideRequestChoices } from '@fa/core/guide-requests/choices'
 import { createServiceClient } from '@fa/db/server'
 import { InquiryIdSchema } from '@fa/core/inquiries/screen-input'
 import { ErrorText } from '@/components/ui/controls'
 import { AskGuide } from '@/components/inquiries/ask-guide'
 import { CardHeader } from '@/components/inquiries/card-header'
-import { CARD_TABS, CardTabs } from '@/components/inquiries/card-tabs'
+import { CardTabContent, CardTabs } from '@/components/inquiries/card-tabs'
 import { ClientOfferSection } from '@/components/inquiries/client-offer'
 import { Composer } from '@/components/inquiries/composer'
 import { DeleteInquiry } from '@/components/inquiries/delete-inquiry'
@@ -29,6 +29,7 @@ import { PageBody, PageHeader } from '@/components/ui/page'
 import { ErrorBox } from '@/components/ui/states'
 import { pickTab } from '@/components/ui/tabs'
 import { ownerCaller } from '@/lib/auth'
+import { CARD_TABS } from '@/lib/card-tabs'
 import { carriedOf, listAddressOf } from '@/lib/inquiry-list'
 import type { NoticeView } from '@/lib/offer-notice'
 import { readNoticeView } from '@/lib/offer-notice-read'
@@ -82,6 +83,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
       <CardHeader card={card} now={now} back={back} owner={owner}
         tabs={<CardTabs id={card.id} active={tab} messages={card.thread.length} keep={carriedOf(query)} />} />
       <PageBody>
+        <CardTabContent drawn={tab}>
         {tab === 'conversation' && sms != null && (
           <>
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-6">
@@ -116,6 +118,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
                 : <AskGuide inquiryId={card.id} choices={choices} />}
             </>)}
         {tab === 'history' && <History events={card.history} now={now} dates={card.requestedDates} />}
+        </CardTabContent>
         {deletion != null && <DeleteInquiry inquiryId={card.id} check={deletion} back={back} />}
       </PageBody>
     </>
@@ -146,10 +149,15 @@ async function readOffer(id: string): Promise<CardOfferView | null> {
 async function readClientFile(id: string, withFields: boolean): Promise<{ offer: ClientOffer; reading: OfferReadingView | null; notice: NoticeView | null } | null> {
   try {
     const client = createServiceClient()
-    const offer = await readClientOffer(client, id)
+    const [offer, read, notice] = await Promise.all([
+      readClientOffer(client, id),
+      withFields ? readCurrentOfferReading(client, id) : null,
+      withFields ? readNoticeView(client, id) : null,
+    ])
     if (offer == null) return null
     if (!withFields || !offer.on || offer.current == null) return { offer, reading: null, notice: null }
-    const [reading, notice] = await Promise.all([readOfferReading(client, id, offer.current.id), readNoticeView(client, id)])
+    // Another file became current between the two reads.
+    const reading = read?.fileId === offer.current.id ? read.view : await readOfferReading(client, id, offer.current.id)
     return { offer, reading, notice }
   } catch (error) {
     console.error('[inquiries] the client offer could not be read:', error instanceof Error ? error.message : 'unknown error')

@@ -23,6 +23,12 @@ const site = `http://localhost:${sitePort}`
 const shared = { PANEL_SITE_SECRET: randomBytes(32).toString('hex'), PUBLIC_SITE_URL: site, RESEND_DEV_FAKE: '1' }
 process.env.E2E_SITE_URL = site
 
+// The panel as it runs in production (FA-A.43): only a build prefetches links and cuts the work up as Vercel
+// does. Its database has a road in front of it, which the tests make as long as they need.
+const builtPort = String(Number(port) + 2)
+const slowDatabase = `http://127.0.0.1:${Number(port) + 3}`
+process.env.E2E_SLOW_DATABASE_URL = slowDatabase
+
 /** Throw-away push keys, so that push counts as set up (FA-M.24); PUSH_DEV_FAKE keeps it from sending. */
 function pushKeys() {
   const { x = '', y = '', d = '' } = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ format: 'jwk' })
@@ -37,7 +43,12 @@ export default defineConfig({
   // Every test has a guide or a page of its own, so they run side by side on one pair of servers.
   fullyParallel: true,
   workers: 4,
-  use: { baseURL: `http://localhost:${port}`, locale: 'en-GB' },
+  use: { locale: 'en-GB' },
+  projects: [
+    { name: 'panel', testIgnore: 'built/**', use: { baseURL: `http://localhost:${port}` } },
+    // One at a time: they share the length of the road, and they measure.
+    { name: 'built', testMatch: 'built/**', workers: 1, fullyParallel: false, use: { baseURL: `http://localhost:${builtPort}` } },
+  ],
   // Never a server somebody else started: it could be connected to another database.
   webServer: [
     {
@@ -63,6 +74,18 @@ export default defineConfig({
         NODE_OPTIONS: `--require ${resolve(__dirname, 'e2e/steady-clock.cjs')}`,
         ...pushKeys(),
       },
+      reuseExistingServer: false,
+      timeout: 300_000,
+    },
+    {
+      command: `node e2e/slow-database.mjs ${new URL(slowDatabase).port} ${process.env.NEXT_PUBLIC_SUPABASE_URL}`,
+      url: `${slowDatabase}/__calls`,
+      reuseExistingServer: false,
+    },
+    {
+      command: `pnpm exec next build && pnpm exec next start --port ${builtPort}`,
+      url: `http://localhost:${builtPort}/login`,
+      env: { ...shared, NEXT_PUBLIC_SUPABASE_URL: slowDatabase },
       reuseExistingServer: false,
       timeout: 300_000,
     },

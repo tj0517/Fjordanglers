@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { requireStaff } from '@fa/db/auth/guards'
 import { issueCalendarConnectLink, issueGuideInvite } from '@fa/db/guides/app-access'
 import { GuideFactError } from '@fa/db/guides/facts-shared'
@@ -25,8 +25,8 @@ const GONE = 'This is not here any more. The current state is shown.'
 
 const refused = (message: string): SaveResult => ({ ok: false, reason: 'refused', message })
 
-function refresh(guideId: string) {
-  revalidatePath(`/guides/${guideId}`)
+async function refresh(guideId: string): Promise<void> {
+  await dataChanged(`/guides/${guideId}`)
 }
 
 async function save(guideId: string, write: () => Promise<unknown>): Promise<SaveResult> {
@@ -40,7 +40,7 @@ async function save(guideId: string, write: () => Promise<unknown>): Promise<Sav
       ? { ok: false, reason: 'stale', message: GONE }
       : refused(code === 'invalid' ? INVALID : FAILED)
   }
-  refresh(guideId)
+  await refresh(guideId)
   return result
 }
 
@@ -61,7 +61,7 @@ export async function createInviteLink(input: unknown): Promise<LinkResult> {
   const parsed = InviteInput.safeParse(input)
   if (!parsed.success) return { ok: false, message: INVALID }
   const issued = await issueGuideInvite({ ...parsed.data, actorId: userId })
-  refresh(parsed.data.guideId)
+  await refresh(parsed.data.guideId)
   if (!issued.ok) return { ok: false, message: INVITE_REFUSAL[issued.reason] }
   return { ok: true, link: `${publicSiteUrl()}/invite/${issued.code}`, expiresAt: issued.expiresAt }
 }
@@ -85,7 +85,7 @@ export async function createCalendarLink(input: unknown): Promise<LinkResult> {
     console.error('[admin/guide-management] calendar link failed:', error instanceof Error ? error.name : 'error')
     return { ok: false, message: 'Could not create the link. Please try again.' }
   } finally {
-    refresh(parsed.data.guideId)
+    await refresh(parsed.data.guideId)
   }
 }
 

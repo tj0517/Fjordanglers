@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { Plus } from 'lucide-react'
 import { listGuides } from '@fa/db/guides/overview'
 import { ExtractAllButton } from '@/components/guides/extract-button'

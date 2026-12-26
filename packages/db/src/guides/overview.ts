@@ -6,7 +6,7 @@
  */
 import { readMessageSources, type MessageSource } from '../archive/guide-messages'
 import { namesOf } from '../auth/names'
-import { PAGE, readAll } from '../read-all'
+import { COUNTED, PAGE, readAll } from '../read-all'
 import { createServiceClient } from '../server'
 import { GUIDE_CARD_KEYS, type GuideFieldKey } from '../shared/guides/fields'
 import { readGuideAreas, type GuideArea } from './areas'
@@ -43,12 +43,12 @@ const SHOWN_KEYS = ['name', 'country', 'base', 'cooperation_status'] as const sa
 export async function listGuides(): Promise<GuideListItem[]> {
   const db = createServiceClient()
   const [guides, facts, shown, entries] = await Promise.all([
-    readAll(after => db.from('guides').select('id, full_name').gt('id', after).order('id').limit(PAGE), factError),
-    readAll(after => db.from('guide_field_values').select('id, guide_id, state')
+    readAll(after => db.from('guides').select('id, full_name', COUNTED).gt('id', after).order('id').limit(PAGE), factError),
+    readAll(after => db.from('guide_field_values').select('id, guide_id, state', COUNTED)
       .in('state', ['proposed', 'confirmed']).in('field_key', GUIDE_CARD_KEYS).gt('id', after).order('id').limit(PAGE), factError),
-    readAll(after => db.from('guide_field_values').select('id, guide_id, field_key, state, value, created_at')
+    readAll(after => db.from('guide_field_values').select('id, guide_id, field_key, state, value, created_at', COUNTED)
       .in('state', ['proposed', 'confirmed']).in('field_key', [...SHOWN_KEYS]).gt('id', after).order('id').limit(PAGE), factError),
-    readAll(after => db.from('guide_price_entries').select('id, guide_id')
+    readAll(after => db.from('guide_price_entries').select('id, guide_id', COUNTED)
       .eq('state', 'proposed').gt('id', after).order('id').limit(PAGE), factError),
   ])
 

@@ -3,8 +3,9 @@
  * through @fa/core's smsAvailability(). When the site cannot be asked, SMS is off with that reason.
  * SERVER-ONLY; the page calling it is behind staffPage().
  */
-import { requireStaff } from '@fa/db/auth/guards'
+import { UnauthorizedError } from '@fa/db/auth/guards'
 import { z } from 'zod'
+import { staffCaller } from '@/lib/auth'
 import { askSite } from '@/lib/cms/public-site'
 
 export type SmsOption = { ok: true } | { ok: false; text: string }
@@ -12,7 +13,9 @@ export type SmsOption = { ok: true } | { ok: false; text: string }
 const Answer = z.object({ sms: z.union([z.object({ ok: z.literal(true) }), z.object({ ok: z.literal(false), text: z.string() })]) })
 
 export async function smsOptionOf(inquiryId: string): Promise<SmsOption> {
-  const { userId } = await requireStaff()
+  const caller = await staffCaller()
+  if (caller == null) throw new UnauthorizedError('Not authorized — staff role required')
+  const { userId } = caller
   try {
     const answer = Answer.safeParse(await askSite('/api/inquiry-reply', { step: 'options', actorId: userId, inquiryId }))
     if (answer.success) return answer.data.sms

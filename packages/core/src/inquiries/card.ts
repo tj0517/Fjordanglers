@@ -4,7 +4,8 @@
  * when anything cannot be read; null means there is no such inquiry.
  */
 import { namesOf } from '@fa/db/auth/names'
-import { PAGE, readAll } from '@fa/db/read-all'
+import type { DbClient } from '@fa/db/db-client'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { storedAttachmentsOf } from '@fa/db/shared/message-attachments'
 import type { ActorKind } from '../events/types'
@@ -131,22 +132,27 @@ async function guideNames(ids: string[]): Promise<Record<string, string>> {
   return Object.fromEntries(data.map(g => [g.id, g.full_name]))
 }
 
+async function readRow(db: DbClient, inquiryId: string) {
+  const { data, error } = await db.from('inquiries').select(COLUMNS).eq('id', inquiryId).maybeSingle()
+  if (error != null) throw new Error(`inquiry: ${error.message}`)
+  return data
+}
+
 /** `now`: the screen's clock, for the silence counters. */
 export async function readInquiryCard(inquiryId: string, now: number = Date.now()): Promise<InquiryCard | null> {
   const db = createServiceClient()
-  const { data: row, error } = await db.from('inquiries').select(COLUMNS).eq('id', inquiryId).maybeSingle()
-  if (error != null) throw new Error(`inquiry: ${error.message}`)
-  if (row == null) return null
-
-  const [messages, events, countries, refusals] = await Promise.all([
-    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, counterpart_id, automatic, media, occurred_at, created_at')
+  const inquiry = readRow(db, inquiryId)
+  const [row, messages, events, countries, refusals] = await Promise.all([
+    inquiry,
+    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, counterpart_id, automatic, media, occurred_at, created_at', COUNTED)
       .eq('inquiry_id', inquiryId).in('status', REACHED).gt('id', after).order('id').limit(PAGE)),
     readAll(after => db.from('inquiry_events')
-      .select('id, type, from_status, to_status, channel, payload, actor_kind, actor_id, occurred_at, created_at')
+      .select('id, type, from_status, to_status, channel, payload, actor_kind, actor_id, occurred_at, created_at', COUNTED)
       .eq('inquiry_id', inquiryId).gt('id', after).order('id').limit(PAGE)),
-    experienceCountriesOf([row]),
-    row.deposit_paid_at == null ? [] : openRefusals(db, inquiryId),
+    experienceCountriesOf(inquiry.then(found => (found == null ? [] : [found]))),
+    openRefusals(db, inquiryId),
   ])
+  if (row == null) return null
   messages.sort(oldestFirst)
   events.sort(oldestFirst)
 
@@ -184,7 +190,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     depositPaid:    row.deposit_paid_at != null,
     refunds,
     twinRefunds:    twinsOf(refunds),
-    refusedRefunds: refusals.map(shownRefusal),
+    refusedRefunds: row.deposit_paid_at == null ? [] : refusals.map(shownRefusal),
     refundable:     row.deposit_paid_at == null || row.deposit_currency == null || left <= 0
       ? null : { cents: left, currency: row.deposit_currency, paidOn: warsawDayOf(Date.parse(row.deposit_paid_at)) },
     postponedUntil: row.postponed_until,

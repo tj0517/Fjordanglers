@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 
 export interface TabItem<Key extends string = string> {
   key:    Key

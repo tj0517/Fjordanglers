@@ -12,7 +12,7 @@
 import { z } from 'zod'
 import { namesOf } from '@fa/db/auth/names'
 import type { DbClient } from '@fa/db/db-client'
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import type { EventActor } from '../events/emit'
 import { call, CareError, personOf } from '../inquiries/care-write'
 import { parseIsoDateStrict, warsawToday } from '../inquiries/dates'
@@ -147,11 +147,13 @@ export interface CardOfferRequests {
 
 /** The open order of an inquiry and whom an offer can be asked of; null when there is no such inquiry. */
 export async function readOfferRequests(client: DbClient, inquiryId: string): Promise<CardOfferRequests | null> {
-  const [inquiry, open, team] = await Promise.all([
+  const asking = client.from('offer_requests').select('id, state, assignee_id, deadline, ready_at, ready_by, email_state, email_started_at')
+    .eq('inquiry_id', inquiryId).in('state', OPEN).maybeSingle().then(found => found)
+  const [inquiry, open, team, people] = await Promise.all([
     client.from('inquiries').select('status').eq('id', inquiryId).maybeSingle(),
-    client.from('offer_requests').select('id, state, assignee_id, deadline, ready_at, ready_by, email_state, email_started_at')
-      .eq('inquiry_id', inquiryId).in('state', OPEN).maybeSingle(),
+    asking,
     teamMembers(client),
+    asking.then(({ data }) => namesOf([...new Set([data?.assignee_id, data?.ready_by].filter(id => id != null))])),
   ])
   const error = inquiry.error ?? open.error
   if (error != null) throw new Error(`offer requests: ${error.message}`)
@@ -160,7 +162,6 @@ export async function readOfferRequests(client: DbClient, inquiryId: string): Pr
   if (open.data == null) return { open: null, canAsk, team }
 
   const row = open.data
-  const people = await namesOf([...new Set([row.assignee_id, row.ready_by].filter(id => id != null))])
   const silent = row.email_state === 'sending' && Date.now() - Date.parse(row.email_started_at) > EMAIL_SILENT_MS
   return {
     canAsk, team,
@@ -222,15 +223,16 @@ const COLUMNS = `
 
 /** The lists of the signed-in person. Throws when anything cannot be read. */
 export async function readToday(client: DbClient, userId: string, today: string = warsawToday()): Promise<Today> {
-  const rows = await readAll(after => client.from('offer_requests').select(COLUMNS)
+  const asking = readAll(after => client.from('offer_requests').select(COLUMNS, COUNTED)
     .or(mineOf(userId)).not('inquiry.status', 'in', gone)
     .eq('inquiry.wrote.direction', 'inbound').eq('inquiry.wrote.counterpart', 'angler')
     .order('occurred_at', { referencedTable: 'inquiry.wrote', ascending: false }).limit(1, { referencedTable: 'inquiry.wrote' })
     .is('inquiry.files.retired_at', null)
     .gt('id', after).order('id').limit(PAGE))
-  const [countries, people] = await Promise.all([
-    experienceCountriesOf(rows.map(r => ({ id: r.inquiry_id, ...r.inquiry }))),
-    namesOf([...new Set(rows.flatMap(r => [r.assignee_id, r.ready_by]).filter(id => id != null))]),
+  const [rows, countries, people] = await Promise.all([
+    asking,
+    experienceCountriesOf(asking.then(found => found.map(r => ({ id: r.inquiry_id, ...r.inquiry })))),
+    asking.then(found => namesOf([...new Set(found.flatMap(r => [r.assignee_id, r.ready_by]).filter(id => id != null))])),
   ])
   const base = (row: (typeof rows)[number]): TodayRow => ({
     requestId: row.id, inquiryId: row.inquiry_id, client: row.inquiry.angler_name, deadline: row.deadline,

@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
@@ -64,12 +64,12 @@ export async function sendReply(input: unknown): Promise<ReplySendAnswer> {
     console.error('[admin/reply] send failed:', error instanceof Error ? error.message : 'unknown error')
     return { ok: false, message: reasonOf(error, 'Not sent. Please try again.'), draftId: null }
   } finally {
-    revalidatePath('/inquiries')
+    await dataChanged('/inquiries')
     // A reply that carried the offer closes its order (FA-A.42).
-    revalidatePath('/today')
+    await dataChanged('/today')
     // The after-trip message ticks its contact (FA-A.38).
-    revalidatePath('/care')
-    revalidatePath(`/inquiries/${inquiryId}`)
+    await dataChanged('/care')
+    await dataChanged(`/inquiries/${inquiryId}`)
   }
 }
 

@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { useSearchParams } from 'next/navigation'
 import type { InquiryListItem, InquiryListMessage } from '@fa/core/inquiries/list'
 import { STATUS_LABELS, STATUSES } from '@fa/core/inquiries/state'
+import { useReadMarks } from '@/components/read-marks'
 import { Button, INPUT } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { PhaseBadge } from '@/components/ui/phase-badge'
@@ -28,18 +29,29 @@ const NOTED: Partial<Record<(typeof LIST_TABS)[number], (rows: InquiryListItem[]
 }
 
 /** The head with the tabs and, under it, the open tab. `now`: the server's clock, so the page and the browser write the same times. */
-export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; now: number }) {
+export function InquiryList({ inquiries: read, now }: { inquiries: InquiryListItem[]; now: number }) {
+  const inquiries = useReadMarks(read)
   const countries = countriesOf(inquiries)
   const address = useSearchParams()
   // What is open and typed lives here and is written to the address, so a reload and the way back from a card keep it.
   const [filters, setFilters] = useState(() => readFilters(address, countries))
   const { tab } = filters
 
-  // A new page from the server (a link here from the menu or from a card) starts from its address again.
-  const [seen, setSeen] = useState(now)
-  if (seen !== now) {
-    setSeen(now)
-    setFilters(readFilters(address, countries))
+  // A link here while the list stands open ("Inquiries" in the menu) starts from its address again. New rows from
+  // the server do not: what is being typed may be ahead of the address this render knows (FA-A.43).
+  const query = address?.toString() ?? ''
+  const [seen, setSeen] = useState(query)
+  const [written, setWritten] = useState<string[]>([])
+  if (seen !== query) {
+    setSeen(query)
+    const own = written.indexOf(query)
+    setWritten(written.slice(own + 1))
+    if (own < 0) setFilters(readFilters(address, countries))
+  }
+  const write = (all: InquiryFilters) => {
+    const to = addressOf(all)
+    setWritten([...written, new URL(to, window.location.href).searchParams.toString()])
+    return to
   }
   // Back and Forward in the browser, between the tabs opened here.
   useEffect(() => {
@@ -51,13 +63,13 @@ export function InquiryList({ inquiries, now }: { inquiries: InquiryListItem[]; 
   function change(next: Partial<InquiryFilters>) {
     const all = { ...filters, ...next }
     setFilters(all)
-    window.history.replaceState(null, '', addressOf(all))
+    window.history.replaceState(null, '', write(all))
   }
   /** A tab opens at once: every row is already here. Its own entry in the browser's history, like a link. */
   function open(key: ListTab) {
     const all = { ...filters, tab: key }
     setFilters(all)
-    window.history.pushState(null, '', addressOf(all))
+    window.history.pushState(null, '', write(all))
   }
 
   const tabs = filterInquiries(inquiries, filters)
@@ -116,7 +128,7 @@ function Row({ item, now, address }: { item: InquiryListItem; now: number; addre
   return (
     <RowLink data-inquiry={item.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line-soft px-4 py-3 transition-colors last:border-b-0 hover:bg-background lg:table-row lg:border-0 lg:p-0">
       <th scope="row" className={`${CELL} order-1 flex-1 font-semibold`}>
-        <Link href={address} prefetch={false}>
+        <Link href={address}>
           {item.unread && <span role="img" aria-label="Unread" title="Unread" className="mr-2 inline-block size-[7px] rounded-full bg-primary align-middle" />}
           {item.name}
         </Link>

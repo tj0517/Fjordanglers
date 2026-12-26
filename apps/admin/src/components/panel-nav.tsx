@@ -1,13 +1,16 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { Link } from '@/components/ui/link'
 import { Bot, CalendarCheck, ChartColumn, HeartHandshake, LayoutTemplate, Mail, Megaphone, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, PenLine, Star, Target, Ticket, Users, Wallet, X } from 'lucide-react'
 import type { StaffRole } from '@fa/db/auth/guards'
+import type { CmsLinks } from '@fa/ui/cms/links'
 import { sectionsFor, type SECTIONS } from '@/lib/sections'
 import { LogoutButton } from './logout-button'
+import { PanelCms } from './pages/panel-cms'
+import { ReadMarksProvider } from './read-marks'
+import { ScreenArea, ScreensProvider, usePathAhead } from './screens'
 import logo from './white-logo.png'
 
 const ICONS: Record<(typeof SECTIONS)[number]['href'], typeof Users> = {
@@ -31,8 +34,8 @@ const ICONS: Record<(typeof SECTIONS)[number]['href'], typeof Users> = {
 /** '1' while the side menu shows icons only. */
 export const NAV_COOKIE = 'fa_nav_folded'
 
-/** How much is on the person's own "Today"; null when it could not be read. A new object each time the server draws the menu. */
-export interface TodayCount { count: number | null }
+/** How much is on the person's own "Today"; null when it could not be read. A new promise each time the server draws the menu. */
+type TodayCount = Promise<number | null>
 
 const PublishToday = createContext<(count: number) => void>(() => {})
 
@@ -46,15 +49,26 @@ export function TodayCountIs({ count }: { count: number }) {
   return null
 }
 
-interface FrameProps { name: string; role: StaffRole; folded: boolean; today: TodayCount; children: React.ReactNode }
+/** `pages`: for the editor of the section "Pages"; it stands around every screen, because the frame draws them. */
+interface FrameProps { name: string; role: StaffRole; folded: boolean; today: TodayCount; pages: CmsLinks; children: React.ReactNode }
 
 /** The fixed frame of every screen: the side menu, the top bar, and on a phone the same menu sliding out. */
-export function PanelFrame({ name, role, folded: foldedAtStart, today, children }: FrameProps) {
+export function PanelFrame({ pages, ...frame }: FrameProps) {
+  return <PanelCms links={pages}><ReadMarksProvider><ScreensProvider><Frame {...frame} /></ScreensProvider></ReadMarksProvider></PanelCms>
+}
+
+function Frame({ name, role, folded: foldedAtStart, today, children }: Omit<FrameProps, 'pages'>) {
   const [folded, setFolded] = useState(foldedAtStart)
   const [open, setOpen] = useState(false)
-  const [listed, setListed] = useState<{ since: TodayCount; count: number } | null>(null)
-  const publishToday = useCallback((count: number) => setListed({ since: today, count }), [today])
-  const todayCount = listed?.since === today ? listed.count : today.count
+  // The number arrives after the menu (FA-A.43); the list of "Today" on the screen knows better than one read before it.
+  const [todayCount, setTodayCount] = useState<number | null>(null)
+  const listedFor = useRef<TodayCount>(null)
+  const publishToday = useCallback((count: number) => { listedFor.current = today; setTodayCount(count) }, [today])
+  useEffect(() => {
+    let current = true
+    void today.then((count) => { if (current && listedFor.current !== today) setTodayCount(count) })
+    return () => { current = false }
+  }, [today])
 
   function fold() {
     const next = !folded
@@ -86,7 +100,7 @@ export function PanelFrame({ name, role, folded: foldedAtStart, today, children 
           <span className="hidden text-muted lg:inline">{name}</span>
           <LogoutButton className="hidden min-h-9 text-muted hover:text-primary lg:flex" />
         </header>
-        <main className="flex min-w-0 flex-1 flex-col"><PublishToday value={publishToday}>{children}</PublishToday></main>
+        <main className="flex min-w-0 flex-1 flex-col"><PublishToday value={publishToday}><ScreenArea>{children}</ScreenArea></PublishToday></main>
       </div>
 
       {open && (
@@ -121,7 +135,7 @@ interface LinksProps { role: StaffRole; folded: boolean; today: number | null; t
 
 /** The sections this role has. It hides, it does not protect: every page has its own guard. */
 function SectionLinks({ role, folded, today, tall = false, onNavigate }: LinksProps) {
-  const pathname = usePathname()
+  const pathname = usePathAhead()
 
   return (
     <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3" aria-label="Sections">

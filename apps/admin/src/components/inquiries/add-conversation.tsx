@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { ClientChoice } from '@fa/core/inquiries/conversation-import'
 import type { InquiryListItem } from '@fa/core/inquiries/list'
 import {

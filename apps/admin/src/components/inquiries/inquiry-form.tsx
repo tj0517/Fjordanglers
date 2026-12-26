@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { ClientChoice } from '@fa/core/inquiries/conversation-import'
 import { ALL_COUNTRIES } from '@fa/db/shared/all-countries'
 import { INQUIRY_ORIGINS, MESSAGE_MAX_LENGTH, type InquiryOrigin, type ScreenChannel, type ScreenConversation } from '@fa/db/shared/conversation-screens'

@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { after } from 'next/server'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
@@ -55,7 +55,7 @@ async function save(id: string, write: () => Promise<void>): Promise<SaveResult>
   } catch (error) {
     result = refusal(error)
   }
-  revalidatePath(`/inquiries/${id}`)
+  await dataChanged(`/inquiries/${id}`)
   return result
 }
 

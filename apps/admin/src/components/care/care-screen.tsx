@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { CARE_CONTACTS, CARE_DUE_LABELS, CARE_TICK_LABELS, type TripDates } from '@fa/core/inquiries/care'
 import type { CareBoard, CareTrip } from '@fa/core/inquiries/care-board'
 import { buttonClass } from '@/components/ui/controls'

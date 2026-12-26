@@ -5,13 +5,13 @@ import { publicSiteUrl } from './cms/public-site'
 import { blockText, type NoticeView } from './offer-notice'
 
 export async function readNoticeView(client: DbClient, inquiryId: string): Promise<NoticeView> {
-  const notice = await readOfferNotice(client, inquiryId)
-  const { blocked, guide } = notice
+  const notice = readOfferNotice(client, inquiryId)
+  const [{ blocked, guide }, last] = await Promise.all([notice, readLastOfferNotice(client, inquiryId, notice)])
   // The link needs an account, not notifications.
   const opens = blocked == null || blocked === 'notifications_off'
   return {
     reason: blocked == null ? null : blockText(blocked, guide?.name ?? 'The guide'),
     link:   opens ? new URL(guideClientPath(inquiryId), publicSiteUrl()).href : null,
-    last:   await readLastOfferNotice(client, inquiryId, notice),
+    last,
   }
 }
