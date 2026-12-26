@@ -2,13 +2,14 @@
 id: FA-7.25
 title: Czyste drzewo stron na wzór Islandii i Nowej Zelandii — kopie do usunięcia, Patagonia wyrównana, ukryte strony nordyckie
 stage: 7
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-web
 branch: feat/fa-7.25-shared-sections
+pr: "#357, #358, #359"
 depends_on: [FA-7.16, FA-A.31, FA-A.33]
 blocked_by_questions: []
 touches_db: true
