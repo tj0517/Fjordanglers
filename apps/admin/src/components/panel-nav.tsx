@@ -3,17 +3,17 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { Link } from '@/components/ui/link'
-import { BadgeCheck, Bot, CalendarCheck, ChartColumn, HeartHandshake, LayoutTemplate, Mail, MapPin, Megaphone, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, PenLine, Star, Target, Ticket, Users, Wallet, X } from 'lucide-react'
+import { BadgeCheck, Bot, CalendarCheck, ChartColumn, ChevronDown, ChevronRight, Coins, Globe, HeartHandshake, LayoutTemplate, Mail, Mails, MapPin, Megaphone, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, PenLine, Star, Target, Ticket, Users, Wallet, X } from 'lucide-react'
 import type { StaffRole } from '@fa/db/auth/guards'
 import type { CmsLinks } from '@fa/ui/cms/links'
-import { sectionsFor, type SECTIONS } from '@/lib/sections'
+import { type GroupKey, GROUPS, GROUPS_COOKIE, menuFor, NAV_COOKIE, type Section, sectionAt } from '@/lib/sections'
 import { LogoutButton } from './logout-button'
 import { PanelCms } from './pages/panel-cms'
 import { ReadMarksProvider } from './read-marks'
 import { ScreenArea, ScreensProvider, usePathAhead } from './screens'
 import logo from './white-logo.png'
 
-const ICONS: Record<(typeof SECTIONS)[number]['href'], typeof Users> = {
+const ICONS: Record<Section['href'], typeof Users> = {
   '/today': CalendarCheck,
   '/inquiries': MessageSquare,
   '/care': HeartHandshake,
@@ -33,8 +33,9 @@ const ICONS: Record<(typeof SECTIONS)[number]['href'], typeof Users> = {
   '/bot-settings': Bot,
 }
 
-/** '1' while the side menu shows icons only. */
-export const NAV_COOKIE = 'fa_nav_folded'
+const GROUP_ICONS: Record<GroupKey, typeof Users> = { site: Globe, mail: Mails, money: Coins }
+
+const remember = (cookie: string, value: string) => { document.cookie = `${cookie}=${value}; path=/; max-age=31536000; samesite=lax` }
 
 /** How much is on the person's own "Today"; null when it could not be read. A new promise each time the server draws the menu. */
 type TodayCount = Promise<number | null>
@@ -52,15 +53,16 @@ export function TodayCountIs({ count }: { count: number }) {
 }
 
 /** `pages`: for the editor of the section "Pages"; it stands around every screen, because the frame draws them. */
-interface FrameProps { name: string; role: StaffRole; folded: boolean; today: TodayCount; pages: CmsLinks; children: React.ReactNode }
+interface FrameProps { name: string; role: StaffRole; folded: boolean; openGroups: GroupKey[]; today: TodayCount; pages: CmsLinks; children: React.ReactNode }
 
 /** The fixed frame of every screen: the side menu, the top bar, and on a phone the same menu sliding out. */
 export function PanelFrame({ pages, ...frame }: FrameProps) {
   return <PanelCms links={pages}><ReadMarksProvider><ScreensProvider><Frame {...frame} /></ScreensProvider></ReadMarksProvider></PanelCms>
 }
 
-function Frame({ name, role, folded: foldedAtStart, today, children }: Omit<FrameProps, 'pages'>) {
+function Frame({ name, role, folded: foldedAtStart, openGroups: openAtStart, today, children }: Omit<FrameProps, 'pages'>) {
   const [folded, setFolded] = useState(foldedAtStart)
+  const [groups, toggleGroup] = useOpenGroups(openAtStart)
   const [open, setOpen] = useState(false)
   // The number arrives after the menu (FA-A.43); the list of "Today" on the screen knows better than one read before it.
   const [todayCount, setTodayCount] = useState<number | null>(null)
@@ -75,7 +77,7 @@ function Frame({ name, role, folded: foldedAtStart, today, children }: Omit<Fram
   function fold() {
     const next = !folded
     setFolded(next)
-    document.cookie = `${NAV_COOKIE}=${next ? '1' : '0'}; path=/; max-age=31536000; samesite=lax`
+    remember(NAV_COOKIE, next ? '1' : '0')
   }
 
   return (
@@ -84,7 +86,7 @@ function Frame({ name, role, folded: foldedAtStart, today, children }: Omit<Fram
         <div className={`flex h-13 flex-none items-center border-b border-menu-line ${folded ? 'px-3.5' : 'px-4'}`}>
           <Logo folded={folded} />
         </div>
-        <SectionLinks role={role} folded={folded} today={todayCount} />
+        <SectionLinks role={role} folded={folded} today={todayCount} groups={groups} onToggle={toggleGroup} />
         <button
           type="button" onClick={fold} aria-label={folded ? 'Expand menu' : undefined} title={folded ? 'Expand menu' : undefined}
           className={`mx-2 mb-3 flex h-9 cursor-pointer items-center gap-3 rounded-control text-sm hover:text-surface ${folded ? 'w-10 justify-center' : 'px-3'}`}
@@ -115,7 +117,7 @@ function Frame({ name, role, folded: foldedAtStart, today, children }: Omit<Fram
                 <X size={20} strokeWidth={1.7} aria-hidden />
               </button>
             </div>
-            <SectionLinks role={role} folded={false} today={todayCount} tall onNavigate={() => setOpen(false)} />
+            <SectionLinks role={role} folded={false} today={todayCount} groups={groups} onToggle={toggleGroup} tall onNavigate={() => setOpen(false)} />
             <div className="border-t border-menu-line px-5 py-3">
               <p>{name}</p>
               <LogoutButton className="min-h-11 hover:text-surface" />
@@ -127,37 +129,92 @@ function Frame({ name, role, folded: foldedAtStart, today, children }: Omit<Fram
   )
 }
 
+/**
+ * The open groups. A click opens or closes one. Entering a screen opens its group, which then stays open
+ * until it is clicked closed (tj, 2026-12-26). The browser remembers what is open, for the next page load.
+ */
+function useOpenGroups(atStart: GroupKey[]): [GroupKey[], (group: GroupKey) => void] {
+  const section = sectionAt(usePathAhead())
+  const [entered, setEntered] = useState<Section>()
+  const [open, setOpen] = useState(atStart)
+  if (section !== entered) {
+    setEntered(section)
+    if (section?.group != null && !open.includes(section.group)) setOpen([...open, section.group])
+  }
+  useEffect(() => { remember(GROUPS_COOKIE, open.join('.')) }, [open])
+  return [open, group => setOpen(now => (now.includes(group) ? now.filter(key => key !== group) : [...now, group]))]
+}
+
 /** The whole logo, or its mark alone when the menu is folded. */
 function Logo({ folded }: { folded: boolean }) {
   const image = <Image src={logo} alt="FjordAnglers" className="h-[26px] w-auto max-w-none" priority />
   return folded ? <div className="w-7 overflow-hidden">{image}</div> : image
 }
 
-interface LinksProps { role: StaffRole; folded: boolean; today: number | null; tall?: boolean; onNavigate?: () => void }
+interface LinksProps {
+  role: StaffRole; folded: boolean; today: number | null; groups: GroupKey[]; onToggle: (group: GroupKey) => void
+  /** On a phone. */
+  tall?: boolean; onNavigate?: () => void
+}
 
-/** The sections this role has. It hides, it does not protect: every page has its own guard. */
-function SectionLinks({ role, folded, today, tall = false, onNavigate }: LinksProps) {
-  const pathname = usePathAhead()
+const lineClass = (folded: boolean, tall: boolean, lit: boolean) =>
+  `flex flex-none items-center gap-3 rounded-control text-sm hover:text-surface ${tall ? 'h-11' : 'h-9'} ${folded ? 'w-10 justify-center' : 'px-3'} ${lit ? 'bg-menu-line font-semibold text-surface' : ''}`
+
+/** The sections this role has, some of them in groups. It hides, it does not protect: every page has its own guard. */
+function SectionLinks({ role, folded, today, groups, onToggle, tall = false, onNavigate }: LinksProps) {
+  const here = sectionAt(usePathAhead())
+  // The menu is on the page twice; useId() came out different on the server and in the browser.
+  const id = tall ? 'phone-menu' : 'menu'
+  const link = (section: Section, inGroup = false) => (
+    <SectionLink key={section.href} section={section} active={section === here} count={section.href === '/today' ? today : null} folded={folded} tall={tall} inGroup={inGroup} onNavigate={onNavigate} />
+  )
 
   return (
     <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3" aria-label="Sections">
-      {sectionsFor(role).map(({ label, href }) => {
-        const Icon = ICONS[href]
-        const active = pathname === href || pathname.startsWith(`${href}/`)
-        const count = href === '/today' && today != null && today > 0 ? today : null
-        const name = count == null ? label : `${label} (${count})`
+      {menuFor(role).map((item) => {
+        if (item.group == null) return link(item.section)
+        const { group, sections } = item
+        const open = groups.includes(group)
+        const Icon = GROUP_ICONS[group]
+        const Chevron = open ? ChevronDown : ChevronRight
         return (
-          <Link
-            key={href} href={href} onClick={onNavigate} aria-current={active ? 'page' : undefined}
-            aria-label={folded || count != null ? name : undefined} title={folded ? name : undefined}
-            className={`flex items-center gap-3 rounded-control text-sm hover:text-surface ${tall ? 'h-11' : 'h-9'} ${folded ? 'w-10 justify-center' : 'px-3'} ${active ? 'bg-menu-line font-semibold text-surface' : ''}`}
-          >
-            <Icon size={16} strokeWidth={1.7} className="flex-none" aria-hidden />
-            {!folded && label}
-            {!folded && count != null && <span className="ml-auto rounded-[4px] bg-menu-line px-1.5 py-px text-xs font-medium tabular-nums text-surface">{count}</span>}
-          </Link>
+          <div key={group} data-group={group} className="flex flex-none flex-col gap-0.5">
+            <button
+              type="button" onClick={() => onToggle(group)} aria-expanded={open} aria-controls={open ? `${id}-${group}` : undefined}
+              aria-label={folded ? GROUPS[group] : undefined} title={folded ? GROUPS[group] : undefined}
+              // Closed over the open screen, the group is lit in its place.
+              className={`cursor-pointer ${lineClass(folded, tall, !open && here?.group === group)}`}
+            >
+              <Icon size={16} strokeWidth={1.7} className="flex-none" aria-hidden />
+              {!folded && <>{GROUPS[group]}<Chevron size={14} strokeWidth={1.7} className="ml-auto flex-none" aria-hidden /></>}
+            </button>
+            {open && (
+              <div id={`${id}-${group}`} role="group" aria-label={GROUPS[group]} className={`flex flex-col gap-0.5 ${folded ? 'rounded-control bg-menu-line/40' : ''}`}>
+                {sections.map(section => link(section, true))}
+              </div>
+            )}
+          </div>
         )
       })}
     </nav>
+  )
+}
+
+interface SectionLinkProps { section: Section; active: boolean; count: number | null; folded: boolean; tall: boolean; inGroup: boolean; onNavigate?: () => void }
+
+function SectionLink({ section: { label, href }, active, count, folded, tall, inGroup, onNavigate }: SectionLinkProps) {
+  const Icon = ICONS[href]
+  const shown = count != null && count > 0 ? count : null
+  const name = shown == null ? label : `${label} (${shown})`
+  return (
+    <Link
+      href={href} onClick={onNavigate} aria-current={active ? 'page' : undefined}
+      aria-label={folded || shown != null ? name : undefined} title={folded ? name : undefined}
+      className={`${lineClass(folded, tall, active)} ${inGroup && !folded ? 'ml-4' : ''}`}
+    >
+      <Icon size={16} strokeWidth={1.7} className="flex-none" aria-hidden />
+      {!folded && label}
+      {!folded && shown != null && <span className="ml-auto rounded-[4px] bg-menu-line px-1.5 py-px text-xs font-medium tabular-nums text-surface">{shown}</span>}
+    </Link>
   )
 }

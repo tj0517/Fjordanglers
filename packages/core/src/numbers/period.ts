@@ -47,7 +47,7 @@ export function addDays(day: string, days: number): string {
 }
 
 /** The same day `months` months earlier, the end of a shorter month when that day does not exist. */
-function monthsBefore(day: string, months: number): string {
+export function monthsBefore(day: string, months: number): string {
   const [y, m, d] = day.split('-').map(Number)
   const index = y * 12 + (m - 1) - months
   const year = Math.floor(index / 12)

@@ -49,6 +49,7 @@ test('a Patagonia offer page: listed under its country, its guides section edite
   await db.from('landing_sections').update({ heading: 'Nobody told the site' }).eq('id', section)
   expect((await siteHtml(offer.path)).html).not.toContain('Nobody told the site')
 
+  await page.getByRole('button', { name: 'Site', exact: true }).click()
   await page.getByRole('link', { name: 'Pages' }).first().click()
   const patagonia = page.getByRole('region', { name: 'Patagonia', exact: true })
   const row = patagonia.locator(`[data-page="${offer.pageId}"]`)

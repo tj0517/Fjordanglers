@@ -12,7 +12,10 @@ import { addDays, resolvePeriod, type DayRange, type Period, type PeriodInput } 
 import { readRates } from './rates'
 import { openRefusals, shownRefunds, twinsOf } from './refunds'
 import { AD_COUNTRIES, adCountryOf, depositOf, rateBook, type AdCountry, type AdSpend, type FixedFee, type OneOffCost, type Payment, type RateOf, type StripeFee } from './rules'
-import { computeAds, computeMonths, computeWeek, countryFigures, lastFullWeek, type AdsRow, type CountryFigures, type Goals, type MonthMoney, type Week } from './screens'
+import {
+  adsSeries, adsTotals, computeAds, computeMonths, computeWeek, computeYear, countryFigures, shownWeeks,
+  type AdsRow, type AdsRows, type AdsSeries, type AdsTotals, type CountryFigures, type Goals, type MonthMoney, type Week, type YearMoney,
+} from './screens'
 
 type Db = ReturnType<typeof createServiceClient>
 
@@ -81,11 +84,14 @@ export async function readWeek(): Promise<Week> {
   await requireOwner()
   const db = createServiceClient()
   const today = warsawToday()
+  // The charts need twelve full weeks, "Ads vs earnings" three months: on some days one is longer, on some the other.
+  const [firstWeek] = shownWeeks(today)
   const quarter = resolvePeriod({ period: 'last_3_months' }, today)
+  const adsFrom = quarter.from != null && quarter.from < firstWeek.from ? quarter.from : firstWeek.from
   const [payments, ads, rateOf, offerDays, goals, inquiries] = await Promise.all([
-    readPayments(db), readAds(db, quarter), readRateBook(db), readOfferDays(db), readGoals(db, Number(today.slice(0, 4))),
+    readPayments(db), readAds(db, { from: adsFrom, to: today }), readRateBook(db), readOfferDays(db), readGoals(db, Number(today.slice(0, 4))),
     // A day of margin for the Warsaw offset; computeWeek() keeps the exact days.
-    readAll(after => db.from('inquiries').select('id, created_at').gte('created_at', `${addDays(lastFullWeek(today).from, -8)}T00:00:00Z`)
+    readAll(after => db.from('inquiries').select('id, created_at').gte('created_at', `${addDays(firstWeek.from, -1)}T00:00:00Z`)
       .gt('id', after).order('id').limit(PAGE)),
   ])
   return computeWeek({ payments, ads, rateOf, offerDays, goals, inquiryDays: inquiries.map(i => warsawDayOf(i.created_at)) }, today)
@@ -99,6 +105,8 @@ export interface Finances {
   today:      string
   /** Clients whose refunds need the owner: one that does not fit the deposit, or probably one counted twice. */
   refundProblems: { inquiryId: string; name: string; kind: 'refused' | 'twin' }[]
+  /** This year for the tiles and the charts. */
+  year:       YearMoney
   months:     MonthMoney[]
   openOffers: { totalCents: number; noRate: number; offers: OpenOffer[] }
   /** On now, or switched off with months that are not set yet; the rest is history. */
@@ -149,10 +157,11 @@ export async function readFinances(): Promise<Finances> {
   const [payments, costs, openOffers, refusals] = await Promise.all([readPayments(db), readCosts(db, today), readOpenOffers(db), openRefusals(db, null)])
   const refused = new Set(refusals.map(r => r.inquiryId))
   const of = (list: Payment[], kind: 'refused' | 'twin') => list.map(p => ({ inquiryId: p.inquiryId, name: p.name, kind }))
+  const months = computeMonths({ ...costs, payments }, today)
   return {
-    today, openOffers,
+    today, openOffers, months,
+    year:      computeYear({ ...costs, payments }, months, today),
     refundProblems: [...of(payments.filter(p => refused.has(p.inquiryId)), 'refused'), ...of(payments.filter(p => twinsOf(p.refunds).length > 0), 'twin')],
-    months:    computeMonths({ ...costs, payments }, today),
     fixedFees: costs.fixed.filter(f => f.active || f.firstMonth == null),
     oneOff:    costs.oneOff,
   }
@@ -163,24 +172,29 @@ export async function readFinances(): Promise<Finances> {
 export interface Ads {
   period:    Period
   rows:      AdsRow[]
+  totals:    AdsTotals
+  /** The period of the same length before; null for All time. */
+  previous:  AdsTotals | null
+  series:    AdsSeries
   /** Payments and days of ad spend left out of the sums because no rate is known. */
   noRate:    number
   /** Every campaign ever seen, the ones without a country first. */
   campaigns: { name: string; country: AdCountry | null }[]
 }
 
-/** The table of Ads, for the screens below. It checks nobody: each caller does. */
-async function readAdsTable(input: PeriodInput) {
+/**
+ * What the figures of Ads are computed from, with the inquiries that came in from `since` on (null: all).
+ * It checks nobody and computes nothing: each caller checks first, and decides what leaves the server.
+ */
+async function readAdsRows(period: Period, since: string | null): Promise<AdsRows> {
   const db = createServiceClient()
-  const today = warsawToday()
-  const period = resolvePeriod(input, today)
   const [payments, ads, rateOf, assigned, inquiries] = await Promise.all([
-    readPayments(db), readAds(db, { from: null, to: today }), readRateBook(db),
+    readPayments(db), readAds(db, { from: null, to: warsawToday() }), readRateBook(db),
     db.from('ad_campaign_countries').select('campaign_name, country'),
     readAll(after => {
       let query = db.from('inquiries').select(`id, created_at, ${LOCATION}`).eq('inquiry_events.type', 'status.changed')
         .lt('created_at', `${addDays(period.to, 2)}T00:00:00Z`)
-      if (period.from != null) query = query.gte('created_at', `${addDays(period.from, -1)}T00:00:00Z`)
+      if (since != null) query = query.gte('created_at', `${addDays(since, -1)}T00:00:00Z`)
       return query.gt('id', after).order('id').limit(PAGE)
     }),
   ])
@@ -189,19 +203,21 @@ async function readAdsTable(input: PeriodInput) {
     const country = AD_COUNTRIES.find(a => a === c.country)
     return country == null ? [] : [[c.campaign_name, country] as const]
   }))
-  const rows = computeAds({
-    payments, ads, rateOf, campaigns,
-    inquiries: inquiries.map(i => ({ day: warsawDayOf(i.created_at), country: countryOf(i) })),
-  }, period)
-  return { period, rows, ads, campaigns }
+  return { payments, ads, rateOf, campaigns, inquiries: inquiries.map(i => ({ day: warsawDayOf(i.created_at), country: countryOf(i) })) }
 }
 
 /** The Ads screen for the period the address asks for. Owner only: throws for anyone else. */
 export async function readAdsScreen(input: PeriodInput): Promise<Ads> {
   await requireOwner()
-  const { period, rows, ads, campaigns } = await readAdsTable(input)
+  const period = resolvePeriod(input, warsawToday())
+  const all = await readAdsRows(period, period.previous?.from ?? period.from)
+  const { ads, campaigns } = all
+  const rows = computeAds(all, period)
   return {
     period, rows,
+    totals:    adsTotals(rows),
+    previous:  period.previous == null ? null : adsTotals(computeAds(all, period.previous)),
+    series:    adsSeries(all, period),
     noRate:    rows.reduce((sum, r) => sum + r.noRate + r.spend.noRate, 0),
     campaigns: [...new Set(ads.map(a => a.campaign))].map(name => ({ name, country: campaigns.get(name) ?? null }))
       .sort((a, b) => Number(a.country != null) - Number(b.country != null) || a.name.localeCompare(b.name)),
@@ -220,6 +236,6 @@ export interface CountryComparison {
 /** The figures of each country, the same as in Ads (FA-A.41). For staff too: no campaign, payment or client leaves this function. */
 export async function readCountryComparison(input: PeriodInput): Promise<CountryComparison> {
   await requireStaff()
-  const { period, rows } = await readAdsTable(input)
-  return { period, ...countryFigures(rows) }
+  const period = resolvePeriod(input, warsawToday())
+  return { period, ...countryFigures(computeAds(await readAdsRows(period, period.from), period)) }
 }

@@ -40,7 +40,8 @@ vi.mock('@/lib/panel-page', async (original) => {
 })
 
 import { signIn, signOut } from '@/actions/auth'
-import { SECTIONS } from '@/lib/sections'
+import { menuFor, openGroupsOf, SECTIONS } from '@/lib/sections'
+import { safeNextPath } from '@/lib/safe-next'
 import { proxy } from '@/proxy'
 import PanelLayout from '@/app/(panel)/layout'
 import AdsPage from '@/app/(panel)/ads/page'
@@ -127,6 +128,9 @@ function renderOf(href: keyof typeof PAGES) {
   if (spy == null) throw new Error(`${href} is not exported through staffPage() or ownerPage()`)
   return spy
 }
+
+/** The browser remembers every group as open, so the whole menu of a role is in the markup. */
+const openEveryGroup = () => jar.set('fa_nav_open', 'site.mail.money')
 
 /** Links of the menu only: the Guides list has links of its own. */
 const menuOf = (screen: string) =>
@@ -234,8 +238,9 @@ describe('signed in', () => {
     for (const { href } of SECTIONS) expect(renderOf(href)).not.toHaveBeenCalled()
   })
 
-  it('staff@seed.test → thirteen sections in the menu, without the owner\'s', async () => {
+  it('staff@seed.test → thirteen sections in the menu with every group open, without the owner\'s', async () => {
     await redirectOf(() => submit(STAFF))
+    openEveryGroup()
 
     const { page, screen } = await open('/inquiries')
     expect(menuOf(screen)).toEqual(['/today', '/inquiries', '/care', '/guides', '/pages', '/season-page', '/blog', '/reviews', '/emails', '/newsletter', '/destinations', '/quality', '/bot-settings'])
@@ -248,6 +253,7 @@ describe('signed in', () => {
 
   it.each(['/week', '/finances', '/ads', '/numbers'] as const)('RED: staff@seed.test on %s → "No access", and the page\'s render function never runs', async (href) => {
     await redirectOf(() => submit(STAFF))
+    openEveryGroup()
 
     const { page, screen } = await open(href)
     expect(page).toContain('>No access</h1>')
@@ -268,6 +274,7 @@ describe('signed in', () => {
 
   it('admin@seed.test → the menu and every section', async () => {
     await redirectOf(() => submit(ADMIN))
+    openEveryGroup()
 
     const opened = await Promise.all(SECTIONS.map(async ({ label, href }) => ({ label, ...(await open(href)) })))
     for (const { label, page, screen } of opened) {
@@ -277,6 +284,40 @@ describe('signed in', () => {
       expect(menuOf(screen)).toEqual(SECTIONS.map(s => s.href))
       expect(screen).not.toContain('No access')
     }
+  })
+})
+
+describe('the groups of the menu', () => {
+  const buttons = (screen: string) => [...screen.matchAll(/<button[^>]*aria-expanded="(true|false)"[^>]*>(?:<svg.*?<\/svg>)?([^<]*)/g)].map(([, open, label]) => [label, open === 'true'])
+
+  it('closed at first, opened by what the browser remembers, already in the server\'s answer', async () => {
+    await redirectOf(() => submit(ADMIN))
+    const first = (await open('/inquiries')).screen
+    expect(buttons(first)).toEqual([['Site', false], ['Mail', false], ['Money', false]])
+    expect(menuOf(first)).toEqual(['/today', '/inquiries', '/care', '/guides', '/bot-settings'])
+
+    jar.set('fa_nav_open', 'mail')
+    const later = (await open('/inquiries')).screen
+    expect(buttons(later)).toEqual([['Site', false], ['Mail', true], ['Money', false]])
+    expect(menuOf(later)).toEqual(['/today', '/inquiries', '/care', '/guides', '/emails', '/newsletter', '/bot-settings'])
+  })
+
+  it('RED: what a cookie holds is only compared with the names of our groups', async () => {
+    expect(openGroupsOf('money.site')).toEqual(['site', 'money'])
+    for (const bad of [undefined, '', '1', 'MONEY', 'owner', '__proto__.constructor.toString', '<img src=x onerror=alert(1)>', 'site,money', 'x'.repeat(10_000)]) expect(openGroupsOf(bad)).toEqual([])
+    await redirectOf(() => submit(STAFF))
+    jar.set('fa_nav_open', 'money.week.<script>alert(1)</script>')
+    const { screen } = await open('/inquiries')
+    expect(buttons(screen)).toEqual([['Site', false], ['Mail', false], ['Money', true]])
+    expect(menuOf(screen)).toEqual(['/today', '/inquiries', '/care', '/guides', '/destinations', '/quality', '/bot-settings'])
+    expect(screen).not.toContain('alert(1)')
+  })
+
+  it('every section stands in the menu once, the ones of a group together, and sign-in may return to each', () => {
+    const items = menuFor('admin')
+    expect(items.flatMap(item => (item.group == null ? [item.section] : item.sections))).toEqual(SECTIONS)
+    expect(items.map(item => item.group ?? item.section.label)).toEqual(['Today', 'Inquiries', 'Opieka', 'Guides', 'site', 'mail', 'money', 'Bot settings'])
+    for (const { href } of SECTIONS) expect(safeNextPath(href)).toBe(href)
   })
 })
 

@@ -1,15 +1,19 @@
-/** What Week, Finances and Ads show (FA-A.40), computed from the rows with ./rules.ts. Pure. */
-import { addDays, resolvePeriod, type DayRange } from '../numbers/period'
+/** What Week, Finances and Ads show (FA-A.40), with the series of their charts (FA-A.44), computed from the rows with ./rules.ts. Pure. */
+import { bucketsOf, type BucketSize } from '../numbers/funnel'
+import { addDays, monthsBefore, resolvePeriod, type DayRange } from '../numbers/period'
 import {
   AD_COUNTRIES, adCents, costsOf, earnedOf, isBooking, nextMonth, paidOn, paidWithin, sumOf, totalsOf, within,
-  type AdCountry, type AdSpend, type Cost, type CostRows, type EarnedTotals, type Payment, type RateOf, type Refund,
+  type AdCountry, type AdSpend, type Cost, type CostRows, type CostTotals, type EarnedTotals, type Payment, type RateOf, type Refund,
 } from './rules'
 
 // ─── Week ─────────────────────────────────────────────────────────────────────
 
 export interface Goals { earnedEurCents: number | null; bookingsPerMonth: number | null; adsMaxPercent: number | null }
 
-export interface WeekColumn { inquiries: number; offers: number; paid: number; adSpend: { cents: number; noRate: number } }
+export interface WeekColumn { inquiries: number; offers: number; paid: number; adSpend: CostTotals }
+
+/** One Monday–Sunday of the charts. */
+export interface WeekPoint extends WeekColumn { from: string; to: string }
 
 export interface Week {
   year:         number
@@ -26,6 +30,8 @@ export interface Week {
   weekBefore:   { from: string; to: string }
   now:          WeekColumn
   before:       WeekColumn
+  /** Twelve full weeks, oldest first; the last one is `week`. */
+  weeks:        WeekPoint[]
 }
 
 export interface WeekRows {
@@ -43,6 +49,14 @@ export interface WeekRows {
 export function lastFullWeek(today: string): { from: string; to: string } {
   const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7
   return { from: addDays(today, -weekday - 7), to: addDays(today, -weekday - 1) }
+}
+
+const WEEKS_SHOWN = 12
+
+/** The full weeks of the charts, oldest first. */
+export function shownWeeks(today: string): { from: string; to: string }[] {
+  const { from, to } = lastFullWeek(today)
+  return Array.from({ length: WEEKS_SHOWN }, (_, i) => (WEEKS_SHOWN - 1 - i) * -7).map(days => ({ from: addDays(from, days), to: addDays(to, days) }))
 }
 
 const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000
@@ -77,6 +91,7 @@ export function computeWeek(rows: WeekRows, today: string): Week {
     week, weekBefore,
     now:        column(week),
     before:     column(weekBefore),
+    weeks:      shownWeeks(today).map(range => ({ ...range, ...column(range) })),
   }
 }
 
@@ -149,6 +164,52 @@ export function computeMonths(rows: CostRows & { payments: Payment[] }, today: s
   return months.reverse()
 }
 
+/** One month of this year's charts. */
+export type MonthPoint = Pick<MonthMoney, 'month' | 'earnedCents' | 'costsCents' | 'leftCents'>
+
+export interface YearMoney {
+  /** This year up to today. */
+  range:    { from: string; to: string }
+  earned:   CostTotals
+  costs:    CostTotals
+  leftCents: number
+  /** The same days of the year before. */
+  previous: { from: string; to: string; earnedCents: number; costsCents: number; leftCents: number }
+  /** January to this month, oldest first; a month without any data is all zeros. */
+  months:   MonthPoint[]
+  /** Every kind of cost, also one without a cost. */
+  kinds:    ({ kind: Cost['kind'] } & CostTotals)[]
+}
+
+/** This year out of `months` (computeMonths() of the same rows), so the charts and the list cannot differ. */
+export function computeYear(rows: CostRows & { payments: Payment[] }, months: MonthMoney[], today: string): YearMoney {
+  const year = today.slice(0, 4)
+  const own = months.filter(m => m.month.startsWith(year))
+  const lines = own.flatMap(m => m.costs)
+  const costs = addUp(lines)
+  const earnedCents = own.reduce((sum, m) => sum + m.earnedCents, 0)
+  const to = monthsBefore(today, 12)
+  const before = { from: `${to.slice(0, 4)}-01-01`, to }
+  const earnedBefore = totalsOf(paidWithin(rows.payments, before)).earnedCents
+  const costsBefore = sumOf(costsOf(rows, rows.payments, today).filter(c => within(c.day, before))).cents
+  return {
+    range:     { from: `${year}-01-01`, to: today },
+    earned:    { cents: earnedCents, noRate: own.reduce((sum, m) => sum + m.noRate, 0) - costs.noRate },
+    costs,
+    leftCents: earnedCents - costs.cents,
+    previous:  { ...before, earnedCents: earnedBefore, costsCents: costsBefore, leftCents: earnedBefore - costsBefore },
+    months:    Array.from({ length: Number(today.slice(5, 7)) }, (_, i): MonthPoint => {
+      const month = `${year}-${String(i + 1).padStart(2, '0')}`
+      const { earnedCents, costsCents, leftCents } = own.find(m => m.month === month) ?? { earnedCents: 0, costsCents: 0, leftCents: 0 }
+      return { month, earnedCents, costsCents, leftCents }
+    }),
+    kinds:     KIND_ORDER.map(kind => ({ kind, ...addUp(lines.filter(line => line.kind === kind)) })),
+  }
+}
+
+const addUp = (totals: CostTotals[]): CostTotals =>
+  ({ cents: totals.reduce((sum, t) => sum + t.cents, 0), noRate: totals.reduce((sum, t) => sum + t.noRate, 0) })
+
 // ─── Ads ──────────────────────────────────────────────────────────────────────
 
 export interface AdsRow extends EarnedTotals {
@@ -205,4 +266,32 @@ export function computeAds(rows: AdsRows, period: DayRange): AdsRow[] {
       costPerAdBooking: perBooking(spend.cents, totals.bookingsFromAds),
     }]
   })
+}
+
+/** All the rows of Ads together, "Not assigned" too. */
+export interface AdsTotals {
+  spend:          CostTotals
+  inquiries:      number
+  bookings:       number
+  earnedCents:    number
+  /** Payments left out of the earnings because no rate is known. */
+  noRate:         number
+  /** All the spend divided by all the bookings; null without a booking. */
+  costPerBooking: number | null
+}
+
+export function adsTotals(rows: AdsRow[]): AdsTotals {
+  const spend = addUp(rows.map(r => r.spend))
+  const sum = (of: (row: AdsRow) => number) => rows.reduce((total, row) => total + of(row), 0)
+  const bookings = sum(r => r.bookings)
+  return { spend, bookings, inquiries: sum(r => r.inquiries), earnedCents: sum(r => r.earnedCents), noRate: sum(r => r.noRate), costPerBooking: perBooking(spend.cents, bookings) }
+}
+
+export interface AdsSeries { bucket: BucketSize; points: ({ from: string; to: string } & AdsTotals)[] }
+
+/** The same totals bucket by bucket, cut as in Numbers. All time starts at the first day with any data. */
+export function adsSeries(rows: AdsRows, period: DayRange): AdsSeries {
+  const first = [...rows.ads.map(a => a.day), ...rows.inquiries.map(i => i.day), ...rows.payments.map(paidOn)].filter(day => day <= period.to).sort()[0]
+  const { size, ranges } = bucketsOf(period.from ?? first ?? period.to, period.to)
+  return { bucket: size, points: ranges.map(range => ({ ...range, ...adsTotals(computeAds(rows, range)) })) }
 }

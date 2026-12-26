@@ -4,9 +4,10 @@ import { countToday } from '@fa/core/offers/offer-requests'
 import { createServiceClient } from '@fa/db/server'
 import { EveryAction } from '@/components/every-action'
 import { LogoutButton } from '@/components/logout-button'
-import { NAV_COOKIE, PanelFrame } from '@/components/panel-nav'
+import { PanelFrame } from '@/components/panel-nav'
 import { getPanelAccess } from '@/lib/auth'
 import { panelLinks } from '@/lib/cms/panel-links'
+import { GROUPS_COOKIE, NAV_COOKIE, openGroupsOf } from '@/lib/sections'
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const access = await getPanelAccess()
@@ -14,9 +15,11 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   if (access.kind === 'signed-out') redirect('/login')
   if (access.kind === 'no-access') return <NoAccess />
 
-  // The menu folded to icons is remembered in a cookie, so the server draws it right the first time.
-  const folded = (await cookies()).getAll().some(({ name, value }) => name === NAV_COOKIE && value === '1')
-  return <PanelFrame name={access.name} role={access.role} folded={folded} today={todayOf(access.userId)} pages={panelLinks()}><EveryAction />{children}</PanelFrame>
+  // The menu folded to icons and its open groups are remembered in cookies, so the server draws it right the first time.
+  const jar = (await cookies()).getAll()
+  const folded = jar.some(({ name, value }) => name === NAV_COOKIE && value === '1')
+  const openGroups = openGroupsOf(jar.find(({ name }) => name === GROUPS_COOKIE)?.value)
+  return <PanelFrame name={access.name} role={access.role} folded={folded} openGroups={openGroups} today={todayOf(access.userId)} pages={panelLinks()}><EveryAction />{children}</PanelFrame>
 }
 
 /** The number beside "Today". The frame does not wait for it, and a failed read must not take the whole panel down. */
