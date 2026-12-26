@@ -34,7 +34,7 @@ const Talk = () => (
   </div>
 )
 
-const WITH_TILES = ['/numbers', '/week', '/finances', '/ads']
+const WITH_TILES = ['/numbers', '/week', '/finances', '/ads', '/quality']
 
 /** Instead of a screen that is still on its way (FA-A.43): its head, tiles and rows in grey. The menu stays beside it. */
 export function ScreenSkeleton({ path }: { path: string }) {
