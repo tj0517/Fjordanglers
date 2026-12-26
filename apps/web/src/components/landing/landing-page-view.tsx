@@ -7,9 +7,10 @@
  *   - Hero v2: the back button ("← <hub>", a small cream button; where it leads is the page's
  *     `back_href` in /admin/pages — none = no button, design pass 4), the crumbs (the H1 is the last one, D7), H1, description, the 1+4 gallery
  *     with "Show all photos";
- *   - an `offer_summary` section opens a column with the sidebar beside it (the "from" price and the
- *     page's CTA), which runs next to the `flow` sections after it; the rest spans the page;
- *   - on a phone the sidebar is the v2 bottom bar, and every grid is one column;
+ *   - an `offer_summary` section opens a column with the price box beside it, which runs next to the
+ *     `flow` sections after it; the rest spans the page;
+ *   - on a phone the price box stands at the top of the page (FA-7.25), the v2 bottom bar follows
+ *     further down, and every grid is one column;
  *   - one offer choice for the whole page, so a trip card can pick the offer the form files against.
  *
  * `preview` (admin preview route only) adds a banner and marks hidden sections; the public route
@@ -238,18 +239,19 @@ export default function LandingPageView({ page, preview = false, previewLink, of
             {before.length > 0 && <SectionList sections={before} preview={preview} gap="gap-14" />}
 
             {summary != null && (
-              // The v2 offer page's breakpoint: the sidebar from md, the bottom bar (md:hidden) below it.
+              // The v2 offer page's breakpoint: from md the price box is the sidebar, below it stands first,
+              // under the hero. One box in the page, placed by the grid — never drawn twice.
               <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+                <aside className="md:order-last" data-section-type={summary.section.type}>
+                  {/* Follows the auto-hiding nav, as on the v2 offer page. */}
+                  <div className="md:sticky" style={{ top: 'var(--nav-offset, 92px)', transition: 'top 0.3s ease' }}>
+                    {preview && !summary.section.visible && <HiddenMark />}
+                    {summary.aside}
+                  </div>
+                </aside>
                 <div className="flex min-w-0 flex-col gap-11">
-                  {summary.section.node != null && <SectionFrame section={summary.section} preview={preview} first />}
-                  {column.length > 0 && <SectionList sections={column} preview={preview} gap="gap-11" firstHasLine={summary.section.node != null} />}
+                  {column.length > 0 && <SectionList sections={column} preview={preview} gap="gap-11" />}
                 </div>
-                {summary.aside != null && (
-                  <aside className="hidden md:block">
-                    {/* Follows the auto-hiding nav, as on the v2 offer page. */}
-                    <div className="sticky" style={{ top: 'var(--nav-offset, 92px)', transition: 'top 0.3s ease' }}>{summary.aside}</div>
-                  </aside>
-                )}
               </div>
             )}
 

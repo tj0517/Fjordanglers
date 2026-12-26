@@ -23,6 +23,8 @@ export type PageMove = {
    * own page at /<hubSlug> (kind 'hub', FA-7.14).
    */
   to: { hubSlug: string; slug: string | null }
+  /** The target is not published yet: our own links keep the old address, which redirects once it is (FA-7.25). */
+  pending?: true
 }
 
 /** The public address of a move's target: /<hub>/<slug>, or /<hub> for the hub's own page. */
@@ -48,6 +50,8 @@ const ICELAND_OFFER_SLUGS = [
 const PAGE_MOVES: readonly PageMove[] = [
   // The old Iceland hub → the new Iceland page (FA-7.07).
   { from: '/iceland', to: ICELAND_TRIPS },
+  // The Nordic hubs (FA-7.25): each old hub is served until its new page is published.
+  ...['norway', 'sweden', 'finland'].map(hubSlug => ({ from: `/${hubSlug}`, to: { hubSlug, slug: 'trips' }, pending: true as const })),
   // The Iceland v2 offers (FA-7.09).
   ...ICELAND_OFFER_SLUGS.map(slug => ({ from: `/experiences/${slug}`, to: ICELAND_TRIPS })),
   // The trips listing filtered to Iceland (FA-7.09).
@@ -96,6 +100,12 @@ export function pathMoves(): PageMove[] {
 export function pathMoveTarget(pathname: string): PageMove['to'] | null {
   const path = normalPath(pathname)
   return PAGE_MOVES.find(m => m.query == null && m.from === path)?.to ?? null
+}
+
+/** The address our own links use for a country: its new page, or /<hub> while it has not moved or the new page may be hidden. */
+export function hubAddress(hubSlug: string): string {
+  const move = pageMoveFor(`/${hubSlug}`)
+  return move == null || move.pending ? `/${hubSlug}` : pageMoveTargetPath(move.to)
 }
 
 /** The offer slugs that moved onto the page `hubSlug/slug` — /trips leaves them out while that page is visible. */
