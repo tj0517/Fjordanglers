@@ -13,8 +13,12 @@ const ReadMarksContext = createContext<ReadMarks>({ marks: {}, mark: () => {} })
 
 export function ReadMarksProvider({ children }: { children: ReactNode }) {
   const [marks, setMarks] = useState<Marks>({})
-  const mark = useCallback((inquiryId: string, seenThrough: string | null) => setMarks(({ [inquiryId]: _, ...rest }) =>
-    (seenThrough == null ? rest : { ...rest, [inquiryId]: seenThrough })), [])
+  const mark = useCallback((inquiryId: string, seenThrough: string | null) => setMarks((before) => {
+    const next = { ...before }
+    if (seenThrough == null) delete next[inquiryId]
+    else next[inquiryId] = seenThrough
+    return next
+  }), [])
   return <ReadMarksContext value={useMemo(() => ({ marks, mark }), [marks, mark])}>{children}</ReadMarksContext>
 }
 

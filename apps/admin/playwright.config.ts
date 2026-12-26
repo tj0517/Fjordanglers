@@ -47,7 +47,7 @@ export default defineConfig({
   projects: [
     { name: 'panel', testIgnore: 'built/**', use: { baseURL: `http://localhost:${port}` } },
     // One at a time: they share the length of the road, and they measure.
-    { name: 'built', testMatch: 'built/**', workers: 1, fullyParallel: false, use: { baseURL: `http://localhost:${builtPort}` } },
+    { name: 'built', testMatch: 'built/**/*.spec.ts', workers: 1, fullyParallel: false, use: { baseURL: `http://localhost:${builtPort}` } },
   ],
   // Never a server somebody else started: it could be connected to another database.
   webServer: [
