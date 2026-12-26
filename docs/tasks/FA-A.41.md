@@ -2,7 +2,7 @@
 id: FA-A.41
 title: Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -107,3 +107,18 @@ supabase db diff --local   # diff pusty
 
 ## Notatki z realizacji
 
+**2026-12-26 — odpowiedzi tj przy składaniu promptu (ważniejsze od treści zadania tam, gdzie są dokładniejsze):**
+- Przewodnik aktywny, ale ukryty na stronie, liczy się jako aktywny.
+- „Trip page” to tylko strony włączone w Pages. Wyjazd, który klient otworzy jeszcze w starym wyglądzie, a jego nowa strona jest wyłączona, się nie liczy: Szwecja i Finlandia mają dziś „none”.
+- Cennik na przyszły sezon się liczy, po dacie końca nie.
+- `/iceland` prowadzi do `/iceland/trips`, więc to jest strona kraju Islandii i nie liczy się drugi raz jako strona wyjazdu; pozostałe włączone strony Islandii tak.
+- Dania ma wiersz ze swoimi brakami: jeden przewodnik, brak strony kraju.
+- „Asked for, not offered” bierze kraj odczytany z rozmowy; gdy znane jest tylko „Other”, pisze „Other”.
+- „Ask for a review” i „Reviews left” obejmują tylko wyjazdy od startu Opieki; 20 wcześniejszych (`predates_care`) nie ma ani na liście, ani w procencie. Zostaje dziś 2 klientów.
+- Opinia liczy się, gdy jest w Reviews i ma powiązanego klienta; opinia z naszego starego formularza też.
+- Wyjazd z zaliczką zwróconą w całości nie jest na liście osób do poproszenia.
+- „Compare” z kwotami widzi też Krzychu.
+
+**2026-12-26 — odpowiedzi tj w trakcie pracy:**
+- „Asked for, not offered” liczy zawsze od początku, niezależnie od okresu wybranego w „Compare”.
+- Klient z zaliczką zwróconą w całości nie liczy się w „Reviews left”: wypada z obu liczb.
