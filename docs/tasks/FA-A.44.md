@@ -2,7 +2,7 @@
 id: FA-A.44
 title: Menu w grupach oraz Week, Finances i Ads w układzie Numbers
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -126,3 +126,5 @@ pnpm --filter @fa/admin test:e2e
 - Podgląd obejrzany i przyjęty: menu, Week, Finances i Ads.
 - Trzy wykresy w dwóch kolumnach: puste miejsce obok trzeciego zostaje.
 - „Refunds to check” zostaje na dole Finances, tak jak teraz.
+
+- 2026-12-26, tj, odbiór: PR #360 przyjęty. Udowodnione: te same liczby co na starych ekranach i sumy wykresów równe kafelkom, formularze, grupy menu, red proof dostępu, zrzuty, CI. Bez pełnego dowodu: żaden pojedynczy przebieg 147 testów w przeglądarce nie był cały zielony; każdy test przeszedł przynajmniej raz.
