@@ -11,7 +11,7 @@ const FIELD = INPUT.replace('w-full', 'w-auto')
  * Stripe-style: a preset, or a custom range. Plain GET forms: the address keeps the choice and the
  * server recomputes the page.
  */
-export function PeriodPicker({ path, value, from, to, tab }: { path: '/numbers' | '/ads'; value: PeriodKey; from: string | null; to: string; tab: string | null }) {
+export function PeriodPicker({ path, value, from, to, tab }: { path: '/numbers' | '/ads' | '/destinations'; value: PeriodKey; from: string | null; to: string; tab: string | null }) {
   const [custom, setCustom] = useState(value === 'custom')
   // The open tab travels with the form, so a new period keeps it.
   const keepTab = tab == null ? null : <input type="hidden" name="tab" value={tab} />

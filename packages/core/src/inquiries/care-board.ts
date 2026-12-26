@@ -40,7 +40,8 @@ export interface CareBoard {
   trips: CareTrip[]
 }
 
-const STATUSES = ['paid', 'handed_over', 'completed']
+/** The statuses, as stored, of an inquiry that is a trip: paid or later. */
+export const TRIP_STATUSES = ['paid', 'handed_over', 'completed']
 
 const COLUMNS = `
   id, angler_name, status, requested_dates, assigned_guide_id, guide_assignment_no,
@@ -54,7 +55,7 @@ const warsawDay = (at: string) => new Date(at).toLocaleDateString('en-CA', { tim
 export async function readCareBoard(today: string = warsawToday()): Promise<CareBoard> {
   const db = createServiceClient()
   const rows = await readAll(after => db.from('inquiries').select(COLUMNS)
-    .in('status', STATUSES).gt('id', after).order('id').limit(PAGE))
+    .in('status', TRIP_STATUSES).gt('id', after).order('id').limit(PAGE))
 
   const onPage = rows.filter(row => isOnCarePage({
     status:       row.status,

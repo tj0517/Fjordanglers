@@ -2,14 +2,14 @@
 id: FA-A.41
 title: Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie
 stage: A
-status: todo
+status: done
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
-branch: feat/fa-a.41-destinations-and-quality (code) · db/fa-a.41-destinations-and-quality (migration, jeśli potrzebna)
-pr:
+branch: feat/fa-a.41-destinations-and-quality (code; migracja niepotrzebna)
+pr: #355
 depends_on: [FA-A.38, FA-A.39, FA-A.40]
 blocked_by_questions: []
 touches_db: true
@@ -59,24 +59,24 @@ Finland      3 / 3     0 / 3         live           none        Not ready: 3 pri
 - „Reviews left”: ilu klientów po wyjeździe zostawiło opinię, jako „3 of 22” z procentem.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: stan po FA-A.38, FA-A.39 i FA-A.40, prod przez SELECT dla każdego warunku gotowości.
-- [ ] Reguła gotowości kraju w `packages/core`, w jednym miejscu, z listą braków.
-- [ ] Porównanie krajów z liczb FA-A.40, bez drugiej definicji zarobku i wydatków.
-- [ ] Popyt poza ofertą z kraju wyjazdu na zapytaniu.
-- [ ] Jakość: lista próśb o opinię, problemy, wyniki przewodników, odsetek opinii.
-- [ ] Migracja tylko wtedy, gdy odczyt pokaże, że czegoś nie da się policzyć z istniejących danych; w osobnym PR.
-- [ ] Ekrany przez `staffPage()`, pozycje w `sections.ts`.
-- [ ] Definicje liczb dopisane do `REBUILD_PLAN.md` §7; hasło „live destination” w `docs/00-glossary.md` zgodne z nową regułą.
+- [x] Odczyt bieżącego stanu: stan po FA-A.38, FA-A.39 i FA-A.40, prod przez SELECT dla każdego warunku gotowości.
+- [x] Reguła gotowości kraju w `packages/core`, w jednym miejscu, z listą braków.
+- [x] Porównanie krajów z liczb FA-A.40, bez drugiej definicji zarobku i wydatków.
+- [x] Popyt poza ofertą z kraju wyjazdu na zapytaniu.
+- [x] Jakość: lista próśb o opinię, problemy, wyniki przewodników, odsetek opinii.
+- [ ] Migracja tylko wtedy, gdy odczyt pokaże, że czegoś nie da się policzyć z istniejących danych; w osobnym PR. — niepotrzebna
+- [x] Ekrany przez `staffPage()`, pozycje w `sections.ts`.
+- [x] Definicje liczb dopisane do `REBUILD_PLAN.md` §7; hasło „live destination” w `docs/00-glossary.md` zgodne z nową regułą.
 
 ## Gotowe, gdy
-- [ ] Test reguły na granicach: 2 i 3 przewodników, 2 i 3 cenniki, strona kraju wyłączona, brak strony wyjazdu; każdy przypadek daje właściwy werdykt i właściwy brak.
-- [ ] Red proof: cennik niepotwierdzony, nieaktualny albo nieaktywnego przewodnika nie zalicza warunku.
-- [ ] Stan każdego kraju na ekranie zgadza się z zapytaniem SELECT na prodzie, wklejonym w raporcie.
-- [ ] Test: zarobek i wydatek kraju w „Compare” = te same liczby w Ads (FA-A.40) dla tego samego okresu.
-- [ ] Test: zapytanie o kraj bez przewodników pojawia się w „Asked for, not offered”, a o Chile i Argentynę nie.
-- [ ] Test: opinia i problem bez przewodnika nie psują liczb; klient z opinią znika z listy próśb.
-- [ ] Red proof: konto przewodnika i wędkarza nie otworzy ekranów ani nie dostanie danych.
-- [ ] Komendy z „Weryfikacji” i CI zielone.
+- [x] Test reguły na granicach: 2 i 3 przewodników, 2 i 3 cenniki, strona kraju wyłączona, brak strony wyjazdu; każdy przypadek daje właściwy werdykt i właściwy brak.
+- [x] Red proof: cennik niepotwierdzony, nieaktualny albo nieaktywnego przewodnika nie zalicza warunku.
+- [x] Stan każdego kraju na ekranie zgadza się z zapytaniem SELECT na prodzie, wklejonym w raporcie.
+- [x] Test: zarobek i wydatek kraju w „Compare” = te same liczby w Ads (FA-A.40) dla tego samego okresu.
+- [x] Test: zapytanie o kraj bez przewodników pojawia się w „Asked for, not offered”, a o Chile i Argentynę nie.
+- [x] Test: opinia i problem bez przewodnika nie psują liczb; klient z opinią znika z listy próśb.
+- [x] Red proof: konto przewodnika i wędkarza nie otworzy ekranów ani nie dostanie danych.
+- [x] Komendy z „Weryfikacji” i CI zielone.
 
 ## Poza zakresem
 - Dodawanie problemów i wysyłanie linku do opinii → FA-A.38. Wklejanie opinii → FA-A.39.
@@ -104,6 +104,35 @@ supabase db diff --local   # diff pusty
 - 2026-12-25 · Gotowość liczy się przy każdym otwarciu ekranu i nie jest nigdzie zapisywana, więc nie może się zestarzeć.
 - 2026-12-25 · Na dziś w bazie nie ma żadnego cennika przewodnika, więc na starcie wszystkie kraje będą „Not ready”. To poprawny wynik, nie błąd.
 - 2026-12-25 · `depends_on` FA-A.40, bo porównanie krajów pokazuje zarobek i wydatki na reklamy.
+- 2026-12-26 · Bez migracji: odczyt proda pokazał, że wszystko liczy się z istniejących danych. Odrzucone: tabela lub widok z gotowością kraju, bo mogłyby się zestarzeć.
+- 2026-12-26 · Strona kraju to cel przekierowania adresu kraju z listy `page-moves.ts` albo strona huba. Odrzucone: wpisanie `/iceland/trips` na sztywno w regule.
+- 2026-12-26 · Strona oferty liczy się tylko przy aktywnej ofercie, bo inaczej adres nic nie pokazuje; na prodzie dziś nie ma takiego przypadku. Odrzucone: sama flaga widoczności.
+- 2026-12-26 · Wspólny odczyt tabeli Ads jest nieeksportowany, a obie funkcje nad nim sprawdzają rolę same (`requireOwner()` / `requireStaff()`). Odrzucone: drugie zapytanie z własną definicją.
+- 2026-12-26 · Gotowa wiadomość z „Ask for a review” ma własny adres (`?message=review`) i własną funkcję na regule listy. Odrzucone: poluzowanie `readAfterTripMessage()`, bo zmieniłoby działanie Opieki.
+- 2026-12-26 · Jedna opinia na klienta, także gdy ta sama jest w Reviews i w starym formularzu. Odrzucone: suma wierszy obu tabel.
 
 ## Notatki z realizacji
 
+**2026-12-26 — odpowiedzi tj przy składaniu promptu (ważniejsze od treści zadania tam, gdzie są dokładniejsze):**
+- Przewodnik aktywny, ale ukryty na stronie, liczy się jako aktywny.
+- „Trip page” to tylko strony włączone w Pages. Wyjazd, który klient otworzy jeszcze w starym wyglądzie, a jego nowa strona jest wyłączona, się nie liczy: Szwecja i Finlandia mają dziś „none”.
+- Cennik na przyszły sezon się liczy, po dacie końca nie.
+- `/iceland` prowadzi do `/iceland/trips`, więc to jest strona kraju Islandii i nie liczy się drugi raz jako strona wyjazdu; pozostałe włączone strony Islandii tak.
+- Dania ma wiersz ze swoimi brakami: jeden przewodnik, brak strony kraju.
+- „Asked for, not offered” bierze kraj odczytany z rozmowy; gdy znane jest tylko „Other”, pisze „Other”.
+- „Ask for a review” i „Reviews left” obejmują tylko wyjazdy od startu Opieki; 20 wcześniejszych (`predates_care`) nie ma ani na liście, ani w procencie. Zostaje dziś 2 klientów.
+- Opinia liczy się, gdy jest w Reviews i ma powiązanego klienta; opinia z naszego starego formularza też.
+- Wyjazd z zaliczką zwróconą w całości nie jest na liście osób do poproszenia.
+- „Compare” z kwotami widzi też Krzychu.
+
+**2026-12-26 — odpowiedzi tj w trakcie pracy:**
+- „Asked for, not offered” liczy zawsze od początku, niezależnie od okresu wybranego w „Compare”.
+- Klient z zaliczką zwróconą w całości nie liczy się w „Reviews left”: wypada z obu liczb.
+
+**2026-12-26 — odpowiedzi tj po podglądzie na żywo (podgląd przyjęty):**
+- Destinations i Quality obejrzane na działającym podglądzie, razem z brakami i kliknięciem klienta z odhaczonym kontaktem. Bez uwag: wygląd i działanie zostają.
+- Serwer strony na porcie 3431, pozostałość po FA-A.39 w folderze tego pipeline'u, można było zatrzymać, żeby przeszły pełne testy w przeglądarce.
+- „Guides” na Quality pokazuje każdego przewodnika, także z zerami, a „Reviews left” zostaje pod listą.
+- „Compare” pokazuje tylko kraje. Zapytania bez znanego kraju do niego nie wchodzą, nie ma wiersza „Not assigned” i ekran o nich nie wspomina.
+
+2026-12-26 — odbiór (PR #355): 8 z 8 kryteriów udowodnionych; stan 7 krajów potwierdzony ponownym SELECT-em na prodzie; podgląd na żywo przyjęty przez tj; CI zielone na 32d647e2.

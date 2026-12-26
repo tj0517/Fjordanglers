@@ -274,7 +274,7 @@ Braki nowego panelu (tj 25 XII 2026):
 | FA-A.38 | Obsługa klienta na karcie — maile ze skrzynki, pisanie bez AI, zmiana dat, usuwanie, Trustpilot po wyjeździe, problemy z wyjazdów | L | opus | done | FA-A.36, FA-A.37, FA-M.24 |
 | FA-A.39 | Blog i opinie w nowym panelu — edytor z podglądem artykułu, opinie z Trustpilot wklejane ręcznie ze zdjęciem | M | sonnet | done | FA-A.32 |
 | FA-A.40 | Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów | L | opus | done | FA-A.28, FA-A.32 |
-| FA-A.41 | Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie | L | opus | todo | FA-A.38, FA-A.39, FA-A.40 |
+| FA-A.41 | Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie | L | opus | done | FA-A.38, FA-A.39, FA-A.40 |
 | FA-A.42 | Today — oferty do zrobienia i do wysłania: AI wypełnia dane z rozmowy, tj akceptuje i zleca z deadline'em | L | opus | done | FA-A.36 |
 | FA-A.43 | Szybki panel — treść ekranu do 1 s, stan ładowania na każdym ekranie, powrót na listę od razu | L | opus | todo | FA-A.38 |
 | FA-A.44 | Menu w grupach oraz Week, Finances i Ads w układzie Numbers | L | opus | todo | FA-A.41 |
