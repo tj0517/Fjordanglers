@@ -84,6 +84,7 @@ const EMITTED_EVENT_TYPES = [
   'trip.completed',           // trip finished
   'trip.dates_confirmed',     // a person confirms the trip dates on "Opieka" (FA-A.29, care_confirm_dates, same transaction); payload: trip_start, trip_end ('YYYY-MM-DD')
   'trip.care_contact_done',   // a person ticks a care contact on "Opieka" (FA-A.29, care_mark_done, same transaction); payload: contact (cared|before_30|before_7|after_trip); phase unchanged
+  'trip.dates_changed',       // a person changes confirmed trip dates (FA-A.38, care_change_dates, same transaction); payload: from_start, from_end, trip_start, trip_end; a Completed trip with days ahead also gets status.changed completed → paid
   'trip.no_dates_allowed',    // a person allows showing a paid client to the guide without dates (FA-A.34, allow_no_dates, same transaction); payload: reason ('voucher')
   'guide.assigned',           // a person assigns or changes the guide of a paid trip on the card (FA-A.34, assign_guide, same transaction); nothing is sent; payload: guide_id, previous_guide_id
   'guide.amount_set',         // a person confirms what the guide will receive (FA-A.34, set_guide_amount, same transaction); payload: guide_id, amount_cents, currency, lines ([{name, cents}])
@@ -91,7 +92,10 @@ const EMITTED_EVENT_TYPES = [
   'deposit.amount_set',       // admin sets deposit amount (FA-1.28); payload: amount_cents, currency, eur_rate, eur_rate_at
   'inquiry.history_corrected', // admin corrects a past fact by hand (FA-1.38, correctReceivedDate); payload: field, from, to
   'review.requested',         // admin generates a review link (FA-1.59); payload: experience_id
+  'review.link_sent',         // the ready message after a trip went out with the link to our Trustpilot profile (FA-A.38, after_trip_message_sent); message_id = that message
   'review.submitted',         // angler submits the review (FA-1.59); payload: publish_consent
+  'incident.opened',          // a person writes down a problem on a trip (FA-A.38, incident_open, same transaction); payload: incident_id, guide_id, never the text
+  'incident.resolved',        // how it ended was written down (FA-A.38, incident_resolve, same transaction); payload as incident.opened
   'inquiry.brief_updated',    // admin saves the Trip Brief on the inquiry card (FA-M.07, saveTripDetails); payload: fields (names of the changed fields, never their text)
   // Guide requests (FA-M.03) — written by the DB functions in 20261117000000_add_guide_requests.sql,
   // in the same transaction as the change (tj D3 a). No token or link in any payload; the guide's
@@ -126,8 +130,6 @@ const RESERVED_EVENT_TYPES = [
   'inquiry.brief_completed', // stage 4 — brief replaces inquiry_trip_details
   'guide.accepted',          // not emitted — FA-M.03 D1 (a): guide.request_answered carries the answer
   'guide.declined',          // not emitted — FA-M.03 D1 (a): guide.request_answered carries the answer
-  'incident.opened',         // stage 6 — /quality (M16)
-  'incident.resolved',       // stage 6 — /quality (M16)
 ] as const
 
 export const EVENT_TYPES = [...EMITTED_EVENT_TYPES, ...RESERVED_EVENT_TYPES] as const
