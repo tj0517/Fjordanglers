@@ -2,7 +2,7 @@
 id: FA-A.44
 title: Menu w grupach oraz Week, Finances i Ads w układzie Numbers
 stage: A
-status: todo
+status: in_progress
 difficulty: L
 model: opus
 model_approved:
@@ -101,4 +101,14 @@ pnpm --filter @fa/admin test:e2e
 
 ## Notatki z realizacji
 - 2026-12-26, tj: Numbers wygląda świetnie, Week, Finances i Ads fatalnie; odtworzyć je w formie Numbers. Menu: grupa rozwija się w menu.
-- Do ustalenia z tj przy `/wf-task`: z czym porównują się kafelki Earned, Costs i Left w Finances.
+
+**2026-12-26, tj, przy starcie (prompt):**
+- Zadanie rusza dopiero po scaleniu FA-A.43, bo oba zmieniają menu i ekrany pieniędzy.
+- Kafelki Earned, Costs i Left w Finances porównują się z tymi samymi dniami poprzedniego roku. Gdy nie ma z czym porównać, jest kreska (nasze dane zaczynają się w maju 2026).
+- Wykresy w Finances obejmują tylko bieżący rok, do bieżącego miesiąca, także w styczniu. Wcześniejsze lata są na liście miesięcy.
+- Wzrost kosztów ma kolor odwrotny niż wzrost zarobku: spadek jest zielony, wzrost do 20% pomarańczowy, większy czerwony. Dotyczy Ad spend, Costs, Spend i Cost per booking.
+
+**2026-12-26, tj, odpowiedzi na pytania:**
+- Finances w 2027 roku: procent pokazuje się także wtedy, gdy zeszłoroczne dane obejmują tylko część tych dni (od maja 2026). Kreska jest tylko wtedy, gdy w zeszłym roku nie ma nic.
+- Grupa menu, która otworzyła się sama przy wejściu na ekran, zostaje otwarta po wyjściu z niego; zamyka ją dopiero klik.
+- Pasek „Ads vs earnings” powyżej celu jest pełny i czerwony, do celu ma zwykły kolor.
