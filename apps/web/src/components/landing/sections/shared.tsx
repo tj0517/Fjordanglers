@@ -82,11 +82,13 @@ export function moneyRangeText(fromCents: number, toCents: number, currency: str
 }
 
 /** Eyebrow, H2 and subtitle — each only when filled; nothing at all when all three are empty. */
-export function SectionHead({ eyebrow, heading, subtitle, dark = false }: {
+export function SectionHead({ eyebrow, heading, subtitle, dark = false, large = false }: {
   eyebrow?: string | null
   heading?: string | null
   subtitle?: string | null
   dark?: boolean
+  /** The heading fills half of a wide panel (a hub's map). */
+  large?: boolean
 }) {
   if (!has(eyebrow) && !has(heading) && !has(subtitle)) return null
   return (
@@ -95,7 +97,7 @@ export function SectionHead({ eyebrow, heading, subtitle, dark = false }: {
       {has(heading) && (
         <h2
           className="f-display"
-          style={{ margin: 0, fontWeight: 700, fontSize: 'clamp(28px, 4vw, 34px)', lineHeight: 1.12, letterSpacing: '-.01em', color: dark ? '#FFFFFF' : NAVY }}
+          style={{ margin: 0, fontWeight: 700, fontSize: large ? 'clamp(28px, 4.2vw, 54px)' : 'clamp(28px, 4vw, 34px)', lineHeight: 1.12, letterSpacing: '-.01em', color: dark ? '#FFFFFF' : NAVY }}
         >
           {heading}
         </h2>

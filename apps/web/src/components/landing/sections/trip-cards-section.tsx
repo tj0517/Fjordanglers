@@ -13,8 +13,9 @@
  * photo or the name (TripDayPopup): the gallery, the points and "Ask about this day", which opens
  * the inquiry form with the card's offer picked.
  *
- * A country hub with a map (hub-maps.ts, FA-7.25) shows it beside the heading, above the cards: at most
- * 480 px high next to the text from md, full width under it on a phone. A click opens the full-size file.
+ * A country hub with a map (hub-maps.ts, FA-7.25) shows it above the cards in one full-width panel with a
+ * large heading, at most 460 px high; the panel has the colour of the drawings' sea (#d3e1e5), so a map has no
+ * visible edge. On a phone the map stands alone under the heading. A click opens the full-size file.
  */
 import Image from 'next/image'
 import { TripCard } from '@/components/site/trip-card'
@@ -29,16 +30,16 @@ export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
   const cards = data.items
   // Next to the sidebar two columns; full width three, so two cards keep the card size (mockup).
   const map = HUB_MAPS[ctx.pageSlug]
-  const head = <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark={ctx.dark} />
+  const head = <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark={ctx.dark} large={map != null} />
   const columns = ctx.narrow ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'
   return {
     node: (
       <div className="flex flex-col gap-6">
         {map == null ? head : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-10">
-            {head}
-            <a href={map.src} target="_blank" rel="noopener" aria-label={`${map.alt} (opens the full-size map)`} className="block md:justify-self-end">
-              <Image src={map.src} width={map.width} height={map.height} alt={map.alt} unoptimized className="h-auto w-full rounded-[20px] md:max-h-[480px] md:w-auto md:max-w-full" data-testid="hub-map" />
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-0 md:overflow-hidden md:rounded-[20px] md:bg-[#d3e1e5]">
+            <div className="md:py-8 md:pr-4 md:pl-10 lg:pl-14">{head}</div>
+            <a href={map.src} target="_blank" rel="noopener" aria-label={`${map.alt} (opens the full-size map)`} className="block">
+              <Image src={map.src} width={map.width} height={map.height} alt={map.alt} unoptimized className="block h-auto w-full rounded-[20px] md:h-[min(460px,45vw)] md:w-auto md:max-w-none md:rounded-none" data-testid="hub-map" />
             </a>
           </div>
         )}
