@@ -19,6 +19,10 @@ describe('the rules', () => {
     expect(using(/from 'next\/cache'/)).toEqual(['lib/data-changed.ts'])
   })
 
+  it('the functions run in Paris, beside the database (eu-west-3)', () => {
+    expect(JSON.parse(readFileSync(path.join(SRC, '../vercel.json'), 'utf8'))).toMatchObject({ regions: ['cdg1'] })
+  })
+
   it('an action file that announces nothing is here on purpose', () => {
     // `auth` drops the copies itself; `photos` only puts files up, and the save that uses one announces it;
     // the others save through lib/cms/panel-writer.ts or lib/save-fact.ts, which announce every change.

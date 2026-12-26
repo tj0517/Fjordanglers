@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.43-fast-panel
-pr:
+pr: 356
 depends_on: [FA-A.38]
 blocked_by_questions: []
 touches_db: false
