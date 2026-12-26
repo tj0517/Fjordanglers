@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from '@playwright/test'
@@ -22,6 +22,13 @@ const site = `http://localhost:${sitePort}`
 // RESEND_DEV_FAKE: no test of the panel sends a real mail ("Send test to me", FA-7.19).
 const shared = { PANEL_SITE_SECRET: randomBytes(32).toString('hex'), PUBLIC_SITE_URL: site, RESEND_DEV_FAKE: '1' }
 process.env.E2E_SITE_URL = site
+
+/** Throw-away push keys, so that push counts as set up (FA-M.24); PUSH_DEV_FAKE keeps it from sending. */
+function pushKeys() {
+  const { x = '', y = '', d = '' } = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ format: 'jwk' })
+  const point = Buffer.concat([Buffer.from([4]), Buffer.from(x, 'base64url'), Buffer.from(y, 'base64url')])
+  return { VAPID_PUBLIC_KEY: point.toString('base64url'), VAPID_PRIVATE_KEY: d, VAPID_SUBJECT: 'mailto:e2e@seed.test', PUSH_DEV_FAKE: '1' }
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -54,6 +61,7 @@ export default defineConfig({
         // Offer pages as visitors get them; the test env has the old layout, without client reviews (FA-A.39).
         EXPERIENCE_V2_ENABLED: 'true',
         NODE_OPTIONS: `--require ${resolve(__dirname, 'e2e/steady-clock.cjs')}`,
+        ...pushKeys(),
       },
       reuseExistingServer: false,
       timeout: 300_000,

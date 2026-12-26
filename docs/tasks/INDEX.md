@@ -164,7 +164,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-M.21 | Zwrot depozytu z przedpłatą — przycisk w adminie, pełny zwrot + cofnięcie przelewu, roszczenie przy nieudanym cofnięciu | M | sonnet | dropped | FA-M.20 |
 | FA-M.22 | Treści modelu agencyjnego — aneks do umowy z przewodnikiem, ToS §6, nazwa produktu na stronie płatności, potwierdzenie z rozbiciem | S | sonnet | dropped | FA-M.16 |
 | FA-M.23 | Zakładka Clients w aplikacji przewodnika — lista i karta klienta z kontaktem i kwotą | M | sonnet | done | FA-A.34 |
-| FA-M.24 | Treść oferty u przewodnika i „Notify guide” | M | sonnet | todo | FA-A.36, FA-M.23 |
+| FA-M.24 | Treść oferty u przewodnika i „Notify guide” | M | sonnet | done | FA-A.36, FA-M.23 |
 
 ## Stage 7 — front: strony z sekcji (Islandia, grudzień 2026)
 
@@ -275,7 +275,7 @@ Braki nowego panelu (tj 25 XII 2026):
 | FA-A.39 | Blog i opinie w nowym panelu — edytor z podglądem artykułu, opinie z Trustpilot wklejane ręcznie ze zdjęciem | M | sonnet | review | FA-A.32 |
 | FA-A.40 | Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów | L | opus | done | FA-A.28, FA-A.32 |
 | FA-A.41 | Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie | L | opus | todo | FA-A.38, FA-A.39, FA-A.40 |
-| FA-A.42 | Today — oferty do zrobienia i do wysłania: AI wypełnia dane z rozmowy, tj akceptuje i zleca z deadline'em | L | opus | review | FA-A.36 |
+| FA-A.42 | Today — oferty do zrobienia i do wysłania: AI wypełnia dane z rozmowy, tj akceptuje i zleca z deadline'em | L | opus | done | FA-A.36 |
 
 Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.18/A.19 na O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
 
