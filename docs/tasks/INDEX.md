@@ -193,6 +193,7 @@ Zakres: dokument „Aplikacja dla przewodników — zakres MVP” (Claude Docs) 
 | FA-7.20 | Strona „Season two” pod /2027 (teksty w nowym panelu) + dwa zapisy na newsletter z potwierdzeniem mailem: ogólny i „Season one crew” (10%) | L | opus | done | FA-7.19 |
 | FA-7.22 | Newsletter w nowym panelu: mail składany z wpisów na blogu i własnych grafik, podgląd, test, wysyłka i planowanie, tylko do potwierdzonych zapisów; wypisanie wraca do bazy | L | opus | done | FA-7.19, FA-7.20, FA-7.21, FA-A.32 |
 | FA-7.24 | Patagonia i Nowa Zelandia jako regiony na /trips — karta, obszar na mapie, przełącznik w panelu | M | sonnet | done | FA-7.09, FA-7.14, FA-7.16 |
+| FA-7.25 | Czyste drzewo stron na wzór Islandii i Nowej Zelandii — wspólne sekcje z jednego miejsca, Patagonia wyrównana, 18 ukrytych kopii do usunięcia, ukryte strony nordyckie | L | opus | in_progress | FA-7.16, FA-A.31, FA-A.33 |
 
 Tory równoległe FA-1.67, FA-7.11–7.17 (kto, gdzie, które pliki, kolejność merge): [`_cms-tory.md`](_cms-tory.md).
 
