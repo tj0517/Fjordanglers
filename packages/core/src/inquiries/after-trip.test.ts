@@ -28,10 +28,10 @@ const channels = (sms: Partial<ChannelConfig['sms']> = {}): ChannelConfig => ({
 let cleanUp: (() => Promise<void>)[] = []
 afterEach(async () => { for (const remove of cleanUp) await remove(); cleanUp = [] })
 
-/** A paid trip that ended `endedAgo` days ago (negative: still ahead). */
+/** A trip that ended `endedAgo` days ago (negative: still ahead). An ended one is Completed, so that the daily job, which another file runs at the same time, leaves it alone. */
 async function trip(endedAgo: number): Promise<string> {
   const { ids: [id], remove } = await createTestInquiries([{
-    row: { angler_name: 'Jo Example', angler_phone: '+14155552671', status: 'paid', stage_reached: 'deposit_paid', deposit_paid_at: '2026-01-10T10:00:00Z' },
+    row: { angler_name: 'Jo Example', angler_phone: '+14155552671', status: endedAgo > 0 ? 'completed' : 'paid', stage_reached: 'deposit_paid', deposit_paid_at: '2026-01-10T10:00:00Z' },
   }])
   cleanUp.push(remove)
   const { error } = await db.rpc('care_confirm_dates', { p_inquiry_id: id, p_actor: STAFF, p_start: addDays(TODAY, -endedAgo - 3), p_end: addDays(TODAY, -endedAgo) })
