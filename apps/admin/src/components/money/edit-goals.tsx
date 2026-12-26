@@ -22,18 +22,19 @@ export function EditGoals({ year, goals, open }: { year: number; goals: Goals; o
     run(() => saveGoals({ year, earned: text('earned'), bookingsPerMonth: whole('bookings'), adsMaxPercent: whole('ads') }), result => { if (result.ok) router.push('/week') })
   }
 
-  if (!open) return <Link href="/week?edit=goals" className={buttonClass()}>Edit goals</Link>
+  if (!open) return <Link href="/week?edit=goals" scroll={false} className={buttonClass()}>Edit goals</Link>
   return (
     <form onSubmit={submit} aria-label={`Goals for ${year}`} className="flex w-full flex-col gap-3 lg:w-80">
       <label><span className={SMALL_LABEL}>Earned in {year}, €</span>
-        <input name="earned" inputMode="decimal" className={INPUT} disabled={pending} defaultValue={goals.earnedEurCents == null ? '' : priceToText(goals.earnedEurCents)} /></label>
+        {/* The form stands at the end of the screen: the focus brings it into view. */}
+        <input name="earned" autoFocus inputMode="decimal" className={INPUT} disabled={pending} defaultValue={goals.earnedEurCents == null ? '' : priceToText(goals.earnedEurCents)} /></label>
       <label><span className={SMALL_LABEL}>Bookings in a month</span>
         <input name="bookings" type="number" min={1} step={1} className={INPUT} disabled={pending} defaultValue={goals.bookingsPerMonth ?? ''} /></label>
       <label><span className={SMALL_LABEL}>Ads, at most % of earnings</span>
         <input name="ads" type="number" min={1} max={100} step={1} className={INPUT} disabled={pending} defaultValue={goals.adsMaxPercent ?? ''} /></label>
-      <div className="flex gap-2 lg:justify-end">
+      <div className="flex gap-2">
         <Button tone="primary" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
-        <Link href="/week" className={buttonClass()}>Cancel</Link>
+        <Link href="/week" scroll={false} className={buttonClass()}>Cancel</Link>
       </div>
       <ErrorText>{error}</ErrorText>
     </form>

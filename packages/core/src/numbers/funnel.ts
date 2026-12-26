@@ -298,6 +298,12 @@ function bucketDays(size: BucketSize, from: string, to: string, index: number): 
   return { from: index === 0 ? from : first, to: earlier(last, to) }
 }
 
+/** The days `from`–`to` cut into the buckets of the charts. */
+export function bucketsOf(from: string, to: string): { size: BucketSize; ranges: { from: string; to: string }[] } {
+  const size = bucketSizeOf(from, to)
+  return { size, ranges: Array.from({ length: bucketIndex(size, from, to) + 1 }, (_, index) => bucketDays(size, from, to, index)) }
+}
+
 /**
  * The cohort bucket by bucket. `from` null (All time) starts at the first inquiry. A previous period
  * has the same number of days, so its buckets line up; a month more at its end counts into the last one.
@@ -309,9 +315,9 @@ function series(
   before: { cohort: NumbersInquiry[]; from: string } | null,
 ): CohortNumbers['series'] {
   const start = period.from ?? cohort.map(i => warsawDayOf(i.createdAt)).sort()[0] ?? period.to
-  const bucket = bucketSizeOf(start, period.to)
-  const points: SeriesPoint[] = Array.from({ length: bucketIndex(bucket, start, period.to) + 1 }, (_, index) => ({
-    ...bucketDays(bucket, start, period.to, index),
+  const { size: bucket, ranges } = bucketsOf(start, period.to)
+  const points: SeriesPoint[] = ranges.map(range => ({
+    ...range,
     counts: FUNNEL_STAGES.map(() => 0),
     offersEurCents: 0,
     depositsEurCents: 0,

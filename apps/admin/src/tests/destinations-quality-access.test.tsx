@@ -139,7 +139,10 @@ describe('staff@seed.test', () => {
     expect(row).toMatch(/Denmark\|+3\|+3\|+369 €\|+20 €/)
     expect(html).not.toContain('Campaign ')
     for (const name of ['Ask', 'Left', 'Nobody']) expect(html).not.toContain(`${name} ${tag}`)
-    expect(Object.keys(await readCountryComparison(RANGE)).sort()).toEqual(['noRate', 'period', 'rows'])
+    const comparison = await readCountryComparison(RANGE)
+    expect(Object.keys(comparison).sort()).toEqual(['noRate', 'period', 'rows'])
+    // Nor the totals, the series or the comparison the owner has on Ads (FA-A.44).
+    for (const row of comparison.rows) expect(Object.keys(row).sort()).toEqual(['bookings', 'country', 'earnedCents', 'inquiries', 'spendCents'])
   })
 
   it('RED: is still refused Ads, Finances and Week', async () => {

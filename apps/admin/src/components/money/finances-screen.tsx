@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import { Link } from '@/components/ui/link'
 import type { Finances } from '@fa/core/money/read'
-import type { MonthMoney } from '@fa/core/money/screens'
+import type { MonthMoney, MonthPoint, YearMoney } from '@fa/core/money/screens'
+import { Bars, CHART_GRID, ChartCard, changeOf, Columns, Delta, Nothing, Spark, wholeEuros } from '@/components/numbers/charts'
 import { SECTION_TITLE } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { EmptyState } from '@/components/ui/states'
 import { ROW, ROWS } from '@/components/ui/table'
-import { amountText, dayText, euros, leftOut, monthYear } from '@/lib/money-text'
+import { Tile } from '@/components/ui/tile'
+import { amountText, dayText, euros, leftOut, monthName, monthYear } from '@/lib/money-text'
 import { FixedFees, OneOffCosts } from './costs'
 
 const card = (inquiryId: string) => `/inquiries/${inquiryId}`
@@ -22,20 +24,18 @@ const PROBLEM = {
 export function FinancesScreen({ data }: { data: Finances }) {
   const { openOffers, today } = data
   const year = today.slice(0, 4)
+  const { range, previous } = data.year
   return (
     <>
-      <PageHeader crumbs={[['Finances']]} label="Only for the owner" title="Finances" sub="Our fee, counted on the day it was paid, and what it cost us. In EUR." />
+      <PageHeader crumbs={[['Finances']]} label="Only for the owner" title="Finances"
+        sub={<>
+          <p>Our fee, counted on the day it was paid, and what it cost us. In EUR.</p>
+          <p data-range="year">{dayText(range.from, year)} – {dayText(range.to, year)} vs {dayText(previous.from, year)} – {dayText(previous.to, year)}</p>
+        </>}
+      />
       <PageBody>
-        {data.refundProblems.length > 0 && (
-          <ul className={ROWS} aria-label="Refunds to check">
-            {data.refundProblems.map(p => (
-              <li key={`${p.kind}-${p.inquiryId}`} className={ROW} data-problem={p.kind}>
-                <Link href={card(p.inquiryId)} className={NAME}>{p.name}</Link>
-                <span className="text-danger">{PROBLEM[p.kind]}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <YearTiles year={data.year} name={year} openOffers={openOffers} />
+        <YearCharts year={data.year} name={year} />
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-6">
           <Section title="Month by month">
             <div className={ROWS}>
@@ -68,10 +68,70 @@ export function FinancesScreen({ data }: { data: Finances }) {
             </Section>
             <Section title="Fixed fees"><FixedFees fees={data.fixedFees} today={today} /></Section>
             <Section title="One-off costs"><OneOffCosts costs={data.oneOff} today={today} /></Section>
+            {data.refundProblems.length > 0 && (
+              <Section title="Refunds to check">
+                <ul className={ROWS} aria-label="Refunds to check">
+                  {data.refundProblems.map(p => (
+                    <li key={`${p.kind}-${p.inquiryId}`} className={ROW} data-problem={p.kind}>
+                      <Link href={card(p.inquiryId)} className={NAME}>{p.name}</Link>
+                      <span className="text-danger">{PROBLEM[p.kind]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
           </div>
         </div>
       </PageBody>
     </>
+  )
+}
+
+const noRate = (count: number) => (count > 0 ? <span className={NOTE}>{leftOut(count)}</span> : null)
+
+/** This year up to today, against the same days of the year before; the open offers are of now. */
+function YearTiles({ year: { earned, costs, leftCents, previous, months }, name, openOffers }: { year: YearMoney; name: string; openOffers: Finances['openOffers'] }) {
+  const of = (pick: (month: MonthPoint) => number) => months.map(pick)
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-section="year">
+      <Tile label={`Earned ${name}`} value={euros(earned.cents)}>
+        <span><Delta value={changeOf(earned.cents, previous.earnedCents)} /></span>{noRate(earned.noRate)}<span className="mt-auto"><Spark values={of(m => m.earnedCents)} ink="paid" /></span>
+      </Tile>
+      <Tile label={`Costs ${name}`} value={euros(costs.cents)}>
+        <span><Delta value={changeOf(costs.cents, previous.costsCents)} cost /></span>{noRate(costs.noRate)}<span className="mt-auto"><Spark values={of(m => m.costsCents)} ink="guide" /></span>
+      </Tile>
+      <Tile label={`Left ${name}`} value={<span className={leftCents < 0 ? 'text-danger' : ''}>{euros(leftCents)}</span>}>
+        <span><Delta value={changeOf(leftCents, previous.leftCents)} /></span><span className="mt-auto"><Spark values={of(m => m.leftCents)} ink="new" /></span>
+      </Tile>
+      <Tile label="Open offers" value={euros(openOffers.totalCents)}><span className={NOTE}>waiting for payment, not in the earnings</span></Tile>
+    </div>
+  )
+}
+
+const KIND: Record<YearMoney['kinds'][number]['kind'], string> = { ads: 'Google Ads', stripe: 'Stripe fees', fixed: 'Fixed fees', one_off: 'One-off costs' }
+const whole = (cents: number) => Math.round(cents / 100)
+
+function YearCharts({ year: { costs, months, kinds }, name }: { year: YearMoney; name: string }) {
+  const labels = months.map(m => monthName(m.month))
+  const nothing = months.every(m => m.earnedCents === 0 && m.costsCents === 0)
+  return (
+    <div className={CHART_GRID}>
+      <ChartCard title="Earned and costs" sub={`EUR by month, ${name}`} legend={[{ name: 'Earned', ink: 'paid' }, { name: 'Costs', ink: 'guide' }]}>
+        {nothing
+          ? <Nothing>No payments and no costs this year yet.</Nothing>
+          : <Columns beside title="Earned and costs" labels={labels} format={wholeEuros} stacks={months.map(m => [{ name: 'Earned', ink: 'paid', value: whole(m.earnedCents) }, { name: 'Costs', ink: 'guide', value: whole(m.costsCents) }])} />}
+      </ChartCard>
+      <ChartCard title="Left" sub={`Earned less costs, EUR by month, ${name}`}>
+        {nothing
+          ? <Nothing>No payments and no costs this year yet.</Nothing>
+          : <Columns title="Left" labels={labels} format={wholeEuros} stacks={months.map(m => [{ name: 'Left', ink: m.leftCents < 0 ? 'bad' : 'new', value: whole(m.leftCents) }])} />}
+      </ChartCard>
+      <ChartCard title="What the costs go on" sub={`EUR, ${name}`}>
+        {costs.cents === 0
+          ? <Nothing>No costs this year yet.</Nothing>
+          : <Bars format={wholeEuros} rows={kinds.map(({ kind, cents }) => ({ key: kind, label: KIND[kind], parts: [{ name: KIND[kind], ink: 'guide', value: whole(cents) }], right: <b>{euros(cents)}</b> }))} />}
+      </ChartCard>
+    </div>
   )
 }
 

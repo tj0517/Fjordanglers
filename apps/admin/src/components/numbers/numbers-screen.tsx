@@ -8,8 +8,8 @@ import { EmptyState } from '@/components/ui/states'
 import { RIGHT, ROW_HEAD, TD, TH, Table } from '@/components/ui/table'
 import { Tabs, type TabItem } from '@/components/ui/tabs'
 import { Tile } from '@/components/ui/tile'
-import { euros, spaced } from '@/lib/money-text'
-import { Bars, ChangeBars, ChartCard, Columns, Delta, Heat, Lines, Spark, type BarRow, type Ink, type LegendItem, type Part } from './charts'
+import { euros } from '@/lib/money-text'
+import { Bars, CHART_GRID, ChangeBars, changeOf, ChartCard, Columns, Delta, Heat, Lines, Nothing, Spark, wholeEuros, type BarRow, type Ink, type LegendItem, type Part } from './charts'
 import { PeriodPicker } from './period-picker'
 
 export const NUMBERS_TABS = ['overview', 'funnel', 'location', 'length'] as const
@@ -44,14 +44,8 @@ function bucketText(point: SeriesPoint, bucket: Numbers['series']['bucket'], yea
   return `${ROMAN[Number(m) - 1]}${y === year ? '' : ` ${y}`}`
 }
 
-const wholeEuros = (value: number) => `${spaced(value)} €`
 const percent = (pct: number | null) => (pct == null ? '—' : `${pct}%`)
 const share = (part: number, whole: number) => (whole === 0 ? null : Math.round((part / whole) * 100))
-/** Rounded % against the previous period: undefined when there is no previous period, null when it was 0 there. */
-function changeOf(now: number, before: number | null | undefined) {
-  if (before == null) return undefined
-  return before === 0 ? null : Math.round(((now - before) / before) * 100)
-}
 /** The difference of two percentages, in points; `compared` says whether there is a previous period at all. */
 function pointsOf(now: number | null, before: number | null, compared: boolean) {
   if (!compared) return undefined
@@ -98,16 +92,9 @@ export function NumbersScreen({ numbers, tab, keep }: Props) {
   )
 }
 
-/** What a chart says when all its numbers are zero. */
-function Nothing({ children }: { children: string }) {
-  return <p className="rounded-control bg-wash px-3 py-6 text-center text-[13px] text-muted">{children}</p>
-}
-
 function noRate(count: number) {
   return count > 0 ? <span className="text-[12.5px] text-muted">{count} without a frozen rate, not in the sum</span> : null
 }
-
-const GRID = 'grid grid-cols-1 items-start gap-4 xl:grid-cols-2 xl:gap-5'
 
 function Overview({ numbers, year }: { numbers: Numbers; year: string }) {
   const { funnel, value, previousValue, series, byLocation, byLength } = numbers
@@ -143,7 +130,7 @@ function Overview({ numbers, year }: { numbers: Numbers; year: string }) {
       {funnel[0].count === 0 && !(funnel[0].previous != null && funnel[0].previous > 0)
         ? <EmptyState title="No inquiries in this period" text="Pick another period to see the charts." />
         : (
-          <div className={GRID}>
+          <div className={CHART_GRID}>
             <ChartCard title="New inquiries" sub={`By the ${series.bucket} they came in`} legend={!compared ? undefined : [{ name: 'This period', ink: 'new' }, { name: 'Previous period', ink: 'previous' }]}>
               <Lines
                 title="New inquiries" labels={labels}
@@ -201,7 +188,7 @@ function FunnelTab({ rows }: { rows: FunnelRow[] }) {
   const compared = rows[0].previous != null
   return (
     <>
-      <div className={GRID}>
+      <div className={CHART_GRID}>
         <ChartCard title="Funnel" sub={compared ? 'How many reached each phase; the thin mark is the previous period' : 'How many reached each phase'}>
           <Bars
             rows={rows.map((row, i) => ({
@@ -259,7 +246,7 @@ function Breakdown({ title, rows }: { title: string; rows: BreakdownRow[] }) {
   const mark = compared ? '; the thin mark is the previous period' : ''
   return (
     <>
-      <div className={GRID}>
+      <div className={CHART_GRID}>
         <ChartCard title="Inquiries" sub="And how far they got" legend={HOW_FAR}>
           <Bars rows={rows.map(countRow)} />
         </ChartCard>

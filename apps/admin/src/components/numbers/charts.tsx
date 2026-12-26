@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { CARD, SECTION_TITLE } from '@/components/ui/controls'
+import { spaced } from '@/lib/money-text'
 
 /**
- * The charts of Numbers (FA-A.32): plain SVG and boxes drawn on the server, no library and no script.
+ * The charts of Numbers (FA-A.32) and of Week, Finances and Ads (FA-A.44): plain SVG and boxes drawn on the server, no library and no script.
  * Every mark has a tooltip with its exact number, and every chart has its table on the same screen or
  * the next tab. A colour never stands alone: a name or a number is beside it.
  */
@@ -26,11 +27,32 @@ const STROKE: Record<Ink, string> = {
 
 type Tone = 'up' | 'down' | 'bad' | 'flat'
 
-/** Better: green. Down by up to 20: orange. Down by more: red. No change, or nothing to compare with: grey. */
-function toneOf(change: number | null): Tone {
+/**
+ * Better: green. Worse by up to 20: orange. Worse by more: red. No change, or nothing to compare with: grey.
+ * More is better, except for a `cost`.
+ */
+function toneOf(change: number | null, cost = false): Tone {
   if (change == null || change === 0) return 'flat'
-  if (change > 0) return 'up'
-  return change >= -20 ? 'down' : 'bad'
+  const better = cost ? -change : change
+  if (better > 0) return 'up'
+  return better >= -20 ? 'down' : 'bad'
+}
+
+/** Rounded % against the period before: undefined when there is no such period, null when it was 0 or less there. */
+export function changeOf(now: number | null, before: number | null | undefined): number | null | undefined {
+  if (before === undefined) return undefined
+  return now == null || before == null || before <= 0 ? null : Math.round(((now - before) / before) * 100)
+}
+
+/** Charts side by side on a wide screen, one under another on a phone. */
+export const CHART_GRID = 'grid grid-cols-1 items-start gap-4 xl:grid-cols-2 xl:gap-5'
+
+/** How a chart writes money: it gets whole euros. */
+export const wholeEuros = (value: number) => `${spaced(value)} €`
+
+/** What a chart says when all its numbers are zero. */
+export function Nothing({ children }: { children: string }) {
+  return <p className="rounded-control bg-wash px-3 py-6 text-center text-[13px] text-muted">{children}</p>
 }
 
 const TONE: Record<Tone, string> = {
@@ -41,9 +63,9 @@ const TONE: Record<Tone, string> = {
  * The change against the previous period, with an arrow, so the colour is never the only sign.
  * `undefined`: there is no previous period (All time), nothing is drawn. `null`: there is one, but nothing to compare with.
  */
-export function Delta({ value, unit = '%' }: { value: number | null | undefined; unit?: '%' | ' pts' }) {
+export function Delta({ value, unit = '%', cost = false }: { value: number | null | undefined; unit?: '%' | ' pts'; cost?: boolean }) {
   if (value === undefined) return null
-  const tone = toneOf(value)
+  const tone = toneOf(value, cost)
   const text = value == null ? '—' : value === 0 ? `0${unit}` : `${value > 0 ? '▲ +' : '▼ −'}${Math.abs(value)}${unit}`
   return <span data-delta={tone} className={`inline-flex h-5 items-center whitespace-nowrap rounded-[4px] px-1.5 text-xs font-semibold ${TONE[tone]}`}>{text}</span>
 }
@@ -76,26 +98,31 @@ const SIZES = [
 ] as const
 const HEIGHT = 190
 
-/** A round top for the axis (1, 2, 5 × 10ⁿ), at most four steps above zero. */
-function axisOf(max: number): { step: number; top: number } {
+/** Round ends for the axis (1, 2, 5 × 10ⁿ), about four steps in all; `min` is below zero, or zero. */
+function axisOf(max: number, min: number): { step: number; top: number; bottom: number } {
   for (let scale = 1; ; scale *= 10) {
     for (const unit of [1, 2, 5]) {
       const step = unit * scale
-      if (max / step <= 4) return { step, top: Math.max(step, Math.ceil(max / step) * step) }
+      if ((max - min) / step > 4) continue
+      const bottom = min < 0 ? Math.floor(min / step) * step : 0
+      return { step, bottom, top: Math.max(bottom < 0 ? 0 : step, Math.ceil(max / step) * step) }
     }
   }
 }
 
-interface Geometry { x: (index: number) => number; y: (value: number) => number; bar: number }
+/** `slot`: the room of one label; `bar`: a column that stands in it alone. */
+interface Geometry { x: (index: number) => number; y: (value: number) => number; bar: number; slot: number }
 
-function Plot({ title, labels, max, format, draw }: { title: string; labels: string[]; max: number; format: (value: number) => string; draw: (g: Geometry) => ReactNode }) {
-  const { step, top } = axisOf(max)
-  const lines = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step)
+interface PlotProps { title: string; labels: string[]; max: number; min?: number; format: (value: number) => string; draw: (g: Geometry) => ReactNode }
+
+function Plot({ title, labels, max, min = 0, format, draw }: PlotProps) {
+  const { step, top, bottom } = axisOf(max, min)
+  const lines = Array.from({ length: Math.round((top - bottom) / step) + 1 }, (_, i) => bottom + i * step)
   return SIZES.map(({ width, bar, ticks, show }) => {
-    const left = 10 + 6.5 * format(top).length
+    const left = 10 + 6.5 * Math.max(format(top).length, bottom < 0 ? format(bottom).length : 0)
     const slot = (width - left) / Math.max(1, labels.length)
     const x = (index: number) => left + (index + 0.5) * slot
-    const y = (value: number) => 10 + (HEIGHT - 34) * (1 - value / top)
+    const y = (value: number) => 10 + (HEIGHT - 34) * (1 - (value - bottom) / (top - bottom))
     const every = Math.ceil(labels.length / ticks)
     return (
       <svg key={width} role="img" aria-label={`${title}; the numbers are in the tooltips and in the table`} viewBox={`0 0 ${width} ${HEIGHT}`} className={`h-auto w-full fill-muted text-[11.5px] ${show}`}>
@@ -106,7 +133,7 @@ function Plot({ title, labels, max, format, draw }: { title: string; labels: str
           </g>
         ))}
         {labels.map((label, i) => (i % every === 0 ? <text key={`${i}-${label}`} x={x(i)} y={HEIGHT - 6} textAnchor="middle">{label}</text> : null))}
-        {draw({ x, y, bar: Math.max(2, Math.min(bar, slot - 3)) })}
+        {draw({ x, y, slot, bar: Math.max(2, Math.min(bar, slot - 3)) })}
       </svg>
     )
   })
@@ -116,49 +143,67 @@ export interface Part { value: number; ink: Ink; name: string }
 
 const sumOf = (parts: Part[]) => parts.reduce((sum, part) => sum + part.value, 0)
 
-/** Columns, one per label, each a stack of parts with a 2 px gap between them and a round top. */
-export function Columns({ title, labels, stacks, format = String }: { title: string; labels: string[]; stacks: Part[][]; format?: (value: number) => string }) {
+/** Two columns of one label stand this far apart. */
+const BESIDE_GAP = 2
+
+/**
+ * Columns, one per label, each a stack of parts with a 2 px gap between them and a round top. A part below
+ * zero hangs from the zero line. `beside`: the parts are not one sum, so each has a column of its own.
+ */
+export function Columns({ title, labels, stacks, format = String, beside = false }: { title: string; labels: string[]; stacks: Part[][]; format?: (value: number) => string; beside?: boolean }) {
+  const values = stacks.flatMap(parts => parts.map(part => part.value))
   return (
     <Plot
-      title={title} labels={labels} max={Math.max(0, ...stacks.map(sumOf))} format={format}
-      draw={({ x, y, bar }) => stacks.map((parts, i) => {
-        const shown = parts.filter(part => part.value > 0)
-        let base = 0
-        return shown.map((part, k) => {
-          const bottom = y(base) - (k > 0 ? 2 : 0)
-          base += part.value
-          const height = bottom - y(base)
-          if (height <= 0) return null
-          const left = x(i) - bar / 2
-          const round = k === shown.length - 1 ? Math.min(4, height, bar / 2) : 0
-          return (
-            <path
-              key={`${i}-${part.name}`} className={FILL[part.ink]}
-              d={`M${left} ${bottom}V${bottom - height + round}q0 ${-round} ${round} ${-round}h${bar - 2 * round}q${round} 0 ${round} ${round}V${bottom}Z`}
-            >
-              <title>{`${labels[i]} · ${part.name}: ${format(part.value)}`}</title>
-            </path>
-          )
-        })
+      title={title} labels={labels} format={format} min={Math.min(0, ...values)}
+      max={Math.max(0, ...(beside ? values : stacks.map(parts => sumOf(parts.filter(part => part.value > 0)))))}
+      draw={({ x, y, bar, slot }) => stacks.map((parts, i) => {
+        if (!beside) return <Stack key={i} label={labels[i]} parts={parts} center={x(i)} bar={bar} y={y} format={format} />
+        const width = Math.max(2, Math.min(bar, (slot - 3 - BESIDE_GAP * (parts.length - 1)) / parts.length))
+        return parts.map((part, k) => (
+          <Stack key={`${i}-${part.name}`} label={labels[i]} parts={[part]} center={x(i) + (k - (parts.length - 1) / 2) * (width + BESIDE_GAP)} bar={width} y={y} format={format} />
+        ))
       })}
     />
   )
 }
 
+function Stack({ label, parts, center, bar, y, format }: { label: string; parts: Part[]; center: number; bar: number; y: Geometry['y']; format: (value: number) => string }) {
+  const below = parts.filter(part => part.value < 0)
+  const shown = below.length > 0 ? below : parts.filter(part => part.value > 0)
+  const up = below.length > 0 ? -1 : 1
+  let base = 0
+  return shown.map((part, k) => {
+    const from = y(base) - (k > 0 ? 2 * up : 0)
+    base += part.value
+    const height = (from - y(base)) * up
+    if (height <= 0) return null
+    const left = center - bar / 2
+    const round = k === shown.length - 1 ? Math.min(4, height, bar / 2) : 0
+    return (
+      <path
+        key={part.name} className={FILL[part.ink]}
+        d={`M${left} ${from}V${from - (height - round) * up}q0 ${-round * up} ${round} ${-round * up}h${bar - 2 * round}q${round} 0 ${round} ${round * up}V${from}Z`}
+      >
+        <title>{`${label} · ${part.name}: ${format(part.value)}`}</title>
+      </path>
+    )
+  })
+}
+
 export interface Series { values: number[]; ink: Ink; name: string }
 
 /** Lines over the same labels. The last point is marked; every point has its number on hover. */
-export function Lines({ title, labels, series }: { title: string; labels: string[]; series: Series[] }) {
+export function Lines({ title, labels, series, format = String }: { title: string; labels: string[]; series: Series[]; format?: (value: number) => string }) {
   return (
     <Plot
-      title={title} labels={labels} max={Math.max(0, ...series.flatMap(s => s.values))} format={String}
+      title={title} labels={labels} max={Math.max(0, ...series.flatMap(s => s.values))} format={format}
       draw={({ x, y }) => series.map(({ values, ink, name }) => (
         <g key={name}>
           <polyline fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className={STROKE[ink]} points={values.map((value, i) => `${x(i)},${y(value)}`).join(' ')} />
           {values.map((value, i) => (
             <g key={i}>
               {i === values.length - 1 && <circle cx={x(i)} cy={y(value)} r={4} strokeWidth={2} className={`${FILL[ink]} stroke-surface`} />}
-              <circle cx={x(i)} cy={y(value)} r={8} fillOpacity={0}><title>{`${labels[i]} · ${name}: ${value}`}</title></circle>
+              <circle cx={x(i)} cy={y(value)} r={8} fillOpacity={0}><title>{`${labels[i]} · ${name}: ${format(value)}`}</title></circle>
             </g>
           ))}
         </g>
@@ -167,11 +212,16 @@ export function Lines({ title, labels, series }: { title: string; labels: string
   )
 }
 
-/** The small line under a number: how it went bucket by bucket. Decoration only; the chart below has the numbers. */
-export function Spark({ values, ink }: { values: number[]; ink: Ink }) {
-  if (values.length < 2) return null
-  const max = Math.max(1, ...values)
-  const points = values.map((value, i) => `${(i / (values.length - 1)) * 120},${26 - (value / max) * 24}`).join(' ')
+/**
+ * The small line under a number: how it went bucket by bucket. Decoration only; the chart below has the
+ * numbers. A bucket without a value (null) is passed over.
+ */
+export function Spark({ values, ink }: { values: (number | null)[]; ink: Ink }) {
+  const known = values.flatMap((value, i) => (value == null ? [] : [{ value, i }]))
+  if (known.length < 2) return null
+  const max = Math.max(1, ...known.map(k => k.value))
+  const min = Math.min(0, ...known.map(k => k.value))
+  const points = known.map(({ value, i }) => `${(i / (values.length - 1)) * 120},${26 - ((value - min) / (max - min)) * 24}`).join(' ')
   return (
     <svg aria-hidden viewBox="0 0 120 28" preserveAspectRatio="none" className="mt-1 block h-7 w-full">
       <polyline fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" className={STROKE[ink]} points={points} />
@@ -189,18 +239,22 @@ export interface BarRow {
   previous?: number | null
 }
 
-/** Rows of bars with a shared scale. `max` fixes the scale (100 for a percentage); otherwise the longest row sets it. */
-export function Bars({ rows, format = String, max }: { rows: BarRow[]; format?: (value: number) => string; max?: number }) {
-  const scale = max ?? Math.max(1, ...rows.map(row => Math.max(sumOf(row.parts), row.previous ?? 0)))
+/**
+ * Rows of bars with a shared scale. `max` fixes the scale (100 for a percentage); otherwise the longest row
+ * sets it. `beside`: the parts are not one sum, so each has a bar of its own, one under another.
+ */
+export function Bars({ rows, format = String, max, beside = false }: { rows: BarRow[]; format?: (value: number) => string; max?: number; beside?: boolean }) {
+  const longest = (parts: Part[]) => (beside ? Math.max(0, ...parts.map(part => part.value)) : sumOf(parts))
+  const scale = max ?? Math.max(1, ...rows.map(row => Math.max(longest(row.parts), row.previous ?? 0)))
   const share = (value: number) => `${(Math.min(value, scale) / scale) * 94}%`
   return (
     <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-[13px]">
       {rows.map(row => (
         <div key={row.key} className="contents" data-bar={row.key}>
           <span className="truncate" title={row.label}>{row.label}</span>
-          <div className="relative flex h-[18px] gap-0.5">
-            {row.parts.filter(part => part.value > 0).map(part => (
-              <span key={part.name} title={`${part.name}: ${format(part.value)}`} style={{ width: share(part.value) }} className={`h-full last-of-type:rounded-r-[4px] ${BG[part.ink]}`} />
+          <div className={`relative flex ${beside ? 'flex-col' : 'h-[18px]'} gap-0.5`}>
+            {row.parts.filter(part => beside || part.value > 0).map(part => (
+              <span key={part.name} title={`${part.name}: ${format(part.value)}`} style={{ width: share(part.value) }} className={`${beside ? 'h-3 rounded-r-[4px]' : 'h-full last-of-type:rounded-r-[4px]'} ${BG[part.ink]}`} />
             ))}
             {row.previous != null && row.previous > 0 && (
               <i title={`Previous period: ${format(row.previous)}`} style={{ left: share(row.previous) }} className="absolute -top-[3px] h-6 w-0.5 bg-muted" />
@@ -209,6 +263,15 @@ export function Bars({ rows, format = String, max }: { rows: BarRow[]; format?: 
           <span className="flex items-center justify-end gap-2">{row.right}</span>
         </div>
       ))}
+    </div>
+  )
+}
+
+/** How much of a goal is there: a bar that fills up to the end of its track. */
+export function Progress({ value, goal, ink, tip }: { value: number; goal: number; ink: Ink; tip: string }) {
+  return (
+    <div title={tip} className="h-[18px] rounded-r-[4px] bg-line-soft">
+      <div data-fill={ink} style={{ width: `${goal <= 0 ? 100 : Math.min(100, Math.max(0, (value / goal) * 100))}%` }} className={`h-full rounded-r-[4px] ${BG[ink]}`} />
     </div>
   )
 }
