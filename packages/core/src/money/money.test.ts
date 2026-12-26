@@ -1,6 +1,6 @@
 /** The money rules (FA-A.40) on exact, invented inputs. */
 import { describe, expect, it } from 'vitest'
-import { computeAds, computeMonths, computeWeek, lastFullWeek, type AdsRows, type WeekRows } from './screens'
+import { computeAds, computeMonths, computeWeek, countryFigures, lastFullWeek, type AdsRows, type WeekRows } from './screens'
 import { adCountryOf, earnedOf, isBooking, paidOn, rateBook, totalsOf, type CostRows, type FixedFee, type Payment } from './rules'
 
 const RATE = 4
@@ -156,6 +156,19 @@ describe('Ads', () => {
     expect(ads.reduce((sum, r) => sum + r.spend.cents, 0)).toBe(month.costsCents)
     expect(ads.reduce((sum, r) => sum + r.bookings, 0)).toBe(week.bookings)
     expect(totalsOf(rows.payments).bookings).toBe(week.bookings)
+  })
+
+  it('"Compare" on Destinations: every country with the figures of Ads, zeros without data, no "Not assigned" (FA-A.41)', () => {
+    const ads = computeAds({ ...rows, rateOf: day => (day === '2026-12-02' ? null : RATE) }, period)
+    const compare = countryFigures(ads)
+    expect(compare.rows.map(r => r.country)).toEqual(['Iceland', 'New Zealand', 'Patagonia', 'Norway', 'Sweden', 'Finland', 'Denmark'])
+    for (const row of compare.rows) {
+      const own = ads.find(r => r.country === row.country)
+      expect(row).toEqual({ country: row.country, inquiries: own?.inquiries ?? 0, bookings: own?.bookings ?? 0, earnedCents: own?.earnedCents ?? 0, spendCents: own?.spend.cents ?? 0 })
+    }
+    expect(compare.rows[0]).toMatchObject({ inquiries: 1, bookings: 2, spendCents: 10000 })
+    // Iceland's day without a rate; the one of the campaign without a country is counted in Ads only.
+    expect(compare.noRate).toBe(1)
   })
 
   it('nothing at all: only "Not assigned", with dashes', () => {

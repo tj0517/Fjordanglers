@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { Link } from '@/components/ui/link'
-import { Bot, CalendarCheck, ChartColumn, HeartHandshake, LayoutTemplate, Mail, Megaphone, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, PenLine, Star, Target, Ticket, Users, Wallet, X } from 'lucide-react'
+import { BadgeCheck, Bot, CalendarCheck, ChartColumn, HeartHandshake, LayoutTemplate, Mail, MapPin, Megaphone, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, PenLine, Star, Target, Ticket, Users, Wallet, X } from 'lucide-react'
 import type { StaffRole } from '@fa/db/auth/guards'
 import type { CmsLinks } from '@fa/ui/cms/links'
 import { sectionsFor, type SECTIONS } from '@/lib/sections'
@@ -24,6 +24,8 @@ const ICONS: Record<(typeof SECTIONS)[number]['href'], typeof Users> = {
   '/reviews': Star,
   '/emails': Mail,
   '/newsletter': Newspaper,
+  '/destinations': MapPin,
+  '/quality': BadgeCheck,
   '/week': Target,
   '/finances': Wallet,
   '/ads': Megaphone,

@@ -12,6 +12,8 @@ export const SECTIONS = [
   { label: 'Reviews', href: '/reviews', ownerOnly: false },
   { label: 'Emails', href: '/emails', ownerOnly: false },
   { label: 'Newsletter', href: '/newsletter', ownerOnly: false },
+  { label: 'Destinations', href: '/destinations', ownerOnly: false },
+  { label: 'Quality', href: '/quality', ownerOnly: false },
   { label: 'Week', href: '/week', ownerOnly: true },
   { label: 'Finances', href: '/finances', ownerOnly: true },
   { label: 'Ads', href: '/ads', ownerOnly: true },

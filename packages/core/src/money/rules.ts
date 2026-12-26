@@ -41,9 +41,15 @@ export interface Payment {
 }
 
 export const paidOn = (payment: Payment) => warsawDayOf(payment.paidAt)
-const refundedCents = (payment: Payment) => payment.refunds.reduce((sum, r) => sum + r.cents, 0)
+const refundedCents = (payment: Pick<Payment, 'refunds'>) => payment.refunds.reduce((sum, r) => sum + r.cents, 0)
 
-export function isBooking(payment: Payment): boolean {
+/** The deposit as the inquiry holds it; null: the amount was never saved. */
+export function depositOf(row: { deposit_amount_cents: number | null; deposit_currency: string | null; deposit_eur_rate: number | null }): Payment['deposit'] {
+  if (row.deposit_amount_cents == null || row.deposit_currency == null) return null
+  return { cents: row.deposit_amount_cents, currency: row.deposit_currency, eurRate: row.deposit_eur_rate }
+}
+
+export function isBooking(payment: Pick<Payment, 'deposit' | 'refunds'>): boolean {
   return payment.deposit == null || refundedCents(payment) < payment.deposit.cents
 }
 

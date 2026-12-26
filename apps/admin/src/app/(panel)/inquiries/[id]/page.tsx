@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { readAfterTripMessage } from '@fa/core/inquiries/after-trip'
+import { readAfterTripMessage, readReviewMessage } from '@fa/core/inquiries/after-trip'
 import { readInquiryCard, type InquiryCard } from '@fa/core/inquiries/card'
 import { readDeleteCheck, type DeleteCheck } from '@fa/core/inquiries/delete-inquiry'
 import { readTripIncidents, type TripIncident } from '@fa/core/inquiries/incidents'
@@ -35,6 +35,7 @@ import type { NoticeView } from '@/lib/offer-notice'
 import { readNoticeView } from '@/lib/offer-notice-read'
 import { smsOptionOf } from '@/lib/reply-options'
 import { staffPage } from '@/lib/panel-page'
+import { readyMessageOf } from '@/lib/search-params'
 
 interface Props {
   params:       Promise<{ id: string }>
@@ -61,7 +62,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
     tab === 'offer' ? readReady(id.data) : null,
     tab === 'offer' || tab === 'conversation' ? readClientFile(id.data, tab === 'offer') : null,
     tab === 'offer' ? readRequests(id.data) : null,
-    tab === 'conversation' && query.message === 'after-trip' ? readReadyMessage(id.data) : null,
+    tab === 'conversation' ? readReadyMessage(id.data, readyMessageOf(query)) : null,
     tab === 'offer' ? readProblems(id.data) : null,
     owner ? readDeletion(id.data) : null,
   ])
@@ -218,10 +219,14 @@ async function readDeletion(id: string): Promise<Omit<DeleteCheck, 'linkId'> | n
   }
 }
 
-/** The ready after-trip message (FA-A.38); null when that contact is not due any more. */
-async function readReadyMessage(id: string): Promise<string | null | 'failed'> {
+/**
+ * The ready after-trip message, only for a click that asks for it: from "Opieka" (FA-A.38) while that contact
+ * is due, from "Ask for a review" (FA-A.41) also after it was ticked. Null: the box opens empty.
+ */
+async function readReadyMessage(id: string, asked: ReturnType<typeof readyMessageOf>): Promise<string | null | 'failed'> {
+  if (asked == null) return null
   try {
-    return await readAfterTripMessage(createServiceClient(), id)
+    return await (asked === 'review' ? readReviewMessage : readAfterTripMessage)(createServiceClient(), id)
   } catch (error) {
     console.error('[inquiries] the after-trip message could not be read:', error instanceof Error ? error.message : 'unknown error')
     return 'failed'
