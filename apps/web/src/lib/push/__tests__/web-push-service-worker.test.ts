@@ -2,18 +2,18 @@
  * FA-M.12 — public/sw.js run in a sandbox with a fake service-worker global. Covers: only `push`
  * and `notificationclick` listeners (no fetch handler — pages are never intercepted); a push shows
  * the notification with the click target in its data; tapping it opens `/r/<token>` (or focuses
- * the tab already on it); any other click target falls back to the guide panel.
+ * the tab already on it) or a client's card (FA-M.24); any other target falls back to the guide panel.
  */
 
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 
 type Handler = (event: unknown) => void
 
-function loadWorker(windows: Array<{ url: string; focus: () => Promise<unknown> }> = []) {
+function loadWorker(windows: Array<{ url: string; focus: () => Promise<unknown>; navigate?: (url: string) => Promise<unknown> }> = []) {
   const handlers: Record<string, Handler> = {}
   const self = {
     addEventListener: (type: string, fn: Handler) => { handlers[type] = fn },
@@ -30,6 +30,7 @@ function extendable<T extends object>(extra: T) {
 }
 
 const TOKEN = randomBytes(32).toString('base64url')
+const CARD = `/dashboard/clients/${randomUUID()}`
 
 describe('public/sw.js', () => {
   it('registers only push and notificationclick — no fetch handler', () => {
@@ -79,12 +80,46 @@ describe('public/sw.js', () => {
     expect(self.clients.openWindow).not.toHaveBeenCalled()
   })
 
+  it('a push about an offer: title alone, no tag; tapping it opens the client’s card (FA-M.24)', async () => {
+    const { handlers, self } = loadWorker()
+    const push = extendable({ data: { json: () => ({ title: 'Trip details are ready', url: CARD }) } })
+    handlers.push(push.event)
+    await push.settle()
+    expect(self.registration.showNotification).toHaveBeenCalledWith('Trip details are ready', {
+      body: '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: undefined, data: { url: CARD },
+    })
+    const tap = extendable({ notification: { close: vi.fn(), data: { url: CARD } } })
+    handlers.notificationclick(tap.event)
+    await tap.settle()
+    expect(self.clients.openWindow).toHaveBeenCalledExactlyOnceWith(CARD)
+  })
+
+  it('the card is already open → that tab is loaded again, so it has the offer; when it cannot be, a new one', async () => {
+    for (const [navigate, opened] of [[vi.fn(async () => null), 0], [vi.fn(async () => { throw new TypeError('not controlled') }), 1]] as const) {
+      const focus = vi.fn(async () => undefined)
+      const { handlers, self } = loadWorker([{ url: `http://localhost:3000${CARD}`, focus, navigate }])
+      const { event, settle } = extendable({ notification: { close: vi.fn(), data: { url: CARD } } })
+      handlers.notificationclick(event)
+      await settle()
+      expect(focus).toHaveBeenCalledOnce()
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(CARD)
+      expect(self.clients.openWindow).toHaveBeenCalledTimes(opened)
+    }
+  })
+
   it.each([
     'https://evil.example.com/r/abc',
     '//evil.example.com',
     `/r/${TOKEN}/../../admin`,
     '/r/short',
     'javascript:alert(1)',
+    '/dashboard/clients',
+    '/dashboard/clients/not-an-id',
+    `${CARD}/`,
+    `${CARD}?next=//evil.example.com`,
+    `${CARD}/../../../admin`,
+    `https://evil.example.com${CARD}`,
+    `/dashboard/trips/${CARD.slice(-36)}`,
     undefined,
   ])('notificationclick with target %s → opens the guide panel, nothing else', async url => {
     const { handlers, self } = loadWorker()

@@ -13,7 +13,8 @@ import { OFFER_FIELDS } from '@fa/core/offers/fields'
 import {
   finishOfferReading, pickOfferOption, publishOffer, startOfferReading, tickOfferField, typeOfferField, type OfferFileRef,
 } from '@fa/core/offers/offer-reading'
-import { readOfferFileOnSite } from '@/lib/core-deps'
+import { notifyGuideFromSite, readOfferFileOnSite } from '@/lib/core-deps'
+import { NOT_NOTIFIED } from '@/lib/offer-notice'
 import type { OpenFileResult } from '@/lib/use-open-file'
 import type { SaveResult } from '@/lib/save-result'
 
@@ -29,6 +30,7 @@ const MarkInput = z.object({ inquiryId, on: z.boolean() })
 const PrepareInput = z.object({ inquiryId, name: z.string().min(1).max(300), size: z.number() })
 const FinishInput = z.object({ inquiryId, path: z.string().max(300), expectedFileId: z.uuid().nullable() })
 const FileInput = z.object({ inquiryId, fileId: z.uuid() })
+const NotifyInput = z.object({ inquiryId })
 const rev = z.number().int().min(0)
 const FieldInput = FileInput.extend({ field: z.enum(OFFER_FIELDS), rev })
 const TypeInput = FieldInput.extend({ value: z.string().max(10_000) })
@@ -134,6 +136,23 @@ export async function confirmOffer(input: unknown): Promise<SaveResult> {
   const parsed = ConfirmInput.safeParse(input)
   if (!parsed.success) return { ok: false, reason: 'refused', message: NOT_VALID }
   return save(parsed.data.inquiryId, () => publishOffer(createServiceClient(), { ...parsed.data, actor: { kind: 'admin', id: userId } }))
+}
+
+/** "Notify guide" (FA-M.24): one push to the guide, now. Every refusal and failure reads the same; the card then shows the reason. */
+export async function notifyGuideOfOffer(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = NotifyInput.safeParse(input)
+  if (!parsed.success) return NOT_NOTIFIED
+  const { inquiryId: id } = parsed.data
+  let result: SaveResult = { ok: true }
+  try {
+    await notifyGuideFromSite(id, userId)
+  } catch (error) {
+    console.error(`[admin/client-offer] inquiry ${id}: the guide was not notified:`, error instanceof Error ? error.message : 'unknown error')
+    result = NOT_NOTIFIED
+  }
+  revalidatePath(`/inquiries/${id}`)
+  return result
 }
 
 export async function removeOfferFile(input: unknown): Promise<SaveResult> {

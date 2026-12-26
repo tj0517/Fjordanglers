@@ -46,11 +46,13 @@ describe('groupClients', () => {
 describe('texts', () => {
   it('one angler, many, unknown; an unknown part leaves no separator', () => {
     const at = (rest: Partial<GuideClient>) => client('X', '2027-05-06', '2027-05-09', rest)
-    expect(rowDetailsText(at({}))).toBe('4 anglers · Iceland')
-    expect(rowDetailsText(at({ anglers: 1 }))).toBe('1 angler · Iceland')
-    expect(rowDetailsText(at({ anglers: null }))).toBe('Iceland')
-    expect(rowDetailsText(at({ country: null }))).toBe('4 anglers')
-    expect(rowDetailsText(at({ country: null, anglers: null }))).toBe('')
+    expect(rowDetailsText(at({}), false)).toBe('4 anglers · Iceland')
+    expect(rowDetailsText(at({ anglers: 1 }), false)).toBe('1 angler · Iceland')
+    expect(rowDetailsText(at({ anglers: null }), false)).toBe('Iceland')
+    expect(rowDetailsText(at({ country: null }), false)).toBe('4 anglers')
+    expect(rowDetailsText(at({ country: null, anglers: null }), false)).toBe('')
+    expect(rowDetailsText(at({}), true)).toBe('4 anglers · Iceland · Offer')
+    expect(rowDetailsText(at({ country: null, anglers: null }), true)).toBe('Offer')
     expect(cardSummaryText(at({}))).toBe('6–9 May 2027 · 4 anglers')
     expect(cardSummaryText(at({ anglers: null }))).toBe('6–9 May 2027')
   })

@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { warsawToday } from '@fa/core/inquiries/dates'
 import { clientsForGuide, type GuideClient } from '@fa/core/inquiries/guide-clients'
+import { inquiriesWithOffer } from '@fa/core/offers/guide-offer'
+import { createServiceClient } from '@fa/db/server'
 import { PageInfo } from '@/components/dashboard/page-info'
 import { PAGE_INFO } from '@/components/dashboard/page-info-texts'
 import { groupClients, rowDatesText, rowDetailsText } from '@/lib/guide-panel/clients'
@@ -14,7 +16,7 @@ export const metadata = { title: 'Clients — Guide Dashboard' }
 
 /**
  * FA-M.23 — the guide's own confirmed clients. Contact details and the amount are only on the client's
- * page: nothing of them may get into this response.
+ * page: nothing of them may get into this response. Of an offer it says only that there is one (FA-M.24).
  */
 export default async function GuideClientsPage() {
   const me = await sessionGuide()
@@ -23,6 +25,7 @@ export default async function GuideClientsPage() {
   if (me.kind === 'no_listing') notFound()
 
   const clients = await clientsForGuide(me.guideId)
+  const offers = await inquiriesWithOffer(createServiceClient(), clients.map(c => c.inquiryId))
   const { upcoming, undated, past } = groupClients(clients, warsawToday())
 
   return (
@@ -48,13 +51,13 @@ export default async function GuideClientsPage() {
           {upcoming.length > 0 && (
             <section data-testid="clients-upcoming">
               <GroupTitle>Upcoming</GroupTitle>
-              <ClientRows clients={upcoming} />
+              <ClientRows clients={upcoming} offers={offers} />
             </section>
           )}
           {undated.length > 0 && (
             <section data-testid="clients-undated">
               <GroupTitle>Dates not set</GroupTitle>
-              <ClientRows clients={undated} />
+              <ClientRows clients={undated} offers={offers} />
             </section>
           )}
           {past.length > 0 && (
@@ -64,7 +67,7 @@ export default async function GuideClientsPage() {
                 <ChevronDown size={14} strokeWidth={2} aria-hidden className="transition-transform group-open:rotate-180"
                   style={{ color: 'rgba(10,46,77,0.45)' }} />
               </summary>
-              <div className="mt-2.5"><ClientRows clients={past} /></div>
+              <div className="mt-2.5"><ClientRows clients={past} offers={offers} /></div>
             </details>
           )}
         </div>
@@ -85,11 +88,11 @@ function GroupTitle({ children }: { children: React.ReactNode }) {
   )
 }
 
-function ClientRows({ clients }: { clients: GuideClient[] }) {
+function ClientRows({ clients, offers }: { clients: GuideClient[]; offers: ReadonlySet<string> }) {
   return (
     <ul className="flex flex-col gap-3">
       {clients.map(client => {
-        const details = rowDetailsText(client)
+        const details = rowDetailsText(client, offers.has(client.inquiryId))
         return (
           <li key={client.inquiryId} data-testid="client-row">
             <Link href={`/dashboard/clients/${client.inquiryId}`} className="block rounded-2xl px-4 py-3.5"

@@ -41,9 +41,9 @@ export function rowDatesText(client: GuideClient): string {
   return tripDatesText(client.start, client.end) ?? 'Voucher'
 }
 
-/** The second line of a list row: "4 anglers · Iceland". */
-export function rowDetailsText(client: GuideClient): string {
-  return joined(anglersText(client.anglers), client.country)
+/** The second line of a list row: "4 anglers · Iceland", with " · Offer" when there is one to read (FA-M.24). */
+export function rowDetailsText(client: GuideClient, hasOffer: boolean): string {
+  return joined(anglersText(client.anglers), client.country, hasOffer ? 'Offer' : null)
 }
 
 /** Under the name on the card: "6–9 May 2027 · 4 anglers", "Dates not set · Voucher · 2 anglers". */
