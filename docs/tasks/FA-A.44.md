@@ -1,0 +1,104 @@
+---
+id: FA-A.44
+title: Menu w grupach oraz Week, Finances i Ads w układzie Numbers
+stage: A
+status: todo
+difficulty: L
+model: opus
+model_approved:
+effort: high
+agent: fa-admin
+branch: feat/fa-a.44-menu-and-money-screens
+pr:
+depends_on: [FA-A.41]
+blocked_by_questions: []
+touches_db: false
+touches_prod: false
+estimate_h: 12
+owner: tj
+pipe: C
+conflicts_with: [FA-A.41, FA-A.43]
+---
+
+# FA-A.44 — Menu w grupach oraz Week, Finances i Ads jak Numbers
+
+## Kontekst — przeczytaj przed startem
+- `CLAUDE.md` — reguły nienegocjowalne
+- `docs/03-conventions.md`, `docs/05-agent-operations.md` §5, §9
+- `apps/admin/src/components/numbers/{numbers-screen,charts,period-picker}.tsx` — wzór wyglądu i gotowe wykresy
+- `apps/admin/src/components/money/` — trzy ekrany do przebudowy i ich formularze
+- `packages/core/src/money/{read,screens,rules}.ts` — jedyne miejsce, w którym liczą się te liczby
+- `apps/admin/src/lib/sections.ts`, `apps/admin/src/components/panel-nav.tsx` — menu; `sections.ts` czyta też `safe-next.ts`
+- `apps/admin/e2e/money.spec.ts`, `docs/tasks/FA-A.40.md`, `docs/tasks/FA-A.41.md`
+
+Nie zgaduj tego, czego nie ma w tych plikach. Brakujące informacje zgłoś, zamiast wymyślać.
+
+## Cel
+Menu jest krótsze i pogrupowane, a Week, Finances i Ads wyglądają i czytają się jak Numbers.
+
+## Jak to ma wyglądać
+Zatwierdzone przez tj 2026-12-26.
+
+**Menu**
+```
+Today · Inquiries · Opieka · Guides
+Site    → Pages, 2027 page, Blog, Reviews
+Mail    → Emails, Newsletter
+Money   → Week, Finances, Ads, Numbers (tylko tj), Destinations, Quality
+Bot settings
+```
+- Klik w grupę rozwija ją w menu. Grupa z otwartym ekranem jest rozwinięta, a panel pamięta pozostałe.
+- Działa też na telefonie i w menu zwiniętym do ikon.
+- Krzychu nie widzi Week, Finances, Ads ani Numbers.
+
+**Trzy ekrany**: kafelki z liczbą i małym wykresem, pod nimi karty z wykresami, na dole szczegóły.
+
+| | Kafelki | Wykresy | Niżej |
+|---|---|---|---|
+| Week | Inquiries, Offers, Paid, Ad spend, każdy vs tydzień wcześniej | trzy cele jako paski postępu; zapytania i oferty oraz reklamy z 12 tygodni | edycja celów |
+| Finances | Earned, Costs, Left w tym roku, Open offers | zarobek i koszty po miesiącach; ile zostało; na co idą koszty | miesiące z wpłatami, otwarte oferty, opłaty stałe, koszty jednorazowe, zwroty do sprawdzenia |
+| Ads | Spend, Inquiries, Bookings, Earned, Cost per booking | wydatki i zarobek, zapytania oraz koszt rezerwacji według krajów | tabela krajów, przypisanie kampanii |
+
+Żadna dzisiejsza liczba ani funkcja nie znika, a sposób liczenia się nie zmienia. Tryb ofertowy, Guides i pozostałe ekrany bez zmian.
+
+## Zakres
+- [ ] Odczyt bieżącego stanu: menu i ekrany po FA-A.41 i FA-A.43, wykresy z Numbers.
+- [ ] Menu w grupach, z zapamiętaniem rozwiniętych.
+- [ ] Szeregi do wykresów (12 tygodni, miesiące, kraje) liczone w `packages/core/src/money` tymi samymi regułami co dzisiejsze sumy.
+- [ ] Trzy ekrany z komponentów Numbers, bez nowej biblioteki wykresów; stare układy usunięte w tym samym PR.
+- [ ] Puste stany: brak celu, miesiąc bez wpłat, okres bez reklam, brak kursu.
+
+## Gotowe, gdy
+- [ ] Test: dla tych samych danych każda liczba z dzisiejszych ekranów jest na nowych i ma tę samą wartość; suma słupków równa się liczbie na kafelku.
+- [ ] Test w przeglądarce: edycja celów, dodanie i wyłączenie opłaty stałej, koszt jednorazowy i przypisanie kampanii działają jak dziś.
+- [ ] Test w przeglądarce: grupy rozwijają się na komputerze, telefonie i w menu zwiniętym do ikon; po przeładowaniu zostają rozwinięte; każdy ekran da się otworzyć klawiaturą.
+- [ ] Red proof: staff nie widzi czterech ekranów właściciela w menu ani nie dostaje ich danych pod adresem.
+- [ ] Zrzuty 1440 px i 390 px każdego ekranu z danymi i pustego; nic nie wychodzi poza krawędź.
+- [ ] Komendy z „Weryfikacji” i CI zielone.
+
+## Poza zakresem
+- Szybkość wczytywania → FA-A.43.
+- Zmiana definicji zarobku, kosztów i gotowości krajów.
+- Wygląd Destinations i Quality → FA-A.41; tu tylko ich miejsce w menu.
+- Tryb ofertowy i Guides (tj przejrzy je osobno).
+
+Jeśli coś z tej listy blokuje postęp, zatrzymaj się i zapytaj.
+
+## Bramki STOP
+- **STOP, podgląd:** przed prośbą o review działające menu i trzy ekrany na lokalnym serwerze; tj ogląda i akceptuje.
+- Repo jest publiczne: prawdziwych kwot i imion klientów nie wpisujesz do testów, zrzutów, dokumentów ani PR.
+
+## Weryfikacja
+```
+pnpm turbo run typecheck lint test build
+pnpm knip
+pnpm --filter @fa/admin test:e2e
+```
+
+## Decyzje techniczne
+- 2026-12-26 · Wykresy z `components/numbers/charts.tsx` · ten sam wygląd bez drugiego zestawu · odrzucone: biblioteka wykresów.
+- 2026-12-26 · Po FA-A.41, bo oba zmieniają `sections.ts`, `panel-nav.tsx` i `packages/core/src/money`.
+
+## Notatki z realizacji
+- 2026-12-26, tj: Numbers wygląda świetnie, Week, Finances i Ads fatalnie; odtworzyć je w formie Numbers. Menu: grupa rozwija się w menu.
+- Do ustalenia z tj przy `/wf-task`: z czym porównują się kafelki Earned, Costs i Left w Finances.
