@@ -121,3 +121,8 @@ pnpm --filter @fa/admin test:e2e
 - Finances w 2027 roku: procent pokazuje się także wtedy, gdy zeszłoroczne dane obejmują tylko część tych dni (od maja 2026). Kreska jest tylko wtedy, gdy w zeszłym roku nie ma nic.
 - Grupa menu, która otworzyła się sama przy wejściu na ekran, zostaje otwarta po wyjściu z niego; zamyka ją dopiero klik.
 - Pasek „Ads vs earnings” powyżej celu jest pełny i czerwony, do celu ma zwykły kolor.
+
+**2026-12-26, tj, po podglądzie:**
+- Podgląd obejrzany i przyjęty: menu, Week, Finances i Ads.
+- Trzy wykresy w dwóch kolumnach: puste miejsce obok trzeciego zostaje.
+- „Refunds to check” zostaje na dole Finances, tak jak teraz.
