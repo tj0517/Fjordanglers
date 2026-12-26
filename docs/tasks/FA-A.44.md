@@ -2,14 +2,14 @@
 id: FA-A.44
 title: Menu w grupach oraz Week, Finances i Ads w układzie Numbers
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-a.44-menu-and-money-screens
-pr:
+pr: 360
 depends_on: [FA-A.41]
 blocked_by_questions: []
 touches_db: false
@@ -62,19 +62,19 @@ Bot settings
 Żadna dzisiejsza liczba ani funkcja nie znika, a sposób liczenia się nie zmienia. Tryb ofertowy, Guides i pozostałe ekrany bez zmian.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: menu i ekrany po FA-A.41 i FA-A.43, wykresy z Numbers.
-- [ ] Menu w grupach, z zapamiętaniem rozwiniętych.
-- [ ] Szeregi do wykresów (12 tygodni, miesiące, kraje) liczone w `packages/core/src/money` tymi samymi regułami co dzisiejsze sumy.
-- [ ] Trzy ekrany z komponentów Numbers, bez nowej biblioteki wykresów; stare układy usunięte w tym samym PR.
-- [ ] Puste stany: brak celu, miesiąc bez wpłat, okres bez reklam, brak kursu.
+- [x] Odczyt bieżącego stanu: menu i ekrany po FA-A.41 i FA-A.43, wykresy z Numbers.
+- [x] Menu w grupach, z zapamiętaniem rozwiniętych.
+- [x] Szeregi do wykresów (12 tygodni, miesiące, kraje) liczone w `packages/core/src/money` tymi samymi regułami co dzisiejsze sumy.
+- [x] Trzy ekrany z komponentów Numbers, bez nowej biblioteki wykresów; stare układy usunięte w tym samym PR.
+- [x] Puste stany: brak celu, miesiąc bez wpłat, okres bez reklam, brak kursu.
 
 ## Gotowe, gdy
-- [ ] Test: dla tych samych danych każda liczba z dzisiejszych ekranów jest na nowych i ma tę samą wartość; suma słupków równa się liczbie na kafelku.
-- [ ] Test w przeglądarce: edycja celów, dodanie i wyłączenie opłaty stałej, koszt jednorazowy i przypisanie kampanii działają jak dziś.
-- [ ] Test w przeglądarce: grupy rozwijają się na komputerze, telefonie i w menu zwiniętym do ikon; po przeładowaniu zostają rozwinięte; każdy ekran da się otworzyć klawiaturą.
-- [ ] Red proof: staff nie widzi czterech ekranów właściciela w menu ani nie dostaje ich danych pod adresem.
-- [ ] Zrzuty 1440 px i 390 px każdego ekranu z danymi i pustego; nic nie wychodzi poza krawędź.
-- [ ] Komendy z „Weryfikacji” i CI zielone.
+- [x] Test: dla tych samych danych każda liczba z dzisiejszych ekranów jest na nowych i ma tę samą wartość; suma słupków równa się liczbie na kafelku.
+- [x] Test w przeglądarce: edycja celów, dodanie i wyłączenie opłaty stałej, koszt jednorazowy i przypisanie kampanii działają jak dziś.
+- [x] Test w przeglądarce: grupy rozwijają się na komputerze, telefonie i w menu zwiniętym do ikon; po przeładowaniu zostają rozwinięte; każdy ekran da się otworzyć klawiaturą.
+- [x] Red proof: staff nie widzi czterech ekranów właściciela w menu ani nie dostaje ich danych pod adresem.
+- [x] Zrzuty 1440 px i 390 px każdego ekranu z danymi i pustego; nic nie wychodzi poza krawędź.
+- [x] Komendy z „Weryfikacji” i CI zielone.
 
 ## Poza zakresem
 - Szybkość wczytywania → FA-A.43.
