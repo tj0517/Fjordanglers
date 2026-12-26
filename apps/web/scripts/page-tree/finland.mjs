@@ -164,7 +164,7 @@ const CARDS = {
   seaTrout: card({
     title: 'Sea Trout in the Gulf of Finland', tags: ['Mar – Jun', 'Sep – Dec'], species: 'Sea trout',
     text: 'Casting for a hard-fighting fish in the outer archipelago near Helsinki, from a fast boat built for casting. Best from October to December.',
-    photo: photo(`${GULF}/57d4172c-f6f0-41f2-b97e-a12e1bdf7da8.jpg`, 'Sea trout casting in the outer archipelago'),
+    photo: photo(`${GULF}/3335fce9-4afe-4050-9ab2-ee8fc19ab28d.jpg`, 'Sea trout from the Gulf of Finland'),
     link_href: '/finland/sea-trout-gulf-of-finland', cta_label: 'View trip',
   }),
 }
@@ -353,7 +353,7 @@ export const pages = [
         card({
           title: 'Ice fishing', tags: ['Winter', 'Helsinki'], species: 'Perch, zander, pike, rainbow trout, burbot, whitefish',
           text: 'Winter fishing on the ice with Tomi. The guide drills the holes, sets up the rods and teaches the basics.',
-          photo: photo(`${GULF}/2751a4e6-c144-4194-888c-c0d141e05ceb.jpg`, 'Perch'),
+          photo: photo(`${GULF}/6329c093-f911-4ccc-af4f-f2e7be20358c.jpg`, 'Whitefish caught through the ice'),
         }),
       ]),
       when(9),
@@ -381,9 +381,8 @@ export const pages = [
     meta_description: 'Casting for sea trout in the outer archipelago near Helsinki with a local guide. Best from October to December.',
     hero_description: 'Casting for sea trout in the outer archipelago of the Gulf of Finland, with a guide who spends more than 200 days a year on the water. In spring and autumn, best from October to December.',
     hero_gallery: [
-      photo(`${GULF}/57d4172c-f6f0-41f2-b97e-a12e1bdf7da8.jpg`, 'Sea trout casting in the outer archipelago'),
+      photo(`${GULF}/3335fce9-4afe-4050-9ab2-ee8fc19ab28d.jpg`, 'Sea trout from the Gulf of Finland'),
       photo(`${GULF}/5740f384-e30b-4ed6-ba25-ddc69874e23b.png`, 'Fishing in the Gulf of Finland'),
-      photo(`${GULF}/3335fce9-4afe-4050-9ab2-ee8fc19ab28d.jpg`, 'Sea trout'),
       photo(`${GULF}/44004a46-dd0b-4ce7-96c1-901f861a52f4.jpg`, 'The guide boat'),
     ],
     sources: ['/experiences/fishing-gulf-of-finland-tomi'],
@@ -398,7 +397,7 @@ export const pages = [
         card({
           title: 'Sea trout casting', tags: ['Mar – Jun', 'Sep – Dec'], species: 'Sea trout',
           text: 'Casting in the outer archipelago with spoons, coastal wobblers and other lures. A demanding fish, but with good chances when the guide picks the spots, and many guests catch their first sea trout here.',
-          photo: photo(`${GULF}/57d4172c-f6f0-41f2-b97e-a12e1bdf7da8.jpg`, 'Sea trout casting in the outer archipelago'),
+          photo: photo(`${GULF}/3335fce9-4afe-4050-9ab2-ee8fc19ab28d.jpg`, 'Sea trout from the Gulf of Finland'),
         }),
       ]),
       when(10),

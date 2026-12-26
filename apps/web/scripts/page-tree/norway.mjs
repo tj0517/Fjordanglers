@@ -198,7 +198,7 @@ export const pages = [
       photo(`${KRISTIANSAND}/5eea71eb-a864-4e8a-8b1c-988a154485c4.png`, 'Sea fishing in the fjords near Kristiansand'),
       photo(`${EGERSUND}/4a6369ae-1f91-4c7d-a4cc-6e9a14a4e0eb.jpg`, 'Shore fishing in Egersund'),
       photo(`${EGERSUND}/588a204c-b752-4bfc-a657-78ef6d92e605.jpg`, 'Shore fishing in Egersund'),
-      photo(`${KRISTIANSAND}/f24f7c00-d357-4470-8b21-e653082469da.jpg`, 'Saithe from the fjords near Kristiansand'),
+      photo(`${KRISTIANSAND}/f24f7c00-d357-4470-8b21-e653082469da.jpg`, 'A catch from the fjords near Kristiansand'),
       photo(`${EGERSUND}/64063036-bee2-436d-9989-a9a3f09bc69d.jpg`, 'Shore fishing in Egersund'),
     ],
     sources: ['/experiences/url-fishing-egersund-norway-oystein', '/experiences/fishing-kristiansand-norway-marcin'],
@@ -408,7 +408,7 @@ export const pages = [
       photo(`${KRISTIANSAND}/e55d39eb-1b50-4f4f-a236-8903572c43a9.png`, 'Multi-day wilderness expedition in Southern Norway'),
       photo(`${ALTA}/4ac565bf-0fa1-44a7-b167-be8eb43fdd16.png`, 'Ice fishing on frozen lakes around Alta'),
       photo(`${KRISTIANSAND}/bd1160e1-f89e-4ba0-8065-bd6337705139.jpg`, 'Fishing in Southern Norway'),
-      photo(`${KRISTIANSAND}/f24f7c00-d357-4470-8b21-e653082469da.jpg`, 'Saithe from the fjords near Kristiansand'),
+      photo(`${KRISTIANSAND}/f24f7c00-d357-4470-8b21-e653082469da.jpg`, 'A catch from the fjords near Kristiansand'),
     ],
     sources: ['/experiences/fishing-kristiansand-norway-marcin', '/experiences/fishing-alta-norway-toni'],
     sections: [
