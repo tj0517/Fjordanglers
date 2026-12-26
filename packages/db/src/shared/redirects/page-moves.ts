@@ -48,6 +48,8 @@ const ICELAND_OFFER_SLUGS = [
 const PAGE_MOVES: readonly PageMove[] = [
   // The old Iceland hub → the new Iceland page (FA-7.07).
   { from: '/iceland', to: ICELAND_TRIPS },
+  // The Nordic hubs (FA-7.25): each old hub is served until its new page is published.
+  ...['norway', 'sweden', 'finland'].map(hubSlug => ({ from: `/${hubSlug}`, to: { hubSlug, slug: 'trips' } })),
   // The Iceland v2 offers (FA-7.09).
   ...ICELAND_OFFER_SLUGS.map(slug => ({ from: `/experiences/${slug}`, to: ICELAND_TRIPS })),
   // The trips listing filtered to Iceland (FA-7.09).

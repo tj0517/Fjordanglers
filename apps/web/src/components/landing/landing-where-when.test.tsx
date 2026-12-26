@@ -143,7 +143,7 @@ describe('where_when next to the sidebar (tj 2026-12-13: a flow type)', () => {
   ]
   // day-trips with the calendar moved up: right after "About this trip", before the flow sections.
   const dayTrips = () => page('day-trips', [
-    section('offer_summary', { items: [{ facts: ['1 day'], promises: ['We answer within 24 h'], price_label: 'From', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
+    section('offer_summary', { items: [{ facts: ['1 day'], price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
     section('fact_grid', { heading: 'At a glance', items: [{ label: 'Pickup', value: 'Your hotel' }] }),
     section('rich_text', { heading: 'About this trip', body: 'A day on the water.' }),
     section('where_when', { heading: 'Where it is, and when', items: [{ info: INFO, initial_month: 7 }] }),
@@ -165,9 +165,9 @@ describe('where_when next to the sidebar (tj 2026-12-13: a flow type)', () => {
     p.refs.testimonial = REVIEW
     const { container } = render(<LandingPageView page={p} />)
     const aside = container.querySelector('aside')!
-    const column = aside.previousElementSibling!
+    const column = aside.nextElementSibling!
     const inColumn = [...column.querySelectorAll('[data-section-type]')].map(el => el.getAttribute('data-section-type'))
-    expect(inColumn).toEqual(['offer_summary', 'fact_grid', 'rich_text', 'where_when', 'timeline', 'checklist', 'included', 'step_cards', 'price_list'])
+    expect(inColumn).toEqual(['fact_grid', 'rich_text', 'where_when', 'timeline', 'checklist', 'included', 'step_cards', 'price_list'])
     expect(column.querySelector('[data-section-type="testimonial"]')).toBeNull()
     expect(container.querySelector('[data-section-type="testimonial"]')).not.toBeNull()
     expect(container.querySelector('[data-section-type="faq"]')).not.toBeNull()
@@ -175,7 +175,7 @@ describe('where_when next to the sidebar (tj 2026-12-13: a flow type)', () => {
 
   it('in the column: three info cards stop at two per row, the species tiles too', () => {
     const { container } = render(<LandingPageView page={dayTrips()} />)
-    const calendar = container.querySelector('aside')!.previousElementSibling!.querySelector('[data-section-type="where_when"]')!
+    const calendar = container.querySelector('aside')!.nextElementSibling!.querySelector('[data-section-type="where_when"]')!
     const info = within(calendar as HTMLElement).getByTestId('where-when-info').className.split(' ')
     expect(info).toContain('sm:grid-cols-2')
     expect(info).not.toContain('md:grid-cols-3')

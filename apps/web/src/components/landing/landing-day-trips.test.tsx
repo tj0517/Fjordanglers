@@ -441,14 +441,14 @@ describe('empty is absent', () => {
 describe('the summary opens the column with the sidebar', () => {
   it('flow sections after it sit next to the sidebar; the first full one ends the column', () => {
     const { container } = render(<LandingPageView page={page([
-      section('offer_summary', { items: [{ facts: ['1 day'], promises: ['We answer within 24 h'], price_label: 'From', price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
+      section('offer_summary', { items: [{ facts: ['1 day'], price_from_cents: 100000, currency: 'USD', price_unit: '/ 2 anglers' }] }),
       section('fact_grid', { heading: 'At a glance', items: [{ label: 'Pickup', value: 'Your hotel' }] }),
       section('faq', { heading: 'Questions anglers ask', background: 'grain', items: [{ question: 'Q?', answer: 'A.' }] }),
     ])} />)
     const aside = container.querySelector('aside')!
-    expect(within(aside).getByTestId('landing-sidebar').textContent).toContain('from $1,000')
+    expect(within(aside).getByTestId('landing-sidebar').textContent).toContain('From $1,000 / 2 anglers')
     expect(within(aside).getByRole('link', { name: 'Check availability' }).getAttribute('href')).toBe('#zapytanie')
-    const column = aside.previousElementSibling!
+    const column = aside.nextElementSibling!
     expect(column.querySelector('[data-section-type="fact_grid"]')).not.toBeNull()
     expect(column.querySelector('[data-section-type="faq"]')).toBeNull()
     expect(container.querySelector('[data-section-type="faq"]')).not.toBeNull()

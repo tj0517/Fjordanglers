@@ -287,3 +287,13 @@ pnpm typecheck && pnpm lint && pnpm knip && pnpm test
 - Lista stron, braków i 18 kopii do usunięcia: OK, budować podgląd.
 
 ### Decyzje techniczne
+
+- 2026-12-26 · S1, S4, S6, S7, S8 to odwołania do istniejących sekcji wspólnych · jedna edycja zmienia wszystkie strony · odrzucone: kopie na stronach.
+- 2026-12-26 · S3 i S5: wspólne teksty, a strona dokłada własną listę (przewodnicy, pytania), rysowaną przed wspólną · migracja `20261226200000` rozluźnia CHECK tylko dla `guide_portraits` i `faq` · odrzucone: teksty w kodzie (Krzychu nie mógłby ich zmienić).
+- 2026-12-26 · S2 to stała w kodzie ramki ceny, pola `promises` i `price_label` znikają ze schematu · nie da się ich rozjechać ani zdublować „From” · odrzucone: sekcja wspólna dla trzech linijek.
+- 2026-12-26 · Ramka ceny jest w HTML raz: na telefonie pierwsza, od `md` w bocznej kolumnie · odrzucone: dwie kopie pokazywane zależnie od szerokości.
+- 2026-12-26 · Oferta bez ceny nie kasuje ceny wpisanej w ramce · potrzebne dla half-and-full-day-trips, której cena jest tylko na karcie · odrzucone: wpis ceny do oferty (dane ofert są poza zakresem).
+- 2026-12-26 · Mapy jako pliki w `public/maps`, `<Image unoptimized>`, przypisane do adresu strony w `hub-maps.ts` · bucket nie przyjmuje SVG · odrzucone: SVG wklejony w HTML.
+- 2026-12-26 · Migracja treści powstaje ze skryptu `apps/web/scripts/page-tree` · porównuje md5 każdej sekcji z odczytem, zmieniona strona zatrzymuje całość z nazwą, znacznik w `audit_log` sprawia, że drugi przebieg nic nie robi · odrzucone: ręcznie pisany SQL.
+- 2026-12-26 · Strony norweskie dostają własne kalendarze sezonu, złożone z miesięcy podanych na publicznych stronach · istniejące kalendarze opisują pojedyncze stare wyprawy.
+

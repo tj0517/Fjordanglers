@@ -1,23 +1,17 @@
 /**
- * `offer_summary` (FA-7.04) — what sits under the hero of an offer-like page (the v2 offer template,
- * PAGES.md "Szablon islandzki"): a trust strip in the page column, and the sidebar with the "from"
- * price and the page's CTA, which runs next to the sections after it. On a phone the sidebar is the
- * bottom bar of the v2 offer page (`OfferMobileBar`).
+ * `offer_summary` (FA-7.04) — the price box of a trip page: the "From" price, the page's button and the
+ * three points under it. From md it is the sidebar that runs next to the sections after it; on a phone
+ * it stands once at the top of the page, under the hero (FA-7.25), and the bottom bar of the v2 offer
+ * page (`OfferMobileBar`) follows further down.
  *
- * The trust strip (design pass, tj 2026-12-08) is the home hero's: at most three short items in one
- * line — the stars of the review the page shows (its `testimonial` section; none → no stars) and the
- * panel's "Promises" lines. The "Facts" chips are no longer drawn: "At a glance" is the one place
- * with the trip's facts.
- *
- * The sidebar (design pass 3, tj 2026-12-08): the price label in the system's orange; the CTA in a
- * navy 3D card with the trust strip's own items under it as a list — the same three points the strip
- * shows on the left. The rating links to the page's review section (#reviews).
+ * The three points are the same in every price box, so they live here and not in the panel (FA-7.25,
+ * tj 2026-12-26). The rating of the review the page shows (its `testimonial` section) stands above
+ * them and never takes one's place; it links to the page's review section (#reviews).
  *
  * No availability, no calculator (PAGES.md rule 2): a price "from", set in the panel, and a button
- * that opens the inquiry form.
+ * that opens the inquiry form. A trip whose price is not known says "Price on request".
  */
 import { ShieldCheck } from 'lucide-react'
-import type { ReactNode } from 'react'
 import grain from '@/components/site/grain.module.css'
 import { CREAM, INK, MUTED, NAVY, ON_DARK, SALMON } from '@/components/site/ui'
 import type { Testimonial } from '@fa/db/testimonials'
@@ -27,29 +21,34 @@ import { REVIEWS_ANCHOR, has, moneyText, type SectionContext } from './shared'
 
 type Summary = OfferSummaryData['items'][number]
 
+/** The three points under the button of every price box: the one place they are written. */
+export const PRICE_BOX_POINTS = [
+  'Free, non-binding inquiry',
+  'Reply within 24 h, personalised offer in a few days',
+  'Deposit only after your guide confirms the date',
+] as const
+
 function PriceLine({ s }: { s: Summary }) {
-  if (s.price_from_cents == null) return null
   return (
-    <span className="f-display font-bold" style={{ fontSize: 30, lineHeight: 1.1, color: '#FFFFFF' }}>
-      from {moneyText(s.price_from_cents, s.currency)}
-      {has(s.price_unit) && <span className="f-body text-[15px] font-semibold" style={{ color: ON_DARK }}> {s.price_unit}</span>}
+    <span className="f-display font-bold" style={{ fontSize: 30, lineHeight: 1.1, color: '#FFFFFF' }} data-testid="price-box-price">
+      {s.price_from_cents == null ? 'Price on request' : <>
+        From {moneyText(s.price_from_cents, s.currency)}
+        {has(s.price_unit) && <span className="f-body text-[15px] font-semibold" style={{ color: ON_DARK }}> {s.price_unit}</span>}
+      </>}
     </span>
   )
 }
 
-/** The phone's bottom bar: the price and its unit on two lines, no label — the button needs the width. */
+/** The phone's bottom bar: the price and its unit on two lines — the button needs the width. */
 function CompactPrice({ s }: { s: Summary }) {
   if (s.price_from_cents == null) return null
   return (
     <span className="flex min-w-0 flex-col">
-      <span className="f-display truncate text-[20px] font-bold leading-tight" style={{ color: NAVY }}>from {moneyText(s.price_from_cents, s.currency)}</span>
+      <span className="f-display truncate text-[20px] font-bold leading-tight" style={{ color: NAVY }}>From {moneyText(s.price_from_cents, s.currency)}</span>
       {has(s.price_unit) && <span className="f-body truncate text-[13.5px] font-semibold" style={{ color: MUTED }}>{s.price_unit}</span>}
     </span>
   )
 }
-
-/** The trust strip holds at most this many items (tj 2026-12-08). */
-const TRUST_MAX = 3
 
 function Stars({ rating }: { rating: number }) {
   const n = Math.max(0, Math.min(5, Math.round(rating)))
@@ -82,63 +81,32 @@ function RatingItem({ testimonial }: { testimonial: Testimonial & { rating: numb
   )
 }
 
-/**
- * The trust strip's items: the rating of the page's review (none → no stars), then the panel's
- * "Promises", at most TRUST_MAX together. Drawn twice — in a line under the hero, as a list in the sidebar.
- */
-function trustItems(testimonial: Testimonial | null, promises: readonly string[]): ReactNode[] {
-  const rated = testimonial != null && testimonial.rating != null ? { ...testimonial, rating: testimonial.rating } : null
-  const lines = promises.filter(has).slice(0, TRUST_MAX - (rated != null ? 1 : 0))
-  return [
-    ...(rated != null ? [<RatingItem key="rating" testimonial={rated} />] : []),
-    ...lines.map(line => (
-      <li key={line} className="inline-flex items-start gap-2">
-        <ShieldCheck aria-hidden size={17} strokeWidth={2} style={{ color: SALMON, flex: 'none', marginTop: 2 }} />
-        {line}
-      </li>
-    )),
-  ]
-}
-
-function trustStrip(items: ReactNode[]) {
-  if (items.length === 0) return null
-  return (
-    <ul className="f-body m-0 flex list-none flex-wrap items-center gap-x-6 gap-y-3 p-0 text-[14.5px] font-semibold" style={{ color: NAVY }} data-testid="trust-strip">
-      {items}
-    </ul>
-  )
-}
-
 export function renderOfferSummary(data: OfferSummaryData, ctx: SectionContext) {
   const s = data.items[0]
   if (s == null) return null
 
   // Only a visible testimonial section brings the review (refs.testimonial is loaded for it).
-  const trust = trustItems(ctx.refs.testimonial, s.promises)
-  const node = trustStrip(trust)
-
-  const hasPrice = s.price_from_cents != null
-  const aside = (hasPrice || ctx.cta != null || has(s.footnote)) ? (
+  const review = ctx.refs.testimonial
+  const aside = (
     <div className="flex flex-col gap-3" data-testid="landing-sidebar">
-      {hasPrice && (
-        <div className={`${grain.blur} ${grain.iceland} flex flex-col gap-1.5 rounded-[20px] px-6 py-5`}>
-          {has(s.price_label) && <span className="f-body text-[12.5px] font-bold uppercase tracking-[0.12em]" style={{ color: SALMON }}>{s.price_label}</span>}
-          <PriceLine s={s} />
-        </div>
-      )}
-      {(ctx.cta != null || trust.length > 0) && (
-        <div className="b3d flex flex-col gap-4 rounded-[20px] p-5" style={{ background: CREAM }} data-testid="sidebar-cta-card">
-          {ctx.cta != null && <FormLink href={ctx.cta.href}>{ctx.cta.label}</FormLink>}
-          {trust.length > 0 && (
-            <ul className="f-body m-0 flex list-none flex-col gap-2.5 p-0 text-[14.5px] font-semibold" style={{ color: NAVY }} data-testid="sidebar-trust">
-              {trust}
-            </ul>
-          )}
-        </div>
-      )}
+      <div className={`${grain.blur} ${grain.iceland} rounded-[20px] px-6 py-5`}>
+        <PriceLine s={s} />
+      </div>
+      <div className="b3d flex flex-col gap-4 rounded-[20px] p-5" style={{ background: CREAM }} data-testid="sidebar-cta-card">
+        {ctx.cta != null && <FormLink href={ctx.cta.href}>{ctx.cta.label}</FormLink>}
+        <ul className="f-body m-0 flex list-none flex-col gap-2.5 p-0 text-[14.5px] font-semibold" style={{ color: NAVY }} data-testid="sidebar-trust">
+          {review != null && review.rating != null && <RatingItem testimonial={{ ...review, rating: review.rating }} />}
+          {PRICE_BOX_POINTS.map(point => (
+            <li key={point} className="inline-flex items-start gap-2" data-testid="price-box-point">
+              <ShieldCheck aria-hidden size={17} strokeWidth={2} style={{ color: SALMON, flex: 'none', marginTop: 2 }} />
+              {point}
+            </li>
+          ))}
+        </ul>
+      </div>
       {has(s.footnote) && <p className="f-body m-0 text-center text-[14px]" style={{ color: INK }}>{s.footnote}</p>}
     </div>
-  ) : null
+  )
 
   const mobile = ctx.cta != null ? (
     <div className="flex w-full items-center justify-between gap-3">
@@ -149,6 +117,5 @@ export function renderOfferSummary(data: OfferSummaryData, ctx: SectionContext) 
     </div>
   ) : null
 
-  if (node == null && aside == null) return null
-  return { node, aside, mobile }
+  return { node: null, aside, mobile }
 }

@@ -110,15 +110,13 @@ export const richTextSchema = z.object({
 })
 export type RichTextData = z.output<typeof richTextSchema>
 
-// ─── offer_summary — chips, ticked lines and the sidebar's "from" price ──────
+// ─── offer_summary — the price box; its three points are in code (offer-summary-section.tsx) ─
 
 export const offerSummarySchema = z.object({
   photos: noPhotos('offer_summary'),
   items: z.array(z.object({
     facts: z.array(requiredText('Fact', 60)).max(8).meta({ title: 'Facts', description: 'Short chips under the hero: region, length, group, season.' }),
-    promises: z.array(requiredText('Line', 140)).max(5).meta({ title: 'Promises', description: 'Ticked lines: free inquiry, deposit only after the guide confirms…' }),
-    price_label: optionalText(30, { title: 'Price label', description: 'Above the price in the sidebar, e.g. "From".' }),
-    price_from_cents: optionalCents('Price from'),
+    price_from_cents: optionalCents('Price from').meta({ title: 'Price from', description: 'In cents: 100000 = 1,000.00. The page writes “From” itself. Empty = “Price on request”.' }),
     currency: currencyField,
     price_unit: optionalText(40, { title: 'Price unit', description: 'After the price, e.g. "/ 2 anglers".' }),
     cta_note: optionalText(140, { title: 'Line under the button' }),

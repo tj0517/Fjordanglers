@@ -76,7 +76,7 @@ export async function createExperienceCmsPage(experienceId: string): Promise<Exp
   const sla = offer.response_sla_hours
   // The starting content is checked by the very schema the panel saves with, before anything is written.
   // The same starting set as a page under a hub made from an offer (FA-A.31).
-  const starting = offerStartingSections({ currency: offer.currency, responseSlaHours: sla })
+  const starting = offerStartingSections({ currency: offer.currency })
   const broken = starting.find(s => sectionSchema(s.type, 'experience')?.safeParse(s).success !== true)
   if (broken != null) {
     console.error(`[createExperienceCmsPage] starting section ${broken.type} fails its schema`)

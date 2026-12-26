@@ -18,7 +18,7 @@ export function hubCountry(pageSlug: string): string | null {
   return countries.length === 1 ? countries[0]! : null
 }
 
-/** The review section's anchor: the rating in the trust strip and the sidebar links to it (design pass 3). */
+/** The review section's anchor: the rating in the price box links to it (design pass 3). */
 export const REVIEWS_ANCHOR = 'reviews'
 
 export type SectionContext = {

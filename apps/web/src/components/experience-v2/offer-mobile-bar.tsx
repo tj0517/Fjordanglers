@@ -4,7 +4,8 @@
  * The mobile bottom bar (FA-1.53; restyled in FA-1.99) — the widget's job on a 390 px screen.
  *
  * Appears once the visitor is past the hero (600 px, the figure the task fixes) and gets out
- * of the way while the inquiry section `#zapytanie` is on screen at all — a fixed bar over the
+ * of the way while the inquiry section `#zapytanie` (on a multi-day page the plan form `#ask`) is on
+ * screen at all — a fixed bar over the
  * form it points at would cover it. Until FA-1.99 it waited for the section to reach the top
  * three quarters of the screen, so on the way down it sat over the section's first ~80 px.
  * It also hides while the full-screen form is open: it has nothing to offer there.
@@ -33,7 +34,7 @@ export default function OfferMobileBar({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    const form = document.getElementById('zapytanie')
+    const form = document.getElementById('zapytanie') ?? document.getElementById('ask')
     if (form == null) return
 
     const observer = new IntersectionObserver(entries => setAtForm(entries.some(e => e.isIntersecting)))

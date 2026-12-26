@@ -12,10 +12,14 @@
  * A card with a pop-up gallery or pop-up points (design pass 4) opens its pop-up on a click on the
  * photo or the name (TripDayPopup): the gallery, the points and "Ask about this day", which opens
  * the inquiry form with the card's offer picked.
+ *
+ * A country hub with a map (hub-maps.ts, FA-7.25) shows it between the heading and the cards.
  */
+import Image from 'next/image'
 import { TripCard } from '@/components/site/trip-card'
 import { SALMON_CTA, buttonClass } from '@/components/site/ui'
 import type { TripCardsData } from '@fa/db/shared/landing/section-types'
+import { HUB_MAPS } from '../hub-maps'
 import { ChooseOfferButton } from './offer-choice'
 import { INQUIRY_ANCHOR, SectionHead, galleryPhotos, has, moneyText, photoUrl, type SectionContext } from './shared'
 import { TripDayPopup } from './trip-day-popup'
@@ -23,11 +27,15 @@ import { TripDayPopup } from './trip-day-popup'
 export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
   const cards = data.items
   // Next to the sidebar two columns; full width three, so two cards keep the card size (mockup).
+  const map = HUB_MAPS[ctx.pageSlug]
   const columns = ctx.narrow ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'
   return {
     node: (
       <div className="flex flex-col gap-6">
         <SectionHead eyebrow={data.eyebrow} heading={data.heading} subtitle={data.subtitle} dark={ctx.dark} />
+        {map != null && (
+          <Image src={map.src} width={map.width} height={map.height} alt={map.alt} unoptimized className="h-auto w-full rounded-[20px]" data-testid="hub-map" />
+        )}
         <div className={`grid grid-cols-1 gap-x-5 gap-y-8 ${columns}`}>
           {cards.map((card, i) => {
             const offer = card.offer_id != null ? ctx.refs.offers[card.offer_id.toLowerCase()] : undefined
