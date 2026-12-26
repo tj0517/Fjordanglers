@@ -664,6 +664,7 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `trip.completed` | admin / system | app | data zakończenia | M14–M16 |
 | `trip.dates_confirmed` | admin | app | trip_start, trip_end (FA-A.29, „Opieka”) | M14–M16 |
 | `trip.care_contact_done` | admin | app | contact: cared / before_30 / before_7 / after_trip (FA-A.29, „Opieka”) | — |
+| `trip.dates_changed` | admin | app | osoba zmienia potwierdzone daty wyjazdu (FA-A.38, funkcja DB `care_change_dates`); `payload.from_start`, `payload.from_end`, `payload.trip_start`, `payload.trip_end`; wyjazd zakończony z datami jeszcze przed nim dostaje też `status.changed` completed → paid | M14–M16 |
 | `trip.no_dates_allowed` | admin | app | FA pozwala pokazać opłaconego klienta przewodnikowi bez dat (FA-A.34, funkcja DB `allow_no_dates`); `payload.reason` = voucher | — |
 | `guide.assigned` | admin | app | osoba przypisuje albo zmienia przewodnika opłaconego wyjazdu na karcie; niczego nie wysyła (FA-A.34, funkcja DB `assign_guide`); `payload.guide_id`, `payload.previous_guide_id` | — |
 | `offer.custom_set` | admin | app | osoba zaznacza albo odznacza, że klient ma własną ofertę (FA-A.35, funkcja DB `client_offer_mark`); `payload.value` = true / false | — |
@@ -688,7 +689,10 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 | `deposit.amount_set` | admin | app | admin ustawia kwotę depozytu na karcie zapytania (FA-1.28); `payload.amount_cents`, `payload.currency`, `payload.eur_rate`, `payload.eur_rate_at` | M1, M3 |
 | `inquiry.history_corrected` | admin | app | admin koryguje `inquiries.created_at` na wcześniejszą datę (FA-1.38, `correctReceivedDate()`, zawsze `source='backfill'`); `payload.field='created_at'`, `payload.from`, `payload.to` | M5, M7, M9b (baza kohorty po `created_at`) |
 | `review.requested` | admin | app | admin generuje link do recenzji (`generateReviewLink`, FA-1.59); nowa recenzja dostaje `experience_id` z zapytania; `payload.experience_id` (może być null) | S10, M14–M15 |
+| `review.link_sent` | admin | kanał wiadomości | gotowa wiadomość po wyjeździe wyszła z linkiem do profilu na Trustpilot (FA-A.38, funkcja DB `after_trip_message_sent`); `message_id` = ta wiadomość | — |
 | `review.submitted` | angler | app | klient wysyła recenzję (`submitReview`, FA-1.59); `payload.publish_consent` (bool) | S10, M15 |
+| `incident.opened` | admin | app | osoba zapisuje problem na wyjeździe (FA-A.38, funkcja DB `incident_open`, tabela `trip_incidents`); `payload.incident_id`, `payload.guide_id`, nigdy treść | M16 |
+| `incident.resolved` | admin | app | zapisane, jak problem się skończył (FA-A.38, funkcja DB `incident_resolve`); `payload` jak wyżej | M16 |
 | `inquiry.brief_updated` | admin | app | admin zapisuje Trip Brief na karcie zapytania (FA-M.07, `saveTripDetails()`; `inquiry_trip_details`); tylko gdy coś się zmieniło; `payload.fields` — nazwy zmienionych pól (także wyczyszczonych), nigdy ich treść | oś czasu zapytania (do M11 nie liczone — pytanie do tj w FA-M.07) |
 | `guide.request_sent` | admin | kanał zlecenia (whatsapp / email) | FA tworzy zlecenie do przewodnika (FA-M.03, funkcja DB `create_guide_request` — w tej samej transakcji co rekord `guide_requests` i skrót na `inquiries`); `payload.request_id`, `payload.guide_id`, `payload.channel`, `payload.expires_at`, `payload.trip_country_set` (FA-M.05 D4: kraj przewodnika wpisany do zapytania bez kraju; inaczej null); nigdy token ani link | czas zlecenie → odpowiedź (MVP), M10 |
 | `guide.request_opened` | guide | app | pierwsze otwarcie linku zlecenia — tylko pierwsze (`open_guide_request`); `payload.request_id`, `payload.guide_id` | przypomnienie (FA-M.06), oś czasu zlecenia |
@@ -699,8 +703,7 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 
 Zarezerwowane, bez emisji w etapie 1 (w `types.ts` z komentarzem `// stage N`):
 `agent.round_completed`, `inquiry.brief_completed`,
-`guide.accepted`/`declined` (FA-M.03 D1 a: nie emitowane — odpowiedź niesie `guide.request_answered`), `offer.viewed`,
-`incident.opened`/`resolved`.
+`guide.accepted`/`declined` (FA-M.03 D1 a: nie emitowane — odpowiedź niesie `guide.request_answered`), `offer.viewed`.
 
 Usunięte z katalogu (brak odpowiednika w rzeczywistym procesie): `offer.created`,
 `offer.sent` (builder ofert i `sendOfferEmail` nie są używane),

@@ -2,7 +2,7 @@
  * FA-7.19 — who reads and writes `email_templates` (migration 20261220120000_fa_7_19_email_templates.sql).
  *
  * Against the local stack, through PostgREST with the publishable key: `anon` and a signed-in account
- * without a panel role can neither read nor change a mail's texts; `admin` and `staff` read the three
+ * without a panel role can neither read nor change a mail's texts; `admin` and `staff` read the four
  * mails and change their texts — and nothing else: not the key, not who changed it. Every change
  * leaves one audit_log row with the texts before and after, under the person who made it.
  *
@@ -73,9 +73,9 @@ afterEach(restore)
 afterAll(restore)
 
 describe('email_templates — the seed', () => {
-  it('holds the three client mails, as a migration wrote them', () => {
+  it('holds the three client mails and the ready message after a trip, as the migrations wrote them', () => {
     expect(sql(`select string_agg(key, ',' order by key) || ' ' || count(*) filter (where updated_by is null) from public.email_templates`))
-      .toBe('deposit_confirmed_angler,deposit_link_angler,inquiry_received_angler 3')
+      .toBe('after_trip_message,deposit_confirmed_angler,deposit_link_angler,inquiry_received_angler 4')
   })
 })
 
@@ -90,7 +90,7 @@ describe('email_templates — without a panel role', () => {
     expect((await anon.from('email_templates').delete().eq('key', KEY)).error?.code).toBe(DENIED)
 
     expect(stored('heading')).toBe(heading)
-    expect(sql(`select count(*) from public.email_templates`)).toBe('3')
+    expect(sql(`select count(*) from public.email_templates`)).toBe('4')
   })
 
   it('RED: a signed-in account without a panel role reads no row and changes none', async () => {
@@ -109,18 +109,18 @@ describe('email_templates — without a panel role', () => {
     expect((await client.from('email_templates').delete().eq('key', KEY)).error?.code).toBe(DENIED)
 
     expect(stored('heading')).toBe(heading)
-    expect(sql(`select count(*) from public.email_templates`)).toBe('3')
+    expect(sql(`select count(*) from public.email_templates`)).toBe('4')
     expect(auditRows()).toBe('[]')
   })
 })
 
 describe('email_templates — the panel roles', () => {
-  it.each(['admin', 'staff'] as const)('%s reads the three mails and changes a text; the change is stamped and audited', async (role) => {
+  it.each(['admin', 'staff'] as const)('%s reads the four texts and changes a text; the change is stamped and audited', async (role) => {
     const { client, id } = await signedIn(role)
     const before = stored('heading')
 
     const read = await client.from('email_templates').select('key').order('key')
-    expect(read.data?.map(r => r.key)).toEqual(['deposit_confirmed_angler', 'deposit_link_angler', 'inquiry_received_angler'])
+    expect(read.data?.map(r => r.key)).toEqual(['after_trip_message', 'deposit_confirmed_angler', 'deposit_link_angler', 'inquiry_received_angler'])
 
     const write = await client.from('email_templates').update({ heading: `Thanks from ${role}` }).eq('key', KEY).select('key, heading, updated_by')
     expect(write.error).toBeNull()
@@ -152,7 +152,7 @@ describe('email_templates — the panel roles', () => {
 
     expect((await client.from('email_templates').insert({ key: 'new_mail', subject: 's', heading: 'h', body: 'b' })).error?.code).toBe(DENIED)
     expect((await client.from('email_templates').delete().eq('key', KEY)).error?.code).toBe(DENIED)
-    expect(sql(`select count(*) from public.email_templates`)).toBe('3')
+    expect(sql(`select count(*) from public.email_templates`)).toBe('4')
   })
 
   it('a save that changes nothing leaves no audit row and keeps the old stamp', async () => {
