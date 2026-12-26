@@ -8,7 +8,9 @@ import { Counter, FieldLabel, Hint, RED, SelectInput, TextArea, TextInput } from
 import { ArticleBody } from '@/components/blog/article-body'
 import { saveBlogPost, setBlogPostStatus } from '@/actions/blog'
 import { COUNTRIES } from '@fa/db/shared/countries'
+import { findDroppedHtml } from '@fa/db/shared/blog/dropped-html'
 import {
+  BLOCKS_CHEAT_SHEET,
   BlogPostPayloadSchema,
   CATEGORY_MAX,
   DESCRIPTION_MAX,
@@ -16,28 +18,11 @@ import {
   PUBLISH_FIELD_LABELS,
   SEO_TITLE_MAX,
   TITLE_MAX,
-  findDroppedHtml,
   suggestBlogSlug,
   type BlogPostPayload,
   type BlogStatus,
   type PublishField,
-} from '@/lib/blog/editor'
-
-// ─── Block cheat-sheet ────────────────────────────────────────────────────────
-
-const CHEAT_SHEET = `:::warning
-A red-tinted callout. Text inside is Markdown.
-:::
-
-:::info
-A calmer note.
-:::
-
-:::stat{value="15 kg" label="per person"}
-The note under the number.
-:::
-
-::photo{src="/fish_catalog/cod.png" alt="Atlantic cod" caption="Optional caption."}`
+} from '@fa/db/shared/blog/editor'
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -308,7 +293,7 @@ export function BlogPostForm({ postId, initialValues, initialStatus, initialPubl
           <p className="mt-2 text-xs" style={{ color: 'rgba(10,46,77,0.55)' }}>
             Plain Markdown works as it is: <code>## heading</code>, <code>**bold**</code>, lists, links, tables. On top of it:
           </p>
-          <pre className="mt-2 p-3 rounded-2xl text-xs overflow-x-auto" style={{ background: 'rgba(10,46,77,0.05)' }}>{CHEAT_SHEET}</pre>
+          <pre className="mt-2 p-3 rounded-2xl text-xs overflow-x-auto" style={{ background: 'rgba(10,46,77,0.05)' }}>{BLOCKS_CHEAT_SHEET}</pre>
         </details>
 
         <div className="grid lg:grid-cols-2 gap-6 items-start">

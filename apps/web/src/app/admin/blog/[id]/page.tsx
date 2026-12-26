@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BlogPostForm } from '@/components/admin/blog-post-form'
 import { getBlogPostForAdmin, listGuideOptionsForBlog } from '@fa/db/blog-admin'
-import type { BlogStatus } from '@/lib/blog/editor'
+import type { BlogStatus } from '@fa/db/shared/blog/editor'
 import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export default async function EditBlogPostPage({

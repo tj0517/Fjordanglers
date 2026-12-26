@@ -175,12 +175,13 @@ empty string = computed as before (`region`, `min/max_days`, `max_anglers_per_gu
 Migration `20261012000000_add_testimonials.sql`. One row = one quote from a client:
 copied from Trustpilot, or sent to FA directly (often with a photo that is not on
 Trustpilot). `reviews` cannot hold these — it needs an inquiry and a link token. Edited in
-`/admin/testimonials`; shown by the banner in FA-1.69.
+`/admin/testimonials` and, since FA-A.39, in the new panel's Reviews (`/reviews`), both through
+`@fa/db/testimonials-write`; shown by the banner in FA-1.69.
 
 ```
 testimonials (id, quote, author_name, author_country, trip_country, rating, photo_url,
               source, source_url, consent_confirmed_at, consent_note, is_active,
-              sort_order, created_at, updated_at)
+              sort_order, inquiry_id, created_at, updated_at)
 ```
 
 `source ∈ trustpilot | direct` (CHECK). `author_country` is ISO alpha-2, as
@@ -188,6 +189,10 @@ testimonials (id, quote, author_name, author_country, trip_country, rating, phot
 `experience_pages.country` holds it on prod — NULL = a general testimonial. `photo_url`
 points into the existing `guide-photos` bucket, folder `testimonials/` (O-47 a).
 `consent_note` is internal and never leaves the server.
+`inquiry_id` (FA-A.39, migration `20261226110000_fa_a39_testimonial_client.sql`) says which client the
+review is about, for the panel only: optional, and no public read names it. Deleting the inquiry
+leaves the review without a client (`ON DELETE SET NULL`). `photo_layout` follows the photo's shape
+when a photo is uploaded in the new panel, and stays while the photo stays.
 
 | Rule | Enforced by |
 |---|---|
@@ -212,6 +217,7 @@ service role on the server only — the data layer and the admin actions behind
 ### Added in FA-1.83 — `blog_posts` (blog articles)
 Migration `20261110000000_add_blog_posts.sql`. One row = one article; before, an article was
 an entry in `src/lib/blog-data.ts` plus a JSX component, and publishing meant a deploy.
+Since FA-A.39 both panels write it through `@fa/db/blog-write`.
 The Norway article is the first row (data migration `20261110010000_…`, applied before the
 code that reads the table). Written in the admin editor from FA-1.84; read by `/blog`,
 `/blog/[slug]`, the sitemap and the hubs' article links.

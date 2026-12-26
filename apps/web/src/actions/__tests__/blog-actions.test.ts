@@ -29,9 +29,10 @@ vi.mock('next/cache', () => ({
 // The table only takes an `https://` image address (`blog_posts_image_url_shape`), and the local
 // Storage URL is http://127.0.0.1 — so the action sees a production-shaped project URL here. The
 // database it writes to is still the local one.
-vi.mock('@/lib/env', () => ({
-  env: { NEXT_PUBLIC_SUPABASE_URL: 'https://fa184.supabase.co' },
-}))
+vi.mock('@fa/db/env', async importOriginal => {
+  const { env } = await importOriginal<typeof import('@fa/db/env')>()
+  return { env: { ...env, NEXT_PUBLIC_SUPABASE_URL: 'https://fa184.supabase.co' } }
+})
 
 const ACCOUNTS = {
   admin:  { email: 'admin@seed.test',  password: 'seed-admin-password-2026' },
@@ -81,7 +82,7 @@ import { saveBlogPost, setBlogPostStatus } from '@/actions/blog'
 import { UnauthorizedError } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import { getBlogPost, getBlogPosts } from '@fa/db/queries'
-import { blogConstraintMessage, type BlogPostPayload } from '@/lib/blog/editor'
+import { blogConstraintMessage, type BlogPostPayload } from '@fa/db/shared/blog/editor'
 
 const ADMIN_ID = '9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a01'
 const svc = () => createServiceClient()
@@ -177,7 +178,7 @@ describe('the life of a post', () => {
     expect(published).toMatchObject({ success: true, status: 'published' })
     expect((await getBlogPost('fa184-life'))?.title).toBe('FA-1.84 fa184-life')
     expect((await getBlogPosts()).some(p => p.slug === 'fa184-life')).toBe(true)
-    expect(h.revalidateTag).toHaveBeenCalledWith('blog', {})
+    expect(h.revalidateTag).toHaveBeenCalledWith('blog', { expire: 0 })
     expect(h.revalidatePath).toHaveBeenCalledWith('/blog')
     expect(h.revalidatePath).toHaveBeenCalledWith('/blog/fa184-life')
     expect(h.revalidatePath).toHaveBeenCalledWith('/sitemap.xml')
@@ -189,7 +190,7 @@ describe('the life of a post', () => {
     await setBlogPostStatus(id, 'draft')
     expect(await getBlogPost('fa184-life')).toBeNull()
     expect((await getBlogPosts()).some(p => p.slug === 'fa184-life')).toBe(false)
-    expect(h.revalidateTag).toHaveBeenCalledWith('blog', {}) // an unpublish is refreshed too
+    expect(h.revalidateTag).toHaveBeenCalledWith('blog', { expire: 0 }) // an unpublish is refreshed too
 
     // The date survives an unpublish and is not restamped by the next publication.
     await setBlogPostStatus(id, 'published')
@@ -205,7 +206,7 @@ describe('the life of a post', () => {
     const edited = await saveBlogPost(id, complete('fa184-edit', { status: 'published', title: 'New headline' }))
     expect(edited).toMatchObject({ success: true })
     expect((await getBlogPost('fa184-edit'))?.title).toBe('New headline')
-    expect(h.revalidateTag).toHaveBeenCalledWith('blog', {})
+    expect(h.revalidateTag).toHaveBeenCalledWith('blog', { expire: 0 })
   })
 })
 

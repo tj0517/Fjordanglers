@@ -3,9 +3,9 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import ImageUpload from '@/components/admin/image-upload'
-import { createTestimonial, updateTestimonial, type TestimonialPayload } from '@/actions/testimonials'
+import { createTestimonial, updateTestimonial } from '@/actions/testimonials'
 import { COUNTRIES } from '@fa/db/shared/countries'
-import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
+import { CLIENT_COUNTRIES, QUOTE_MAX, type TestimonialPayload } from '@fa/db/shared/testimonials'
 
 // ─── Design-system micro-components (as in knowledge-form) ───────────────────
 
@@ -72,7 +72,7 @@ function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
-type TestimonialFormValues = TestimonialPayload & {
+type TestimonialFormValues = Required<Omit<TestimonialPayload, 'inquiry_id'>> & {
   /** When consent was recorded, for the line under the checkbox. */
   consent_confirmed_at: string | null
 }
@@ -82,8 +82,6 @@ interface TestimonialFormProps {
   testimonialId?: string
   initialValues: TestimonialFormValues
 }
-
-const QUOTE_MAX = 1000
 
 /**
  * The two ways the banner can show a client photo (FA-1.71). A landscape shot belongs in the
@@ -99,7 +97,6 @@ const PHOTO_LAYOUT_HINTS = {
   horizontal: 'A strip above the quote — for a landscape photo.',
   vertical:   'Beside the quote, full height of the card — for a portrait photo.',
 }
-const CLIENT_COUNTRIES = ANGLER_COUNTRIES.filter(c => c.code !== 'ZZ')
 
 // ─── Component ────────────────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 /**
- * The rules of the blog editor (FA-1.84) — pure: no I/O, no React, safe to import from the form
- * (client) and from the server action alike. The database enforces the same rules
+ * The rules of the blog editor (FA-1.84), for both panels (FA-A.39) — pure: no I/O, no React, safe to
+ * import from a form (client) and from the shared write (`blog-write.ts`) alike. The database enforces the same rules
  * (`supabase/migrations/20261110000000_add_blog_posts.sql`); this module gives the author a readable
  * message first, and the action re-checks everything on the server — the client's counters are a
  * convenience, never the guard.
@@ -10,13 +10,9 @@
  */
 
 import { z } from 'zod'
-import { unified } from 'unified'
-import remarkParse from 'remark-parse'
-import remarkGfm from 'remark-gfm'
-import remarkDirective from 'remark-directive'
-import type { Root, RootContent } from 'mdast'
-import { COUNTRIES } from '@fa/db/shared/countries'
-import { isValidBlogSlug } from '@fa/db/shared/blog/post'
+import { isWaitingUpload } from '../content-photos'
+import { COUNTRIES } from '../countries'
+import { isValidBlogSlug } from './post'
 
 export const SEO_TITLE_MAX = 60
 export const DESCRIPTION_MAX = 155
@@ -28,6 +24,21 @@ export const IMAGE_ALT_MAX = 300
 
 const BLOG_STATUSES = ['draft', 'published'] as const
 export type BlogStatus = (typeof BLOG_STATUSES)[number]
+
+/** What the form shows under "Blocks you can use". */
+export const BLOCKS_CHEAT_SHEET = `:::warning
+A red-tinted callout. Text inside is Markdown.
+:::
+
+:::info
+A calmer note.
+:::
+
+:::stat{value="15 kg" label="per person"}
+The note under the number.
+:::
+
+::photo{src="/fish_catalog/cod.png" alt="Atlantic cod" caption="Optional caption."}`
 
 // ─── Slug ─────────────────────────────────────────────────────────────────────
 
@@ -131,9 +142,11 @@ export function blogConstraintMessage(dbMessage: string): string | null {
  * The hero image: a file the editor uploaded to `guide-photos/blog/` (tj O-50 a), or a site path
  * such as `/fish_catalog/salmon.png` — the Norway article already uses one, and a post must stay
  * editable without a re-upload. Anything else (another host, `data:`, `javascript:`, `//host`) is
- * refused; the table's `blog_posts_image_url_shape` is the second line.
+ * refused; the table's `blog_posts_image_url_shape` is the second line. So is a file still waiting to
+ * be checked (`content-photos.ts`).
  */
 export function isBlogImageUrl(value: string, supabaseUrl: string): boolean {
+  if (isWaitingUpload(value)) return false
   if (/^\/(?!\/)/.test(value)) return !value.includes('..') && !value.includes('\\')
   try {
     const prefix = new URL('/storage/v1/object/public/guide-photos/blog/', supabaseUrl).href
@@ -178,24 +191,3 @@ export const BlogPostPayloadSchema = z.object({
 })
 
 export type BlogPostPayload = z.input<typeof BlogPostPayloadSchema>
-
-// ─── Raw HTML in the body ─────────────────────────────────────────────────────
-
-const htmlParser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective)
-
-/**
- * The raw HTML the public renderer drops (`skipHtml`): the tags an author pasted from a web page
- * or an e-mail. Found by parsing the body the way the renderer does, so `<` inside a code span or
- * a fenced block, and an autolink like `<https://…>`, are not reported — they are not removed.
- * Returns each tag once, at most 5, as written.
- */
-export function findDroppedHtml(markdown: string): string[] {
-  const found: string[] = []
-  const walk = (node: Root | RootContent): void => {
-    if (node.type === 'html') found.push(node.value.trim())
-    if ('children' in node) node.children.forEach(walk)
-  }
-  walk(htmlParser.parse(markdown))
-  const tags = found.flatMap(v => v.match(/<\/?[a-zA-Z][^>]*>/g) ?? [])
-  return [...new Set(tags)].slice(0, 5)
-}

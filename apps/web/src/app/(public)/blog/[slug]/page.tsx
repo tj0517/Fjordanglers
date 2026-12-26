@@ -3,14 +3,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getArticleRelated, getBlogPost, getLatestBlogPosts } from '@fa/db/queries'
 import { absoluteImageUrl, buildArticleJsonLd, buildBlogBreadcrumbJsonLd, formatPostDate } from '@fa/db/shared/blog/post'
-import { extractArticleFaq, extractSections } from '@/lib/blog/article-markdown'
+import { extractArticleFaq } from '@/lib/blog/article-markdown'
 import { buildFaqPageJsonLd } from '@/lib/seo/faq-jsonld'
 import { serializeJsonLd } from '@/lib/seo/offer-jsonld'
-import { ArticleBody } from '@/components/blog/article-body'
-import { ArticleCard, PostPills } from '@/components/blog/article-card'
+import { ArticleCard } from '@/components/blog/article-card'
 import { ArticleHubCta } from '@/components/blog/article-hub-cta'
-import { BlogImage } from '@/components/blog/article-blocks'
-import { TableOfContents } from '@/components/blog/table-of-contents'
+import { ArticleContent, ArticleHero } from '@/components/blog/article-view'
 import ArticleRelated from '@/components/blog/article-related'
 import { HeadingLink, MUTED, NAVY, SectionHeading, CREAM } from '@/components/site/ui'
 import { SITE_URL } from '@fa/db/shared/site'
@@ -79,7 +77,6 @@ export default async function BlogPostPage({ params }: Props) {
   const post = await getBlogPost(slug)
   if (post == null) notFound()
 
-  const sections = extractSections(post.bodyMd)
   const faq = extractArticleFaq(post.bodyMd)
   const faqJsonLd = faq == null ? null : buildFaqPageJsonLd(faq.entries.map(entry => ({ question: entry.question, answer: entry.answerText })))
   const [related, latest] = await Promise.all([getArticleRelated({ country: post.country }), getLatestBlogPosts(4)])
@@ -98,7 +95,7 @@ export default async function BlogPostPage({ params }: Props) {
       {/* The nav is fixed and this page has no photo hero behind it: 72 px for the bar, 32 px of air. */}
       <main className="mx-auto flex flex-col gap-[72px] px-6 pt-[104px]" style={{ maxWidth: 1200 }}>
         {/* ── Hero ─────────────────────────────────────────────────── */}
-        <section data-block="article-hero" className="flex flex-col gap-7">
+        <ArticleHero post={post}>
           <nav aria-label="Breadcrumb" className="f-body flex flex-wrap items-center gap-2 text-[14px]">
             <Link href="/" style={crumbStyle}>Home</Link>
             <Chevron />
@@ -114,48 +111,23 @@ export default async function BlogPostPage({ params }: Props) {
             <Chevron />
             <span aria-current="page" style={{ color: NAVY }}>{post.title}</span>
           </nav>
-
-          <div className="flex flex-wrap items-center gap-x-14 gap-y-9">
-            <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-5">
-              <span className="flex flex-wrap gap-1.5"><PostPills post={post} tone="cream" /></span>
-              <h1
-                className="f-display"
-                style={{ margin: 0, fontWeight: 700, fontSize: 'clamp(36px, 4.6vw, 56px)', lineHeight: 1.05, letterSpacing: '-.02em', color: NAVY }}
-              >
-                {post.title}
-              </h1>
-              <p className="f-body m-0 text-[19px]" style={{ lineHeight: 1.55, color: MUTED }}>{post.description}</p>
-              <p className="f-body m-0 flex flex-wrap items-center gap-x-[14px] gap-y-1.5 text-[14.5px]" style={{ color: MUTED }}>
-                <span style={{ fontWeight: 600, color: NAVY }}>FjordAnglers</span>
-                <span>{formatPostDate(post.publishedAt)}</span>
-                <span>{post.readMinutes} min read</span>
-              </p>
-            </div>
-            <div className="relative min-w-0 flex-[1_1_420px] overflow-hidden" style={{ borderRadius: 20, aspectRatio: '5 / 4' }}>
-              <BlogImage src={post.imageUrl} alt={post.imageAlt} priority fetchPriority="high" sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
-            </div>
-          </div>
-        </section>
+        </ArticleHero>
 
         {/* ── Contents + article ───────────────────────────────────── */}
-        <div className="flex flex-col gap-10 lg:flex-row lg:gap-[72px]">
-          {sections.length > 0 && <TableOfContents sections={sections} />}
-          <article className="flex min-w-0 max-w-[760px] flex-[1_1_0] flex-col gap-6">
-            <ArticleBody markdown={post.bodyMd} country={post.country} />
-            <div
-              className="flex flex-wrap items-center justify-between gap-4"
-              style={{ padding: 24, marginTop: 16, borderRadius: 16, background: CREAM }}
-            >
-              <p className="f-body m-0 flex flex-col gap-1">
-                <span style={{ fontSize: 16, fontWeight: 700, color: NAVY }}>Written by FjordAnglers</span>
-                <span style={{ fontSize: '14.5px', color: MUTED }}>
-                  Published {formatPostDate(post.publishedAt)}
-                  {updated && ` · Updated ${formatPostDate(post.updatedAt)}`}
-                </span>
-              </p>
-            </div>
-          </article>
-        </div>
+        <ArticleContent bodyMd={post.bodyMd} country={post.country}>
+          <div
+            className="flex flex-wrap items-center justify-between gap-4"
+            style={{ padding: 24, marginTop: 16, borderRadius: 16, background: CREAM }}
+          >
+            <p className="f-body m-0 flex flex-col gap-1">
+              <span style={{ fontSize: 16, fontWeight: 700, color: NAVY }}>Written by FjordAnglers</span>
+              <span style={{ fontSize: '14.5px', color: MUTED }}>
+                Published {formatPostDate(post.publishedAt)}
+                {updated && ` · Updated ${formatPostDate(post.updatedAt)}`}
+              </span>
+            </p>
+          </div>
+        </ArticleContent>
 
         <ArticleRelated related={related} country={post.country} />
         <ArticleHubCta hub={related.hub} country={post.country} />

@@ -15,7 +15,7 @@
  */
 
 import { MAX_BRIEF_DAYS, SKILL_CHOICES } from '@fa/core/inquiries/brief'
-import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
+import { ANGLER_COUNTRIES } from '@fa/db/shared/angler-countries'
 import { type InquiryQuestion, type WizardAnswers, type WizardErrors, type WizardStep } from './wizard-state'
 import { FORM_STEPS } from '@/lib/forms/form-steps'
 import { Field, PhoneInput, SelectField } from '@/components/forms/fields'

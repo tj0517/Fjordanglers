@@ -9,14 +9,14 @@ import {
   DESCRIPTION_MAX,
   SEO_TITLE_MAX,
   blogConstraintMessage,
-  findDroppedHtml,
   isBlogImageUrl,
   missingForPublish,
   missingForPublishMessage,
   slugLockedFor,
   suggestBlogSlug,
-} from '@/lib/blog/editor'
-import { isValidBlogSlug } from '@fa/db/shared/blog/post'
+} from './editor'
+import { findDroppedHtml } from './dropped-html'
+import { isValidBlogSlug } from './post'
 
 const valid = {
   title: 'Fishing in Norway', slug: 'fishing-in-norway', seo_title: 'Fishing in Norway', description: 'A guide.',
@@ -99,6 +99,10 @@ describe('isBlogImageUrl', () => {
     expect(isBlogImageUrl('data:image/png;base64,AAAA', base)).toBe(false)
     expect(isBlogImageUrl('javascript:alert(1)', base)).toBe(false)
     expect(isBlogImageUrl('/a/../b.png', base)).toBe(false)
+  })
+
+  it('RED: refuses a file nobody has opened yet', () => {
+    expect(isBlogImageUrl(`${base}/storage/v1/object/public/guide-photos/blog/upload/0b1c.jpg`, base)).toBe(false)
   })
 })
 

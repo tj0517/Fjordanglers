@@ -1,5 +1,5 @@
 /**
- * The public addresses of pages (FA-A.30) and guide profiles (FA-A.33) by id — for the site's refresh route, which is told ids and
+ * The public addresses of pages (FA-A.30), guide profiles (FA-A.33) and articles (FA-A.39) by id — for the site's refresh route, which is told ids and
  * decides the addresses itself. No access check: the route has checked the shared secret first.
  * Server only.
  */
@@ -21,4 +21,11 @@ export async function guidePathById(id: string): Promise<string | null> {
   const { data, error } = await createServiceClient().from('guides').select('slug').eq('id', id).maybeSingle()
   if (error != null) throw new Error(`[guidePathById] ${error.message}`)
   return data == null ? null : guideProfilePath(data)
+}
+
+/** An article's slug, whatever its state. Null when there is no such post. Throws on a failed read. */
+export async function blogSlugById(id: string): Promise<string | null> {
+  const { data, error } = await createServiceClient().from('blog_posts').select('slug').eq('id', id).maybeSingle()
+  if (error != null) throw new Error(`[blogSlugById] ${error.message}`)
+  return data?.slug ?? null
 }

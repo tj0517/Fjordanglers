@@ -1,7 +1,7 @@
 /**
  * Where the angler lives — ISO 3166-1 alpha-2, stored in `inquiries.angler_country`.
  *
- * Not to be confused with `packages/db/src/shared/countries.ts`, which lists the **destinations** FA sells
+ * Not to be confused with `./countries.ts`, which lists the **destinations** FA sells
  * by name. This one is about the customer, and the code is what the guide dashboard and the
  * admin card already read (`COUNTRY_FLAG` keys there are alpha-2).
  *

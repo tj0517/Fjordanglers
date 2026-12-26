@@ -41,7 +41,7 @@ import { Field, PhoneInput, PillPick, SelectField, TextInput } from '@/component
 import { FormSteps, navOffset } from '@/components/forms/form-steps'
 import { X } from 'lucide-react'
 import { FORM_STEPS, errorsOnStep, stepFields, type StepField } from '@/lib/forms/form-steps'
-import { ANGLER_COUNTRIES } from '@/lib/angler-countries'
+import { ANGLER_COUNTRIES } from '@fa/db/shared/angler-countries'
 import { firstTouchInquiryFields } from '@/lib/first-touch'
 import { getStoredGclid } from '@/lib/gclid'
 import { trackSubmitLeadForm } from '@/lib/gtag'
