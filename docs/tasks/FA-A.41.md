@@ -104,6 +104,12 @@ supabase db diff --local   # diff pusty
 - 2026-12-25 · Gotowość liczy się przy każdym otwarciu ekranu i nie jest nigdzie zapisywana, więc nie może się zestarzeć.
 - 2026-12-25 · Na dziś w bazie nie ma żadnego cennika przewodnika, więc na starcie wszystkie kraje będą „Not ready”. To poprawny wynik, nie błąd.
 - 2026-12-25 · `depends_on` FA-A.40, bo porównanie krajów pokazuje zarobek i wydatki na reklamy.
+- 2026-12-26 · Bez migracji: odczyt proda pokazał, że wszystko liczy się z istniejących danych. Odrzucone: tabela lub widok z gotowością kraju, bo mogłyby się zestarzeć.
+- 2026-12-26 · Strona kraju to cel przekierowania adresu kraju z listy `page-moves.ts` albo strona huba. Odrzucone: wpisanie `/iceland/trips` na sztywno w regule.
+- 2026-12-26 · Strona oferty liczy się tylko przy aktywnej ofercie, bo inaczej adres nic nie pokazuje; na prodzie dziś nie ma takiego przypadku. Odrzucone: sama flaga widoczności.
+- 2026-12-26 · Wspólny odczyt tabeli Ads jest nieeksportowany, a obie funkcje nad nim sprawdzają rolę same (`requireOwner()` / `requireStaff()`). Odrzucone: drugie zapytanie z własną definicją.
+- 2026-12-26 · Gotowa wiadomość z „Ask for a review” ma własny adres (`?message=review`) i własną funkcję na regule listy. Odrzucone: poluzowanie `readAfterTripMessage()`, bo zmieniłoby działanie Opieki.
+- 2026-12-26 · Jedna opinia na klienta, także gdy ta sama jest w Reviews i w starym formularzu. Odrzucone: suma wierszy obu tabel.
 
 ## Notatki z realizacji
 

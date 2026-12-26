@@ -10,7 +10,7 @@ import { TRUSTPILOT_PROFILE_URL } from '@fa/db/shared/site'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import type { ChannelConfig } from '../channels/config'
 import { sendCardReply } from '../messages/card-reply'
-import { afterTripText, readAfterTripMessage } from './after-trip'
+import { afterTripText, readAfterTripMessage, readReviewMessage } from './after-trip'
 import { readInquiryCard } from './card'
 import { addDays } from './care'
 import { warsawToday } from './dates'
@@ -65,6 +65,40 @@ describe('when it opens', () => {
     expect(await readAfterTripMessage(db, over)).toContain('Hi Jo,')
     await db.rpc('care_mark_done', { p_inquiry_id: over, p_actor: STAFF, p_contact: 'after_trip' })
     expect(await readAfterTripMessage(db, over)).toBeNull()
+  })
+})
+
+describe('for a click in "Ask for a review" (FA-A.41)', () => {
+  const tick = (id: string) => db.rpc('care_mark_done', { p_inquiry_id: id, p_actor: STAFF, p_contact: 'after_trip' })
+
+  it('also when the contact was ticked without the link; sending it then notes the link', async () => {
+    const id = await trip(2)
+    await tick(id)
+    expect(await readAfterTripMessage(db, id)).toBeNull()
+    const text = await readReviewMessage(db, id)
+    expect(text).toContain(TRUSTPILOT_PROFILE_URL)
+    const ticked = await contactOf(id)
+    await send(id, text!)
+    expect(await typesOf(id)).toContain('review.link_sent')
+    expect(await contactOf(id)).toEqual(ticked)
+  })
+
+  it('RED: not before the end, not for a trip from before "Opieka", not after a full refund, not after a review', async () => {
+    const [ahead, refunded, reviewed, pasted] = [await trip(-5), await trip(2), await trip(2), await trip(2)]
+    const { ids: [old], remove } = await createTestInquiries([{ row: { status: 'completed', stage_reached: 'deposit_paid', deposit_paid_at: '2026-01-10T10:00:00Z', angler_name: 'Jo Example' } }])
+    cleanUp.push(remove)
+    for (const id of [old, refunded, reviewed, pasted]) expect(await readReviewMessage(db, id)).toContain('Hi Jo,')
+    const quote = `After trip test ${randomUUID()}`
+    cleanUp.unshift(async () => { await db.from('testimonials').delete().eq('quote', quote) })
+    const writes = await Promise.all([
+      db.from('inquiry_care').insert({ inquiry_id: old, predates_care: true }),
+      db.from('inquiries').update({ deposit_amount_cents: 10000, deposit_currency: 'EUR', deposit_eur_rate: 1, deposit_eur_rate_at: '2026-01-08T10:00:00Z' }).eq('id', refunded),
+      db.from('reviews').insert({ inquiry_id: reviewed, token: randomUUID(), submitted_at: new Date().toISOString() }),
+      db.from('testimonials').insert({ quote, author_name: 'Jo', source: 'direct', is_active: false, inquiry_id: pasted }),
+    ])
+    const refund = await db.from('deposit_refunds').insert({ inquiry_id: refunded, amount_cents: 10000, currency: 'EUR', refunded_on: TODAY, marked_by: STAFF })
+    expect([...writes, refund].map(w => w.error)).toEqual([null, null, null, null, null])
+    for (const id of [ahead, old, refunded, reviewed, pasted, randomUUID()]) expect(await readReviewMessage(db, id)).toBeNull()
   })
 })
 

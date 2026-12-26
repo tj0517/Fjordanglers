@@ -171,6 +171,21 @@ export interface AdsRows {
   campaigns: Map<string, AdCountry>
 }
 
+/** What "Compare" on Destinations shows of a row of Ads (FA-A.41): figures of a country, nothing of a campaign or a client. */
+export interface CountryFigures { country: AdCountry; inquiries: number; bookings: number; earnedCents: number; spendCents: number }
+
+/** Every country in the order of Ads, zeros where Ads has no row; "Not assigned" belongs to no country and stays in Ads. */
+export function countryFigures(rows: AdsRow[]): { rows: CountryFigures[]; noRate: number } {
+  const own = rows.filter(r => r.country != null)
+  return {
+    rows: AD_COUNTRIES.map(country => {
+      const row = own.find(r => r.country === country)
+      return { country, inquiries: row?.inquiries ?? 0, bookings: row?.bookings ?? 0, earnedCents: row?.earnedCents ?? 0, spendCents: row?.spend.cents ?? 0 }
+    }),
+    noRate: own.reduce((sum, r) => sum + r.noRate + r.spend.noRate, 0),
+  }
+}
+
 const perBooking = (cents: number, bookings: number) => (bookings === 0 ? null : Math.round(cents / bookings))
 
 export function computeAds(rows: AdsRows, period: DayRange): AdsRow[] {
