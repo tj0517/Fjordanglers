@@ -6,6 +6,7 @@ import type { LandingRefs } from '@fa/db/shared/landing/page'
 import { getHubCountries, getHubForSlug } from '@fa/db/shared/destinations'
 import { currencySymbol, formatCents } from '@fa/db/shared/format-price'
 import { landingPhotoUrl } from '@fa/db/shared/landing/photo'
+import { PANEL_URL } from '@fa/db/shared/site'
 import { Eyebrow, INK, NAVY, ON_DARK } from '@/components/site/ui'
 
 /** The inquiry form's anchor: the page's CTA, the trip cards and the v2 bottom bar point at it. */
@@ -41,6 +42,18 @@ export type SectionContext = {
 /** '' and whitespace-only count as empty: an empty field is never drawn (PAGES.md). */
 export function has(value: string | null | undefined): value is string {
   return value != null && value.trim() !== ''
+}
+
+/**
+ * A card's link. In a preview a page of the same hub opens as its preview: the page may still be hidden,
+ * and its public address is a 404 then (FA-7.25). With a signed link, which opens one page only (FA-A.30),
+ * the way leads back through the panel: it signs the next page, for staff alone.
+ */
+export function cardHref(ctx: SectionContext, href: string | null): string | null {
+  if (href == null || !ctx.preview) return href
+  const hub = ctx.pageSlug.split('/')[0]
+  if (!new RegExp(`^/${hub}/[a-z0-9-]+$`).test(href)) return href
+  return ctx.previewLink != null ? `${PANEL_URL}/pages/preview?path=${encodeURIComponent(href)}` : `${href}/preview`
 }
 
 /** A photo field of an item → its public URL, or null. */

@@ -22,7 +22,7 @@ import { REVIEWS_ANCHOR, has, moneyText, type SectionContext } from './shared'
 type Summary = OfferSummaryData['items'][number]
 
 /** The three points under the button of every price box: the one place they are written. */
-export const PRICE_BOX_POINTS = [
+const PRICE_BOX_POINTS = [
   'Free, non-binding inquiry',
   'Reply within 24 h, personalised offer in a few days',
   'Deposit only after your guide confirms the date',

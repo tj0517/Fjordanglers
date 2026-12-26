@@ -242,6 +242,20 @@ describe('the map of a country hub (FA-7.25)', () => {
     expect(follows(map, screen.getByText('Day Trips'))).toBe(true)
   })
 
+  it('in an admin’s preview a card opens the preview of its page, which may be hidden', () => {
+    const hrefs = () => screen.getAllByRole('link', { name: 'View trip' }).map(a => a.getAttribute('href'))
+    render(<LandingPageView page={{ ...page([choose()]), slug: 'trips' }} preview />)
+    expect(hrefs()).toEqual(['/iceland/day-trips/preview'])
+    cleanup()
+    // Red: the public page keeps the public address.
+    render(<LandingPageView page={{ ...page([choose()]), slug: 'trips' }} />)
+    expect(hrefs()).toEqual(['/iceland/day-trips'])
+    cleanup()
+    // Opened with a signed one-page link: through the panel, which signs the next page for staff.
+    render(<LandingPageView page={{ ...page([choose()]), slug: 'trips' }} preview previewLink="signed" />)
+    expect(hrefs()).toEqual(['https://admin.fjordanglers.com/pages/preview?path=%2Ficeland%2Fday-trips'])
+  })
+
   it('red: no map on any other page', () => {
     render(<LandingPageView page={page([choose()])} />)
     expect(screen.queryByTestId('hub-map')).toBeNull()

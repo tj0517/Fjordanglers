@@ -22,7 +22,7 @@ import { SALMON_CTA, buttonClass } from '@/components/site/ui'
 import type { TripCardsData } from '@fa/db/shared/landing/section-types'
 import { HUB_MAPS } from '../hub-maps'
 import { ChooseOfferButton } from './offer-choice'
-import { INQUIRY_ANCHOR, SectionHead, galleryPhotos, has, moneyText, photoUrl, type SectionContext } from './shared'
+import { INQUIRY_ANCHOR, SectionHead, cardHref, galleryPhotos, has, moneyText, photoUrl, type SectionContext } from './shared'
 import { TripDayPopup } from './trip-day-popup'
 
 export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
@@ -45,6 +45,7 @@ export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
         <div className={`grid grid-cols-1 gap-x-5 gap-y-8 ${columns}`}>
           {cards.map((card, i) => {
             const offer = card.offer_id != null ? ctx.refs.offers[card.offer_id.toLowerCase()] : undefined
+            const linkHref = cardHref(ctx, card.link_href)
             const price = card.price_from_cents != null
               ? `From ${moneyText(card.price_from_cents, card.currency)}${has(card.price_unit) ? ` ${card.price_unit}` : ''}`
               : ''
@@ -52,10 +53,10 @@ export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
               ? null
               : offer != null
                 ? <ChooseOfferButton offerId={offer.id}>{card.cta_label}</ChooseOfferButton>
-                : card.link_href != null
+                : linkHref != null
                   ? (
                     <a
-                      href={card.link_href}
+                      href={linkHref}
                       className={`${buttonClass.primary} inline-flex min-h-[44px] flex-none items-center px-5 text-[14.5px] font-bold`}
                       style={{ borderRadius: 10, color: '#FFFFFF', background: SALMON_CTA, textDecoration: 'none' }}
                     >
@@ -77,7 +78,7 @@ export function renderTripCards(data: TripCardsData, ctx: SectionContext) {
                   species: has(card.species) ? [card.species] : [],
                   priceText: price,
                   guideName: plannedBy,
-                  href: offer != null ? `#${INQUIRY_ANCHOR}` : card.link_href,
+                  href: offer != null ? `#${INQUIRY_ANCHOR}` : linkHref,
                   tags: card.tags,
                   description: card.text,
                 }}
