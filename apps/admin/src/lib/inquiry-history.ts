@@ -19,6 +19,7 @@ const LABELS: Record<string, string> = {
   'guide.unassigned':                     'Guide detached',
   'trip.no_dates_allowed':                'No dates allowed: voucher',
   'guide.request_push_sent':              'Guide notified about the request',
+  'guide.offer_push_sent':                'Guide notified about the offer',
   'guide.request_reminded':               'Guide reminded about the request',
   'review.link_sent':                     'Review link sent',
   'incident.opened':                      'Problem added',

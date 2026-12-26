@@ -72,3 +72,7 @@ export const readOfferBriefOnSite = async (inquiryId: string, actorId: string): 
 /** The mail to the person who prepares the offer (FA-A.42). Throws when it did not go out, or did not answer in time. */
 export const mailOfferRequestFromSite = (inquiryId: string, requestId: string, actorId: string): Promise<void> =>
   callSite('/api/offer-request-email', { inquiryId, requestId, actorId }, 30_000)
+
+/** "Notify guide" (FA-M.24): the site holds the push keys and works out whom to tell what. Throws when no device was reached. */
+export const notifyGuideFromSite = (inquiryId: string, actorId: string): Promise<void> =>
+  callSite('/api/guide-offer-push', { inquiryId, actorId }, 20_000)

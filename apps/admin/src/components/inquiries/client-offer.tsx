@@ -9,6 +9,7 @@ import { finishOfferFile, openOfferFile, prepareOfferFile, removeOfferFile, setC
 import { Button, CARD, EYEBROW, ErrorText } from '@/components/ui/controls'
 import { momentText } from '@/lib/inquiry-list'
 import { useOpenFile } from '@/lib/use-open-file'
+import type { NoticeView } from '@/lib/offer-notice'
 import { useSave } from '@/lib/use-save'
 import { FileName } from './file-name'
 import { OfferFields } from './offer-fields'
@@ -18,11 +19,13 @@ import { OfferFields } from './offer-fields'
  * file. Replacing or removing it keeps the old one under "Previous files"; turning the marker off only
  * hides them. The guide never gets the file, only the fields confirmed under it (FA-A.36).
  */
-export function ClientOfferSection({ inquiryId, offer, reading, now }: {
+export function ClientOfferSection({ inquiryId, offer, reading, notice, now }: {
   inquiryId: string
   offer:     ClientOffer
   /** What was read from the current file; null without one. */
   reading:   OfferReadingView | null
+  /** Telling the guide about it (FA-M.24); null without a file. */
+  notice:    NoticeView | null
   now:       number
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -86,8 +89,8 @@ export function ClientOfferSection({ inquiryId, offer, reading, now }: {
               ? <><span className="text-muted">No file yet</span>{pick('Upload PDF or Word')}</>
               : <>{line(current)}<span className="flex gap-2">{pick('Replace')}<Button size="sm" disabled={busy} onClick={() => remove(current)}>Remove</Button></span></>}
           </div>
-          {current != null && reading != null && (
-            <OfferFields key={current.id} inquiryId={inquiryId} fileId={current.id} reading={reading} now={now} />
+          {current != null && reading != null && notice != null && (
+            <OfferFields key={current.id} inquiryId={inquiryId} fileId={current.id} reading={reading} notice={notice} now={now} />
           )}
           {previous.length > 0 && (
             <details>

@@ -16,6 +16,7 @@ import { Composer } from '@/components/inquiries/composer'
 import { History } from '@/components/inquiries/history'
 import { Summary } from '@/components/inquiries/summary'
 import { Thread } from '@/components/inquiries/thread'
+import { blockText, type NoticeView } from '@/lib/offer-notice'
 import { closedRequestsOf, eventText, eventWho } from '@/lib/inquiry-history'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
@@ -209,6 +210,7 @@ it('history: the fields of the client offer (FA-A.36)', () => {
     event('offer.field_ticked', { payload: { field: 'dates', value: true } }),
     event('offer.field_ticked', { payload: { field: 'dates', value: false } }),
     event('offer.published', { payload: { fields: ['dates', 'lodging'] } }),
+    event('guide.offer_push_sent', { payload: { guide_id: 'g', sent: 1 }, guideName: 'Kari Example' }),
   ].map(said)).toEqual([
     ['Reading the client offer file', null],
     ['Client offer file read', '9 of 11 fields'],
@@ -219,13 +221,14 @@ it('history: the fields of the client offer (FA-A.36)', () => {
     ['Client offer: field confirmed', 'Dates'],
     ['Client offer: field no longer confirmed', 'Dates'],
     ['Client offer confirmed for the guide', 'Dates · House'],
+    ['Guide notified about the offer', null],
   ])
 })
 
 describe('the client offer (FA-A.35)', () => {
   const file = (name: string) => ({ id: name, name, size: 1000, by: 'Krzysztof', at: '2026-12-23T13:10:00Z' })
-  const section = (offer: ClientOffer, reading: OfferReadingView | null = null) =>
-    renderToStaticMarkup(<ClientOfferSection inquiryId="a" offer={offer} reading={reading} now={NOW} />)
+  const section = (offer: ClientOffer, reading: OfferReadingView | null = null, notice: NoticeView = { reason: 'Confirm the offer first', link: null, last: null }) =>
+    renderToStaticMarkup(<ClientOfferSection inquiryId="a" offer={offer} reading={reading} notice={reading == null ? null : notice} now={NOW} />)
   const text = (html: string) => html.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|')
 
   it('off: only the checkbox, also when there are files', () => {
@@ -293,6 +296,36 @@ describe('the client offer (FA-A.35)', () => {
       const scan = text(shown({ state: 'no_text' }))
       expect(scan).toContain('This file has no text we can read. Fill in the fields or upload a version with text.')
       expect(scan).not.toContain('Try again')
+    })
+
+    describe('"Notify guide" (FA-M.24)', () => {
+      const LINK = 'https://www.fjordanglers.com/dashboard/clients/a'
+      const published = { at: '2026-12-23T13:10:00Z', thisFile: false }
+      const row = (notice: NoticeView, change: Partial<OfferReadingView> = { published }) =>
+        section({ on: true, current: file('Offer.pdf'), previous: [] }, reading(change, { area: { value: 'North', ticked: true } }), notice)
+      const notifyButton = (html: string) => /<button[^>]*>Notify guide</.exec(html)?.[0] ?? null
+
+      it('works: next to "Confirm", with the link and who was last to notify', () => {
+        const html = row({ reason: null, link: LINK, last: { at: '2026-12-23T14:02:00Z', by: 'Krzysztof' } })
+        expect(text(html)).toContain('|Confirm|Notify guide|Copy link|Last notified 23 Dec, 15:02 by Krzysztof|')
+        expect(notifyButton(html)).not.toMatch(/disabled=""/)
+      })
+      it.each([
+        ['offer_not_confirmed', 'Confirm the offer first', null], ['client_not_visible', 'The guide can&#x27;t see this client yet', null],
+        ['no_account', 'Kari has no account', null], ['notifications_off', 'Kari has notifications off', LINK],
+      ] as const)('%s: inactive, the reason beside it; the link only with notifications off', (blocked, reason, link) => {
+        const html = row({ reason: blockText(blocked, 'Kari'), link, last: null })
+        expect(notifyButton(html)).toMatch(/disabled=""/)
+        expect(text(html)).toContain(`|Confirm|Notify guide|${reason}|${link == null ? '' : 'Copy link|'}`)
+        expect(text(html).includes('Copy link')).toBe(link != null)
+        expect(html).not.toContain('Last notified')
+      })
+      it('while a new file is being read it is there without "Confirm"; while the first one is, not at all', () => {
+        const works: NoticeView = { reason: null, link: LINK, last: null }
+        const again = row(works, { state: 'reading', published })
+        expect([confirmButton(again), notifyButton(again) != null]).toEqual([null, true])
+        expect(notifyButton(row(works, { state: 'reading' }))).toBeNull()
+      })
     })
   })
 

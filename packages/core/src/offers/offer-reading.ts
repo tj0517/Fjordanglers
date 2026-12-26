@@ -172,9 +172,15 @@ export interface PublishedOffer { publishedAt: string; fields: PublishedOfferFie
  * (./../inquiries/guide-clients.ts).
  */
 export async function publishedOfferForInquiry(client: DbClient, inquiryId: string): Promise<PublishedOffer | null> {
+  return (await publishedOffersFor(client, [inquiryId])).get(inquiryId) ?? null
+}
+
+/** The same for several inquiries, in one query; an inquiry without a published offer is not in the map. */
+export async function publishedOffersFor(client: DbClient, inquiryIds: readonly string[]): Promise<Map<string, PublishedOffer>> {
+  if (inquiryIds.length === 0) return new Map()
   const { data, error } = await client.from('client_offer_publications')
-    .select('fields, published_at, inquiry:inquiries!inner(has_custom_offer)')
-    .eq('inquiry_id', inquiryId).is('ended_at', null).eq('inquiry.has_custom_offer', true).maybeSingle()
+    .select('inquiry_id, fields, published_at, inquiry:inquiries!inner(has_custom_offer)')
+    .in('inquiry_id', inquiryIds).is('ended_at', null).eq('inquiry.has_custom_offer', true)
   if (error != null) throw new Error(`published offer: ${error.message}`)
-  return data == null ? null : { publishedAt: data.published_at, fields: PublishedFieldsSchema.parse(data.fields) }
+  return new Map(data.map(row => [row.inquiry_id, { publishedAt: row.published_at, fields: PublishedFieldsSchema.parse(row.fields) }]))
 }
