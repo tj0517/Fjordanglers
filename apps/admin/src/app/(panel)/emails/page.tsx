@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { listEmailTemplates } from '@fa/db/email-templates'
 import { EMAIL_TEMPLATE_INFO } from '@fa/db/shared/email-templates/templates'
 import { StateBadge } from '@/components/pages/state-badge'

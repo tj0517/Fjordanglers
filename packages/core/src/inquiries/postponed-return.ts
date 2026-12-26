@@ -6,7 +6,7 @@
  * Running it twice on one day changes nothing: a returned inquiry is no longer postponed. One moved by a
  * person in the meantime is left alone (`expectedFrom: 'postponed'`).
  */
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import type { EventClient } from '../events/emit'
 import { warsawToday } from './dates'
 import { isInquiryStatus, transition, TransitionError } from './state'
@@ -49,7 +49,7 @@ export async function returnFromPostponed(
 export async function returnDuePostponed(client: EventClient, today: string = warsawToday()): Promise<PostponedReturnResult> {
   const data = await readAll(after => client
     .from('inquiries')
-    .select('id, postponed_from')
+    .select('id, postponed_from', COUNTED)
     .eq('status', 'postponed')
     .lte('postponed_until', today)
     .gt('id', after).order('id').limit(PAGE),

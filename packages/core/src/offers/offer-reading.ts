@@ -52,20 +52,35 @@ export interface OfferReadingView {
 
 /** The fields of the inquiry's file `fileId`, its current one. */
 export async function readOfferReading(client: DbClient, inquiryId: string, fileId: string): Promise<OfferReadingView> {
-  const [reading, rows, publication, care] = await Promise.all([
-    client.from('client_offer_readings').select('state, started_at, rev').eq('file_id', fileId).maybeSingle(),
-    client.from('client_offer_fields').select('field, options, picked, value, typed_at, typed_by, ticked_at, rev').eq('file_id', fileId),
+  return (await readReading(client, inquiryId, fileId)).view
+}
+
+/** The same for whichever file is current now, with its id; null when there is none (FA-A.43). */
+export async function readCurrentOfferReading(client: DbClient, inquiryId: string): Promise<{ fileId: string; view: OfferReadingView } | null> {
+  const { fileId, view } = await readReading(client, inquiryId, null)
+  return fileId == null ? null : { fileId, view }
+}
+
+async function readReading(client: DbClient, inquiryId: string, wanted: string | null): Promise<{ fileId: string | null; view: OfferReadingView }> {
+  const files = client.from('client_offer_files').select(`
+    id, reading:client_offer_readings(state, started_at, rev),
+    fields:client_offer_fields(field, options, picked, value, typed_at, typed_by, ticked_at, rev)
+  `)
+  const asking = (wanted == null ? files.eq('inquiry_id', inquiryId).is('retired_at', null) : files.eq('id', wanted)).maybeSingle().then(found => found)
+  const [file, people, publication, care] = await Promise.all([
+    asking,
+    asking.then(({ data }) => namesOf([...new Set((data?.fields ?? []).map(r => r.typed_by).filter(id => id != null))])),
     client.from('client_offer_publications').select('file_id, fields, published_at').eq('inquiry_id', inquiryId).is('ended_at', null).maybeSingle(),
     client.from('inquiry_care').select('trip_start, trip_end').eq('inquiry_id', inquiryId).maybeSingle(),
   ])
-  for (const { error } of [reading, rows, publication, care]) if (error != null) throw new Error(`offer fields: ${error.message}`)
+  for (const { error } of [file, publication, care]) if (error != null) throw new Error(`offer fields: ${error.message}`)
 
+  const fileId = file.data?.id ?? wanted
   const published = publication.data
   const guideHas = published?.file_id === fileId
     ? new Map(PublishedFieldsSchema.parse(published.fields).map(f => [f.field, f.value]))
     : null
-  const people = await namesOf([...new Set((rows.data ?? []).map(r => r.typed_by).filter(id => id != null))])
-  const byName = new Map(rows.data?.map(r => [r.field, r]))
+  const byName = new Map(file.data?.fields.map(r => [r.field, r]))
   const fields = OFFER_FIELDS.flatMap((field): OfferFieldView[] => {
     const row = byName.get(field)
     if (row == null) return []
@@ -78,15 +93,16 @@ export async function readOfferReading(client: DbClient, inquiryId: string, file
     }]
   })
 
-  const stored = reading.data
+  const stored = file.data?.reading ?? null
   const givenUp = stored?.state === 'reading' && Date.now() - Date.parse(stored.started_at) > GIVEN_UP_MS
-  return {
+  const view: OfferReadingView = {
     state:     stored == null || givenUp ? 'failed' : stored.state as OfferReadingView['state'],
     rev:       stored?.rev ?? 0,
     fields,
     published: published == null ? null : { at: published.published_at, thisFile: published.file_id === fileId },
     confirmed: care.data?.trip_start != null && care.data.trip_end != null ? { start: care.data.trip_start, end: care.data.trip_end } : null,
   }
+  return { fileId, view }
 }
 
 export interface OfferFileRef { inquiryId: string; fileId: string }

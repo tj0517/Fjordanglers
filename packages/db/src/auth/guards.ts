@@ -68,6 +68,9 @@ export async function requireOwner(): Promise<{ userId: string }> {
   return requireAdmin()
 }
 
+/** The same question about a caller requireStaff() has just returned, without asking the database again. */
+export const isOwner = ({ role }: { role: StaffRole }): boolean => role === 'admin'
+
 // ─── isAdminRequest ───────────────────────────────────────────────────────────
 
 /**

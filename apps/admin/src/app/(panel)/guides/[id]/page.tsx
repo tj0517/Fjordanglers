@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { notFound } from 'next/navigation'
 import { readIndexView } from '@fa/core/archive/indexing'
 import { readTripIncidents } from '@fa/core/inquiries/incidents'

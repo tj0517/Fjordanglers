@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { requireOwner } from '@fa/db/auth/guards'
 import type { DbClient } from '@fa/db/db-client'
 import { createServiceClient } from '@fa/db/server'
@@ -35,7 +35,7 @@ async function save<T>(schema: Schema<T>, input: unknown, write: (value: T, db: 
       result = refused('Not saved. Please try again.')
     }
   }
-  for (const path of ['/week', '/finances', '/ads']) revalidatePath(path)
+  for (const path of ['/week', '/finances', '/ads']) await dataChanged(path)
   return result
 }
 
@@ -78,13 +78,13 @@ export async function setCampaignCountry(input: unknown): Promise<SaveResult> {
 export async function markRefund(input: unknown): Promise<SaveResult> {
   return save(MarkRefundInput, input, async (refund, db, person) => {
     await money.markRefund(db, { inquiryId: refund.inquiryId, cents: centsOf(refund.amount), refundedOn: refund.refundedOn }, person)
-      .finally(() => revalidatePath(`/inquiries/${refund.inquiryId}`))
+      .finally(() => dataChanged(`/inquiries/${refund.inquiryId}`))
   })
 }
 
 export async function takeBackRefund(input: unknown): Promise<SaveResult> {
   return save(TakeBackRefundInput, input, async (refund, db, person) => {
     // Also when someone else took it back first: the card then shows the current state.
-    await money.takeBackRefund(db, refund, person).finally(() => revalidatePath(`/inquiries/${refund.inquiryId}`))
+    await money.takeBackRefund(db, refund, person).finally(() => dataChanged(`/inquiries/${refund.inquiryId}`))
   })
 }

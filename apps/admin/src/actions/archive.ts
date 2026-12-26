@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { z } from 'zod'
 import { importArchiveFile, type ImportResult } from '@fa/core/archive/import'
 import { indexArchive } from '@fa/core/archive/indexing'
@@ -47,7 +47,7 @@ export async function finishUpload(input: unknown): Promise<ImportResult | null>
     logFailure('import', error)
     return null
   } finally {
-    revalidatePath('/bot-settings/import')
+    await dataChanged('/bot-settings/import')
   }
 }
 
@@ -69,7 +69,7 @@ async function decide(write: () => Promise<unknown>): Promise<SaveResult> {
     else if (code === 'copied') result = refused('E-mails copied from inquiries cannot be skipped. You can change the person.')
     else result = refused('Not saved. Please try again.')
   }
-  revalidatePath('/bot-settings/import')
+  await dataChanged('/bot-settings/import')
   return result
 }
 
@@ -102,6 +102,6 @@ export async function indexNow(input: unknown): Promise<SaveResult> {
     logFailure('indexing', error)
     result = refused('Indexing failed. Please try again.')
   }
-  revalidatePath('/bot-settings/import')
+  await dataChanged('/bot-settings/import')
   return result
 }

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { Destinations } from '@fa/core/destinations/read'
 import { NEEDED, type CountryReadiness, type Gap, type GapLink } from '@fa/core/destinations/readiness'
 import type { CountryComparison } from '@fa/core/money/read'

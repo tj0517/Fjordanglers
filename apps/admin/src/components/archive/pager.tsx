@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { buttonClass } from '@/components/ui/controls'
 
 export function Pager({ page, pages, href }: { page: number; pages: number; href: (page: number) => string }) {

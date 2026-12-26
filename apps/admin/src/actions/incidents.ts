@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { requireStaff } from '@fa/db/auth/guards'
 import type { DbClient } from '@fa/db/db-client'
 import { createServiceClient } from '@fa/db/server'
@@ -25,9 +25,9 @@ async function save(inquiryId: string, write: (db: DbClient) => Promise<void>): 
       result = { ok: false, reason: 'refused', message: 'Not saved. Please try again.' }
     }
   }
-  revalidatePath(`/inquiries/${inquiryId}`)
+  await dataChanged(`/inquiries/${inquiryId}`)
   // The same problem stands on the guide's card.
-  revalidatePath('/guides', 'layout')
+  await dataChanged('/guides', 'layout')
   return result
 }
 

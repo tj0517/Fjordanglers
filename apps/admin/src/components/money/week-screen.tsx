@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { Week, WeekColumn } from '@fa/core/money/screens'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { RIGHT, ROW_HEAD, TD, TH, Table } from '@/components/ui/table'

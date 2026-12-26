@@ -3,7 +3,7 @@
  * SERVER-ONLY and guarded by the caller, like the Inquiries list. Throws when anything cannot be read.
  */
 import { namesOf } from '@fa/db/auth/names'
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import {
   CARE_CONTACTS, compareTrips, dueToday, initialsOf, isOnCarePage, prefillDates,
@@ -54,7 +54,7 @@ const warsawDay = (at: string) => new Date(at).toLocaleDateString('en-CA', { tim
 
 export async function readCareBoard(today: string = warsawToday()): Promise<CareBoard> {
   const db = createServiceClient()
-  const rows = await readAll(after => db.from('inquiries').select(COLUMNS)
+  const rows = await readAll(after => db.from('inquiries').select(COLUMNS, COUNTED)
     .in('status', TRIP_STATUSES).gt('id', after).order('id').limit(PAGE))
 
   const onPage = rows.filter(row => isOnCarePage({

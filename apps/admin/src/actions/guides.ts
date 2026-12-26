@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { dataChanged } from '@/lib/data-changed'
 import { extractGuideFacts } from '@fa/core/guides/extract-facts'
 import { readGuideConversation, type ConversationView } from '@fa/db/archive/guide-messages'
 import { requireStaff } from '@fa/db/auth/guards'
@@ -143,8 +143,8 @@ export async function extractFromConversations(input: unknown): Promise<ExtractR
     console.error('[admin/guides] extraction failed:', error instanceof Error ? error.name : 'error')
     return { ok: false, message: 'The conversations could not be read. Please try again.' }
   } finally {
-    revalidatePath('/guides')
-    revalidatePath(`/guides/${guideId}`)
+    await dataChanged('/guides')
+    await dataChanged(`/guides/${guideId}`)
   }
 }
 

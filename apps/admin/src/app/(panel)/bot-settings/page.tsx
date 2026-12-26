@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { CARD } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { staffPage } from '@/lib/panel-page'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import type { CountryListItem, LocationListItem } from '@fa/db/locations/read'
 import { LOCATION_FIELD_KEYS } from '@fa/db/shared/locations/fields'
 import { EmptyState } from '@/components/ui/states'

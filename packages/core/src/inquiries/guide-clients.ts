@@ -1,6 +1,6 @@
 /**
  * The clients a guide may see (FA-A.34) — the ONE place with that rule. The guide app (FA-M.23) reads
- * clients only through these two functions.
+ * clients only through clientsForGuide() and clientForGuide().
  *
  * SERVER-ONLY, and they run on the service client, which row level security does not stop: `guideId`
  * may only come from the session of the caller (requireGuide()), never from an address, a form or an
@@ -11,7 +11,7 @@
  * confirmed or a voucher is allowed without them. Only the fields of GuideClient leave this module:
  * never the client's price, our commission, the deposit or dates nobody confirmed.
  */
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
 import { z } from 'zod'
 import {
@@ -47,12 +47,23 @@ const COLUMNS = `
 
 async function readFor(guideId: string, inquiryId: string | null): Promise<GuideClient[]> {
   const db = createServiceClient()
-  const rows = await readAll((after) => {
-    const mine = db.from('inquiries').select(COLUMNS).eq('assigned_guide_id', guideId).gt('id', after).order('id').limit(PAGE)
+  return seenBy(guideId, readAll((after) => {
+    const mine = db.from('inquiries').select(COLUMNS, COUNTED).eq('assigned_guide_id', guideId).gt('id', after).order('id').limit(PAGE)
     return inquiryId == null ? mine : mine.eq('id', inquiryId)
-  })
+  }))
+}
+
+const readRow = async (inquiryId: string) => {
+  const { data, error } = await createServiceClient().from('inquiries').select(COLUMNS).eq('id', inquiryId).maybeSingle()
+  if (error != null) throw new Error(`client of a guide: ${error.message}`)
+  return data
+}
+type Row = NonNullable<Awaited<ReturnType<typeof readRow>>>
+
+/** Which of these rows the guide may see, and what of them. */
+async function seenBy(guideId: string, asking: Promise<Row[]>): Promise<GuideClient[]> {
+  const [rows, countries] = await Promise.all([asking, experienceCountriesOf(asking)])
   const visible = rows.filter(row => row.assigned_guide_id === guideId && isReadyTrip(row) && missingFor(row).length === 0)
-  const countries = await experienceCountriesOf(visible)
   return visible.flatMap((row): GuideClient[] => {
     const amount = confirmedAmount(row)
     if (amount == null) return []
@@ -85,4 +96,15 @@ export async function clientsForGuide(guideId: string): Promise<GuideClient[]> {
 export async function clientForGuide(guideId: string, inquiryId: string): Promise<GuideClient | null> {
   if (!z.uuid().safeParse(inquiryId).success) return null
   return (await readFor(guideId, inquiryId)).at(0) ?? null
+}
+
+/**
+ * For the team only, never for a guide's own request: the client as the guide assigned now sees it, with
+ * that guide's id; null when nobody is assigned or the guide may not see the client yet.
+ */
+export async function clientOfItsGuide(inquiryId: string): Promise<{ guideId: string; client: GuideClient } | null> {
+  const row = await readRow(inquiryId)
+  if (row?.assigned_guide_id == null) return null
+  const [client] = await seenBy(row.assigned_guide_id, Promise.resolve([row]))
+  return client == null ? null : { guideId: row.assigned_guide_id, client }
 }

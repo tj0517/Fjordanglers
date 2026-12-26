@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/ui/link'
 import { useRouter } from 'next/navigation'
 import type { PageWithGuide } from '@fa/db/shared/guides/profile'
 import { useLockedAction } from '@fa/ui/use-locked-action'

@@ -7,7 +7,7 @@
  * SERVER-ONLY and guarded by the caller. Nothing here logs a text, a name or a contact.
  */
 import type { DbClient } from '@fa/db/db-client'
-import { PAGE, readAll } from '@fa/db/read-all'
+import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { instagramName, type ConfirmedMessage, type ScreenChannel, type ScreenConversation, type ScreenMessage } from '@fa/db/shared/conversation-screens'
 import { knownAmong, momentOf, placeNew, type StoredMessage } from './conversation-place'
 import type { FunnelDeps } from './funnel-facts'
@@ -125,7 +125,7 @@ async function conversationOf(client: DbClient, inquiryId: string): Promise<Conv
   const { data: row, error } = await client.from('inquiries').select('angler_name, status, message, created_at').eq('id', inquiryId).maybeSingle()
   if (error != null) throw new Error(`inquiry: ${error.code}`)
   if (row == null) throw new ConversationError(NOT_FOUND)
-  const messages = await readAll(after => client.from('messages').select('id, channel, direction, body, status, occurred_at')
+  const messages = await readAll(after => client.from('messages').select('id, channel, direction, body, status, occurred_at', COUNTED)
     .eq('inquiry_id', inquiryId).eq('counterpart', 'angler').neq('status', 'draft').gt('id', after).order('id').limit(PAGE))
   const first = row.message?.trim() ?? ''
   return {

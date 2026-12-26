@@ -4,7 +4,7 @@
  */
 import type { DbClient } from '@fa/db/db-client'
 import type { TripDates } from './care'
-import { clientForGuide } from './guide-clients'
+import { clientOfItsGuide } from './guide-clients'
 
 /** Why the guide cannot be notified; the first that applies, in this order. */
 export type GuideNoticeBlock = 'client_not_visible' | 'no_account' | 'notifications_off'
@@ -24,18 +24,25 @@ export const DATES_PUSH_EVENT = 'guide.dates_push_sent'
 
 /** Throws when anything cannot be read: a failed read is not "notifications off". */
 export async function readGuideNotice(client: DbClient, inquiryId: string): Promise<GuideNotice> {
-  const { data, error } = await client.from('inquiries')
+  const asking = client.from('inquiries')
     .select('guide_assignment_no, guide:guides!inquiries_assigned_guide_id_fkey(id, full_name, user_id)').eq('id', inquiryId).maybeSingle()
+    .then(found => found)
+  const [{ data, error }, its, notificationsOn] = await Promise.all([
+    asking,
+    clientOfItsGuide(inquiryId),
+    asking.then(found => found.data?.guide?.user_id != null && hasNotificationsOn(client, found.data.guide.user_id)),
+  ])
   if (error != null) throw new Error(`guide notice: ${error.message}`)
   const guide = data?.guide ?? null
-  const seen = guide == null ? null : await clientForGuide(guide.id, inquiryId)
-  const blocked = async (): Promise<GuideNoticeBlock | null> => {
+  // Of the same guide: another one may have been assigned between the two reads.
+  const seen = its != null && its.guideId === guide?.id ? its.client : null
+  const blocked = (): GuideNoticeBlock | null => {
     if (guide == null || seen == null) return 'client_not_visible'
     if (guide.user_id == null) return 'no_account'
-    return await hasNotificationsOn(client, guide.user_id) ? null : 'notifications_off'
+    return notificationsOn ? null : 'notifications_off'
   }
   return {
-    blocked:      await blocked(),
+    blocked:      blocked(),
     guide:        guide == null ? null : { id: guide.id, name: guide.full_name },
     assignmentNo: data?.guide_assignment_no ?? 0,
     dates:        seen?.start != null && seen.end != null ? { start: seen.start, end: seen.end } : null,

@@ -2,14 +2,14 @@
 id: FA-A.43
 title: Szybki panel — treść ekranu do 1 s, stan ładowania na każdym ekranie, powrót na listę od razu
 stage: A
-status: todo
+status: review
 difficulty: L
 model: opus
 model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.43-fast-panel
-pr:
+pr: 356
 depends_on: [FA-A.38]
 blocked_by_questions: []
 touches_db: false
@@ -98,8 +98,18 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-26 · Region przez `vercel.json`, nie w ustawieniach Vercela · zmiana jest w repo i cofa się jednym wdrożeniem · odrzucone: ustawienie w panelu Vercela.
 - 2026-12-26 · Skracamy drogę i liczbę odczytów, bazy nie ruszamy · lista: ok. 64 ms w bazie, ok. 306 ms z drogą z USA.
 - 2026-12-26 · Zapamiętana treść tylko w przeglądarce danej osoby, bez wspólnej pamięci na serwerze · dane klientów nie mogą trafić do innej osoby.
+- 2026-12-26 · Ekrany trzyma ramka panelu (`components/screens.tsx`, reguły w `lib/screens.ts`) · adres zmienia się od razu, w miejscu ekranu stoi kopia albo szkielet, serwer jest pytany raz · odrzucone: `loading.tsx` (nieznany klient dostałby kod 200 zamiast 404, a zmiana zakładki karty nie pokazałaby nic), `staleTimes` (eksperymentalne, nie odświeża w tle).
+- 2026-12-26 · Kopie tylko w pamięci otwartej strony, najwyżej 20 i do 10 minut · przeładowanie i wylogowanie nie zostawiają nic · odrzucone: `sessionStorage`.
+- 2026-12-26 · Każda zmiana danych idzie przez `dataChanged()`, które oprócz odświeżenia ustawia ciasteczko z losową wersją danych; kopia z inną wersją nie jest pokazywana · działa też między kartami przeglądarki i po zmianie osoby · odrzucone: lista ekranów do unieważnienia przy każdej akcji (łatwo o brak).
+- 2026-12-26 · Ramka zna wszystkie akcje panelu (`components/every-action.tsx`) · bez tego Next przekazuje akcję wysłaną już z innego ekranu dalej i gubi jej ciasteczka, więc stara kopia mogłaby wrócić · koszt: ok. 15 kB JS przed kompresją.
+- 2026-12-26 · Edytor (np. wpisu na blog) otwarty z kopii i już zmieniany zostaje przy swojej wersji · zapis nie nadpisze wtedy nowszej zmiany innej osoby.
+- 2026-12-26 · Osoba jest sprawdzana raz na rysowanie strony, sesja w Supabase Auth i rola nadal przy każdym zapytaniu · `isOwner` w `guards.ts` tylko porównuje odczytaną już rolę, reszta pliku bez zmian.
+- 2026-12-26 · Koniec listy poznajemy po liczbie wierszy podanej przez API, nie po pustym odczycie · działa też, gdy limit API jest niższy niż strona.
+- 2026-12-26 · Oznaczenie jako przeczytane nie odświeża ekranu; kropkę na liście gasi przeglądarka, serwer potwierdza przy następnym pytaniu.
+- 2026-12-26 · Czekające odczyty liczymy na buildzie produkcyjnym przez przekaźnik do bazy z opóźnieniem · w testach jednostkowych React nie łączy powtórzonych odczytów, więc wynik byłby inny.
 
 ## Notatki z realizacji
 - 2026-12-26, tj: wejście w Inquiries trwa ok. 6 s, w kartę parę sekund.
 - 2026-12-26, pomiar z logów produkcji (jedno wejście, 16:01 UTC): odczyty listy 7 po kolei, razem 1,9 s; karta ok. 1,8 s, a po oznaczeniu jako przeczytana cały komplet drugi raz. Panel działa w `iad1`, baza w `eu-west-3`.
 - 2026-12-26, tj: przy powrocie lista sprzed chwili od razu, a do tego stany ładowania w panelach; do Europy na razie tylko panel.
+- 2026-12-26, tj obejrzał podgląd na żywo (build produkcyjny, baza opóźniona o 300 ms) i zaakceptował wygląd i działanie bez uwag. To nie jest jeszcze odbiór zadania.
