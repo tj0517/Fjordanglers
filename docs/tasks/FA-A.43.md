@@ -2,7 +2,7 @@
 id: FA-A.43
 title: Szybki panel — treść ekranu do 1 s, stan ładowania na każdym ekranie, powrót na listę od razu
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -52,24 +52,24 @@ Zatwierdzone przez tj 2026-12-26. Dotyczy całego nowego panelu, dla tj i Krzych
 Czego nie będzie: nowego wyglądu ekranów, zmian w liczbach, treściach i menu, przenoszenia strony fjordanglers.com i aplikacji przewodników.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: pliki z kontekstu; lista odczytów bazy po kolei dla `/inquiries`, karty (trzy zakładki) i `/today`, z podziałem na równoległe i czekające na siebie.
-- [ ] Panel uruchamiany w Paryżu (`cdg1`), obok bazy (AWS `eu-west-3`), przez `apps/admin/vercel.json`; `apps/web` bez zmian.
-- [ ] Stan ładowania dla każdego ekranu panelu, także przy przejściu lista → karta i między zakładkami karty; ekrany dodane później mają go same.
-- [ ] Mniej odczytów, które na siebie czekają: osoba sprawdzana raz na wejście, bez pustego odczytu na końcu listy (nadal bez cichego ucięcia przy limicie API), niezależne odczyty równolegle. Liczba przy „Today” nie wstrzymuje ekranu.
-- [ ] Powrót od razu z tego, co było, i odświeżenie w tle; unieważnienie po każdej akcji, która zmienia dane.
-- [ ] Oznaczenie jako przeczytane bez ponownego wczytania otwartej karty; kropka na liście gaśnie jak dziś.
-- [ ] Wylogowanie czyści wszystko, co przeglądarka zapamiętała z panelu.
+- [x] Odczyt bieżącego stanu: pliki z kontekstu; lista odczytów bazy po kolei dla `/inquiries`, karty (trzy zakładki) i `/today`, z podziałem na równoległe i czekające na siebie.
+- [x] Panel uruchamiany w Paryżu (`cdg1`), obok bazy (AWS `eu-west-3`), przez `apps/admin/vercel.json`; `apps/web` bez zmian.
+- [x] Stan ładowania dla każdego ekranu panelu, także przy przejściu lista → karta i między zakładkami karty; ekrany dodane później mają go same.
+- [x] Mniej odczytów, które na siebie czekają: osoba sprawdzana raz na wejście, bez pustego odczytu na końcu listy (nadal bez cichego ucięcia przy limicie API), niezależne odczyty równolegle. Liczba przy „Today” nie wstrzymuje ekranu.
+- [x] Powrót od razu z tego, co było, i odświeżenie w tle; unieważnienie po każdej akcji, która zmienia dane.
+- [x] Oznaczenie jako przeczytane bez ponownego wczytania otwartej karty; kropka na liście gaśnie jak dziś.
+- [x] Wylogowanie czyści wszystko, co przeglądarka zapamiętała z panelu.
 
 ## Gotowe, gdy
-- [ ] Test liczy odczyty czekające na siebie: `/inquiries` i karta mają ich najwyżej 4 (dziś 7 i 6 na produkcji); w raporcie tabela przed i po.
-- [ ] Test w przeglądarce na buildzie produkcyjnym (`next dev` nie robi prefetchu), przy sztucznie opóźnionej bazie: klik w każdą pozycję menu, w wiersz listy i w zakładkę karty pokazuje szkielet albo zapamiętaną treść do 200 ms.
-- [ ] Test w przeglądarce: powrót na Inquiries pokazuje listę bez szkieletu, a wiadomość dodana w międzyczasie pojawia się bez przeładowania; filtry, zakładka i wpisany tekst zostają.
-- [ ] Test w przeglądarce: po zmianie fazy, wysłaniu wiadomości i usunięciu zapytania lista nie pokazuje starego stanu, także po „Wstecz”.
-- [ ] Red proof: na kodzie z `main` otwarcie karty daje dwa komplety odczytów, na gałęzi jeden.
-- [ ] Red proof: po wylogowaniu i zalogowaniu jako staff nic z danych admina nie miga ani nie zostaje, także po „Wstecz”; konto przewodnika i osoba bez sesji nie dostają żadnych danych; test ze zdjętym strażnikiem nie przechodzi.
-- [ ] Test: lista dłuższa niż limit jednego odczytu wraca cała, także gdy limit API jest mniejszy niż `PAGE`.
-- [ ] `apps/admin/vercel.json` ustawia `cdg1`; wdrożenie z gałęzi pokazuje ten region.
-- [ ] Komendy z „Weryfikacji” i CI zielone.
+- [x] Test liczy odczyty czekające na siebie: `/inquiries` i karta mają ich najwyżej 4 (dziś 7 i 6 na produkcji); w raporcie tabela przed i po.
+- [x] Test w przeglądarce na buildzie produkcyjnym (`next dev` nie robi prefetchu), przy sztucznie opóźnionej bazie: klik w każdą pozycję menu, w wiersz listy i w zakładkę karty pokazuje szkielet albo zapamiętaną treść do 200 ms.
+- [x] Test w przeglądarce: powrót na Inquiries pokazuje listę bez szkieletu, a wiadomość dodana w międzyczasie pojawia się bez przeładowania; filtry, zakładka i wpisany tekst zostają.
+- [x] Test w przeglądarce: po zmianie fazy, wysłaniu wiadomości i usunięciu zapytania lista nie pokazuje starego stanu, także po „Wstecz”.
+- [x] Red proof: na kodzie z `main` otwarcie karty daje dwa komplety odczytów, na gałęzi jeden.
+- [x] Red proof: po wylogowaniu i zalogowaniu jako staff nic z danych admina nie miga ani nie zostaje, także po „Wstecz”; konto przewodnika i osoba bez sesji nie dostają żadnych danych; test ze zdjętym strażnikiem nie przechodzi.
+- [x] Test: lista dłuższa niż limit jednego odczytu wraca cała, także gdy limit API jest mniejszy niż `PAGE`.
+- [x] `apps/admin/vercel.json` ustawia `cdg1`; wdrożenie z gałęzi pokazuje ten region.
+- [x] Komendy z „Weryfikacji” i CI zielone. (Wyjątek w `test:e2e`: `hub-pages.spec.ts:66`, czerwony także na `main`, odłożony.)
 
 Po scaleniu, w review (nie blokuje merge): typowe wejście w Inquiries i w kartę na produkcji do 1 s, z pomiarem.
 
@@ -113,3 +113,4 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-26, pomiar z logów produkcji (jedno wejście, 16:01 UTC): odczyty listy 7 po kolei, razem 1,9 s; karta ok. 1,8 s, a po oznaczeniu jako przeczytana cały komplet drugi raz. Panel działa w `iad1`, baza w `eu-west-3`.
 - 2026-12-26, tj: przy powrocie lista sprzed chwili od razu, a do tego stany ładowania w panelach; do Europy na razie tylko panel.
 - 2026-12-26, tj obejrzał podgląd na żywo (build produkcyjny, baza opóźniona o 300 ms) i zaakceptował wygląd i działanie bez uwag. To nie jest jeszcze odbiór zadania.
+- 2026-12-26, odbiór tj (PR #356): wszystkie 9 kryteriów udowodnione na `18848576`, CI zielone, region `cdg1` potwierdzony odczytem z Vercela. Po scaleniu zostaje pomiar na produkcji: Inquiries i karta do 1 s.
