@@ -2,7 +2,7 @@
 id: FA-A.43
 title: Szybki panel — treść ekranu do 1 s, stan ładowania na każdym ekranie, powrót na listę od razu
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
@@ -112,3 +112,4 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-26, tj: wejście w Inquiries trwa ok. 6 s, w kartę parę sekund.
 - 2026-12-26, pomiar z logów produkcji (jedno wejście, 16:01 UTC): odczyty listy 7 po kolei, razem 1,9 s; karta ok. 1,8 s, a po oznaczeniu jako przeczytana cały komplet drugi raz. Panel działa w `iad1`, baza w `eu-west-3`.
 - 2026-12-26, tj: przy powrocie lista sprzed chwili od razu, a do tego stany ładowania w panelach; do Europy na razie tylko panel.
+- 2026-12-26, tj obejrzał podgląd na żywo (build produkcyjny, baza opóźniona o 300 ms) i zaakceptował wygląd i działanie bez uwag. To nie jest jeszcze odbiór zadania.

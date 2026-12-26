@@ -276,7 +276,7 @@ Braki nowego panelu (tj 25 XII 2026):
 | FA-A.40 | Pieniądze — przegląd tygodnia z celami, finanse miesiąc po miesiącu, reklamy według krajów | L | opus | done | FA-A.28, FA-A.32 |
 | FA-A.41 | Destynacje i jakość — gotowość krajów, porównanie, popyt poza ofertą, problemy, wyniki przewodników, opinie | L | opus | done | FA-A.38, FA-A.39, FA-A.40 |
 | FA-A.42 | Today — oferty do zrobienia i do wysłania: AI wypełnia dane z rozmowy, tj akceptuje i zleca z deadline'em | L | opus | done | FA-A.36 |
-| FA-A.43 | Szybki panel — treść ekranu do 1 s, stan ładowania na każdym ekranie, powrót na listę od razu | L | opus | in_progress | FA-A.38 |
+| FA-A.43 | Szybki panel — treść ekranu do 1 s, stan ładowania na każdym ekranie, powrót na listę od razu | L | opus | review | FA-A.38 |
 | FA-A.44 | Menu w grupach oraz Week, Finances i Ads w układzie Numbers | L | opus | todo | FA-A.41 |
 
 Pełne pliki zadań: FA-A.01–A.06, FA-A.10–A.19 (tor Krzycha, 19 XII 2026; A.11, A.13, A.16 czekają na zatwierdzenie obrazu ekranu, A.18/A.19 na O-64/O-67) i FA-A.20–A.30 (tor tj, 19 XII 2026; obrazy ekranów A.23, A.25, A.26, A.28, A.29 do zatwierdzenia przez tj). Wiersze poniżej to plan zaakceptowany przez tj 17 XII 2026.
