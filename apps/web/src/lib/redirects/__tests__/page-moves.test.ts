@@ -25,7 +25,7 @@ vi.mock('@fa/db/queries', () => ({
 }))
 
 import { proxy } from '@/proxy'
-import { movedOfferSlugs, pageMoveFor, pageMoveTargetPath, pathMoves, pathMoveTarget } from '@fa/db/shared/redirects/page-moves'
+import { hubAddress, movedOfferSlugs, pageMoveFor, pageMoveTargetPath, pathMoves, pathMoveTarget } from '@fa/db/shared/redirects/page-moves'
 
 const req = (path: string) => new NextRequest(new URL(path, 'https://www.fjordanglers.com'))
 
@@ -189,6 +189,10 @@ describe('FA-7.25 — /norway, /sweden, /finland', () => {
     expect(state.asked).toEqual(['norway/trips'])
     expect(res.status).toBe(200)
     expect(res.headers.get('location')).toBeNull()
+  })
+
+  it('red: our own links never lead to a page that may be hidden: /norway, not /norway/trips', () => {
+    expect(['norway', 'sweden', 'finland', 'iceland', 'patagonia'].map(hubAddress)).toEqual(['/norway', '/sweden', '/finland', '/iceland/trips', '/patagonia'])
   })
 
   it('the old offers of the three countries stay where they are', () => {

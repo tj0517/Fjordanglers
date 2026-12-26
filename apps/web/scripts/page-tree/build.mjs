@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { CALENDARS, NORDIC } from './nordic.mjs'
 import { extraFor } from './pages-group1.mjs'
 import { PAGES, SHARED, pagePath, planPage } from './plan.mjs'
-import { changesSql, deleteCopiesSql, newPagesSql } from './sql.mjs'
+import { changesSql, deleteCopiesSql, isProduction, newPagesSql } from './sql.mjs'
 
 const [input, output, ...only] = process.argv.slice(2)
 const { pages, sections } = JSON.parse(readFileSync(input, 'utf8'))
@@ -41,7 +41,7 @@ UPDATE public.landing_shared_sections SET items = '[]'::jsonb WHERE id = '${SHAR
 UPDATE public.landing_shared_sections SET items = jsonb_set(items, '{0,label}', '"Get my suggestion"')
 WHERE id = '${SHARED.notSure}' AND items->0->>'label' = 'Suggest a trip';
 `
-writeFileSync(output, `${sharedSql}\n${changesSql(plans, sectionsOf, id => pages.find(p => p.id === id))}\n${newPagesSql(nordic, only.length === 0 || nordic.length > 0 ? CALENDARS : [])}${copies.length > 0 ? `\n${deleteCopiesSql(copies)}` : ''}`)
+writeFileSync(output, `${sharedSql}\n${changesSql(plans, sectionsOf, id => pages.find(p => p.id === id))}\n${newPagesSql(nordic, only.length === 0 || nordic.length > 0 ? CALENDARS : [], isProduction(plans))}${copies.length > 0 ? `\n${deleteCopiesSql(copies)}` : ''}`)
 console.log(`${copies.length} hidden copies to delete`)
 for (const p of plans) console.log(`${p.kind} ${p.path}\n    ${p.rows.map(r => r.role ?? `(${r.type}${r.visible ? '' : ' hidden'})`).join(' · ')}\n    ${p.notes.join(' | ')}`)
 for (const p of nordic) console.log(`new /${p.hub_slug}/${p.slug} (${p.sections.length} sections)`)

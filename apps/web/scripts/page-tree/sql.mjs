@@ -49,6 +49,13 @@ function pageChange(plan, today, page) {
   }
 }
 
+/**
+ * Only production has pages made in the panel. The four Iceland pages came from migrations and stand in every
+ * database; their ids are readable (f704…).
+ */
+export const isProduction = plans =>
+  `EXISTS (SELECT 1 FROM public.landing_pages WHERE id IN (${plans.filter(p => !p.id.endsWith('-000000000000')).map(p => `'${p.id}'`).join(', ')}))`
+
 /** `plans` from planPage(), with `sectionsOf(id)` and `pageOf(id)` as they were read. */
 export function changesSql(plans, sectionsOf, pageOf) {
   const data = plans.map(p => pageChange(p, sectionsOf(p.id), pageOf(p.id)))
@@ -58,9 +65,15 @@ DECLARE
   c JSONB;
   bad TEXT;
 BEGIN
+  -- CI and developers' databases have the Iceland pages as their first migrations wrote them: there is
+  -- nothing of ours to change there, and no edit to protect.
+  IF NOT ${isProduction(plans)} THEN
+    RAISE NOTICE 'FA-7.25: this database does not hold the production pages, so the public pages are left as they are.';
+    RETURN;
+  END IF;
   SET CONSTRAINTS ALL DEFERRED;
   FOR c IN SELECT * FROM jsonb_array_elements(${json(data)}) LOOP
-    -- A page this database does not have (a fresh local one), or one changed by an earlier run.
+    -- A page deleted in the meantime, or one changed by an earlier run.
     CONTINUE WHEN NOT EXISTS (SELECT 1 FROM public.landing_pages WHERE id = (c->>'page_id')::uuid);
     CONTINUE WHEN EXISTS (
       SELECT 1 FROM public.audit_log
@@ -146,16 +159,14 @@ $do$;
 `
 }
 
-const insertMissing = (table, r) => {
+const insertMissing = (table, r, where) => {
   const cols = Object.keys(r).join(', ')
-  // A database without the calendar (a fresh local one) gets the page without it.
-  const values = Object.keys(r).map(k => (k === 'season_calendar_id' ? '(SELECT c.id FROM public.hub_season_calendars c WHERE c.id = r.season_calendar_id)' : `r.${k}`)).join(', ')
-  return `INSERT INTO public.${table} (${cols})\nSELECT ${values} FROM jsonb_populate_record(NULL::public.${table}, ${json(r)}) r\nON CONFLICT DO NOTHING;\n`
+  return `INSERT INTO public.${table} (${cols})\nSELECT ${cols} FROM jsonb_populate_record(NULL::public.${table}, ${json(r)})\nWHERE ${where}\nON CONFLICT DO NOTHING;\n`
 }
 
-/** New pages: hidden, and only where nothing stands at the address or was made by an earlier run. */
-export function newPagesSql(pages, calendars) {
-  const out = ['-- 3. The Nordic pages, hidden until somebody publishes them in the panel, and their season calendars.\n', ...calendars.map(c => insertMissing('hub_season_calendars', c))]
+/** New pages: hidden, on production only (`where`), and only where nothing stands at the address or was made by an earlier run. */
+export function newPagesSql(pages, calendars, where) {
+  const out = ['-- 3. The Nordic pages, hidden until somebody publishes them in the panel, and their season calendars.\n', ...calendars.map(c => insertMissing('hub_season_calendars', c, where))]
   for (const p of pages) {
     const { sections, ...page } = p
     delete page.sources
@@ -167,7 +178,7 @@ export function newPagesSql(pages, calendars) {
   END IF;
 END $do$;
 `)
-    out.push(insertMissing('landing_pages', { id, kind: 'page', visible: false, ...page }))
+    out.push(insertMissing('landing_pages', { id, kind: 'page', visible: false, ...page }, where))
     const rows = sections.map((s, position) => row({ visible: true, shared_section_id: null, eyebrow: null, heading: null, subtitle: null, body: null, photos: [], items: [], form_texts: {}, ...s, position, role: position }, path))
     out.push(`INSERT INTO public.landing_sections (id, page_id, ${COLUMNS.join(', ')})
 SELECT r.id, p.id, ${COLUMNS.map(k => `r.${k}`).join(', ')}
