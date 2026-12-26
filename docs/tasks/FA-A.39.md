@@ -2,7 +2,7 @@
 id: FA-A.39
 title: Blog i opinie w nowym panelu — edytor z podglądem artykułu, opinie z Trustpilot wklejane ręcznie ze zdjęciem
 stage: A
-status: review
+status: done
 difficulty: M
 model: sonnet
 model_approved:
@@ -77,7 +77,7 @@ Obraz zatwierdzony przez tj 2026-12-25 i uzupełniony tego samego dnia w prompci
 - [x] Test w przeglądarce: opinia z linkiem, zdjęciem i klientem pojawia się na stronie w miejscu dzisiejszych opinii.
 - [x] Red proof: link spoza trustpilot.com, opinia bez zgody ustawiona jako widoczna i plik niebędący zdjęciem są odrzucane.
 - [x] Red proof: akcje odmawiają każdemu poza staff i admin; strona publiczna nie dostaje informacji, którego klienta dotyczy opinia.
-- [ ] Odczyt proda po migracji wklejony w PR z kodem; komendy z „Weryfikacji” i CI zielone na obu PR.
+- [x] Odczyt proda po migracji wklejony w PR z kodem; komendy z „Weryfikacji” i CI zielone na obu PR.
 
 ## Poza zakresem
 - Automatyczne pobieranie z Trustpilot (decyzja tj; API jest płatnym dodatkiem).
@@ -126,3 +126,4 @@ supabase db diff --local   # diff pusty
 - Podgląd artykułu zostaje wąski, jak zbudowany: bez skalowania i bez przycisku pełnej szerokości.
 - Zdjęcie kwadratowe zostaje obok cytatu.
 - Migracja #350 może wejść na produkcję, po #349 (FA-A.38). tj merguje oba PR i sam uruchamia `deploy-db.yml`.
+- PR #352 przyjęty.
