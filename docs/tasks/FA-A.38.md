@@ -144,3 +144,4 @@ supabase db diff --local   # diff pusty
 - 2026-12-26, tj: link do Trustpilot otwiera nasz profil, adres zostaje.
 - 2026-12-26, tj: gotowa wiadomość jest zawsze podpisana „Tymon”, także gdy wysyła Krzychu.
 - 2026-12-26, tj: FA-A.38 wychodzi w całości, po FA-M.24, z „Notify” i „Not now”; bez dzielenia.
+- 2026-12-26, tj: trzy poprawki z review 1 przyjęte (`0427e6d7`, `97d538e3`), razem z wyborami: `Cc` liczy się jako odbiorca, dwóch przewodników w wątku klienta → na żadnej karcie, dwóch przewodników w wątku przewodnika → zostaje przy przewodniku z wątku. Udowodnione 11 z 13 kryteriów; zadanie otwarte.
