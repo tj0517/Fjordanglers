@@ -28,6 +28,9 @@ export const HandOverInput = z.object({ inquiryId })
 
 /** "Opieka" (FA-A.29): the trip dates a person confirms, and one care contact done. */
 export const ConfirmTripDatesInput = z.object({ inquiryId, start: z.iso.date(), end: z.iso.date() })
+/** Confirmed dates changed (FA-A.38). `from`: the dates the person saw. */
+const tripDates = z.object({ start: z.iso.date(), end: z.iso.date() })
+export const ChangeTripDatesInput = z.object({ inquiryId, from: tripDates, to: tripDates })
 export const MarkCareDoneInput = z.object({ inquiryId, contact: z.enum(CARE_CONTACTS) })
 
 /** "Guide sees this client" (FA-A.34). `assignmentNo`: the assignment the person saw. */
@@ -42,7 +45,18 @@ export const GuideAmountInput = z.object({
   lines:    z.array(z.object({ name: z.string().max(120), amount: z.string().max(40) })).max(20),
 })
 
+/** A problem on a trip, and how it ended (FA-A.38). */
+const story = z.string().trim().min(1).max(4000)
+export const OpenIncidentInput = z.object({ inquiryId, what: story })
+export const ResolveIncidentInput = z.object({ inquiryId, incidentId: z.uuid(), outcome: story })
+
+/** "Delete inquiry" (FA-A.38): the client's name as typed. */
+export const DeleteInquiryInput = z.object({ inquiryId, name: z.string().max(300) })
+
 export const MarkReadInput = z.object({ inquiryId, seenThrough: z.iso.datetime({ offset: true }) })
 
-/** The panel → the site: switch off this link of this inquiry (apps/web/src/app/api/deposit-link-off). */
-export const SwitchOffLinkInput = z.strictObject({ inquiryId, linkId: z.string().regex(/^plink_\w{1,200}$/) })
+/**
+ * The panel → the site: switch off this link of this inquiry (apps/web/src/app/api/deposit-link-off).
+ * `closePages`: the inquiry is about to be deleted, so payment pages opened from the link are closed too.
+ */
+export const SwitchOffLinkInput = z.strictObject({ inquiryId, linkId: z.string().regex(/^plink_\w{1,200}$/), closePages: z.literal(true).optional() })

@@ -31,7 +31,6 @@ import { NextActionEditor } from './NextActionEditor'
 import { InquiryDetailTabs } from './InquiryDetailTabs'
 import { GuideAttachmentTab, type GuideWithCalendar } from './GuideAttachmentTab'
 import { TripSetupTab } from './TripSetupTab'
-import { ReviewLinkGenerator } from './ReviewLinkGenerator'
 import { QualifiedChanger } from './QualifiedChanger'
 import type { QualifiedValue } from '@fa/core/inquiries/qualified'
 import { RequestedDatesEditor } from './RequestedDatesEditor'
@@ -50,7 +49,6 @@ import { getProfileName } from '@fa/db/queries'
 import { ThreadView } from './ThreadView'
 import { storedAttachmentsOf } from '@fa/db/shared/message-attachments'
 import { clientThreadSubject, isInEmailThread } from '@fa/core/messages/email-thread'
-import { SITE_URL } from '@fa/db/shared/site'
 import { requireAdminPage } from '@/lib/auth/admin-page'
 
 export const metadata = { title: 'Inquiry Detail — Admin' }
@@ -255,19 +253,6 @@ export default async function AdminInquiryDetailPage({
     }
   } catch {
     // Non-fatal — guide attachment tab will show empty state
-  }
-
-  // ── Fetch review link ─────────────────────────────────────────────────────
-  let existingReview: { token: string; submitted_at: string | null } | null = null
-  try {
-    const { data: reviewRow } = await svc
-      .from('reviews')
-      .select('token, submitted_at')
-      .eq('inquiry_id', id)
-      .maybeSingle()
-    if (reviewRow != null) existingReview = reviewRow as { token: string; submitted_at: string | null }
-  } catch {
-    // Table not yet created
   }
 
   // ── Fetch trip brief ──────────────────────────────────────────────────────
@@ -659,18 +644,11 @@ export default async function AdminInquiryDetailPage({
   }
 
   // ── Tab: Offer & payment (FA-1.32 mockup: Next step | Deal + Internal) ──
-  const isPaidStage = ['paid', 'completed'].includes(safeStatus)
   const dealTrackerSummary = inquiry.internal_commission_eur != null
     ? `${Number(inquiry.internal_commission_eur).toFixed(0)} ${inquiry.deal_currency ?? 'EUR'}`
     : inquiry.internal_deal_total_eur != null
       ? `${Number(inquiry.internal_deal_total_eur).toFixed(0)} ${inquiry.deal_currency ?? 'EUR'} total`
       : 'empty'
-  const reviewEnabled = isPaidStage || existingReview != null
-  const reviewSummary = existingReview?.submitted_at != null
-    ? 'received'
-    : existingReview != null
-      ? 'created'
-      : reviewEnabled ? 'generate' : 'after the trip'
 
   const offerContent = (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-5 items-start">
@@ -723,16 +701,6 @@ export default async function AdminInquiryDetailPage({
             <ExternalOfferToggle
               inquiryId={inquiry.id}
               initial={inquiry.external_offer_sent ?? false}
-            />
-          }
-          reviewSummary={reviewSummary}
-          reviewEnabled={reviewEnabled}
-          reviewLink={
-            <ReviewLinkGenerator
-              inquiryId={inquiry.id}
-              existingToken={existingReview?.token ?? null}
-              existingBaseUrl={process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL}
-              submittedAt={existingReview?.submitted_at ?? null}
             />
           }
         />

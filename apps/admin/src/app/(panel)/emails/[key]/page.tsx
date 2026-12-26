@@ -19,6 +19,7 @@ export default staffPage(async ({ params }: { params: Promise<{ key: string }> }
       initial={emailTemplateFormOf(stored ?? DEFAULT_EMAIL_TEMPLATES[key])}
       variables={info.variables}
       subjectNote={info.subjectNote}
+      plainReply={info.plainReply}
     />
   )
 })

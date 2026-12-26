@@ -41,11 +41,15 @@ const RESOURCES: Record<string, Record<string, (...args: never[]) => Promise<unk
   },
 }
 
+/** The payment pages of a link (FA-A.38): there are none. */
+const NO_PAGES = { sessions: { list: () => logged('checkout.sessions.list', { data: [], async *[Symbol.asyncIterator]() {} }) } }
+
 /** A Stripe client that answers the deposit-link calls locally and refuses everything else. */
 export function fakeStripe(): Stripe {
   return new Proxy({} as Stripe, {
     get: (_target, resource) => {
       if (typeof resource !== 'string') return undefined
+      if (resource === 'checkout') return NO_PAGES
       const methods = RESOURCES[resource]
       return new Proxy({}, {
         get: (_m, method) => {

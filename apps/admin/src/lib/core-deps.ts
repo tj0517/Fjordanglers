@@ -9,6 +9,7 @@ import { fetchEurRateOn } from '@fa/core/eur-rate'
 import { env } from '@fa/db/env'
 import type { ExtractionDeps } from '@fa/core/guides/extract-facts'
 import type { LocationExtractionDeps } from '@fa/core/locations/extract-facts'
+import type { DeleteDeps } from '@fa/core/inquiries/delete-inquiry'
 import type { FunnelDeps } from '@fa/core/inquiries/funnel-facts'
 import type { RecordPastPaymentDeps } from '@fa/core/inquiries/history'
 import type { OfferDeps } from '@fa/core/offers/card-offer'
@@ -33,6 +34,11 @@ export const offerDeps = (inquiryId: string): OfferDeps => ({
   fetchEurRateOn,
   switchOffLink: linkId => callSite('/api/deposit-link-off', { inquiryId, linkId }, 15_000),
   funnel:        funnelDeps,
+})
+
+/** For `deleteInquiry()` (FA-A.38): the link off and its open payment pages closed. Throws when the site or Stripe did not. */
+export const deleteDeps = (inquiryId: string): DeleteDeps => ({
+  closeLink: linkId => callSite('/api/deposit-link-off', { inquiryId, linkId, closePages: true }, 30_000),
 })
 
 /** The archive's embeddings provider (FA-A.14). The key is read at call time; without it indexing reports so. */
@@ -70,3 +76,7 @@ export const mailOfferRequestFromSite = (inquiryId: string, requestId: string, a
 /** "Notify guide" (FA-M.24): the site holds the push keys and works out whom to tell what. Throws when no device was reached. */
 export const notifyGuideFromSite = (inquiryId: string, actorId: string): Promise<void> =>
   callSite('/api/guide-offer-push', { inquiryId, actorId }, 20_000)
+
+/** "Notify" after "Change dates" (FA-A.38): the same sending, about the new dates. */
+export const notifyGuideOfDatesFromSite = (inquiryId: string, actorId: string): Promise<void> =>
+  callSite('/api/guide-offer-push', { inquiryId, actorId, about: 'dates' }, 20_000)

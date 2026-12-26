@@ -15,6 +15,7 @@ import {
 } from '@fa/core/offers/offer-reading'
 import { notifyGuideFromSite, readOfferFileOnSite } from '@/lib/core-deps'
 import { NOT_NOTIFIED } from '@/lib/offer-notice'
+import { tellGuide } from '@/lib/tell-guide'
 import type { OpenFileResult } from '@/lib/use-open-file'
 import type { SaveResult } from '@/lib/save-result'
 
@@ -144,15 +145,7 @@ export async function notifyGuideOfOffer(input: unknown): Promise<SaveResult> {
   const parsed = NotifyInput.safeParse(input)
   if (!parsed.success) return NOT_NOTIFIED
   const { inquiryId: id } = parsed.data
-  let result: SaveResult = { ok: true }
-  try {
-    await notifyGuideFromSite(id, userId)
-  } catch (error) {
-    console.error(`[admin/client-offer] inquiry ${id}: the guide was not notified:`, error instanceof Error ? error.message : 'unknown error')
-    result = NOT_NOTIFIED
-  }
-  revalidatePath(`/inquiries/${id}`)
-  return result
+  return tellGuide(id, () => notifyGuideFromSite(id, userId))
 }
 
 export async function removeOfferFile(input: unknown): Promise<SaveResult> {

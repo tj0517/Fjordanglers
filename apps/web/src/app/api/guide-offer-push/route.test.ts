@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateVAPIDKeys } from 'web-push'
 import { addTestDevices, addTestOffer, assignTestGuide, confirmTestAmount, PAID_TRIP, showToGuide, type TestOffer } from '@fa/core/testing/guide-offer'
+import { changeTripDates } from '@fa/core/inquiries/care-write'
 import { readLastOfferNotice, readOfferNotice } from '@fa/core/offers/guide-offer'
 import { env } from '@fa/db/env'
 import { createServiceClient } from '@fa/db/server'
@@ -213,5 +214,46 @@ describe('a click', () => {
     answers.push(await (await click()).text())
     const text = [...answers, ...logs, JSON.stringify(await events())].join('\n')
     for (const never of [CLIENT, 'Kari', 'Farm house', '2027', '/dashboard', 'fcm.googleapis.com', SECRET, '2 000', '200000']) expect(text).not.toContain(never)
+  })
+})
+
+describe('about new trip dates (FA-A.38)', () => {
+  const NEW = { start: '2027-06-10', end: '2027-06-13' }
+  const about = (what: unknown) => post({ inquiryId, actorId: STAFF, about: what })
+  const datesEvents = async () => (await db.from('inquiry_events').select('actor_kind, actor_id, source, channel, payload')
+    .eq('inquiry_id', inquiryId).eq('type', 'guide.dates_push_sent').throwOnError()).data
+
+  it('one push with the new dates and no name, without any offer; one event, which is not a notice about the offer', async () => {
+    await showToGuide(db, inquiryId, { guideId: KARI, dates: DATES, actor })
+    const [endpoint] = await addTestDevices(db, login.id, [''])
+    await changeTripDates(db, inquiryId, { from: DATES, to: NEW, actor })
+    expect(pushes()).toEqual([])
+    expect((await about('dates')).status).toBe(200)
+    expect(pushes()).toEqual([{ endpoint, payload: { title: 'Trip dates changed', body: '10–13 Jun 2027', url: `/dashboard/clients/${inquiryId}` } }])
+    const { assignmentNo } = await readOfferNotice(db, inquiryId)
+    expect(await datesEvents()).toEqual([{ actor_kind: 'admin', actor_id: STAFF, source: 'app', channel: 'app', payload: { guide_id: KARI, assignment_no: assignmentNo, sent: 1, failed: 0, removed: 0 } }])
+    expect(await events()).toEqual([])
+    expect(await lastNotified()).toBeNull()
+  })
+
+  it.each<[string, number, string, () => Promise<unknown>]>([
+    ['a guide without an account', 409, 'no_account', () => showToGuide(db, inquiryId, { guideId: OLA, dates: DATES, actor })],
+    ['a guide with notifications off', 409, 'notifications_off', () => showToGuide(db, inquiryId, { guideId: KARI, dates: DATES, actor })],
+    ['a client no guide has', 409, 'client_not_visible', async () => {}],
+    ['a voucher, which has no dates', 502, 'The notification did not go out', async () => {
+      await showToGuide(db, inquiryId, { guideId: KARI, dates: 'voucher', actor })
+      await addTestDevices(db, login.id, [''])
+    }],
+  ])('RED: %s → %i, nothing sent, nothing recorded', async (_why, status, error, prepare) => {
+    await prepare()
+    const answer = await about('dates')
+    expect([answer.status, await answer.json()]).toEqual([status, { error }])
+    expect([pushes(), await datesEvents()]).toEqual([[], []])
+  })
+
+  it('RED: about anything else → 400', async () => {
+    await ready()
+    expect((await about('price')).status).toBe(400)
+    expect(pushes()).toEqual([])
   })
 })

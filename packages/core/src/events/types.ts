@@ -91,7 +91,7 @@ const EMITTED_EVENT_TYPES = [
   'agent.auto_send_decided',  // hybrid auto-send decision: score, send, reasons (FA-1.27)
   'deposit.amount_set',       // admin sets deposit amount (FA-1.28); payload: amount_cents, currency, eur_rate, eur_rate_at
   'inquiry.history_corrected', // admin corrects a past fact by hand (FA-1.38, correctReceivedDate); payload: field, from, to
-  'review.requested',         // admin generates a review link (FA-1.59); payload: experience_id
+  'review.requested',         // a link to our own review form was made (FA-1.59); payload: experience_id; not emitted since FA-A.38, stays for the history
   'review.link_sent',         // the ready message after a trip went out with the link to our Trustpilot profile (FA-A.38, after_trip_message_sent); message_id = that message
   'review.submitted',         // angler submits the review (FA-1.59); payload: publish_consent
   'incident.opened',          // a person writes down a problem on a trip (FA-A.38, incident_open, same transaction); payload: incident_id, guide_id, never the text
@@ -112,9 +112,10 @@ const EMITTED_EVENT_TYPES = [
   'guide.unassigned',         // unassign_guide_without_request (FA-M.05 D3): guide attached without an open request detached; actor admin, channel app; payload: guide_id
   'guide.request_push_sent',  // web push after a request was sent (FA-M.12, notifyGuideOfNewRequest, after the response); actor system, channel app;
                               // only when a push was attempted (keys set, >= 1 subscription — tj D3 A); payload: request_id, guide_id, sent, failed (incl. gone), removed. No token, link or endpoint
-  'guide.offer_push_sent',    // "Notify guide" on the card: a person told the guide that the offer is ready (FA-M.24, notifyGuideOfOffer), after at least one device was
+  'guide.offer_push_sent',    // "Notify guide" on the card: a person told the guide that the offer is ready (FA-M.24, notifyGuide), after at least one device was
                               // reached; actor admin, channel app; payload: guide_id, assignment_no (which assignment of a guide it was), sent, failed (incl. gone), removed.
                               // No text, name, address or endpoint
+  'guide.dates_push_sent',    // "Notify" after "Change dates" (FA-A.38, notifyGuide): a person told the guide the new dates; the rest as guide.offer_push_sent, the payload too
   'guide.request_reminded',   // record_guide_request_reminder (FA-M.06): the admin sent the one manual WhatsApp reminder from tj's phone (FA sends nothing);
                               // actor admin, channel whatsapp; payload: request_id, guide_id. No token, link, phone number or message text
 ] as const

@@ -6,11 +6,13 @@ import { readGuideAmount, type GuideAmount } from '@fa/core/inquiries/client-rea
 import type { ClientReady } from '@fa/core/inquiries/client-ready-read'
 import { ALLOWED_DEPOSIT_CURRENCIES, isDepositCurrency, type DepositCurrency } from '@fa/core/inquiries/deposit'
 import { priceToText } from '@fa/db/shared/guides/price-form'
-import { confirmDates } from '@/actions/care'
+import { changeDates, confirmDates } from '@/actions/care'
 import { allowWithoutDates, chooseGuide, saveGuideAmount } from '@/actions/client-ready'
 import { Button, ErrorText, INPUT } from '@/components/ui/controls'
+import type { DatesResult } from '@/lib/save-result'
 import { useSave } from '@/lib/use-save'
 import { GuideOptions } from './guide-options'
+import { NotifyDates } from './notify-dates'
 
 // The forms of "Guide sees this client" (FA-A.34): on the card and in a row of the list alike.
 
@@ -52,20 +54,26 @@ export function GuideForm({ ready, choices, onClose }: Props & { choices: GuideR
   )
 }
 
-/** Confirmed once, as on "Opieka". */
+/** The first time as on "Opieka"; confirmed dates are changed here, and then it asks about telling the guide (FA-A.38). */
 export function DatesForm({ ready, onClose }: Props) {
-  const [start, setStart] = useState(ready.datesPrefill?.start ?? '')
-  const [end, setEnd] = useState(ready.datesPrefill?.end ?? '')
+  const { inquiryId, dates } = ready
+  const [start, setStart] = useState((dates ?? ready.datesPrefill)?.start ?? '')
+  const [end, setEnd] = useState((dates ?? ready.datesPrefill)?.end ?? '')
+  const [ask, setAsk] = useState<{ reason: string | null } | null>(null)
   const { run, error, pending } = useSave()
+  if (ask != null) return <NotifyDates inquiryId={inquiryId} reason={ask.reason} onClose={onClose} />
   return (
-    <form aria-label="Set dates" onSubmit={(e) => {
+    <form aria-label={dates == null ? 'Set dates' : 'Change dates'} onSubmit={(e) => {
       e.preventDefault()
-      run(() => confirmDates({ inquiryId: ready.inquiryId, start, end }), (r) => { if (r.ok) onClose() })
+      run<DatesResult>(() => (dates == null ? confirmDates({ inquiryId, start, end }) : changeDates({ inquiryId, from: dates, to: { start, end } })), (r) => {
+        if ('ask' in r) setAsk(r.ask)
+        else if (r.ok) onClose()
+      })
     }}>
       <div className={ACTIONS}>
         <input type="date" required aria-label="First day" className={NARROW} value={start} max={end || undefined} disabled={pending} onChange={e => setStart(e.target.value)} />
         <input type="date" required aria-label="Last day" className={NARROW} value={end} min={start || undefined} disabled={pending} onChange={e => setEnd(e.target.value)} />
-        <SaveOrCancel pending={pending} disabled={start === '' || end === ''} onClose={onClose} />
+        <SaveOrCancel pending={pending} disabled={start === '' || end === '' || (start === dates?.start && end === dates.end)} onClose={onClose} />
       </div>
       <ErrorText>{error}</ErrorText>
     </form>

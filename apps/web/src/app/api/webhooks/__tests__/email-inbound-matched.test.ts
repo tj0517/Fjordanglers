@@ -45,7 +45,6 @@ vi.mock('@fa/core/inquiries/state', () => ({
 
 import { createServiceClient } from '@fa/db/server'
 import { classifyInquiry } from '@fa/core/ai/inquiry-agent'
-import { emitEvent } from '@fa/core/events/emit'
 import { transition } from '@fa/core/inquiries/state'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 
@@ -72,8 +71,11 @@ function makeRequest(payload = buildPayload()) {
   })
 }
 
+const rpc = vi.fn(async (_name: string, _args: Record<string, unknown>) => ({ data: 'msg-1', error: null }))
+
 function setupDb(status = 'new') {
   vi.mocked(createServiceClient).mockReturnValue({
+    rpc,
     from: (table: string) => {
       if (table === 'messages') {
         return {
@@ -141,10 +143,8 @@ describe('email-inbound webhook — client message and the phase, FA-A.20', () =
     const [, , toStatus, opts] = vi.mocked(transition).mock.calls[0] as unknown as [unknown, unknown, string, Record<string, unknown>]
     expect(toStatus).toBe('qualifying')
     expect(opts).toMatchObject({ actor: { kind: 'system' }, source: 'webhook', channel: 'email' })
-    expect(vi.mocked(emitEvent)).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ type: 'message.received' }),
-    )
+    // The message and its message.received event are one call of the database (FA-A.38).
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('record_email', expect.objectContaining({ p_inquiry_id: 'inq-matched', p_direction: 'inbound', p_counterpart: 'angler' }))
     expect(vi.mocked(transition).mock.invocationCallOrder[0])
       .toBeLessThan(vi.mocked(autoSendReply).mock.invocationCallOrder[0])
   })

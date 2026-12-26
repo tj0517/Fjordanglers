@@ -3,6 +3,8 @@
  * and of the exported files in docs/design/email-2026-12/. No real client appears here.
  */
 import type { ReactElement } from 'react'
+import { letterText, textToHtml } from '@fa/core/channels/email-letter'
+import { afterTripText } from '@fa/core/inquiries/after-trip'
 import type { EmailSampleCase } from '@fa/db/shared/email-templates/preview'
 import { DEFAULT_EMAIL_TEMPLATES, type EmailTemplateKey, type EmailTemplateTexts } from '@fa/db/shared/email-templates/templates'
 import { BookingConfirmedGuideEmail, bookingConfirmedGuideSubject, bookingConfirmedGuideText } from './booking-confirmed-guide'
@@ -32,10 +34,19 @@ const CASE: Record<SampleCase, { country: string | null; tripTitle: string; date
   'no-country': { country: null, tripTitle: 'Guided fly fishing trip', dates: [] },
 }
 
-/** One of the three client mails whose texts are edited in the panel, with example data. */
+/** A plain reply as it leaves the reply box; textToHtml() escapes everything that was typed. */
+function Letter({ body, assetBase }: { body: string; assetBase?: string }) {
+  return <div dangerouslySetInnerHTML={{ __html: textToHtml(body, { assetBase }) }} />
+}
+
+/** One of the client mails whose texts are edited in the panel, with example data. */
 export function buildClientSample(key: EmailTemplateKey, texts: EmailTemplateTexts, sample: SampleCase, assetBase?: string): BuiltMail {
   const { country, tripTitle, dates } = CASE[sample]
   const common = { anglerName: 'William Carter', tripTitle, tripCountry: country, requestedDates: dates, partySize: 2, inquiryId: SAMPLE_ID, texts, assetBase }
+  if (key === 'after_trip_message') {
+    const body = afterTripText(texts, { client: common.anglerName, guide: 'Jon' })
+    return { subject: `Re: ${tripTitle}`, react: <Letter body={body} assetBase={assetBase} />, text: letterText(body) }
+  }
   if (key === 'inquiry_received_angler') {
     const props = { ...common, replyByDate: 'Wednesday, 23 December' }
     return { subject: inquiryReceivedAnglerSubject(props), react: <InquiryReceivedAnglerEmail {...props} />, text: inquiryReceivedAnglerText(props) }
@@ -72,6 +83,7 @@ export function buildAllSamples(assetBase?: string): Array<{ name: string } & Bu
     client('inquiry-received-client-no-country', 'inquiry_received_angler', 'no-country'),
     client('deposit-link-client', 'deposit_link_angler', 'iceland'),
     client('deposit-confirmed-client', 'deposit_confirmed_angler', 'iceland'),
+    client('after-trip-client', 'after_trip_message', 'iceland'),
     { name: 'password-reset', subject: PASSWORD_RESET_SUBJECT, react: <PasswordResetEmail {...reset} />, text: passwordResetText(reset) },
     { name: 'booking-confirmed-guide', subject: bookingConfirmedGuideSubject(guide), react: <BookingConfirmedGuideEmail {...guide} />, text: bookingConfirmedGuideText(guide) },
     { name: 'team-inquiry', subject: inquiryReceivedFaSubject(inquiryFa), react: <InquiryReceivedFaEmail {...inquiryFa} />, text: inquiryReceivedFaText(inquiryFa) },

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CARE_CONTACTS, CARE_DUE_LABELS, CARE_TICK_LABELS, type TripDates } from '@fa/core/inquiries/care'
 import type { CareBoard, CareTrip } from '@fa/core/inquiries/care-board'
+import { buttonClass } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { RowLink } from '@/components/ui/row-link'
 import { EmptyState } from '@/components/ui/states'
@@ -66,7 +67,12 @@ function Due({ board }: { board: CareBoard }) {
                 </div>
                 {kind === 'confirm_dates'
                   ? <ConfirmDates inquiryId={trip.id} prefill={trip.prefill} />
-                  : <MarkDone inquiryId={trip.id} contact={kind} />}
+                  : (
+                    <div className="flex flex-wrap items-start gap-2 lg:shrink-0">
+                      {kind === 'after_trip' && <Link href={`/inquiries/${trip.id}?message=after-trip`} className={buttonClass()}>Napisz wiadomość</Link>}
+                      <MarkDone inquiryId={trip.id} contact={kind} />
+                    </div>
+                  )}
               </li>
             ))}
           </ul>

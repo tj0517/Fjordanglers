@@ -114,7 +114,7 @@ test('on the card: a voucher, lines that must add up, dates later, and a change 
   expect(await clientForGuide(kari, id)).toMatchObject({ voucher: false, start: '2027-05-06' })
 
   // Another guide: the amount has to be confirmed again; the earlier one stands in the fields.
-  await card.getByRole('button', { name: 'Change' }).click()
+  await card.getByRole('button', { name: 'Change', exact: true }).click()
   await card.getByLabel('Guide', { exact: true }).selectOption(ola)
   await card.getByRole('button', { name: 'Save' }).click()
   await expect(card).toContainText('Not yet: set guide amount')

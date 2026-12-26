@@ -8,9 +8,9 @@ import { EMAIL_VARIABLES, variableProblem } from './variables'
 const KEY = 'inquiry_received_angler'
 const form = (key: (typeof EMAIL_TEMPLATE_KEYS)[number] = KEY) => emailTemplateFormOf(DEFAULT_EMAIL_TEMPLATES[key])
 
-describe('the three editable mails', () => {
+describe('the four editable mails', () => {
   it('are exactly these, and nothing else is a key', () => {
-    expect(EMAIL_TEMPLATE_KEYS).toEqual(['inquiry_received_angler', 'deposit_link_angler', 'deposit_confirmed_angler'])
+    expect(EMAIL_TEMPLATE_KEYS).toEqual(['inquiry_received_angler', 'deposit_link_angler', 'deposit_confirmed_angler', 'after_trip_message'])
     expect(isEmailTemplateKey('password_reset')).toBe(false)
     expect(isEmailTemplateKey('__proto__')).toBe(false)
     expect(isEmailTemplateKey(null)).toBe(false)

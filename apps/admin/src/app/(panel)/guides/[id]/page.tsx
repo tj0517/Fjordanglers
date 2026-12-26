@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { readIndexView } from '@fa/core/archive/indexing'
+import { readTripIncidents } from '@fa/core/inquiries/incidents'
 import { calendarStatusByGuide, readGuideAccountSummary } from '@fa/db/guides/app-access'
 import { listGuideFiles, listGuidePhotos } from '@fa/db/guides/files'
 import { readGuideCard } from '@fa/db/guides/overview'
 import { readLocationsOfGuide } from '@fa/db/locations/read'
+import { createServiceClient } from '@fa/db/server'
 import { GUIDE_FIELDS, type FieldGroup } from '@fa/db/shared/guides/fields'
 import { GuideIdSchema } from '@fa/db/shared/guides/screen-input'
 import { IndexStatus } from '@/components/archive/index-status'
@@ -17,10 +19,11 @@ import { FilesSection, ProofRow } from '@/components/guides/files-section'
 import { PhotosSection } from '@/components/guides/photos-section'
 import { PriceList } from '@/components/guides/price-list'
 import { SourcePanel } from '@/components/guides/source'
+import { ProblemStory } from '@/components/inquiries/problem-story'
 import { buttonClass, SECTION_TITLE } from '@/components/ui/controls'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { EmptyState } from '@/components/ui/states'
-import { ROWS } from '@/components/ui/table'
+import { ROW, ROWS } from '@/components/ui/table'
 import { pickTab, Tabs } from '@/components/ui/tabs'
 import { GROUP_LABELS, momentText } from '@/lib/guide-text'
 import { archiveDeps } from '@/lib/core-deps'
@@ -42,13 +45,14 @@ export default staffPage(async ({ params, searchParams }: Props) => {
   if (!id.success) notFound()
   const tab = pickTab((await searchParams)?.tab, TAB_KEYS)
   // Each tab reads only what it draws; the card and the counter are the head of every tab.
-  const [card, index, account, calendars, storedFiles, storedPhotos, locations] = await Promise.all([
+  const [card, index, account, calendars, storedFiles, storedPhotos, locations, problems] = await Promise.all([
     readGuideCard(id.data), readIndexView(archiveDeps.embedder.model, id.data),
     tab === 'files' ? readGuideAccountSummary(id.data) : null,
     tab === 'files' ? calendarStatusByGuide([id.data]) : null,
     tab === 'files' || tab === 'details' ? listGuideFiles(id.data) : [],
     tab === 'photos' ? listGuidePhotos(id.data) : [],
     tab === 'details' ? readLocationsOfGuide(id.data) : [],
+    tab === 'details' ? readTripIncidents(createServiceClient(), { guideId: id.data }) : [],
   ])
   if (card == null || index == null || (tab === 'files' && account == null)) notFound()
   const { fields, prices, areas, country, empty, lastRun } = cardView(card)
@@ -105,6 +109,19 @@ export default staffPage(async ({ params, searchParams }: Props) => {
                 </div>
               </section>
             ))}
+            {problems.length > 0 && (
+              <section aria-label="Problems on trips" className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-6">
+                <h2 className={`${SECTION_TITLE} lg:pt-3`}>Problems on trips</h2>
+                <ul className={ROWS}>
+                  {problems.map(problem => (
+                    <li key={problem.id} data-problem={problem.resolved == null ? 'open' : 'resolved'} className={ROW}>
+                      <Link href={`/inquiries/${problem.inquiryId}?tab=offer`} className="font-semibold underline-offset-2 hover:underline">{problem.client}</Link>
+                      <div><ProblemStory incident={problem} now={Date.now()} /></div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </>
         )}
         {tab === 'prices' && <PriceList guideId={card.id} entries={prices} areas={areas.map(({ id: areaId, name }) => ({ id: areaId, name }))} />}

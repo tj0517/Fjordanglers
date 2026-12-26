@@ -23,10 +23,10 @@ const NOW = Date.parse('2026-12-20T12:00:00Z')
 const CARD: InquiryCard = {
   id: 'a', name: 'John P.', email: 'john@example.test', phone: null, instagram: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
   depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null, refunds: [], twinRefunds: [], refusedRefunds: [], refundable: null,
-  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, requestedDates: [],
+  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, reviewLinkSentAt: null, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
-const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', files: [], ...over })
+const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', guideName: null, files: [], ...over })
 const thread = (...messages: CardMessage[]) => renderToStaticMarkup(<Thread inquiryId="a" messages={messages} now={NOW} />)
 const event = (type: string, over: Partial<CardEvent> = {}): CardEvent => ({
   id: type, type, fromStatus: null, toStatus: null, channel: null, payload: {}, actor: 'admin', actorName: null, guideName: null, at: '2026-12-12T13:02:00Z', ...over,
@@ -38,6 +38,11 @@ describe('the header', () => {
     for (const text of ['John P.', 'john@example.test · +64 21 000', 'NZ · 2 anglers · 3 days']) expect(html).toContain(text)
     expect([...html.matchAll(/<option value="(\w+)"/g)].map(m => m[1])).toEqual(['qualifying', 'waiting_guide', 'lost'])
     expect(html).not.toContain('Handed over')
+  })
+
+  it('says when the review link went out (FA-A.38), and nothing before that', () => {
+    expect(header({ reviewLinkSentAt: '2026-12-18T09:30:00Z' }).replace(/<[^>]*>/g, '')).toContain('Review link sent 18 Dec, 10:30')
+    expect(header()).not.toContain('Review link sent')
   })
 
   it('what is unknown leaves no label, dash or separator', () => {
@@ -86,7 +91,11 @@ describe('the conversation', () => {
   it.each([['email', 'Email'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram']] as const)('%s has its icon', (channel, label) => {
     expect(thread(message({ channel }))).toContain(`aria-label="${label}"`)
   })
-  it.each([['client', 'Client'], ['us', 'You'], ['us-to-guide', 'You to guide'], ['guide', 'Guide']] as const)('from %s is signed "%s", with the Warsaw time', (from, author) => {
+  it('a mail to a guide says which guide, by the first name', () => {
+    expect(thread(message({ from: 'us-to-guide', guideName: ' Jon  Testson ' }))).toContain('To guide: Jon<')
+  })
+
+  it.each([['client', 'Client'], ['us', 'You'], ['us-to-guide', 'To guide'], ['guide', 'Guide']] as const)('from %s is signed "%s", with the Warsaw time', (from, author) => {
     const html = thread(message({ from }))
     expect(html).toContain(`>${author}</span>`)
     expect(html).toContain('12 Dec, 14:02')
@@ -202,6 +211,7 @@ it('history: the fields of the client offer (FA-A.36)', () => {
     event('offer.field_ticked', { payload: { field: 'dates', value: false } }),
     event('offer.published', { payload: { fields: ['dates', 'lodging'] } }),
     event('guide.offer_push_sent', { payload: { guide_id: 'g', sent: 1 }, guideName: 'Kari Example' }),
+    event('guide.dates_push_sent', { payload: { guide_id: 'g', sent: 1 }, guideName: 'Kari Example' }),
   ].map(said)).toEqual([
     ['Reading the client offer file', null],
     ['Client offer file read', '9 of 11 fields'],
@@ -213,6 +223,7 @@ it('history: the fields of the client offer (FA-A.36)', () => {
     ['Client offer: field no longer confirmed', 'Dates'],
     ['Client offer confirmed for the guide', 'Dates · House'],
     ['Guide notified about the offer', null],
+    ['Guide notified about the new dates', null],
   ])
 })
 
@@ -321,7 +332,7 @@ describe('the client offer (FA-A.35)', () => {
   })
 
   it('"Attach offer" is in the reply only when there is an offer to attach; "Attach file" always', () => {
-    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} hasEmail offer={offer} />)
+    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} hasEmail offer={offer} afterTrip={null} />)
     expect(reply(null)).not.toContain('Attach offer')
     expect(reply(null)).toContain('Attach file')
     expect(reply(file('Offer.pdf'))).toContain('Attach offer')

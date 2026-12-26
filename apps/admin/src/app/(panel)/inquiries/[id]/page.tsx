@@ -1,5 +1,8 @@
 import { notFound } from 'next/navigation'
+import { readAfterTripMessage } from '@fa/core/inquiries/after-trip'
 import { readInquiryCard, type InquiryCard } from '@fa/core/inquiries/card'
+import { readDeleteCheck, type DeleteCheck } from '@fa/core/inquiries/delete-inquiry'
+import { readTripIncidents, type TripIncident } from '@fa/core/inquiries/incidents'
 import { readClientReady, type ClientReady } from '@fa/core/inquiries/client-ready-read'
 import { readCardOffer, type CardOfferView } from '@fa/core/offers/card-offer'
 import { readClientOffer, type ClientOffer } from '@fa/core/offers/client-offer'
@@ -14,11 +17,13 @@ import { CardHeader } from '@/components/inquiries/card-header'
 import { CARD_TABS, CardTabs } from '@/components/inquiries/card-tabs'
 import { ClientOfferSection } from '@/components/inquiries/client-offer'
 import { Composer } from '@/components/inquiries/composer'
+import { DeleteInquiry } from '@/components/inquiries/delete-inquiry'
 import { GuideSees } from '@/components/inquiries/guide-sees'
 import { History } from '@/components/inquiries/history'
 import { MarkRead } from '@/components/inquiries/mark-read'
 import { Offer } from '@/components/inquiries/offer'
 import { OfferRequest } from '@/components/inquiries/offer-request'
+import { Problems } from '@/components/inquiries/problems'
 import { Thread } from '@/components/inquiries/thread'
 import { PageBody, PageHeader } from '@/components/ui/page'
 import { ErrorBox } from '@/components/ui/states'
@@ -46,7 +51,8 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
   const query = await searchParams
   const tab = pickTab(query.tab, CARD_TABS)
   // What only one tab draws is read only for that tab.
-  const [card, offer, sms, choices, ready, clientOffer, requests] = await Promise.all([
+  const owner = await ownerCaller() != null
+  const [card, offer, sms, choices, ready, clientOffer, requests, afterTrip, problems, deletion] = await Promise.all([
     read(id.data),
     tab === 'offer' ? readOffer(id.data) : null,
     tab === 'conversation' ? smsOptionOf(id.data) : null,
@@ -54,6 +60,9 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
     tab === 'offer' ? readReady(id.data) : null,
     tab === 'offer' || tab === 'conversation' ? readClientFile(id.data, tab === 'offer') : null,
     tab === 'offer' ? readRequests(id.data) : null,
+    tab === 'conversation' && query.message === 'after-trip' ? readReadyMessage(id.data) : null,
+    tab === 'offer' ? readProblems(id.data) : null,
+    owner ? readDeletion(id.data) : null,
   ])
   if (card === null) notFound()
   const back = listAddressOf(query)
@@ -70,7 +79,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
   const now = Date.now()
   return (
     <>
-      <CardHeader card={card} now={now} back={back} owner={(await ownerCaller()) != null}
+      <CardHeader card={card} now={now} back={back} owner={owner}
         tabs={<CardTabs id={card.id} active={tab} messages={card.thread.length} keep={carriedOf(query)} />} />
       <PageBody>
         {tab === 'conversation' && sms != null && (
@@ -78,7 +87,8 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-6">
               <div className="min-w-0"><Thread inquiryId={card.id} messages={card.thread} now={now} /></div>
               <div className="min-w-0">
-                <Composer inquiryId={card.id} sms={sms} hasEmail={card.email != null} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
+                <Composer key={afterTrip == null ? 'reply' : 'after-trip'} inquiryId={card.id} afterTrip={afterTrip === 'failed' ? null : afterTrip} sms={sms} hasEmail={card.email != null} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
+                {afterTrip === 'failed' && <ErrorText>The after-trip message could not be loaded. Please reload the page.</ErrorText>}
                 {clientOffer == null && <ErrorText>{CLIENT_OFFER_FAILED}</ErrorText>}
               </div>
             </div>
@@ -88,6 +98,9 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
         {tab === 'offer' && (ready === 'failed'
           ? <ErrorBox>What the guide sees could not be loaded. Please reload the page.</ErrorBox>
           : ready != null && <GuideSees ready={ready} choices={choices} />)}
+        {tab === 'offer' && (card.phase === 'paid' || card.phase === 'completed') && (problems == null
+          ? <ErrorText>The problems on this trip could not be loaded. Please reload the page.</ErrorText>
+          : <Problems inquiryId={card.id} incidents={problems} now={now} />)}
         {tab === 'offer' && (offer == null
           ? <ErrorBox>The offer could not be loaded. Please reload the page.</ErrorBox>
           : <>
@@ -103,6 +116,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
                 : <AskGuide inquiryId={card.id} choices={choices} />}
             </>)}
         {tab === 'history' && <History events={card.history} now={now} dates={card.requestedDates} />}
+        {deletion != null && <DeleteInquiry inquiryId={card.id} check={deletion} back={back} />}
       </PageBody>
     </>
   )
@@ -169,6 +183,39 @@ async function readReady(id: string): Promise<ClientReady | null | 'failed'> {
     return await readClientReady(id)
   } catch (error) {
     console.error('[inquiries] what the guide sees could not be read:', error instanceof Error ? error.message : 'unknown error')
+    return 'failed'
+  }
+}
+
+/** Problems on this trip (FA-A.38); null when they could not be read, and the card says so. */
+async function readProblems(id: string): Promise<TripIncident[] | null> {
+  try {
+    return await readTripIncidents(createServiceClient(), { inquiryId: id })
+  } catch (error) {
+    console.error('[inquiries] the problems could not be read:', error instanceof Error ? error.message : 'unknown error')
+    return null
+  }
+}
+
+/** For the owner: whether this inquiry may be deleted, and what goes with it (FA-A.38). Null: no button. */
+async function readDeletion(id: string): Promise<Omit<DeleteCheck, 'linkId'> | null> {
+  try {
+    const check = await readDeleteCheck(createServiceClient(), id)
+    if (check == null) return null
+    const { name, paid, keepsImport, groups } = check
+    return { name, paid, keepsImport, groups }
+  } catch (error) {
+    console.error('[inquiries] what deleting would take could not be read:', error instanceof Error ? error.message : 'unknown error')
+    return null
+  }
+}
+
+/** The ready after-trip message (FA-A.38); null when that contact is not due any more. */
+async function readReadyMessage(id: string): Promise<string | null | 'failed'> {
+  try {
+    return await readAfterTripMessage(createServiceClient(), id)
+  } catch (error) {
+    console.error('[inquiries] the after-trip message could not be read:', error instanceof Error ? error.message : 'unknown error')
     return 'failed'
   }
 }

@@ -53,7 +53,7 @@ async function markAndUpload(page: Page) {
 }
 async function draftReply(page: Page) {
   await reply(page).getByRole('button', { name: 'Generate draft' }).click()
-  await expect(reply(page).getByRole('textbox', { name: 'Draft' })).not.toHaveValue('')
+  await expect(reply(page).getByRole('textbox', { name: 'Message' })).not.toHaveValue('')
 }
 async function downloaded(page: Page, name: Locator) {
   const [download] = await Promise.all([page.waitForEvent('download'), name.click()])
@@ -128,7 +128,7 @@ for (const [what, change] of CHANGES) {
     await reply(page).getByLabel('Files to attach').setInputFiles(PHOTO)
     await expect(attached(page)).toHaveCount(2)
     await draftReply(page)
-    await reply(page).getByRole('textbox', { name: 'Draft' }).fill('My own words')
+    await reply(page).getByRole('textbox', { name: 'Message' }).fill('My own words')
 
     const other = await context.newPage()
     await other.goto(`/inquiries/${id}?tab=offer`)
@@ -136,7 +136,7 @@ for (const [what, change] of CHANGES) {
 
     await reply(page).getByRole('button', { name: 'Send' }).click()
     await expect(reply(page)).toContainText('The offer file has changed. Attach it again.')
-    await expect(reply(page).getByRole('textbox', { name: 'Draft' })).toHaveValue('My own words')
+    await expect(reply(page).getByRole('textbox', { name: 'Message' })).toHaveValue('My own words')
     await expect(attached(page)).toHaveText([/cabin\.jpg/])
     expect((await messages()).map(m => m.status)).toEqual(['draft'])
 
@@ -162,7 +162,7 @@ test('the mail provider refuses: the text and both files stay, and the next Send
   await reply(page).getByLabel('Files to attach').setInputFiles(PHOTO)
   await expect(attached(page)).toHaveCount(2)
   await draftReply(page)
-  await reply(page).getByRole('textbox', { name: 'Draft' }).fill('My own words')
+  await reply(page).getByRole('textbox', { name: 'Message' }).fill('My own words')
 
   const { data: draft } = await db.from('messages').select('id').eq('inquiry_id', id).eq('status', 'draft').single()
   let refused = false
@@ -178,7 +178,7 @@ test('the mail provider refuses: the text and both files stay, and the next Send
   })
   await reply(page).getByRole('button', { name: 'Send' }).click()
   await expect(reply(page)).toContainText(REFUSED)
-  await expect(reply(page).getByRole('textbox', { name: 'Draft' })).toHaveValue('My own words')
+  await expect(reply(page).getByRole('textbox', { name: 'Message' })).toHaveValue('My own words')
   await expect(attached(page)).toHaveText([/Smith_Iceland_Offer\.pdf/, /cabin\.jpg/])
 
   await reply(page).getByRole('button', { name: 'Send' }).click()

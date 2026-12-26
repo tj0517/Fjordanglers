@@ -36,6 +36,9 @@ export function CardHeader({ card, now, back, tabs, owner = false }: { card: Inq
           {(card.phase === 'paid' || handedOver != null) && (
             <HandedOver inquiryId={card.id} done={handedOver == null ? null : [handedOver.by, momentText(handedOver.at, now)].filter(Boolean).join(', ')} />
           )}
+          {card.reviewLinkSentAt != null && (
+            <p className="text-[13.5px] text-primary lg:text-right">Review link sent <span className="text-muted">{momentText(card.reviewLinkSentAt, now)}</span></p>
+          )}
           {showRefunds && (
             <Refunds inquiryId={card.id} refunds={card.refunds} twinRefunds={card.twinRefunds} refusedRefunds={card.refusedRefunds} today={today}
               owner={owner ? { refundable: card.refundable } : null} />

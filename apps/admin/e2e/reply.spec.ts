@@ -29,7 +29,7 @@ async function generateAndSend(page: Page, channel: 'e-mail' | 'SMS (USA/Canada 
   await reply.getByRole('radio', { name: channel }).check()
   await reply.getByRole('textbox', { name: 'Hint' }).fill('give the price for 2 people, ask about dates')
   await reply.getByRole('button', { name: 'Generate draft' }).click()
-  const draft = reply.getByRole('textbox', { name: 'Draft' })
+  const draft = reply.getByRole('textbox', { name: 'Message' })
   await expect(draft).toHaveValue(/asked for: give the price for 2 people, ask about dates/)
   await draft.fill(edited)
   await reply.getByRole('button', { name: 'Send' }).click()
@@ -67,7 +67,7 @@ test('SMS is disabled with its reason for a number that is not +1; switching the
 
   await page.goto(`/inquiries/${inquiries.ids[0]}`)
   await reply.getByRole('button', { name: 'Generate draft' }).click()
-  await expect(reply.getByRole('textbox', { name: 'Draft' })).not.toHaveValue('')
+  await expect(reply.getByRole('textbox', { name: 'Message' })).not.toHaveValue('')
   await reply.getByRole('radio', { name: 'SMS (USA/Canada only)' }).check()
   await expect(reply.getByRole('button', { name: 'Send' })).toBeDisabled()
   await expect(reply).toContainText('The draft was written for e-mail. Generate it again to send by SMS.')

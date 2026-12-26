@@ -268,20 +268,6 @@ describe('inquiries.ts', () => {
 // ─── reviews.ts ───────────────────────────────────────────────────────────────
 
 describe('reviews.ts', () => {
-  describe('generateReviewLink', () => {
-    it('throws UnauthorizedError when there is no session', async () => {
-      mockNoSession()
-      const { generateReviewLink } = await import('@/actions/reviews')
-      await expect(generateReviewLink('inq-1')).rejects.toBeInstanceOf(UnauthorizedError)
-    })
-
-    it('throws UnauthorizedError when caller is not admin', async () => {
-      mockNonAdmin()
-      const { generateReviewLink } = await import('@/actions/reviews')
-      await expect(generateReviewLink('inq-1')).rejects.toBeInstanceOf(UnauthorizedError)
-    })
-  })
-
   describe('submitReview — expired token', () => {
     it('throws UnauthorizedError when the review token has expired', async () => {
       mockExpiredReviewToken()

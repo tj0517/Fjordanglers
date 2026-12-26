@@ -9,7 +9,7 @@
  * Pure: no I/O, no React — the site fills with it, the panel checks a text with it before saving.
  */
 
-export const EMAIL_VARIABLES = ['firstName', 'tripTitle', 'replyBy', 'guideName', 'dates', 'ref', 'country'] as const
+export const EMAIL_VARIABLES = ['firstName', 'tripTitle', 'replyBy', 'guideName', 'dates', 'ref', 'country', 'reviewLink'] as const
 export type EmailVariable = (typeof EMAIL_VARIABLES)[number]
 export type EmailVariableValues = Partial<Record<EmailVariable, string | null | undefined>>
 

@@ -10,7 +10,7 @@ export function useSave() {
   const [error, setError] = useState<string | null>(null)
   const [pending, startSaving] = useTransition()
 
-  function run(action: () => Promise<SaveResult>, after: (result: SaveResult) => void) {
+  function run<R extends SaveResult>(action: () => Promise<R>, after: (result: R | SaveResult) => void) {
     setError(null)
     startSaving(async () => {
       // A lost connection or an expired session throws here; the editor must survive it.

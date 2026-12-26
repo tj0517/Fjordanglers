@@ -101,10 +101,10 @@ describe('who gets in', () => {
     expect(await audit()).toHaveLength(auditBefore)
   })
 
-  it.each([['staff', STAFF], ['admin', ADMIN]] as const)('%s sees the three mails and the form of one', async (_role, account) => {
+  it.each([['staff', STAFF], ['admin', ADMIN]] as const)('%s sees the four mails and the form of one', async (_role, account) => {
     await signInAs(account)
     const list = renderToStaticMarkup(<>{await EmailsPage({})}</>)
-    for (const title of ['Inquiry received', 'Deposit link', 'Deposit confirmed']) expect(list).toContain(title)
+    for (const title of ['Inquiry received', 'Deposit link', 'Deposit confirmed', 'After the trip']) expect(list).toContain(title)
     expect(list.match(/Not sent at the moment/g)).toHaveLength(2)
     const page = renderToStaticMarkup(<>{await EmailPage({ params: Promise.resolve({ key: KEY }) })}</>)
     expect(page).toContain('>Deposit confirmed</h1>')

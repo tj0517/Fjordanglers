@@ -8,6 +8,10 @@
  * same draft is refused (DraftNotFoundError → CardReplyError 'sent'). An SMS to a number that is not
  * +1, or without Twilio settings, is refused before the draft is touched.
  *
+ * A reply a person typed without a draft (FA-A.38) takes the same way: the browser gives the text an id,
+ * the row is stored under it as a draft just before the send, and only one send can take it. `written`
+ * says so, and the message is stored as written by a person.
+ *
  * Files (FA-A.35): the ones uploaded for this reply and the client's current offer file. All checks, and
  * the copy of the offer into the reply's bucket, happen before the draft is taken for sending. A reply that
  * went out with the offer closes the order it answers (FA-A.42).
@@ -27,6 +31,7 @@ import { SMS_UNAVAILABLE_TEXT, smsAvailability, smsConfigured, SmsRefusedError, 
 import type { EventActor } from '../events/emit'
 import { currentOfferFile, readOfferBytes } from '../offers/client-offer'
 import { closeOfferRequestWith } from '../offers/offer-requests'
+import { afterTripMessageSent } from '../inquiries/after-trip'
 import { AttachmentError, loadAttachments, removeAttachmentUpload, storeAttachment } from './attachments'
 import { DraftNotFoundError, sendMessage, type SentAttachment } from './send'
 
@@ -51,9 +56,16 @@ export const CardReplyFiles = {
   offerFileId:     z.uuid().optional(),
 }
 
+export const CardReplyKind = {
+  /** Typed by a person: `draftId` is an id the browser made for this text, not a stored draft. */
+  written:   z.literal(true).optional(),
+  /** The ready after-trip message: sending it ticks the after-trip contact. */
+  afterTrip: z.literal(true).optional(),
+}
+
 export const CardSendInput = z.object({
   inquiryId, channel, draftId: z.uuid(), body: z.string().trim().min(1).max(EMAIL_MAX_LENGTH),
-  ...CardReplyFiles,
+  ...CardReplyFiles, ...CardReplyKind,
 }).refine(i => i.channel !== 'sms' || i.body.length <= SMS_MAX_LENGTH, { message: 'too long for an SMS', path: ['body'] })
   .refine(i => i.channel !== 'sms' || (i.offerFileId == null && (i.attachmentPaths ?? []).length === 0), { message: FILES_NEED_EMAIL_TEXT, path: ['attachmentPaths'] })
 export type CardSendInput = z.infer<typeof CardSendInput>
@@ -67,6 +79,7 @@ export class CardReplyError extends Error {
 }
 
 const SENT_ALREADY = 'This draft was sent already. Generate a new one for another message.'
+const WRITTEN_SENT_ALREADY = 'This message was sent already. Reload the page to write another one.'
 
 async function recipient(client: DbClient, id: string, to: CardReplyChannel, channels: ChannelConfig): Promise<string> {
   const { data, error } = await client.from('inquiries').select('angler_email, angler_phone').eq('id', id).maybeSingle()
@@ -144,30 +157,34 @@ export async function sendCardReply(
 ): Promise<{ messageId: string }> {
   const to = await recipient(client, input.inquiryId, input.channel, channels)
 
-  const { data: draft, error } = await client.from('messages').select('drafted_by')
-    .eq('id', input.draftId).eq('inquiry_id', input.inquiryId).eq('channel', input.channel)
-    .eq('counterpart', 'angler').eq('status', 'draft').maybeSingle()
+  const sentAlready = input.written ? WRITTEN_SENT_ALREADY : SENT_ALREADY
+  const { data: stored, error } = await client.from('messages').select('drafted_by, inquiry_id, channel, counterpart, status')
+    .eq('id', input.draftId).maybeSingle()
   if (error != null) throw new Error(`draft: ${error.message}`)
-  if (draft == null) throw new CardReplyError(SENT_ALREADY)
+  const isDraft = stored != null && stored.inquiry_id === input.inquiryId && stored.channel === input.channel
+    && stored.counterpart === 'angler' && stored.status === 'draft'
+  if (!isDraft && (stored != null || !input.written)) throw new CardReplyError(sentAlready)
+  const draftedBy = stored?.drafted_by === 'agent' ? 'agent' : 'admin'
   const { files, copy } = await replyFiles(client, input)
 
   let messageId: string
   try {
+    if (stored == null) await storeWritten(client, input);
     ({ messageId } = await sendMessage(client, {
       inquiryId: input.inquiryId, channel: input.channel, counterpart: 'angler', to, body: input.body,
-      draftedBy: draft.drafted_by === 'agent' ? 'agent' : 'admin', draftId: input.draftId, actor, attachments: files,
+      draftedBy, draftId: input.draftId, actor, attachments: files,
     }, channels))
   } catch (err) {
     // Stays when the message was taken and the provider refused it: it is what that attempt carried.
     if (copy != null) await removeAttachmentUpload(client, input.inquiryId, copy)
-    if (err instanceof DraftNotFoundError) throw new CardReplyError(SENT_ALREADY)
+    if (err instanceof DraftNotFoundError) throw new CardReplyError(sentAlready)
     if (err instanceof SmsRefusedError) throw err
     // The provider failed after the draft was taken: the row is 'failed'. Keep the text as a new draft,
     // so the person can send it again without losing it.
     console.error('[card-reply] delivery failed:', err instanceof Error ? err.message : 'unknown error')
     const { data: kept } = await client.from('messages').insert({
       inquiry_id: input.inquiryId, channel: input.channel, direction: 'outbound', counterpart: 'angler',
-      body: input.body, status: 'draft', drafted_by: draft.drafted_by, occurred_at: new Date().toISOString(),
+      body: input.body, status: 'draft', drafted_by: draftedBy, occurred_at: new Date().toISOString(),
     }).select('id').single()
     throw new CardReplyError('Not sent: the provider did not accept it. The text is kept; try Send again.', kept?.id ?? null)
   }
@@ -177,5 +194,19 @@ export async function sendCardReply(
       console.error('[card-reply] the offer went out, its order was not closed:', err instanceof Error ? err.message : 'unknown error')
     })
   }
+  if (input.afterTrip) {
+    await afterTripMessageSent(client, { inquiryId: input.inquiryId, messageId, body: input.body, actor }).catch((err: unknown) => {
+      console.error('[card-reply] the after-trip message went out, its contact was not ticked:', err instanceof Error ? err.message : 'unknown error')
+    })
+  }
   return { messageId }
+}
+
+/** The row of a typed reply. A second click finds it stored: which of the two sends it, sendMessage() decides. */
+async function storeWritten(client: DbClient, input: CardSendInput): Promise<void> {
+  const { error } = await client.from('messages').insert({
+    id: input.draftId, inquiry_id: input.inquiryId, channel: input.channel, direction: 'outbound', counterpart: 'angler',
+    body: input.body, status: 'draft', drafted_by: 'admin', occurred_at: new Date().toISOString(),
+  })
+  if (error != null && error.code !== '23505') throw new Error(`written reply: ${error.message}`)
 }

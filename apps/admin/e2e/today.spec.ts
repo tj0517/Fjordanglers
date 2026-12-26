@@ -110,7 +110,7 @@ test('the whole way on two accounts: asked → prepared → ready → sent with 
   const reply = admin.getByRole('region', { name: 'Reply' })
   await reply.getByRole('button', { name: 'Attach offer' }).click()
   await reply.getByRole('button', { name: 'Generate draft' }).click()
-  await expect(reply.getByRole('textbox', { name: 'Draft' })).not.toHaveValue('')
+  await expect(reply.getByRole('textbox', { name: 'Message' })).not.toHaveValue('')
   await reply.getByRole('button', { name: 'Send' }).click()
   await expect(admin.getByRole('region', { name: 'Conversation' }).getByRole('list', { name: 'Files' })).toContainText(PDF.name)
   await admin.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /^Today/ }).click()

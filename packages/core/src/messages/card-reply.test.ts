@@ -3,6 +3,7 @@
  * Twilio are never called (a fetch spy fails the test if anything leaves the machine), the model is a
  * stand-in that echoes what it was asked.
  */
+import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
@@ -156,6 +157,51 @@ describe('Send (fake channels): the message and its event are stored', () => {
     expect(rows.map(m => `${m.status}:${m.body}`).sort()).toEqual(['draft:Keep me', 'failed:Keep me'])
     const again = await sendCardReply(db, { inquiryId: id, channel: 'sms', draftId: error.draftId, body: 'Keep me' }, ADMIN, channels())
     expect(again.messageId).toBe(error.draftId)
+  })
+})
+
+describe('a reply typed without a draft (FA-A.38)', () => {
+  const typed = (id: string, over: object = {}) => ({ inquiryId: id, channel: 'email' as const, draftId: randomUUID(), body: 'My own words', written: true as const, ...over })
+  const who = async (id: string) => (await db.from('messages').select('id, status, body, drafted_by').eq('inquiry_id', id)).data
+
+  it.each(['email', 'sms'] as const)('%s: goes out and is stored as written by a person', async channel => {
+    const id = await inquiry('+14155552671')
+    const input = typed(id, { channel })
+    expect(await sendCardReply(db, input, ADMIN, channels())).toEqual({ messageId: input.draftId })
+    expect(await who(id)).toEqual([{ id: input.draftId, status: 'sent', body: 'My own words', drafted_by: 'admin' }])
+    const { events } = await stored(id)
+    expect(events).toEqual([{ type: 'message.sent', channel, message_id: input.draftId }])
+    expect(providerCalls).not.toHaveBeenCalled()
+  })
+
+  it('RED: two quick clicks → one message, one event; a third click later is refused too', async () => {
+    const id = await inquiry('+14155552671')
+    const send = () => sendCardReply(db, typedOnce, ADMIN, channels())
+    const typedOnce = typed(id)
+    const results = await Promise.allSettled([send(), send()])
+    expect(results.map(r => r.status).sort()).toEqual(['fulfilled', 'rejected'])
+    await expect(send()).rejects.toThrow('This message was sent already.')
+    const { messages, events } = await stored(id)
+    expect(messages).toHaveLength(1)
+    expect(events).toHaveLength(1)
+  })
+
+  it('RED: an id that is no stored draft goes nowhere unless the text is typed; another inquiry\'s message is not touched', async () => {
+    const [id, other] = [await inquiry(null), await inquiry(null)]
+    await expect(sendCardReply(db, { ...typed(id), written: undefined }, ADMIN, channels())).rejects.toBeInstanceOf(CardReplyError)
+    const theirs = typed(other, { body: 'Theirs' })
+    await sendCardReply(db, theirs, ADMIN, channels())
+    await expect(sendCardReply(db, typed(id, { draftId: theirs.draftId }), ADMIN, channels())).rejects.toBeInstanceOf(CardReplyError)
+    expect(await who(id)).toEqual([])
+    expect((await who(other))?.map(m => m.body)).toEqual(['Theirs'])
+  })
+
+  it('a provider failure keeps the text, still as written by a person', async () => {
+    const id = await inquiry('+14155552671')
+    const error = await sendCardReply(db, typed(id, { channel: 'sms' }), ADMIN, channels({ isFaked: () => false })).catch(e => e)
+    expect(error).toBeInstanceOf(CardReplyError)
+    await sendCardReply(db, typed(id, { channel: 'sms', draftId: error.draftId }), ADMIN, channels())
+    expect((await who(id))?.map(m => `${m.status}:${m.drafted_by}`).sort()).toEqual(['failed:admin', 'sent:admin'])
   })
 })
 

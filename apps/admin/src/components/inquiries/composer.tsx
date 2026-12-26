@@ -1,6 +1,6 @@
 'use client'
 
-import { startTransition, useState } from 'react'
+import { startTransition, useRef, useState } from 'react'
 import { OFFER_CHANGED_TEXT } from '@fa/db/shared/client-offer'
 import { generateReplyDraft, sendReply } from '@/actions/reply'
 import { Button, CARD, ErrorText, INPUT, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
@@ -17,29 +17,44 @@ interface Props {
   hasEmail:  boolean
   /** The client's current offer file, when the marker is on (FA-A.35). */
   offer:     AttachableOffer | null
+  /** The ready after-trip message to start from (FA-A.38). */
+  afterTrip: string | null
 }
 
+type Channelled = { id: string; channel: Channel }
+
 /**
- * A reply to the client (FA-A.24, approved by tj 16 Dec, answers of 21 Dec): a hint → Generate draft →
- * edit → Send by e-mail (default) or SMS. A draft belongs to the channel it was generated for; the
- * buttons stay disabled while a request runs, and an error keeps the draft and the attached files; only
- * an offer that changed since it was attached is taken off, to be attached again (FA-A.35).
+ * A reply to the client: typed at once (FA-A.38), or a hint → Generate draft → edit (FA-A.24), then Send
+ * by e-mail (default) or SMS. A generated draft belongs to the channel it was generated for, own words go
+ * by either; emptying the box lets go of the draft or of the ready after-trip message. The buttons stay
+ * disabled while a request runs, and an error keeps the text and the attached files; only an offer that
+ * changed since it was attached is taken off, to be attached again (FA-A.35).
  */
-export function Composer({ inquiryId, sms, hasEmail, offer }: Props) {
+export function Composer({ inquiryId, sms, hasEmail, offer, afterTrip }: Props) {
   const [hint, setHint] = useState('')
   const [channel, setChannel] = useState<Channel>('email')
-  const [draft, setDraft] = useState<{ id: string; channel: Channel } | null>(null)
-  const [text, setText] = useState('')
+  const [draft, setDraft] = useState<Channelled | null>(null)
+  const [text, setText] = useState(afterTrip ?? '')
+  const [ready, setReady] = useState(afterTrip != null)
+  const [asking, setAsking] = useState(false)
+  /** The id own words are sent under: the same for every click, so they go out once. */
+  const written = useRef<Channelled | null>(null)
   const [busy, setBusy] = useState<'draft' | 'send' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const files = useReplyFiles(inquiryId)
 
+  function edit(value: string) {
+    setText(value)
+    if (value.trim() !== '') return
+    setDraft(null); setReady(false); setAsking(false); written.current = null
+  }
+
   async function generate() {
-    setError(null); setBusy('draft')
+    setAsking(false); setError(null); setBusy('draft')
     try {
       const result = await generateReplyDraft({ inquiryId, channel, hint }).catch(() => null)
       if (result == null) setError('The draft could not be written. Please try again.')
-      else if (result.ok) { setDraft({ id: result.draftId, channel }); setText(result.text) }
+      else if (result.ok) { setDraft({ id: result.draftId, channel }); setText(result.text); setReady(false); written.current = null }
       else setError(result.message)
     } finally {
       setBusy(null)
@@ -47,19 +62,29 @@ export function Composer({ inquiryId, sms, hasEmail, offer }: Props) {
   }
 
   function send() {
-    if (draft == null) return
-    setError(null); setBusy('send')
+    if (draft == null && written.current?.channel !== channel) written.current = { id: crypto.randomUUID(), channel }
+    const reply = draft ?? written.current
+    if (reply == null) return
+    setAsking(false); setError(null); setBusy('send')
     startTransition(async () => {
-      const result = await sendReply({ inquiryId, channel: draft.channel, draftId: draft.id, body: text, ...files.toSend }).catch(() => null)
+      const result = await sendReply({
+        inquiryId, channel: reply.channel, draftId: reply.id, body: text, ...files.toSend,
+        ...(draft == null ? { written: true } : {}), ...(ready ? { afterTrip: true } : {}),
+      }).catch(() => null)
       // Together with the refreshed card: "Attach offer" must not offer the file that was just refused.
       startTransition(() => {
         setBusy(null)
         if (result == null) setError('It is not known whether this was sent. Reload the page before sending again.')
-        else if (result.ok) { setDraft(null); setText(''); setHint(''); files.clear() }
+        else if (result.ok) { edit(''); setHint(''); files.clear() }
         else {
           setError(result.message)
           if (result.message === OFFER_CHANGED_TEXT) files.detachOffer()
-          if (result.draftId != null) setDraft({ id: result.draftId, channel: draft.channel })
+          // The text was kept under a new id: the next click sends that one.
+          if (result.draftId != null) {
+            const kept = { id: result.draftId, channel: reply.channel }
+            if (draft != null) setDraft(kept)
+            else written.current = kept
+          }
         }
       })
     })
@@ -78,12 +103,21 @@ export function Composer({ inquiryId, sms, hasEmail, offer }: Props) {
           <input className={INPUT} value={hint} maxLength={500} disabled={working} onChange={e => setHint(e.target.value)}
             placeholder="give the price for 2 people, ask about dates" />
         </label>
-        <Button onClick={() => void generate()} disabled={working || nowhere}>{busy === 'draft' ? 'Writing…' : 'Generate draft'}</Button>
+        <Button onClick={() => { if (text.trim() === '') void generate(); else setAsking(true) }} disabled={working || nowhere}>{busy === 'draft' ? 'Writing…' : 'Generate draft'}</Button>
       </div>
+      {asking && (
+        <div role="alertdialog" aria-label="Replace your text?" className="text-[13.5px] text-primary">
+          <p>The draft will replace the text you have now.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => void generate()}>Replace it</Button>
+            <Button size="sm" onClick={() => setAsking(false)}>Keep my text</Button>
+          </div>
+        </div>
+      )}
 
       <label className="block">
-        <span className={SMALL_LABEL}>Draft</span>
-        <textarea className={`${INPUT} block min-h-[200px] lg:min-h-[200px]`} value={text} disabled={working || draft == null} onChange={e => setText(e.target.value)} />
+        <span className={SMALL_LABEL}>Message</span>
+        <textarea className={`${INPUT} block min-h-[200px] lg:min-h-[200px]`} value={text} disabled={working} onChange={e => edit(e.target.value)} />
       </label>
 
       <ReplyFiles reply={files} offer={offer} byEmail={channel === 'email'} disabled={working} />
@@ -99,7 +133,7 @@ export function Composer({ inquiryId, sms, hasEmail, offer }: Props) {
             <input type="radio" name="reply-channel" className="accent-primary" checked={channel === 'sms'} disabled={!sms.ok} onChange={() => setChannel('sms')} /> SMS (USA/Canada only)
           </label>
         </div>
-        <Button tone="accent" onClick={send} disabled={working || draft == null || stale || nowhere || misplaced || files.uploading || text.trim() === ''}>
+        <Button tone="accent" onClick={send} disabled={working || stale || nowhere || misplaced || files.uploading || text.trim() === ''}>
           {busy === 'send' ? 'Sending…' : 'Send'}
         </Button>
       </fieldset>
