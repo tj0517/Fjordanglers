@@ -111,8 +111,8 @@ test('from a Patagonia offer: made with no link, a guide added, published; a lin
   const during = await sitemap()
   expect(during).toContain(path)
   expect(during).not.toContain(offer.path)
-  // Cards lead straight to the page.
-  expect((await visit('/trips?country=Argentina')).html).toContain(`href="${path}"`)
+  // Cards lead straight to the page (/trips?country=Argentina itself leads to /patagonia since FA-7.24).
+  expect((await visit('/trips')).html).toContain(`href="${path}"`)
 
   // The offer's old page says where its address leads, and nothing about what visitors see there.
   const redirects = `This address now redirects to ${path}.`
@@ -162,7 +162,7 @@ test('from a Patagonia offer: made with no link, a guide added, published; a lin
   expect((await visit(path)).status).toBe(200)
 })
 
-test('blank: a page with its own price list and form, and no offer', async ({ page }) => {
+test('blank: a page with the shared texts, its own guides, questions and form, and no offer', async ({ page }) => {
   await openNewPage(page, 'Patagonia', 'Blank')
   await page.getByLabel('Address').fill('Trout Week')
   await page.getByRole('button', { name: 'Create page' }).click()
@@ -171,8 +171,32 @@ test('blank: a page with its own price list and form, and no offer', async ({ pa
   await page.getByLabel('Address').fill(slug)
   const id = await create(page)
   expect(await row(id)).toMatchObject({ visible: false, experience_id: null })
-  const { data } = await db.from('landing_sections').select('type').eq('page_id', id).order('position')
-  expect(data!.map(s => s.type)).toEqual(['offer_summary', 'guide_portraits', 'price_list', 'inquiry_form'])
+  const { data } = await db.from('landing_sections').select('id, type').eq('page_id', id).order('position')
+  expect(data!.map(s => s.type)).toEqual(['offer_summary', 'guide_portraits', 'step_cards', 'faq', 'inquiry_form'])
+
+  // The words of "Your guides" and "Good to know" are shared; the guide, the name on the card and the question are the page's (FA-7.25).
+  const section = (type: string) => `/pages/${id}/sections/${data!.find(s => s.type === type)!.id}`
+  const save = async () => {
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText(/^Saved/)).toBeVisible()
+  }
+  await page.goto(section('guide_portraits'))
+  await page.getByRole('button', { name: 'Add item' }).click()
+  await page.getByLabel('Guide*').selectOption('9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c03')
+  await page.getByLabel('Name on the page').fill('Marek')
+  await save()
+  await page.goto(section('faq'))
+  await page.getByRole('button', { name: 'Add item' }).click()
+  await page.getByLabel('Question*').fill('Is lunch included?')
+  await page.getByLabel('Answer*').fill('Yes, on the full day.')
+  await save()
+  await page.goto(`/pages/${id}`)
+  const opened = page.waitForEvent('popup')
+  await page.getByRole('link', { name: 'Preview' }).first().click()
+  const preview = await opened
+  for (const text of ['Independent local guides', 'Marek', 'Is lunch included?', 'How booking works', 'Price on request']) {
+    await expect(preview.getByText(text).first(), text).toBeVisible()
+  }
 
   // Never public: its address can still change; a reserved one is refused (FA-A.33).
   const address = page.getByTestId('page-address')
