@@ -2,6 +2,7 @@
  * Handling a client on the card (FA-A.38): changing dates, problems on trips, deleting. Against the real
  * local Auth and database; the fakes are Next's request scope and the site, which holds the Stripe key.
  */
+import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServiceClient } from '@fa/db/server'
@@ -23,8 +24,9 @@ import { addDays } from '@fa/core/inquiries/care'
 import { changeTripDates, confirmTripDates } from '@fa/core/inquiries/care-write'
 import { warsawToday } from '@fa/core/inquiries/dates'
 import { readTripIncidents } from '@fa/core/inquiries/incidents'
+import { addTestDevices, showToGuide } from '@fa/core/testing/guide-offer'
 import { signIn } from '@/actions/auth'
-import { changeDates } from '@/actions/care'
+import { changeDates, notifyGuideOfDates } from '@/actions/care'
 import { removeInquiry } from '@/actions/delete-inquiry'
 import { addProblem, resolveProblem } from '@/actions/incidents'
 import { DeleteInquiry } from '@/components/inquiries/delete-inquiry'
@@ -85,6 +87,7 @@ const exists = async (id: string) => (await db.from('inquiries').select('id').eq
 
 const calls: [string, (id: string) => Promise<unknown>][] = [
   ['changeDates', id => changeDates({ inquiryId: id, from: FROM, to: TO })],
+  ['notifyGuideOfDates', id => notifyGuideOfDates({ inquiryId: id })],
   ['addProblem', id => addProblem({ inquiryId: id, what: 'The boat broke' })],
   ['resolveProblem', id => resolveProblem({ inquiryId: id, incidentId: id, outcome: 'Fixed' })],
   ['removeInquiry', id => removeInquiry({ inquiryId: id, name: 'Jo Example' })],
@@ -119,6 +122,38 @@ describe('changing confirmed dates', () => {
     expect(await changeDates({ inquiryId: id, from: FROM, to: FROM })).toMatchObject({ ok: false, reason: 'stale' })
     expect((await db.from('inquiry_care').select('trip_start, trip_end').eq('inquiry_id', id).single()).data).toEqual({ trip_start: TO.start, trip_end: TO.end })
     expect(await typesOf(id)).toEqual(['trip.dates_changed', 'trip.dates_confirmed'])
+  })
+
+  it('with a guide the answer asks about notifying, or says why not; changing the dates by itself tells nobody', async () => {
+    const guideId = randomUUID()
+    await db.from('guides').insert({ id: guideId, full_name: 'Kari Dates', country: 'Norway', slug: `dates-${guideId}` }).throwOnError()
+    try {
+      const id = await make(PAID)
+      await showToGuide(db, id, { guideId, dates: FROM, actor: { kind: 'admin', id: OWNER.id } })
+      await signInAs(STAFF)
+      const [there, back] = [{ inquiryId: id, from: FROM, to: TO }, { inquiryId: id, from: TO, to: FROM }]
+      expect(await changeDates(there)).toEqual({ ok: true, ask: { reason: 'Kari Dates has no account' } })
+      await db.from('guides').update({ user_id: guide.id }).eq('id', guideId).throwOnError()
+      expect(await changeDates(back)).toEqual({ ok: true, ask: { reason: 'Kari Dates has notifications off' } })
+      await addTestDevices(db, guide.id, [''])
+      expect(await changeDates(there)).toEqual({ ok: true, ask: { reason: null } })
+      expect(site).not.toHaveBeenCalled()
+    } finally {
+      await db.from('guide_push_subscriptions').delete().eq('user_id', guide.id)
+      await db.from('inquiries').update({ assigned_guide_id: null }).eq('assigned_guide_id', guideId)
+      await db.from('guides').delete().eq('id', guideId)
+    }
+  })
+
+  it('"Notify": the site gets the inquiry, the person and "dates", nothing else; a refusal reads as "didn\'t go out"', async () => {
+    const id = await trip()
+    await signInAs(STAFF)
+    expect(await notifyGuideOfDates({ inquiryId: id, title: 'x', guideId: 'y' })).toEqual({ ok: true })
+    expect(site.mock.calls).toEqual([['/api/guide-offer-push', { inquiryId: id, actorId: STAFF.id, about: 'dates' }]])
+    site.mockImplementation(() => Response.json({ error: 'notifications_off' }, { status: 409 }))
+    expect(await notifyGuideOfDates({ inquiryId: id })).toEqual({ ok: false, reason: 'refused', message: 'The notification didn\'t go out. Try again.' })
+    expect(await notifyGuideOfDates({ inquiryId: 'x' })).toMatchObject({ ok: false })
+    expect(site).toHaveBeenCalledTimes(2)
   })
 
   it('the end before the start is refused in words', async () => {

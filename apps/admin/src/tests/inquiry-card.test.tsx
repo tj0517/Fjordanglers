@@ -211,6 +211,7 @@ it('history: the fields of the client offer (FA-A.36)', () => {
     event('offer.field_ticked', { payload: { field: 'dates', value: false } }),
     event('offer.published', { payload: { fields: ['dates', 'lodging'] } }),
     event('guide.offer_push_sent', { payload: { guide_id: 'g', sent: 1 }, guideName: 'Kari Example' }),
+    event('guide.dates_push_sent', { payload: { guide_id: 'g', sent: 1 }, guideName: 'Kari Example' }),
   ].map(said)).toEqual([
     ['Reading the client offer file', null],
     ['Client offer file read', '9 of 11 fields'],
@@ -222,6 +223,7 @@ it('history: the fields of the client offer (FA-A.36)', () => {
     ['Client offer: field no longer confirmed', 'Dates'],
     ['Client offer confirmed for the guide', 'Dates · House'],
     ['Guide notified about the offer', null],
+    ['Guide notified about the new dates', null],
   ])
 })
 

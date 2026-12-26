@@ -119,6 +119,10 @@
       "browser": null,
       "default": "./src/offers/offer-reading.ts"
     },
+    "./inquiries/guide-notice": {
+      "browser": null,
+      "default": "./src/inquiries/guide-notice.ts"
+    },
     "./offers/guide-offer": {
       "browser": null,
       "default": "./src/offers/guide-offer.ts"

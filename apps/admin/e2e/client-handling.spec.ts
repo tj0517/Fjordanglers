@@ -8,6 +8,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { addDays } from '@fa/core/inquiries/care'
 import { assignGuide, setGuideAmount } from '@fa/core/inquiries/client-ready-write'
 import { warsawToday } from '@fa/core/inquiries/dates'
+import { addTestDevices, showToGuide } from '@fa/core/testing/guide-offer'
 import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import { createRoleTestUser } from '@fa/db/testing/role-user'
@@ -111,6 +112,63 @@ test('"Change dates": old and new in the history, "Opieka" counts from the new o
   await expect(page.getByText(/Trip dates changed: .+ → .+/)).toBeVisible()
   await page.goto('/care')
   await expect(due).toHaveCount(0)
+})
+
+test('after new dates the panel asks: "Notify" sends one notification, "Not now" none; the reason stands in place of "Notify"', async ({ page }) => {
+  const account = await createRoleTestUser('guide')
+  const guideId = randomUUID()
+  cleanUp.push(() => db.from('guides').delete().eq('id', guideId), () => account.remove())
+  await db.from('guides').insert({ id: guideId, full_name: 'Kari Guide', country: 'Norway', slug: `e2e-${guideId}`, terms_accepted_at: new Date().toISOString() }).throwOnError()
+  const { id } = await make(PAID)
+  await showToGuide(db, id, { guideId, dates: { start: addDays(TODAY, 20), end: addDays(TODAY, 23) }, actor: { kind: 'admin', id: OWNER } })
+  const notices = async () => (await types(id)).filter(t => t === 'guide.dates_push_sent').length
+  const question = page.getByRole('group', { name: 'Notify the guide about the new dates?' })
+  const notify = question.getByRole('button', { name: 'Notify' })
+  const notNow = question.getByRole('button', { name: 'Not now' })
+  async function changeTo(day: number) {
+    await page.getByRole('button', { name: 'Change dates' }).click()
+    const form = page.getByRole('form', { name: 'Change dates' })
+    await form.getByLabel('First day').fill(addDays(TODAY, day))
+    await form.getByLabel('Last day').fill(addDays(TODAY, day + 3))
+    await form.getByRole('button', { name: 'Save' }).click()
+    await expect(question).toBeVisible()
+  }
+  await signIn(page, 'staff')
+  await page.goto(`/inquiries/${id}?tab=offer`)
+
+  await changeTo(24)
+  await expect(question).toContainText('Kari Guide has no account')
+  await expect(notify).toHaveCount(0)
+  await notNow.click()
+  await db.from('guides').update({ user_id: account.id }).eq('id', guideId).throwOnError()
+  await changeTo(28)
+  await expect(question).toContainText('Kari Guide has notifications off')
+  await expect(notify).toHaveCount(0)
+  await notNow.click()
+
+  await addTestDevices(db, account.id, [''])
+  await changeTo(32)
+  await notNow.click()
+  await expect(question).toHaveCount(0)
+  expect(await notices()).toBe(0)
+
+  await changeTo(36)
+  await notify.dblclick()
+  await expect(question).toHaveCount(0)
+  expect(await notices()).toBe(1)
+  await page.goto(`/inquiries/${id}?tab=history`)
+  await expect(page.getByText('Guide notified about the new dates')).toHaveCount(1)
+  await expect(page.getByText(/Trip dates changed: .+ → .+/)).toHaveCount(4)
+
+  // No device is reached: the question stays, with the error, to try again.
+  await db.from('guide_push_subscriptions').delete().eq('user_id', account.id).throwOnError()
+  await addTestDevices(db, account.id, ['-fails'])
+  await page.goto(`/inquiries/${id}?tab=offer`)
+  await changeTo(40)
+  await notify.click()
+  await expect(question).toContainText('The notification didn\'t go out. Try again.')
+  await expect(notify).toBeEnabled()
+  expect(await notices()).toBe(1)
 })
 
 test('the message after the trip: opens ready, goes only on "Send", then the contact is ticked and the card says so', async ({ page }) => {

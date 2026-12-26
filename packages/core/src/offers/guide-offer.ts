@@ -8,8 +8,7 @@
  */
 import { namesOf } from '@fa/db/auth/names'
 import type { DbClient } from '@fa/db/db-client'
-import type { TripDates } from '../inquiries/care'
-import { clientForGuide } from '../inquiries/guide-clients'
+import { readGuideNotice, type GuideNotice, type GuideNoticeBlock } from '../inquiries/guide-notice'
 import { OFFER_FIELD_LABELS, offerFieldText, type OfferFieldName } from './fields'
 import { publishedOfferForInquiry, publishedOffersFor, type PublishedOffer } from './offer-reading'
 
@@ -44,49 +43,17 @@ export const guideClientPath = (inquiryId: string) => `/dashboard/clients/${inqu
 
 // ─── Telling the guide ────────────────────────────────────────────────────────
 
-/** Why the guide cannot be notified; the first that applies, in this order. */
-export type OfferNoticeBlock = 'offer_not_confirmed' | 'client_not_visible' | 'no_account' | 'notifications_off'
-
-export interface OfferNotice {
-  blocked:      OfferNoticeBlock | null
-  /** The guide assigned now. */
-  guide:        { id: string; name: string } | null
-  /** Which assignment of a guide this is; it grows with every change, also back to an earlier guide. */
-  assignmentNo: number
-  /** Confirmed by us; null for a voucher, and while the guide does not see the client. */
-  dates:        TripDates | null
-}
+/** Why the guide cannot be told about the offer; the first that applies, in this order. */
+export type OfferNoticeBlock = 'offer_not_confirmed' | GuideNoticeBlock
+export type OfferNotice = GuideNotice<OfferNoticeBlock>
 
 /**
  * Can the guide be told that the offer is ready? The button of the panel and the site's route, which
  * sends, both ask here. Throws when anything cannot be read: a failed read is not "notifications off".
  */
 export async function readOfferNotice(client: DbClient, inquiryId: string): Promise<OfferNotice> {
-  const [lines, inquiry] = await Promise.all([
-    offerForGuide(client, inquiryId),
-    client.from('inquiries').select('guide_assignment_no, guide:guides!inquiries_assigned_guide_id_fkey(id, full_name, user_id)').eq('id', inquiryId).maybeSingle(),
-  ])
-  if (inquiry.error != null) throw new Error(`offer notice: ${inquiry.error.message}`)
-  const guide = inquiry.data?.guide ?? null
-  const seen = guide == null ? null : await clientForGuide(guide.id, inquiryId)
-  const blocked = async (): Promise<OfferNoticeBlock | null> => {
-    if (lines.length === 0) return 'offer_not_confirmed'
-    if (guide == null || seen == null) return 'client_not_visible'
-    if (guide.user_id == null) return 'no_account'
-    return await hasNotificationsOn(client, guide.user_id) ? null : 'notifications_off'
-  }
-  return {
-    blocked:      await blocked(),
-    guide:        guide == null ? null : { id: guide.id, name: guide.full_name },
-    assignmentNo: inquiry.data?.guide_assignment_no ?? 0,
-    dates:        seen?.start != null && seen.end != null ? { start: seen.start, end: seen.end } : null,
-  }
-}
-
-async function hasNotificationsOn(client: DbClient, userId: string): Promise<boolean> {
-  const { data, error } = await client.from('guide_push_subscriptions').select('id').eq('user_id', userId).limit(1)
-  if (error != null) throw new Error(`offer notice: ${error.message}`)
-  return data.length > 0
+  const [lines, notice] = await Promise.all([offerForGuide(client, inquiryId), readGuideNotice(client, inquiryId)])
+  return { ...notice, blocked: lines.length === 0 ? 'offer_not_confirmed' : notice.blocked }
 }
 
 /** The event of a notification that reached the guide; "Last notified" is read from it. */

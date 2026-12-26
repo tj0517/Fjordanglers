@@ -70,6 +70,7 @@ const page = async () => renderToStaticMarkup(await CarePage({}))
 const calls: Record<keyof typeof actions, (inquiryId: string) => Promise<unknown>> = {
   confirmDates: inquiryId => actions.confirmDates({ inquiryId, start: addDays(TODAY, 30), end: addDays(TODAY, 33) }),
   changeDates:  inquiryId => actions.changeDates({ inquiryId, from: { start: TODAY, end: TODAY }, to: { start: addDays(TODAY, 30), end: addDays(TODAY, 33) } }),
+  notifyGuideOfDates: inquiryId => actions.notifyGuideOfDates({ inquiryId }),
   markDone:     inquiryId => actions.markDone({ inquiryId, contact: 'cared' }),
 }
 const NAMES = Object.keys(calls) as (keyof typeof calls)[]

@@ -127,6 +127,10 @@ supabase db diff --local   # diff pusty
 - 2026-12-26 · Wątek wskazuje zapytanie, a odbiorcy (`To` i `Cc`) mówią, do kogo był mail. Odrzucone: samo `To`, bo mail do przewodnika z klientem w kopii wyglądałby jak ukryty przed klientem.
 - 2026-12-26 · Mail z wątku klienta do dwóch znanych przewodników naraz nie trafia na żadną kartę, bo nie wiadomo, pod którym go podpisać. Odrzucone: strona klienta, bo zerowałaby ciszę bez maila do niego.
 - 2026-12-26 · Nieudany odczyt (Resend, dopasowanie po wątku, po adresie, po przewodniku) kończy się 500 tak samo jak nieudany zapis. `fetchReceivedEmail()` dalej zwraca null i decyduje webhook, bo odpowiedź z karty musi wyjść także wtedy, gdy Resend nie ma już starego maila.
+- 2026-12-26 · „Notify” idzie trasą i wysyłką z FA-M.24: trasa dostaje temat (`offer` albo `dates`), a reguła „czy można powiadomić” jest wspólna (`readGuideNotice`), z warunkiem potwierdzonej oferty tylko dla oferty. Odrzucone: druga trasa i druga reguła, bo rozjechałyby się.
+- 2026-12-26 · Powiadomienie o datach ma własne zdarzenie `guide.dates_push_sent`. Odrzucone: wspólne z ofertą, bo „Last notified” przy ofercie pokazywałoby powiadomienie o datach.
+- 2026-12-26 · Bez przypisanego przewodnika panel nie pyta, bo nie ma kogo powiadomić. Gdy przewodnik jest, ale jeszcze nie widzi klienta (brak kwoty), w miejscu „Notify” stoi powód z FA-M.24. Odrzucone: pytanie bez adresata.
+- 2026-12-26 · Gdy push nie wyszedł, pytanie zostaje z błędem i można kliknąć jeszcze raz. Odrzucone: zamknięcie pytania, bo wyglądałoby jak wysłane.
 
 ## Notatki z realizacji
 - 2026-12-25, tj: bez listy „Unassigned”; pewne dopasowania dołączają same jako nasze, reszta przepada jak dziś.
@@ -145,3 +149,4 @@ supabase db diff --local   # diff pusty
 - 2026-12-26, tj: gotowa wiadomość jest zawsze podpisana „Tymon”, także gdy wysyła Krzychu.
 - 2026-12-26, tj: FA-A.38 wychodzi w całości, po FA-M.24, z „Notify” i „Not now”; bez dzielenia.
 - 2026-12-26, tj: trzy poprawki z review 1 przyjęte (`0427e6d7`, `97d538e3`), razem z wyborami: `Cc` liczy się jako odbiorca, dwóch przewodników w wątku klienta → na żadnej karcie, dwóch przewodników w wątku przewodnika → zostaje przy przewodniku z wątku. Udowodnione 11 z 13 kryteriów; zadanie otwarte.
+- 2026-12-26, tj (review 2): #349 na produkcji, FA-M.24 na `main`; budowa „Notify” i „Not now” na wysyłce z FA-M.24.

@@ -76,3 +76,7 @@ export const mailOfferRequestFromSite = (inquiryId: string, requestId: string, a
 /** "Notify guide" (FA-M.24): the site holds the push keys and works out whom to tell what. Throws when no device was reached. */
 export const notifyGuideFromSite = (inquiryId: string, actorId: string): Promise<void> =>
   callSite('/api/guide-offer-push', { inquiryId, actorId }, 20_000)
+
+/** "Notify" after "Change dates" (FA-A.38): the same sending, about the new dates. */
+export const notifyGuideOfDatesFromSite = (inquiryId: string, actorId: string): Promise<void> =>
+  callSite('/api/guide-offer-push', { inquiryId, actorId, about: 'dates' }, 20_000)
