@@ -2,14 +2,14 @@
 id: FA-A.39
 title: Blog i opinie w nowym panelu — edytor z podglądem artykułu, opinie z Trustpilot wklejane ręcznie ze zdjęciem
 stage: A
-status: in_progress
+status: review
 difficulty: M
 model: sonnet
 model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-a.39-blog-and-testimonials (code) · db/fa-a.39-testimonial-client (migration)
-pr:
+pr: 350, 352
 depends_on: [FA-A.32]
 blocked_by_questions: []
 touches_db: true
@@ -62,21 +62,21 @@ Obraz zatwierdzony przez tj 2026-12-25 i uzupełniony tego samego dnia w prompci
 - W formularzu nie ma wewnętrznej notatki o zgodzie.
 
 ## Zakres
-- [ ] Odczyt bieżącego stanu: pliki z kontekstu, sposób rysowania artykułu na stronie, prod przez SELECT.
-- [ ] Migracja: opcjonalne powiązanie opinii z zapytaniem; usunięcie zapytania zostawia opinię bez powiązania. Osobny PR z typami i testem.
-- [ ] Zapis bloga i opinii przeniesiony do wspólnej warstwy; stary i nowy panel wołają ten sam kod, z tymi samymi regułami.
-- [ ] Jeden kod rysuje artykuł na stronie i w podglądzie.
-- [ ] Ekrany Blog i Reviews, pozycje w `sections.ts`, akcje z `requireStaff()`.
-- [ ] Wgrywanie zdjęć do istniejących bucketów, z typem sprawdzanym po zawartości.
-- [ ] Odświeżenie strony po zapisie, publikacji i wycofaniu.
+- [x] Odczyt bieżącego stanu: pliki z kontekstu, sposób rysowania artykułu na stronie, prod przez SELECT.
+- [x] Migracja: opcjonalne powiązanie opinii z zapytaniem; usunięcie zapytania zostawia opinię bez powiązania. Osobny PR z typami i testem.
+- [x] Zapis bloga i opinii przeniesiony do wspólnej warstwy; stary i nowy panel wołają ten sam kod, z tymi samymi regułami.
+- [x] Jeden kod rysuje artykuł na stronie i w podglądzie.
+- [x] Ekrany Blog i Reviews, pozycje w `sections.ts`, akcje z `requireStaff()`.
+- [x] Wgrywanie zdjęć do istniejących bucketów, z typem sprawdzanym po zawartości.
+- [x] Odświeżenie strony po zapisie, publikacji i wycofaniu.
 
 ## Gotowe, gdy
-- [ ] Test w przeglądarce: nowy wpis → podgląd → Publish → artykuł na stronie wygląda tak jak w podglądzie; Unpublish zdejmuje go ze strony.
-- [ ] Test: każdy z dzisiejszych opublikowanych wpisów daje w podglądzie ten sam HTML treści co strona publiczna.
-- [ ] Red proof: publikacja bez wymaganego pola, zmiana adresu opublikowanego wpisu i wklejony skrypt są odrzucane albo unieszkodliwione po stronie serwera.
-- [ ] Test w przeglądarce: opinia z linkiem, zdjęciem i klientem pojawia się na stronie w miejscu dzisiejszych opinii.
-- [ ] Red proof: link spoza trustpilot.com, opinia bez zgody ustawiona jako widoczna i plik niebędący zdjęciem są odrzucane.
-- [ ] Red proof: akcje odmawiają każdemu poza staff i admin; strona publiczna nie dostaje informacji, którego klienta dotyczy opinia.
+- [x] Test w przeglądarce: nowy wpis → podgląd → Publish → artykuł na stronie wygląda tak jak w podglądzie; Unpublish zdejmuje go ze strony.
+- [x] Test: każdy z dzisiejszych opublikowanych wpisów daje w podglądzie ten sam HTML treści co strona publiczna.
+- [x] Red proof: publikacja bez wymaganego pola, zmiana adresu opublikowanego wpisu i wklejony skrypt są odrzucane albo unieszkodliwione po stronie serwera.
+- [x] Test w przeglądarce: opinia z linkiem, zdjęciem i klientem pojawia się na stronie w miejscu dzisiejszych opinii.
+- [x] Red proof: link spoza trustpilot.com, opinia bez zgody ustawiona jako widoczna i plik niebędący zdjęciem są odrzucane.
+- [x] Red proof: akcje odmawiają każdemu poza staff i admin; strona publiczna nie dostaje informacji, którego klienta dotyczy opinia.
 - [ ] Odczyt proda po migracji wklejony w PR z kodem; komendy z „Weryfikacji” i CI zielone na obu PR.
 
 ## Poza zakresem
@@ -120,3 +120,9 @@ supabase db diff --local   # diff pusty
 - Kolejność opinii ustawia się ręcznie, strzałkami.
 - Opinie przysłane bezpośrednio do nas zostają możliwe, obok tych z Trustpilot.
 - Układ zdjęcia wybiera się sam, z kształtu zdjęcia.
+
+2026-12-26, decyzje tj po podglądzie na żywo:
+- Podgląd obejrzany, bez uwag. Wygląd zostaje.
+- Podgląd artykułu zostaje wąski, jak zbudowany: bez skalowania i bez przycisku pełnej szerokości.
+- Zdjęcie kwadratowe zostaje obok cytatu.
+- Migracja #350 może wejść na produkcję, po #349 (FA-A.38). tj merguje oba PR i sam uruchamia `deploy-db.yml`.
