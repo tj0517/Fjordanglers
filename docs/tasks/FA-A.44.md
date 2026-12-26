@@ -105,6 +105,7 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-26 · `readWeek()` czyta reklamy od wcześniejszego z dwóch dni: początku 12 tygodni i początku trzech miesięcy · w niektóre dni jedno jest dłuższe, w inne drugie · odrzucone: stały zapas dni.
 - 2026-12-26 · Kolory z palety Numbers: zapytania niebieski, oferty fiolet, zarobek i opłacone zielony, koszty i reklamy bursztyn, miesiąc na minusie czerwony pod linią zera · odrzucone: nowe kolory. Zielony z czerwonym oraz niebieski z fioletem są słabo rozróżnialne przy daltonizmie, dlatego stratę pokazuje położenie, a liczby są też w podpowiedzi, na kafelkach i w tabelach.
 - 2026-12-26 · Kafelek Open offers nie ma małego wykresu · baza nie zna stanu otwartych ofert z przeszłości · odrzucone: wykres z danych, których nie ma.
+- 2026-12-26 · Nazwy ciasteczek menu są w `lib/sections.ts`, nie przy menu · serwer nie rozpoznawał nazwy importowanej z pliku `'use client'`, więc także złożone menu nie było pamiętane po odświeżeniu (błąd był już na `main`) · odrzucone: wpisanie nazw drugi raz w układzie strony.
 - 2026-12-26 · Stare liczby trzech ekranów są w teście wpisane na sztywno, skopiowane z wyniku starego kodu dla tych samych wymyślonych danych · test nie porównuje nowego kodu z nim samym.
 
 ## Notatki z realizacji
