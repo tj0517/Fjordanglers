@@ -9,7 +9,9 @@ import type { OfferFieldView, OfferReadingView } from '@fa/core/offers/offer-rea
 import { confirmOffer, pickOfferFieldOption, readOfferAgain, saveOfferField, setOfferFieldTick } from '@/actions/client-offer'
 import { Button, ErrorText, INPUT } from '@/components/ui/controls'
 import { dateText, dayOf } from '@/lib/inquiry-list'
+import type { NoticeView } from '@/lib/offer-notice'
 import { useSave } from '@/lib/use-save'
+import { NotifyGuide } from './notify-guide'
 
 /** How often the card asks for the result while the file is being read. */
 const ASK_AGAIN_MS = 3000
@@ -20,7 +22,9 @@ const NOTE = 'text-[12.5px] text-muted'
  * What the offer file says, field by field (FA-A.36, agreed with tj 24 Dec). AI proposes, with the words
  * it took each value from; a person ticks. "Confirm" gives the ticked fields to the guide.
  */
-export function OfferFields({ inquiryId, fileId, reading, now }: { inquiryId: string; fileId: string; reading: OfferReadingView; now: number }) {
+export function OfferFields({ inquiryId, fileId, reading, notice, now }: {
+  inquiryId: string; fileId: string; reading: OfferReadingView; notice: NoticeView; now: number
+}) {
   const { state, fields, published, confirmed } = reading
   const router = useRouter()
   const { run, error, pending } = useSave()
@@ -32,13 +36,14 @@ export function OfferFields({ inquiryId, fileId, reading, now }: { inquiryId: st
   }, [waiting, router])
 
   const ticked = fields.filter(f => f.ticked).length
+  const canConfirm = !waiting && fields.length > 0
   const nothingNew = published?.thisFile === true && !fields.some(f => f.changed)
 
   return (
     <section aria-label="Read from the file" className="border-t border-line pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h3 className="font-semibold">Read from the file</h3>
-        {!waiting && fields.length > 0 && <span className="text-muted">{ticked} of {OFFER_FIELDS.length} confirmed</span>}
+        {canConfirm && <span className="text-muted">{ticked} of {OFFER_FIELDS.length} confirmed</span>}
       </div>
       {published != null && !published.thisFile && (
         <p className="mt-2">New file, not confirmed. The guide still sees the version from {dateText(dayOf(Date.parse(published.at)), dayOf(now))}.</p>
@@ -51,18 +56,21 @@ export function OfferFields({ inquiryId, fileId, reading, now }: { inquiryId: st
         </div>
       )}
       {state === 'no_text' && <p className="mt-2">This file has no text we can read. Fill in the fields or upload a version with text.</p>}
-      {!waiting && fields.length > 0 && (
-        <>
-          <ul className="mt-2 divide-y divide-line">
-            {fields.map(field => (
-              <Field key={field.field} inquiryId={inquiryId} fileId={fileId} field={field} wasRead={state === 'done'} confirmed={confirmed} />
-            ))}
-          </ul>
-          <div className="mt-3">
+      {canConfirm && (
+        <ul className="mt-2 divide-y divide-line">
+          {fields.map(field => (
+            <Field key={field.field} inquiryId={inquiryId} fileId={fileId} field={field} wasRead={state === 'done'} confirmed={confirmed} />
+          ))}
+        </ul>
+      )}
+      {/* While a new file is being read, the guide still has the version before it and can be told about it. */}
+      {(canConfirm || published != null) && (
+        <NotifyGuide inquiryId={inquiryId} notice={notice} now={now}>
+          {canConfirm && (
             <Button tone="primary" disabled={pending || ticked === 0 || nothingNew}
               onClick={() => run(() => confirmOffer({ inquiryId, fileId, rev: reading.rev }), () => {})}>Confirm</Button>
-          </div>
-        </>
+          )}
+        </NotifyGuide>
       )}
       <ErrorText>{error}</ErrorText>
     </section>

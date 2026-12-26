@@ -2,7 +2,7 @@
 id: FA-A.42
 title: Today — oferty do zrobienia i do wysłania: AI wypełnia dane z rozmowy, tj akceptuje i zleca z deadline'em
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -166,3 +166,4 @@ supabase db diff --local   # diff pusty
 - 2026-12-25, tj: gdy oferta jest zlecona, znacznika „This client has a custom offer” nie da się odznaczyć; panel mówi, że najpierw trzeba wycofać zlecenie.
 - 2026-12-25, tj: liczba obok „Today” w menu to wszystko z własnego „Today”, także oferty, na które się czeka.
 - 2026-12-25, tj: bez próby na prawdziwym Claude, tylko testy z podstawionymi odpowiedziami. To, jak Claude czyta terminy, zostaje niesprawdzone do pierwszych prawdziwych klientów.
+- 2026-12-25, tj: podgląd zaakceptowany, #345 zmergowany (`f599b583`) i wdrożony.

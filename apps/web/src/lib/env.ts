@@ -224,9 +224,20 @@ export function assertNoProviderFakeInProduction(vars: Record<string, string | u
   }
 }
 
+/** The same refusal for the stand-in of the push services, src/lib/push/fake.ts (FA-M.24). */
+export function assertNoPushFakeInProduction(vars: Record<string, string | undefined>): void {
+  if (vars.VERCEL_ENV === 'production' && vars.PUSH_DEV_FAKE === '1') {
+    throw new Error(
+      '\n❌ PUSH_DEV_FAKE=1 is set on a production deployment (VERCEL_ENV=production).\n' +
+        'Remove PUSH_DEV_FAKE from the production environment: with it set, no guide gets a notification.',
+    )
+  }
+}
+
 function validateEnv(): Env {
   assertNoEmailFakeInProduction(process.env)
   assertNoProviderFakeInProduction(process.env)
+  assertNoPushFakeInProduction(process.env)
 
   const result = envSchema.safeParse(process.env)
 

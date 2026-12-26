@@ -18,8 +18,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@fa/db/database.types'
 import { emitEvent } from '@fa/core/events/emit'
 import { vapidConfigFromEnv, warnPushOffOnce, type VapidConfig } from './config'
-import { webPushSender, type PushSender } from './sender'
-import { listPushSubscriptionsForGuide, removeGonePushSubscriptions } from './subscriptions'
+import { pushSender, sendToDevices } from './deliver'
+import type { PushSender } from './sender'
+import { listPushSubscriptionsForGuide } from './subscriptions'
 import type { GuideRequestPushJob } from '@fa/core/guide-requests/send'
 
 type Client = SupabaseClient<Database>
@@ -42,28 +43,16 @@ export async function notifyGuideOfNewRequest(
       warnPushOffOnce()
       return { status: 'push_off' }
     }
-    const sender = deps.sender ?? webPushSender(config)
+    const sender = deps.sender ?? pushSender(config)
 
     step = 'subscriptions'
     const subscriptions = await listPushSubscriptionsForGuide(client, job.guideId)
     if (subscriptions.length === 0) return { status: 'no_subscriptions' }
 
     step = 'send'
-    const payload = JSON.stringify({ title: job.title, body: job.body, url: job.path, tag: `request-${job.requestId}` })
-    const outcomes = await Promise.all(
-      subscriptions.map(sub => sender.send(sub, payload).catch(() => 'failed' as const)),
+    const { sent, failed, removed } = await sendToDevices(
+      client, sender, subscriptions, { title: job.title, body: job.body, url: job.path, tag: `request-${job.requestId}` }, `request ${job.requestId}`,
     )
-    const sent   = outcomes.filter(o => o === 'sent').length
-    const failed = outcomes.length - sent
-    const goneIds = subscriptions.filter((_, i) => outcomes[i] === 'gone').map(sub => sub.id)
-
-    step = 'remove_gone'
-    let removed = 0
-    try {
-      removed = await removeGonePushSubscriptions(client, goneIds)
-    } catch {
-      console.error(`[push] request ${job.requestId}: could not remove ${goneIds.length} gone subscription(s)`)
-    }
 
     step = 'event'
     await emitEvent(client, {

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type {
   envSchema as EnvSchemaType, assertNoEmailFakeInProduction as AssertNoEmailFakeType,
-  assertNoProviderFakeInProduction as AssertNoProviderFakeType,
+  assertNoProviderFakeInProduction as AssertNoProviderFakeType, assertNoPushFakeInProduction as AssertNoPushFakeType,
 } from './env'
 
 // env.ts validates the full process.env at module-load time (see env.ts:149-152).
@@ -12,10 +12,11 @@ import type {
 let envSchema: typeof EnvSchemaType
 let assertNoEmailFakeInProduction: typeof AssertNoEmailFakeType
 let assertNoProviderFakeInProduction: typeof AssertNoProviderFakeType
+let assertNoPushFakeInProduction: typeof AssertNoPushFakeType
 
 beforeAll(async () => {
   process.env.NEXT_PHASE = 'phase-production-build'
-  ;({ envSchema, assertNoEmailFakeInProduction, assertNoProviderFakeInProduction } = await import('./env'))
+  ;({ envSchema, assertNoEmailFakeInProduction, assertNoProviderFakeInProduction, assertNoPushFakeInProduction } = await import('./env'))
 })
 
 // FA-A.26: the Stripe and AI stand-ins never run on production.
@@ -25,6 +26,15 @@ describe('PROVIDERS_DEV_FAKE on production', () => {
   })
   it.each([{ VERCEL_ENV: 'production' }, { VERCEL_ENV: 'preview', PROVIDERS_DEV_FAKE: '1' }, { PROVIDERS_DEV_FAKE: '1' }])('%o → passes', (vars) => {
     expect(() => assertNoProviderFakeInProduction(vars)).not.toThrow()
+  })
+})
+
+describe('PUSH_DEV_FAKE on production (FA-M.24)', () => {
+  it('RED: VERCEL_ENV=production + PUSH_DEV_FAKE=1 → throws and names the variable', () => {
+    expect(() => assertNoPushFakeInProduction({ VERCEL_ENV: 'production', PUSH_DEV_FAKE: '1' })).toThrow(/PUSH_DEV_FAKE/)
+  })
+  it.each([{ VERCEL_ENV: 'production' }, { VERCEL_ENV: 'preview', PUSH_DEV_FAKE: '1' }, { PUSH_DEV_FAKE: '1' }])('%o → passes', (vars) => {
+    expect(() => assertNoPushFakeInProduction(vars)).not.toThrow()
   })
 })
 

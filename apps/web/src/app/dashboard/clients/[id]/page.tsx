@@ -1,7 +1,10 @@
+import { Fragment } from 'react'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { guideAmountText } from '@fa/core/inquiries/client-ready'
 import { clientForGuide } from '@fa/core/inquiries/guide-clients'
+import { offerForGuide } from '@fa/core/offers/guide-offer'
+import { createServiceClient } from '@fa/db/server'
 import { cardSummaryText, contactLinks } from '@/lib/guide-panel/clients'
 import { sessionGuide } from '@/lib/guide-panel/queries'
 
@@ -10,7 +13,7 @@ export const revalidate = 0
 // No client name here: a title ends up in the browser's history and in analytics.
 export const metadata = { title: 'Client — Guide Dashboard' }
 
-/** FA-M.23 — one client of the signed-in guide: contact and what the guide receives. */
+/** FA-M.23 — one client of the signed-in guide: contact, what the guide receives and the offer (FA-M.24). */
 export default async function GuideClientPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, me] = await Promise.all([params, sessionGuide()])
   if (me.kind === 'signed_out') redirect(`/login?next=${encodeURIComponent(`/dashboard/clients/${id}`)}`)
@@ -21,6 +24,8 @@ export default async function GuideClientPage({ params }: { params: Promise<{ id
   const client = await clientForGuide(me.guideId, id)
   if (client == null) notFound()
 
+  // Only now: this guide sees this client.
+  const offer = await offerForGuide(createServiceClient(), client.inquiryId)
   const { call, whatsapp, email } = contactLinks(client)
 
   return (
@@ -59,6 +64,23 @@ export default async function GuideClientPage({ params }: { params: Promise<{ id
           </div>
         ))}
       </dl>
+
+      {offer.length > 0 && (
+        <section className="rounded-2xl px-4 py-3.5 mt-4 f-body" data-testid="client-offer"
+          style={{ background: '#FDFAF7', border: '1px solid rgba(10,46,77,0.08)', color: '#0A2E4D' }}>
+          <h2 className="text-[11px] uppercase tracking-[0.18em] font-bold mb-2.5" style={{ color: 'rgba(10,46,77,0.6)' }}>
+            The offer
+          </h2>
+          <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-sm">
+            {offer.map(({ label, text }) => (
+              <Fragment key={label}>
+                <dt style={{ color: 'rgba(10,46,77,0.7)' }}>{label}</dt>
+                <dd className="min-w-0 whitespace-pre-line break-words">{text}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </section>
+      )}
 
     </div>
   )

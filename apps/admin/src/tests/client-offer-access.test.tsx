@@ -25,8 +25,8 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 /** What an action leaves for after its answer: the reading of the file (FA-A.36). */
 const later = vi.hoisted(() => [] as (() => Promise<void>)[])
 vi.mock('next/server', async original => ({ ...await original<typeof import('next/server')>(), after: (run: () => Promise<void>) => { later.push(run) } }))
-const site = vi.hoisted(() => ({ read: vi.fn() }))
-vi.mock('@/lib/core-deps', async original => ({ ...await original<typeof import('@/lib/core-deps')>(), readOfferFileOnSite: site.read }))
+const site = vi.hoisted(() => ({ read: vi.fn(), notify: vi.fn() }))
+vi.mock('@/lib/core-deps', async original => ({ ...await original<typeof import('@/lib/core-deps')>(), readOfferFileOnSite: site.read, notifyGuideFromSite: site.notify }))
 
 import { readClientOffer } from '@fa/core/offers/client-offer'
 import { publishedOfferForInquiry, readOfferReading } from '@fa/core/offers/offer-reading'
@@ -46,7 +46,7 @@ let guide: RoleTestUser
 let cleanUp: (() => Promise<void>)[] = []
 beforeAll(async () => { guide = await createRoleTestUser('guide') })
 afterAll(async () => { await guide.remove() })
-beforeEach(() => { jar.clear(); later.length = 0; site.read.mockReset() })
+beforeEach(() => { jar.clear(); later.length = 0; site.read.mockReset(); site.notify.mockReset().mockResolvedValue(undefined) })
 afterEach(async () => {
   for (const remove of cleanUp) await remove()
   cleanUp = []
@@ -78,6 +78,7 @@ const calls: Record<keyof typeof actions, (inquiryId: string) => Promise<unknown
   pickOfferFieldOption: inquiryId => actions.pickOfferFieldOption({ inquiryId, fileId: randomUUID(), field: 'lodging', rev: 0, option: 0 }),
   setOfferFieldTick:    inquiryId => actions.setOfferFieldTick({ inquiryId, fileId: randomUUID(), field: 'area', rev: 0, on: true }),
   confirmOffer:         inquiryId => actions.confirmOffer({ inquiryId, fileId: randomUUID(), rev: 0 }),
+  notifyGuideOfOffer:   inquiryId => actions.notifyGuideOfOffer({ inquiryId }),
   prepareReplyFile: inquiryId => actions.prepareReplyFile({ inquiryId, name: 'cabin.jpg', size: 10, alreadyAttachedBytes: 0 }),
   removeReplyFile:  inquiryId => actions.removeReplyFile({ inquiryId, path: `${inquiryId}/${randomUUID()}/cabin.jpg` }),
   openMessageFile:  inquiryId => actions.openMessageFile({ inquiryId, messageId: randomUUID(), path: `${inquiryId}/${randomUUID()}/cabin.jpg` }),
@@ -94,6 +95,7 @@ it.each(NAMES)('RED: %s is refused without a session, to a guide and to an angle
   }
   expect(await offerOf(id)).toEqual({ on: false, current: null, previous: [] })
   expect(await eventsOf(id)).toEqual([])
+  expect(site.notify).not.toHaveBeenCalled()
 })
 
 describe('a member of the team', () => {
@@ -136,6 +138,15 @@ describe('a member of the team', () => {
     expect(await actions.confirmOffer({ ...file, rev: (await view()).rev })).toEqual({ ok: true })
     expect((await publishedOfferForInquiry(db, id))?.fields).toEqual([{ field: 'lodging', value: 'Lodge' }])
     expect(await actions.saveOfferField({ ...await ref('area'), field: 'price', value: '1' })).toMatchObject({ ok: false, reason: 'refused' })
+  })
+
+  it('"Notify guide": the site gets the inquiry and the person, nothing else; a failure reads the same whatever it was (FA-M.24)', async () => {
+    const id = await make()
+    expect(await actions.notifyGuideOfOffer({ inquiryId: id, guideId: 'x', title: 'y' })).toEqual({ ok: true })
+    expect(site.notify).toHaveBeenCalledExactlyOnceWith(id, STAFF_ID)
+    site.notify.mockRejectedValue(new Error('the site answered 409: notifications_off'))
+    expect(await actions.notifyGuideOfOffer({ inquiryId: id })).toEqual({ ok: false, reason: 'refused', message: 'The notification didn\'t go out. Try again.' })
+    expect(await eventsOf(id)).toEqual([])
   })
 
   it('RED: a wrong type, a file over 25 MB and a malformed request get no upload', async () => {
