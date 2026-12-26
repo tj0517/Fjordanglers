@@ -8,6 +8,8 @@ export const SECTIONS = [
   { label: 'Guides', href: '/guides', ownerOnly: false },
   { label: 'Pages', href: '/pages', ownerOnly: false },
   { label: '2027 page', href: '/season-page', ownerOnly: false },
+  { label: 'Blog', href: '/blog', ownerOnly: false },
+  { label: 'Reviews', href: '/reviews', ownerOnly: false },
   { label: 'Emails', href: '/emails', ownerOnly: false },
   { label: 'Newsletter', href: '/newsletter', ownerOnly: false },
   { label: 'Week', href: '/week', ownerOnly: true },

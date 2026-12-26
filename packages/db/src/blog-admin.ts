@@ -1,15 +1,15 @@
 /**
- * Blog posts for the admin editor (FA-1.84) — the reader of drafts.
+ * Blog posts for the editors (FA-1.84) — the reader of drafts.
  *
  * The public reads (`getBlogPost`, `getBlogPosts` in queries.ts) use the anon client and see
  * published rows only. The editor must see drafts too, so these go through the service role, on
- * the server, and check the caller themselves — the same shape as `testimonials.ts`.
+ * the server, and check the caller themselves: both panels read through them (FA-A.39), so staff may too.
  *
  * Import only in Server Components or Server Actions — never in Client Components.
  */
 
 import { createServiceClient } from './server'
-import { requireAdmin } from './auth/guards'
+import { requireStaff } from './auth/guards'
 import type { Database } from './database.types'
 
 export type BlogPostAdminRow = Database['public']['Tables']['blog_posts']['Row']
@@ -26,7 +26,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Every post, drafts first, then newest change first. */
 export async function listBlogPostsForAdmin(): Promise<BlogPostListItem[]> {
-  await requireAdmin()
+  await requireStaff()
 
   const { data, error } = await createServiceClient()
     .from('blog_posts')
@@ -41,7 +41,7 @@ export async function listBlogPostsForAdmin(): Promise<BlogPostListItem[]> {
 
 /** One post, whatever its status; null for an unknown or malformed id. */
 export async function getBlogPostForAdmin(id: string): Promise<BlogPostAdminRow | null> {
-  await requireAdmin()
+  await requireStaff()
   if (!UUID_RE.test(id)) return null
 
   const { data, error } = await createServiceClient()
@@ -58,7 +58,7 @@ export type BlogGuideOption = { id: string; name: string; country: string | null
 
 /** Guides the author can feature in a post — every guide with a name, by name. */
 export async function listGuideOptionsForBlog(): Promise<BlogGuideOption[]> {
-  await requireAdmin()
+  await requireStaff()
 
   const { data, error } = await createServiceClient()
     .from('guides')

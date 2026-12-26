@@ -11,6 +11,7 @@ import { CACHE_TAG_HUBS } from '@fa/db/queries'
 import { changedPaths, type CmsChange } from '@fa/db/shared/cms/change'
 import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 import { CACHE_TAG_LANDING } from '@fa/db/shared/landing/cache'
+import { expireBlogPost, expireTestimonials } from './expire-content'
 import { expireGuide } from './expire-guide'
 
 function expire(change: CmsChange): void {
@@ -24,6 +25,16 @@ function expire(change: CmsChange): void {
     expireGuide(change.path)
     revalidatePath('/admin/guides')
     revalidatePath(`/admin/guides/${change.guideId}`)
+    return
+  }
+  if (change.type === 'blog-post') {
+    if (change.onSite) expireBlogPost(change.slug)
+    revalidatePath('/admin/blog')
+    return
+  }
+  if (change.type === 'testimonials') {
+    expireTestimonials()
+    revalidatePath('/admin/testimonials')
     return
   }
   revalidatePath('/admin/pages/shared')

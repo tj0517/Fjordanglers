@@ -19,7 +19,7 @@ import { ArticleCard } from '@/components/blog/article-card'
 import { GuidePortraitGrid } from '@/components/site/cards'
 import { Eyebrow, HeadingLink, NAVY, ON_DARK, PrimaryButton, SALMON } from '@/components/site/ui'
 import s from '@/components/site/grain.module.css'
-import { anglerCountryName } from '@/lib/angler-countries'
+import { anglerCountryName } from '@fa/db/shared/angler-countries'
 import { HUB_ARTICLES_AUTO } from '@fa/db/shared/landing/types/hub'
 import type {
   HubArticlesData,

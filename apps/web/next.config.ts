@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import { ARTICLE_PREVIEW_PATH } from "../../packages/db/src/shared/blog/preview";
+import { PANEL_URL } from "../../packages/db/src/shared/site";
 
 // `next dev` only (FA-7.02, tj 2026-12-06): photos uploaded to the local Supabase stack
 // (http://127.0.0.1:<api port>/storage/…) render through next/image, so a page built from sections can be
@@ -25,6 +27,11 @@ const localSupabaseImages = isDev
     ]
   : [];
 
+// Local storage is http, and an article's photo has to be https or a path on the site (FA-A.39): there the
+// photo is kept as its path in storage, and the site passes that path on. Never on a deployment.
+const localStorageUrl = /^http:\/\/(127\.0\.0\.1|localhost):\d+/.exec(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")?.[0];
+const PUBLIC_OBJECTS = "/storage/v1/object/public/:path*";
+
 const nextConfig: NextConfig = {
   // The inquiry engine (FA-A.05) and the data layer (FA-A.02) are workspace packages of plain TypeScript, compiled with the app.
   transpilePackages: ['@fa/core', '@fa/db', '@fa/ui'],
@@ -34,6 +41,14 @@ const nextConfig: NextConfig = {
     '/admin/pages/**': ['../../packages/db/data/map/iceland-catalog.json'],
     // FA-7.22: the letters and the logo on a newsletter's top graphic (lib/newsletter/graphic.ts).
     '/api/panel-newsletter': ['./src/lib/newsletter/fonts/*.ttf', './public/brand/white-logo.png'],
+  },
+  // The article preview is drawn inside the new panel's editor, and nowhere else (FA-A.39).
+  async headers() {
+    const panels = process.env.VERCEL_ENV === "production" ? PANEL_URL : `${PANEL_URL} http://localhost:*`;
+    return [{ source: ARTICLE_PREVIEW_PATH, headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${panels}` }] }];
+  },
+  async rewrites() {
+    return localStorageUrl == null ? [] : [{ source: PUBLIC_OBJECTS, destination: `${localStorageUrl}${PUBLIC_OBJECTS}` }];
   },
   async redirects() {
     return [

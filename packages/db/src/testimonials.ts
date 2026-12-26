@@ -4,14 +4,14 @@
  * The table has RLS with no policy and no grant for anon or authenticated (tj D3,
  * 2026-10-24), so every read goes through the service role, on the server. The public
  * read selects public columns by name: `consent_note` is internal and never leaves here
- * except to the admin form, behind requireAdmin().
+ * except to the panels, behind requireStaff(); nor does `inquiry_id`, the client a review is about.
  *
  * Import only in Server Components or Server Actions — never in Client Components.
  */
 
 import { z } from 'zod'
 import { createServiceClient } from './server'
-import { requireAdmin } from './auth/guards'
+import { requireStaff } from './auth/guards'
 
 // ─── Public read — the banner (FA-1.69) ──────────────────────────────────────
 
@@ -34,7 +34,7 @@ export type Testimonial = {
 }
 
 const PUBLIC_COLUMNS =
-  'id, quote, author_name, author_country, trip_country, rating, photo_url, photo_layout, source, source_url'
+  'id, quote, author_name, author_country, trip_country, rating, photo_url, photo_layout, source, source_url' as const
 
 type PublicRow = {
   id:             string
@@ -98,7 +98,7 @@ export async function getTestimonial(countries: readonly string[]): Promise<Test
   return match != null ? toTestimonial(match) : null
 }
 
-// ─── Admin read — /admin/testimonials ────────────────────────────────────────
+// ─── Admin read — /admin/testimonials, and Reviews in the new panel ────────────────────────────────────────
 
 export type TestimonialAdminRow = Testimonial & {
   isActive:           boolean
@@ -107,10 +107,12 @@ export type TestimonialAdminRow = Testimonial & {
   /** Internal note on how consent was given. Admin only. */
   consentNote:        string | null
   updatedAt:          string
+  /** The client the review is about (FA-A.39). Never on a public page. */
+  client:             { id: string; name: string } | null
 }
 
 const ADMIN_COLUMNS =
-  `${PUBLIC_COLUMNS}, is_active, sort_order, consent_confirmed_at, consent_note, updated_at`
+  `${PUBLIC_COLUMNS}, is_active, sort_order, consent_confirmed_at, consent_note, updated_at, inquiry:inquiries(id, angler_name)` as const
 
 type AdminRow = PublicRow & {
   is_active:            boolean
@@ -118,6 +120,7 @@ type AdminRow = PublicRow & {
   consent_confirmed_at: string | null
   consent_note:         string | null
   updated_at:           string
+  inquiry:              { id: string; angler_name: string } | null
 }
 
 function toAdminRow(row: AdminRow): TestimonialAdminRow {
@@ -128,12 +131,13 @@ function toAdminRow(row: AdminRow): TestimonialAdminRow {
     consentConfirmedAt: row.consent_confirmed_at,
     consentNote:        row.consent_note,
     updatedAt:          row.updated_at,
+    client:             row.inquiry == null ? null : { id: row.inquiry.id, name: row.inquiry.angler_name },
   }
 }
 
 /** Every testimonial in display order. Checks the caller itself: it returns `consent_note`. */
 export async function listTestimonialsForAdmin(): Promise<TestimonialAdminRow[]> {
-  await requireAdmin()
+  await requireStaff()
 
   const { data, error } = await createServiceClient()
     .from('testimonials')
@@ -147,7 +151,7 @@ export async function listTestimonialsForAdmin(): Promise<TestimonialAdminRow[]>
 
 /** One testimonial for the edit form, or null when the id does not exist. */
 export async function getTestimonialForAdmin(id: string): Promise<TestimonialAdminRow | null> {
-  await requireAdmin()
+  await requireStaff()
   // A malformed id is "not found", not a 22P02 from Postgres and a 500 page.
   if (!z.string().uuid().safeParse(id).success) return null
 
