@@ -53,6 +53,7 @@ export default defineConfig({
         CALENDAR_LINK_KEY: randomBytes(32).toString('base64'),
         // Offer pages as visitors get them; the test env has the old layout, without client reviews (FA-A.39).
         EXPERIENCE_V2_ENABLED: 'true',
+        NODE_OPTIONS: `--require ${resolve(__dirname, 'e2e/steady-clock.cjs')}`,
       },
       reuseExistingServer: false,
       timeout: 300_000,

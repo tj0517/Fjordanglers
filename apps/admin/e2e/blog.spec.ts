@@ -104,8 +104,7 @@ test('write, see it, publish, see the same on the site, withdraw', async ({ page
   const slug = title.toLowerCase().replaceAll(' ', '-')
   made.push(slug)
 
-  // The site now keeps a 404 for this address, which the publication must take away. Asked here and not just
-  // before it: the clock of WSL steps back by 1.5 s, and a page kept in that gap looks newer than the refresh.
+  // The site now keeps a 404 for this address, which the publication must take away.
   expect(await status(`/blog/${slug}`)).toBe(404)
   await page.goto('/blog')
   await page.getByRole('link', { name: 'New post' }).click()
