@@ -15,7 +15,7 @@ export function phoneSmsOption(saved: string | null | undefined): PhoneSmsOption
   if (raw === '') return { ok: false, reason: 'no_phone', text: 'The client has no phone number.' }
   const number = raw.startsWith('+') ? parsePhoneNumberFromString(raw) : undefined
   if (number == null || !number.isPossible()) {
-    return { ok: false, reason: 'no_country_code', text: 'SMS from my phone needs a number saved with + and the country code. This one has to be corrected first.' }
+    return { ok: false, reason: 'no_country_code', text: 'SMS from my phone needs a number saved with + and the country code.' }
   }
   return { ok: true, number: number.number }
 }

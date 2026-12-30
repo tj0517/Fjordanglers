@@ -113,10 +113,16 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-30 · The new part of the request is optional on the site; a site still on the old version refuses the shape before doing anything, and the panel says so · panel and site deploy separately · rejected: a second route.
 - 2026-12-30 · Hand-set amounts are recognised by differing from what the price list gives for the saved trip · no new column, so no migration · rejected: a "set by hand" flag in the database.
 - 2026-12-30 · Only the deposit decides whether a link is replaced; the client price and the guide's amount moving together keep it · the link charges the deposit alone · rejected: replacing on any change.
+- 2026-12-30 · The calendar of a guide is read by one server action when the guide is chosen, with how fresh their connected calendar is · forty calendars on every card would be slow, and an old reading must not look like "free" · rejected: reading them with the page.
+- 2026-12-30 · A guide whose calendar was disconnected and who blocked no days gets the plain sentence too · an empty month would read as "free" · rejected: an empty month with a warning.
+- 2026-12-30 · The state of a sent request comes from the event log the card already reads · no second source to disagree with the history · rejected: a new read of the requests.
+- 2026-12-30 · The text of a kept link is updated by the link code itself, when asked · the old panel's answer stays exactly as it was · rejected: a flag in the answer.
 - 2026-12-30 · "SMS from my phone" is the channel `sms` with a `by_hand` mark in `message.sent`; no new channel · the database, the thread and the counts know SMS already · rejected: a channel `phone` (a migration).
 - 2026-12-30 · A click after a lost answer returns the message already saved by hand instead of refusing · otherwise the text would stand as sent with no way to open Messages · rejected: "sent already", as for Twilio.
 - 2026-12-30 · The `sms:` address has the text after "&" on iPhone and Mac and after "?" on Android · no current Apple document describes it; this is the form most often reported to work, and the standard for Android · to be clicked on a real Mac and iPhone at the preview.
 - 2026-12-30 · In the history a WhatsApp request reads "Request created for …" · it was called "sent" there too, though the person sends it · rejected: changing only the new trace.
+- 2026-12-30 · The calendar uses the rows the list already holds, with the requested dates and the trip's name added · no second read, and the filters are the same ones · rejected: a page of its own.
+- 2026-12-30 · The open day stands in the address of the calendar and of the card · the way back opens the same day and month · rejected: keeping it only in the browser's memory.
 
 ## Notatki z realizacji
 - 2026-12-30, tj: an inquiry without a trip page gets the product name "Guided fishing trip in <country> — <dates>"; without a country "Guided fishing trip — <dates>".
