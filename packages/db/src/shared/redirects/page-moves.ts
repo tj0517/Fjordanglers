@@ -47,11 +47,35 @@ const ICELAND_OFFER_SLUGS = [
   'bergur-birgisson-far-away-fishing-iceland',
 ] as const
 
+/**
+ * The old Nordic offers (tj 2026-12-30: every old trip goes) → the page in the new tree that covers the
+ * same fishing. The offers are archived only after this code is live.
+ */
+const NORDIC_OFFERS: Readonly<Record<string, readonly string[]>> = {
+  'norway/alta-fly-fishing': ['fishing-alta-norway-toni'],
+  'norway/eastern-norway-brown-trout': ['brown-trout-fishing-mistra-norway-inge'],
+  'norway/egersund-shore-fishing': ['url-fishing-egersund-norway-oystein'],
+  'norway/south-coast-fishing': ['fishing-kristiansand-norway-marcin'],
+  'sweden/stockholm-fishing': ['berra-mardh-stockholm-boat-fishing', 'fishing-stockholm-lake-malaren-dan'],
+  'sweden/gothenburg-fishing': ['joakim-aberg-alingsas-fishing'],
+  'sweden/southern-sweden-fly-fishing': ['fly-fishing-southern-sweden-peter'],
+  'sweden/swedish-lapland-fly-fishing': ['fishing-swedish-lapland-kalix'],
+  'finland/finnish-lapland-fly-fishing': ['fishing-finnish-lapland-janne'],
+  'finland/helsinki-fishing': ['fishing-gulf-of-finland-tomi'],
+  'finland/lake-saimaa-fishing': ['southeast-fishing-finland'],
+}
+
 const PAGE_MOVES: readonly PageMove[] = [
   // The old Iceland hub → the new Iceland page (FA-7.07).
   { from: '/iceland', to: ICELAND_TRIPS },
   // The Nordic hubs (FA-7.25): each old hub is served until its new page is published.
   ...['norway', 'sweden', 'finland'].map(hubSlug => ({ from: `/${hubSlug}`, to: { hubSlug, slug: 'trips' }, pending: true as const })),
+  ...Object.entries(NORDIC_OFFERS).flatMap(([page, slugs]) => {
+    const [hubSlug, slug] = page.split('/') as [string, string]
+    return slugs.map(offer => ({ from: `/experiences/${offer}`, to: { hubSlug, slug } }))
+  }),
+  // The trips listing filtered to a Nordic country: its offers are the pages above.
+  ...['norway', 'sweden', 'finland'].map(hubSlug => ({ from: '/trips', query: { name: 'country', value: hubSlug }, to: { hubSlug, slug: 'trips' } })),
   // The Iceland v2 offers (FA-7.09).
   ...ICELAND_OFFER_SLUGS.map(slug => ({ from: `/experiences/${slug}`, to: ICELAND_TRIPS })),
   // The trips listing filtered to Iceland (FA-7.09).

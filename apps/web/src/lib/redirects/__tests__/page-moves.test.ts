@@ -91,7 +91,7 @@ describe('pageMoveFor — FA-7.09', () => {
     expect(pageMoveFor('/trips', q('country=Iceland'))?.to).toEqual({ hubSlug: 'iceland', slug: 'trips' })
     expect(pageMoveFor('/trips', q('country=iceland'))?.to).toEqual({ hubSlug: 'iceland', slug: 'trips' })
     expect(pageMoveFor('/trips/', q('country=%20ICELAND%20'))?.to).toEqual({ hubSlug: 'iceland', slug: 'trips' })
-    expect(pageMoveFor('/trips', q('country=Norway'))).toBeNull()
+    expect(pageMoveFor('/trips', q('country=Denmark'))).toBeNull()
     expect(pageMoveFor('/trips', q('utm_source=x'))).toBeNull()
     expect(pageMoveFor('/trips')).toBeNull()
   })
@@ -127,9 +127,9 @@ describe('proxy — FA-7.09 moves', () => {
     expect(c.headers.get('location')).toBe('https://www.fjordanglers.com/iceland/trips')
   })
 
-  it('/trips?country=Norway and plain /trips are served, and never ask the database', async () => {
+  it('/trips?country=Denmark and plain /trips are served, and never ask the database', async () => {
     state.visible.add('iceland/trips')
-    for (const path of ['/trips?country=Norway&utm_source=x', '/trips', '/trips?page=2']) {
+    for (const path of ['/trips?country=Denmark&utm_source=x', '/trips', '/trips?page=2']) {
       const res = await proxy(req(path))
       expect(res.status, path).toBe(200)
       expect(res.headers.get('location'), path).toBeNull()
@@ -195,9 +195,45 @@ describe('FA-7.25 — /norway, /sweden, /finland', () => {
     expect(['norway', 'sweden', 'finland', 'iceland', 'patagonia'].map(hubAddress)).toEqual(['/norway', '/sweden', '/finland', '/iceland/trips', '/patagonia'])
   })
 
-  it('the old offers of the three countries stay where they are', () => {
-    expect(pageMoveFor('/experiences/fishing-alta-norway-toni')).toBeNull()
+  it('the new pages themselves do not move', () => {
     expect(pageMoveFor('/norway/trips')).toBeNull()
+    expect(pageMoveFor('/norway/alta-fly-fishing')).toBeNull()
+  })
+
+  const OLD_NORDIC: [string, string][] = [
+    ['fishing-alta-norway-toni', 'norway/alta-fly-fishing'],
+    ['brown-trout-fishing-mistra-norway-inge', 'norway/eastern-norway-brown-trout'],
+    ['url-fishing-egersund-norway-oystein', 'norway/egersund-shore-fishing'],
+    ['fishing-kristiansand-norway-marcin', 'norway/south-coast-fishing'],
+    ['berra-mardh-stockholm-boat-fishing', 'sweden/stockholm-fishing'],
+    ['fishing-stockholm-lake-malaren-dan', 'sweden/stockholm-fishing'],
+    ['joakim-aberg-alingsas-fishing', 'sweden/gothenburg-fishing'],
+    ['fly-fishing-southern-sweden-peter', 'sweden/southern-sweden-fly-fishing'],
+    ['fishing-swedish-lapland-kalix', 'sweden/swedish-lapland-fly-fishing'],
+    ['fishing-finnish-lapland-janne', 'finland/finnish-lapland-fly-fishing'],
+    ['fishing-gulf-of-finland-tomi', 'finland/helsinki-fishing'],
+    ['southeast-fishing-finland', 'finland/lake-saimaa-fishing'],
+  ]
+
+  it('the 12 old offers: 301 to their new page with the ad parameters, only while it is public', async () => {
+    for (const [slug, page] of OLD_NORDIC) {
+      state.visible = new Set()
+      expect((await proxy(req(`/experiences/${slug}?gclid=abc`))).status, slug).toBe(200)
+      state.visible = new Set([page])
+      const res = await proxy(req(`/experiences/${slug}?gclid=abc`))
+      expect(res.status, slug).toBe(301)
+      expect(res.headers.get('location'), slug).toBe(`https://www.fjordanglers.com/${page}?gclid=abc`)
+    }
+  })
+
+  it('/trips?country=Norway|Sweden|Finland: 301 to the country page once it is public', async () => {
+    for (const country of ['Norway', 'Sweden', 'Finland']) {
+      state.visible = new Set()
+      expect((await proxy(req(`/trips?country=${country}`))).status, country).toBe(200)
+      state.visible = new Set([`${country.toLowerCase()}/trips`])
+      const res = await proxy(req(`/trips?country=${country}&utm_source=x`))
+      expect(res.headers.get('location'), country).toBe(`https://www.fjordanglers.com/${country.toLowerCase()}/trips?utm_source=x`)
+    }
   })
 })
 
@@ -218,8 +254,8 @@ describe('pageMoveFor — FA-7.24 country redirects', () => {
     expect(pageMoveFor('/trips', q('country=New%20Zealand'))?.to).toEqual({ hubSlug: 'new-zealand', slug: null })
   })
 
-  it('/trips?country=Norway returns null — no redirect for Norway', () => {
-    expect(pageMoveFor('/trips', q('country=Norway'))).toBeNull()
+  it('/trips?country=Denmark returns null — no page to move to', () => {
+    expect(pageMoveFor('/trips', q('country=Denmark'))).toBeNull()
   })
 })
 
@@ -245,7 +281,7 @@ describe('proxy — FA-7.24 country redirects', () => {
     expect(res.headers.get('location')).toBe('https://www.fjordanglers.com/new-zealand?utm_source=x')
   })
 
-  it('red: target hidden → 200, served as before; Norway never redirects', async () => {
+  it('red: target hidden → 200, served as before; Denmark never redirects', async () => {
     // Target not visible — patagonia not in visible set
     const a = await proxy(req('/trips?country=Argentina'))
     expect(state.asked).toContain('patagonia')
@@ -253,7 +289,7 @@ describe('proxy — FA-7.24 country redirects', () => {
     expect(a.headers.get('location')).toBeNull()
     // Norway always 200, never asks the database
     state.asked = []
-    const b = await proxy(req('/trips?country=Norway'))
+    const b = await proxy(req('/trips?country=Denmark'))
     expect(b.status).toBe(200)
     expect(state.asked).toEqual([])
   })
