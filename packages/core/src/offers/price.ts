@@ -9,6 +9,9 @@
  *   • No usable entry: the guide's price for the whole trip that a person typed. It stays in the offer.
  *   • A client price a person changed: the guide keeps the same amount and the deposit moves by the
  *     difference (tj, 2026-12-20). A deposit of zero or less is refused.
+ *
+ * Before the payment link is created a person may set any of the three amounts (FA-A.46): `changeAmount()`
+ * moves the remaining one, for the screen; `amountsProblem()` is the check, for the screen and the server.
  */
 import { splitGuidePrice, type GuidePriceSplit } from '@fa/db/shared/guides/price'
 
@@ -63,6 +66,38 @@ export function offerAmounts(basis: PriceBasis, tripDays: number, clientCents?: 
     throw new OfferPriceError('The client price must be more than the guide\'s amount, so that a deposit is left.')
   }
   return { guideCents: split.guideCents, clientCents, depositCents: clientCents - split.guideCents }
+}
+
+/**
+ * One of the three amounts was typed: a new deposit or guide's amount moves the client price, a new client
+ * price moves the deposit. The guide's amount changes only when it is the one typed (tj, 2026-12-30).
+ */
+export function changeAmount(amounts: GuidePriceSplit, field: keyof GuidePriceSplit, cents: number): GuidePriceSplit {
+  const next = { ...amounts, [field]: cents }
+  return field === 'clientCents'
+    ? { ...next, depositCents: next.clientCents - next.guideCents }
+    : { ...next, clientCents: next.guideCents + next.depositCents }
+}
+
+/** Why an offer cannot have these amounts, for a person; null when it can. */
+export function amountsProblem({ guideCents, depositCents, clientCents }: GuidePriceSplit, currency: string): string | null {
+  if (![guideCents, depositCents, clientCents].every(Number.isSafeInteger)) return 'Enter each amount like 1250 or 1250.50.'
+  if (guideCents + depositCents !== clientCents) return 'The guide\'s amount and the deposit do not add up to the client price.'
+  if (guideCents <= 0) return 'The guide\'s amount must be more than zero.'
+  if (depositCents <= 0) return 'The client price must be more than the guide\'s amount, so that a deposit is left.'
+  // Stripe takes ISK in whole krónur only.
+  if (currency === 'ISK' && depositCents % 100 !== 0) return 'A deposit in ISK must be a whole amount.'
+  return null
+}
+
+/** "1100", "1 100", "1,100", "1100.50", "1100,50" → minor units; null when it is not an amount. */
+export function parseAmount(text: string): number | null {
+  const typed = text.trim()
+  const plain = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(typed)
+    ? typed.replaceAll(',', '')
+    : typed.replace(/(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '')
+  const match = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(plain)
+  return match == null ? null : Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
 }
 
 /** An entry counts when it is confirmed and valid on the first day of the trip; without a date only an entry without dates counts. */

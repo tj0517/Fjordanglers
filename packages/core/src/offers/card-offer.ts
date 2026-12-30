@@ -3,9 +3,11 @@
  * change, create its deposit link.
  *
  * SERVER-ONLY, guarded by the caller (requireStaff() in the panel, the shared secret on the site), which
- * passes the person as the actor. Amounts are never taken from the caller or from the AI: they are
- * computed here from the price list or from the guide's price a person typed (./price.ts), and the
- * database checks them again (offer_card_save). An inquiry has one current offer.
+ * passes the person as the actor. Amounts never come from the AI. A draft and an edit compute them here,
+ * from the price list or from the guide's price a person typed (./price.ts). When the payment link is
+ * created a person may set them by hand (FA-A.46): they are checked here, and stay through a later edit
+ * that changes nothing the price depends on. The database checks every save again (offer_card_save). An
+ * inquiry has one current offer.
  */
 import { z } from 'zod'
 import type Stripe from 'stripe'
@@ -16,11 +18,14 @@ import { claudeAsk, readOffer, type AskModel, type OfferCandidate } from '../ai/
 import { emitEvent, type EventActor } from '../events/emit'
 import { isDepositCurrency } from '../inquiries/deposit'
 import { parseIsoDateStrict, warsawToday } from '../inquiries/dates'
+import { getInquiryExperience, type ExperienceRef } from '../inquiries/experience-lookup'
 import { readFunnelFacts, type FunnelDeps } from '../inquiries/funnel-facts'
 import { ALLOWED_TRANSITIONS, canonicalStatus, isInquiryStatus, type InquiryStatus } from '../inquiries/state'
-import { createDepositLink, deactivateDepositLink, type CreateDepositLinkResult } from '../stripe/deposit-link'
-import { OfferPriceError, offerAmounts, priceFromList, type PriceBasis, type UsableEntry } from './price'
-import { itemText, tripDatesText } from './text'
+import type { GuidePriceSplit } from '@fa/db/shared/guides/price'
+import { createDepositLink, deactivateDepositLink, updateDepositLinkDetails, type CreateDepositLinkResult } from '../stripe/deposit-link'
+import { checkProductDetails, DEFAULT_PRODUCT_DESCRIPTION, linkProductFromEvents, type ProductDetails } from '../stripe/product-details'
+import { amountsProblem, OfferPriceError, offerAmounts, parseAmount, priceFromList, type PriceBasis, type UsableEntry } from './price'
+import { tripDatesText } from './text'
 
 // ─── Shapes ───────────────────────────────────────────────────────────────────
 
@@ -38,7 +43,11 @@ export const OfferFactsSchema = z.object({
 })
 export type OfferFacts = z.infer<typeof OfferFactsSchema>
 
-/** What a person sends to save the offer. No amount except a typed guide price or a changed client price. */
+/**
+ * What a person sends to save the offer. No amount except a typed guide price or a changed client price.
+ * An edit that changes neither these nor the guide, the item, the anglers or the days keeps the amounts
+ * set by hand; `typedPrice` with an empty text says the typed price stays.
+ */
 export const SaveOfferInput = z.object({
   inquiryId:       id,
   /** The current offer the person saw; null = none. */
@@ -59,7 +68,19 @@ export const SaveOfferInput = z.object({
 })
 export type SaveOfferInput = z.infer<typeof SaveOfferInput>
 
-export const CreateLinkInput = z.object({ inquiryId: id, offerId: id })
+const amount = z.number().int().min(-1_000_000_000).max(1_000_000_000)
+/** What a person confirmed before the link is created (FA-A.46). Checked for sense in createCardLink(). */
+export const LinkTerms = z.strictObject({
+  /** `CardOffer.stamp` of the offer they saw. */
+  seen:         z.string().max(400),
+  guideCents:   amount,
+  depositCents: amount,
+  clientCents:  amount,
+  name:         z.string().max(2000),
+  description:  z.string().max(2000),
+})
+export type LinkTerms = z.infer<typeof LinkTerms>
+export const CreateLinkInput = z.strictObject({ inquiryId: id, offerId: id, terms: LinkTerms })
 export const DraftOfferInput = z.object({ inquiryId: id, expectedOfferId: id.nullable() })
 
 export class OfferError extends Error {
@@ -99,6 +120,8 @@ interface CardOffer {
   guideCents:   number | null
   depositCents: number | null
   location:     string | null
+  /** Changes with anything of the offer the payment link depends on; sent back to say which state was seen. */
+  stamp:        string
 }
 
 interface OfferChoice {
@@ -115,6 +138,8 @@ export interface CardOfferView {
   readOnly:   boolean
   /** Why Create Link is not available, or null. */
   linkBlock:  string | null
+  /** What the client reads on the payment page: the active link's text, else the one a new link starts from. */
+  linkText:   ProductDetails
   choices:    OfferChoice
 }
 
@@ -131,6 +156,31 @@ export async function currentOffer(svc: DbClient, inquiryId: string) {
   if (data == null) return null
   const option = [...data.offer_options].sort((a, b) => Number(b.is_accepted) - Number(a.is_accepted) || a.created_at.localeCompare(b.created_at))[0]
   return option == null ? null : { offer: data, option }
+}
+
+type CurrentOffer = NonNullable<Awaited<ReturnType<typeof currentOffer>>>
+
+const stampOf = ({ offer, option: o }: CurrentOffer) =>
+  [offer.guide_id, o.price_entry_id, o.party_size, o.trip_days, o.date_from, o.date_to, o.currency.trim(), o.price_cents, o.guide_price_cents].join('|')
+
+/** The trip's name and days; without a trip page, the country (tj, 2026-12-30). */
+async function newLinkText(ref: ExperienceRef, current: CurrentOffer | null): Promise<ProductDetails> {
+  const trip = (await getInquiryExperience(ref))?.name.trim()
+  const country = current?.offer.location
+  const dates = current == null ? null : tripDatesText(current.option.date_from, current.option.date_to)
+  return {
+    name:        [trip || `Guided fishing trip${country == null ? '' : ` in ${country}`}`, dates].filter(part => part != null).join(' — '),
+    description: DEFAULT_PRODUCT_DESCRIPTION,
+  }
+}
+
+/** The text the active link was made with or changed to; null when the log does not say. */
+async function activeLinkText(svc: DbClient, inquiryId: string, linkId: string | null): Promise<ProductDetails | null> {
+  if (linkId == null) return null
+  const { data, error } = await svc.from('inquiry_events').select('type, payload').eq('inquiry_id', inquiryId)
+    .in('type', ['payment.link_sent', 'payment.link_details_updated']).order('occurred_at').order('id')
+  if (error != null) throw new Error(`link events: ${error.message}`)
+  return linkProductFromEvents(data, linkId).details
 }
 
 /** Why the link cannot be created from this phase, or null. */
@@ -194,11 +244,15 @@ async function readChoices(svc: DbClient): Promise<OfferChoice> {
 /** Null: there is no such inquiry. Throws when anything cannot be read. */
 export async function readCardOffer(inquiryId: string, svc: DbClient = createServiceClient()): Promise<CardOfferView | null> {
   const { data: inquiry, error } = await svc.from('inquiries')
-    .select('status, deposit_paid_at, deposit_amount_cents, deposit_currency, deposit_payment_link_url')
+    .select('status, deposit_paid_at, deposit_amount_cents, deposit_currency, deposit_payment_link_id, deposit_payment_link_url, trip_id, experience_page_id')
     .eq('id', inquiryId).maybeSingle()
   if (error != null) throw new Error(`inquiry: ${error.message}`)
   if (inquiry == null) return null
-  const [current, choices] = await Promise.all([currentOffer(svc, inquiryId), readChoices(svc)])
+  const reading = currentOffer(svc, inquiryId)
+  const [current, choices, linkText] = await Promise.all([
+    reading, readChoices(svc),
+    activeLinkText(svc, inquiryId, inquiry.deposit_payment_link_id).then(async active => active ?? newLinkText(inquiry, await reading)),
+  ])
   const depositPaid = inquiry.deposit_paid_at != null
   const phase = canonicalStatus(inquiry.status)
   const offer: CardOffer | null = current == null ? null : {
@@ -218,6 +272,7 @@ export async function readCardOffer(inquiryId: string, svc: DbClient = createSer
     guideCents:   current.option.guide_price_cents,
     depositCents: current.option.deposit_cents,
     location:     current.offer.location,
+    stamp:        stampOf(current),
   }
   const linkFresh = offer?.depositCents != null && inquiry.deposit_payment_link_url != null
     && inquiry.deposit_amount_cents === offer.depositCents && inquiry.deposit_currency?.trim() === offer.currency
@@ -227,6 +282,7 @@ export async function readCardOffer(inquiryId: string, svc: DbClient = createSer
     linkFresh,
     readOnly:  depositPaid || AFTER_PAYMENT.has(phase) || phase === 'cancelled',
     linkBlock: offer?.depositCents == null ? 'Draft the offer first.' : linkBlockOf(inquiry.status, depositPaid),
+    linkText,
     choices,
   }
 }
@@ -342,14 +398,6 @@ async function readEntries(svc: DbClient, guideId: string): Promise<UsableEntry[
   }))
 }
 
-/** "1100", "1 100", "1100.50" → minor units; the panel's own rule (`parsePrice`), repeated here to stay out of a UI file. */
-function cents(text: string): number | null {
-  const match = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(text.trim().replace(/(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, ''))
-  if (match == null) return null
-  const value = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
-  return value > 0 ? value : null
-}
-
 const RPC_ERRORS: Record<string, (message: string) => OfferError> = {
   FA409: () => new OfferError('This offer changed in the meantime. The current state is shown.', true),
   FA412: () => new OfferError('The payment link must be switched off before the amount changes. Please try again.'),
@@ -357,51 +405,102 @@ const RPC_ERRORS: Record<string, (message: string) => OfferError> = {
   '22023': m => new OfferError(m.charAt(0).toUpperCase() + m.slice(1) + '.'),
 }
 
-/**
- * Computes the amounts on the server and saves the offer with the inquiry's deposit. When the deposit
- * changes while a link is active, the link is switched off first; if that fails, nothing is saved.
- * Returns the offer id. Throws OfferError with a message for a person.
- */
-export async function saveCardOffer(svc: DbClient, input: SaveOfferInput, actor: EventActor, deps: OfferDeps): Promise<string> {
-  if (actor.id == null) throw new OfferError('A change needs the person who made it.')
-  const { inquiryId, guideId, entryId, anglers, days: tripDays, dateFrom, dateTo } = input
-  if (dateFrom != null && dateTo != null && dateTo < dateFrom) throw new OfferError('The trip ends before it starts.')
+const NEEDS_PERSON = 'A change needs the person who made it.'
 
-  let basis: PriceBasis
-  let currency: string
-  let label: string
+interface Priced {
+  currency:      string
+  label:         string
   /** The entry that priced the trip: a whole-trip entry may stand in for the day entry chosen. */
-  let pricedEntryId: string | null = null
+  pricedEntryId: string | null
+  amounts:       GuidePriceSplit
+}
+
+/** From the price list, or from the guide's price a person typed. */
+function computePrice(input: SaveOfferInput, entries: readonly UsableEntry[], clientCents: number | null): Priced {
+  const { entryId, anglers, days: tripDays, dateFrom } = input
+  let basis: PriceBasis
+  let priced: Omit<Priced, 'amounts'>
   if (entryId != null) {
-    const priced = priceFromList(await readEntries(svc, guideId), entryId, { anglers, days: tripDays, date: dateFrom })
-    if (priced == null) throw new OfferError(NO_PRICE)
-    basis = { kind: 'entry', priceCents: priced.priceCents, entryDays: priced.entry.days }
-    currency = priced.entry.currency
-    label = priced.entry.name
-    pricedEntryId = priced.entry.id
+    const found = priceFromList(entries, entryId, { anglers, days: tripDays, date: dateFrom })
+    if (found == null) throw new OfferError(NO_PRICE)
+    basis = { kind: 'entry', priceCents: found.priceCents, entryDays: found.entry.days }
+    priced = { currency: found.entry.currency, label: found.entry.name, pricedEntryId: found.entry.id }
   } else {
     const typed = input.typedPrice
-    const typedCents = typed == null ? null : cents(typed.text)
-    if (typed == null || typedCents == null) throw new OfferError('Enter the guide\'s price for the whole trip, like 3300 or 3300.50.')
+    const typedCents = typed == null ? null : parseAmount(typed.text)
+    if (typed == null || typedCents == null || typedCents === 0) throw new OfferError('Enter the guide\'s price for the whole trip, like 3300 or 3300.50.')
     basis = { kind: 'typed', priceCents: typedCents }
-    currency = typed.currency.trim().toUpperCase()
-    label = typed.label.trim() === '' ? 'Guide\'s price' : typed.label.trim()
+    priced = { currency: typed.currency.trim().toUpperCase(), label: typed.label.trim() === '' ? 'Guide\'s price' : typed.label.trim(), pricedEntryId: null }
   }
-  if (!isDepositCurrency(currency)) throw new OfferError(`A deposit link works in EUR, USD, ISK and NZD, not in ${currency || 'this currency'}.`)
-
-  let clientCents: number | null = null
-  if (input.clientPrice != null && input.clientPrice.trim() !== '') {
-    clientCents = cents(input.clientPrice)
-    if (clientCents == null) throw new OfferError('Enter the client price like 1250 or 1250.50.')
-  }
-  let amounts
   try {
-    amounts = offerAmounts(basis, tripDays, clientCents)
+    return { ...priced, amounts: offerAmounts(basis, tripDays, clientCents) }
   } catch (err) {
     if (err instanceof OfferPriceError || err instanceof RangeError) throw new OfferError(err.message)
     throw err
   }
+}
 
+/**
+ * The present amounts, when an edit keeps them (FA-A.46): it changes nothing the price depends on, and they
+ * were set by hand, so they are not what the price list gives. A typed price is kept with them. Null: compute.
+ */
+function keptPrice(current: CurrentOffer | null, input: SaveOfferInput, entries: readonly UsableEntry[], clientCents: number | null): Priced | null {
+  if (current == null || input.isNew || current.offer.id !== input.expectedOfferId) return null
+  const { offer, option } = current
+  const { entryId, typedPrice, anglers, days: tripDays } = input
+  const currency = option.currency.trim().toUpperCase()
+  if (offer.guide_id !== input.guideId || option.price_entry_id !== entryId || option.party_size !== anglers || option.trip_days !== tripDays) return null
+  if (option.guide_price_cents == null || option.deposit_cents == null) return null
+  if (entryId == null && (typedPrice == null || typedPrice.text.trim() !== '' || typedPrice.currency.trim().toUpperCase() !== currency)) return null
+  if (entryId != null) {
+    const listed = priceFromList(entries, entryId, { anglers, days: tripDays, date: option.date_from })
+    const computed = listed == null ? null : offerAmounts({ kind: 'entry', priceCents: listed.priceCents, entryDays: listed.entry.days }, tripDays)
+    if (computed?.clientCents === option.price_cents && computed.guideCents === option.guide_price_cents) return null
+  }
+  const clientNow = clientCents ?? option.price_cents
+  const amounts = { guideCents: option.guide_price_cents, clientCents: clientNow, depositCents: clientNow - option.guide_price_cents }
+  const problem = amountsProblem(amounts, currency)
+  if (problem != null) throw new OfferError(problem)
+  return { currency, label: option.label, pricedEntryId: option.price_entry_id, amounts }
+}
+
+/**
+ * Decides the amounts on the server and saves the offer with the inquiry's deposit. Returns the offer id.
+ * Throws OfferError with a message for a person.
+ */
+export async function saveCardOffer(svc: DbClient, input: SaveOfferInput, actor: EventActor, deps: OfferDeps): Promise<string> {
+  if (actor.id == null) throw new OfferError(NEEDS_PERSON)
+  const { inquiryId, guideId, entryId, anglers, days: tripDays, dateFrom, dateTo } = input
+  if (dateFrom != null && dateTo != null && dateTo < dateFrom) throw new OfferError('The trip ends before it starts.')
+
+  let clientCents: number | null = null
+  if (input.clientPrice != null && input.clientPrice.trim() !== '') {
+    clientCents = parseAmount(input.clientPrice)
+    if (clientCents == null) throw new OfferError('Enter the client price like 1250 or 1250.50.')
+  }
+  const [entries, current] = await Promise.all([
+    entryId == null ? [] : readEntries(svc, guideId),
+    input.isNew ? null : currentOffer(svc, inquiryId),
+  ])
+  const priced = keptPrice(current, input, entries, clientCents) ?? computePrice(input, entries, clientCents)
+  if (!isDepositCurrency(priced.currency)) throw new OfferError(`A deposit link works in EUR, USD, ISK and NZD, not in ${priced.currency || 'this currency'}.`)
+  return storeOffer(svc, {
+    inquiryId, expectedOfferId: input.expectedOfferId, isNew: input.isNew, guideId, anglers, days: tripDays, dateFrom, dateTo, ...priced,
+  }, actor, deps)
+}
+
+/**
+ * The one save of an offer with its amounts and the inquiry's deposit. When the deposit changes while a
+ * link is active, the link is switched off first; if that fails, nothing is saved.
+ */
+async function storeOffer(
+  svc: DbClient,
+  offer: Priced & Pick<SaveOfferInput, 'inquiryId' | 'expectedOfferId' | 'isNew' | 'guideId' | 'anglers' | 'days' | 'dateFrom' | 'dateTo'>,
+  actor: EventActor,
+  deps: OfferDeps,
+): Promise<string> {
+  if (actor.id == null) throw new OfferError(NEEDS_PERSON)
+  const { inquiryId, currency, amounts } = offer
   const rate = currency === 'EUR' ? 1 : await deps.fetchEurRateOn(warsawToday(), currency).catch(() => null)
   if (rate == null || !(rate > 0)) throw new OfferError(`No EUR/${currency} rate could be read, so nothing was saved. Please try again in a moment.`)
 
@@ -428,16 +527,16 @@ export async function saveCardOffer(svc: DbClient, input: SaveOfferInput, actor:
   const { data: offerId, error } = await svc.rpc('offer_card_save', {
     p_inquiry_id:        inquiryId,
     p_actor:             actor.id,
-    p_expected_offer_id: input.expectedOfferId ?? undefined,
-    p_new:               input.isNew,
-    p_guide_id:          guideId,
+    p_expected_offer_id: offer.expectedOfferId ?? undefined,
+    p_new:               offer.isNew,
+    p_guide_id:          offer.guideId,
     p_location:          location ?? undefined,
-    p_label:             label,
-    p_price_entry_id:    pricedEntryId ?? undefined,
-    p_trip_days:         tripDays,
-    p_party_size:        anglers,
-    p_date_from:         dateFrom ?? undefined,
-    p_date_to:           dateTo ?? undefined,
+    p_label:             offer.label,
+    p_price_entry_id:    offer.pricedEntryId ?? undefined,
+    p_trip_days:         offer.days,
+    p_party_size:        offer.anglers,
+    p_date_from:         offer.dateFrom ?? undefined,
+    p_date_to:           offer.dateTo ?? undefined,
     p_currency:          currency,
     p_client_cents:      amounts.clientCents,
     p_guide_cents:       amounts.guideCents,
@@ -467,65 +566,84 @@ async function takeOffDeadLink(svc: DbClient, inquiryId: string, linkId: string,
 
 // ─── The link ─────────────────────────────────────────────────────────────────
 
-/** What the angler reads on the payment page (tj, 2026-12-20: from the offer). */
-function linkProduct(o: { guideName: string | null; label: string; days: number | null; entryDays: number | null; anglers: number | null; dateFrom: string | null; dateTo: string | null }) {
-  const parts = [
-    itemText(o.label, o.days, o.entryDays),
-    o.anglers != null ? `${o.anglers} ${o.anglers === 1 ? 'angler' : 'anglers'}` : null,
-    tripDatesText(o.dateFrom, o.dateTo),
-  ].filter((p): p is string => p != null)
-  return {
-    name:        o.guideName != null ? `Deposit — fishing trip with ${o.guideName}` : 'Deposit — guided fishing trip',
-    description: parts.join(' · '),
-  }
-}
-
 export interface LinkDeps {
   stripe:  Stripe
   siteUrl: string
   funnel:  FunnelDeps
 }
 
+const CHANGED = 'This offer changed in the meantime. The current state is shown.'
+
 /**
- * Creates the deposit link of the current offer, for the deposit saved with it (never an amount from the
- * caller), walks the phase to Awaiting payment and accepts the offer. No message is drafted.
+ * Creates the deposit link of the current offer, walks the phase to Awaiting payment and accepts the
+ * offer. No message is drafted. `terms` are the amounts and the text a person confirmed (FA-A.46): amounts
+ * that differ from the offer's are saved with it first, which switches off an active link of another
+ * deposit; an active link of the same deposit keeps its address and gets the text. Without `terms` (the
+ * panel before FA-A.46) the link is for the saved deposit, with the text a new link starts from.
  */
 export async function createCardLink(
   svc: DbClient,
-  input: { inquiryId: string; offerId: string; actor: EventActor },
+  input: { inquiryId: string; offerId: string; actor: EventActor; terms?: LinkTerms },
   deps: LinkDeps,
 ): Promise<CreateDepositLinkResult> {
-  const { inquiryId, offerId, actor } = input
+  const { inquiryId, offerId, actor, terms } = input
   const { data: inquiry, error } = await svc.from('inquiries')
-    .select('status, deposit_paid_at, deposit_amount_cents, deposit_currency').eq('id', inquiryId).maybeSingle()
+    .select('status, deposit_paid_at, deposit_amount_cents, deposit_currency, trip_id, experience_page_id').eq('id', inquiryId).maybeSingle()
   if (error != null) return { success: false, error: 'The inquiry could not be read.' }
   if (inquiry == null) return { success: false, error: 'This inquiry does not exist.' }
   const blocked = linkBlockOf(inquiry.status, inquiry.deposit_paid_at != null)
   if (blocked != null) return { success: false, error: blocked }
 
   const current = await currentOffer(svc, inquiryId)
-  if (current == null || current.offer.id !== offerId) return { success: false, error: 'This offer changed in the meantime. The current state is shown.' }
-  const { option } = current
+  if (current == null || current.offer.id !== offerId || (terms != null && terms.seen !== stampOf(current))) return { success: false, error: CHANGED }
+  const { offer, option } = current
   const currency = option.currency.trim().toUpperCase()
   if (option.deposit_cents == null) return { success: false, error: 'Draft the offer on this card first.' }
   if (!isDepositCurrency(currency)) return { success: false, error: `A deposit link works in EUR, USD, ISK and NZD, not in ${currency}.` }
-  if (inquiry.deposit_amount_cents !== option.deposit_cents || inquiry.deposit_currency?.trim() !== currency) {
-    return { success: false, error: 'The deposit on this inquiry is not the offer\'s. Save the offer again.' }
-  }
   const path = pathToAwaitingPayment(inquiry.status)
   if (path == null) return { success: false, error: `No payment link from ${inquiry.status}.` }
 
-  const { data: guide } = current.offer.guide_id == null ? { data: null }
-    : await svc.from('guides').select('full_name').eq('id', current.offer.guide_id).maybeSingle()
+  let product: ProductDetails
+  let depositCents = option.deposit_cents
+  let amountsSaved = false
+  const depositFollows = inquiry.deposit_amount_cents === option.deposit_cents && inquiry.deposit_currency?.trim() === currency
+  if (terms == null) {
+    if (!depositFollows) return { success: false, error: 'The deposit on this inquiry is not the offer\'s. Save the offer again.' }
+    product = await newLinkText(inquiry, current)
+  } else {
+    const problem = amountsProblem(terms, currency)
+    if (problem != null) return { success: false, error: problem }
+    const checked = checkProductDetails(terms)
+    if (!checked.ok) return { success: false, error: checked.error }
+    product = checked.details
+    if (!depositFollows || terms.clientCents !== option.price_cents || terms.guideCents !== option.guide_price_cents) {
+      if (offer.guide_id == null || option.party_size == null || option.trip_days == null) return { success: false, error: 'Choose the guide, the anglers and the days in Edit first.' }
+      const { guideCents, clientCents } = terms
+      depositCents = terms.depositCents
+      try {
+        await storeOffer(svc, {
+          inquiryId, expectedOfferId: offerId, isNew: false, guideId: offer.guide_id, anglers: option.party_size, days: option.trip_days,
+          dateFrom: option.date_from, dateTo: option.date_to, currency, label: option.label, pricedEntryId: option.price_entry_id,
+          amounts: { guideCents, clientCents, depositCents },
+        }, actor, {
+          fetchEurRateOn: deps.funnel.fetchEurRateOn ?? (async () => null), switchOffLink: linkId => deactivateDepositLink(deps.stripe, linkId), funnel: deps.funnel,
+        })
+      } catch (err) {
+        if (err instanceof OfferError) return { success: false, error: err.message }
+        throw err
+      }
+      amountsSaved = true
+    }
+  }
+
   const result = await createDepositLink(svc, {
-    inquiryId, actor, phasePath: path,
-    expectedDeposit: { amountCents: option.deposit_cents, currency },
-    product: linkProduct({
-      guideName: guide?.full_name ?? null, label: option.label, days: option.trip_days, entryDays: option.entry?.days ?? null, anglers: option.party_size,
-      dateFrom: option.date_from, dateTo: option.date_to,
-    }),
+    inquiryId, actor, phasePath: path, expectedDeposit: { amountCents: depositCents, currency }, product,
   }, { stripe: deps.stripe, siteUrl: deps.siteUrl, funnel: deps.funnel })
-  if (!result.success) return result
+  if (!result.success) return amountsSaved ? { ...result, error: `The amounts are saved, but there is no link: ${result.error}` } : result
+  if (terms != null && result.reused) {
+    const updated = await updateDepositLinkDetails(svc, { inquiryId, actor, product }, { stripe: deps.stripe })
+    if (!updated.success) return { success: false, error: `The link stays as it was; its name and description were not changed: ${updated.error}` }
+  }
 
   const { error: acceptError } = await svc.rpc('offer_card_accept', { p_inquiry_id: inquiryId, p_offer_id: offerId, p_actor: actor.id ?? '' })
   if (acceptError != null) {

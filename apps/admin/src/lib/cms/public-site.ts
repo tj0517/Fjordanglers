@@ -44,6 +44,14 @@ export class SiteError extends Error {
   }
 }
 
+/**
+ * The site and the panel are deployed one after the other: a site still on the version before does not know
+ * this request. It refuses the shape before it does anything, so nothing was changed.
+ */
+export const isSiteBehind = (error: unknown) =>
+  error instanceof SiteError && error.status === 400 && error.reason === 'Not a valid request'
+export const SITE_BEHIND_TEXT = 'The website is still being updated, so nothing was done. Please try again in a few minutes.'
+
 const reasonOf = (answer: unknown) =>
   answer != null && typeof answer === 'object' && 'error' in answer && typeof answer.error === 'string' ? answer.error.slice(0, 200) : null
 

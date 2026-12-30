@@ -14,6 +14,7 @@
  * Saving the draft row and all DB access belong in the caller (data layer).
  */
 
+import { DEFAULT_PRODUCT_DESCRIPTION } from '../stripe/product-details'
 import Anthropic from '@anthropic-ai/sdk'
 import { assembleConversation } from './extract-trip'
 import type { ConversationMessage } from './extract-trip'
@@ -42,10 +43,7 @@ export function buildStripeProductName(
 
 /** Build the description for the Stripe product (visible below the product name). */
 export function buildStripeProductDescription(): string {
-  return (
-    'FjordAnglers booking & curation fee. ' +
-    'The trip balance is paid directly to your guide after arrival.'
-  )
+  return DEFAULT_PRODUCT_DESCRIPTION
 }
 
 export interface DraftDepositLinkParams {

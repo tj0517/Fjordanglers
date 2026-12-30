@@ -85,12 +85,13 @@ const save = (inquiryId: string, extra: Record<string, unknown> = {}) => actions
   anglers: 2, days: 1, dateFrom: '2027-02-10', dateTo: null, clientPrice: null, ...extra,
 })
 const OFFER_ID = '00000000-0000-4000-8000-0000000fa026'
+const TERMS = { seen: 'as shown', guideCents: 99_000, depositCents: 35_000, clientCents: 134_000, name: 'Trout fishing', description: 'Two days.' }
 
 /** One valid call of every action; a new action without a line here fails the type check. */
 const calls: Record<keyof typeof actions, (inquiryId: string) => Promise<unknown>> = {
   draftOffer: inquiryId => actions.draftOffer({ inquiryId, expectedOfferId: null }),
   saveOffer:  inquiryId => save(inquiryId),
-  createLink: inquiryId => actions.createLink({ inquiryId, offerId: OFFER_ID }),
+  createLink: inquiryId => actions.createLink({ inquiryId, offerId: OFFER_ID, terms: TERMS }),
 }
 const NAMES = Object.keys(calls) as (keyof typeof calls)[]
 
@@ -146,21 +147,37 @@ describe('staff', () => {
     expect((await stateOf(id)).offers?.[0].offer_options[0].price_cents).toBe(132_000)
   })
 
-  it('Create Link sends the site only the inquiry, the offer and the person — never an amount', async () => {
+  it('Create Link sends the site what the person confirmed, as this person, and nothing else', async () => {
     const id = await make()
     await signInAs(STAFF)
     await save(id)
     const offerId = (await stateOf(id)).offers?.[0].id
-    expect(await actions.createLink({ inquiryId: id, offerId, amountCents: 1 })).toEqual({ ok: true, url: 'https://buy.stripe.test/faa26', warning: null })
+    expect(await actions.createLink({ inquiryId: id, offerId, terms: TERMS })).toEqual({ ok: true, url: 'https://buy.stripe.test/faa26', warning: null })
     const [call] = fetched.mock.calls.filter(([url]) => url.includes('deposit-link-create'))
-    expect(JSON.parse(String(call[1]?.body))).toEqual({ inquiryId: id, offerId, actorId: STAFF.id })
+    expect(JSON.parse(String(call[1]?.body))).toEqual({ inquiryId: id, offerId, actorId: STAFF.id, terms: TERMS })
     expect(new Headers(call[1]?.headers).get('authorization')).toBe(`Bearer ${env.PANEL_SITE_SECRET}`)
+  })
+
+  it('RED: an extra amount, half a cent or no confirmation at all is refused before the site is asked', async () => {
+    const id = await make()
+    await signInAs(STAFF)
+    for (const bad of [{ terms: TERMS, amountCents: 1 }, { terms: { ...TERMS, depositCents: 0.5 } }, { terms: { ...TERMS, currency: 'EUR' } }, {}]) {
+      expect(await actions.createLink({ inquiryId: id, offerId: OFFER_ID, ...bad })).toEqual({ ok: false, reason: 'refused', message: 'Not a valid request.' })
+    }
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
+  it('a site that is still the version before says so clearly', async () => {
+    const id = await make()
+    await signInAs(STAFF)
+    fetched.mockImplementation(() => Response.json({ error: 'Not a valid request' }, { status: 400 }))
+    expect(await actions.createLink({ inquiryId: id, offerId: OFFER_ID, terms: TERMS })).toMatchObject({ ok: false, message: expect.stringMatching(/still being updated, so nothing was done/) })
   })
 
   it('the site\'s refusal reaches the person as its message', async () => {
     const id = await make()
     await signInAs(STAFF)
     fetched.mockImplementation(() => Response.json({ error: 'The inquiry is postponed. Restore it before creating a link.' }, { status: 422 }))
-    expect(await actions.createLink({ inquiryId: id, offerId: OFFER_ID })).toEqual({ ok: false, reason: 'refused', message: 'The inquiry is postponed. Restore it before creating a link.' })
+    expect(await actions.createLink({ inquiryId: id, offerId: OFFER_ID, terms: TERMS })).toEqual({ ok: false, reason: 'refused', message: 'The inquiry is postponed. Restore it before creating a link.' })
   })
 })

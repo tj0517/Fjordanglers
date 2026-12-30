@@ -93,8 +93,11 @@ export async function closeLinkPages(stripe: Stripe, linkId: string): Promise<vo
 }
 
 export type CreateDepositLinkResult =
-  /** `noEmail`: the client has no e-mail yet, so no message was drafted (FA-A.37). */
-  | { success: true;  url: string; draftId?: string; draftError?: string; noEmail?: true }
+  /**
+   * `noEmail`: the client has no e-mail yet, so no message was drafted (FA-A.37). `reused`: the active link
+   * had this amount already and was returned as it is, with the text it had (FA-A.46).
+   */
+  | { success: true;  url: string; draftId?: string; draftError?: string; noEmail?: true; reused?: true }
   | { success: false; error: string }
 
 /**
@@ -170,7 +173,7 @@ export async function createDepositLink(
       // Same amount and currency — re-use the existing Stripe link. The phase follows it too.
       const walked = await walk?.()
       if (walked != null) return { success: false, error: walked }
-      return { success: true, url: inq.deposit_payment_link_url! }
+      return { success: true, url: inq.deposit_payment_link_url!, reused: true }
     }
 
     // Amount or currency changed — must deactivate the old link before creating a new one

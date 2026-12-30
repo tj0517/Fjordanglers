@@ -108,6 +108,11 @@ pnpm --filter @fa/admin test:e2e
 ```
 
 ## Decyzje techniczne
+- 2026-12-30 · The confirm step sends one request to the site, which saves the amounts and then makes the link · one place holds the Stripe key and the order "old link off → save → new link" · rejected: the panel saves, then asks for the link (two half-done states).
+- 2026-12-30 · The request names the state of the offer the person saw (`CardOffer.stamp`), not only its id · an edit keeps the id, so the id alone would let a link go out for dates nobody checked · rejected: the id only.
+- 2026-12-30 · The new part of the request is optional on the site; a site still on the old version refuses the shape before doing anything, and the panel says so · panel and site deploy separately · rejected: a second route.
+- 2026-12-30 · Hand-set amounts are recognised by differing from what the price list gives for the saved trip · no new column, so no migration · rejected: a "set by hand" flag in the database.
+- 2026-12-30 · Only the deposit decides whether a link is replaced; the client price and the guide's amount moving together keep it · the link charges the deposit alone · rejected: replacing on any change.
 
 ## Notatki z realizacji
 - 2026-12-30, tj: an inquiry without a trip page gets the product name "Guided fishing trip in <country> — <dates>"; without a country "Guided fishing trip — <dates>".

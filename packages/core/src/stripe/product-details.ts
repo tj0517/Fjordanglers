@@ -14,6 +14,10 @@
 export const PRODUCT_NAME_MAX        = 250
 export const PRODUCT_DESCRIPTION_MAX = 250
 
+/** What a new link's description says until a person changes it, in both panels. */
+export const DEFAULT_PRODUCT_DESCRIPTION =
+  'FjordAnglers booking & curation fee. The trip balance is paid directly to your guide after arrival.'
+
 export interface ProductDetails {
   name:        string
   description: string
