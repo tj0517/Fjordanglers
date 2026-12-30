@@ -4,6 +4,7 @@ import { dataChanged } from '@/lib/data-changed'
 import { after } from 'next/server'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
+import { readGuideCalendar, type GuideCalendar } from '@fa/db/guides/calendar'
 import { createServiceClient } from '@fa/db/server'
 import { sendGuideRequest, type GuideRequestPushJob } from '@fa/core/guide-requests/send'
 import { applyGuideRequest } from '@fa/core/inquiries/guide-asked'
@@ -96,4 +97,17 @@ export async function askGuide(input: unknown): Promise<AskGuideAnswer> {
 
   await refresh(inquiryId)
   return { ok: true, channel: result.channel, waUrl: result.waUrl, link: result.link, warning }
+}
+
+/** The calendar of the one guide chosen in "Ask guide" (FA-A.46); null when it could not be read. */
+export async function guideCalendar(guideId: unknown): Promise<GuideCalendar | null> {
+  await requireStaff()
+  const parsed = z.uuid().safeParse(guideId)
+  if (!parsed.success) return null
+  try {
+    return await readGuideCalendar(parsed.data)
+  } catch (error) {
+    console.error('[admin/guide-requests] the calendar could not be read:', error instanceof Error ? error.message : 'unknown error')
+    return null
+  }
 }

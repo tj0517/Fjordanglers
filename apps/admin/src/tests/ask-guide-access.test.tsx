@@ -29,7 +29,7 @@ vi.mock('next/server', async importOriginal => ({
 
 import { env } from '@fa/db/env'
 import { signIn } from '@/actions/auth'
-import { askGuide } from '@/actions/guide-requests'
+import { askGuide, guideCalendar } from '@/actions/guide-requests'
 
 const STAFF = { email: 'staff@seed.test', password: 'seed-staff-password-2026', id: '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03' }
 const ANGLER = { email: 'angler@seed.test', password: 'seed-angler-password-2026' }
@@ -117,6 +117,58 @@ describe('RED: nobody but the team asks a guide', () => {
       expect(await ask(id, bad)).toEqual({ ok: false, message: 'Not sent: this request is not valid.' })
     }
     expect(await stateOf(id)).toEqual(before)
+  })
+})
+
+describe('the calendar of the chosen guide (FA-A.46)', () => {
+  const block = (guideId: string, days: [string, string][]) =>
+    db.from('guide_unavailable_dates').insert(days.map(([date, source]) => ({ guide_id: guideId, date, source }))).throwOnError()
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+
+  it('RED: not without a session, not for a guide, not for an angler', async () => {
+    await expect(guideCalendar(josh.id)).rejects.toThrow('Not authenticated')
+    for (const account of [guideAccount, ANGLER]) {
+      await signInAs(account)
+      await expect(guideCalendar(josh.id)).rejects.toThrow('staff role required')
+    }
+  })
+
+  it('the busy days of this guide alone, each with where it comes from; nothing from the past', async () => {
+    const guide = await createTestGuide('Kari FA-A.46 busy')
+    const other = await createTestGuide('Ola FA-A.46 busy')
+    cleanUp.push(guide.remove, other.remove)
+    await block(guide.id, [[day(-3), 'manual'], [day(5), 'manual'], [day(6), 'calendar'], [day(7), 'calendar'], [day(7), 'manual']])
+    await block(other.id, [[day(8), 'manual']])
+    await signInAs(STAFF)
+    expect(await guideCalendar(guide.id)).toEqual({
+      today: day(0), sync: 'none', readOn: null,
+      busy: [
+        { date: day(5), byGuide: true, inCalendar: false },
+        { date: day(6), byGuide: false, inCalendar: true },
+        { date: day(7), byGuide: true, inCalendar: true },
+      ],
+    })
+  })
+
+  it('a connected calendar: read, no longer read, and never read yet', async () => {
+    const guide = await createTestGuide('Kari FA-A.46 connected')
+    cleanUp.push(guide.remove)
+    const connect = (over: Record<string, unknown>) => db.from('guide_calendar_connections').upsert({
+      guide_id: guide.id, provider: 'apple_ics', link_ciphertext: 'v1:test:test:test', link_host: 'calendar.example', status: 'ok', last_error: null, last_synced_at: '2026-12-01T10:00:00Z', ...over,
+    }).throwOnError()
+    await signInAs(STAFF)
+    await connect({})
+    expect(await guideCalendar(guide.id)).toMatchObject({ sync: 'ok', readOn: '2026-12-01', busy: [] })
+    await connect({ status: 'error', last_error: 'timeout' })
+    expect(await guideCalendar(guide.id)).toMatchObject({ sync: 'stale', readOn: '2026-12-01' })
+    await connect({ last_synced_at: null })
+    expect(await guideCalendar(guide.id)).toMatchObject({ sync: 'none', readOn: null })
+  })
+
+  it('nothing connected and nothing blocked is said as it is; an id that is none gives null', async () => {
+    await signInAs(STAFF)
+    expect(await guideCalendar(josh.id)).toEqual({ today: day(0), sync: 'none', readOn: null, busy: [] })
+    expect(await guideCalendar('x')).toBeNull()
   })
 })
 

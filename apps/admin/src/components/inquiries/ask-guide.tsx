@@ -2,9 +2,12 @@
 
 import { useState } from 'react'
 import type { GuideRequestChoices } from '@fa/core/guide-requests/choices'
-import { askGuide, type AskGuideAnswer } from '@/actions/guide-requests'
+import type { GuideCalendar as Calendar } from '@fa/db/guides/calendar'
+import { askGuide, guideCalendar, type AskGuideAnswer } from '@/actions/guide-requests'
 import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
-import { GuideOptions } from './guide-options'
+import { ErrorBox } from '@/components/ui/states'
+import { GuideCalendar } from './guide-calendar'
+import { GuidePicker } from './guide-picker'
 
 type Via = 'app' | 'whatsapp'
 type Sent = Extract<AskGuideAnswer, { ok: true }>
@@ -17,7 +20,8 @@ interface Props {
 /**
  * Ask a guide whether a day trip date is free (FA-A.27, agreed with tj 21 Dec): a guide (those who guide
  * where the inquiry is about on top, FA-A.17), the inquiry's dates (a change is saved to the inquiry), a note for the
- * WhatsApp message only, and Send — through the app by default, or by WhatsApp from my phone.
+ * WhatsApp message only, and Send — through the app by default, or by WhatsApp from my phone. The chosen
+ * guide's calendar stands beside the form (FA-A.46).
  */
 export function AskGuide({ inquiryId, choices }: Props) {
   const [open, setOpen] = useState(false)
@@ -29,6 +33,8 @@ export function AskGuide({ inquiryId, choices }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<Sent | null>(null)
   const [copied, setCopied] = useState(false)
+  /** By guide, as they are chosen; 'failed': it could not be read. */
+  const [calendars, setCalendars] = useState<Record<string, Calendar | 'failed'>>({})
 
   const guide = choices.guides.find(g => g.id === guideId) ?? null
   const whatsApp = guide?.hasWhatsApp === true
@@ -38,7 +44,13 @@ export function AskGuide({ inquiryId, choices }: Props) {
     setGuideId(''); setDates(choices.dates); setNote(''); setVia('app')
   }
 
+  function pick(id: string) {
+    setGuideId(id); setVia('app')
+    void guideCalendar(id).catch(() => null).then(read => setCalendars(known => ({ ...known, [id]: read ?? 'failed' })))
+  }
+
   async function send() {
+    if (guideId === '') return
     setError(null); setBusy(true)
     try {
       const result = await askGuide({ inquiryId, guideId, dates: dates.filter(d => d !== ''), note, via: whatsApp ? via : 'app' }).catch(() => null)
@@ -60,15 +72,13 @@ export function AskGuide({ inquiryId, choices }: Props) {
       {sent != null && !open && <SentLink sent={sent} copied={copied} onCopied={() => setCopied(true)} onCopyFailed={() => setError('Copy failed. Select the link and copy it.')} />}
 
       {open && (
-        <form className="text-sm f-body text-foreground" onSubmit={e => { e.preventDefault(); void send() }}>
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
+        <form className="min-w-0 text-sm f-body text-foreground" onSubmit={e => { e.preventDefault(); void send() }}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block min-w-0">
-              <span className={SMALL_LABEL}>Guide</span>
-              <select className={INPUT} required disabled={busy} value={guideId}
-                onChange={e => { setGuideId(e.target.value); setVia('app') }}>
-                <GuideOptions guides={choices.guides} />
-              </select>
-            </label>
+            <div className="min-w-0">
+              <span aria-hidden className={SMALL_LABEL}>Guide</span>
+              <GuidePicker label="Guide" guides={choices.guides} value={guideId} disabled={busy} onPick={pick} />
+            </div>
 
             <fieldset className="min-w-0" disabled={busy}>
               <legend className={SMALL_LABEL}>Dates</legend>
@@ -111,16 +121,24 @@ export function AskGuide({ inquiryId, choices }: Props) {
             <Button tone="primary" onClick={() => void send()} disabled={busy || guideId === ''}>{busy ? 'Sending…' : 'Send'}</Button>
           </div>
         </form>
+        {guide != null && <ChosenCalendar key={guide.id} name={guide.name} calendar={calendars[guide.id]} dates={dates} />}
+        </div>
       )}
       <ErrorText>{error}</ErrorText>
     </section>
   )
 }
 
+function ChosenCalendar({ name, calendar, dates }: { name: string; calendar: Calendar | 'failed' | undefined; dates: string[] }) {
+  if (calendar == null) return <p role="status" className="text-[13.5px] text-muted">Reading the calendar…</p>
+  if (calendar === 'failed') return <ErrorBox>The calendar of {name} could not be read. Choose the guide again to retry.</ErrorBox>
+  return <GuideCalendar name={name} calendar={calendar} dates={dates} />
+}
+
 /** What came back: the WhatsApp link to open, or the request link to copy and pass on. */
 function SentLink({ sent, copied, onCopied, onCopyFailed }: { sent: Sent; copied: boolean; onCopied: () => void; onCopyFailed: () => void }) {
   return (
-    <div className="text-sm f-body text-foreground">
+    <div className="mt-3 text-sm f-body text-foreground">
       {sent.waUrl != null ? (
         <p>
           Request created. <a href={sent.waUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Open WhatsApp</a> to send it from your phone.
