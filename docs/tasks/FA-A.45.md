@@ -45,7 +45,7 @@ zdjęcie profilowe, zdjęcie w tle, opis i wycieczki.
 ## Gotowe, gdy
 - [x] Profil z wycieczkami renderuje cztery sekcje i żadnego linku zewnętrznego (test)
 - [x] Profil działa także przed migracją: wycieczki dobierają się same ze stron, na których jest przewodnik
-- [ ] `guide_profile_pages` pokazana na czerwono: strona kraju, brak autora, nieznany przewodnik, zapis anonimowy (test bazodanowy, przebieg w CI)
+- [x] `guide_profile_pages` pokazana na czerwono: strona kraju, brak autora, nieznany przewodnik, zapis anonimowy (`guide-profile-pages-access.test.ts`, zielony w CI)
 - [ ] Dane na produkcji bez nazw firm i logotypów (SQL uruchamia tj po wdrożeniu)
 
 ## Poza zakresem
