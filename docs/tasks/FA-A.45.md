@@ -9,7 +9,7 @@ model_approved:
 effort: high
 agent: fa-admin
 branch: feat/guide-profiles
-pr:
+pr: 362
 depends_on: [FA-A.44]
 blocked_by_questions: []
 touches_db: true
