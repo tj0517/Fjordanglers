@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { CardEvent, CardMessage, InquiryCard } from '@fa/core/inquiries/card'
+import { phoneSmsOption, type PhoneSmsOption } from '@fa/core/channels/phone-sms'
 import type { ClientOffer } from '@fa/core/offers/client-offer'
 import { OFFER_FIELDS, type OfferFieldName } from '@fa/core/offers/fields'
 import type { OfferFieldView, OfferReadingView } from '@fa/core/offers/offer-reading'
@@ -16,6 +17,7 @@ import { Composer } from '@/components/inquiries/composer'
 import { History } from '@/components/inquiries/history'
 import { Summary } from '@/components/inquiries/summary'
 import { Thread } from '@/components/inquiries/thread'
+import { smsAddress } from '@/lib/sms-address'
 import { blockText, type NoticeView } from '@/lib/offer-notice'
 import { closedRequestsOf, eventText, eventWho } from '@/lib/inquiry-history'
 
@@ -141,6 +143,31 @@ describe('the history', () => {
     [event('offer.file_removed', { actorName: 'Tymon' }), ['Client offer file removed', null, 'Tymon']],
     [event('guide.request_opened', { actor: 'guide' }), ['Guide request opened', null, 'Guide']],
   ])('%o', (e, want) => { expect(said(e)).toEqual(want) })
+
+  it('an SMS sent by hand is told apart in the history (FA-A.46)', () => {
+    expect(said(event('message.sent', { payload: { by_hand: true }, actorName: 'Krzychu' }))).toEqual(['Message sent by hand from a phone', null, 'Krzychu'])
+    expect(said(event('message.sent', { actorName: 'Krzychu' }))).toEqual(['Message sent', null, 'Krzychu'])
+  })
+
+  describe('SMS from my phone in the composer (FA-A.46)', () => {
+    const TEXT = 'Hi Jo & Sam?\r\n50% off #1 = "yes" + tak, żółć 🎣'
+    it('the text arrives whole in the address, on an iPhone or a Mac and on Android', () => {
+      for (const [android, start] of [[false, 'sms:+48601234567&body='], [true, 'sms:+48601234567?body=']] as const) {
+        const address = smsAddress('+48601234567', TEXT, android)
+        expect(address.startsWith(start)).toBe(true)
+        expect(address.slice(start.length)).not.toMatch(/[&?#+\s"]/)
+        expect(decodeURIComponent(address.slice(start.length))).toBe(TEXT.replace('\r\n', '\n'))
+      }
+    })
+    const composer = (phone: PhoneSmsOption) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: false, text: 'SMS is not set up yet (no Twilio account).' }} phone={phone} hasEmail offer={null} afterTrip={null} />)
+    it('offered whatever Twilio says; without a number not at all; without "+" off, with the reason', () => {
+      expect(composer({ ok: true, number: '+48601234567' })).toMatch(/<input type="radio"(?![^>]*disabled)[^>]*\/> SMS from my phone/)
+      expect(composer(phoneSmsOption(null))).not.toContain('SMS from my phone')
+      const off = composer(phoneSmsOption('601 234 567'))
+      expect(off).toMatch(/<input type="radio"[^>]*disabled[^>]*\/> SMS from my phone/)
+      expect(off).toContain('needs a number saved with + and the country code')
+    })
+  })
 
   describe('guide requests (FA-A.27)', () => {
     const R = 'b2700000-0000-4000-8000-000000000001'
@@ -332,7 +359,7 @@ describe('the client offer (FA-A.35)', () => {
   })
 
   it('"Attach offer" is in the reply only when there is an offer to attach; "Attach file" always', () => {
-    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} hasEmail offer={offer} afterTrip={null} />)
+    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} phone={{ ok: true, number: '+14155552671' }} hasEmail offer={offer} afterTrip={null} />)
     expect(reply(null)).not.toContain('Attach offer')
     expect(reply(null)).toContain('Attach file')
     expect(reply(file('Offer.pdf'))).toContain('Attach offer')

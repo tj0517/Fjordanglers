@@ -14,6 +14,7 @@ vi.mock('next/headers', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
+import { createRoleTestUser } from '@fa/db/testing/role-user'
 import { env } from '@fa/db/env'
 import { signIn } from '@/actions/auth'
 import { generateReplyDraft, sendReply } from '@/actions/reply'
@@ -54,10 +55,21 @@ async function signInAs({ email, password }: { email: string; password: string }
 const calls = [
   ['generateReplyDraft', () => generateReplyDraft({ inquiryId: INQUIRY, channel: 'email', hint: '' })],
   ['sendReply', () => sendReply({ inquiryId: INQUIRY, channel: 'sms', draftId: DRAFT, body: 'Hi' })],
+  ['sendReply from my phone', () => sendReply({ inquiryId: INQUIRY, channel: 'sms', draftId: DRAFT, body: 'Hi', written: true, fromPhone: true })],
   ['smsOptionOf', () => smsOptionOf(INQUIRY)],
 ] as const
 
 describe('RED: outside the team nothing reaches the site', () => {
+  it.each(calls)('%s as a guide', async (_name, call) => {
+    const guide = await createRoleTestUser('guide')
+    try {
+      await signInAs(guide)
+      await expect(call()).rejects.toThrow()
+      expect(site).not.toHaveBeenCalled()
+    } finally {
+      await guide.remove()
+    }
+  })
   it.each(calls)('%s without a session', async (_name, call) => {
     await expect(call()).rejects.toThrow()
     expect(site).not.toHaveBeenCalled()
@@ -89,6 +101,16 @@ describe('a member of the team', () => {
     expect(site.mock.calls.map(([, body]) => body)).toEqual([
       { step: 'send', actorId: STAFF.id, ...plain }, { step: 'send', actorId: STAFF.id, ...plain, ...files },
     ])
+  })
+
+  it('from my phone (FA-A.46): the site is told so; a site that does not know it yet is said clearly', async () => {
+    await signInAs(STAFF)
+    const byPhone = { inquiryId: INQUIRY, channel: 'sms', draftId: DRAFT, body: 'Hi', written: true, fromPhone: true }
+    expect(await sendReply(byPhone)).toEqual({ ok: true })
+    expect(site.mock.calls[0][1]).toEqual({ step: 'send', actorId: STAFF.id, ...byPhone })
+    site.mockImplementation(() => Response.json({ error: 'Not a valid request' }, { status: 400 }))
+    expect(await sendReply(byPhone)).toMatchObject({ ok: false, message: expect.stringContaining('still being updated, so nothing was done') })
+    expect(await generateReplyDraft({ inquiryId: INQUIRY, channel: 'sms', hint: '', fromPhone: true })).toMatchObject({ ok: false, message: expect.stringContaining('still being updated') })
   })
 
   it('a refusal from the site is shown; a malformed request never leaves the panel', async () => {

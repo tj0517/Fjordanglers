@@ -71,6 +71,41 @@ test('typed by hand: by e-mail and by SMS without "Generate draft"; two quick cl
   expect((await types(id)).filter(t => t === 'message.sent')).toHaveLength(2)
 })
 
+test('SMS from my phone (FA-A.46): saved once as sent by hand, Messages opened with the text; a failed save opens nothing', async ({ page }) => {
+  const { id } = await make({ angler_phone: '+48 601 234 567' })
+  await signIn(page, 'staff')
+  await page.goto(`/inquiries/${id}`)
+  // Twilio would not take this number; the phone does.
+  await expect(reply(page).getByRole('radio', { name: 'SMS (USA/Canada only)' })).toBeDisabled()
+  await reply(page).getByRole('radio', { name: 'SMS from my phone' }).check()
+  // Nothing here answers `sms:`; the browser still says which address the page asked for.
+  const opened: string[] = []
+  const browser = await page.context().newCDPSession(page)
+  await browser.send('Page.enable')
+  browser.on('Page.frameRequestedNavigation', ({ url }) => { if (url.startsWith('sms:')) opened.push(url) })
+  const text = 'Hi Ann & Bob,\n10–12 Feb is free: 50% now?'
+  const send = reply(page).getByRole('button', { name: 'Save and open Messages' })
+
+  await box(page).fill(text)
+  await page.route(`**/inquiries/${id}`, route => (route.request().method() === 'POST' ? route.abort() : route.continue()))
+  await send.click()
+  await expect(reply(page).getByRole('alert')).toBeVisible()
+  await expect(box(page)).toHaveValue(text)
+  await expect(reply(page).getByRole('link', { name: 'Open Messages again' })).toHaveCount(0)
+  expect(await sent(id)).toEqual([])
+  expect(opened).toEqual([])
+  await page.unroute(`**/inquiries/${id}`)
+
+  await send.dblclick()
+  await expect(reply(page).getByRole('link', { name: 'Open Messages again' })).toHaveAttribute('href', `sms:+48601234567&body=${encodeURIComponent(text)}`)
+  await expect.poll(() => opened).toEqual([`sms:+48601234567&body=${encodeURIComponent(text)}`])
+  await expect(box(page)).toHaveValue('')
+  await expect(thread(page)).toContainText('10–12 Feb is free: 50% now?')
+  expect((await sent(id)).map(m => `${m.channel}:${m.status}:${m.body}`)).toEqual([`sms:sent:${text}`])
+  await page.goto(`/inquiries/${id}?tab=history`)
+  await expect(page.getByRole('table', { name: 'History' })).toContainText('Message sent by hand from a phone')
+})
+
 test('"Generate draft" asks before it replaces typed text; "Keep my text" keeps it', async ({ page }) => {
   const { id } = await make()
   await signIn(page, 'staff')

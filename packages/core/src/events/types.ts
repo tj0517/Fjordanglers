@@ -32,7 +32,7 @@ export type EventSource = typeof EVENT_SOURCES[number]
 const EMITTED_EVENT_TYPES = [
   'inquiry.created',          // core.inquiries.create
   'inquiry.qualified_set',    // classification + correction (FA-1.04)
-  'message.sent',             // sending from the thread (FA-1.12)
+  'message.sent',             // sending from the thread (FA-1.12); payload by_hand: an SMS a person sends from their own phone (FA-A.46)
   'message.received',         // webhooks + matching from unmatched_messages (FA-1.12); source import: from a screenshot (FA-A.37), payload: added_by
   'conversation.added',       // a person adds messages from screenshots (FA-A.37, add_conversation_messages / create_inquiry_from_panel, same transaction); payload: channel, messages (how many)
   'inquiry.contact_added',    // a person adds an e-mail to an inquiry without one (FA-A.37, set_inquiry_email, same transaction); payload: field ('email'), never the address

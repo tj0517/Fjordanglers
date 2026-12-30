@@ -1,18 +1,25 @@
 'use client'
 
 import { startTransition, useRef, useState } from 'react'
+import type { PhoneSmsOption } from '@fa/core/channels/phone-sms'
 import { OFFER_CHANGED_TEXT } from '@fa/db/shared/client-offer'
 import { generateReplyDraft, sendReply } from '@/actions/reply'
 import { Button, CARD, ErrorText, INPUT, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
 import type { SmsOption } from '@/lib/reply-options'
+import { smsAddress } from '@/lib/sms-address'
 import { AddEmail } from './add-email'
 import { ReplyFiles, useReplyFiles, type AttachableOffer } from './reply-files'
 
 type Channel = 'email' | 'sms'
+/** How it goes out: an SMS by Twilio, or from the person's own phone (FA-A.46). */
+type Way = 'email' | 'sms' | 'phone'
+const CHANNEL: Record<Way, Channel> = { email: 'email', sms: 'sms', phone: 'sms' }
 
 interface Props {
   inquiryId: string
   sms:       SmsOption
+  /** "SMS from my phone": the number Messages is opened with, or why not. */
+  phone:     PhoneSmsOption
   /** False: there is no address to write to yet (FA-A.37). */
   hasEmail:  boolean
   /** The client's current offer file, when the marker is on (FA-A.35). */
@@ -26,13 +33,18 @@ type Channelled = { id: string; channel: Channel }
 /**
  * A reply to the client: typed at once (FA-A.38), or a hint → Generate draft → edit (FA-A.24), then Send
  * by e-mail (default) or SMS. A generated draft belongs to the channel it was generated for, own words go
- * by either; emptying the box lets go of the draft or of the ready after-trip message. The buttons stay
+ * by any; emptying the box lets go of the draft or of the ready after-trip message. The buttons stay
  * disabled while a request runs, and an error keeps the text and the attached files; only an offer that
- * changed since it was attached is taken off, to be attached again (FA-A.35).
+ * changed since it was attached is taken off, to be attached again (FA-A.35). "SMS from my phone" saves
+ * the message and opens Messages with it (FA-A.46); a draft for SMS goes both ways.
  */
-export function Composer({ inquiryId, sms, hasEmail, offer, afterTrip }: Props) {
+export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip }: Props) {
   const [hint, setHint] = useState('')
-  const [channel, setChannel] = useState<Channel>('email')
+  const [way, setWay] = useState<Way>('email')
+  const channel = CHANNEL[way]
+  /** Opens Messages with the message that was just saved. */
+  const [messages, setMessages] = useState<string | null>(null)
+  const byHand = way === 'phone' ? { fromPhone: true } : {}
   const [draft, setDraft] = useState<Channelled | null>(null)
   const [text, setText] = useState(afterTrip ?? '')
   const [ready, setReady] = useState(afterTrip != null)
@@ -44,7 +56,7 @@ export function Composer({ inquiryId, sms, hasEmail, offer, afterTrip }: Props) 
   const files = useReplyFiles(inquiryId)
 
   function edit(value: string) {
-    setText(value)
+    setText(value); setMessages(null)
     if (value.trim() !== '') return
     setDraft(null); setReady(false); setAsking(false); written.current = null
   }
@@ -52,7 +64,7 @@ export function Composer({ inquiryId, sms, hasEmail, offer, afterTrip }: Props) 
   async function generate() {
     setAsking(false); setError(null); setBusy('draft')
     try {
-      const result = await generateReplyDraft({ inquiryId, channel, hint }).catch(() => null)
+      const result = await generateReplyDraft({ inquiryId, channel, hint, ...byHand }).catch(() => null)
       if (result == null) setError('The draft could not be written. Please try again.')
       else if (result.ok) { setDraft({ id: result.draftId, channel }); setText(result.text); setReady(false); written.current = null }
       else setError(result.message)
@@ -65,17 +77,20 @@ export function Composer({ inquiryId, sms, hasEmail, offer, afterTrip }: Props) 
     if (draft == null && written.current?.channel !== channel) written.current = { id: crypto.randomUUID(), channel }
     const reply = draft ?? written.current
     if (reply == null) return
-    setAsking(false); setError(null); setBusy('send')
+    // Read before the box is emptied: what is saved is what Messages gets.
+    const address = way === 'phone' && phone.ok ? smsAddress(phone.number, text.trim(), /Android/.test(navigator.userAgent)) : null
+    setAsking(false); setError(null); setMessages(null); setBusy('send')
     startTransition(async () => {
       const result = await sendReply({
         inquiryId, channel: reply.channel, draftId: reply.id, body: text, ...files.toSend,
-        ...(draft == null ? { written: true } : {}), ...(ready ? { afterTrip: true } : {}),
+        ...(draft == null ? { written: true } : {}), ...(ready ? { afterTrip: true } : {}), ...byHand,
       }).catch(() => null)
+      if (result?.ok === true && address != null) window.location.assign(address)
       // Together with the refreshed card: "Attach offer" must not offer the file that was just refused.
       startTransition(() => {
         setBusy(null)
         if (result == null) setError('It is not known whether this was sent. Reload the page before sending again.')
-        else if (result.ok) { edit(''); setHint(''); files.clear() }
+        else if (result.ok) { edit(''); setHint(''); files.clear(); setMessages(address) }
         else {
           setError(result.message)
           if (result.message === OFFER_CHANGED_TEXT) files.detachOffer()
@@ -127,18 +142,29 @@ export function Composer({ inquiryId, sms, hasEmail, offer, afterTrip }: Props) 
         <div className="flex flex-wrap items-center gap-x-4">
           <span className="text-[13.5px] text-muted">Send:</span>
           <label className="flex min-h-11 items-center gap-2 lg:min-h-0">
-            <input type="radio" name="reply-channel" className="accent-primary" checked={channel === 'email'} onChange={() => setChannel('email')} /> e-mail
+            <input type="radio" name="reply-channel" className="accent-primary" checked={way === 'email'} onChange={() => setWay('email')} /> e-mail
           </label>
           <label className={`flex min-h-11 items-center gap-2 lg:min-h-0 ${sms.ok ? '' : 'opacity-50'}`}>
-            <input type="radio" name="reply-channel" className="accent-primary" checked={channel === 'sms'} disabled={!sms.ok} onChange={() => setChannel('sms')} /> SMS (USA/Canada only)
+            <input type="radio" name="reply-channel" className="accent-primary" checked={way === 'sms'} disabled={!sms.ok} onChange={() => setWay('sms')} /> SMS (USA/Canada only)
           </label>
+          {(phone.ok || phone.reason !== 'no_phone') && (
+            <label className={`flex min-h-11 items-center gap-2 lg:min-h-0 ${phone.ok ? '' : 'opacity-50'}`}>
+              <input type="radio" name="reply-channel" className="accent-primary" checked={way === 'phone'} disabled={!phone.ok} onChange={() => setWay('phone')} /> SMS from my phone
+            </label>
+          )}
         </div>
         <Button tone="accent" onClick={send} disabled={working || stale || nowhere || misplaced || files.uploading || text.trim() === ''}>
-          {busy === 'send' ? 'Sending…' : 'Send'}
+          {way === 'phone' ? (busy === 'send' ? 'Saving…' : 'Save and open Messages') : busy === 'send' ? 'Sending…' : 'Send'}
         </Button>
       </fieldset>
       {nowhere && <AddEmail inquiryId={inquiryId} />}
+      {messages != null && (
+        <p role="status" className="text-[13.5px] text-primary">
+          Saved in the conversation. Press send in Messages. <a href={messages} className="font-semibold underline">Open Messages again</a>
+        </p>
+      )}
       {!sms.ok && <p className="text-[12.5px] text-muted">{sms.text}</p>}
+      {!phone.ok && phone.reason !== 'no_phone' && <p className="text-[12.5px] text-muted">{phone.text}</p>}
       {stale && <p className="text-[12.5px] text-muted">The draft was written for {draft.channel === 'sms' ? 'SMS' : 'e-mail'}. Generate it again to send by {channel === 'sms' ? 'SMS' : 'e-mail'}.</p>}
       <ErrorText>{error}</ErrorText>
     </section>

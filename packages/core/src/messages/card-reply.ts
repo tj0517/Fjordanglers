@@ -16,6 +16,9 @@
  * the copy of the offer into the reply's bucket, happen before the draft is taken for sending. A reply that
  * went out with the offer closes the order it answers (FA-A.42).
  *
+ * "SMS from my phone" (FA-A.46), `fromPhone`: the same drafts and the same double-send protection, but the
+ * message is only saved, as sent by hand; the person presses send in Messages. Twilio's rules do not apply.
+ *
  * SERVER-ONLY.
  */
 import { z } from 'zod'
@@ -27,13 +30,14 @@ import {
 import { draftReply } from '../ai/draft-reply'
 import { HINT_MAX_LENGTH } from '../ai/draft-reply-prompt'
 import type { ChannelConfig } from '../channels/config'
+import { phoneSmsOption } from '../channels/phone-sms'
 import { SMS_UNAVAILABLE_TEXT, smsAvailability, smsConfigured, SmsRefusedError, type SmsUnavailable } from '../channels/sms'
 import type { EventActor } from '../events/emit'
 import { currentOfferFile, readOfferBytes } from '../offers/client-offer'
 import { closeOfferRequestWith } from '../offers/offer-requests'
 import { afterTripMessageSent } from '../inquiries/after-trip'
 import { AttachmentError, loadAttachments, removeAttachmentUpload, storeAttachment } from './attachments'
-import { DraftNotFoundError, sendMessage, type SentAttachment } from './send'
+import { DraftNotFoundError, NotSavedError, saveSentByHand, sendMessage, type SentAttachment } from './send'
 
 const CARD_REPLY_CHANNELS = ['email', 'sms'] as const
 type CardReplyChannel = typeof CARD_REPLY_CHANNELS[number]
@@ -45,7 +49,11 @@ const EMAIL_MAX_LENGTH = 20_000
 const inquiryId = z.uuid()
 const channel = z.enum(CARD_REPLY_CHANNELS)
 
-export const CardDraftInput = z.object({ inquiryId, channel, hint: z.string().trim().max(HINT_MAX_LENGTH).default('') })
+/** The SMS goes from the person's own phone (FA-A.46). Only with the channel `sms`. */
+const fromPhone = z.literal(true).optional()
+const PHONE_IS_SMS = 'only an SMS goes from a phone'
+
+export const CardDraftInput = z.object({ inquiryId, channel, hint: z.string().trim().max(HINT_MAX_LENGTH).default(''), fromPhone })
 export type CardDraftInput = z.infer<typeof CardDraftInput>
 
 /** The files of a reply, all optional: a reply without files says nothing about them. */
@@ -61,6 +69,7 @@ export const CardReplyKind = {
   written:   z.literal(true).optional(),
   /** The ready after-trip message: sending it ticks the after-trip contact. */
   afterTrip: z.literal(true).optional(),
+  fromPhone,
 }
 
 export const CardSendInput = z.object({
@@ -68,6 +77,7 @@ export const CardSendInput = z.object({
   ...CardReplyFiles, ...CardReplyKind,
 }).refine(i => i.channel !== 'sms' || i.body.length <= SMS_MAX_LENGTH, { message: 'too long for an SMS', path: ['body'] })
   .refine(i => i.channel !== 'sms' || (i.offerFileId == null && (i.attachmentPaths ?? []).length === 0), { message: FILES_NEED_EMAIL_TEXT, path: ['attachmentPaths'] })
+  .refine(i => !i.fromPhone || i.channel === 'sms', { message: PHONE_IS_SMS, path: ['fromPhone'] })
 export type CardSendInput = z.infer<typeof CardSendInput>
 
 /** A refusal for a person. `draftId`: the text was kept as a new draft, send that one next time. */
@@ -81,13 +91,18 @@ export class CardReplyError extends Error {
 const SENT_ALREADY = 'This draft was sent already. Generate a new one for another message.'
 const WRITTEN_SENT_ALREADY = 'This message was sent already. Reload the page to write another one.'
 
-async function recipient(client: DbClient, id: string, to: CardReplyChannel, channels: ChannelConfig): Promise<string> {
+async function recipient(client: DbClient, { inquiryId: id, channel: to, fromPhone: byHand }: Pick<CardSendInput, 'inquiryId' | 'channel' | 'fromPhone'>, channels: ChannelConfig): Promise<string> {
   const { data, error } = await client.from('inquiries').select('angler_email, angler_phone').eq('id', id).maybeSingle()
   if (error != null) throw new Error(`inquiry: ${error.message}`)
   if (data == null) throw new CardReplyError('This inquiry does not exist.')
   if (to === 'email') {
     if (!data.angler_email?.trim()) throw new CardReplyError('No e-mail yet. Add one to reply by e-mail.')
     return data.angler_email
+  }
+  if (byHand) {
+    const phone = phoneSmsOption(data.angler_phone)
+    if (!phone.ok) throw new CardReplyError(phone.text)
+    return phone.number
   }
   const sms = smsAvailability(data.angler_phone, smsConfigured(channels.sms))
   if (!sms.ok) throw new SmsRefusedError(sms.reason)
@@ -115,7 +130,7 @@ export interface CardDraftDeps {
 
 /** Writes the draft and stores it as the inquiry's draft for this channel; nothing is sent. */
 export async function draftCardReply(client: DbClient, input: CardDraftInput, deps: CardDraftDeps): Promise<{ draftId: string; text: string }> {
-  await recipient(client, input.inquiryId, input.channel, deps.channels)
+  await recipient(client, input, deps.channels)
   const result = await draftReply({
     inquiryId: input.inquiryId, counterpart: 'angler', channel: input.channel, hint: input.hint,
     apiKey: deps.apiKey, complete: deps.complete, allowFormOnly: true,
@@ -155,7 +170,7 @@ export async function sendCardReply(
   actor: EventActor,
   channels: ChannelConfig,
 ): Promise<{ messageId: string }> {
-  const to = await recipient(client, input.inquiryId, input.channel, channels)
+  const to = await recipient(client, input, channels)
 
   const sentAlready = input.written ? WRITTEN_SENT_ALREADY : SENT_ALREADY
   const { data: stored, error } = await client.from('messages').select('drafted_by, inquiry_id, channel, counterpart, status')
@@ -163,14 +178,18 @@ export async function sendCardReply(
   if (error != null) throw new Error(`draft: ${error.message}`)
   const isDraft = stored != null && stored.inquiry_id === input.inquiryId && stored.channel === input.channel
     && stored.counterpart === 'angler' && stored.status === 'draft'
-  if (!isDraft && (stored != null || !input.written)) throw new CardReplyError(sentAlready)
+  if (!isDraft && (stored != null || !input.written)) {
+    // The answer to the first click was lost: the message is saved, and Messages still has to be opened.
+    if (input.fromPhone && await savedByHand(client, input)) return { messageId: input.draftId }
+    throw new CardReplyError(sentAlready)
+  }
   const draftedBy = stored?.drafted_by === 'agent' ? 'agent' : 'admin'
   const { files, copy } = await replyFiles(client, input)
 
   let messageId: string
   try {
     if (stored == null) await storeWritten(client, input);
-    ({ messageId } = await sendMessage(client, {
+    ({ messageId } = input.fromPhone ? await saveSentByHand(client, { ...input, draftedBy, actor }) : await sendMessage(client, {
       inquiryId: input.inquiryId, channel: input.channel, counterpart: 'angler', to, body: input.body,
       draftedBy, draftId: input.draftId, actor, attachments: files,
     }, channels))
@@ -179,6 +198,10 @@ export async function sendCardReply(
     if (copy != null) await removeAttachmentUpload(client, input.inquiryId, copy)
     if (err instanceof DraftNotFoundError) throw new CardReplyError(sentAlready)
     if (err instanceof SmsRefusedError) throw err
+    if (input.fromPhone) {
+      console.error('[card-reply] not saved as sent by hand:', err instanceof NotSavedError ? err.message : 'unknown error')
+      throw new CardReplyError('Not saved, so Messages was not opened. Please try again.', input.draftId)
+    }
     // The provider failed after the draft was taken: the row is 'failed'. Keep the text as a new draft,
     // so the person can send it again without losing it.
     console.error('[card-reply] delivery failed:', err instanceof Error ? err.message : 'unknown error')
@@ -200,6 +223,15 @@ export async function sendCardReply(
     })
   }
   return { messageId }
+}
+
+/** Whether exactly this text is saved already as sent by hand from this inquiry. */
+async function savedByHand(client: DbClient, { inquiryId, draftId, body }: CardSendInput): Promise<boolean> {
+  const [message, event] = await Promise.all([
+    client.from('messages').select('id').eq('id', draftId).eq('inquiry_id', inquiryId).eq('status', 'sent').eq('body', body).maybeSingle(),
+    client.from('inquiry_events').select('id').eq('inquiry_id', inquiryId).eq('type', 'message.sent').eq('message_id', draftId).contains('payload', { by_hand: true }).limit(1),
+  ])
+  return message.data != null && (event.data ?? []).length > 0
 }
 
 /** The row of a typed reply. A second click finds it stored: which of the two sends it, sendMessage() decides. */

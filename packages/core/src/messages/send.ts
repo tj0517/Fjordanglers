@@ -1,5 +1,6 @@
 /**
- * sendMessage — the one path for all outbound messages. FA-1.12.
+ * sendMessage — the one path for all outbound messages that a provider carries. FA-1.12.
+ * saveSentByHand — for an SMS the person sends from their own phone. FA-A.46.
  *
  * Inserts a messages row (status 'queued'), sends via the channel adapter,
  * updates status to 'sent'/'failed', and emits message.sent.
@@ -277,4 +278,40 @@ export async function sendMessage(
   }
 
   return { messageId, threadKey: newThreadKey }
+}
+
+/** Thrown when a message sent by hand could not be saved with its event; it is a draft again. */
+export class NotSavedError extends Error {
+  constructor(detail: string) {
+    super(`[saveSentByHand] ${detail}`)
+    this.name = 'NotSavedError'
+  }
+}
+
+/**
+ * A message the person sends themselves, from Messages on their phone (FA-A.46): the stored draft becomes a
+ * sent message with its `message.sent` marked `by_hand`, and no provider is called. One call can take a
+ * draft; when the event cannot be written the draft is put back, so there is never a message without one.
+ */
+export async function saveSentByHand(
+  client: DbClient,
+  { inquiryId, draftId, body, draftedBy, actor }: Pick<SendMessageParams, 'inquiryId' | 'body' | 'draftedBy' | 'actor'> & { draftId: string },
+): Promise<{ messageId: string }> {
+  const { data: taken, error } = await client.from('messages')
+    .update({ body, status: 'sent', drafted_by: draftedBy, occurred_at: new Date().toISOString() })
+    .eq('id', draftId).eq('inquiry_id', inquiryId).eq('channel', 'sms').eq('counterpart', 'angler').eq('status', 'draft')
+    .select('id')
+  if (error != null) throw new NotSavedError(error.message)
+  if (taken.length === 0) throw new DraftNotFoundError(draftId)
+  try {
+    await emitEvent(client, {
+      inquiryId, type: 'message.sent', actor, source: 'app', channel: 'sms', messageId: draftId,
+      payload: { drafted_by: draftedBy, by_hand: true },
+    })
+  } catch (err) {
+    const { error: undo } = await client.from('messages').update({ status: 'draft' }).eq('id', draftId)
+    if (undo != null) console.error(`[saveSentByHand] ${draftId} stands as sent without its event:`, undo.message)
+    throw new NotSavedError(err instanceof Error ? err.message : 'no event')
+  }
+  return { messageId: draftId }
 }

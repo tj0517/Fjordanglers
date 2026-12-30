@@ -11,7 +11,6 @@ import { dateText, dayOf, phaseText } from './inquiry-list'
 /** Types whose own name, with spaces, would read badly; every other type is shown by its name. */
 const LABELS: Record<string, string> = {
   'inquiry.created':                      'Inquiry arrived',
-  'message.sent':                         'Message sent',
   'message.received':                     'Message received',
   'guide.contacted':                      'First message to the guide',
   'guide.offer_received':                 'Offer received from the guide',
@@ -131,6 +130,8 @@ export function eventText(
       const code = text(payload.lost_reason_code) ?? ''
       return { what: isLostReasonCode(code) ? `Lost: ${LOST_REASON_LABELS[code]}` : 'Lost', details: text(payload.note) }
     }
+    case 'message.sent':
+      return { what: payload.by_hand === true ? 'Message sent by hand from a phone' : 'Message sent', details: null }
     case 'inquiry.qualified_set':
       return { what: payload.value === true ? 'Marked as qualified' : 'Marked as not qualified', details: null }
     case 'offer.custom_set':
