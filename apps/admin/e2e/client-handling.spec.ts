@@ -77,7 +77,10 @@ test('SMS from my phone (FA-A.46): saved once as sent by hand, Messages opened w
   await page.goto(`/inquiries/${id}`)
   // Twilio would not take this number; the phone does.
   await expect(reply(page).getByRole('radio', { name: 'SMS (USA/Canada only)' })).toBeDisabled()
+  const twilioOnly = reply(page).getByText('SMS goes only to numbers saved with +1')
+  await expect(twilioOnly).toBeVisible()
   await reply(page).getByRole('radio', { name: 'SMS from my phone' }).check()
+  await expect(twilioOnly).toHaveCount(0)
   // Nothing here answers `sms:`; the browser still says which address the page asked for.
   const opened: string[] = []
   const browser = await page.context().newCDPSession(page)
@@ -89,7 +92,7 @@ test('SMS from my phone (FA-A.46): saved once as sent by hand, Messages opened w
   await box(page).fill(text)
   await page.route(`**/inquiries/${id}`, route => (route.request().method() === 'POST' ? route.abort() : route.continue()))
   await send.click()
-  await expect(reply(page).getByRole('alert')).toBeVisible()
+  await expect(reply(page).getByRole('alert')).toContainText('Click again: it is saved only once.')
   await expect(box(page)).toHaveValue(text)
   await expect(reply(page).getByRole('link', { name: 'Open Messages again' })).toHaveCount(0)
   expect(await sent(id)).toEqual([])

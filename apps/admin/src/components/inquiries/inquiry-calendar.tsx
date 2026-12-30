@@ -78,8 +78,10 @@ export function InquiryCalendar({ inquiries, today, day: open, onDay, addressOf 
 
 function Day({ day, today, inquiries, addressOf }: { day: string; today: string; inquiries: InquiryListItem[]; addressOf: Props['addressOf'] }) {
   const box = useRef<HTMLElement>(null)
-  // On a phone the day opens under the month, which may be past the edge of the screen.
-  useEffect(() => { box.current?.scrollIntoView({ block: 'nearest' }) }, [])
+  // On a phone the day opens under the month, which may be past the edge of the screen; beside it nothing moves.
+  useEffect(() => {
+    if (!window.matchMedia('(min-width: 1024px)').matches) box.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
   return (
     <section ref={box} aria-label="Inquiries of the day" className={`${CARD} min-w-0 overflow-hidden`}>
       <div className="border-b border-line-soft px-4 py-3">

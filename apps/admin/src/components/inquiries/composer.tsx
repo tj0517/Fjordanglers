@@ -89,8 +89,11 @@ export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip }: 
       // Together with the refreshed card: "Attach offer" must not offer the file that was just refused.
       startTransition(() => {
         setBusy(null)
-        if (result == null) setError('It is not known whether this was sent. Reload the page before sending again.')
-        else if (result.ok) { edit(''); setHint(''); files.clear(); setMessages(address) }
+        if (result == null) {
+          setError(way === 'phone'
+            ? 'It is not known whether this was saved, so Messages was not opened. Click again: it is saved only once.'
+            : 'It is not known whether this was sent. Reload the page before sending again.')
+        } else if (result.ok) { edit(''); setHint(''); files.clear(); setMessages(address) }
         else {
           setError(result.message)
           if (result.message === OFFER_CHANGED_TEXT) files.detachOffer()
@@ -163,7 +166,7 @@ export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip }: 
           Saved in the conversation. Press send in Messages. <a href={messages} className="font-semibold underline">Open Messages again</a>
         </p>
       )}
-      {!sms.ok && <p className="text-[12.5px] text-muted">{sms.text}</p>}
+      {!sms.ok && way !== 'phone' && <p className="text-[12.5px] text-muted">{sms.text}</p>}
       {!phone.ok && phone.reason !== 'no_phone' && <p className="text-[12.5px] text-muted">{phone.text}</p>}
       {stale && <p className="text-[12.5px] text-muted">The draft was written for {draft.channel === 'sms' ? 'SMS' : 'e-mail'}. Generate it again to send by {channel === 'sms' ? 'SMS' : 'e-mail'}.</p>}
       <ErrorText>{error}</ErrorText>
