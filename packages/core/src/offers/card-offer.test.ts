@@ -3,7 +3,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type Stripe from 'stripe'
-import { addPriceEntry, proposePriceEntry, readPriceList } from '@fa/db/guides/price-list'
+import { addPriceEntry, correctPriceEntry, proposePriceEntry, readPriceList, withdrawPriceEntry } from '@fa/db/guides/price-list'
 import { createServiceClient } from '@fa/db/server'
 import { createTestGuide } from '@fa/db/testing/guide-facts'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
@@ -461,6 +461,31 @@ describe('Create Link with what a person confirmed (FA-A.46)', () => {
     expect(await amounts(id)).toEqual({ client: nzd(1400), deposit: nzd(400), guide: nzd(1000) })
     await edit({ days: 2, dateTo: '2027-02-11' })
     expect(await amounts(id)).toEqual({ client: nzd(2640), deposit: nzd(660), guide: nzd(1980) })
+  })
+
+  it('the card says when an edit would keep amounts the price list no longer gives', async () => {
+    const guide = await createTestGuide('Changed price FA-A.46')
+    cleanup.push(guide.remove)
+    const content = (name: string, price: number) => ({ name, areaId: null, currency: 'NZD', validFrom: null, validTo: null, prices: [{ anglers: 2, priceCents: nzd(price) }] })
+    const entry = await addPriceEntry({ guideId: guide.id, actorId: STAFF, entry: content('Full day', 1100) })
+    const id = await inquiry({ status: 'offer_presented' })
+    const offerId = await saveCardOffer(db, input(id, { guideId: guide.id, entryId: entry }), actor, deps)
+    const kept = async () => (await readCardOffer(id))?.kept
+    const edit = (day: string) => saveCardOffer(db, input(id, { guideId: guide.id, entryId: entry, isNew: false, expectedOfferId: offerId, dateFrom: day, dateTo: day }), actor, deps)
+    expect(await kept()).toBeNull()
+
+    // Corrected as in the panel: each correction is a new entry. A new name alone changes no amount.
+    const renamed = await correctPriceEntry({ guideId: guide.id, entryId: entry, actorId: STAFF, entry: content('Full day, river', 1100) })
+    expect(await kept()).toBeNull()
+    const dearer = await correctPriceEntry({ guideId: guide.id, entryId: renamed, actorId: STAFF, entry: content('Full day, river', 1200) })
+    expect(await kept()).toEqual({ listed: { clientCents: nzd(1440), guideCents: nzd(1080), currency: 'NZD' } })
+    await edit('2027-02-20')
+    expect(await amounts(id)).toEqual({ client: nzd(1320), deposit: nzd(330), guide: nzd(990) })
+
+    await withdrawPriceEntry(dearer, STAFF)
+    expect(await kept()).toEqual({ listed: null })
+    await edit('2027-02-21')
+    expect(await amounts(id)).toEqual({ client: nzd(1320), deposit: nzd(330), guide: nzd(990) })
   })
 
   it('a typed price stays through an edit of the dates, and is asked for again when the anglers change', async () => {

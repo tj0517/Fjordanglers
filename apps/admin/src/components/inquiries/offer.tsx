@@ -54,6 +54,15 @@ const keepsPrice = (form: Form, offer: CardOfferView['offer']) =>
   offer?.guideCents != null && form.guideId === offer.guideId && form.entryId === (offer.entryId ?? TYPED)
   && Number(form.anglers) === offer.anglers && Number(form.days) === offer.days && (form.entryId !== TYPED || form.currency === offer.currency)
 
+/** What an edit of the dates alone would leave as it is, and what the price list gives now (FA-A.46). */
+function keptText(offer: NonNullable<CardOfferView['offer']>, kept: NonNullable<CardOfferView['kept']>, clientTyped: boolean): string {
+  const said = (client: number | null, guide: number | null, currency: string) =>
+    [client != null && `client price ${amountText(client, currency)}`, guide != null && `to the guide ${amountText(guide, currency)}`].filter(Boolean).join(', ')
+  return `Saved amounts are kept: ${said(clientTyped ? null : offer.clientCents, offer.guideCents, offer.currency)}. ${kept.listed == null
+    ? 'The price list no longer has this item for this trip.'
+    : `The price list now gives: ${said(kept.listed.clientCents, kept.listed.guideCents, kept.listed.currency)}.`}`
+}
+
 /** The offer of the inquiry: draft it from the conversation, check it, change it (FA-A.26), and confirm the payment link before it is created (FA-A.46). */
 export function Offer({ inquiryId, view, trip }: Props) {
   const { offer } = view
@@ -195,6 +204,8 @@ function OfferForm({ form, view, note, pending, onChange, onSave, onCancel }: {
 }) {
   const entries = view.choices.entries.filter(e => e.guideId === form.guideId)
   const typed = form.entryId === TYPED
+  // The offer's own item, when it was withdrawn or corrected since: without it the form could not be saved at all.
+  const gone = view.offer?.entryId != null && form.guideId === view.offer.guideId && !entries.some(e => e.id === view.offer?.entryId) ? view.offer : null
   const keeps = note == null && keepsPrice(form, view.offer)
   const set = (patch: Partial<Form>) => onChange({ ...form, ...patch })
   return (
@@ -216,6 +227,7 @@ function OfferForm({ form, view, note, pending, onChange, onSave, onCancel }: {
                 {e.name} · {e.days === 1 ? 'per day' : `${e.days} days`} · {e.currency}{e.area != null ? ` · ${e.area}` : ''} · {e.anglers.join(', ')} anglers
               </option>
             ))}
+            {gone?.entryId != null && <option value={gone.entryId}>{gone.label} · as saved in this offer</option>}
             <option value={TYPED}>No confirmed price: type the guide&apos;s price</option>
           </select>
         </Field>
@@ -239,6 +251,9 @@ function OfferForm({ form, view, note, pending, onChange, onSave, onCancel }: {
             onChange={e => set({ client: e.target.value })} />
         </Field>
       </div>
+      {keeps && view.offer != null && view.kept != null && (
+        <p data-kept className="break-words rounded-control border border-control bg-wash px-3 py-2.5">{keptText(view.offer, view.kept, form.client.trim() !== '')}</p>
+      )}
       {typed && <p className="text-muted">This price stays in this offer only; it is not added to the price list.</p>}
       <div className="flex flex-wrap gap-2">
         <Button tone="accent" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>

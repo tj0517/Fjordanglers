@@ -130,8 +130,16 @@ interface OfferChoice {
   entries: { id: string; guideId: string; name: string; days: number; currency: string; area: string | null; anglers: number[]; validFrom: string | null; validTo: string | null }[]
 }
 
+/** The amounts of the saved offer differ from what its price-list item gives now, so an edit keeps them. */
+interface KeptAmounts {
+  /** Null: the price list no longer has the offer's item for this trip. */
+  listed: { clientCents: number; guideCents: number; currency: string } | null
+}
+
 export interface CardOfferView {
   offer:      CardOffer | null
+  /** Null when an edit computes the amounts again and gets the same ones, or the price was typed. */
+  kept:       KeptAmounts | null
   linkUrl:    string | null
   /** True when the link on the inquiry was made for this offer's deposit. */
   linkFresh:  boolean
@@ -249,8 +257,10 @@ export async function readCardOffer(inquiryId: string, svc: DbClient = createSer
   if (error != null) throw new Error(`inquiry: ${error.message}`)
   if (inquiry == null) return null
   const reading = currentOffer(svc, inquiryId)
-  const [current, choices, linkText] = await Promise.all([
+  const [current, choices, kept, linkText] = await Promise.all([
     reading, readChoices(svc),
+    reading.then(async now => now?.offer.guide_id == null || now.option.price_entry_id == null ? null
+      : keptAmounts(now.option, await readEntries(svc, now.offer.guide_id))),
     activeLinkText(svc, inquiryId, inquiry.deposit_payment_link_id).then(async active => active ?? newLinkText(inquiry, await reading)),
   ])
   const depositPaid = inquiry.deposit_paid_at != null
@@ -278,6 +288,7 @@ export async function readCardOffer(inquiryId: string, svc: DbClient = createSer
     && inquiry.deposit_amount_cents === offer.depositCents && inquiry.deposit_currency?.trim() === offer.currency
   return {
     offer,
+    kept,
     linkUrl:   inquiry.deposit_payment_link_url,
     linkFresh,
     readOnly:  depositPaid || AFTER_PAYMENT.has(phase) || phase === 'cancelled',
@@ -386,14 +397,16 @@ export const NO_PRICE = 'No confirmed price in the guide\'s price list for this 
 
 // ─── Saving ───────────────────────────────────────────────────────────────────
 
-async function readEntries(svc: DbClient, guideId: string): Promise<UsableEntry[]> {
+type ListEntry = UsableEntry & { correctsId: string | null }
+
+async function readEntries(svc: DbClient, guideId: string): Promise<ListEntry[]> {
   const { data, error } = await svc.from('guide_price_entries')
-    .select('id, guide_id, name, area_id, currency, days, state, valid_from, valid_to, guide_price_entry_prices(anglers, price_cents)')
+    .select('id, guide_id, name, area_id, currency, days, state, valid_from, valid_to, corrects_id, guide_price_entry_prices(anglers, price_cents)')
     .eq('guide_id', guideId)
   if (error != null) throw new Error(`price list: ${error.message}`)
   return data.map(e => ({
     id: e.id, guideId: e.guide_id, name: e.name, areaId: e.area_id, currency: e.currency.trim(), days: e.days, state: e.state,
-    validFrom: e.valid_from, validTo: e.valid_to,
+    validFrom: e.valid_from, validTo: e.valid_to, correctsId: e.corrects_id,
     prices: e.guide_price_entry_prices.map(p => ({ anglers: p.anglers, priceCents: p.price_cents })),
   }))
 }
@@ -440,6 +453,35 @@ function computePrice(input: SaveOfferInput, entries: readonly UsableEntry[], cl
   }
 }
 
+type Listed = NonNullable<KeptAmounts['listed']>
+
+/** What the entry gives now for the trip as it is saved; null when it has no usable price for it. */
+function listedAmounts(option: CurrentOffer['option'], entries: readonly UsableEntry[], entryId: string): Listed | null {
+  const { party_size: anglers, trip_days: tripDays } = option
+  if (anglers == null || tripDays == null) return null
+  const found = priceFromList(entries, entryId, { anglers, days: tripDays, date: option.date_from })
+  if (found == null) return null
+  const { clientCents, guideCents } = offerAmounts({ kind: 'entry', priceCents: found.priceCents, entryDays: found.entry.days }, tripDays)
+  return { clientCents, guideCents, currency: found.entry.currency }
+}
+
+const sameAmounts = (listed: Listed, option: CurrentOffer['option']) =>
+  listed.clientCents === option.price_cents && listed.guideCents === option.guide_price_cents
+
+/** A correction in the price list is a new row that points at the old one: the row that stands for `entryId` now. */
+function currentVersion(entries: readonly ListEntry[], entryId: string): string {
+  const next = entries.find(e => e.correctsId === entryId && (e.state === 'confirmed' || e.state === 'superseded'))
+  return next == null ? entryId : currentVersion(entries, next.id)
+}
+
+/** For the notice on the form (FA-A.46): null when the price list, corrections included, gives the saved amounts. */
+function keptAmounts(option: CurrentOffer['option'], entries: readonly ListEntry[]): KeptAmounts | null {
+  if (option.price_entry_id == null || option.guide_price_cents == null || option.deposit_cents == null) return null
+  const listed = listedAmounts(option, entries, currentVersion(entries, option.price_entry_id))
+  if (listed != null && sameAmounts(listed, option) && listed.currency === option.currency.trim()) return null
+  return { listed }
+}
+
 /**
  * The present amounts, when an edit keeps them (FA-A.46): it changes nothing the price depends on, and they
  * were set by hand, so they are not what the price list gives. A typed price is kept with them. Null: compute.
@@ -453,9 +495,8 @@ function keptPrice(current: CurrentOffer | null, input: SaveOfferInput, entries:
   if (option.guide_price_cents == null || option.deposit_cents == null) return null
   if (entryId == null && (typedPrice == null || typedPrice.text.trim() !== '' || typedPrice.currency.trim().toUpperCase() !== currency)) return null
   if (entryId != null) {
-    const listed = priceFromList(entries, entryId, { anglers, days: tripDays, date: option.date_from })
-    const computed = listed == null ? null : offerAmounts({ kind: 'entry', priceCents: listed.priceCents, entryDays: listed.entry.days }, tripDays)
-    if (computed?.clientCents === option.price_cents && computed.guideCents === option.guide_price_cents) return null
+    const listed = listedAmounts(option, entries, entryId)
+    if (listed != null && sameAmounts(listed, option)) return null
   }
   const clientNow = clientCents ?? option.price_cents
   const amounts = { guideCents: option.guide_price_cents, clientCents: clientNow, depositCents: clientNow - option.guide_price_cents }

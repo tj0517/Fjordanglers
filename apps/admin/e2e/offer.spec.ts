@@ -5,7 +5,7 @@
  * (PROVIDERS_DEV_FAKE, playwright.config.ts).
  */
 import { expect, test, type Locator } from '@playwright/test'
-import { addPriceEntry } from '@fa/db/guides/price-list'
+import { addPriceEntry, correctPriceEntry, withdrawPriceEntry } from '@fa/db/guides/price-list'
 import { createServiceClient } from '@fa/db/server'
 import { createTestGuide, type TestGuide } from '@fa/db/testing/guide-facts'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
@@ -110,10 +110,32 @@ test('draft, edit, Create Link, Copy', async ({ page }) => {
   // An edit of the dates alone keeps the amounts set by hand, and the link.
   const second = await link.inputValue()
   await offer.getByRole('button', { name: 'Edit' }).click()
+  const kept = offer.locator('[data-kept]')
+  await expect(kept).toHaveText('Saved amounts are kept: client price 4,070 NZD, to the guide 2,970 NZD. The price list now gives: client price 3,960 NZD, to the guide 2,970 NZD.')
+  // Not said once the amounts would be computed again.
+  await offer.getByRole('textbox', { name: 'Days', exact: true }).fill('2')
+  await expect(kept).toHaveCount(0)
+  await offer.getByRole('textbox', { name: 'Days', exact: true }).fill('3')
+  await expect(kept).toBeVisible()
   await offer.getByRole('textbox', { name: 'First day', exact: true }).fill('2027-02-11')
   await offer.getByRole('textbox', { name: 'Last day', exact: true }).fill('2027-02-13')
   await offer.getByRole('button', { name: 'Save' }).click()
   await expect(offer).toContainText('11–13 Feb 2027')
   await expectAmounts(offer, '4,070 NZD', '1,100 NZD', '2,970 NZD')
   await expect(link).toHaveValue(second)
+
+  // The price is corrected (a new entry), then withdrawn: said, and the dates can still be changed.
+  const corrected = await correctPriceEntry({ guideId: guide.id, entryId, actorId: STAFF, entry: { name: 'Full day', areaId: null, currency: 'NZD', validFrom: null, validTo: null, prices: [{ anglers: 2, priceCents: 120_000 }] } })
+  await page.reload()
+  await offer.getByRole('button', { name: 'Edit' }).click()
+  await expect(kept).toContainText('The price list now gives: client price 4,320 NZD, to the guide 3,240 NZD.')
+  await withdrawPriceEntry(corrected, STAFF)
+  await page.reload()
+  await offer.getByRole('button', { name: 'Edit' }).click()
+  await expect(kept).toHaveText('Saved amounts are kept: client price 4,070 NZD, to the guide 2,970 NZD. The price list no longer has this item for this trip.')
+  await offer.getByRole('textbox', { name: 'First day', exact: true }).fill('2027-02-12')
+  await offer.getByRole('textbox', { name: 'Last day', exact: true }).fill('2027-02-14')
+  await offer.getByRole('button', { name: 'Save' }).click()
+  await expect(offer).toContainText('12–14 Feb 2027')
+  await expectAmounts(offer, '4,070 NZD', '1,100 NZD', '2,970 NZD')
 })
