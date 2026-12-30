@@ -2731,6 +2731,42 @@ export type Database = {
           },
         ]
       }
+      guide_profile_pages: {
+        Row: {
+          created_at: string
+          guide_id: string
+          page_id: string
+          position: number
+        }
+        Insert: {
+          created_at?: string
+          guide_id: string
+          page_id: string
+          position: number
+        }
+        Update: {
+          created_at?: string
+          guide_id?: string
+          page_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_profile_pages_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "guides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guide_profile_pages_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "landing_pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guide_push_subscriptions: {
         Row: {
           auth: string
@@ -6889,6 +6925,10 @@ export type Database = {
       guide_price_entry_withdraw: {
         Args: { p_actor: string; p_id: string }
         Returns: string
+      }
+      guide_profile_pages_set: {
+        Args: { p_actor: string; p_guide_id: string; p_page_ids: string[] }
+        Returns: boolean
       }
       guide_request_apply_answer: {
         Args: {

@@ -23,10 +23,12 @@ vi.mock('@fa/db/queries', () => ({
   },
 }))
 
+// A guide is listed only with a trip on the profile (FA-A.45) — each fixture guide has one.
+vi.mock('@fa/db/guide-trips', () => ({ getGuideTrips: async () => ({ g1: [{ id: 't1' }], g2: [{ id: 't2' }] }) }))
+
 vi.mock('@fa/db/server', () => {
   const rows: Record<string, unknown[]> = {
     experience_pages: [
-      // A guide is listed only with an active offer (FA-1.86) — each fixture guide has one.
       { slug: 'dated-offer',   updated_at: '2026-10-01T08:30:00Z', guide_id: 'g1' },
       { slug: 'undated-offer', updated_at: null,                   guide_id: 'g2' },
     ],

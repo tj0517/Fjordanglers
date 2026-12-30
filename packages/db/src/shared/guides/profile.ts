@@ -1,5 +1,5 @@
 /**
- * A guide's public profile as the panel's form sends it (FA-A.33): what a value must look like, and the
+ * A guide's public profile as the panels' forms send it (FA-A.33; the profile screen itself: ./trips.ts): what a value must look like, and the
  * reasons a write is refused. Client-safe. The address rules are in ./slug.ts.
  */
 import { z } from 'zod'
@@ -45,7 +45,6 @@ export type GuideProfile = Omit<z.output<typeof GuideProfileSchema>, 'country'> 
 const slug = z.string().trim().max(200).transform(v => (v === '' ? null : v))
 
 export const NewGuideInput = z.strictObject({ profile: GuideProfileSchema, slug })
-export const SaveGuideInput = z.strictObject({ guideId: z.uuid(), profile: GuideProfileSchema, slug })
 export const ShowGuideInput = z.strictObject({ guideId: z.uuid() })
 /** `seenPages`: the pages the person was told about before confirming. */
 export const HideGuideInput = z.strictObject({ guideId: z.uuid(), seenPages: z.array(z.uuid()).max(500) })
@@ -62,6 +61,8 @@ export type GuideRefusal =
   | 'no_slug'
   /** A photo that is not one of this guide's. */
   | 'photo'
+  /** The attached trips were not stored; the photos and the description were. */
+  | 'trips'
   | 'failed'
 
 /** What a profile must have before it is shown. */

@@ -11,10 +11,12 @@
  */
 import type { CmsWriter } from '../cms/writer'
 import type { Json, TablesInsert, TablesUpdate } from '../database.types'
+import { readGuideTripChoices } from '../guide-trips'
 import { createServiceClient } from '../server'
 import { guideProfilePath } from '../shared/guide-url'
 import { missingForSite, type GuideProfile, type GuideRefusal, type MissingForSite, type PageWithGuide } from '../shared/guides/profile'
-import { activationBlocker, slugChangeBlocker, validateGuideSlug } from '../shared/guides/slug'
+import { tripsToStore, type GuideScreen } from '../shared/guides/trips'
+import { activationBlocker, slugChangeBlocker, suggestGuideSlug, validateGuideSlug } from '../shared/guides/slug'
 import { listGuidePhotos } from './files'
 import { sitePagesOfGuide } from './site-pages'
 
@@ -149,14 +151,11 @@ async function apply(db: Db, by: CmsWriter, current: StoredGuide, wanted: GuideC
 
 const verifiedNow = (current: StoredGuide) => (current.verified_at == null ? { verified_at: new Date().toISOString() } : {})
 
-/**
- * `slug: undefined` leaves the address as it is. `ownPhotosOnly`: a photo that was not on the profile
- * before must be in the guide's gallery (`guide_photos`).
- */
+/** The old panel's whole form. `slug: undefined` leaves the address as it is. */
 export async function saveGuide(
   by: CmsWriter, guideId: string, profile: GuideProfile,
-  { slug, status, gallery, ownPhotosOnly = false, ...old }:
-    { slug?: string | null; status?: 'pending' | 'verified' | 'active' | 'suspended'; ownPhotosOnly?: boolean } & OldPanelFields,
+  { slug, status, gallery, ...old }:
+    { slug?: string | null; status?: 'pending' | 'verified' | 'active' | 'suspended' } & OldPanelFields,
 ): Promise<GuideWriteResult> {
   return answer('saveGuide', async () => {
     const db = createServiceClient()
@@ -171,18 +170,49 @@ export async function saveGuide(
     }
     if (activationBlocker(status ?? current.status, nextSlug) != null) return refused('no_slug')
 
-    if (ownPhotosOnly) {
-      const onProfile = [current.avatar_url, current.cover_url, current.landscape_url]
-      const added = [profile.avatar_url, profile.cover_url, profile.landscape_url].filter(url => url != null && !onProfile.includes(url))
-      if (added.length > 0) {
-        const own = new Set((await listGuidePhotos(guideId)).map(p => p.url))
-        if (added.some(url => url != null && !own.has(url))) return refused('photo')
-      }
-    }
     return apply(db, by, current, {
       ...profile, ...old, slug, status,
       ...(status === 'active' || status === 'verified' ? verifiedNow(current) : {}),
     }, gallery)
+  })
+}
+
+/** The photo at the top of the profile; the list card and shared links use the cover, so one picture serves both. */
+const backgroundOf = (guide: StoredGuide) => guide.landscape_url ?? guide.cover_url
+
+/**
+ * The new panel's profile screen (FA-A.45): the two photos, the description and the attached trips. A
+ * photo that was not on the profile before must be in the guide's gallery (`guide_photos`). The trips
+ * are stored last: `trips` = everything before them was saved.
+ */
+export async function saveGuideScreen(by: CmsWriter, guideId: string, { avatarUrl, backgroundUrl, bio, tripIds }: GuideScreen): Promise<GuideWriteResult> {
+  return answer('saveGuideScreen', async () => {
+    const db = createServiceClient()
+    const current = await readGuide(db, guideId)
+    if (current == null) return refused('not_found')
+
+    const onProfile = [current.avatar_url, current.cover_url, current.landscape_url]
+    const added = [avatarUrl, backgroundUrl].filter(url => url != null && !onProfile.includes(url))
+    if (added.length > 0) {
+      const own = new Set((await listGuidePhotos(guideId)).map(p => p.url))
+      if (added.some(url => url != null && !own.has(url))) return refused('photo')
+    }
+    const { choices, automatic, current: attached } = await readGuideTripChoices(guideId)
+    if (tripIds.some(id => !choices.some(c => c.id === id))) return refused('trips')
+
+    const saved = await apply(db, by, current, {
+      avatar_url: avatarUrl, bio,
+      ...(backgroundUrl === backgroundOf(current) ? {} : { landscape_url: backgroundUrl, cover_url: backgroundUrl }),
+    })
+    if (!saved.ok || JSON.stringify(tripIds) === JSON.stringify(attached)) return saved
+
+    const { data: changed, error } = await db.rpc('guide_profile_pages_set', { p_guide_id: guideId, p_page_ids: tripsToStore(tripIds, automatic), p_actor: by.userId })
+    if (error != null) {
+      console.error('[saveGuideScreen] trips:', error.message)
+      return refused('trips')
+    }
+    if (changed) await by.changed({ type: 'guide', guideId, path: guideProfilePath(current) })
+    return saved
   })
 }
 
@@ -199,16 +229,29 @@ export async function setGuideStatus(by: CmsWriter, guideId: string, status: 'ac
 
 // ─── On the site or not ──────────────────────────────────────────────────────
 
-/** Makes the profile public: active and not hidden together, whatever each was before. */
+/** An address for a guide who never got one: from the name and the country, numbered while it is taken. */
+async function freeSlug(db: Db, guide: StoredGuide): Promise<string | null> {
+  const base = suggestGuideSlug(guide.full_name, guide.country)
+  for (const slug of [base, ...Array.from({ length: 8 }, (_, i) => `${base}-${i + 2}`)]) {
+    if (validateGuideSlug(slug) == null && !await slugTaken(db, slug)) return slug
+  }
+  return null
+}
+
+/**
+ * Makes the profile public: active and not hidden together, whatever each was before. A guide without an
+ * address gets one here (FA-A.45): the profile screen does not ask for it.
+ */
 export async function showGuide(by: CmsWriter, guideId: string): Promise<GuideWriteResult | { ok: false; refusal: 'incomplete'; missing: MissingForSite[] }> {
   let missing: MissingForSite[] = []
   const result = await answer('showGuide', async () => {
     const db = createServiceClient()
     const current = await readGuide(db, guideId)
     if (current == null) return refused('not_found')
-    missing = missingForSite(current)
+    const slug = current.slug ?? await freeSlug(db, current)
+    missing = missingForSite({ slug, country: current.country })
     if (missing.length > 0) return refused('no_slug')
-    return apply(db, by, current, { status: 'active', is_hidden: false, ...verifiedNow(current) })
+    return apply(db, by, current, { slug, status: 'active', is_hidden: false, ...verifiedNow(current) })
   })
   return missing.length > 0 ? { ok: false, refusal: 'incomplete', missing } : result
 }
@@ -235,18 +278,13 @@ export async function hideGuide(by: CmsWriter, guideId: string, seenPages: reado
 
 // ─── Read ────────────────────────────────────────────────────────────────────
 
-/** The profile as it is stored now, for its form. Null when there is no such guide. No access check. */
-export async function readGuideProfile(guideId: string) {
+/** What the new panel's profile screen edits, as it is stored now. Null when there is no such guide. No access check. */
+export async function readGuideScreen(guideId: string) {
   const guide = await readGuide(createServiceClient(), guideId)
   if (guide == null) return null
-  const profile: GuideProfile = {
-    full_name: guide.full_name, country: guide.country, city: guide.city, bio: guide.bio, languages: guide.languages,
-    fish_expertise: guide.fish_expertise, years_experience: guide.years_experience, avatar_url: guide.avatar_url,
-    cover_url: guide.cover_url, landscape_url: guide.landscape_url, instagram_url: guide.instagram_url, youtube_url: guide.youtube_url,
-  }
   return {
-    id: guide.id, slug: guide.slug, profile,
+    id: guide.id, name: guide.full_name, slug: guide.slug,
+    avatarUrl: guide.avatar_url, backgroundUrl: backgroundOf(guide), bio: guide.bio,
     onSite: guide.status === 'active' && !guide.is_hidden,
-    addressLocked: slugChangeBlocker(guide, '') != null,
   }
 }

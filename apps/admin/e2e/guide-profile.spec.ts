@@ -1,5 +1,5 @@
 /**
- * A guide's public profile from the new panel to the public site (FA-A.33): a real browser signed in as
+ * A guide's public profile from the new panel to the public site (FA-A.33, FA-A.45): a real browser signed in as
  * staff, both apps, the local database and storage. The site is a production build with its real cache.
  */
 import { expect, test, type Page } from '@playwright/test'
@@ -72,6 +72,7 @@ test('a new guide: profile with a photo, shown on the site, chosen on a page, th
   await page.getByRole('link', { name: 'New guide' }).click()
   await page.getByLabel('Name', { exact: true }).fill(`${first} Fjell`)
   await page.getByLabel('Country').selectOption('Norway')
+  await page.getByText('Sea Trout', { exact: true }).click()
   await expect(page.getByLabel('Profile address')).toHaveValue(`aslaug${stamp}-fjell-norway`)
   await page.getByRole('button', { name: 'Create guide' }).click()
   await page.waitForURL(/\/guides\/[0-9a-f-]{36}\/profile$/)
@@ -80,12 +81,11 @@ test('a new guide: profile with a photo, shown on the site, chosen on a page, th
   await expect(onSite(page)).toContainText('Not on the site')
   expect((await site(address)).status).toBe(404)
 
-  const photo = page.getByRole('group', { name: 'Photo', exact: true })
+  const photo = page.getByRole('group', { name: 'Profile photo', exact: true })
   await photo.getByRole('button', { name: 'Choose' }).click()
   await photo.getByLabel(/Add a new one/).setInputFiles(JPG)
-  await expect(photo.getByRole('img', { name: 'Photo now' })).toHaveAttribute('src', new RegExp(`guide-photos/${id}/`))
-  await page.getByLabel('About').fill('Thirty seasons on the river.')
-  await page.getByText('Sea Trout', { exact: true }).click()
+  await expect(photo.getByRole('img', { name: 'Profile photo now' })).toHaveAttribute('src', new RegExp(`guide-photos/${id}/`))
+  await page.getByLabel('Description').fill('Thirty seasons on the river.')
   await onSite(page).getByRole('button', { name: 'Show on the site' }).click()
   await expect(onSite(page)).toContainText('Save the profile first')
   await save(page)
@@ -94,15 +94,24 @@ test('a new guide: profile with a photo, shown on the site, chosen on a page, th
 
   const profile = await site(address)
   expect(profile.status).toBe(200)
-  for (const text of [`${first} Fjell`, 'Thirty seasons on the river.', 'Sea Trout', `guide-photos%2F${id}`]) expect(profile.html).toContain(text)
+  for (const text of [`${first} Fjell`, 'Thirty seasons on the river.', `guide-photos%2F${id}`]) expect(profile.html).toContain(text)
   expect((await site('/guides')).status).toBe(200)
 
   await chooseOnPage(page, offer, id)
   expect((await site(offer.path)).html).toContain(first)
   expect((await site('/sitemap.xml')).html).toContain(address)
 
+  // The page names the guide now, so it is their trip by itself; another one is attached by hand.
+  const other = await visibleOfferPage(`E2E A45 other ${stamp}`)
+  expect((await site(address)).html).toContain(offer.path)
   await page.goto(`/guides/${id}/profile`)
-  await expect(page.getByLabel('Profile address')).toHaveAttribute('readonly', '')
+  const trips = page.getByRole('region', { name: 'Trips' })
+  await expect(trips.getByRole('list', { name: 'Attached trips' })).toContainText(offer.path)
+  await trips.getByLabel('Attach a trip').selectOption(other.pageId)
+  await save(page)
+  const withBoth = (await site(address)).html
+  for (const path of [offer.path, other.path]) expect(withBoth).toContain(path)
+
   await page.getByRole('button', { name: 'Hide from the site' }).click()
   const ask = page.getByRole('alertdialog')
   await expect(ask).toContainText(offer.path)
@@ -127,9 +136,7 @@ test('a guide who was waiting and hidden: from the card to the site and to a pag
   await page.goto(`/guides/${guide.id}`)
   await page.getByRole('link', { name: 'Public profile' }).click()
   await page.waitForURL(`**/guides/${guide.id}/profile`)
-  // The address is suggested, not stored yet.
-  await expect(page.getByLabel('Profile address')).toHaveValue(`torbjorn${stamp}-elv-norway`)
-  await save(page)
+  // No address yet: showing the guide gives them one.
   await onSite(page).getByRole('button', { name: 'Show on the site' }).click()
   await expect(onSite(page)).toContainText(`/guides/torbjorn${stamp}-elv-norway`)
   expect((await site(`/guides/torbjorn${stamp}-elv-norway`)).status).toBe(200)

@@ -311,50 +311,6 @@ export async function getGuide(slugOrId: string): Promise<GuideWithImages | null
   )()
 }
 
-// ─── Guide experience pages (guide profile) ───────────────────────────────────
-
-export type GuideExperiencePage = {
-  id: string
-  slug: string
-  /** Where the offer lives now (`offerPath`, FA-A.31). */
-  path: string
-  experience_name: string
-  country: string
-  hero_image_url: string | null
-  gallery_image_urls: string[] | null
-  price_from: number
-  price_type: string
-  currency: string
-  target_species: string[] | null
-  difficulty: string | null
-}
-
-/**
- * Active experience pages belonging to a specific guide.
- * Used on the public guide profile page — returns /experiences/[slug] cards.
- */
-export async function getGuideExperiencePages(guideId: string): Promise<GuideExperiencePage[]> {
-  const pages = await unstable_cache(
-    async () => {
-      const db = createPublicClient()
-
-      const { data, error } = await db
-        .from('experience_pages')
-        .select('id, slug, experience_name, country, hero_image_url, gallery_image_urls, price_from, price_type, currency, target_species, difficulty')
-        .eq('guide_id', guideId)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-
-      if (error) return []
-
-      return (data ?? []) as Omit<GuideExperiencePage, 'path'>[]
-    },
-    ['guide-experience-pages', guideId],
-    { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES] },
-  )()
-  return withOfferPaths(pages)
-}
-
 // ─── Featured experience pages ────────────────────────────────────────────────
 
 export type FeaturedExperiencePage = {

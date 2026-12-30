@@ -9,6 +9,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 const CANONICAL_HOST = 'www.fjordanglers.com'
 
+vi.mock('@fa/db/guide-trips', () => ({ getGuideTrips: async () => ({ 'guide-uuid-1': [{ id: 't1' }] }) }))
 // The sitemap reads active offers and guides; give it one of each so the
 // DB-derived URLs are checked too, not only the static ones.
 vi.mock('@fa/db/server', () => {

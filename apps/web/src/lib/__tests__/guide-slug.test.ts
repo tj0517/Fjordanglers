@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { activationBlocker, slugChangeBlocker, suggestGuideSlug, validateGuideSlug } from '@fa/db/shared/guides/slug'
 import { guideProfilePath } from '@fa/db/shared/guide-url'
-import { retiredGuideTarget } from '../guide-redirects'
+import { movedGuideTarget } from '../guide-redirects'
 
 describe('suggestGuideSlug (FA-1.86)', () => {
   it('builds name-country in the shape of the slugs on prod', () => {
@@ -63,11 +63,13 @@ describe('guideProfilePath (FA-1.86, D1)', () => {
   })
 })
 
-describe('retiredGuideTarget (FA-1.86, D2)', () => {
+describe('movedGuideTarget (FA-1.86, D2)', () => {
   it('maps the Josh Hart duplicate to the real profile, case-insensitively; nothing else', () => {
-    expect(retiredGuideTarget('cd8f48f1-0633-4832-9c56-0f2cb4c7ee6d')).toBe('1a30602e-05f8-4a5d-a89f-76b4d53843a4')
-    expect(retiredGuideTarget('CD8F48F1-0633-4832-9C56-0F2CB4C7EE6D')).toBe('1a30602e-05f8-4a5d-a89f-76b4d53843a4')
-    expect(retiredGuideTarget('1a30602e-05f8-4a5d-a89f-76b4d53843a4')).toBeNull()
-    expect(retiredGuideTarget('josh-hart-new-zealand')).toBeNull()
+    expect(movedGuideTarget('cd8f48f1-0633-4832-9c56-0f2cb4c7ee6d')).toBe('1a30602e-05f8-4a5d-a89f-76b4d53843a4')
+    expect(movedGuideTarget('CD8F48F1-0633-4832-9C56-0F2CB4C7EE6D')).toBe('1a30602e-05f8-4a5d-a89f-76b4d53843a4')
+    expect(movedGuideTarget('1a30602e-05f8-4a5d-a89f-76b4d53843a4')).toBeNull()
+    expect(movedGuideTarget('josh-hart-new-zealand')).toBeNull()
+    // An old address with a company's name (FA-A.45).
+    expect(movedGuideTarget('natales-fly-fishing')).toBe('dc08aaaf-950a-4858-9c31-7770fdd7c7c0')
   })
 })

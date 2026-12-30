@@ -56,7 +56,7 @@ function isPageAddress(hubSlug: string, slug: string): boolean {
 }
 
 /** Anon client — no cookie handling, enables static / ISR rendering. */
-function createPublicClient() {
+export function createPublicClient() {
   return createSupabaseClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
@@ -574,7 +574,7 @@ export async function getLandingPageCard(hubSlug: string, slug: string | null): 
  * A visible page a guide appears on — for the guide's profile, which links it with `landingPagePath`
  * (FA-7.11: by kind; `kind` absent = a page at /<hub>/<slug>).
  */
-export type GuideLandingPage = { kind?: LandingPageKind; hubSlug: string; slug: string | null; experienceSlug?: string | null; title: string }
+type GuideLandingPage = { kind?: LandingPageKind; hubSlug: string; slug: string | null; experienceSlug?: string | null; title: string }
 
 /** A visible page with the guides its sections and waters name. */
 export interface PageWithGuides {
@@ -592,7 +592,7 @@ export interface PageWithGuides {
 export async function readPagesWithGuides(db: SupabaseClient<Database>): Promise<PageWithGuides[]> {
   const { data: pages, error } = await db
     .from('landing_pages')
-    .select('id, kind, hub_slug, slug, experience_id, h1, experience_pages(slug)')
+    .select('id, kind, hub_slug, slug, experience_id, h1, experience_pages(slug, status)')
     .eq('visible', true)
     .order('hub_slug')
     .order('slug')
@@ -600,8 +600,11 @@ export async function readPagesWithGuides(db: SupabaseClient<Database>): Promise
   // FA-7.11: every kind; a page whose address cannot be built is not listed.
   const live = (pages ?? []).flatMap(p => {
     if (getHubForSlug(p.hub_slug) == null) return []
+    const { kind } = landingPageAddressOf(p)
+    // An offer's page is on the site only while the offer is active.
+    if (kind === 'experience' && p.experience_pages?.status !== 'active') return []
     const page: GuideLandingPage = {
-      kind: landingPageAddressOf(p).kind,
+      kind,
       hubSlug: p.hub_slug,
       slug: p.slug,
       experienceSlug: p.experience_pages?.slug ?? null,
@@ -644,26 +647,4 @@ export async function readPagesWithGuides(db: SupabaseClient<Database>): Promise
     offerGuidesOf: page.kind === 'experience' && emptyPortraits.has(id) ? offerId : null,
     hubGuidesOf: emptyHubGuides.has(id) ? page.hubSlug : null,
   }))
-}
-
-/**
- * For every guide a visible page points at, the visible pages that show them (FA-7.09, tj
- * 2026-12-14): such a guide counts as "has an offer" for the profile's noindex rule and the sitemap.
- * A guide counts when a visible section of a visible page names them (`guide_id` anywhere in its
- * items, as the page itself resolves them), or a water of that page names them and the page has a
- * visible "Your guides" section (where the waters are drawn). Keys are lower-case guide ids; pages
- * in hub/slug order. Throws on a failed read.
- */
-export async function getGuideLandingPages(): Promise<Record<string, GuideLandingPage[]>> {
-  return unstable_cache(
-    async (): Promise<Record<string, GuideLandingPage[]>> => {
-      const out: Record<string, GuideLandingPage[]> = {}
-      for (const { page, guideIds } of await readPagesWithGuides(createPublicClient())) {
-        for (const guideId of guideIds) (out[guideId] ??= []).push(page)
-      }
-      return out
-    },
-    ['landing-guide-pages'],
-    { revalidate: 300, tags: [CACHE_TAG_LANDING] },
-  )()
 }
