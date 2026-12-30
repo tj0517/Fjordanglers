@@ -11,8 +11,8 @@ import { TRIP_REGIONS, outlineCentre, isTripRegionPage } from './trip-regions'
 import { coveredCountries, type TripsCountryCard } from '../../trips-queries'
 
 describe('TRIP_REGIONS', () => {
-  it('has Iceland, New Zealand and Patagonia, in that order (FA-7.24 task spec)', () => {
-    expect(TRIP_REGIONS.map(r => r.hubSlug)).toEqual(['iceland', 'new-zealand', 'patagonia'])
+  it('has Iceland, New Zealand and Patagonia (FA-7.24 task spec), then Norway, Sweden and Finland', () => {
+    expect(TRIP_REGIONS.map(r => r.hubSlug)).toEqual(['iceland', 'new-zealand', 'patagonia', 'norway', 'sweden', 'finland'])
   })
 
   it('Iceland entry has a closed Polygon outline covering the whole island', () => {
@@ -46,6 +46,21 @@ describe('TRIP_REGIONS', () => {
   })
 })
 
+describe('the Nordic regions', () => {
+  it('each has closed rings inside Scandinavia and its pin inside the country', () => {
+    const pins = { norway: [60, 70, 5, 20], sweden: [58, 66, 13, 20], finland: [61, 67, 23, 29] } as const
+    for (const [hub, [south, north, west, east]] of Object.entries(pins)) {
+      const outline = TRIP_REGIONS.find(r => r.hubSlug === hub)!.outline as import('geojson').MultiPolygon
+      for (const [ring] of outline.coordinates) {
+        expect(ring![0], hub).toEqual(ring![ring!.length - 1])
+        for (const [lng, lat] of ring!) expect(lng! > 3 && lng! < 32 && lat! > 55 && lat! < 72, hub).toBe(true)
+      }
+      const pin = outlineCentre(outline)!
+      expect(pin.lat > south && pin.lat < north && pin.lng > west && pin.lng < east, `${hub} ${pin.lat} ${pin.lng}`).toBe(true)
+    }
+  })
+})
+
 describe('outlineCentre', () => {
   it('puts Iceland\'s pin in the middle of the island', () => {
     const r = TRIP_REGIONS.find(r => r.hubSlug === 'iceland')!
@@ -76,10 +91,11 @@ describe('outlineCentre', () => {
 })
 
 describe('isTripRegionPage', () => {
-  it('recognises the three region pages', () => {
+  it('recognises the region pages', () => {
     expect(isTripRegionPage('iceland', 'trips', 'page')).toBe(true)
     expect(isTripRegionPage('patagonia', null, 'hub')).toBe(true)
     expect(isTripRegionPage('new-zealand', null, 'hub')).toBe(true)
+    expect(isTripRegionPage('norway', 'trips', 'page')).toBe(true)
   })
 
   it('rejects other pages', () => {

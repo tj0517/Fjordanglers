@@ -331,10 +331,13 @@ export default function ExpPageMapSection({
             style={{ minHeight: 'calc(100dvh - 72px)' }}
           >
             <div className="flex items-center gap-2 mb-5">
-              <p className="text-xs font-medium f-body" style={{ color: 'rgba(10,46,77,0.6)' }}>
-                <span className="font-bold" style={{ color: '#0A2E4D' }}>{visibleCount}</span>
-                {isFiltered ? ' in this area' : ` experience${visibleCount !== 1 ? 's' : ''} found`}
-              </p>
+              {/* Region cards alone: "0 experiences found" above them would be wrong. */}
+              {(visibleCount > 0 || listedCards.length === 0) && (
+                <p className="text-xs font-medium f-body" style={{ color: 'rgba(10,46,77,0.6)' }}>
+                  <span className="font-bold" style={{ color: '#0A2E4D' }}>{visibleCount}</span>
+                  {isFiltered ? ' in this area' : ` experience${visibleCount !== 1 ? 's' : ''} found`}
+                </p>
+              )}
               {isFiltered && (
                 <button
                   onClick={() => setBounds(null)}

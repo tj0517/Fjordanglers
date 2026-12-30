@@ -194,11 +194,11 @@ export async function saveLandingPage(by: CmsWriter, pageId: string, payload: La
   // offer — it is published by its own button (setPagePublic), which checks the offer.
   if (current.experience_id != null) columns.visible = current.visible
 
-  // FA-7.24: show_on_trips_map is only valid on the three region pages in TRIP_REGIONS.
+  // FA-7.24: show_on_trips_map is only valid on the region pages in TRIP_REGIONS.
   const columnsWithRegion: typeof columns & { show_on_trips_map?: boolean } = columns
   if (parsed.data.showOnTripsMap !== undefined) {
     if (!isTripRegionPage(current.hub_slug, current.slug, current.kind)) {
-      return fail('"Show as region on /trips" can only be set on the Iceland, Patagonia or New Zealand region pages.')
+      return fail('"Show as region on /trips" can only be set on a country’s region page.')
     }
     columnsWithRegion.show_on_trips_map = parsed.data.showOnTripsMap
   }
