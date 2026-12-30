@@ -574,11 +574,12 @@ function ClosingCta() {
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
-function globeDestinations(hubs: Map<string, DestinationHubData>): GlobeDestination[] {
+/** Every hub that has a page, also one without an active offer (tj, 2026-12-30): then a name and "See trips" only. */
+export function globeDestinations(hubs: Map<string, DestinationHubData>): GlobeDestination[] {
   return GLOBE_ORDER.flatMap(slug => {
     const hub = hubs.get(slug)
     const geo = GLOBE[slug]
-    if (hub == null || geo == null || hub.offers.length === 0) return []
+    if (hub == null || geo == null) return []
     const price = priceAmount(hub)
     return [{
       slug,
