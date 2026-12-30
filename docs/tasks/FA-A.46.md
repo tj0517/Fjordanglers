@@ -71,6 +71,9 @@ From tj's remarks on 2026-12-30. The present layout of the card and of Conversat
 - tj put this in this PR on purpose, although it is not about Inquiries and the rule is one task per PR.
 - Norway, Sweden, Finland and Iceland are on the globe also without an active offer: name and "See trips", no count, no price, no pins. Their names do not lie on each other and each opens its own page. Denmark has no page and is not added. Trip cards, country tiles and /trips stay.
 
+**8. Trip cards show a photo** (added by tj, 2026-12-30)
+- An offer without a photo of its own shows the first photo of its visible page on every card: home, hub, blog articles, "More trips", /trips with its map, guide profile. An offer with its own photo keeps it. Cards typed by hand in the panel, prices, species, the old columns and production data stay as they are.
+
 ## Zakres
 - [x] Read the current state of everything above in code.
 - [x] The confirm step of the link: amounts and text checked on the server, amounts saved through `offer_card_save` with its events, then the link created by the site. A stale offer is refused as now.
@@ -80,6 +83,7 @@ From tj's remarks on 2026-12-30. The present layout of the card and of Conversat
 - [x] Calendar tab.
 - [x] Update the header comments and task notes that say amounts never come from the caller; remove what this replaces.
 - [x] The notice on "Edit"; the globe with every country that has a page.
+- [x] The photo of an offer's page on its cards, decided once in `packages/db` (`withOfferCards`).
 
 ## Gotowe, gdy
 - [x] Tests of amounts: each of the three fields changed, rounding, zero, a negative deposit, the client price not above the guide's amount; the three always add up to the cent. Red proof: the server refuses amounts that leave no deposit, and a caller who is not staff.
@@ -95,6 +99,8 @@ From tj's remarks on 2026-12-30. The present layout of the card and of Conversat
 - [ ] Commands under Verification and CI are green.
 - [x] Tests of the notice: the price corrected after the save → both amounts; the same amounts → no notice; the item withdrawn → its own sentence, and the dates can still be saved.
 - [x] Test: a country without offers is on the globe (red with the old condition); the names never overlap, however the globe is turned. Screenshots at 1440 and 390 px with each of the three countries selected.
+- [x] Tests in every read that feeds a card, each red on a broken version: no own photo → the page's first; own hero or gallery → own; page hidden or without photos → none, no error; failed read → the cards are still there and it is logged; the read stands outside the other caches, with both tags.
+- [x] Screenshots of the cards on the home page and under an article, 1440 and 390 px, before and after.
 - [ ] tj confirms "SMS from my phone" on a real Mac and iPhone: Messages opens with the number and the whole text. A condition for the merge.
 
 ## Poza zakresem
@@ -138,6 +144,9 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-30 · The notice follows a corrected price to its present version · the price list keeps every correction as a new entry, so the offer's own entry is always the old one · rejected: comparing with the offer's entry only (it would always say "no longer there").
 - 2026-12-30 · The offer's own price-list item stays in the dropdown after it was withdrawn or corrected, "as saved in this offer" · without it the browser refused to save even a change of dates · rejected: the notice alone.
 - 2026-12-30 · A country's name on the globe that would lie on another moves up or down just enough; the selected country's name stays · works at every angle and size · rejected: fixed offsets for the three countries, hiding names.
+- 2026-12-30 · The photo is read from the offer's page of either kind, the one under a hub first · on production all 10 pages are of kind `experience`, which `getOfferAddresses` leaves out · rejected: the same filter as for addresses (it would find no photo).
+- 2026-12-30 · The photo is put in `hero_image_url` of the row a card gets, in one function with the address · no component changes, and the structured data of the hub and /trips gets the same picture · rejected: a new field that every card would have to know.
+- 2026-12-30 · The related offers (articles, "More trips") now read the gallery too, under a new cache key · an offer with a gallery and no hero has a photo of its own, but its card there was navy.
 
 ## Notatki z realizacji
 - 2026-12-30, tj: an inquiry without a trip page gets the product name "Guided fishing trip in <country> — <dates>"; without a country "Guided fishing trip — <dates>".
@@ -145,3 +154,4 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-30, tj: rounding is typing over the amount: clicking a field selects all of it, "1000" and "1,000" both work; no round buttons.
 - 2026-12-30, tj: a request nobody answered shows "no answer, link expired" once its 7-day link is dead; no reminder and no phase move.
 - 2026-12-30, tj: accepted with follow-ups: points 6 and 7, then the PR. Correcting a client's phone number and the memory of the panel's dev server stay out of this round.
+- 2026-12-30, tj: the notice on "Edit" and the globe accepted as they are, with the label positions on a phone. Point 8 added to the same PR.
