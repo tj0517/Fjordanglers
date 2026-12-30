@@ -46,6 +46,7 @@ import {
 } from './shared/experience-v2-content'
 import { safeHttpUrl } from './shared/safe-http-url'
 import { CACHE_TAG_LANDING } from './shared/landing/cache'
+import { offerPagePrice, pagePriceText } from './shared/landing/offer-page-price'
 import { parseLandingPhotos } from './shared/landing/photo'
 
 // Cache tag constants — used here and revalidated from Server Actions.
@@ -566,6 +567,51 @@ async function getOfferPhotos(): Promise<Record<string, string>> {
     )()
   } catch (err) {
     console.error('[getOfferPhotos]', err instanceof Error ? err.message : err)
+    return {}
+  }
+}
+
+/**
+ * The "from" price of every offer's own page (`offerPagePrice`), as a card prints it, by the offer's slug. The
+ * same page as `getOfferPhotos`, read outside other cached reads for the same reason; a page without a price is
+ * not in the answer. A failed read answers "none": cards keep "Price on request".
+ */
+async function getOfferPagePrices(): Promise<Record<string, string>> {
+  try {
+    return await unstable_cache(
+      async (): Promise<Record<string, string>> => {
+        const db = createPublicClient()
+        const { data: pages, error } = await db
+          .from('landing_pages')
+          .select('id, kind, experience_pages!inner(slug)')
+          .in('kind', ['experience', 'page'])
+          .eq('visible', true)
+          .eq('experience_pages.status', 'active')
+          // `page` comes last, so it wins below.
+          .order('kind')
+        if (error != null) throw new Error(error.message)
+        const pageOf = new Map((pages ?? []).map(p => [p.experience_pages.slug, p.id]))
+        if (pageOf.size === 0) return {}
+
+        const { data: sections, error: sectionsError } = await db
+          .from('landing_sections_resolved')
+          .select('page_id, type, items')
+          .in('page_id', [...pageOf.values()])
+          .in('type', ['offer_summary', 'trip_cards'])
+          .eq('visible', true)
+          .order('position')
+        if (sectionsError != null) throw new Error(sectionsError.message)
+        return Object.fromEntries([...pageOf].flatMap(([slug, pageId]) => {
+          const own = (sections ?? []).flatMap(s => (s.page_id === pageId && s.type != null ? [{ type: s.type, items: s.items }] : []))
+          const price = offerPagePrice(own)
+          return price == null ? [] : [[slug, pagePriceText(price)]]
+        }))
+      },
+      ['offer-page-prices'],
+      { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_EXPERIENCES] },
+    )()
+  } catch (err) {
+    console.error('[getOfferPagePrices]', err instanceof Error ? err.message : err)
     return {}
   }
 }
@@ -1273,7 +1319,7 @@ export type HubOffer = {
     difficulty:          string | null
     non_angler_friendly: boolean | null
   }
-  /** The price exactly as the offer page prints it (tj 3b, 2026-10-23) — a `custom` page's indicative range included. */
+  /** The price exactly as the offer page prints it (tj 3b, 2026-10-23) — a `custom` page's indicative range included. An offer on request takes the "from" of its page in the panel, when that has one. */
   priceText:     string
   targetSpecies: string[]
   locationLat:   number | null
@@ -1282,7 +1328,10 @@ export type HubOffer = {
   guides:        { name: string; avatarUrl: string | null }[]
 }
 
-/** A card as the hub's cache holds it: without the address and its page's photo, which are read outside that cache. */
+/** What a card says without a price; `formatPrice` says the same. */
+const PRICE_ON_REQUEST = 'Price on request'
+
+/** A card as the hub's cache holds it: without the address and its page's photo and price, which are read outside that cache. */
 type StoredHubOffer = Omit<HubOffer, 'page'> & { page: Omit<HubOffer['page'], 'path'> }
 
 /** A guide whose public profile the hub links to (FA-1.82). */
@@ -1514,7 +1563,7 @@ export async function getDestinationHub(slug: string): Promise<DestinationHubDat
           const range = customRange(p.price_from_cents, p.price_to_cents, p.currency)
           cents     = range?.fromCents ?? null
           priceText = range == null
-            ? 'Price on request'
+            ? PRICE_ON_REQUEST
             : `${range.toCents != null
                 ? `${formatCents(range.fromCents, range.currency)}–${formatCents(range.toCents, range.currency)}`
                 : `from ${formatCents(range.fromCents, range.currency)}`} · indicative`
@@ -1533,7 +1582,7 @@ export async function getDestinationHub(slug: string): Promise<DestinationHubDat
           currency  = from?.currency ?? p.currency
           priceText = from != null
             ? `from ${formatCents(from.totalCents, from.currency)} · ${anglersPerGuideLabel(p.max_anglers_per_guide)}`
-            : 'Price on request'
+            : PRICE_ON_REQUEST
         } else {
           cents     = p.price_type === 'request' ? null : Math.round(p.price_from * 100)
           priceText = formatPrice({ priceFrom: p.price_from, priceType: p.price_type, currency: p.currency })
@@ -1587,10 +1636,15 @@ export async function getDestinationHub(slug: string): Promise<DestinationHubDat
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES] },
   )()
 
-  const cards = await withOfferCards(fromDb.offers.map(o => o.page))
+  const [cards, ownPagePrices] = await Promise.all([withOfferCards(fromDb.offers.map(o => o.page)), getOfferPagePrices()])
   return {
     ...fromDb,
-    offers: fromDb.offers.map((o, i) => ({ ...o, page: cards[i]! })),
+    // An offer without a price of its own shows the one of its page.
+    offers: fromDb.offers.map((o, i) => ({
+      ...o,
+      page: cards[i]!,
+      priceText: o.priceText === PRICE_ON_REQUEST ? ownPagePrices[o.page.slug] ?? PRICE_ON_REQUEST : o.priceText,
+    })),
     hub,
     articles:  await hubArticles(hub),
     species:   hubSpecies(hub.species, fromDb.offers.map(o => o.targetSpecies)),

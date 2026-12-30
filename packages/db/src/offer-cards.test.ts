@@ -1,6 +1,7 @@
 /**
  * The photo on an offer's card (FA-A.46), on the local stack: its own, else the first one of its visible page,
- * in every read that feeds a card. Each offer here is made up and removed afterwards.
+ * in every read that feeds a card; and the price on a hub's card: its own, else its page's. Each offer here is
+ * made up and removed afterwards.
  */
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +13,7 @@ vi.mock('next/cache', async () => {
   return {
     unstable_cache: (fn: (...a: unknown[]) => Promise<unknown>, [key]: string[], { tags }: { tags: string[] }) => async (...args: unknown[]) => {
       cache.calls.push({ key: key!, nested: inside.getStore() === true, tags })
-      if (cache.down && key === 'offer-photos') throw new Error('simulated outage')
+      if (cache.down && (key === 'offer-photos' || key === 'offer-page-prices')) throw new Error('simulated outage')
       return inside.run(true, () => fn(...args))
     },
   }
@@ -113,5 +114,49 @@ describe('the photo on an offer card', () => {
     cache.down = true
     expect(await photos()).toEqual(everywhere(null))
     expect(logged()[0]).toEqual(['[getOfferPhotos]', 'simulated outage'])
+  })
+})
+
+describe('the price on a hub card', () => {
+  // Made here, not while the file is read: the block above restores the same spy when it ends.
+  let log = vi.spyOn(console, 'error')
+  beforeEach(() => { log = vi.spyOn(console, 'error').mockImplementation(() => {}); log.mockClear(); cache.calls.length = 0 })
+  afterEach(async () => {
+    cache.down = false
+    await db.from('landing_sections').delete().eq('page_id', inHub.pageId).in('type', ['offer_summary', 'trip_cards']).throwOnError()
+  })
+  afterAll(() => log.mockRestore())
+
+  const priced = (cents: number | null) => [{ title: 'T', currency: 'NZD', price_unit: '/ 2 anglers', price_from_cents: cents }]
+  type Section = { type: 'offer_summary' | 'trip_cards'; items: ReturnType<typeof priced>; visible?: boolean }
+  async function givenSections(price: { price_from: number; price_type: string }, sections: Section[]) {
+    await db.from('experience_pages').update({ page_version: 1, ...price }).eq('id', inHub.offerId).throwOnError()
+    await db.from('landing_pages').update({ visible: true }).eq('id', inHub.pageId).throwOnError()
+    await db.from('landing_sections').insert(sections.map((s, i) => ({ page_id: inHub.pageId, position: 10 + i, visible: true, background: 'cream', ...s }))).throwOnError()
+  }
+  const priceText = async () => (await getDestinationHub('patagonia'))?.offers.find(o => o.id === inHub.offerId)?.priceText
+  const onRequest = { price_from: 0, price_type: 'request' }
+
+  it('on request: the price box of its page, not a cheaper card, read outside the other caches', async () => {
+    await givenSections(onRequest, [{ type: 'offer_summary', items: priced(336_000) }, { type: 'trip_cards', items: priced(132_000) }])
+    expect(await priceText()).toBe('from NZ$3,360 / 2 anglers')
+    expect(cache.calls.filter(c => c.key === 'offer-page-prices')).toEqual([{ key: 'offer-page-prices', nested: false, tags: ['landing', 'experiences'] }])
+  })
+
+  it('a hidden section does not count, and a page without a price stays on request', async () => {
+    await givenSections(onRequest, [{ type: 'offer_summary', items: priced(336_000), visible: false }, { type: 'trip_cards', items: priced(null) }])
+    expect(await priceText()).toBe('Price on request')
+  })
+
+  it('a price of its own stays', async () => {
+    await givenSections({ price_from: 450, price_type: 'per_person' }, [{ type: 'offer_summary', items: priced(336_000) }])
+    expect(await priceText()).toBe('from $450 / person')
+  })
+
+  it('the page prices cannot be read: the card is still there, on request, and it is logged', async () => {
+    await givenSections(onRequest, [{ type: 'offer_summary', items: priced(336_000) }])
+    cache.down = true
+    expect(await priceText()).toBe('Price on request')
+    expect(log.mock.calls).toContainEqual(['[getOfferPagePrices]', 'simulated outage'])
   })
 })

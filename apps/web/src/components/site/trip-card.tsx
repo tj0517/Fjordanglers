@@ -5,7 +5,8 @@
  * guide's profile only when the caller also passes a checked slug (under a blog article, FA-1.97), the price
  * exactly as the offer page prints it, and "View trip" with the navy 3D edge; the card itself has no
  * frame (its main content is the photo, STYLE §3). Every card is the same height (tj,
- * 2026-11-18): the name is cut at two lines, species, guide and price at one, and the species line
+ * 2026-11-18): the name is cut at two lines, species and guide at one, the price at two (both fit beside the
+ * button, so "/ 2 anglers" is not cut off), and the species line
  * keeps its height when a page lists none.
  *
  * `onClick` is for the caller's analytics (the hub counts `hub_card_click`); a server page leaves it out.
@@ -175,7 +176,7 @@ export function TripCard({
         </div>
       ) : (
       <div className="mt-auto flex items-center justify-between gap-3">
-        <p className="f-body m-0 min-w-0 truncate text-[15px] font-bold" style={{ color: NAVY }} title={trip.priceText} data-testid="hub-card-price">
+        <p className="f-body m-0 min-w-0 line-clamp-2 text-[15px] font-bold" style={{ color: NAVY, lineHeight: 1.3 }} title={trip.priceText} data-testid="hub-card-price">
           {trip.priceText}
         </p>
         {cta !== undefined ? cta : href != null && (
