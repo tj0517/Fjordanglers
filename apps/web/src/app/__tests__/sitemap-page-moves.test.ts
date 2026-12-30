@@ -7,8 +7,8 @@ import { describe, it, expect, vi } from 'vitest'
 
 const visible = vi.hoisted(() => ({
   pages: [] as { hubSlug: string; slug: string; updatedAt: string }[],
-  /** FA-7.09: guide id → the visible pages that show them. */
-  guidePages: {} as Record<string, { hubSlug: string; slug: string; title: string }[]>,
+  /** FA-A.45: guide id → the trips on their profile. */
+  guideTrips: {} as Record<string, { id: string }[]>,
   rows: {} as Record<string, unknown[]>,
   /** FA-A.31: offer slug → its public page under a hub. */
   addresses: {} as Record<string, string>,
@@ -17,8 +17,8 @@ const visible = vi.hoisted(() => ({
 vi.mock('@fa/db/queries', () => ({ getBlogPosts: async () => [], getOfferAddresses: async () => visible.addresses }))
 vi.mock('@fa/db/landing-queries', () => ({
   getVisibleLandingPages: async () => visible.pages,
-  getGuideLandingPages: async () => visible.guidePages,
 }))
+vi.mock('@fa/db/guide-trips', () => ({ getGuideTrips: async () => visible.guideTrips }))
 vi.mock('@fa/db/server', () => {
   const chain = (table: string) => {
     const c = { select: () => c, eq: () => c, then: (r: (v: { data: unknown[]; error: null }) => unknown) => r({ data: visible.rows[table] ?? [], error: null }) }
@@ -63,7 +63,7 @@ describe('sitemap — FA-7.09 Iceland offers and guides on pages', () => {
 
   it('offers still active: the moved Iceland offers are not listed while /iceland/trips is visible; other offers are', async () => {
     visible.pages = [TRIPS]
-    visible.guidePages = {}
+    visible.guideTrips = {}
     visible.rows = {
       experience_pages: [
         { slug: 'iceland-fly-fishing-andri-fannberg', updated_at: null, guide_id: ANDRI },
@@ -77,19 +77,19 @@ describe('sitemap — FA-7.09 Iceland offers and guides on pages', () => {
     expect(urls).toContain(`${SITE}/experiences/seed-backcountry-day-nz`)
   })
 
-  it('a guide with no active offer, shown on a visible page, is listed; a guide on no page without an offer is not', async () => {
+  it('a guide with a trip on their profile is listed; an old offer alone does not list its guide (FA-A.45)', async () => {
     visible.pages = [TRIPS]
-    visible.guidePages = { [ANDRI]: [{ hubSlug: 'iceland', slug: 'trips', title: 'T' }], [JAN]: [{ hubSlug: 'iceland', slug: 'trips', title: 'T' }] }
-    visible.rows = { experience_pages: [], guides }
+    visible.guideTrips = { [ANDRI]: [{ id: 't' }], [JAN]: [{ id: 't' }] }
+    visible.rows = { experience_pages: [{ slug: 'old-offer', updated_at: null, guide_id: BERGUR }], guides }
     const urls = (await sitemap()).map(e => e.url)
     expect(urls).toContain(`${SITE}/guides/andri-fannberg`)
     expect(urls).toContain(`${SITE}/guides/jan-fly-fishing-guide-south-sceland`)
     expect(urls).not.toContain(`${SITE}/guides/bergur-birgisson-iceland`)
   })
 
-  it('red: the page hidden (no guide on any visible page) → those guides leave the sitemap', async () => {
+  it('red: no trips on any profile → those guides leave the sitemap', async () => {
     visible.pages = []
-    visible.guidePages = {}
+    visible.guideTrips = {}
     visible.rows = { experience_pages: [], guides }
     const urls = (await sitemap()).map(e => e.url)
     expect(urls.filter(u => u.includes('/guides/'))).toEqual([])
@@ -100,7 +100,7 @@ describe('sitemap — FA-A.31 an offer with a public page under a hub', () => {
   const offer = { slug: 'trout-week', updated_at: null, guide_id: 'ar' }
 
   it('lists the page instead of the offer’s own address, and the offer again once the page is hidden', async () => {
-    visible.guidePages = {}
+    visible.guideTrips = {}
     visible.rows = { experience_pages: [offer], guides: [] }
     visible.pages = [{ hubSlug: 'patagonia', slug: 'trout', updatedAt: '2026-12-19T00:00:00Z' }]
     visible.addresses = { 'trout-week': '/patagonia/trout' }

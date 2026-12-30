@@ -1,4 +1,4 @@
-import { ProfileForm } from '@/components/guides/profile-form'
+import { NewGuideForm } from '@/components/guides/new-guide-form'
 import { staffPage } from '@/lib/panel-page'
 
-export default staffPage(() => <ProfileForm guide={null} photos={[]} />)
+export default staffPage(() => <NewGuideForm />)

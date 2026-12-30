@@ -36,6 +36,7 @@ function refusalText(refusal: GuideRefusal, slug?: string | null): string {
     case 'slug_locked':  return slugChangeBlocker({ status: 'active', slug: 'current' }, 'other') ?? 'The slug cannot be changed.'
     case 'no_slug':      return activationBlocker('active', null) ?? 'A slug is required.'
     case 'photo':
+    case 'trips':
     case 'failed':       return 'The guide could not be saved. Please try again.'
   }
 }

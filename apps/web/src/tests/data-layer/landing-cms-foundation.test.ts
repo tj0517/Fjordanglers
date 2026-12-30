@@ -48,13 +48,13 @@ import { createServiceClient } from '@fa/db/server'
 import {
   getExperienceLandingPage,
   getExperienceLandingPagePreview,
-  getGuideLandingPages,
   getHubLandingPage,
   getHubLandingPagePreview,
   getLandingPage,
   getLandingPagePreview,
   getVisibleLandingPages,
 } from '@fa/db/landing-queries'
+import { getGuideTrips } from '@fa/db/guide-trips'
 import { saveLandingSection } from '@/actions/landing'
 import { buildLandingJsonLd } from '@/lib/seo/landing-jsonld'
 import { landingPagePath } from '@fa/db/shared/landing/page'
@@ -154,8 +154,8 @@ describe('a shared section on two pages', () => {
   })
 
   it('the guide a shared section names counts on both pages for the guide’s profile', async () => {
-    const pages = (await getGuideLandingPages())[GUIDE] ?? []
-    expect(pages.map(p => landingPagePath(p))).toEqual(expect.arrayContaining(['/finland/cms-a', '/finland/cms-b']))
+    const trips = (await getGuideTrips())[GUIDE] ?? []
+    expect(trips.map(t => t.path)).toEqual(expect.arrayContaining(['/finland/cms-a', '/finland/cms-b']))
   })
 
   it('a change to the shared section changes both pages', async () => {

@@ -3,7 +3,8 @@ import { getSeasonPage } from '@fa/db/season-page'
 import { createServiceClient } from '@fa/db/server'
 import { SEASON_PAGE_PATH } from '@fa/db/shared/season-page/texts'
 import { getBlogPosts, getOfferAddresses } from '@fa/db/queries'
-import { getGuideLandingPages, getVisibleLandingPages } from '@fa/db/landing-queries'
+import { getGuideTrips } from '@fa/db/guide-trips'
+import { getVisibleLandingPages } from '@fa/db/landing-queries'
 import { landingPagePath } from '@fa/db/shared/landing/page'
 import { DESTINATION_HUBS } from '@fa/db/shared/destinations'
 import { SITE_URL } from '@fa/db/shared/site'
@@ -79,12 +80,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] season page unavailable:', err instanceof Error ? err.message : err)
   }
 
-  // ── Guides a visible page shows (FA-7.09): they count as "has an offer" below ──
-  let guidesOnPages = new Set<string>()
+  // ── Guides with a trip on their profile (FA-A.45) ──
+  let guidesWithTrips = new Set<string>()
   try {
-    guidesOnPages = new Set(Object.keys(await getGuideLandingPages()))
+    guidesWithTrips = new Set(Object.keys(await getGuideTrips()))
   } catch (err) {
-    console.error('[sitemap] guides on pages unavailable:', err instanceof Error ? err.message : err)
+    console.error('[sitemap] guides’ trips unavailable:', err instanceof Error ? err.message : err)
   }
 
   // ── Dynamic: active experience pages & active guides ─────────────────────
@@ -97,7 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const [addresses, expRes, guideRes] = await Promise.all([
       getOfferAddresses(),
       db.from('experience_pages')
-        .select('slug, updated_at, guide_id')
+        .select('slug, updated_at')
         .eq('status', 'active'),
       db.from('guides')
         .select('id, slug, updated_at')
@@ -113,13 +114,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority:        0.95,
     }))
 
-    // A profile is listed only with a slug (never a UUID) and with at least one active offer, or on a
-    // visible page built from sections (FA-7.09, tj 2026-12-14) — any other profile is noindex, so it
-    // stays out of the sitemap too (FA-1.86, tj D3).
-    const guidesWithOffer = new Set((expRes.data ?? []).map(exp => exp.guide_id))
+    // A profile is listed only with a slug (never a UUID) and with at least one trip on it — any other
+    // profile is noindex, so it stays out of the sitemap too (FA-1.86, tj D3).
     guidePages = (guideRes.data ?? []).flatMap(guide => {
       const path = guideProfilePath(guide)
-      if (path == null || !(guidesWithOffer.has(guide.id) || guidesOnPages.has(guide.id.toLowerCase()))) return []
+      if (path == null || !guidesWithTrips.has(guide.id.toLowerCase())) return []
       return [{
         url:             `${SITE_URL}${path}`,
         ...lastModifiedFrom(guide.updated_at),

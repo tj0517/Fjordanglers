@@ -1,5 +1,5 @@
 /**
- * A guide's public profile in the new panel (FA-A.33), against the real local Auth and database: who may
+ * A guide's public profile in the new panel (FA-A.33, FA-A.45), against the real local Auth and database: who may
  * write it, what is refused without a write, whose id each write leaves, and that the profile and FA's own
  * fields about the guide do not touch each other. The fakes are Next's request scope and the site at `fetch`.
  */
@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { env } from '@fa/db/env'
+import { getGuideTrips, readGuideTripChoices } from '@fa/db/guide-trips'
 import { createServiceClient } from '@fa/db/server'
 import { createTestGuide, localPsql, type TestGuide } from '@fa/db/testing/guide-facts'
 import { createTestOfferPage, type TestOfferPage } from '@fa/db/testing/offer-page'
@@ -50,6 +51,9 @@ const PROFILE = {
   avatar_url: null as string | null, cover_url: null, landscape_url: null, instagram_url: null, youtube_url: null,
 }
 
+/** The whole of what the profile screen sends. */
+const SCREEN = { avatarUrl: null as string | null, backgroundUrl: null as string | null, bio: 'About the river', tripIds: [] as string[] }
+
 beforeAll(async () => { guideAccount = await createRoleTestUser('guide') })
 afterAll(async () => { await guideAccount.remove() })
 beforeEach(async () => {
@@ -73,6 +77,7 @@ afterEach(async () => {
   offer = null
   for (const id of created.splice(0)) sql(`delete from public.guides where id = '${id}'; delete from public.audit_log where record_id = '${id}'`)
   sql(`delete from public.audit_log where table_name = 'guide_photos' and coalesce(new_data, old_data)->>'guide_id' = '${guide.id}'`)
+  sql(`delete from public.audit_log where table_name = 'guide_profile_pages' and record_id = '${guide.id}'`)
   await guide.remove()
 })
 
@@ -86,7 +91,7 @@ async function signInAs({ email, password }: { email: string; password: string }
 /** One valid call of every action the module exports; a new action without a line here fails the type check. */
 const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
   createGuideProfile: () => actions.createGuideProfile({ profile: PROFILE, slug: slugOf('nobody') }),
-  saveGuideProfile:   () => actions.saveGuideProfile({ guideId: guide.id, profile: PROFILE, slug: slugOf('nobody') }),
+  saveGuideProfile:   () => actions.saveGuideProfile({ guideId: guide.id, ...SCREEN }),
   showGuideOnSite:    () => actions.showGuideOnSite({ guideId: guide.id }),
   hideGuideFromSite:  () => actions.hideGuideFromSite({ guideId: guide.id, seenPages: [] }),
 }
@@ -94,8 +99,8 @@ const calls: Record<keyof typeof actions, () => Promise<unknown>> = {
 const row = () => sql(`select to_jsonb(g) from public.guides g where id = '${guide.id}'`)
 /** Rows an action wrote: the trigger's own rows carry no person. */
 const audited = (id = guide.id) => sql(`select string_agg(operation || ' ' || changed_by, ',' order by changed_at) from public.audit_log where table_name = 'guides' and record_id = '${id}' and changed_by is not null`)
-const save = (over: { slug?: string; profile?: object } = {}) =>
-  actions.saveGuideProfile({ guideId: guide.id, slug: over.slug ?? slugOf('daryl'), profile: { ...PROFILE, ...over.profile } })
+const save = (over: object = {}) => actions.saveGuideProfile({ guideId: guide.id, ...SCREEN, ...over })
+const attached = () => sql(`select string_agg(page_id::text, ',' order by position) from public.guide_profile_pages where guide_id = '${guide.id}'`)
 
 describe('RED: refused, and nothing is written', () => {
   it.each(Object.keys(calls) as (keyof typeof calls)[])('%s without a session, as an angler and as a guide', async name => {
@@ -120,50 +125,40 @@ describe('RED: refused, and nothing is written', () => {
   describe('as staff', () => {
     beforeEach(() => signInAs(STAFF))
 
-    it('showing a guide without an address or a country, with what is missing', async () => {
+    it('showing a guide without a country, with what is missing', async () => {
       sql(`update public.guides set country = '' where id = '${guide.id}'`)
       const before = row()
-      expect(await actions.showGuideOnSite({ guideId: guide.id })).toEqual({ ok: false, message: 'Not shown. Still missing: the profile address and the country. Fill it in and save first.' })
+      expect(await actions.showGuideOnSite({ guideId: guide.id })).toEqual({ ok: false, message: 'Not shown. Still missing: the country. Fill it in first.' })
       expect(row()).toBe(before)
       expect(siteTold).toEqual([])
     })
 
-    it('a taken and a malformed address, for a new guide and an existing one', async () => {
+    it('a taken and a malformed address of a new guide', async () => {
       const before = row()
       const named = () => sql(`select count(*) from public.guides where full_name = '${PROFILE.full_name}'`)
       const guides = named()
       const taken = sql("select slug from public.guides where slug is not null and status = 'active' limit 1")
       for (const [slug, text] of [[taken, 'Another guide already has this address.'], ['Daryl Test', expect.stringContaining('lowercase')], ['a--b', expect.stringContaining('lowercase')]] as const) {
         const answer = { ok: false, message: 'Not saved: some fields need fixing.', fields: { slug: text } }
-        expect(await save({ slug })).toEqual(answer)
         expect(await actions.createGuideProfile({ profile: PROFILE, slug })).toEqual(answer)
       }
       expect(row()).toBe(before)
       expect(named()).toBe(guides)
     })
 
-    it('the address of a public profile: neither changed nor emptied, also once hidden', async () => {
-      await save()
-      expect(await actions.showGuideOnSite({ guideId: guide.id })).toMatchObject({ ok: true })
-      const check = async () => {
-        const before = row()
-        expect(await save({ slug: slugOf('other') })).toMatchObject({ ok: false, fields: { slug: expect.stringContaining('cannot be changed') } })
-        expect(await save({ slug: '' })).toMatchObject({ ok: false, fields: { slug: expect.any(String) } })
-        expect(row()).toBe(before)
-      }
-      await check()
-      expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [] })).toMatchObject({ ok: true })
-      await check()
-    })
-
-    it('a photo that is not this guide’s, a bad field, another column, an id that is not there', async () => {
+    it('a photo that is not this guide’s, another column, a page that cannot be a trip, an id that is not there', async () => {
       const before = row()
-      expect(await save({ profile: { avatar_url: 'https://example.test/not-theirs.jpg' } })).toMatchObject({ ok: false, message: expect.stringContaining('photo') })
-      expect(await save({ profile: { full_name: '', instagram_url: 'javascript:alert(1)' } })).toMatchObject({ fields: { full_name: 'Enter the name.', instagram_url: expect.any(String) } })
-      expect(await save({ profile: { status: 'active' } })).toMatchObject({ ok: false })
+      for (const photo of ['avatarUrl', 'backgroundUrl']) {
+        expect(await save({ [photo]: 'https://example.test/not-theirs.jpg' })).toMatchObject({ ok: false, message: expect.stringContaining('photo') })
+      }
+      expect(await save({ status: 'active' })).toMatchObject({ ok: false })
+      expect(await save({ full_name: 'Someone else' })).toMatchObject({ ok: false })
+      const country = sql("select id from public.landing_pages where kind = 'hub' and hub_slug = 'patagonia'")
+      for (const id of [country, randomUUID()]) expect(await save({ tripIds: [id] })).toMatchObject({ ok: false, message: expect.stringContaining('trips') })
+      expect(attached()).toBe('')
       const nobody = { guideId: randomUUID() }
       const gone = { ok: false, message: 'This guide is not here any more.' }
-      expect(await actions.saveGuideProfile({ ...nobody, profile: PROFILE, slug: slugOf('x') })).toEqual(gone)
+      expect(await actions.saveGuideProfile({ ...nobody, ...SCREEN })).toEqual(gone)
       expect(await actions.showGuideOnSite(nobody)).toEqual(gone)
       expect(await actions.hideGuideFromSite({ ...nobody, seenPages: [] })).toEqual(gone)
       expect(row()).toBe(before)
@@ -186,17 +181,48 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
 
   it('saves, shows and hides; each write names the person and tells the site which guide', async () => {
     sql(`insert into public.guide_photos (guide_id, url) values ('${guide.id}', 'https://example.test/${tag}.jpg')`)
-    expect(await save({ profile: { avatar_url: `https://example.test/${tag}.jpg` } })).toEqual({ ok: true, guideId: guide.id })
+    expect(await save({ avatarUrl: `https://example.test/${tag}.jpg` })).toEqual({ ok: true, guideId: guide.id })
     expect(await actions.showGuideOnSite({ guideId: guide.id })).toEqual({ ok: true, guideId: guide.id })
-    expect(sql(`select status || ' ' || is_hidden || ' ' || slug || ' ' || (verified_at is not null) || ' ' || avatar_url from public.guides where id = '${guide.id}'`))
-      .toBe(`active false ${slugOf('daryl')} true https://example.test/${tag}.jpg`)
+    expect(sql(`select status || ' ' || is_hidden || ' ' || (slug <> '') || ' ' || (verified_at is not null) || ' ' || avatar_url from public.guides where id = '${guide.id}'`))
+      .toBe(`active false true true https://example.test/${tag}.jpg`)
     expect(await actions.hideGuideFromSite({ guideId: guide.id, seenPages: [] })).toEqual({ ok: true, guideId: guide.id })
     expect(sql(`select status || ' ' || is_hidden from public.guides where id = '${guide.id}'`)).toBe('active true')
     expect(audited()).toBe(Array(3).fill(`UPDATE ${account.id}`).join(','))
     expect(siteTold).toEqual(Array(3).fill({ type: 'guide', guideId: guide.id }))
     // The same again changes nothing and leaves no row.
-    await save({ profile: { avatar_url: `https://example.test/${tag}.jpg` } })
+    await save({ avatarUrl: `https://example.test/${tag}.jpg` })
     expect(audited()).toBe(Array(3).fill(`UPDATE ${account.id}`).join(','))
+  })
+
+  it('touches only the photos and the description; the background is the cover too', async () => {
+    const photo = `https://example.test/${tag}-river.jpg`
+    sql(`insert into public.guide_photos (guide_id, url) values ('${guide.id}', '${photo}')`)
+    const rest = () => sql(`select (to_jsonb(g) - 'bio' - 'cover_url' - 'landscape_url' - 'updated_at')::text from public.guides g where id = '${guide.id}'`)
+    const before = rest()
+    expect(await save({ backgroundUrl: photo })).toEqual({ ok: true, guideId: guide.id })
+    expect(rest()).toBe(before)
+    expect(sql(`select bio || ' ' || (cover_url = '${photo}') || ' ' || (landscape_url = '${photo}') from public.guides where id = '${guide.id}'`)).toBe('About the river true true')
+  })
+
+  it('attaches a trip that does not name the guide, says who did it, and gives the choice back to the site', async () => {
+    offer = await createTestOfferPage({ title: `FA-A.45 trip ${tag}`, visible: true })
+    expect((await readGuideTripChoices(guide.id)).current).toEqual([])
+    expect(await save({ tripIds: [offer.pageId] })).toEqual({ ok: true, guideId: guide.id })
+    expect(attached()).toBe(offer.pageId)
+    expect((await getGuideTrips())[guide.id]).toMatchObject([{ id: offer.pageId, path: offer.path, title: `FA-A.45 trip ${tag}` }])
+    expect(await save({ tripIds: [] })).toMatchObject({ ok: true })
+    expect(attached()).toBe('')
+    expect(sql(`select string_agg(changed_by::text, ',') from public.audit_log where table_name = 'guide_profile_pages' and record_id = '${guide.id}'`)).toBe(`${account.id},${account.id}`)
+  })
+
+  it('a page that names the guide is their trip by itself, and saving the screen does not store it', async () => {
+    offer = await createTestOfferPage({ title: `FA-A.45 own ${tag}`, visible: true })
+    const { error } = await db.from('landing_sections').update({ items: [{ guide_id: guide.id }] }).eq('page_id', offer.pageId).eq('type', 'guide_portraits')
+    expect(error).toBeNull()
+    expect((await readGuideTripChoices(guide.id)).current).toEqual([offer.pageId])
+    expect(await save({ tripIds: [offer.pageId] })).toMatchObject({ ok: true })
+    expect(attached()).toBe('')
+    expect((await getGuideTrips())[guide.id]).toHaveLength(1)
   })
 
   it('shows a guide who is active and hidden, as some on prod are', async () => {
@@ -235,7 +261,7 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
     const valueId = await guide.propose('base', 'Taupō')
     const fields = () => sql(`select string_agg(to_jsonb(v)::text, ',' order by id) from public.guide_field_values v where guide_id = '${guide.id}'`)
     const before = fields()
-    await save({ profile: { city: 'Rotorua' } })
+    await save({ bio: 'Rotorua' })
     await actions.showGuideOnSite({ guideId: guide.id })
     expect(fields()).toBe(before)
 
@@ -247,7 +273,7 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
 
   it('sees the profile with its state, and the form of a new guide', async () => {
     const html = renderToStaticMarkup(await ProfilePage({ params: Promise.resolve({ id: guide.id }) }))
-    for (const text of ['Public profile', 'Not on the site', 'Show on the site', 'Background photo', `href="/guides/${guide.id}"`]) expect(html).toContain(text)
+    for (const text of ['Public profile', 'Not on the site', 'Show on the site', 'Profile photo', 'Background photo', 'Description', 'Attach a trip', `href="/guides/${guide.id}"`]) expect(html).toContain(text)
     const fresh = renderToStaticMarkup(await NewGuidePage({}))
     expect(fresh).toContain('Create guide')
     expect(fresh).not.toContain('Background photo')
