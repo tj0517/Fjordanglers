@@ -20,8 +20,7 @@ import { COUNTRIES, getRegionGroup } from '@fa/db/shared/countries'
 import { WebEventTracker } from '@/components/analytics/WebEventTracker'
 import { availabilityWindow } from '@fa/db/shared/availability-window'
 import { SITE_URL } from '@fa/db/shared/site'
-import { offerPath } from '@fa/db/shared/offer-path'
-import { getOfferAddresses } from '@fa/db/queries'
+import { withOfferCards } from '@fa/db/queries'
 import { guideProfilePath } from '@fa/db/shared/guide-url'
 import { buildOfferJsonLd, serializeJsonLd } from '@/lib/seo/offer-jsonld'
 
@@ -222,7 +221,7 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
     similarTrips = regionRaw ?? []
   }
 
-  const addresses = await getOfferAddresses()
+  const similarCards = await withOfferCards(similarTrips)
 
   // Quick Fit: when options exist, aggregate all target_species across options (union)
   const pageSpecies     = (page.target_species as string[] | null) ?? []
@@ -1484,7 +1483,7 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
       )}
 
       {/* ── SIMILAR TRIPS ── */}
-      {similarTrips.length > 0 && (
+      {similarCards.length > 0 && (
         <section style={{ background: '#F3EDE4' }}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-16 py-16 lg:py-20">
 
@@ -1495,13 +1494,13 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
               </p>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold f-display mb-10" style={{ color: '#0A2E4D' }}>
-              {similarTrips.some(t => t.country === page.country)
+              {similarCards.some(t => t.country === page.country)
                 ? `More experiences in ${page.country}`
                 : 'More curated experiences'}
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {similarTrips.map(trip => {
+              {similarCards.map(trip => {
                 const tripGallery = (trip.gallery_image_urls as string[] | null) ?? []
                 const thumbUrl    = trip.hero_image_url ?? tripGallery[0]
                 const tripTech    = (trip.technique as string[] | null) ?? []
@@ -1517,7 +1516,7 @@ export default async function ExperienceV1({ slug }: { slug: string }) {
                 return (
                   <Link
                     key={trip.id}
-                    href={offerPath(trip.slug, addresses)}
+                    href={trip.path}
                     className="group block rounded-3xl overflow-hidden transition-all hover:-translate-y-1"
                     style={{
                       background: '#FDFAF7',

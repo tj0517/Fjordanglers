@@ -46,6 +46,7 @@ import {
 } from './shared/experience-v2-content'
 import { safeHttpUrl } from './shared/safe-http-url'
 import { CACHE_TAG_LANDING } from './shared/landing/cache'
+import { parseLandingPhotos } from './shared/landing/photo'
 
 // Cache tag constants — used here and revalidated from Server Actions.
 export const CACHE_TAG_EXPERIENCES = 'experiences'
@@ -352,7 +353,7 @@ export async function getGuideExperiencePages(guideId: string): Promise<GuideExp
     ['guide-experience-pages', guideId],
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES] },
   )()
-  return withOfferPaths(pages)
+  return withOfferCards(pages)
 }
 
 // ─── Featured experience pages ────────────────────────────────────────────────
@@ -368,6 +369,7 @@ export type FeaturedExperiencePage = {
   price_from: number
   price_type: string
   currency: string
+  /** The card's photo: the offer's own (hero, else gallery), else its page's (`withOfferCards`). */
   hero_image_url: string | null
   /**
    * The offer's guide. `publicSlug` is set only when the guide's profile is public (`publicGuideSlug`,
@@ -385,19 +387,20 @@ export type RelatedExperiencePages = {
 }
 
 const RELATED_SELECT =
-  'id, slug, experience_name, country, region, price_from, price_type, currency, hero_image_url, guide:guides!guide_id ( id, full_name, slug, status, is_hidden )'
+  'id, slug, experience_name, country, region, price_from, price_type, currency, hero_image_url, gallery_image_urls, guide:guides!guide_id ( id, full_name, slug, status, is_hidden )'
 
-type StoredPage = Omit<FeaturedExperiencePage, 'path'>
+type StoredPage = Omit<FeaturedExperiencePage, 'path'> & { gallery_image_urls: string[] | null }
 type StoredRelated = { tier: RelatedExperiencePages['tier']; pages: StoredPage[] }
 
-/** The picks with each offer's current address, read outside the caches that hold the picks. */
-async function withRelatedPaths({ tier, pages }: StoredRelated): Promise<RelatedExperiencePages> {
-  return { tier, pages: await withOfferPaths(pages) }
+/** The picks with each offer's current address and photo, read outside the caches that hold the picks. */
+async function withRelatedCards({ tier, pages }: StoredRelated): Promise<RelatedExperiencePages> {
+  const cards = await withOfferCards(pages)
+  return { tier, pages: cards.map(({ gallery_image_urls: gallery, ...page }) => ({ ...page, hero_image_url: page.hero_image_url || gallery?.[0] || null })) }
 }
 
 type RelatedRow = {
   id: string; slug: string; experience_name: string; country: string; region: string
-  price_from: number; price_type: string; currency: string; hero_image_url: string | null
+  price_from: number; price_type: string; currency: string; hero_image_url: string | null; gallery_image_urls: string[] | null
   guide: { id: string; full_name: string; slug: string | null; status: string; is_hidden: boolean } | null
 }
 
@@ -465,9 +468,10 @@ export async function getRelatedExperiencePages({
 }: {
   pageId: string; country: string; region: string; limit?: number
 }): Promise<RelatedExperiencePages> {
-  return withRelatedPaths(await unstable_cache(
+  return withRelatedCards(await unstable_cache(
     () => relatedPagesByTier('getRelatedExperiencePages', { excludeId: pageId, country, region, limit }),
-    ['related-experience-pages', pageId, String(limit)],
+    // 'gallery' (FA-A.46): the cached shape changed.
+    ['related-experience-pages', pageId, String(limit), 'gallery'],
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES] },
   )())
 }
@@ -534,10 +538,55 @@ export async function getOfferAddresses(): Promise<OfferAddresses> {
   }
 }
 
-/** The same rows with each offer's current address. */
-export async function withOfferPaths<T extends { slug: string }>(pages: readonly T[]): Promise<(T & { path: string })[]> {
-  const addresses = await getOfferAddresses()
-  return pages.map(page => ({ ...page, path: offerPath(page.slug, addresses) }))
+/**
+ * The first photo of every offer's own page, by the offer's slug (FA-A.46): newer offers have their photos
+ * only there. The page is the one visitors get: under a hub (`page`), else the offer's (`experience`). Read
+ * it outside other cached reads, like `getOfferAddresses`. A failed read answers "none": cards without a photo.
+ */
+async function getOfferPhotos(): Promise<Record<string, string>> {
+  try {
+    return await unstable_cache(
+      async (): Promise<Record<string, string>> => {
+        const { data, error } = await createPublicClient()
+          .from('landing_pages')
+          .select('id, kind, hero_gallery, experience_pages!inner(slug)')
+          .in('kind', ['experience', 'page'])
+          .eq('visible', true)
+          .eq('experience_pages.status', 'active')
+          // `page` comes last, so it wins below.
+          .order('kind')
+        if (error != null) throw new Error(error.message)
+        return Object.fromEntries((data ?? []).flatMap(p => {
+          const photo = parseLandingPhotos(p.hero_gallery, env.NEXT_PUBLIC_SUPABASE_URL, `page ${p.id} offer card`)[0]
+          return photo == null ? [] : [[p.experience_pages.slug, photo.url]]
+        }))
+      },
+      ['offer-photos'],
+      { revalidate: 300, tags: [CACHE_TAG_LANDING, CACHE_TAG_EXPERIENCES] },
+    )()
+  } catch (err) {
+    console.error('[getOfferPhotos]', err instanceof Error ? err.message : err)
+    return {}
+  }
+}
+
+/** The photo columns of an offer; `unknown` because `ExpPage` keeps the gallery so. */
+type OwnPhotos = { hero_image_url: string | null; gallery_image_urls: unknown }
+
+const ownPhoto = ({ hero_image_url: hero, gallery_image_urls: gallery }: OwnPhotos): boolean =>
+  (hero != null && hero.trim() !== '') || (Array.isArray(gallery) && gallery.length > 0)
+
+/**
+ * Rows of offers as their cards need them, for every place that draws a card: the current address, and for an
+ * offer without a photo of its own, `hero_image_url` is the first photo of its page.
+ */
+export async function withOfferCards<T extends { slug: string } & OwnPhotos>(pages: readonly T[]): Promise<(T & { path: string })[]> {
+  const [addresses, photos] = await Promise.all([getOfferAddresses(), getOfferPhotos()])
+  return pages.map(page => ({
+    ...page,
+    path: offerPath(page.slug, addresses),
+    hero_image_url: ownPhoto(page) ? page.hero_image_url : photos[page.slug] ?? null,
+  }))
 }
 
 /** How long the proxy waits for a redirect's target before it serves the page as it is. */
@@ -1233,7 +1282,7 @@ export type HubOffer = {
   guides:        { name: string; avatarUrl: string | null }[]
 }
 
-/** A card as the hub's cache holds it: without the address, which is read outside that cache. */
+/** A card as the hub's cache holds it: without the address and its page's photo, which are read outside that cache. */
 type StoredHubOffer = Omit<HubOffer, 'page'> & { page: Omit<HubOffer['page'], 'path'> }
 
 /** A guide whose public profile the hub links to (FA-1.82). */
@@ -1538,10 +1587,10 @@ export async function getDestinationHub(slug: string): Promise<DestinationHubDat
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES] },
   )()
 
-  const addresses = await getOfferAddresses()
+  const cards = await withOfferCards(fromDb.offers.map(o => o.page))
   return {
     ...fromDb,
-    offers: fromDb.offers.map(o => ({ ...o, page: { ...o.page, path: offerPath(o.page.slug, addresses) } })),
+    offers: fromDb.offers.map((o, i) => ({ ...o, page: cards[i]! })),
     hub,
     articles:  await hubArticles(hub),
     species:   hubSpecies(hub.species, fromDb.offers.map(o => o.targetSpecies)),
@@ -1838,10 +1887,10 @@ export type ArticleRelated = {
  * without the block rather than not at all.
  */
 export async function getArticleRelated({ country }: { country: string | null }): Promise<ArticleRelated> {
-  // The key changed with the shape (FA-1.97): an entry cached by the previous deploy is `{ offers, guides }`.
-  const offers = await withRelatedPaths(await unstable_cache(
+  // The key changes with the shape (FA-1.97, FA-A.46): an entry cached by the previous deploy has the old one.
+  const offers = await withRelatedCards(await unstable_cache(
     () => relatedPagesByTier('getArticleRelated', { excludeId: null, country, region: '', limit: 3 }),
-    ['article-related-offers', country ?? '(none)'],
+    ['article-related-offers', country ?? '(none)', 'gallery'],
     { revalidate: 300, tags: [CACHE_TAG_EXPERIENCES, CACHE_TAG_GUIDES, CACHE_TAG_BLOG] },
   )())
 
