@@ -1,5 +1,5 @@
 /**
- * The three region pages on /trips (FA-7.24): Iceland, Patagonia, New Zealand.
+ * The region pages on /trips (FA-7.24): Iceland, New Zealand, Patagonia, and Norway, Sweden, Finland (2026-12-30).
  * One list drives the card, the map area, the hidden offers and the panel field — so
  * they can never disagree. `show_on_trips_map` in `landing_pages` is the switch; the
  * panel field is editable only for pages in this list (server enforces it).
@@ -8,6 +8,9 @@ import type { Polygon, MultiPolygon } from 'geojson'
 import icelandOutline from '../../../data/map/iceland-outline.json'
 import patagoniaOutline from '../../../data/map/patagonia-outline.json'
 import newZealandOutline from '../../../data/map/new-zealand-outline.json'
+import norwayOutline from '../../../data/map/norway-outline.json'
+import swedenOutline from '../../../data/map/sweden-outline.json'
+import finlandOutline from '../../../data/map/finland-outline.json'
 
 export type TripRegion = {
   hubSlug: string
@@ -48,9 +51,33 @@ export const TRIP_REGIONS: readonly TripRegion[] = [
     countries: ['Argentina', 'Chile'],
     outline:   (patagoniaOutline as { geometry: MultiPolygon }).geometry,
   },
+  {
+    hubSlug:   'norway',
+    slug:      'trips',
+    kind:      'page',
+    cardLabel: 'All of Norway',
+    countries: ['Norway'],
+    outline:   (norwayOutline as { geometry: MultiPolygon }).geometry,
+  },
+  {
+    hubSlug:   'sweden',
+    slug:      'trips',
+    kind:      'page',
+    cardLabel: 'All of Sweden',
+    countries: ['Sweden'],
+    outline:   (swedenOutline as { geometry: MultiPolygon }).geometry,
+  },
+  {
+    hubSlug:   'finland',
+    slug:      'trips',
+    kind:      'page',
+    cardLabel: 'All of Finland',
+    countries: ['Finland'],
+    outline:   (finlandOutline as { geometry: MultiPolygon }).geometry,
+  },
 ]
 
-/** Is this page one of the three region pages that may have the `show_on_trips_map` switch? */
+/** Is this page one of the region pages that may have the `show_on_trips_map` switch? */
 export function isTripRegionPage(hubSlug: string, slug: string | null, kind: string): boolean {
   return TRIP_REGIONS.some(r => r.hubSlug === hubSlug && r.slug === slug && r.kind === kind)
 }
