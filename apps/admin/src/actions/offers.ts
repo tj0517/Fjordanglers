@@ -7,13 +7,14 @@ import {
   CreateLinkInput, draftCardOffer, DraftOfferInput, OfferError, OfferFactsSchema, saveCardOffer, SaveOfferInput,
   type OfferFacts,
 } from '@fa/core/offers/card-offer'
-import { askSite, SiteError } from '@/lib/cms/public-site'
+import { askSite, isSiteBehind, SITE_BEHIND_TEXT, SiteError } from '@/lib/cms/public-site'
 import { offerDeps } from '@/lib/core-deps'
 import type { SaveResult } from '@/lib/save-result'
 
 // The offer of the inquiry card (FA-A.26). Each action: who is calling, then the shape of the input, then
-// one @fa/core function with that person's id. Arguments are `unknown`: anyone can post anything here, and
-// an amount added to it is dropped by the schema. The site does what needs a key the panel does not hold.
+// one @fa/core function with that person's id. Arguments are `unknown`: anyone can post anything here. An
+// amount is taken only where a person sets one: the prices typed in "Edit" and those confirmed before the
+// link is created (FA-A.46), and @fa/core checks them. The site does what needs a key the panel does not hold.
 
 const refused = (message: string): SaveResult => ({ ok: false, reason: 'refused', message })
 const BAD_INPUT = refused('Not saved: this value is not valid.')
@@ -61,7 +62,7 @@ export async function draftOffer(input: unknown): Promise<DraftAnswer> {
   }
 }
 
-/** A person's draft or change. The amounts are computed on the server from the price list or the typed guide price. */
+/** A person's draft or change. The server decides the amounts: from the price list, the typed prices, or those set by hand before. */
 export async function saveOffer(input: unknown): Promise<SaveResult> {
   const { userId } = await requireStaff()
   const parsed = SaveOfferInput.safeParse(input)
@@ -79,15 +80,15 @@ export async function saveOffer(input: unknown): Promise<SaveResult> {
 
 export type LinkAnswer = { ok: true; url: string; warning: string | null } | Exclude<SaveResult, { ok: true }>
 
-/** The site creates the link for the saved offer's deposit; the panel sends only which offer and who. */
+/** Sends the site what the person confirmed: which offer they saw, its amounts and the text of the payment page. Nothing is created before this. */
 export async function createLink(input: unknown): Promise<LinkAnswer> {
   const { userId } = await requireStaff()
   const parsed = CreateLinkInput.safeParse(input)
   if (!parsed.success) return { ok: false, reason: 'refused', message: 'Not a valid request.' }
-  const { inquiryId, offerId } = parsed.data
+  const { inquiryId } = parsed.data
   try {
     // Longer than a refresh: the site waits for Stripe and the phase changes.
-    const answer = await askSite('/api/deposit-link-create', { inquiryId, offerId, actorId: userId }, 30_000)
+    const answer = await askSite('/api/deposit-link-create', { ...parsed.data, actorId: userId }, 30_000)
     const url = answer != null && typeof answer === 'object' && 'url' in answer && typeof answer.url === 'string' ? answer.url : null
     if (url == null) return { ok: false, reason: 'refused', message: 'No link came back. Reload the inquiry.' }
     const warning = answer != null && typeof answer === 'object' && 'warning' in answer && typeof answer.warning === 'string' ? answer.warning : null
@@ -96,6 +97,7 @@ export async function createLink(input: unknown): Promise<LinkAnswer> {
     if (error instanceof SiteError && error.status === 422 && error.reason != null) {
       return { ok: false, reason: error.reason.includes('changed in the meantime') ? 'stale' : 'refused', message: error.reason }
     }
+    if (isSiteBehind(error)) return { ok: false, reason: 'refused', message: SITE_BEHIND_TEXT }
     console.error('[admin/offers] creating the link failed:', error instanceof Error ? error.message : error)
     return { ok: false, reason: 'refused', message: 'The link could not be created. Please try again.' }
   } finally {

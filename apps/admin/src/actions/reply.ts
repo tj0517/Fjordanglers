@@ -6,7 +6,7 @@ import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
 import { AttachmentError, attachmentDownloadUrl, createAttachmentUpload, removeAttachmentUpload, type AttachmentUpload } from '@fa/core/messages/attachments'
 import { ATTACHMENTS_MAX_FILES } from '@fa/db/shared/message-attachments'
-import { askSite, SiteError } from '@/lib/cms/public-site'
+import { askSite, isSiteBehind, SITE_BEHIND_TEXT, SiteError } from '@/lib/cms/public-site'
 import type { OpenFileResult } from '@/lib/use-open-file'
 
 // The reply composer of the inquiry card (FA-A.24). Who is calling first, then the shape of the input;
@@ -18,11 +18,11 @@ export type ReplySendAnswer = { ok: true } | { ok: false; message: string; draft
 
 /** As CARD_REPLY_CHANNELS in @fa/core/messages/card-reply; the site checks it again. */
 const CHANNELS = ['email', 'sms'] as const
-const DraftInput = z.object({ inquiryId: z.uuid(), channel: z.enum(CHANNELS), hint: z.string().max(500) })
+const DraftInput = z.object({ inquiryId: z.uuid(), channel: z.enum(CHANNELS), hint: z.string().max(500), fromPhone: z.literal(true).optional() })
 const SendInput = z.object({
   inquiryId: z.uuid(), channel: z.enum(CHANNELS), draftId: z.uuid(), body: z.string().max(20_000),
   attachmentPaths: z.array(z.string().max(300)).max(ATTACHMENTS_MAX_FILES).optional(), offerFileId: z.uuid().optional(),
-  written: z.literal(true).optional(), afterTrip: z.literal(true).optional(),
+  written: z.literal(true).optional(), afterTrip: z.literal(true).optional(), fromPhone: z.literal(true).optional(),
 })
 const FileInput = z.object({ inquiryId: z.uuid(), name: z.string().max(300), size: z.number(), alreadyAttachedBytes: z.number() })
 const RemoveFileInput = z.object({ inquiryId: z.uuid(), path: z.string().max(300) })
@@ -34,7 +34,7 @@ const SendAnswer = z.union([
 ])
 
 const BAD_INPUT = 'This request is not valid.'
-const reasonOf = (error: unknown, fallback: string) => error instanceof SiteError && error.status < 500 && error.reason != null ? error.reason : fallback
+const reasonOf = (error: unknown, fallback: string) => isSiteBehind(error) ? SITE_BEHIND_TEXT : error instanceof SiteError && error.status < 500 && error.reason != null ? error.reason : fallback
 
 export async function generateReplyDraft(input: unknown): Promise<ReplyDraftAnswer> {
   const { userId } = await requireStaff()

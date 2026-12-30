@@ -107,8 +107,9 @@ test('a country and a place, values typed and confirmed, guides set; seen on the
   await page.goto(`/inquiries/${inquiries.ids[0]}?tab=offer`)
   const ask = page.getByRole('region', { name: 'Ask guide' })
   await ask.getByRole('button', { name: 'Ask guide' }).click()
-  const offered = await ask.getByLabel('Guide').locator('option').allTextContents()
-  expect(offered.slice(1, 3)).toEqual([`${josh.name} — E2E lake, first choice`, `${andy.name} — E2E lake, backup`])
+  await ask.getByRole('combobox', { name: 'Guide' }).click()
+  const offered = await ask.getByRole('option').allTextContents()
+  expect(offered.slice(0, 2)).toEqual([`${josh.name} — E2E lake, first choice`, `${andy.name} — E2E lake, backup`])
 })
 
 test('a run that finds nothing says so; a failed save keeps the text; hiding a country names its places', async ({ page }) => {

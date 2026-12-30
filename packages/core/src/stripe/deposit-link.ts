@@ -47,6 +47,8 @@ interface CreateDepositLinkParams extends DepositLinkParams {
   phasePath?:       readonly InquiryStatus[]
   /** Refuse unless the inquiry's deposit is still this: the offer the person saw (FA-A.26). */
   expectedDeposit?: { amountCents: number; currency: string }
+  /** When the active link already has this amount, give it this name and description too (FA-A.46). */
+  updateText?:      boolean
 }
 
 /** Switches a link off in Stripe: its address stops taking payments. Throws what Stripe throws. */
@@ -107,7 +109,7 @@ export async function createDepositLink(
   params: CreateDepositLinkParams,
   deps:   DepositLinkDeps,
 ): Promise<CreateDepositLinkResult> {
-  const { inquiryId, product, actor, phasePath, expectedDeposit } = params
+  const { inquiryId, product, actor, phasePath, expectedDeposit, updateText } = params
   const checked = checkProductDetails(product)
   if (!checked.ok) return { success: false, error: checked.error }
   const { name, description } = checked.details
@@ -170,6 +172,10 @@ export async function createDepositLink(
       // Same amount and currency — re-use the existing Stripe link. The phase follows it too.
       const walked = await walk?.()
       if (walked != null) return { success: false, error: walked }
+      if (updateText) {
+        const updated = await updateDepositLinkDetails(svc, { inquiryId, product, actor }, deps)
+        if (!updated.success) return { success: false, error: `The link stays as it was; its name and description were not changed: ${updated.error}` }
+      }
       return { success: true, url: inq.deposit_payment_link_url! }
     }
 

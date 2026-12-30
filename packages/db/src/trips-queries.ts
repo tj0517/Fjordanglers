@@ -12,7 +12,7 @@ import { createServiceClient } from './server'
 import { getLandingPageCard, type LandingPageCard } from './landing-queries'
 import type { ExpPage } from './shared/trips/exp-page'
 import { TRIP_REGIONS, outlineCentre } from './shared/trips/trip-regions'
-import { withOfferPaths } from './queries'
+import { withOfferCards } from './queries'
 
 const EXP_PAGE_COLUMNS =
   'id, slug, experience_name, country, region, price_from, price_type, currency, hero_image_url, gallery_image_urls, difficulty, technique, target_species, non_angler_friendly, location_lat, location_lng, location_area, location_spots'
@@ -83,7 +83,7 @@ export async function getTripsListing(opts: {
   if (opts.excludeCountries.length > 0) query = query.not('country', 'in', inList(opts.excludeCountries))
 
   const { data, count } = await query
-  return { pages: await withOfferPaths((data ?? []) as Omit<ExpPage, 'path'>[]), total: count ?? 0 }
+  return { pages: await withOfferCards((data ?? []) as Omit<ExpPage, 'path'>[]), total: count ?? 0 }
 }
 
 /** Every active offer with a place on the map (pin, area or spots), without `excludeCountries` — the map's pins. */
@@ -102,5 +102,5 @@ export async function getTripsGeoPages(excludeCountries: readonly string[]): Pro
     console.error('[getTripsGeoPages]', error.message)
     return []
   }
-  return withOfferPaths((data ?? []) as Omit<ExpPage, 'path'>[])
+  return withOfferCards((data ?? []) as Omit<ExpPage, 'path'>[])
 }

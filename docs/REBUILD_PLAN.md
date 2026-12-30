@@ -650,7 +650,7 @@ w aplikacji — nigdy jako osobny krok „dopisz".
 |---|---|---|---|---|
 | `inquiry.created` | system / admin | app | `core.inquiries.create` | M5, M7, M9b |
 | `inquiry.qualified_set` | agent / admin | app | klasyfikacja + korekta (FA-1.04) | M5, M6 |
-| `message.sent` | admin (tekst: admin lub agent) | email / whatsapp / instagram | wysyłka z wątku; `payload.counterpart`, `payload.drafted_by` | M11, M12, czas odpowiedzi |
+| `message.sent` | admin (tekst: admin lub agent) | email / whatsapp / instagram | wysyłka z wątku; `payload.counterpart`, `payload.drafted_by`; `payload.by_hand` = SMS wysłany ręcznie z telefonu, zapisany przez panel (FA-A.46) | M11, M12, czas odpowiedzi |
 | `message.received` | angler / guide | email / whatsapp / instagram | webhooki + dopasowanie z `unmatched_messages` | czas odpowiedzi, M10 |
 | `conversation.added` | admin | app | osoba dodaje wiadomości ze screenów, do karty albo z nowym zapytaniem (FA-A.37, funkcje DB `add_conversation_messages`, `create_inquiry_from_panel`); `payload.channel`, `payload.messages` (liczba). Każda wiadomość ma też własne `message.received` / `message.sent` z `source='import'`, prawdziwym `occurred_at` i `payload.added_by` | — |
 | `inquiry.contact_added` | admin | app | osoba dopisuje e-mail do zapytania bez e-maila (FA-A.37, funkcja DB `set_inquiry_email`); `payload.field` = email, nigdy adres | — |

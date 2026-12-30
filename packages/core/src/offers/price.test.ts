@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entryValidOn, offerAmounts, OfferPriceError, priceFromList, type UsableEntry } from './price'
+import { amountsProblem, changeAmount, entryValidOn, offerAmounts, OfferPriceError, parseAmount, priceFromList, type UsableEntry } from './price'
 
 const nzd = (whole: number) => whole * 100
 
@@ -86,5 +86,54 @@ describe('priceFromList — only a confirmed entry valid on the trip date counts
 
   it('entryValidOn: an undated confirmed entry counts with or without a date', () => {
     expect(entryValidOn({ state: 'confirmed', validFrom: null, validTo: null }, null)).toBe(true)
+  })
+})
+
+describe('changeAmount — one of the three is typed, the remaining one follows (FA-A.46)', () => {
+  const start = { guideCents: 296_700, depositCents: 98_700, clientCents: 395_400 }
+
+  it('a rounded deposit moves the client price; the guide keeps his amount', () => {
+    expect(changeAmount(start, 'depositCents', 100_000)).toEqual({ guideCents: 296_700, depositCents: 100_000, clientCents: 396_700 })
+  })
+  it('a rounded client price moves the deposit; the guide keeps his amount', () => {
+    expect(changeAmount(start, 'clientCents', 400_000)).toEqual({ guideCents: 296_700, depositCents: 103_300, clientCents: 400_000 })
+  })
+  it('a typed guide\'s amount moves the client price; the deposit stays', () => {
+    expect(changeAmount(start, 'guideCents', 300_000)).toEqual({ guideCents: 300_000, depositCents: 98_700, clientCents: 398_700 })
+  })
+  it('the three add up to the cent after any change', () => {
+    let amounts = start
+    for (const [i, field] of (['depositCents', 'clientCents', 'guideCents', 'clientCents', 'depositCents'] as const).entries()) {
+      amounts = changeAmount(amounts, field, 123_457 + i * 100_003)
+      expect(amounts.guideCents + amounts.depositCents).toBe(amounts.clientCents)
+    }
+  })
+})
+
+describe('amountsProblem — what the server and the screen refuse', () => {
+  it('rounded amounts are fine', () => expect(amountsProblem({ guideCents: 1, depositCents: 100_000, clientCents: 100_001 }, 'NZD')).toBeNull())
+  it.each<[string, [number, number, number], RegExp]>([
+    ['a zero deposit', [1000, 0, 1000], /deposit is left/],
+    ['a client price under the guide\'s amount (negative deposit)', [1000, -100, 900], /deposit is left/],
+    ['a zero guide\'s amount', [0, 100, 100], /guide's amount/],
+    ['a negative guide\'s amount', [-100, 200, 100], /guide's amount/],
+    ['three that do not add up by a cent', [1000, 200, 1201], /add up/],
+    ['half a cent', [1000.5, 200, 1200.5], /Enter each amount/],
+    ['not a number', [NaN, 200, NaN], /Enter each amount/],
+  ])('red: %s', (_name, [guideCents, depositCents, clientCents], message) => {
+    expect(amountsProblem({ guideCents, depositCents, clientCents }, 'NZD')).toMatch(message)
+  })
+  it('red: ISK has no smaller unit at Stripe', () => {
+    expect(amountsProblem({ guideCents: 1000, depositCents: 150, clientCents: 1150 }, 'ISK')).toMatch(/ISK/)
+    expect(amountsProblem({ guideCents: 1050, depositCents: 100, clientCents: 1150 }, 'ISK')).toBeNull()
+  })
+})
+
+describe('parseAmount', () => {
+  it.each([['1000', 100_000], ['1,000', 100_000], ['1 000', 100_000], ['1,234,567.5', 123_456_750], ['1100.50', 110_050], ['1100,50', 110_050], [' 987 ', 98_700], ['0', 0]])('%s → %i', (text, cents) => {
+    expect(parseAmount(text)).toBe(cents)
+  })
+  it.each(['', '-5', '1e3', '1,00,0', '1.234.567', 'abc', '10.123', '1 00'])('red: "%s" is not an amount', text => {
+    expect(parseAmount(text)).toBeNull()
   })
 })

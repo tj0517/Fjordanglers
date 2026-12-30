@@ -33,7 +33,10 @@ const logged = <T>(what: string, result: T): T => {
 }
 
 const RESOURCES: Record<string, Record<string, (...args: never[]) => Promise<unknown>>> = {
-  products:     { create: async () => logged('products.create', { id: id('prod') }) },
+  products:     {
+    create: async () => logged('products.create', { id: id('prod') }),
+    update: async () => logged('products.update', {}),
+  },
   prices:       { create: async () => logged('prices.create', { id: id('price') }) },
   paymentLinks: {
     create: async () => { const link = id('plink'); return logged('paymentLinks.create', { id: link, url: `https://buy.stripe.test/${link}` }) },

@@ -5,7 +5,7 @@
  */
 import { COUNTED, PAGE, readAll } from '@fa/db/read-all'
 import { createServiceClient } from '@fa/db/server'
-import { experienceCountriesOf } from './experience-lookup'
+import { experiencePlacesOf } from './experience-lookup'
 import { askAgain, readingSince } from './read-marks'
 import { followUpReason, silenceOf, warsawDayOf, type FollowUpReason, type Silence } from './follow-up'
 import {
@@ -57,6 +57,10 @@ export interface InquiryListItem extends TripFacts {
   followUp:       FollowUpReason | null
   /** What a paid client still needs before their guide may see them (FA-A.34); empty for everyone else. */
   missing:        MissingItem[]
+  /** The name of the trip page it points at; null when it points at none. */
+  tripTitle:      string | null
+  /** 'YYYY-MM-DD', the dates the client asked for, each once, in order (the Calendar tab, FA-A.46). */
+  requestedDates: string[]
 }
 
 const CLOSED = ['paid', 'completed', 'lost', 'cancelled']
@@ -68,7 +72,7 @@ const SNIPPET = 240
  */
 const COLUMNS = `
   id, angler_name, angler_email, source, message, ${READY_COLUMNS}, created_at, postponed_until, postponed_client_wrote_at,
-  trip_country, party_size, trip_length, brief, trip_id, experience_page_id,
+  requested_dates, trip_country, party_size, trip_length, brief, trip_id, experience_page_id,
   details:inquiry_trip_details(confirmed_party_size),
   ai:inquiry_ai_summaries(headline, next_step:details->>next_step, trip_location, trip_party_size, trip_days),
   last:messages!messages_inquiry_id_fkey(body, channel, direction, counterpart, occurred_at),
@@ -118,7 +122,7 @@ function sectionOf(phase: string, followUp: FollowUpReason | null): InquirySecti
 
 type Row = Awaited<ReturnType<typeof readInquiries>>[number]
 
-function toItem(row: Row, experienceCountry: string | null, since: string, today: string): InquiryListItem {
+function toItem(row: Row, experience: { title: string; country: string } | undefined, since: string, today: string): InquiryListItem {
   const phase = canonicalStatus(row.status)
   const last = row.last.at(0)
   const withClient = row.last_with_client.at(0)
@@ -142,7 +146,7 @@ function toItem(row: Row, experienceCountry: string | null, since: string, today
   const readThrough = latestOf(since, row.read.at(0)?.seen_through)
 
   return {
-    ...tripFacts(row, experienceCountry),
+    ...tripFacts(row, experience?.country ?? null),
     id:             row.id,
     name:           row.angler_name,
     email:          row.angler_email,
@@ -160,6 +164,8 @@ function toItem(row: Row, experienceCountry: string | null, since: string, today
     silence,
     followUp,
     missing:        missingFor(row),
+    tripTitle:      experience?.title ?? null,
+    requestedDates: [...new Set(row.requested_dates ?? [])].sort(),
   }
 }
 
@@ -182,11 +188,11 @@ function compare(a: InquiryListItem, b: InquiryListItem): number {
 export async function listInquiries(userId: string, now: number = Date.now()): Promise<InquiryListItem[]> {
   const today = warsawDayOf(now)
   const asking = readInquiries(userId)
-  const [{ since, firstTime }, read, matched] = await Promise.all([readingSince(userId), asking, experienceCountriesOf(asking)])
+  const [{ since, firstTime }, read, matched] = await Promise.all([readingSince(userId), asking, experiencePlacesOf(asking)])
   // For a first-timer the list is read after the start, so that nothing arriving in between slips in before it.
   const rows = firstTime ? await readInquiries(userId, askAgain()) : read
-  const countries = firstTime ? await experienceCountriesOf(rows) : matched
+  const experiences = firstTime ? await experiencePlacesOf(rows) : matched
   return rows
-    .map(row => toItem(row, countries.get(row.id) ?? null, since, today))
+    .map(row => toItem(row, experiences.get(row.id), since, today))
     .sort(compare)
 }

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { phoneSmsOption } from '@fa/core/channels/phone-sms'
 import { readAfterTripMessage, readReviewMessage } from '@fa/core/inquiries/after-trip'
 import { readInquiryCard, type InquiryCard } from '@fa/core/inquiries/card'
 import { readDeleteCheck, type DeleteCheck } from '@fa/core/inquiries/delete-inquiry'
@@ -34,6 +35,7 @@ import { carriedOf, listAddressOf } from '@/lib/inquiry-list'
 import type { NoticeView } from '@/lib/offer-notice'
 import { readNoticeView } from '@/lib/offer-notice-read'
 import { smsOptionOf } from '@/lib/reply-options'
+import { sentRequestsOf } from '@/lib/sent-requests'
 import { staffPage } from '@/lib/panel-page'
 import { readyMessageOf } from '@/lib/search-params'
 
@@ -90,7 +92,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-6">
               <div className="min-w-0"><Thread inquiryId={card.id} messages={card.thread} now={now} /></div>
               <div className="min-w-0">
-                <Composer key={afterTrip == null ? 'reply' : 'after-trip'} inquiryId={card.id} afterTrip={afterTrip === 'failed' ? null : afterTrip} sms={sms} hasEmail={card.email != null} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
+                <Composer key={afterTrip == null ? 'reply' : 'after-trip'} inquiryId={card.id} afterTrip={afterTrip === 'failed' ? null : afterTrip} sms={sms} phone={phoneSmsOption(card.phone)} hasEmail={card.email != null} offer={clientOffer?.offer.on === true ? clientOffer.offer.current : null} />
                 {afterTrip === 'failed' && <ErrorText>The after-trip message could not be loaded. Please reload the page.</ErrorText>}
                 {clientOffer == null && <ErrorText>{CLIENT_OFFER_FAILED}</ErrorText>}
               </div>
@@ -116,7 +118,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
                 : <ClientOfferSection inquiryId={card.id} {...clientOffer} now={now} />}
               {choices == null
                 ? <ErrorText>The guides could not be loaded. Please reload the page.</ErrorText>
-                : <AskGuide inquiryId={card.id} choices={choices} />}
+                : <AskGuide inquiryId={card.id} choices={choices} requests={sentRequestsOf(card.history, card.requestedDates, now)} now={now} />}
             </>)}
         {tab === 'history' && <History events={card.history} now={now} dates={card.requestedDates} />}
         </CardTabContent>

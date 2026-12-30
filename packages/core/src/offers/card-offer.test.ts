@@ -3,14 +3,14 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type Stripe from 'stripe'
-import { addPriceEntry, proposePriceEntry, readPriceList } from '@fa/db/guides/price-list'
+import { addPriceEntry, correctPriceEntry, proposePriceEntry, readPriceList, withdrawPriceEntry } from '@fa/db/guides/price-list'
 import { createServiceClient } from '@fa/db/server'
 import { createTestGuide } from '@fa/db/testing/guide-facts'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import type { DbClient } from '@fa/db/db-client'
 import {
   createCardLink, draftCardOffer, NO_PRICE, OfferError, readCardOffer, readOfferFacts, saveCardOffer,
-  type OfferDeps, type SaveOfferInput,
+  type LinkTerms, type OfferDeps, type SaveOfferInput,
 } from './card-offer'
 
 const STAFF = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
@@ -22,11 +22,12 @@ const db = createServiceClient()
 
 let links = 0
 const stripeCalls = { created: [] as string[], off: [] as string[] }
+const productUpdate = vi.fn(async (_id: string, _details: unknown) => ({}))
 type FakePrice = { unit_amount: number; currency: string }
 const prices = new Map<string, FakePrice>()
 const linkPrices = new Map<string, FakePrice>()
 const fakeStripe = {
-  products:     { create: vi.fn(async () => ({ id: `prod_${++links}` })) },
+  products:     { create: vi.fn(async () => ({ id: `prod_${++links}` })), update: productUpdate },
   prices:       { create: vi.fn(async ({ unit_amount, currency }: FakePrice) => { const id = `price_${prices.size + 1}`; prices.set(id, { unit_amount, currency }); return { id } }) },
   paymentLinks: {
     create: vi.fn(async ({ line_items }: { line_items: { price: string }[] }) => { const id = `plink_faa26_${links}_${Math.random().toString(36).slice(2, 8)}`; stripeCalls.created.push(id); linkPrices.set(id, prices.get(line_items[0].price)!); return { id, url: `https://buy.stripe.test/${id}` } }),
@@ -200,6 +201,8 @@ describe('what the AI read', () => {
 
 // ─── The link ─────────────────────────────────────────────────────────────────
 
+const BOOKING_FEE = 'FjordAnglers booking & curation fee. The trip balance is paid directly to your guide after arrival.'
+
 async function offerFor(status: string, row: Record<string, unknown> = {}) {
   const id = await inquiry({ status, ...row })
   const offerId = await saveCardOffer(db, input(id), actor, deps)
@@ -222,7 +225,7 @@ describe('Create Link', () => {
     expect((await events(id, ['status.changed'])).map(e => `${e.from_status}→${e.to_status}`).sort()).toEqual([...steps].sort())
     expect(fakeStripe.prices.create).toHaveBeenCalledWith(expect.objectContaining({ unit_amount: nzd(330), currency: 'nzd' }))
     expect(fakeStripe.products.create).toHaveBeenCalledWith(expect.objectContaining({
-      name: 'Deposit — fishing trip with Josh Test FA-A.26', description: 'Full day · 2 anglers · 10 Feb 2027',
+      name: 'Guided fishing trip in New Zealand — 10 Feb 2027', description: BOOKING_FEE,
     }))
     expect((await readCardOffer(id))?.offer?.status).toBe('accepted')
   })
@@ -343,6 +346,155 @@ describe('Create Link', () => {
       .select('location, guide_id, offer_options(party_size, price_cents, currency, deposit_cents, guide_price_cents)')
       .eq('inquiry_id', id).single()
     expect(data).toEqual({ location: 'New Zealand', guide_id: josh.id, offer_options: [{ party_size: 2, price_cents: nzd(1320), currency: 'NZD', deposit_cents: nzd(330), guide_price_cents: nzd(990) }] })
+  })
+})
+
+describe('Create Link with what a person confirmed (FA-A.46)', () => {
+  const TEXT = { name: 'Trout fishing in Southland — 10 Feb 2027', description: 'Two days on the river.' }
+  /** The amounts and the text on the screen of the offer as it stands, with what the person changed. */
+  async function terms(id: string, over: Partial<LinkTerms> = {}): Promise<LinkTerms> {
+    const offer = (await readCardOffer(id))?.offer
+    return { seen: offer?.stamp ?? '', guideCents: offer?.guideCents ?? 0, depositCents: offer?.depositCents ?? 0, clientCents: offer?.clientCents ?? 0, ...TEXT, ...over }
+  }
+  const linkIdOf = async (id: string) => (await row(id))?.deposit_payment_link_id
+  const stripeUntouched = () => {
+    for (const call of [fakeStripe.products.create, fakeStripe.prices.create, fakeStripe.paymentLinks.create, fakeStripe.paymentLinks.update, productUpdate]) expect(call).not.toHaveBeenCalled()
+  }
+
+  it('drafting, editing and opening the step call no Stripe; the step starts from the offer', async () => {
+    const { id, offerId } = await offerFor('offer_presented')
+    await saveCardOffer(db, input(id, { isNew: false, expectedOfferId: offerId, dateTo: '2027-02-12' }), actor, deps)
+    expect((await readCardOffer(id))?.linkText).toEqual({ name: 'Guided fishing trip in New Zealand — 10–12 Feb 2027', description: BOOKING_FEE })
+    stripeUntouched()
+  })
+
+  it('without dates the name stands alone; without a country too', async () => {
+    const id = await inquiry({ status: 'offer_presented' })
+    await saveCardOffer(db, input(id, { dateFrom: null, dateTo: null }), actor, deps)
+    expect((await readCardOffer(id))?.linkText.name).toBe('Guided fishing trip in New Zealand')
+    const nowhere = await inquiry({ status: 'offer_presented', trip_country: null })
+    await saveCardOffer(db, input(nowhere), actor, deps)
+    expect((await readCardOffer(nowhere))?.linkText.name).toBe('Guided fishing trip — 10 Feb 2027')
+  })
+
+  it('the product has exactly the text of the form, the price the rounded deposit; the amounts are saved with their events', async () => {
+    const { id, offerId } = await offerFor('offer_presented')
+    const result = await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id, { depositCents: nzd(350), clientCents: nzd(1340) }) }, linkDeps)
+    expect(result).toMatchObject({ success: true })
+    expect(fakeStripe.products.create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(TEXT))
+    expect(fakeStripe.prices.create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ unit_amount: nzd(350), currency: 'nzd' }))
+    expect(await amounts(id)).toEqual({ client: nzd(1340), deposit: nzd(350), guide: nzd(990) })
+    expect(await row(id)).toMatchObject({ deposit_amount_cents: nzd(350), deposit_currency: 'NZD', status: 'awaiting_payment' })
+    expect((await events(id, ['offer.updated'])).map(e => e.actor_id)).toEqual([STAFF])
+    expect(await events(id, ['deposit.amount_set'])).toHaveLength(2)
+  })
+
+  it('a change of the text alone keeps the address and updates the product; the step then opens with it', async () => {
+    const { id, offerId } = await offerFor('offer_presented')
+    const first = await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id) }, linkDeps)
+    const text = { name: 'Another name', description: 'Another description.' }
+    const second = await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id, text) }, linkDeps)
+    expect(second.success && first.success && second.url === first.url).toBe(true)
+    expect(productUpdate).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^prod_/), text)
+    expect(stripeCalls.created).toHaveLength(1)
+    expect(stripeCalls.off).toEqual([])
+    expect((await readCardOffer(id))?.linkText).toEqual(text)
+  })
+
+  it('the client price and the guide\'s amount moved together: same deposit, same link', async () => {
+    const { id, offerId } = await offerFor('offer_presented')
+    await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id) }, linkDeps)
+    const before = await linkIdOf(id)
+    expect(await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id, { guideCents: nzd(1000), clientCents: nzd(1330) }) }, linkDeps)).toMatchObject({ success: true })
+    expect(await linkIdOf(id)).toBe(before)
+    expect(await amounts(id)).toEqual({ client: nzd(1330), deposit: nzd(330), guide: nzd(1000) })
+  })
+
+  it('a change of the amount switches the old link off before a new one is made', async () => {
+    const { id, offerId } = await offerFor('offer_presented')
+    await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id) }, linkDeps)
+    const old = await linkIdOf(id)
+    const result = await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id, { depositCents: nzd(350), clientCents: nzd(1340) }) }, linkDeps)
+    expect(result).toMatchObject({ success: true })
+    expect(stripeCalls.off).toEqual([old])
+    expect(fakeStripe.paymentLinks.update.mock.invocationCallOrder[0]).toBeLessThan(fakeStripe.paymentLinks.create.mock.invocationCallOrder[1])
+    expect(await linkIdOf(id)).toBe(stripeCalls.created[1])
+  })
+
+  it('RED: the old link cannot be switched off → nothing is saved and it stays', async () => {
+    const { id, offerId } = await offerFor('offer_presented')
+    await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id) }, linkDeps)
+    const before = { row: await row(id), amounts: await amounts(id), events: (await events(id)).length }
+    fakeStripe.paymentLinks.update.mockRejectedValueOnce(new Error('stripe down'))
+    const result = await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id, { depositCents: nzd(350), clientCents: nzd(1340) }) }, linkDeps)
+    expect(result).toMatchObject({ success: false, error: expect.stringMatching(/could not be switched off/) })
+    expect({ row: await row(id), amounts: await amounts(id), events: (await events(id)).length }).toEqual(before)
+    expect(stripeCalls.created).toHaveLength(1)
+  })
+
+  it.each<[string, Partial<LinkTerms>, RegExp]>([
+    ['no deposit left', { depositCents: 0, clientCents: nzd(990) }, /deposit is left/],
+    ['a negative deposit', { depositCents: nzd(-90), clientCents: nzd(900) }, /deposit is left/],
+    ['amounts that do not add up', { clientCents: nzd(1320) + 1 }, /add up/],
+    ['an empty name', { name: '  ' }, /name is required/],
+    ['a description that is too long', { description: 'x'.repeat(251) }, /limit is 250/],
+    ['an offer changed since it was seen', { seen: 'an older state' }, /changed in the meantime/],
+  ])('RED: %s is refused: no Stripe call, nothing written', async (_name, over, message) => {
+    const { id, offerId } = await offerFor('offer_presented')
+    const before = { row: await row(id), amounts: await amounts(id), events: (await events(id)).length }
+    const result = await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id, over) }, linkDeps)
+    expect(result).toMatchObject({ success: false, error: expect.stringMatching(message) })
+    stripeUntouched()
+    expect({ row: await row(id), amounts: await amounts(id), events: (await events(id)).length }).toEqual(before)
+  })
+
+  it('hand-set amounts survive an edit of the dates and are computed again after a change of the days', async () => {
+    const { id, offerId } = await offerFor('offer_presented')
+    await createCardLink(db, { inquiryId: id, offerId, actor, terms: await terms(id, { guideCents: nzd(1000), depositCents: nzd(350), clientCents: nzd(1350) }) }, linkDeps)
+    const link = await linkIdOf(id)
+    const edit = (over: Partial<SaveOfferInput>) => saveCardOffer(db, input(id, { isNew: false, expectedOfferId: offerId, ...over }), actor, deps)
+    await edit({ dateFrom: '2027-02-20', dateTo: '2027-02-20' })
+    expect(await amounts(id)).toEqual({ client: nzd(1350), deposit: nzd(350), guide: nzd(1000) })
+    expect(await linkIdOf(id)).toBe(link)
+    // A typed client price keeps the guide's amount set by hand.
+    await edit({ clientPrice: '1,400' })
+    expect(await amounts(id)).toEqual({ client: nzd(1400), deposit: nzd(400), guide: nzd(1000) })
+    await edit({ days: 2, dateTo: '2027-02-11' })
+    expect(await amounts(id)).toEqual({ client: nzd(2640), deposit: nzd(660), guide: nzd(1980) })
+  })
+
+  it('the card says when an edit would keep amounts the price list no longer gives', async () => {
+    const guide = await createTestGuide('Changed price FA-A.46')
+    cleanup.push(guide.remove)
+    const content = (name: string, price: number) => ({ name, areaId: null, currency: 'NZD', validFrom: null, validTo: null, prices: [{ anglers: 2, priceCents: nzd(price) }] })
+    const entry = await addPriceEntry({ guideId: guide.id, actorId: STAFF, entry: content('Full day', 1100) })
+    const id = await inquiry({ status: 'offer_presented' })
+    const offerId = await saveCardOffer(db, input(id, { guideId: guide.id, entryId: entry }), actor, deps)
+    const kept = async () => (await readCardOffer(id))?.kept
+    const edit = (day: string) => saveCardOffer(db, input(id, { guideId: guide.id, entryId: entry, isNew: false, expectedOfferId: offerId, dateFrom: day, dateTo: day }), actor, deps)
+    expect(await kept()).toBeNull()
+
+    // Corrected as in the panel: each correction is a new entry. A new name alone changes no amount.
+    const renamed = await correctPriceEntry({ guideId: guide.id, entryId: entry, actorId: STAFF, entry: content('Full day, river', 1100) })
+    expect(await kept()).toBeNull()
+    const dearer = await correctPriceEntry({ guideId: guide.id, entryId: renamed, actorId: STAFF, entry: content('Full day, river', 1200) })
+    expect(await kept()).toEqual({ listed: { clientCents: nzd(1440), guideCents: nzd(1080), currency: 'NZD' } })
+    await edit('2027-02-20')
+    expect(await amounts(id)).toEqual({ client: nzd(1320), deposit: nzd(330), guide: nzd(990) })
+
+    await withdrawPriceEntry(dearer, STAFF)
+    expect(await kept()).toEqual({ listed: null })
+    await edit('2027-02-21')
+    expect(await amounts(id)).toEqual({ client: nzd(1320), deposit: nzd(330), guide: nzd(990) })
+  })
+
+  it('a typed price stays through an edit of the dates, and is asked for again when the anglers change', async () => {
+    const id = await inquiry({ status: 'offer_presented' })
+    const typed = (text: string) => ({ entryId: null, typedPrice: { text, currency: 'NZD', label: '' }, days: 3 })
+    const offerId = await saveCardOffer(db, input(id, typed('3300')), actor, deps)
+    await saveCardOffer(db, input(id, { ...typed(''), isNew: false, expectedOfferId: offerId, dateFrom: '2027-03-01', dateTo: '2027-03-03' }), actor, deps)
+    expect(await amounts(id)).toEqual({ client: nzd(3960), deposit: nzd(990), guide: nzd(2970) })
+    await expect(saveCardOffer(db, input(id, { ...typed(''), isNew: false, expectedOfferId: offerId, anglers: 1 }), actor, deps)).rejects.toThrow(/Enter the guide's price/)
   })
 })
 

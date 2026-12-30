@@ -7,7 +7,9 @@
  *   { step: 'draft', inquiryId, channel, hint }            → { draftId, text }
  *   { step: 'send', inquiryId, channel, draftId, body,
  *     attachmentPaths?, offerFileId?,
- *     written?, afterTrip? }                               → { messageId } | { messageId: null, error, draftId }
+ *     written?, afterTrip?, fromPhone? }                   → { messageId } | { messageId: null, error, draftId }
+ *
+ * `fromPhone` (also on a draft, FA-A.46): the SMS goes from the person's own phone, here it is only saved.
  *
  * The rules (+1 only, configured, one send per draft) are @fa/core's; this route only passes them on.
  * Refusals come back as { error } for a person; nothing internal is said.

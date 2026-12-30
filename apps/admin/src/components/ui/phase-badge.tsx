@@ -13,12 +13,15 @@ const LOOK: Record<string, { wash: string; dot: string }> = {
 }
 const GREY = { wash: 'bg-wash', dot: 'bg-faint' }
 
+/** The colour of a phase, for a dot. */
+export const phaseDot = (phase: string) => (LOOK[phase] ?? GREY).dot
+
 /** The phase of an inquiry, in its colour, with its name. */
 export function PhaseBadge({ phase }: { phase: string }) {
-  const look = LOOK[phase] ?? GREY
+  const { wash } = LOOK[phase] ?? GREY
   return (
-    <span data-phase={phase} className={`inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 text-xs font-medium text-primary ${look.wash}`}>
-      <i aria-hidden className={`size-2 flex-none rounded-full ${look.dot}`} />
+    <span data-phase={phase} className={`inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 text-xs font-medium text-primary ${wash}`}>
+      <i aria-hidden className={`size-2 flex-none rounded-full ${phaseDot(phase)}`} />
       {(STATUS_LABELS as Record<string, string>)[phase] ?? phase}
     </span>
   )

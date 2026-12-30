@@ -7,7 +7,7 @@ import { countryCode } from '@fa/db/shared/countries'
 import { pickTab, tabHref } from '@/components/ui/tabs'
 
 /** The tabs of the list; the first one is the bare address. */
-export const LIST_TABS = ['today', 'active', 'waiting', 'postponed', 'closed'] as const
+export const LIST_TABS = ['today', 'active', 'waiting', 'postponed', 'closed', 'calendar'] as const
 export type ListTab = (typeof LIST_TABS)[number]
 
 export interface InquiryFilters {
@@ -16,6 +16,8 @@ export interface InquiryFilters {
   phase:   string
   country: string
   unread:  boolean
+  /** 'YYYY-MM-DD', the day open in the calendar. */
+  day?:    string
 }
 
 type Address = { get(name: string): string | null } | null
@@ -26,31 +28,38 @@ type Address = { get(name: string): string | null } | null
  */
 export function readFilters(address: Address, countries: string[]): InquiryFilters {
   const read = (name: string) => address?.get(name) ?? ''
+  const tab = pickTab(read('tab') || (read('waiting') === '1' ? 'waiting' : ''), LIST_TABS)
   return {
-    tab:     pickTab(read('tab') || (read('waiting') === '1' ? 'waiting' : ''), LIST_TABS),
+    tab,
     q:       read('q'),
     phase:   isInquiryStatus(read('phase')) ? read('phase') : '',
     country: countries.includes(read('country')) ? read('country') : '',
     unread:  read('unread') === '1',
+    ...(tab === 'calendar' && isDay(read('day')) ? { day: read('day') } : {}),
   }
 }
+
+const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text)
 
 /** What every tab of the list keeps in its address. */
 export const keptOf = ({ q, phase, country, unread }: InquiryFilters) => ({ q, phase, country, unread: unread ? '1' : '' })
 
-export const addressOf = (filters: InquiryFilters) => tabHref('/inquiries', filters.tab, LIST_TABS[0], keptOf(filters))
+/** The calendar's address has the open day too, so the way back from a card returns to it. */
+const inAddress = (filters: InquiryFilters) => ({ ...keptOf(filters), day: filters.tab === 'calendar' ? filters.day ?? '' : '' })
+
+export const addressOf = (filters: InquiryFilters) => tabHref('/inquiries', filters.tab, LIST_TABS[0], inAddress(filters))
 
 /**
  * The card carries the tab and the filters of the list it was opened from, so the way back has them too.
  * The list's tab travels as `list`: on the card `tab` is the card's own.
  */
 export function cardAddressOf(id: string, filters: InquiryFilters): string {
-  const query = new URLSearchParams(Object.entries({ list: filters.tab === LIST_TABS[0] ? '' : filters.tab, ...keptOf(filters) }).filter(([, value]) => value !== ''))
+  const query = new URLSearchParams(Object.entries({ list: filters.tab === LIST_TABS[0] ? '' : filters.tab, ...inAddress(filters) }).filter(([, value]) => value !== ''))
   return query.size === 0 ? `/inquiries/${id}` : `/inquiries/${id}?${query}`
 }
 
 type Query = Record<string, string | string[] | undefined>
-const CARRIED = ['list', 'q', 'phase', 'country', 'unread', 'waiting']
+const CARRIED = ['list', 'q', 'phase', 'country', 'unread', 'waiting', 'day']
 
 /** The part of a card's address that the card's own tabs have to keep. */
 export function carriedOf(query: Query): Record<string, string> {
@@ -74,7 +83,7 @@ export function countriesOf(items: InquiryListItem[]): string[] {
 
 /**
  * What matches the filters, tab by tab; the order stays. "Active" is every open one, those of "Dziś" too;
- * "Waiting for us" takes them from anywhere.
+ * "Waiting for us" takes them from anywhere, the calendar every one whose client asked for dates.
  */
 export function filterInquiries(items: InquiryListItem[], filters: InquiryFilters): Record<ListTab, InquiryListItem[]> {
   const q = filters.q.trim().toLowerCase()
@@ -89,7 +98,15 @@ export function filterInquiries(items: InquiryListItem[], filters: InquiryFilter
     waiting:   matching.filter(i => i.waitingForUs),
     postponed: matching.filter(i => i.section === 'postponed'),
     closed:    matching.filter(i => i.section === 'closed'),
+    calendar:  matching.filter(i => i.requestedDates.length > 0),
   }
+}
+
+/** The inquiries of each requested day; one that asked for five days stands on all five. */
+export function inquiriesByDay(items: InquiryListItem[]): Map<string, InquiryListItem[]> {
+  const days = new Map<string, InquiryListItem[]>()
+  for (const item of items) for (const date of item.requestedDates) days.set(date, [...(days.get(date) ?? []), item])
+  return days
 }
 
 const daysText = (days: number) => `${days} ${days === 1 ? 'dzień' : 'dni'}`

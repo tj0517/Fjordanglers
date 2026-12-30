@@ -16,6 +16,7 @@
 import { useEffect, useRef } from 'react'
 import { geoDistance, geoOrthographic, geoPath } from 'd3-geo'
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
+import { placeLabels, type Label } from './globe-labels'
 
 /** A place the globe can turn to: a hub on the home page, a country on /trips. */
 export type GlobePlace = {
@@ -50,6 +51,8 @@ type GlobeState = {
   selected:  string | null
   /** What can be clicked in the last frame, in the canvas's own CSS pixels. */
   hits:      Hit[]
+  /** How far each name is moved off its place now, in CSS pixels; it eases to where it should be. */
+  shifts:    Map<string, number>
 }
 
 type Hit = { slug: string; x: number; y: number; w: number; h: number }
@@ -88,7 +91,7 @@ export function GlobeCanvas({
 }: { destinations: readonly GlobePlace[]; selected: string | null; onPick?: (slug: string) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const state = useRef<GlobeState>({
-    rot: [20, -58, 0], world: null, drag: null, anim: null, idleUntil: 0, last: 0, radius: 600, selected, hits: [],
+    rot: [20, -58, 0], world: null, drag: null, anim: null, idleUntil: 0, last: 0, radius: 600, selected, hits: [], shifts: new Map(),
   })
 
   // Load the outlines, then draw every frame.
@@ -173,18 +176,6 @@ export function GlobeCanvas({
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.lineJoin = 'round'
-      const label = (slug: string, txt: string, ll: [number, number]) => {
-        if (geoDistance(ll, center) > 1.3) return
-        const xy = proj(ll)
-        if (xy == null || xy[1] > h - 60) return
-        ctx.font = '600 15px "DM Sans", system-ui, sans-serif'
-        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
-        ctx.strokeText(txt, xy[0], xy[1])
-        ctx.fillStyle = '#0A2E4D'
-        ctx.fillText(txt, xy[0], xy[1])
-        const tw = ctx.measureText(txt).width
-        hits.push({ slug, x: xy[0] - tw / 2 - 4, y: xy[1] - 12, w: tw + 8, h: 24 })
-      }
 
       let i = 0
       for (const d of destinations) {
@@ -206,7 +197,28 @@ export function GlobeCanvas({
         }
       }
 
-      for (const d of destinations) label(d.slug, d.name, [d.center[0], d.center[1] + (d.center[1] > 0 ? 2.2 : -2.2)])
+      ctx.font = '600 15px "DM Sans", system-ui, sans-serif'
+      const labels = destinations.flatMap((d): Label[] => {
+        const ll: [number, number] = [d.center[0], d.center[1] + (d.center[1] > 0 ? 2.2 : -2.2)]
+        const xy = geoDistance(ll, center) > 1.3 ? null : proj(ll)
+        return xy == null || xy[1] > h - 60 ? [] : [{ slug: d.slug, x: xy[0], y: xy[1], w: ctx.measureText(d.name).width + 8, h: 24 }]
+      })
+      // The selected name keeps its place, the others make room.
+      const order = [...labels].sort((a, b) => Number(b.slug === s.selected) - Number(a.slug === s.selected))
+      const shifts = new Map<string, number>()
+      for (const at of placeLabels(order)) {
+        const own = labels.find(l => l.slug === at.slug)!
+        const before = s.shifts.get(at.slug)
+        const shift = before == null || reduceMotion ? at.y - own.y : before + (at.y - own.y - before) * Math.min(1, dt / 120)
+        shifts.set(at.slug, shift)
+        const y = own.y + shift, txt = destinations.find(d => d.slug === at.slug)!.name
+        ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+        ctx.strokeText(txt, at.x, y)
+        ctx.fillStyle = '#0A2E4D'
+        ctx.fillText(txt, at.x, y)
+        hits.push({ slug: at.slug, x: at.x - at.w / 2, y: y - at.h / 2, w: at.w, h: at.h })
+      }
+      s.shifts = shifts
       s.hits = hits
 
       const edge = ctx.createRadialGradient(cx, cy, R * 0.75, cx, cy, R)

@@ -23,7 +23,7 @@ vi.mock('@fa/core/offers/card-offer', async (original) => {
 vi.mock('@fa/core/eur-rate', () => ({ fetchEurRateOn: async () => 1.8 }))
 
 import { env } from '@fa/db/env'
-import { saveCardOffer } from '@fa/core/offers/card-offer'
+import { readCardOffer, saveCardOffer } from '@fa/core/offers/card-offer'
 import { POST as createLink } from './route'
 import { POST as readDraft } from '../offer-draft-read/route'
 
@@ -59,6 +59,7 @@ const request = (path: string, body: unknown, authorization: string | null = `Be
 const link = (body: unknown, auth?: string | null) => createLink(request('/api/deposit-link-create', body, auth))
 const draft = (body: unknown, auth?: string | null) => readDraft(request('/api/offer-draft-read', body, auth))
 const good = () => ({ inquiryId: inquiries.ids[0], offerId, actorId: STAFF })
+const TERMS = { seen: '', guideCents: 99_000, depositCents: 35_000, clientCents: 134_000, name: 'Trout fishing', description: 'Two days.' }
 const stateOf = async () => {
   const { data: row } = await db.from('inquiries').select('*').eq('id', inquiries.ids[0]).single()
   const { data: events } = await db.from('inquiry_events').select('id').eq('inquiry_id', inquiries.ids[0])
@@ -86,6 +87,8 @@ describe('RED: refused, with no link, no AI call and no write', () => {
     ['not JSON', () => 'hello'],
     ['an amount added to the request', () => ({ ...good(), amountCents: 1 })],
     ['a currency added to the request', () => ({ ...good(), currency: 'EUR' })],
+    ['an amount that is not whole cents', () => ({ ...good(), terms: { ...TERMS, depositCents: 1.5 } })],
+    ['a field nobody knows in what was confirmed', () => ({ ...good(), terms: { ...TERMS, currency: 'EUR' } })],
     ['no person', () => ({ inquiryId: inquiries.ids[0], offerId })],
   ])('%s → 400', async (_name, body) => {
     const before = await stateOf()
@@ -108,7 +111,17 @@ it('reads the conversation and answers with facts, never an amount', async () =>
   expect([response.status, await response.json()]).toEqual([200, { facts: { guideId: null, entryId: null, anglers: 2, days: 1, dateFrom: '2027-02-10', dateTo: null } }])
 })
 
-it('creates the link of the saved offer, for its saved amount, as the person', async () => {
+it('RED: confirmed amounts that leave no deposit, or for an offer that changed → 422, no link, no write', async () => {
+  const seen = (await readCardOffer(inquiries.ids[0]))?.offer?.stamp ?? ''
+  const before = await stateOf()
+  for (const terms of [{ ...TERMS, seen, depositCents: 0, clientCents: 99_000 }, { ...TERMS, seen: 'older' }]) {
+    expect((await link({ ...good(), terms })).status).toBe(422)
+  }
+  expect(h.linkCreate).not.toHaveBeenCalled()
+  expect(await stateOf()).toEqual(before)
+})
+
+it('the panel from before FA-A.46 sends no terms: creates the link of the saved offer, for its saved amount, as the person', async () => {
   const response = await link(good())
   expect([response.status, await response.json()]).toEqual([200, { url: 'https://buy.stripe.test/faa26route' }])
   const { data: sent } = await db.from('inquiry_events').select('actor_id, payload').eq('inquiry_id', inquiries.ids[0]).eq('type', 'payment.link_sent')
@@ -123,4 +136,13 @@ it('a client without an e-mail (FA-A.37): the link is created, no message is dra
   const response = await link(good())
   expect([response.status, await response.json()]).toMatchObject([200, { url: 'https://buy.stripe.test/faa26route' }])
   expect((await db.from('messages').select('id', { count: 'exact', head: true }).eq('inquiry_id', inquiries.ids[0])).count).toBe(drafts)
+})
+
+it('what a person confirmed: the amounts are saved and the client gets a link for the new deposit', async () => {
+  h.linkCreate.mockResolvedValue({ id: 'plink_faa46route', url: 'https://buy.stripe.test/faa46route' })
+  const seen = (await readCardOffer(inquiries.ids[0]))?.offer?.stamp ?? ''
+  const response = await link({ ...good(), terms: { ...TERMS, seen } })
+  expect([response.status, await response.json()]).toMatchObject([200, { url: 'https://buy.stripe.test/faa46route' }])
+  expect((await stateOf()).row).toMatchObject({ deposit_amount_cents: 35_000, deposit_payment_link_id: 'plink_faa46route' })
+  expect((await readCardOffer(inquiries.ids[0]))?.linkText).toEqual({ name: 'Trout fishing', description: 'Two days.' })
 })

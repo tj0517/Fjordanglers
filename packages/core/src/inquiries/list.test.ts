@@ -55,6 +55,16 @@ describe('order', () => {
   })
 })
 
+it('the requested dates, each once and in order, and the name of the trip page (FA-A.46)', async () => {
+  const { data: page } = await createServiceClient().from('experience_pages').select('id, experience_name').limit(1).single()
+  const { of } = await listed(
+    { row: { requested_dates: ['2027-02-12', '2027-02-10', '2027-02-12'], experience_page_id: page?.id } },
+    { row: { requested_dates: null } },
+  )
+  expect([of(0).requestedDates, of(0).tripTitle]).toEqual([['2027-02-10', '2027-02-12'], page?.experience_name])
+  expect([of(1).requestedDates, of(1).tripTitle]).toEqual([[], null])
+})
+
 describe('order of the sections', () => {
   const postponed = (postponed_until: string, hour: number, over = {}): TestInquiry => ({
     row: { status: 'postponed', postponed_from: 'qualifying', postponed_until, ...over }, messages: [client(hour)],
@@ -177,7 +187,7 @@ it('phases: handed_over is Paid, sections, postponed facts, the summary; only fi
   expect([of(0).nextStep, of(3).nextStep]).toEqual([null, null])   // nothing written by the AI; an empty next step
   expect(Object.keys(of(2)).sort()).toEqual([
     'clientWrote', 'country', 'email', 'followUp', 'id', 'lastActivityAt', 'lastMessage', 'missing', 'name', 'newsAt', 'nextStep', 'partySize', 'phase',
-    'postponedUntil', 'section', 'silence', 'summary', 'tripLength', 'unread', 'waitingForUs',
+    'postponedUntil', 'requestedDates', 'section', 'silence', 'summary', 'tripLength', 'tripTitle', 'unread', 'waitingForUs',
   ])
 })
 

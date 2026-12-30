@@ -42,7 +42,7 @@ vi.mock('@fa/db/server', () => ({
 }))
 vi.mock('@fa/db/queries', () => ({
   getActiveDestinationCountries: async () => [],
-  withOfferPaths: async (pages: { slug: string }[]) => pages.map(p => ({ ...p, path: `/experiences/${p.slug}` })),
+  withOfferCards: async (pages: { slug: string }[]) => pages.map(p => ({ ...p, path: `/experiences/${p.slug}` })),
 }))
 vi.mock('@fa/db/landing-queries', () => ({
   getLandingPageCard: async (hubSlug: string, slug: string | null) => state.cards[slug == null ? hubSlug : `${hubSlug}/${slug}`] ?? null,

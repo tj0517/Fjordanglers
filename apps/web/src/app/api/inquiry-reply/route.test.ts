@@ -89,3 +89,24 @@ describe('the SMS option', () => {
     expect(await options(0)).toEqual({ sms: { ok: false, reason: 'not_configured', text: 'SMS is not set up yet (no Twilio account).' } })
   })
 })
+
+describe('SMS from my phone (FA-A.46)', () => {
+  const send = (over: object = {}) => ({ step: 'send', actorId: STAFF, inquiryId: made.ids[1], channel: 'sms', draftId: crypto.randomUUID(), body: 'Hi & bye', written: true, fromPhone: true, ...over })
+  const stored = async () => (await db.from('messages').select('body, status').eq('inquiry_id', made.ids[1]).eq('body', 'Hi & bye')).data
+
+  it('RED: no secret, an angler → nothing stored', async () => {
+    expect((await call(send(), null)).status).toBe(401)
+    expect((await call(send({ actorId: ANGLER }))).status).toBe(403)
+    expect((await call(send({ fromPhone: 'yes' }))).status).toBe(400)
+    expect(await stored()).toEqual([])
+  })
+  it('a +48 client without Twilio: saved as sent; no phone → refused with the reason', async () => {
+    env.TWILIO_AUTH_TOKEN = undefined
+    const input = send()
+    const res = await call(input)
+    expect([res.status, await res.json()]).toEqual([200, { messageId: input.draftId }])
+    expect(await stored()).toEqual([{ body: 'Hi & bye', status: 'sent' }])
+    const refused = await call(send({ inquiryId: made.ids[2] }))
+    expect([refused.status, await refused.json()]).toEqual([409, { error: 'The client has no phone number.' }])
+  })
+})

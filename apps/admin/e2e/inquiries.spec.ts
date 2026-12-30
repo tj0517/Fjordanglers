@@ -68,6 +68,57 @@ test('search and filters narrow every tab and stay in the address', async ({ pag
   await expect(page.getByText('No inquiries')).toBeVisible()
 })
 
+test('the calendar (FA-A.46): each requested date, filters, the day, to the card and back', async ({ page }) => {
+  const made = await createTestInquiries([
+    { row: { angler_name: `${tag} Dates`, status: 'waiting_guide', trip_country: 'Chile', party_size: 3, requested_dates: ['2031-03-10', '2031-03-12', '2031-04-02'] } },
+    { row: { angler_name: `${tag} Other`, status: 'lost', requested_dates: ['2031-03-12'] } },
+  ])
+  try {
+    const day = (date: string) => page.locator(`[data-date="${date}"]`)
+    const dots = (date: string) => day(date).locator('[data-dot]')
+    const rows = page.getByRole('region', { name: 'Inquiries of the day' }).locator('[data-inquiry]')
+    await page.goto(`/inquiries?q=${encodeURIComponent(tag)}`)
+    await tab(page, 'calendar').click()
+    // From this month to March 2031 with the arrows would be long: the day is in the address.
+    await page.goto(`/inquiries?tab=calendar&q=${encodeURIComponent(tag)}&day=2031-03-01`)
+    await expect(page.getByRole('heading', { name: 'March 2031', exact: true })).toBeVisible()
+    await expect(dots('2031-03-10')).toHaveCount(1)
+    await expect(dots('2031-03-12')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Next month' }).click()
+    await expect(dots('2031-04-02')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Previous month' }).click()
+
+    await day('2031-03-10').click()
+    await expect(rows).toHaveCount(1)
+    for (const text of [`${tag} Dates`, 'Waiting guide', '3 anglers', '10 Mar 2031', '12 Mar 2031', '2 Apr 2031']) await expect(rows).toContainText(text)
+    await expect(day('2031-03-12')).toHaveAttribute('data-state', 'also')
+
+    await page.getByLabel('Phase').selectOption('Lost')
+    await expect(dots('2031-03-10')).toHaveCount(0)
+    await expect(dots('2031-03-12')).toHaveCount(1)
+    await page.getByLabel('Phase').selectOption('')
+    await page.getByLabel('Country').selectOption('Chile')
+    await expect(dots('2031-03-12')).toHaveCount(1)
+
+    for (const back of [() => page.goBack(), () => page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Inquiries' }).click()]) {
+      await rows.first().getByRole('link').click()
+      await page.waitForURL(`**/inquiries/${made.ids[0]}?**`)
+      await expect(page.getByRole('heading', { name: `${tag} Dates` })).toBeVisible()
+      await back()
+      await expect(tab(page, 'calendar')).toHaveAttribute('aria-current', 'page')
+      await expect(day('2031-03-10')).toHaveAttribute('data-state', 'open')
+      await expect(page.getByLabel('Country')).toHaveValue('Chile')
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await day('2031-03-12').click()
+    await expect(rows).toHaveCount(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  } finally {
+    await made.remove()
+  }
+})
+
 test.describe('the card', () => {
   const STAFF_ID = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
   const row = (page: Page, index: number) => page.locator(`[data-inquiry="${inquiries.ids[index]}"]`)
@@ -162,20 +213,58 @@ test.describe('the card', () => {
 
   test('Ask guide (FA-A.27): a request from the card → one request, Waiting guide, guide.request_sent with the person', async ({ page }, info) => {
     const josh = await createTestGuide(`Josh E2E ${info.workerIndex}-${Date.now()}`)
+    const mia = await createTestGuide(`Mia E2E ${info.workerIndex}-${Date.now()}`)
+    await createServiceClient().from('guide_unavailable_dates').insert([['2027-02-10', 'manual'], ['2027-02-12', 'manual'], ['2027-03-03', 'calendar']].map(([date, source]) => ({ guide_id: josh.id, date, source }))).throwOnError()
     try {
       const id = inquiries.ids[0]
       await page.goto(`/inquiries/${id}?tab=offer`)
       const ask = page.getByRole('region', { name: 'Ask guide' })
       await ask.getByRole('button', { name: 'Ask guide' }).click()
-      await ask.getByLabel('Guide').selectOption({ label: josh.name })
+      await expect(ask).toContainText('No guide asked yet.')
+      // By keyboard: part of the name, the arrows, Enter; Escape closes without a choice.
+      const picker = ask.getByRole('combobox', { name: 'Guide' })
+      await picker.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(ask.getByRole('listbox')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(ask.getByRole('listbox')).toBeHidden()
+      await page.keyboard.type('no such guide')
+      await expect(ask.getByRole('listbox')).toContainText('No guide with this name.')
+      await page.keyboard.press('Escape')
+      await page.keyboard.type(mia.name.toLowerCase())
+      await expect(ask.getByRole('option')).toHaveCount(1)
+      await page.keyboard.press('Enter')
+      await expect(picker).toHaveValue(mia.name)
+      // Mia has nothing: a sentence, not an empty month.
+      const miaDays = ask.getByRole('region', { name: `Calendar of ${mia.name}` })
+      await expect(miaDays).toContainText('has no connected calendar and no blocked days. It is not known when they are free.')
+      await expect(miaDays.locator('[data-month]')).toHaveCount(0)
+
       await ask.getByRole('button', { name: 'Add date' }).click()
       await ask.getByLabel('Date 1', { exact: true }).fill('2027-02-10')
+      await picker.click()
+      await page.keyboard.type(josh.name)
+      await ask.getByRole('option', { name: josh.name }).click()
+      const days = ask.getByRole('region', { name: `Calendar of ${josh.name}` })
+      await expect(days.getByRole('heading', { name: 'February 2027' })).toBeVisible()
+      await expect(days.locator('[data-date="2027-02-10"]')).toHaveAttribute('data-state', 'conflict')
+      await expect(days.locator('[data-date="2027-02-12"]')).toHaveAttribute('data-state', 'blocked')
+      await days.getByRole('button', { name: 'Next month' }).click()
+      await expect(days.getByRole('heading', { name: 'March 2027' })).toBeVisible()
+      await expect(days.locator('[data-date="2027-03-03"]')).toHaveAttribute('data-state', 'calendar')
       // Josh has no WhatsApp number: only the app.
       await expect(ask.getByRole('radio', { name: 'WhatsApp link (from my phone)' })).toBeDisabled()
       await ask.getByRole('button', { name: 'Send' }).click()
 
       await expect(ask.getByLabel('Request link')).toHaveValue(/\/r\/[A-Za-z0-9_-]{43}$/)
       await expect(page.getByLabel('Phase:')).toHaveValue('waiting_guide')
+      // Who was asked and when, in the section and in the header, also after a reload (FA-A.46).
+      const trace = new RegExp(`Request sent to ${josh.name} .*\\d\\d:\\d\\d · through the app · waiting`)
+      await page.reload()
+      await expect(ask.getByRole('list', { name: 'Requests to guides' })).toContainText(trace)
+      await expect(page.locator('[data-latest-request]')).toContainText(trace)
+      await page.goto(`/inquiries/${id}`)
+      await expect(page.locator('[data-latest-request]')).toContainText(trace)
       await page.goto(`/inquiries/${id}?tab=history`)
       await expect(page.getByRole('table', { name: 'History' })).toContainText('Request sent to Josh')
 
@@ -196,6 +285,7 @@ test.describe('the card', () => {
       await page.goto('about:blank')
       await inquiries.remove()
       await josh.remove()
+      await mia.remove()
     }
   })
 

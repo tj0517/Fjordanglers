@@ -9,7 +9,8 @@ import { createServiceClient } from '@fa/db/server'
 import { createTestInquiries } from '@fa/db/testing/inquiries'
 import type { ChannelConfig } from '../channels/config'
 import { smsAdapter, SmsRefusedError, usCanadaNumber } from '../channels/sms'
-import { CardReplyError, cardSmsOption, draftCardReply, sendCardReply } from './card-reply'
+import { phoneSmsOption } from '../channels/phone-sms'
+import { CardReplyError, CardSendInput, cardSmsOption, draftCardReply, sendCardReply } from './card-reply'
 import { sendMessage } from './send'
 
 const db = createServiceClient()
@@ -216,5 +217,84 @@ describe('cardSmsOption — what the card may offer for SMS', () => {
     expect(await cardSmsOption(db, us, channels({ authToken: undefined }))).toEqual({ ok: false, reason: 'not_configured', text: 'SMS is not set up yet (no Twilio account).' })
     expect(await cardSmsOption(db, 'a2400000-0000-4000-8000-00000000dead', channels())).toBeNull()
     expect(providerCalls).not.toHaveBeenCalled()
+  })
+})
+
+describe('SMS from my phone (FA-A.46)', () => {
+  const NO_TWILIO = { accountSid: undefined, authToken: undefined, from: undefined }
+  const byPhone = (id: string, over: object = {}) => ({ inquiryId: id, channel: 'sms' as const, draftId: randomUUID(), body: 'Hi Jo & Sam,\n10–12 Feb is free 🎣', written: true as const, fromPhone: true as const, ...over })
+  const rows = async (id: string) => (await db.from('messages').select('id, channel, status, body, drafted_by, direction, counterpart, external_id').eq('inquiry_id', id)).data
+  const sentEvents = async (id: string) => (await db.from('inquiry_events').select('actor_id, channel, message_id, payload').eq('inquiry_id', id).eq('type', 'message.sent')).data
+  /** The database, except that no event can be written. */
+  const withoutEvents = new Proxy(db, { get: (real, key) => key !== 'from' ? Reflect.get(real, key) : (table: string) =>
+    table !== 'inquiry_events' ? real.from(table as 'messages') : { insert: () => { const refused = { data: null, error: { message: 'no events today' } }; return Object.assign(Promise.resolve(refused), { select: () => ({ single: async () => refused, maybeSingle: async () => refused }) }) } } })
+
+  it('without Twilio and to a number that is not +1: saved as sent by us, marked by hand, no provider called', async () => {
+    const send = vi.spyOn(smsAdapter, 'send')
+    const id = await inquiry('+48 601 234 567')
+    const input = byPhone(id)
+    expect(await sendCardReply(db, input, ADMIN, channels(NO_TWILIO))).toEqual({ messageId: input.draftId })
+    expect(await rows(id)).toEqual([{ id: input.draftId, channel: 'sms', status: 'sent', body: input.body, drafted_by: 'admin', direction: 'outbound', counterpart: 'angler', external_id: null }])
+    expect(await sentEvents(id)).toEqual([{ actor_id: ADMIN.id, channel: 'sms', message_id: input.draftId, payload: { drafted_by: 'admin', by_hand: true } }])
+    expect(send).not.toHaveBeenCalled()
+    expect(providerCalls).not.toHaveBeenCalled()
+    send.mockRestore()
+  })
+
+  it('RED: a double click gives one message and one event; a click after a lost answer too, but another text is refused', async () => {
+    const id = await inquiry('+48 601 234 567')
+    const input = byPhone(id)
+    const send = (over: object = {}) => sendCardReply(db, { ...input, ...over }, ADMIN, channels(NO_TWILIO))
+    await Promise.allSettled([send(), send()])
+    expect(await send()).toEqual({ messageId: input.draftId })
+    await expect(send({ body: 'Something else' })).rejects.toThrow('sent already')
+    expect(await rows(id)).toHaveLength(1)
+    expect(await sentEvents(id)).toHaveLength(1)
+  })
+
+  it('RED: a message Twilio sent is not taken for one saved by hand', async () => {
+    const id = await inquiry('+14155552671')
+    const input = byPhone(id)
+    await sendCardReply(db, { ...input, fromPhone: undefined }, ADMIN, channels())
+    await expect(sendCardReply(db, input, ADMIN, channels())).rejects.toThrow('sent already')
+  })
+
+  it('a generated draft: a short SMS, sent from the phone as the AI\'s draft', async () => {
+    const id = await inquiry('+48 601 234 567')
+    const { draftId, text } = await draftCardReply(db, { inquiryId: id, channel: 'sms', hint: '', fromPhone: true }, { channels: channels(NO_TWILIO), apiKey: 'test', complete })
+    expect(prompts[0]).toContain('=== SMS ===')
+    await sendCardReply(db, { inquiryId: id, channel: 'sms', draftId, body: text, fromPhone: true }, ADMIN, channels(NO_TWILIO))
+    expect((await rows(id))?.map(m => [m.status, m.drafted_by])).toEqual([['sent', 'agent']])
+  })
+
+  it.each([[null, /no phone number/], ['601 234 567', /saved with \+/], ['1 415 555 0142', /saved with \+/], ['+12', /saved with \+/]])('RED: the number %s is refused, nothing stored', async (phone, message) => {
+    const id = await inquiry(phone)
+    await expect(sendCardReply(db, byPhone(id), ADMIN, channels())).rejects.toThrow(message)
+    expect(await rows(id)).toEqual([])
+  })
+
+  it('RED: the event cannot be written → not sent; the text is a draft again and the next click saves it', async () => {
+    const id = await inquiry('+48 601 234 567')
+    const input = byPhone(id)
+    const error = await sendCardReply(withoutEvents, input, ADMIN, channels(NO_TWILIO)).catch(e => e)
+    expect(error).toBeInstanceOf(CardReplyError)
+    expect([error.message, error.draftId]).toEqual(['Not saved, so Messages was not opened. Please try again.', input.draftId])
+    expect((await rows(id))?.map(m => m.status)).toEqual(['draft'])
+    expect(await sentEvents(id)).toEqual([])
+    await sendCardReply(db, input, ADMIN, channels(NO_TWILIO))
+    expect((await rows(id))?.map(m => m.status)).toEqual(['sent'])
+    expect(await sentEvents(id)).toHaveLength(1)
+  })
+
+  it('RED: files, an e-mail "from my phone" and a text over 1,600 characters do not pass the schema', () => {
+    const input = byPhone(randomUUID())
+    expect(CardSendInput.safeParse(input).success).toBe(true)
+    for (const bad of [{ attachmentPaths: ['a/b/c.jpg'] }, { offerFileId: randomUUID() }, { channel: 'email' }, { body: 'x'.repeat(1601) }]) {
+      expect(CardSendInput.safeParse({ ...input, ...bad }).success).toBe(false)
+    }
+  })
+
+  it('reads numbers as people save them', () => {
+    expect(['+44 (0)7911 123456', '+64 21 123 4567', ' +1 (415) 555-0142 '].map(n => phoneSmsOption(n))).toEqual(['+447911123456', '+64211234567', '+14155550142'].map(number => ({ ok: true, number })))
   })
 })
