@@ -9,6 +9,7 @@ model_approved:
 effort: high
 agent: fa-admin
 branch: feat/fa-a.46-inquiries-fixes
+pr: https://github.com/tj0517/Fjordanglers/pull/364
 depends_on: [FA-A.44]
 blocked_by_questions: []
 touches_db: false
