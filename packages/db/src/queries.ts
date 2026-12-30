@@ -500,8 +500,9 @@ export async function withOfferPaths<T extends { slug: string }>(pages: readonly
 const REDIRECT_READ_MS = 1500
 
 /**
- * The public page under a hub that the offer at /experiences/<slug> moved to, or null — for the
- * proxy's 301. `slug` is the offer's slug now or a retired one (experience_slug_aliases); a slug in use
+ * The address that the offer at /experiences/<slug> moved to, or null — for the proxy's 301: its public
+ * page under a hub, or, for a retired slug, the current address of its offer (so the ad parameters are
+ * kept, which the page's own redirect cannot do). `slug` is the offer's slug now or a retired one (experience_slug_aliases); a slug in use
  * wins over a retired one. `visible` and the offer's status are filtered here, so a signed-in admin,
  * who may read more, gets the public answer. Never cached: hiding the page stops the redirect at once.
  * Throws on a failed or slow read: the caller then serves the old page.
@@ -523,9 +524,17 @@ export async function getOfferRedirect(client: SupabaseClient<Database>, slug: s
   if (current.data != null) return `/${current.data.hub_slug}/${current.data.slug}`
   if (alias.data == null) return null
 
-  const retired = await linked().eq('experience_id', alias.data.experience_id).abortSignal(signal).maybeSingle()
-  if (retired.error != null) throw new Error(`[getOfferRedirect] ${retired.error.message}`)
-  return retired.data == null ? null : `/${retired.data.hub_slug}/${retired.data.slug}`
+  const [retired, offers] = await Promise.all([
+    linked().eq('experience_id', alias.data.experience_id).abortSignal(signal).maybeSingle(),
+    client.from('experience_pages').select('id, slug').eq('status', 'active')
+      .or(`id.eq.${alias.data.experience_id},slug.eq.${slug}`).abortSignal(signal),
+  ])
+  const unread = retired.error ?? offers.error
+  if (unread != null) throw new Error(`[getOfferRedirect] ${unread.message}`)
+  if (offers.data?.some(o => o.slug === slug)) return null
+  if (retired.data != null) return `/${retired.data.hub_slug}/${retired.data.slug}`
+  const offer = offers.data?.find(o => o.id === alias.data?.experience_id)
+  return offer == null ? null : `/experiences/${offer.slug}`
 }
 
 /**
