@@ -68,7 +68,21 @@ describe('the offer’s address', () => {
     expect(await publish(false)).toMatchObject({ success: true })
     expect(await current()).toBe(offer.path)
     expect(await getOfferRedirect(anon, offer.slug)).toBeNull()
-    expect(await getOfferRedirect(anon, alias)).toBeNull()
+    expect(await getOfferRedirect(anon, alias)).toBe(offer.path)
+  })
+
+  it('an archived offer whose slug is an alias of another offer leads there; while it is active it stays put', async () => {
+    const old = await createTestOfferPage({ title: `Archived ${tag}` })
+    try {
+      const { error } = await db.from('experience_slug_aliases').insert({ slug: old.slug, experience_id: offer.offerId })
+      expect(error).toBeNull()
+      expect(await getOfferRedirect(anon, old.slug)).toBeNull()
+      await db.from('experience_pages').update({ status: 'archived' }).eq('id', old.offerId)
+      expect(await getOfferRedirect(anon, old.slug)).toBe(offer.path)
+    } finally {
+      await db.from('experience_slug_aliases').delete().eq('slug', old.slug)
+      await old.remove()
+    }
   })
 
   it('RED: never to a hidden page, nor for an archived offer, even for a client that reads every row', async () => {
