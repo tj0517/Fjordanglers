@@ -15,12 +15,13 @@ import { Table, TH } from '@/components/ui/table'
 import { Tabs } from '@/components/ui/tabs'
 import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, keptOf, LIST_TABS, readFilters, silenceTexts, tripText, type InquiryFilters, type ListTab } from '@/lib/inquiry-list'
 import { AddConversation } from './add-conversation'
+import { InquiryCalendar } from './inquiry-calendar'
 import { AUTHORS, ChannelIcon } from './message-meta'
 import { MissingMarks } from './missing-marks'
 
-const TAB_LABELS: Record<ListTab, string> = { today: 'Dziś', active: 'Active', waiting: 'Waiting for us', postponed: 'Postponed', closed: 'Closed' }
+const TAB_LABELS: Record<ListTab, string> = { today: 'Dziś', active: 'Active', waiting: 'Waiting for us', postponed: 'Postponed', closed: 'Closed', calendar: 'Calendar' }
 /** The name of the open tab's content, for a screen reader. */
-const CONTENT_LABELS: Record<ListTab, string> = { today: 'Do odezwania się dziś', active: 'Open inquiries', waiting: 'Waiting for us', postponed: 'Postponed', closed: 'Closed' }
+const CONTENT_LABELS: Record<ListTab, string> = { today: 'Do odezwania się dziś', active: 'Open inquiries', waiting: 'Waiting for us', postponed: 'Postponed', closed: 'Closed', calendar: 'Requested dates' }
 
 /** What the two quiet tabs say beside their number, as the collapsed sections did: nobody opens them without a reason. */
 const NOTED: Partial<Record<(typeof LIST_TABS)[number], (rows: InquiryListItem[]) => string>> = {
@@ -79,7 +80,7 @@ export function InquiryList({ inquiries: read, now }: { inquiries: InquiryListIt
     <>
       <PageHeader
         crumbs={[['Inquiries']]} label="FjordAnglers Admin" title="Inquiries"
-        tabs={<Tabs path="/inquiries" active={tab} keep={keptOf(filters)} onPick={open} items={LIST_TABS.map(key => ({ key, label: TAB_LABELS[key], count: tabs[key].length, note: NOTED[key]?.(tabs[key]) }))} />}
+        tabs={<Tabs path="/inquiries" active={tab} keep={keptOf(filters)} onPick={open} items={LIST_TABS.map(key => ({ key, label: TAB_LABELS[key], count: key === 'calendar' ? null : tabs[key].length, note: NOTED[key]?.(tabs[key]) }))} />}
       />
       <PageBody>
         <AddConversation inquiries={inquiries} now={now} />
@@ -97,7 +98,9 @@ export function InquiryList({ inquiries: read, now }: { inquiries: InquiryListIt
         </div>
 
         <section aria-label={CONTENT_LABELS[tab]}>
-          {rows.length === 0 ? <EmptyState title="No inquiries" /> : (
+          {tab === 'calendar' ? (
+            <InquiryCalendar inquiries={rows} today={dayOf(now)} day={filters.day} onDay={day => change({ day })} addressOf={id => cardAddressOf(id, filters)} />
+          ) : rows.length === 0 ? <EmptyState title="No inquiries" /> : (
             <Table className="block lg:table">
               <thead className="hidden lg:table-header-group">
                 <tr>

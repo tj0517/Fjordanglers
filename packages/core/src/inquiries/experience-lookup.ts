@@ -185,14 +185,14 @@ export async function getInquiryExperiences(
 type Pointing = Array<ExperienceRef & { id: string }>
 
 /**
- * The country and the region of the experience of each inquiry, by INQUIRY id; absent when it points at
+ * The name, the country and the region of the experience of each inquiry, by INQUIRY id; absent when it points at
  * none. Throws. The pages are read whole, so this does not wait for `rows`: pass the promise (FA-A.43).
  */
-export async function experiencePlacesOf(rows: Pointing | PromiseLike<Pointing>): Promise<Map<string, { country: string; region: string }>> {
+export async function experiencePlacesOf(rows: Pointing | PromiseLike<Pointing>): Promise<Map<string, { title: string; country: string; region: string }>> {
   const db = createServiceClient()
   const [inquiries, pages] = await Promise.all([
     rows,
-    readAll(after => db.from('experience_pages').select('id, trip_id, country, region, created_at', COUNTED)
+    readAll(after => db.from('experience_pages').select('id, trip_id, title:experience_name, country, region, created_at', COUNTED)
       .gt('id', after).order('id').limit(PAGE)),
   ])
   return matchExperiences(inquiries, pages.sort((a, b) => a.created_at.localeCompare(b.created_at)))

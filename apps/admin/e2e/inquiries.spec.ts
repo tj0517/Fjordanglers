@@ -68,6 +68,57 @@ test('search and filters narrow every tab and stay in the address', async ({ pag
   await expect(page.getByText('No inquiries')).toBeVisible()
 })
 
+test('the calendar (FA-A.46): each requested date, filters, the day, to the card and back', async ({ page }) => {
+  const made = await createTestInquiries([
+    { row: { angler_name: `${tag} Dates`, status: 'waiting_guide', trip_country: 'Chile', party_size: 3, requested_dates: ['2031-03-10', '2031-03-12', '2031-04-02'] } },
+    { row: { angler_name: `${tag} Other`, status: 'lost', requested_dates: ['2031-03-12'] } },
+  ])
+  try {
+    const day = (date: string) => page.locator(`[data-date="${date}"]`)
+    const dots = (date: string) => day(date).locator('[data-dot]')
+    const rows = page.getByRole('region', { name: 'Inquiries of the day' }).locator('[data-inquiry]')
+    await page.goto(`/inquiries?q=${encodeURIComponent(tag)}`)
+    await tab(page, 'calendar').click()
+    // From this month to March 2031 with the arrows would be long: the day is in the address.
+    await page.goto(`/inquiries?tab=calendar&q=${encodeURIComponent(tag)}&day=2031-03-01`)
+    await expect(page.getByRole('heading', { name: 'March 2031', exact: true })).toBeVisible()
+    await expect(dots('2031-03-10')).toHaveCount(1)
+    await expect(dots('2031-03-12')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Next month' }).click()
+    await expect(dots('2031-04-02')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Previous month' }).click()
+
+    await day('2031-03-10').click()
+    await expect(rows).toHaveCount(1)
+    for (const text of [`${tag} Dates`, 'Waiting guide', '3 anglers', '10 Mar 2031', '12 Mar 2031', '2 Apr 2031']) await expect(rows).toContainText(text)
+    await expect(day('2031-03-12')).toHaveAttribute('data-state', 'also')
+
+    await page.getByLabel('Phase').selectOption('Lost')
+    await expect(dots('2031-03-10')).toHaveCount(0)
+    await expect(dots('2031-03-12')).toHaveCount(1)
+    await page.getByLabel('Phase').selectOption('')
+    await page.getByLabel('Country').selectOption('Chile')
+    await expect(dots('2031-03-12')).toHaveCount(1)
+
+    for (const back of [() => page.goBack(), () => page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Inquiries' }).click()]) {
+      await rows.first().getByRole('link').click()
+      await page.waitForURL(`**/inquiries/${made.ids[0]}?**`)
+      await expect(page.getByRole('heading', { name: `${tag} Dates` })).toBeVisible()
+      await back()
+      await expect(tab(page, 'calendar')).toHaveAttribute('aria-current', 'page')
+      await expect(day('2031-03-10')).toHaveAttribute('data-state', 'open')
+      await expect(page.getByLabel('Country')).toHaveValue('Chile')
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await day('2031-03-12').click()
+    await expect(rows).toHaveCount(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  } finally {
+    await made.remove()
+  }
+})
+
 test.describe('the card', () => {
   const STAFF_ID = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
   const row = (page: Page, index: number) => page.locator(`[data-inquiry="${inquiries.ids[index]}"]`)
