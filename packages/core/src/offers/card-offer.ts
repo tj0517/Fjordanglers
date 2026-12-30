@@ -22,7 +22,7 @@ import { getInquiryExperience, type ExperienceRef } from '../inquiries/experienc
 import { readFunnelFacts, type FunnelDeps } from '../inquiries/funnel-facts'
 import { ALLOWED_TRANSITIONS, canonicalStatus, isInquiryStatus, type InquiryStatus } from '../inquiries/state'
 import type { GuidePriceSplit } from '@fa/db/shared/guides/price'
-import { createDepositLink, deactivateDepositLink, updateDepositLinkDetails, type CreateDepositLinkResult } from '../stripe/deposit-link'
+import { createDepositLink, deactivateDepositLink, type CreateDepositLinkResult } from '../stripe/deposit-link'
 import { checkProductDetails, DEFAULT_PRODUCT_DESCRIPTION, linkProductFromEvents, type ProductDetails } from '../stripe/product-details'
 import { amountsProblem, OfferPriceError, offerAmounts, parseAmount, priceFromList, type PriceBasis, type UsableEntry } from './price'
 import { tripDatesText } from './text'
@@ -637,13 +637,9 @@ export async function createCardLink(
   }
 
   const result = await createDepositLink(svc, {
-    inquiryId, actor, phasePath: path, expectedDeposit: { amountCents: depositCents, currency }, product,
+    inquiryId, actor, phasePath: path, expectedDeposit: { amountCents: depositCents, currency }, product, updateText: terms != null,
   }, { stripe: deps.stripe, siteUrl: deps.siteUrl, funnel: deps.funnel })
   if (!result.success) return amountsSaved ? { ...result, error: `The amounts are saved, but there is no link: ${result.error}` } : result
-  if (terms != null && result.reused) {
-    const updated = await updateDepositLinkDetails(svc, { inquiryId, actor, product }, { stripe: deps.stripe })
-    if (!updated.success) return { success: false, error: `The link stays as it was; its name and description were not changed: ${updated.error}` }
-  }
 
   const { error: acceptError } = await svc.rpc('offer_card_accept', { p_inquiry_id: inquiryId, p_offer_id: offerId, p_actor: actor.id ?? '' })
   if (acceptError != null) {
