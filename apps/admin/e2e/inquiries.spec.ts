@@ -162,20 +162,58 @@ test.describe('the card', () => {
 
   test('Ask guide (FA-A.27): a request from the card → one request, Waiting guide, guide.request_sent with the person', async ({ page }, info) => {
     const josh = await createTestGuide(`Josh E2E ${info.workerIndex}-${Date.now()}`)
+    const mia = await createTestGuide(`Mia E2E ${info.workerIndex}-${Date.now()}`)
+    await createServiceClient().from('guide_unavailable_dates').insert([['2027-02-10', 'manual'], ['2027-02-12', 'manual'], ['2027-03-03', 'calendar']].map(([date, source]) => ({ guide_id: josh.id, date, source }))).throwOnError()
     try {
       const id = inquiries.ids[0]
       await page.goto(`/inquiries/${id}?tab=offer`)
       const ask = page.getByRole('region', { name: 'Ask guide' })
       await ask.getByRole('button', { name: 'Ask guide' }).click()
-      await ask.getByLabel('Guide').selectOption({ label: josh.name })
+      await expect(ask).toContainText('No guide asked yet.')
+      // By keyboard: part of the name, the arrows, Enter; Escape closes without a choice.
+      const picker = ask.getByRole('combobox', { name: 'Guide' })
+      await picker.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(ask.getByRole('listbox')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(ask.getByRole('listbox')).toBeHidden()
+      await page.keyboard.type('no such guide')
+      await expect(ask.getByRole('listbox')).toContainText('No guide with this name.')
+      await page.keyboard.press('Escape')
+      await page.keyboard.type(mia.name.toLowerCase())
+      await expect(ask.getByRole('option')).toHaveCount(1)
+      await page.keyboard.press('Enter')
+      await expect(picker).toHaveValue(mia.name)
+      // Mia has nothing: a sentence, not an empty month.
+      const miaDays = ask.getByRole('region', { name: `Calendar of ${mia.name}` })
+      await expect(miaDays).toContainText('has no connected calendar and no blocked days. It is not known when they are free.')
+      await expect(miaDays.locator('[data-month]')).toHaveCount(0)
+
       await ask.getByRole('button', { name: 'Add date' }).click()
       await ask.getByLabel('Date 1', { exact: true }).fill('2027-02-10')
+      await picker.click()
+      await page.keyboard.type(josh.name)
+      await ask.getByRole('option', { name: josh.name }).click()
+      const days = ask.getByRole('region', { name: `Calendar of ${josh.name}` })
+      await expect(days.getByRole('heading', { name: 'February 2027' })).toBeVisible()
+      await expect(days.locator('[data-date="2027-02-10"]')).toHaveAttribute('data-state', 'conflict')
+      await expect(days.locator('[data-date="2027-02-12"]')).toHaveAttribute('data-state', 'blocked')
+      await days.getByRole('button', { name: 'Next month' }).click()
+      await expect(days.getByRole('heading', { name: 'March 2027' })).toBeVisible()
+      await expect(days.locator('[data-date="2027-03-03"]')).toHaveAttribute('data-state', 'calendar')
       // Josh has no WhatsApp number: only the app.
       await expect(ask.getByRole('radio', { name: 'WhatsApp link (from my phone)' })).toBeDisabled()
       await ask.getByRole('button', { name: 'Send' }).click()
 
       await expect(ask.getByLabel('Request link')).toHaveValue(/\/r\/[A-Za-z0-9_-]{43}$/)
       await expect(page.getByLabel('Phase:')).toHaveValue('waiting_guide')
+      // Who was asked and when, in the section and in the header, also after a reload (FA-A.46).
+      const trace = new RegExp(`Request sent to ${josh.name} .*\\d\\d:\\d\\d · through the app · waiting`)
+      await page.reload()
+      await expect(ask.getByRole('list', { name: 'Requests to guides' })).toContainText(trace)
+      await expect(page.locator('[data-latest-request]')).toContainText(trace)
+      await page.goto(`/inquiries/${id}`)
+      await expect(page.locator('[data-latest-request]')).toContainText(trace)
       await page.goto(`/inquiries/${id}?tab=history`)
       await expect(page.getByRole('table', { name: 'History' })).toContainText('Request sent to Josh')
 
@@ -196,6 +234,7 @@ test.describe('the card', () => {
       await page.goto('about:blank')
       await inquiries.remove()
       await josh.remove()
+      await mia.remove()
     }
   })
 

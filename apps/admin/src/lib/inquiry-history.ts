@@ -74,16 +74,19 @@ const READ_RESULTS: Record<string, string> = { done: 'Client offer file read', n
 const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] || 'Guide'
 const isoDates = (value: unknown) => (Array.isArray(value) ? value.filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) : [])
 
-/** "Josh: available 10 Feb" / "Josh: declined" / "Josh: suggests 12 Feb, 14 Feb". */
-function answerText(guide: string, answer: string | null, payload: Record<string, unknown>, dates: readonly string[]): string {
+/** The link of a request lives for some days; after that nobody can answer it. */
+export const requestExpired = (payload: Record<string, unknown>, now: number) => Date.parse(text(payload.expires_at) ?? '') <= now
+
+/** "available 10 Feb" / "declined" / "suggests 12 Feb, 14 Feb"; null for an answer nobody knows. */
+export function answerOf(answer: string | null, payload: Record<string, unknown>, dates: readonly string[]): string | null {
   switch (answer) {
-    case 'accepted':    return `${guide}: available${dates.length > 0 ? ` ${shortDates(dates)}` : ''}`
-    case 'declined':    return `${guide}: declined`
+    case 'accepted':    return `available${dates.length > 0 ? ` ${shortDates(dates)}` : ''}`
+    case 'declined':    return 'declined'
     case 'other_dates': {
       const alt = isoDates(payload.alt_dates)
-      return `${guide}: suggests ${alt.length > 0 ? [...alt].sort().map(dayMonth).join(', ') : 'other dates'}`
+      return `suggests ${alt.length > 0 ? [...alt].sort().map(dayMonth).join(', ') : 'other dates'}`
     }
-    default:            return `${guide} answered the request`
+    default:            return null
   }
 }
 
@@ -178,10 +181,14 @@ export function eventText(
     case 'guide.request_sent': {
       const id = text(payload.request_id)
       const open = id != null && context.closedRequests != null && !context.closedRequests.has(id)
-      return { what: `Request sent to ${firstName(guideName)}`, details: open ? 'waiting' : null }
+      // With WhatsApp the panel makes the request and the person sends it from their phone (FA-A.46).
+      const what = payload.channel === 'whatsapp' ? 'Request created for' : 'Request sent to'
+      return { what: `${what} ${firstName(guideName)}`, details: open ? (requestExpired(payload, now) ? 'no answer, link expired' : 'waiting') : null }
     }
-    case 'guide.request_answered':
-      return { what: answerText(firstName(guideName), text(payload.answer), payload, context.dates ?? []), details: null }
+    case 'guide.request_answered': {
+      const answer = answerOf(text(payload.answer), payload, context.dates ?? [])
+      return { what: answer == null ? `${firstName(guideName)} answered the request` : `${firstName(guideName)}: ${answer}`, details: null }
+    }
     default:
       return { what: LABELS[type] ?? nameOf(type), details: null }
   }

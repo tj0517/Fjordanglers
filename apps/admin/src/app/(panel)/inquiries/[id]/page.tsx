@@ -34,6 +34,7 @@ import { carriedOf, listAddressOf } from '@/lib/inquiry-list'
 import type { NoticeView } from '@/lib/offer-notice'
 import { readNoticeView } from '@/lib/offer-notice-read'
 import { smsOptionOf } from '@/lib/reply-options'
+import { sentRequestsOf } from '@/lib/sent-requests'
 import { staffPage } from '@/lib/panel-page'
 import { readyMessageOf } from '@/lib/search-params'
 
@@ -116,7 +117,7 @@ export default staffPage(async ({ params, searchParams }: Props, { userId }) => 
                 : <ClientOfferSection inquiryId={card.id} {...clientOffer} now={now} />}
               {choices == null
                 ? <ErrorText>The guides could not be loaded. Please reload the page.</ErrorText>
-                : <AskGuide inquiryId={card.id} choices={choices} />}
+                : <AskGuide inquiryId={card.id} choices={choices} requests={sentRequestsOf(card.history, card.requestedDates, now)} now={now} />}
             </>)}
         {tab === 'history' && <History events={card.history} now={now} dates={card.requestedDates} />}
         </CardTabContent>

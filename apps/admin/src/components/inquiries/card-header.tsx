@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 import type { InquiryCard } from '@fa/core/inquiries/card'
 import { PageHeader } from '@/components/ui/page'
 import { dateText, dayOf, momentText, silenceTexts, tripText } from '@/lib/inquiry-list'
+import { sentRequestsOf } from '@/lib/sent-requests'
 import { HandedOver } from './handed-over'
 import { PhaseControl } from './phase-control'
 import { Refunds } from './refunds'
 import { ReturnDate } from './return-date'
+import { LatestRequest } from './sent-requests'
 import { Summary } from './summary'
 
 /**
@@ -17,6 +19,7 @@ export function CardHeader({ card, now, back, tabs, owner = false }: { card: Inq
   const trip = [tripText(card), ...silenceTexts(card.silence)].filter(Boolean).join(' · ')
   const { handedOver, postponedUntil } = card
   const today = dayOf(now)
+  const [latestRequest] = sentRequestsOf(card.history, card.requestedDates, now)
   const showRefunds = card.refunds.length > 0 || card.refusedRefunds.length > 0 || (owner && card.refundable != null)
   return (
     <PageHeader
@@ -36,6 +39,7 @@ export function CardHeader({ card, now, back, tabs, owner = false }: { card: Inq
           {(card.phase === 'paid' || handedOver != null) && (
             <HandedOver inquiryId={card.id} done={handedOver == null ? null : [handedOver.by, momentText(handedOver.at, now)].filter(Boolean).join(', ')} />
           )}
+          {latestRequest != null && <LatestRequest request={latestRequest} now={now} />}
           {card.reviewLinkSentAt != null && (
             <p className="text-[13.5px] text-primary lg:text-right">Review link sent <span className="text-muted">{momentText(card.reviewLinkSentAt, now)}</span></p>
           )}

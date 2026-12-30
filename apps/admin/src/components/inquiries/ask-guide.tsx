@@ -6,8 +6,10 @@ import type { GuideCalendar as Calendar } from '@fa/db/guides/calendar'
 import { askGuide, guideCalendar, type AskGuideAnswer } from '@/actions/guide-requests'
 import { Button, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
 import { ErrorBox } from '@/components/ui/states'
+import type { SentRequest } from '@/lib/sent-requests'
 import { GuideCalendar } from './guide-calendar'
 import { GuidePicker } from './guide-picker'
+import { SentRequests } from './sent-requests'
 
 type Via = 'app' | 'whatsapp'
 type Sent = Extract<AskGuideAnswer, { ok: true }>
@@ -15,15 +17,17 @@ type Sent = Extract<AskGuideAnswer, { ok: true }>
 interface Props {
   inquiryId: string
   choices:   GuideRequestChoices
+  requests:  SentRequest[]
+  now:       number
 }
 
 /**
  * Ask a guide whether a day trip date is free (FA-A.27, agreed with tj 21 Dec): a guide (those who guide
  * where the inquiry is about on top, FA-A.17), the inquiry's dates (a change is saved to the inquiry), a note for the
  * WhatsApp message only, and Send — through the app by default, or by WhatsApp from my phone. The chosen
- * guide's calendar stands beside the form (FA-A.46).
+ * guide's calendar stands beside the form, and the requests that went out under the title (FA-A.46).
  */
-export function AskGuide({ inquiryId, choices }: Props) {
+export function AskGuide({ inquiryId, choices, requests, now }: Props) {
   const [open, setOpen] = useState(false)
   const [guideId, setGuideId] = useState('')
   const [dates, setDates] = useState<string[]>(choices.dates)
@@ -68,6 +72,8 @@ export function AskGuide({ inquiryId, choices }: Props) {
         <h2 className="text-foreground text-lg font-bold f-display">Guide</h2>
         {!open && <Button onClick={start}>Ask guide</Button>}
       </div>
+
+      <SentRequests requests={requests} now={now} />
 
       {sent != null && !open && <SentLink sent={sent} copied={copied} onCopied={() => setCopied(true)} onCopyFailed={() => setError('Copy failed. Select the link and copy it.')} />}
 
