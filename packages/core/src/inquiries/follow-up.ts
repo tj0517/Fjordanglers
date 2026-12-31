@@ -31,8 +31,9 @@ const dayAfter = (day: string, days: number) => new Date(Date.parse(day) + days 
 // ─── The table (tj, 2026-12-30) ──────────────────────────────────────────────
 
 /** The follow-ups to a client we wait for; 'last' is the one to a client who went silent. */
-export type LadderStep = 1 | 2 | 3
-export type FollowUpStep = LadderStep | 'last'
+export const FOLLOW_UP_STEPS = [1, 2, 3, 'last'] as const
+export type FollowUpStep = typeof FOLLOW_UP_STEPS[number]
+export type LadderStep = Exclude<FollowUpStep, 'last'>
 
 interface Ladder {
   /** Days of silence before the 1st, the 2nd and the 3rd follow-up, each counted from the message before it. */
@@ -228,6 +229,8 @@ const wroteSince = (facts: StandingFacts, at: string) => facts.withClient.some(m
 interface Chain {
   /** Follow-ups sent since the ladder last started. */
   count:         number
+  /** The messages they were, oldest first. */
+  sent:          ClientMessage[]
   /** The third of them was recorded when it went out, so it was sent since FA-A.47. */
   thirdRecorded: boolean
   /** Days since the message the next one is counted from. */
@@ -266,6 +269,7 @@ function chainOf(facts: StandingFacts, today: string): Chain {
     .sort((a, b) => a.at - b.at || Number(a.message == null) - Number(b.message == null))
 
   let count = 0
+  let sent: ClientMessage[] = []
   let thirdRecorded = false
   let from = theirs?.at == null ? time(facts.createdAt) : since
   /** The last thing we did: what the next message has to be apart from. Null before our first one. */
@@ -274,18 +278,24 @@ function chainOf(facts: StandingFacts, today: string): Chain {
     const apart = previous != null && daysSince(previous, warsawDayOf(at)) >= FOLLOW_UPS.apart
     if (message == null || (message.step === 0 && apart)) {
       count = 0
+      sent = []
       thirdRecorded = false
     } else if (typeof message.step === 'number' && message.step > 0) {
       count = message.step
+      sent.push(message)
       thirdRecorded = message.step === 3
     } else if (message.step !== 0 && apart) {
       count += 1
+      sent.push(message)
     }
     previous = returned ? null : at
     if (counts) from = at
   }
-  return { count, thirdRecorded, days: daysSince(from, today), begun: previous != null, apart: daysSince(previous ?? from, today) >= FOLLOW_UPS.apart }
+  return { count, sent, thirdRecorded, days: daysSince(from, today), begun: previous != null, apart: daysSince(previous ?? from, today) >= FOLLOW_UPS.apart }
 }
+
+/** The follow-ups the client has not answered, oldest first: the next one does not repeat them. */
+export const sentFollowUps = (facts: StandingFacts, today: string): ClientMessage[] => chainOf(facts, today).sent
 
 /**
  * Which follow-up our message to the client is, sent at `at`, for its event; the facts are those from before

@@ -176,7 +176,7 @@ describe('the history', () => {
         expect(decodeURIComponent(address.slice(start.length))).toBe(TEXT.replace('\r\n', '\n'))
       }
     })
-    const composer = (phone: PhoneSmsOption) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: false, text: 'SMS is not set up yet (no Twilio account).' }} phone={phone} hasEmail offer={null} afterTrip={null} />)
+    const composer = (phone: PhoneSmsOption) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: false, text: 'SMS is not set up yet (no Twilio account).' }} phone={phone} hasEmail offer={null} afterTrip={null} followUps={{ steps: [], due: null }} />)
     it('offered whatever Twilio says; without a number not at all; without "+" off, with the reason', () => {
       expect(composer({ ok: true, number: '+48601234567' })).toMatch(/<input type="radio"(?![^>]*disabled)[^>]*\/> SMS from my phone/)
       expect(composer(phoneSmsOption(null))).not.toContain('SMS from my phone')
@@ -375,8 +375,21 @@ describe('the client offer (FA-A.35)', () => {
     })
   })
 
+  it('what the draft will be (FA-A.47): the follow-up that is due, another one, or an ordinary reply', () => {
+    const reply = (followUps: InquiryCard['standing']) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} phone={{ ok: true, number: '+14155552671' }} hasEmail offer={null} afterTrip={null} followUps={followUps} />)
+    const chosen = (html: string) => /<option[^>]*selected[^>]*>([^<]*)/.exec(html)?.[1]
+    const steps = [1, 2, 3] as const
+    const due = reply({ ...CARD.standing, steps, due: { kind: 'client', step: 2, days: 6 } })
+    expect(chosen(due)).toBe('Follow-up 2 of 3')
+    for (const text of ['Follow-up 1 of 3', 'Follow-up 3 of 3', 'Ordinary reply']) expect(due).toContain(text)
+    // Not due yet: an ordinary reply, until a person picks one. A client who went silent has only the last one.
+    expect(chosen(reply({ ...CARD.standing, steps }))).toBe('Ordinary reply')
+    expect(chosen(reply({ ...CARD.standing, steps: ['last'] }))).toBe('Last follow-up')
+    expect(reply(CARD.standing)).not.toContain('Ordinary reply')
+  })
+
   it('"Attach offer" is in the reply only when there is an offer to attach; "Attach file" always', () => {
-    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} phone={{ ok: true, number: '+14155552671' }} hasEmail offer={offer} afterTrip={null} />)
+    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} phone={{ ok: true, number: '+14155552671' }} hasEmail offer={offer} afterTrip={null} followUps={{ steps: [], due: null }} />)
     expect(reply(null)).not.toContain('Attach offer')
     expect(reply(null)).toContain('Attach file')
     expect(reply(file('Offer.pdf'))).toContain('Attach offer')

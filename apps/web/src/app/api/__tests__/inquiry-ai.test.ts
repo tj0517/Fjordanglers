@@ -115,7 +115,7 @@ const reply = (over: Record<string, unknown> = {}) => ({
   stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 },
   content: [{ type: 'text', text: JSON.stringify({
     phase: 'keep', evidence: null, reason: 'powód', lost_reason_code: null, return_date: null, offer: null,
-    summary: { headline: 'Chce 2 dni', agreed: [], missing: [], next_step: null },
+    summary: { headline: 'Chce 2 dni', agreed: [], missing: [], next_step: null, whose_move: 'us' },
     trip: { country: 'Iceland', region: null, party_size: 2, days: 2 }, ...over,
   }) }],
 })

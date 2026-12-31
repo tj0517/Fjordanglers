@@ -11,6 +11,8 @@ import { saveSentByHand } from './send'
 
 const db = createServiceClient()
 const ACTOR = { kind: 'admin' as const }
+/** staff@seed.test */
+const STAFF = '9e9e9e9e-9e9e-4e9e-8e9e-9e9e9e9e9e03'
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 const client = (days: number): TestMessage => ({ who: 'client', at: ago(days), arrived: ago(days), body: 'from the client' })
 const us = (days: number, more: Partial<TestMessage> = {}): TestMessage => ({ who: 'us', at: ago(days), arrived: ago(days), body: 'from us', ...more })
@@ -95,7 +97,7 @@ describe('a message stored by the database', () => {
     const id = await make(client(12), us(11))
     const at = new Date(Date.now() - 60_000)
     const [day, time] = [at.toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw' }), at.toLocaleTimeString('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' })]
-    await addConversation(db, { inquiryId: id, actorId: '00000000-0000-4000-8000-000000000000', channel: 'whatsapp', messages: [{ from: 'us', text: 'Still there?', day, time }] })
+    await addConversation(db, { inquiryId: id, actorId: STAFF, channel: 'whatsapp', messages: [{ from: 'us', text: 'Still there?', day, time, cut: false, check: false }] })
     expect(await steps(id)).toContainEqual(['message.follow_up_set', 1])
   })
 })

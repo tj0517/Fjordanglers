@@ -2,6 +2,7 @@
 
 import { startTransition, useRef, useState } from 'react'
 import type { PhoneSmsOption } from '@fa/core/channels/phone-sms'
+import type { Due, FollowUpStep } from '@fa/core/inquiries/follow-up'
 import { OFFER_CHANGED_TEXT } from '@fa/db/shared/client-offer'
 import { generateReplyDraft, sendReply } from '@/actions/reply'
 import { Button, CARD, ErrorText, INPUT, SECTION_TITLE, SMALL_LABEL } from '@/components/ui/controls'
@@ -26,7 +27,13 @@ interface Props {
   offer:     AttachableOffer | null
   /** The ready after-trip message to start from (FA-A.38). */
   afterTrip: string | null
+  /** What "Generate draft" may write: the follow-ups of an inquiry that waits for the client, and the one due (FA-A.47). */
+  followUps: { steps: readonly FollowUpStep[]; due: Due | null }
 }
+
+const stepLabel = (step: FollowUpStep) => (step === 'last' ? 'Last follow-up' : `Follow-up ${step} of 3`)
+/** The one that is due, or the only one there is; otherwise an ordinary reply. */
+const suggested = ({ steps, due }: Props['followUps']) => (due?.kind === 'client' ? due.step : steps.find(step => step === 'last') ?? null)
 
 type Channelled = { id: string; channel: Channel }
 
@@ -38,7 +45,7 @@ type Channelled = { id: string; channel: Channel }
  * changed since it was attached is taken off, to be attached again (FA-A.35). "SMS from my phone" saves
  * the message and opens Messages with it (FA-A.46); a draft for SMS goes both ways.
  */
-export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip }: Props) {
+export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip, followUps }: Props) {
   const [hint, setHint] = useState('')
   const [way, setWay] = useState<Way>('email')
   const channel = CHANNEL[way]
@@ -54,6 +61,9 @@ export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip }: 
   const [busy, setBusy] = useState<'draft' | 'send' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const files = useReplyFiles(inquiryId)
+  /** Undefined: nothing chosen, so what is suggested, also after the card was read again. */
+  const [picked, setPicked] = useState<FollowUpStep | null>()
+  const step = picked === null ? null : followUps.steps.find(s => s === picked) ?? suggested(followUps)
 
   function edit(value: string) {
     setText(value); setMessages(null)
@@ -64,7 +74,7 @@ export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip }: 
   async function generate() {
     setAsking(false); setError(null); setBusy('draft')
     try {
-      const result = await generateReplyDraft({ inquiryId, channel, hint, ...byHand }).catch(() => null)
+      const result = await generateReplyDraft({ inquiryId, channel, hint, ...byHand, ...(step == null ? {} : { followUp: step }) }).catch(() => null)
       if (result == null) setError('The draft could not be written. Please try again.')
       else if (result.ok) { setDraft({ id: result.draftId, channel }); setText(result.text); setReady(false); written.current = null }
       else setError(result.message)
@@ -93,7 +103,7 @@ export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip }: 
           setError(way === 'phone'
             ? 'It is not known whether this was saved, so Messages was not opened. Click again: it is saved only once.'
             : 'It is not known whether this was sent. Reload the page before sending again.')
-        } else if (result.ok) { edit(''); setHint(''); files.clear(); setMessages(address) }
+        } else if (result.ok) { edit(''); setHint(''); setPicked(undefined); files.clear(); setMessages(address) }
         else {
           setError(result.message)
           if (result.message === OFFER_CHANGED_TEXT) files.detachOffer()
@@ -115,6 +125,15 @@ export function Composer({ inquiryId, sms, phone, hasEmail, offer, afterTrip }: 
   return (
     <section aria-label="Reply" className={`${CARD} flex flex-col gap-3.5 p-4`}>
       <h2 className={SECTION_TITLE}>Reply</h2>
+      {followUps.steps.length > 0 && (
+        <label className="block">
+          <span className={SMALL_LABEL}>Draft</span>
+          <select className={INPUT} value={String(step ?? '')} disabled={working} onChange={e => setPicked(followUps.steps.find(s => String(s) === e.target.value) ?? null)}>
+            {followUps.steps.map(s => <option key={s} value={s}>{stepLabel(s)}</option>)}
+            <option value="">Ordinary reply</option>
+          </select>
+        </label>
+      )}
       <div className="flex flex-wrap items-end gap-2 lg:flex-nowrap">
         <label className="block w-full min-w-0 lg:flex-1">
           <span className={SMALL_LABEL}>Hint</span>
