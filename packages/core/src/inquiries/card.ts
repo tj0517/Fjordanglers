@@ -11,11 +11,12 @@ import { storedAttachmentsOf } from '@fa/db/shared/message-attachments'
 import type { ActorKind } from '../events/types'
 import { openRefusals, shownRefunds, shownRefusal, twinsOf, type ShownRefund } from '../money/refunds'
 import { experienceCountriesOf } from './experience-lookup'
-import { silenceOf, warsawDayOf, type Silence } from './follow-up'
+import { standingOf, warsawDayOf, type Standing } from './follow-up'
 import {
   arrivalOf, authorOf, firstMessageChannel, latestOf, REACHED, tripFacts, type FirstMessageChannel, type MessageAuthor, type MessageChannel,
   type TripFacts,
 } from './screen-facts'
+import { STANDING_COLUMNS, standingFactsOf, withStanding } from './standing'
 import { canonicalStatus, nextStatuses, type InquiryStatus } from './state'
 
 export interface CardMessage {
@@ -73,7 +74,7 @@ export interface InquiryCard extends TripFacts {
   postponedUntil: string | null
   clientWrote:    boolean
   handedOver:     { at: string; by: string | null } | null
-  /** In Polish; null until the AI has written one. */
+  /** In Polish; null until the AI has written one. Its next step is the one of `standing`. */
   summary:        { headline: string; agreed: string[]; missing: string[]; nextStep: string | null } | null
   /** Oldest first, only what reached someone. */
   thread:         CardMessage[]
@@ -81,8 +82,8 @@ export interface InquiryCard extends TripFacts {
   history:        CardEvent[]
   /** What this card shows reaches up to here; for markInquiryRead(). */
   seenThrough:    string
-  /** Days of silence on each side, as on the list (FA-A.25). */
-  silence:        Silence
+  /** Silence, what is due today and which follow-ups may be written, by the rule of the list (FA-A.47). */
+  standing:       Pick<Standing, 'silence' | 'due' | 'wentSilent' | 'steps'>
   /** When the after-trip message last went out with our Trustpilot link (FA-A.38). */
   reviewLinkSentAt: string | null
   /** The dates the client asked for, 'YYYY-MM-DD', sorted (FA-A.27). */
@@ -90,7 +91,7 @@ export interface InquiryCard extends TripFacts {
 }
 
 const COLUMNS = `
-  id, angler_name, angler_email, angler_phone, angler_instagram, status, source, message, created_at, deposit_paid_at,
+  id, angler_name, angler_email, angler_phone, angler_instagram, source, ${STANDING_COLUMNS},
   deposit_amount_cents, deposit_currency, deposit_refunds(id, amount_cents, currency, refunded_on, stripe_refund_id, taken_back_at),
   postponed_until, postponed_from, postponed_client_wrote_at, handed_over_at, handed_over_by,
   trip_country, party_size, trip_length, brief, trip_id, experience_page_id, requested_dates,
@@ -106,14 +107,14 @@ const oldestFirst = (a: Timed, b: Timed) =>
 
 const texts = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v !== '') : [])
 
-function summaryOf(ai: { headline: string | null; details: unknown } | null): InquiryCard['summary'] {
+function summaryOf(ai: { headline: string | null; details: unknown } | null, nextStep: string | null): InquiryCard['summary'] {
   if (ai?.headline == null) return null
-  const details = (ai.details ?? {}) as { agreed?: unknown; missing?: unknown; next_step?: unknown }
+  const details = (ai.details ?? {}) as { agreed?: unknown; missing?: unknown }
   return {
     headline: ai.headline,
     agreed:   texts(details.agreed),
     missing:  texts(details.missing),
-    nextStep: typeof details.next_step === 'string' && details.next_step !== '' ? details.next_step : null,
+    nextStep,
   }
 }
 
@@ -133,7 +134,7 @@ async function guideNames(ids: string[]): Promise<Record<string, string>> {
 }
 
 async function readRow(db: DbClient, inquiryId: string) {
-  const { data, error } = await db.from('inquiries').select(COLUMNS).eq('id', inquiryId).maybeSingle()
+  const { data, error } = await withStanding(db.from('inquiries').select(COLUMNS).eq('id', inquiryId)).maybeSingle()
   if (error != null) throw new Error(`inquiry: ${error.message}`)
   return data
 }
@@ -144,7 +145,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
   const inquiry = readRow(db, inquiryId)
   const [row, messages, events, countries, refusals] = await Promise.all([
     inquiry,
-    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, counterpart_id, automatic, media, occurred_at, created_at', COUNTED)
+    readAll(after => db.from('messages').select('id, body, channel, direction, counterpart, counterpart_id, media, occurred_at, created_at', COUNTED)
       .eq('inquiry_id', inquiryId).in('status', REACHED).gt('id', after).order('id').limit(PAGE)),
     readAll(after => db.from('inquiry_events')
       .select('id, type, from_status, to_status, channel, payload, actor_kind, actor_id, occurred_at, created_at', COUNTED)
@@ -162,16 +163,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     guideNames([...new Set([...actors('guide'), ...events.map(e => guideIdOf(e.payload)), ...messages.map(m => m.counterpart_id)].filter(id => id != null))]),
   ])
 
-  // Newest first among what counts for a silence: an automatic mail never breaks one.
-  const spoken = messages.filter(m => !m.automatic).reverse()
-  const phase = canonicalStatus(row.status)
-  const silence = silenceOf({
-    phase,
-    createdAt:      row.created_at,
-    lastWithClient: spoken.find(m => m.counterpart === 'angler'),
-    lastWithGuide:  spoken.find(m => m.counterpart === 'guide'),
-    today:          warsawDayOf(now),
-  })
+  const { silence, due, wentSilent, steps, nextStep } = standingOf(standingFactsOf(row), warsawDayOf(now))
 
   const refunds = shownRefunds(row.deposit_refunds)
   const left = (row.deposit_amount_cents ?? 0) - refunds.reduce((sum, r) => sum + r.cents, 0)
@@ -185,7 +177,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     phone:          row.angler_phone?.trim() || null,
     instagram:      row.angler_instagram,
     status:         row.status,
-    phase,
+    phase:          canonicalStatus(row.status),
     next:           nextStatuses(row.status, row.postponed_from),
     depositPaid:    row.deposit_paid_at != null,
     refunds,
@@ -196,7 +188,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
     postponedUntil: row.postponed_until,
     clientWrote:    row.postponed_client_wrote_at != null,
     handedOver:     row.handed_over_at == null ? null : { at: row.handed_over_at, by: people[row.handed_over_by ?? ''] ?? null },
-    summary:        summaryOf(row.ai),
+    summary:        summaryOf(row.ai, nextStep),
     thread:         [
       ...(form === '' ? [] : [{ id: 'form', from: 'client' as const, channel: firstMessageChannel(row.source), at: row.created_at, text: form, guideName: null, files: [] }]),
       ...messages.map((m): CardMessage => ({
@@ -221,7 +213,7 @@ export async function readInquiryCard(inquiryId: string, now: number = Date.now(
       arrivalOf(row.created_at, events.find(e => e.type === 'inquiry.created')),
       ...messages.map(m => m.created_at),
     ),
-    silence,
+    standing:       { silence, due, wentSilent, steps },
     reviewLinkSentAt: events.findLast(e => e.type === 'review.link_sent')?.occurred_at ?? null,
     requestedDates: [...(row.requested_dates ?? [])].sort(),
   }

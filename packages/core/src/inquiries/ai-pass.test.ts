@@ -47,7 +47,7 @@ const reply = (over: Partial<InquiryAnswer> = {}) => ({
   stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 },
   content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({
     phase: 'keep', evidence: null, reason: 'powód', lost_reason_code: null, return_date: null, offer: null,
-    summary: { headline: 'Chce 2 dni z łodzi', agreed: ['2 osoby'], missing: ['termin'], next_step: 'Zapytać o termin' },
+    summary: { headline: 'Chce 2 dni z łodzi', agreed: ['2 osoby'], missing: ['termin'], next_step: 'Zapytać o termin', whose_move: 'client' },
     trip: { country: 'Iceland', region: 'Laxá', party_size: 2, days: 2 }, ...over,
   }) }],
 })
@@ -162,19 +162,19 @@ describe('labels of the entries', () => {
       phase: 'lost', evidence: 'm1', reason: 'Klient rezygnuje (m1).',
       summary: {
         headline: 'Rezygnuje, patrz m1 i m2', agreed: ['W wiadomości m2 potwierdziliśmy', 'm1', 'Domek 40 m2'],
-        missing: ['Odpowiedź na pytania z m2, potem cena', 'Zgoda [m1, m2]'], next_step: 'Odpisać na m1.',
+        missing: ['Odpowiedź na pytania z m2, potem cena', 'Zgoda [m1, m2]'], next_step: 'Odpisać na m1.', whose_move: 'us',
       },
     })
     expect(await pass(id)).toBe('phase_changed')
     expect(await summary(id)).toMatchObject({ headline: 'Rezygnuje', details: {
-      agreed: ['W wiadomości potwierdziliśmy', 'Domek 40 m2'], missing: ['Odpowiedź na pytania, potem cena', 'Zgoda'], next_step: 'Odpisać.',
+      agreed: ['W wiadomości potwierdziliśmy', 'Domek 40 m2'], missing: ['Odpowiedź na pytania, potem cena', 'Zgoda'], next_step: 'Odpisać.', whose_move: 'us',
     } })
     expect((await changes(id))[0].payload).toMatchObject({ reason: 'Klient rezygnuje.' })
   })
   it('a headline that was only a label still leaves a summary', async () => {
     const id = await make('qualifying')
     await say(id, 'client', 'Hello', -1)
-    model({ summary: { headline: 'm1', agreed: ['2 osoby'], missing: [], next_step: null } })
+    model({ summary: { headline: 'm1', agreed: ['2 osoby'], missing: [], next_step: null, whose_move: 'client' } })
     expect(await pass(id)).toBe('summary_only')
     expect(await summary(id)).toMatchObject({ headline: 'Szczegóły w punktach', details: { agreed: ['2 osoby'] } })
   })
@@ -184,7 +184,7 @@ describe('special cases', () => {
   it.each(['paid', 'completed', 'cancelled'])('%s: the client resigns — the phase stays, the summary says it', async status => {
     const id = await make(status)
     await say(id, 'client', 'I have to resign', -1)
-    model({ phase: 'lost', evidence: 'm1', summary: { headline: 'Rezygnuje po wpłacie depozytu', agreed: [], missing: [], next_step: null } })
+    model({ phase: 'lost', evidence: 'm1', summary: { headline: 'Rezygnuje po wpłacie depozytu', agreed: [], missing: [], next_step: null, whose_move: 'client' } })
     expect(await pass(id)).toBe('summary_only')
     expect((await row(id)).status).toBe(status)
     expect((await summary(id))?.headline).toBe('Rezygnuje po wpłacie depozytu')
@@ -252,6 +252,26 @@ describe('special cases', () => {
     expect((await row(vague)).status).toBe('offer_presented')
     expect(JSON.stringify((await summary(vague))?.details)).toContain('nie podał konkretnego terminu')
   })
+
+  it('from Lost too (FA-A.47): the reason is cleared, and the way back is Collecting info; without a date it stays Lost', async () => {
+    for (const month of [3, null]) {
+      const id = await make('lost', { lost_reason_code: 'changed_plans' })
+      await say(id, 'client', 'Not this year, write to me later', -1)
+      model({ phase: 'postponed', evidence: 'm1', return_date: { year: null, month, day: null } })
+      await pass(id)
+      expect(await row(id)).toMatchObject(month == null ? { status: 'lost', lost_reason_code: 'changed_plans' } : { status: 'postponed', lost_reason_code: null })
+      const { data } = await db().from('inquiries').select('postponed_from').eq('id', id).single()
+      expect(data?.postponed_from).toBe(month == null ? null : 'qualifying')
+    }
+  })
+
+  it('whose move it is, is kept beside the next step (FA-A.47)', async () => {
+    const id = await make('qualifying')
+    await say(id, 'client', 'I will let you know', -1)
+    model({ summary: { headline: 'Odezwie się', agreed: [], missing: [], next_step: 'Poczekać na klienta', whose_move: 'client' } })
+    await pass(id)
+    expect((await summary(id))?.details).toMatchObject({ next_step: 'Poczekać na klienta', whose_move: 'client' })
+  })
 })
 
 describe('a person\'s change wins', () => {
@@ -289,7 +309,7 @@ describe('two passes at once', () => {
     await vi.waitFor(() => expect(h.create).toHaveBeenCalledTimes(1))
 
     await say(id, 'client', 'Wait, we do want to go', -1)
-    model({ summary: { headline: 'Jednak chce jechać', agreed: [], missing: [], next_step: null } })
+    model({ summary: { headline: 'Jednak chce jechać', agreed: [], missing: [], next_step: null, whose_move: 'client' } })
     expect(await pass(id)).toBe('summary_only')
 
     finishOlder(reply({ phase: 'lost', evidence: 'm1' }))
@@ -317,7 +337,7 @@ describe('the model fails', () => {
     ['the answer is cut off', () => h.create.mockResolvedValueOnce({ ...reply(), stop_reason: 'max_tokens' })],
     ['the answer is not JSON', () => h.create.mockResolvedValueOnce({ ...reply(), content: [{ type: 'text', text: 'Lost!' }] })],
     ['an unknown phase', () => model({ phase: 'won' as 'lost' })],
-    ['no headline', () => model({ summary: { headline: ' ', agreed: [], missing: [], next_step: null } })],
+    ['no headline', () => model({ summary: { headline: ' ', agreed: [], missing: [], next_step: null, whose_move: 'client' } })],
   ])('%s: the phase and the old summary stay', async (_name, fail) => {
     const id = await make('qualifying')
     await say(id, 'client', 'Hello', -2)

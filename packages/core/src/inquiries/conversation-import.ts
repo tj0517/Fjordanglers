@@ -13,7 +13,8 @@ import { knownAmong, momentOf, placeNew, type StoredMessage } from './conversati
 import type { FunnelDeps } from './funnel-facts'
 import { applyAnglerMessage } from './incoming-message'
 import { latestOf, REACHED } from './screen-facts'
-import { canonicalStatus, STATUS_LABELS, type InquiryStatus } from './state'
+import { canonicalStatus, lostKindOf, STATUS_LABELS, type InquiryStatus } from './state'
+import { noteFollowUp } from '../messages/follow-up-mark'
 
 /** A refusal with a text for the person. */
 export class ConversationError extends Error {
@@ -179,6 +180,8 @@ export async function addConversation(client: DbClient, { inquiryId, actorId, ch
       if (error?.code === 'FA409' && round < 4) continue
       if (error?.code === 'P0002') throw new ConversationError(NOT_FOUND)
       if (error != null) throw new Error(`add_conversation_messages: ${error.code}`)
+      const ours = fresh.filter(m => m.from === 'us').at(-1)
+      if (ours != null) await noteFollowUp(client, inquiryId, m => Date.parse(m.at) === Date.parse(ours.at), { kind: 'admin', id: actorId })
     }
     const phaseOk = await phaseAfter(client, inquiryId, channel, messages, funnel).then(() => true, (error: unknown) => {
       console.error(`[conversation] ${inquiryId}: saved, the phase was not updated:`, error instanceof Error ? error.name : 'unknown error')
@@ -190,20 +193,21 @@ export async function addConversation(client: DbClient, { inquiryId, actorId, ch
 
 /**
  * A client's message changes the phase as it always does (applyAnglerMessage), but only when it is newer
- * than the present phase: an old conversation added later changes nothing (tj, 2026-12-25). Looks at all
+ * than the present phase: an old conversation added later changes nothing (tj, 2026-12-25). For a client who
+ * went silent it only has to be newer than our last message, which applyAnglerMessage() checks (FA-A.47). Looks at all
  * the messages, not only the new ones, so adding again repairs a phase that failed the first time.
  */
 async function phaseAfter(client: DbClient, inquiryId: string, channel: ScreenChannel, messages: ConfirmedMessage[], funnel?: FunnelDeps): Promise<void> {
   const written = messages.filter(m => m.from === 'client').map(momentOf)
   if (written.length === 0) return
   const [{ data: row, error }, { data: changes, error: eventsError }] = await Promise.all([
-    client.from('inquiries').select('status, created_at').eq('id', inquiryId).single(),
+    client.from('inquiries').select('status, lost_reason_code, created_at').eq('id', inquiryId).single(),
     client.from('inquiry_events').select('to_status, occurred_at').eq('inquiry_id', inquiryId).eq('type', 'status.changed')
       .order('occurred_at', { ascending: false }).limit(1),
   ])
   if (error != null || eventsError != null) throw new Error('the phase could not be read')
   const latest = Math.max(...written)
-  if (latest <= Date.parse(latestOf(row.created_at, changes[0]?.occurred_at))) return
+  if (lostKindOf(row) !== 'silent' && latest <= Date.parse(latestOf(row.created_at, changes[0]?.occurred_at))) return
   await applyAnglerMessage(client, { inquiryId, channel, source: 'import', receivedAt: new Date(latest).toISOString(), funnel })
 }
 

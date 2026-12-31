@@ -13,19 +13,20 @@ import { RowLink } from '@/components/ui/row-link'
 import { EmptyState } from '@/components/ui/states'
 import { Table, TH } from '@/components/ui/table'
 import { Tabs } from '@/components/ui/tabs'
-import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, keptOf, LIST_TABS, readFilters, silenceTexts, tripText, type InquiryFilters, type ListTab } from '@/lib/inquiry-list'
+import { activityText, addressOf, cardAddressOf, countriesOf, dateText, dayOf, filterInquiries, followUpText, keptOf, LIST_TABS, quietTexts, readFilters, returnedText, tripText, wentSilentTexts, type InquiryFilters, type ListTab } from '@/lib/inquiry-list'
 import { AddConversation } from './add-conversation'
 import { InquiryCalendar } from './inquiry-calendar'
 import { AUTHORS, ChannelIcon } from './message-meta'
 import { MissingMarks } from './missing-marks'
 
-const TAB_LABELS: Record<ListTab, string> = { today: 'Dziś', active: 'Active', waiting: 'Waiting for us', postponed: 'Postponed', closed: 'Closed', calendar: 'Calendar' }
+const TAB_LABELS: Record<ListTab, string> = { today: 'Dziś', active: 'Active', waiting: 'Waiting for us', postponed: 'Postponed', silent: 'Went silent', closed: 'Closed', calendar: 'Calendar' }
 /** The name of the open tab's content, for a screen reader. */
-const CONTENT_LABELS: Record<ListTab, string> = { today: 'Do odezwania się dziś', active: 'Open inquiries', waiting: 'Waiting for us', postponed: 'Postponed', closed: 'Closed', calendar: 'Requested dates' }
+const CONTENT_LABELS: Record<ListTab, string> = { today: 'Do odezwania się dziś', active: 'Open inquiries', waiting: 'Waiting for us', postponed: 'Postponed', silent: 'Went silent', closed: 'Closed', calendar: 'Requested dates' }
 
-/** What the two quiet tabs say beside their number, as the collapsed sections did: nobody opens them without a reason. */
+/** What the quiet tabs say beside their number, as the collapsed sections did: nobody opens them without a reason. */
 const NOTED: Partial<Record<(typeof LIST_TABS)[number], (rows: InquiryListItem[]) => string>> = {
   postponed: rows => [rows.some(i => i.clientWrote) && 'client wrote', rows.some(i => i.unread) && 'unread'].filter(Boolean).join(', '),
+  silent:    rows => (rows.some(i => i.unread) ? 'unread' : ''),
   closed:    rows => (rows.some(i => i.unread) ? 'unread' : ''),
 }
 
@@ -128,6 +129,8 @@ const CELL = 'block min-w-0 break-words text-left lg:table-cell lg:border-b lg:b
 /** The whole row opens the card, as the name's link does. */
 function Row({ item, now, address }: { item: InquiryListItem; now: number; address: string }) {
   const trip = tripText(item)
+  const today = dayOf(now)
+  const followUp = followUpText(item.due)
   return (
     <RowLink data-inquiry={item.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line-soft px-4 py-3 transition-colors last:border-b-0 hover:bg-background lg:table-row lg:border-0 lg:p-0">
       <th scope="row" className={`${CELL} order-1 flex-1 font-semibold`}>
@@ -150,11 +153,13 @@ function Row({ item, now, address }: { item: InquiryListItem; now: number; addre
       </td>
       <td className={`${CELL} order-5 w-full lg:w-auto`}>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted lg:mt-0 lg:flex-col lg:items-start">
-          <PhaseBadge phase={item.phase} />
-          {item.postponedUntil != null && <span className="whitespace-nowrap">returns {dateText(item.postponedUntil, dayOf(now))}</span>}
+          <PhaseBadge phase={item.phase} silent={item.wentSilent != null} />
+          {item.postponedUntil != null && <span className="whitespace-nowrap">returns {dateText(item.postponedUntil, today)}</span>}
           {item.clientWrote && <span className="font-semibold whitespace-nowrap text-primary">client wrote</span>}
-          {item.followUp === 'returned' && <span className="font-semibold whitespace-nowrap text-primary">klient prosił o kontakt dziś</span>}
-          {silenceTexts(item.silence).map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}
+          {item.due?.kind === 'returned' && <span className="font-semibold text-primary">{returnedText(item.due, today)}</span>}
+          {followUp != null && <span className="font-semibold text-primary">{followUp}</span>}
+          {item.wentSilent != null && wentSilentTexts(item.wentSilent, today).map(text => <span key={text}>{text}</span>)}
+          {quietTexts(item.silence, item.due).map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}
         </div>
       </td>
       <td className={`${CELL} order-2 whitespace-nowrap text-[12.5px] text-muted lg:text-right lg:text-[13.5px]`}>

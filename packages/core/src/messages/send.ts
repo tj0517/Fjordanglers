@@ -24,6 +24,7 @@ import { headerLine, replySubject, threadSubjectOf } from '../channels/email-ids
 import type { EventChannel } from '../events/types'
 import type { Json } from '@fa/db/database.types'
 import type { StoredAttachment } from '@fa/db/shared/message-attachments'
+import { followUpMark } from './follow-up-mark'
 import { loadEmailThread, NO_THREAD, setEmailThreadSubject, type EmailThread } from './email-thread'
 
 /** Thrown when sendMessage cannot promote a draft — row not found or already sent. */
@@ -56,6 +57,8 @@ export interface SendMessageParams {
   startNewThread?: boolean
   /** Email only: files that go out with the mail, already checked (see ./attachments). */
   attachments?:  readonly SentAttachment[]
+  /** The client's offer goes out with this message: the follow-ups start again from it (FA-A.47). */
+  carriesOffer?: boolean
   /**
    * WA only: pre-approved Meta template name. Required when canSendFreeform is false.
    * If not provided and the 24-h window is closed, send() throws.
@@ -114,6 +117,9 @@ export async function sendMessage(
       subject = headerLine(params.subject ?? '') || undefined
     }
   }
+
+  // Read before the message exists: which follow-up it is depends on what was there before it.
+  const mark = counterpart !== 'angler' ? {} : params.carriesOffer === true ? { offer: true } : await followUpMark(client, inquiryId)
 
   // 1. Acquire message row — update existing draft if draftId given, else insert new
   let messageId: string
@@ -251,6 +257,7 @@ export async function sendMessage(
       drafted_by: draftedBy,
       ...(params.startNewThread === true && channel === 'email' ? { new_thread: true } : {}),
       ...(attachments.length > 0 ? { attachments: attachments.length } : {}),
+      ...mark,
     },
   })
 
@@ -297,6 +304,7 @@ export async function saveSentByHand(
   client: DbClient,
   { inquiryId, draftId, body, draftedBy, actor }: Pick<SendMessageParams, 'inquiryId' | 'body' | 'draftedBy' | 'actor'> & { draftId: string },
 ): Promise<{ messageId: string }> {
+  const mark = await followUpMark(client, inquiryId)
   const { data: taken, error } = await client.from('messages')
     .update({ body, status: 'sent', drafted_by: draftedBy, occurred_at: new Date().toISOString() })
     .eq('id', draftId).eq('inquiry_id', inquiryId).eq('channel', 'sms').eq('counterpart', 'angler').eq('status', 'draft')
@@ -306,7 +314,7 @@ export async function saveSentByHand(
   try {
     await emitEvent(client, {
       inquiryId, type: 'message.sent', actor, source: 'app', channel: 'sms', messageId: draftId,
-      payload: { drafted_by: draftedBy, by_hand: true },
+      payload: { drafted_by: draftedBy, by_hand: true, ...mark },
     })
   } catch (err) {
     const { error: undo } = await client.from('messages').update({ status: 'draft' }).eq('id', draftId)

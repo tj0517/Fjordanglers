@@ -41,7 +41,7 @@ const us = (hour: number, body = 'from us'): TestMessage => ({ who: 'us', at: at
 const guide = (hour: number, body = 'from the guide'): TestMessage => ({ who: 'guide', at: at(hour), body })
 
 describe('order', () => {
-  it('New first, then the latest activity; a draft does not move an inquiry up', async () => {
+  it('what is due first; in each part New first, then the latest activity; a draft does not move an inquiry up', async () => {
     const { order, of } = await listed(
       { row: { status: 'qualifying' }, messages: [client(5), { ...us(20), status: 'draft' }] },
       { row: { status: 'waiting_guide' }, messages: [client(9)] },
@@ -49,7 +49,8 @@ describe('order', () => {
       { row: { status: 'new' }, messages: [us(3)] },
       { row: { status: 'offer_presented' }, messages: [us(7)] },
     )
-    expect(order).toEqual([3, 2, 1, 4, 0])
+    // The two we have answered wait for the client: they stand under the three we owe a reply (FA-A.47).
+    expect(order).toEqual([2, 1, 0, 3, 4])
     expect(Date.parse(of(0).lastActivityAt)).toBe(Date.parse(at(5)))
     expect(Date.parse(of(2).lastActivityAt)).toBe(Date.parse(at(2)))
   })
@@ -186,8 +187,8 @@ it('phases: handed_over is Paid, sections, postponed facts, the summary; only fi
   expect(of(2)).toMatchObject({ section: 'open', summary: 'Czeka na link', nextStep: 'Wysłać link do wpłaty.', clientWrote: false })
   expect([of(0).nextStep, of(3).nextStep]).toEqual([null, null])   // nothing written by the AI; an empty next step
   expect(Object.keys(of(2)).sort()).toEqual([
-    'clientWrote', 'country', 'email', 'followUp', 'id', 'lastActivityAt', 'lastMessage', 'missing', 'name', 'newsAt', 'nextStep', 'partySize', 'phase',
-    'postponedUntil', 'requestedDates', 'section', 'silence', 'summary', 'tripLength', 'tripTitle', 'unread', 'waitingForUs',
+    'clientWrote', 'country', 'due', 'email', 'id', 'lastActivityAt', 'lastMessage', 'missing', 'name', 'newsAt', 'nextStep', 'partySize', 'phase',
+    'postponedUntil', 'requestedDates', 'section', 'silence', 'summary', 'tripLength', 'tripTitle', 'unread', 'waitingForUs', 'wentSilent',
   ])
 })
 
@@ -303,7 +304,7 @@ describe('silence and "Do odezwania się dziś" (FA-A.25)', () => {
     ])
   })
 
-  it('the section holds what passed its threshold, New, and nothing closed; the rest stays in the main list', async () => {
+  it('the section holds what is due, New, and nothing closed; the rest stays in the main list', async () => {
     const day = (d: number, hour = 9) => `2026-11-${String(d).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00+00:00`
     const ours = (d: number): TestMessage => ({ who: 'us', at: day(d), body: 'from us' })
     const toGuide = (d: number): TestMessage => ({ who: 'us-to-guide', at: day(d), body: 'to the guide' })
@@ -318,17 +319,17 @@ describe('silence and "Do odezwania się dziś" (FA-A.25)', () => {
       { row: { status: 'new' } },
       { row: { status: 'paid' }, messages: [ours(1)] },
     )
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [of(i).section, of(i).followUp])).toEqual([
-      ['today', 'silence'], ['open', null],
-      ['today', 'silence'], ['open', null],
-      ['today', 'silence'], ['open', null],
-      ['today', 'silence'],
-      ['today', 'new'],
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [of(i).section, of(i).due?.kind ?? null])).toEqual([
+      ['today', 'client'], ['open', null],
+      ['today', 'guide'], ['open', null],
+      ['today', 'client'], ['open', null],
+      ['today', 'client'],
+      ['today', 'reply'],
       ['closed', null],
     ])
   })
 
-  it('back from Postponed by the cron today: in the section, on top, "returned"; by a person or on another day: not', async () => {
+  it('back from Postponed: in the section, on top, until we write, whoever brought it back and whenever (FA-A.47)', async () => {
     // A far date, so that a run of the cron in another test file never takes these.
     const back = { row: { status: 'postponed' as const, postponed_from: 'offer_presented', postponed_until: '2099-03-01' }, messages: [client(1)] }
     const { ids, remove } = await createTestInquiries([back, back, back, { row: { status: 'qualifying' }, messages: [us(1)] }])
@@ -344,15 +345,13 @@ describe('silence and "Do odezwania się dziś" (FA-A.25)', () => {
 
     const items = (await listInquiries(reader.id)).filter(i => ids.includes(i.id))
     const of = (i: number) => items.find(item => item.id === ids[i])!
-    // The last one came back two days ago: in the section only for its silence (Collecting info, ours unanswered).
-    expect([0, 1, 2, 3].map(i => of(i).followUp)).toEqual(['returned', null, 'returned', 'silence'])
-    expect(of(0).section).toBe('today')
-    expect(of(1).section).toBe('open')
+    expect([0, 1, 2, 3].map(i => of(i).due)).toEqual([true, false, true, true].map(byDate => ({ kind: 'returned', on: expect.any(String), byDate })))
+    expect([0, 1, 2, 3].map(i => of(i).section)).toEqual(['today', 'today', 'today', 'today'])
     // The section is on top, and in it what came back today goes first.
     const all = await listInquiries(reader.id)
     const section = all.filter(i => i.section === 'today')
     expect(all.slice(0, section.length)).toEqual(section)
-    const reasons = section.map(i => i.followUp)
+    const reasons = section.map(i => i.due?.kind)
     expect(reasons).toEqual([...reasons].sort((a, b) => Number(b === 'returned') - Number(a === 'returned')))
   })
 })

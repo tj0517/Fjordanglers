@@ -166,7 +166,7 @@ function withoutLabels(text: string, thread: ThreadEntry[]): string {
 /** The answer as people will read it. */
 function forPeople(answer: InquiryAnswer, thread: ThreadEntry[]): InquiryAnswer {
   const clean = (text: string) => withoutLabels(text, thread)
-  const { headline, agreed, missing, next_step: nextStep } = answer.summary
+  const { headline, agreed, missing, next_step: nextStep, whose_move } = answer.summary
   return {
     ...answer,
     reason:  clean(answer.reason),
@@ -175,6 +175,7 @@ function forPeople(answer: InquiryAnswer, thread: ThreadEntry[]): InquiryAnswer 
       agreed:    agreed.map(clean),
       missing:   missing.map(clean),
       next_step: nextStep == null ? null : clean(nextStep),
+      whose_move,
     },
   }
 }
@@ -204,6 +205,7 @@ async function saveSummary(
         agreed:    points(summary.agreed),
         missing,
         next_step: summary.next_step?.trim() ? clip(summary.next_step, 300) : null,
+        whose_move: summary.whose_move,
       },
       written_at:       new Date().toISOString(),
       up_to_message_id: pass.lastMessageId,

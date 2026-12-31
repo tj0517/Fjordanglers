@@ -1,13 +1,13 @@
 /** What the Inquiries list does in the browser (FA-A.22): tabs, filters, texts; the card shares the texts. */
-import type { Silence } from '@fa/core/inquiries/follow-up'
+import type { Due, Silence, WentSilent } from '@fa/core/inquiries/follow-up'
 import type { InquiryListItem } from '@fa/core/inquiries/list'
 import type { TripFacts } from '@fa/core/inquiries/screen-facts'
-import { isInquiryStatus, STATUS_LABELS } from '@fa/core/inquiries/state'
+import { canonicalStatus, isInquiryStatus, STATUS_LABELS } from '@fa/core/inquiries/state'
 import { countryCode } from '@fa/db/shared/countries'
 import { pickTab, tabHref } from '@/components/ui/tabs'
 
 /** The tabs of the list; the first one is the bare address. */
-export const LIST_TABS = ['today', 'active', 'waiting', 'postponed', 'closed', 'calendar'] as const
+export const LIST_TABS = ['today', 'active', 'waiting', 'postponed', 'silent', 'closed', 'calendar'] as const
 export type ListTab = (typeof LIST_TABS)[number]
 
 export interface InquiryFilters {
@@ -82,8 +82,8 @@ export function countriesOf(items: InquiryListItem[]): string[] {
 }
 
 /**
- * What matches the filters, tab by tab; the order stays. "Active" is every open one, those of "Dziś" too;
- * "Waiting for us" takes them from anywhere, the calendar every one whose client asked for dates.
+ * What matches the filters, tab by tab; the order stays. "Dziś" is what is due, a last follow-up to a silent
+ * client too, which stands in "Went silent" as well. "Active" is every open one, those of "Dziś" too; "Waiting for us" takes them from anywhere, the calendar every one whose client asked for dates.
  */
 export function filterInquiries(items: InquiryListItem[], filters: InquiryFilters): Record<ListTab, InquiryListItem[]> {
   const q = filters.q.trim().toLowerCase()
@@ -93,10 +93,11 @@ export function filterInquiries(items: InquiryListItem[], filters: InquiryFilter
     && (filters.country === '' || i.country === filters.country)
     && (!filters.unread || i.unread))
   return {
-    today:     matching.filter(i => i.section === 'today'),
+    today:     matching.filter(i => i.due != null),
     active:    matching.filter(i => i.section === 'today' || i.section === 'open'),
     waiting:   matching.filter(i => i.waitingForUs),
     postponed: matching.filter(i => i.section === 'postponed'),
+    silent:    matching.filter(i => i.section === 'silent'),
     closed:    matching.filter(i => i.section === 'closed'),
     calendar:  matching.filter(i => i.requestedDates.length > 0),
   }
@@ -116,6 +117,27 @@ export function silenceTexts({ client, guide }: Silence): string[] {
   return [
     client == null ? null : `cisza klienta: ${daysText(client)}`,
     guide == null ? null : `cisza przewodnika: ${daysText(guide)}`,
+  ].filter(text => text != null)
+}
+
+/** Which follow-up is due: "Follow-up 2 of 3 · silent 6 days"; null when none is. */
+export function followUpText(due: Due | null): string | null {
+  if (due?.kind === 'last') return 'Last follow-up'
+  return due?.kind === 'client' ? `Follow-up ${due.step} of 3 · silent ${due.days} ${due.days === 1 ? 'day' : 'days'}` : null
+}
+
+/** The client asked for this day; one a person brought back is only back. The day is said when it has passed. */
+export const returnedText = ({ on, byDate }: Extract<Due, { kind: 'returned' }>, today: string) =>
+  `${byDate ? 'klient prosił o kontakt' : 'wróciło z Postponed'} ${on === today ? 'dziś' : dateText(on, today)}`
+
+/** A follow-up that is due already says how long the client is silent. */
+export const quietTexts = (silence: Silence, due: Due | null) => silenceTexts(due?.kind === 'client' ? { ...silence, client: null } : silence)
+
+/** "since 5 Dec, from Offer presented", "last follow-up due 21 Dec"; what the log does not say is left out. */
+export function wentSilentTexts({ since, from, last }: WentSilent, today: string): string[] {
+  return [
+    since == null ? null : `since ${dateText(since, today)}${from == null ? '' : `, from ${phaseText(canonicalStatus(from))}`}`,
+    last == null ? null : last.state === 'skipped' ? 'no last follow-up' : `last follow-up ${last.state === 'sent' ? 'sent' : 'due'} ${dateText(last.on, today)}`,
   ].filter(text => text != null)
 }
 

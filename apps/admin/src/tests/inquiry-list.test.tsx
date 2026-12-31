@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { InquiryListItem } from '@fa/core/inquiries/list'
-import { activityText, addressOf, cardAddressOf, dateText, filterInquiries, listAddressOf, readFilters, type InquiryFilters } from '@/lib/inquiry-list'
+import { activityText, addressOf, cardAddressOf, dateText, filterInquiries, followUpText, listAddressOf, readFilters, returnedText, wentSilentTexts, type InquiryFilters } from '@/lib/inquiry-list'
 
 let address = new URLSearchParams()
 vi.mock('next/navigation', () => ({ useSearchParams: () => address }))
@@ -15,7 +15,7 @@ const item = (id: string, over: Partial<InquiryListItem> = {}): InquiryListItem 
   id, name: `Name ${id}`, email: `${id}@example.test`, phase: 'qualifying', section: 'open', country: 'Iceland', partySize: 2,
   tripLength: '3 days', lastActivityAt: '2026-12-20T10:00:00Z', lastMessage: { from: 'client', channel: 'email', text: 'Hello' }, nextStep: null,
   summary: null, waitingForUs: false, postponedUntil: null, clientWrote: false, unread: false, newsAt: '2026-12-20T10:00:00Z',
-  silence: { client: null, guide: null }, followUp: null, missing: [], tripTitle: null, requestedDates: [], ...over,
+  silence: { client: null, guide: null }, due: null, wentSilent: null, missing: [], tripTitle: null, requestedDates: [], ...over,
 })
 const ITEMS = [
   item('anna', { phase: 'new', waitingForUs: true }),
@@ -24,6 +24,7 @@ const ITEMS = [
   item('dora', { phase: 'postponed', section: 'postponed', postponedUntil: '2027-03-01', clientWrote: true }),
   item('emil', { phase: 'postponed', section: 'postponed', postponedUntil: '2026-12-31', country: 'Norway' }),
   item('fred', { phase: 'lost', section: 'closed' }),
+  item('sven', { phase: 'lost', section: 'silent', wentSilent: { since: '2026-12-01', from: 'offer_presented', last: { state: 'planned', on: '2026-12-17' } }, due: { kind: 'last' }, nextStep: 'Wysłać ostatni follow-up' }),
   item('gina', { phase: 'paid', section: 'closed', country: 'Norway', unread: true }),
 ]
 const NONE: InquiryFilters = { tab: 'today', q: '', phase: '', country: '', unread: false }
@@ -79,11 +80,12 @@ describe('filters', () => {
 
 describe('the screen', () => {
   it('each tab shows how many match, and only the open one is drawn', () => {
-    expect(counts(render(ITEMS))).toEqual(['today 0', 'active 3', 'waiting 2', 'postponed 2', 'closed 2'])
-    expect(counts(render(ITEMS, 'tab=closed&country=Norway'))).toEqual(['today 0', 'active 1', 'waiting 1', 'postponed 1', 'closed 1'])
+    expect(counts(render(ITEMS))).toEqual(['today 1', 'active 3', 'waiting 2', 'postponed 2', 'silent 1', 'closed 2'])
+    expect(counts(render(ITEMS, 'tab=closed&country=Norway'))).toEqual(['today 0', 'active 1', 'waiting 1', 'postponed 1', 'silent 0', 'closed 1'])
     expect(shown(render(ITEMS, 'tab=closed'))).toEqual(['fred', 'gina'])
     expect(shown(render(ITEMS, 'tab=postponed'))).toEqual(['dora', 'emil'])
-    expect(shown(render(ITEMS, 'tab=xyz'))).toEqual([])
+    expect(shown(render(ITEMS, 'tab=silent'))).toEqual(['sven'])
+    expect(shown(render(ITEMS, 'tab=xyz'))).toEqual(['sven'])
   })
 
   it('a tab link keeps the search and the filters', () => {
@@ -163,21 +165,22 @@ it('times by the Warsaw clock', () => {
 
 describe('"Do odezwania się dziś" (FA-A.25)', () => {
   const TODAY = [
-    item('hana', { phase: 'offer_presented', section: 'today', followUp: 'returned' }),
-    item('iris', { phase: 'new', section: 'today', followUp: 'new', waitingForUs: true }),
-    item('jon', { phase: 'waiting_guide', section: 'today', followUp: 'silence', silence: { client: 0, guide: 1 } }),
-    item('kai', { phase: 'offer_presented', section: 'today', followUp: 'silence', silence: { client: 4, guide: null }, country: 'Norway' }),
+    item('hana', { phase: 'offer_presented', section: 'today', due: { kind: 'returned', on: '2026-12-20', byDate: true } }),
+    item('iris', { phase: 'new', section: 'today', due: { kind: 'reply' }, waitingForUs: true }),
+    item('jon', { phase: 'waiting_guide', section: 'today', due: { kind: 'guide', days: 1 }, silence: { client: 0, guide: 1 } }),
+    item('kai', { phase: 'offer_presented', section: 'today', due: { kind: 'client', step: 1, days: 4 }, silence: { client: 4, guide: null }, country: 'Norway' }),
   ]
   const ALL = [...TODAY, ...ITEMS, item('lena', { silence: { client: 1, guide: null } })]
 
   it('is the tab opened first, with its number; its rows are in "Active" too', () => {
     const { today, active } = filterInquiries(ALL, NONE)
-    expect(today.map(i => i.id)).toEqual(['hana', 'iris', 'jon', 'kai'])
+    // A last follow-up to a silent client is due here too, and only here and in its own tab.
+    expect(today.map(i => i.id)).toEqual(['hana', 'iris', 'jon', 'kai', 'sven'])
     expect(active.map(i => i.id)).toEqual(['hana', 'iris', 'jon', 'kai', 'anna', 'bert', 'cleo', 'lena'])
     const html = render(ALL)
-    expect(shown(html)).toEqual(['hana', 'iris', 'jon', 'kai'])
+    expect(shown(html)).toEqual(['hana', 'iris', 'jon', 'kai', 'sven'])
     expect(html).toContain('aria-label="Do odezwania się dziś"')
-    expect(counts(html)[0]).toBe('today 4')
+    expect(counts(html)[0]).toBe('today 5')
     expect(html).toMatch(/aria-current="page"[^>]*>Dziś/)
   })
 
@@ -187,19 +190,46 @@ describe('"Do odezwania się dziś" (FA-A.25)', () => {
   })
 
   it('with nothing in it the tab says so', () => {
-    expect(render(ITEMS)).toContain('No inquiries')
+    expect(render(ITEMS, 'q=anna')).toContain('No inquiries')
     expect(counts(render(ALL, 'country=Iceland&phase=qualifying'))[0]).toBe('today 0')
   })
 
   it('rows say why: back today on the client\'s date, and each silence counter', () => {
     const html = render(ALL, 'tab=active')
-    expect(rowOf(html, 'hana')).toMatch(/<span class="font-semibold whitespace-nowrap[^"]*">klient prosił o kontakt dziś<\/span>/)
+    expect(rowOf(html, 'hana')).toMatch(/<span class="font-semibold text-primary">klient prosił o kontakt dziś<\/span>/)
     expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza klienta: 0 dni</span>')
     expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza przewodnika: 1 dzień</span>')
-    expect(rowOf(html, 'kai')).toContain('cisza klienta: 4 dni')
+    // A due follow-up says the silence itself.
+    expect(rowOf(html, 'kai')).toContain('Follow-up 1 of 3 · silent 4 days')
+    expect(rowOf(html, 'kai')).not.toContain('cisza')
     expect(rowOf(html, 'lena')).toContain('cisza klienta: 1 dzień')
     for (const id of ['hana', 'iris', 'anna']) expect(rowOf(html, id)).not.toContain('cisza')
     expect(rowOf(html, 'kai')).not.toContain('kontakt dziś')
+  })
+})
+
+describe('"Went silent" (FA-A.47)', () => {
+  const texts = (last: { state: 'planned' | 'sent' | 'skipped'; on: string } | null) => wentSilentTexts({ since: '2026-12-01', from: 'handed_over', last }, '2026-12-20')
+  it('its own tab and label, since when, from which phase, and the last follow-up', () => {
+    const row = rowOf(render(ITEMS, 'tab=silent'), 'sven')
+    for (const text of ['>Went silent<', 'since 1 Dec, from Offer presented', 'last follow-up due 17 Dec', '>Last follow-up<']) expect(row).toContain(text)
+    expect(row).not.toContain('Lost')
+    expect(shown(render(ITEMS, 'tab=closed'))).not.toContain('sven')
+    expect(rowOf(render(ITEMS, 'tab=closed'), 'fred')).toContain('Lost')
+  })
+
+  it('what the log does not say is left out', () => {
+    expect(texts({ state: 'sent', on: '2026-12-18' })).toEqual(['since 1 Dec, from Paid', 'last follow-up sent 18 Dec'])
+    expect(texts({ state: 'skipped', on: '2026-12-18' })[1]).toBe('no last follow-up')
+    expect(texts(null)).toHaveLength(1)
+    expect(wentSilentTexts({ since: null, from: null, last: null }, '2026-12-20')).toEqual([])
+  })
+
+  it('one day is a day; a return some days ago says its date, one by a person says so', () => {
+    expect(followUpText({ kind: 'client', step: 3, days: 1 })).toBe('Follow-up 3 of 3 · silent 1 day')
+    expect(followUpText({ kind: 'reply' })).toBeNull()
+    expect(returnedText({ kind: 'returned', on: '2026-12-18', byDate: true }, '2026-12-20')).toBe('klient prosił o kontakt 18 Dec')
+    expect(returnedText({ kind: 'returned', on: '2026-12-20', byDate: false }, '2026-12-20')).toBe('wróciło z Postponed dziś')
   })
 })
 

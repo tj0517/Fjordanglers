@@ -25,7 +25,7 @@ const NOW = Date.parse('2026-12-20T12:00:00Z')
 const CARD: InquiryCard = {
   id: 'a', name: 'John P.', email: 'john@example.test', phone: null, instagram: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
   depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null, refunds: [], twinRefunds: [], refusedRefunds: [], refundable: null,
-  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, reviewLinkSentAt: null, requestedDates: [],
+  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', standing: { silence: { client: null, guide: null }, due: null, wentSilent: null, steps: [] }, reviewLinkSentAt: null, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
 const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', guideName: null, files: [], ...over })
@@ -65,12 +65,29 @@ describe('the header', () => {
     expect(header({ phase: 'completed', next: [] })).not.toContain('Handed over')
   })
 
+  const quiet = (silence: InquiryCard['standing']['silence'], over: Partial<InquiryCard> = {}) => header({ ...over, standing: { ...CARD.standing, silence } })
   it('silence counters (FA-A.25): each side that has one, none without', () => {
-    expect(header({ silence: { client: 4, guide: 1 } })).toContain('<p>cisza klienta: 4 dni · cisza przewodnika: 1 dzień</p>')
-    expect(header({ country: 'Norway', silence: { client: 4, guide: null } })).toContain('<p>NO · cisza klienta: 4 dni</p>')
-    expect(header({ silence: { client: 0, guide: null } })).toContain('>cisza klienta: 0 dni</p>')
-    expect(header({ silence: { client: null, guide: 2 } })).toContain('>cisza przewodnika: 2 dni</p>')
+    expect(quiet({ client: 4, guide: 1 })).toContain('<p>cisza klienta: 4 dni · cisza przewodnika: 1 dzień</p>')
+    expect(quiet({ client: 4, guide: null }, { country: 'Norway' })).toContain('<p>NO · cisza klienta: 4 dni</p>')
+    expect(quiet({ client: 0, guide: null })).toContain('>cisza klienta: 0 dni</p>')
+    expect(quiet({ client: null, guide: 2 })).toContain('>cisza przewodnika: 2 dni</p>')
     expect(header()).not.toContain('cisza')
+  })
+
+  it('a due follow-up (FA-A.47): which one and how long the client is silent, said once', () => {
+    const html = header({ standing: { ...CARD.standing, silence: { client: 6, guide: null }, due: { kind: 'client', step: 2, days: 6 } } })
+    expect(html).toContain('Follow-up 2 of 3 · silent 6 days')
+    expect(html).not.toContain('cisza')
+    expect(html).not.toContain('No follow-up')
+  })
+
+  it('Went silent (FA-A.47): its own label, not Lost; "No follow-up" only on the day of the last one', () => {
+    const wentSilent = { since: '2026-12-01', from: 'qualifying', last: { state: 'planned' as const, on: '2026-12-17' } }
+    const card = (due: InquiryCard['standing']['due']) => header({ phase: 'lost', status: 'lost', standing: { ...CARD.standing, wentSilent, due } })
+    expect(card({ kind: 'last' })).toContain('since 1 Dec, from Collecting info · last follow-up due 17 Dec')
+    expect(card({ kind: 'last' })).toContain('>No follow-up</button>')
+    expect(card({ kind: 'last' })).toContain('<option value="lost" selected="">Went silent</option>')
+    expect(card(null)).not.toContain('No follow-up')
   })
 
   it('Postponed: the return date and the mark', () => {

@@ -16,13 +16,16 @@ const GREY = { wash: 'bg-wash', dot: 'bg-faint' }
 /** The colour of a phase, for a dot. */
 export const phaseDot = (phase: string) => (LOOK[phase] ?? GREY).dot
 
-/** The phase of an inquiry, in its colour, with its name. */
-export function PhaseBadge({ phase }: { phase: string }) {
+/** What a lost inquiry is called when its client stopped answering (FA-A.47). */
+export const WENT_SILENT = 'Went silent'
+
+/** The phase of an inquiry, in its colour, with its name; `silent`: lost, because the client went silent. */
+export function PhaseBadge({ phase, silent = false }: { phase: string; silent?: boolean }) {
   const { wash } = LOOK[phase] ?? GREY
   return (
     <span data-phase={phase} className={`inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 text-xs font-medium text-primary ${wash}`}>
       <i aria-hidden className={`size-2 flex-none rounded-full ${phaseDot(phase)}`} />
-      {(STATUS_LABELS as Record<string, string>)[phase] ?? phase}
+      {silent ? WENT_SILENT : (STATUS_LABELS as Record<string, string>)[phase] ?? phase}
     </span>
   )
 }

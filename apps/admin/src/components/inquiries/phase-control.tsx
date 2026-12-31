@@ -6,7 +6,7 @@ import { ALLOWED_DEPOSIT_CURRENCIES } from '@fa/core/inquiries/deposit'
 import { LOST_REASON_CODE_KEYS, LOST_REASON_LABELS, type InquiryStatus } from '@fa/core/inquiries/state'
 import { changePhase, recordDeposit } from '@/actions/inquiries'
 import { Button, CARD, ErrorText, INPUT, SMALL_LABEL } from '@/components/ui/controls'
-import { PhaseBadge } from '@/components/ui/phase-badge'
+import { PhaseBadge, WENT_SILENT } from '@/components/ui/phase-badge'
 import { phaseText } from '@/lib/inquiry-list'
 import { useSave } from '@/lib/use-save'
 
@@ -15,6 +15,8 @@ interface Props {
   /** As stored, sent back with every save. */
   status:      string
   phase:       string
+  /** Lost, because the client went silent. */
+  silent:      boolean
   next:        readonly InquiryStatus[]
   depositPaid: boolean
   /** 'YYYY-MM-DD' in Warsaw. */
@@ -27,7 +29,7 @@ const EMPTY = { lostReasonCode: '', lostReason: '', postponedUntil: '', amount: 
  * The phase, with only the moves the engine allows from it. Four of them ask something first; the rest
  * are saved at once. The server checks everything again.
  */
-export function PhaseControl({ inquiryId, status, phase, next, depositPaid, today }: Props) {
+export function PhaseControl({ inquiryId, status, phase, silent, next, depositPaid, today }: Props) {
   const [picked, setPicked] = useState<InquiryStatus | null>(null)
   const [values, setValues] = useState(EMPTY)
   const { run, error, setError, pending } = useSave()
@@ -61,7 +63,7 @@ export function PhaseControl({ inquiryId, status, phase, next, depositPaid, toda
     if (to != null && !asks(to)) save(to)
   }
 
-  if (next.length === 0) return <p className="flex items-center gap-2 text-[13.5px] text-muted">Phase: <PhaseBadge phase={phase} /></p>
+  if (next.length === 0) return <p className="flex items-center gap-2 text-[13.5px] text-muted">Phase: <PhaseBadge phase={phase} silent={silent} /></p>
 
   const common = { disabled: pending, className: INPUT }
   return (
@@ -71,10 +73,10 @@ export function PhaseControl({ inquiryId, status, phase, next, depositPaid, toda
         {/* A select cannot hold the badge: it lies over it, and the select's own text is not drawn. */}
         <div className="relative min-w-[220px] flex-1 lg:w-[210px] lg:min-w-0 lg:flex-none">
           <select {...common} id={selectId} className={`${INPUT} appearance-none text-transparent [&>option]:text-primary`} value={picked ?? phase} onChange={e => pick(e.target.value)}>
-            <option value={phase}>{phaseText(phase)}</option>
+            <option value={phase}>{silent ? WENT_SILENT : phaseText(phase)}</option>
             {next.map(s => <option key={s} value={s}>{phaseText(s)}</option>)}
           </select>
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1.5 flex items-center"><PhaseBadge phase={picked ?? phase} /></span>
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1.5 flex items-center"><PhaseBadge phase={picked ?? phase} silent={picked == null && silent} /></span>
           <ChevronDown aria-hidden size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
         </div>
       </div>

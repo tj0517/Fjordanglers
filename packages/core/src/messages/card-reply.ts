@@ -191,7 +191,7 @@ export async function sendCardReply(
     if (stored == null) await storeWritten(client, input);
     ({ messageId } = input.fromPhone ? await saveSentByHand(client, { ...input, draftedBy, actor }) : await sendMessage(client, {
       inquiryId: input.inquiryId, channel: input.channel, counterpart: 'angler', to, body: input.body,
-      draftedBy, draftId: input.draftId, actor, attachments: files,
+      draftedBy, draftId: input.draftId, actor, attachments: files, carriesOffer: input.offerFileId != null,
     }, channels))
   } catch (err) {
     // Stays when the message was taken and the provider refused it: it is what that attempt carried.
