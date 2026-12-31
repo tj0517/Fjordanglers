@@ -19,7 +19,7 @@ const AI_MAY: Record<InquiryStatus, readonly InquiryStatus[]> = {
   waiting_guide:    ['qualifying', 'offer_presented', 'postponed', 'lost'],
   offer_presented:  ['qualifying', 'waiting_guide', 'postponed', 'lost'],
   awaiting_payment: ['qualifying', 'waiting_guide', 'offer_presented', 'postponed', 'lost'],
-  lost:             ['qualifying'],
+  lost:             ['qualifying', 'postponed'],
   paid:             [],
   completed:        [],
   postponed:        [],

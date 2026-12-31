@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/ui/page'
 import { dateText, dayOf, followUpText, momentText, quietTexts, returnedText, tripText, wentSilentTexts } from '@/lib/inquiry-list'
 import { sentRequestsOf } from '@/lib/sent-requests'
 import { HandedOver } from './handed-over'
+import { NoFollowUp } from './no-follow-up'
 import { PhaseControl } from './phase-control'
 import { Refunds } from './refunds'
 import { ReturnDate } from './return-date'
@@ -36,6 +37,7 @@ export function CardHeader({ card, now, back, tabs, owner = false }: { card: Inq
       actions={
         <div className="flex w-full flex-col gap-3 lg:w-80 lg:items-end">
           <PhaseControl inquiryId={card.id} status={card.status} phase={card.phase} silent={wentSilent != null} next={card.next} depositPaid={card.depositPaid} today={today} />
+          {due?.kind === 'last' && <NoFollowUp inquiryId={card.id} />}
           {postponedUntil != null && (
             <ReturnDate inquiryId={card.id} until={postponedUntil} text={dateText(postponedUntil, today)} clientWrote={card.clientWrote} today={today} />
           )}

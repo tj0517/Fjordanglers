@@ -12,7 +12,7 @@ const GUIDE  = entry('m3', 'guide', 'fjordanglers', '2026-12-02T09:00:00Z', 'I c
 
 const answer = (over: Partial<InquiryAnswer>): InquiryAnswer => ({
   phase: 'keep', evidence: null, reason: 'powód', lost_reason_code: null, return_date: null, offer: null,
-  summary: { headline: 'Chce 2 dni', agreed: [], missing: [], next_step: null },
+  summary: { headline: 'Chce 2 dni', agreed: [], missing: [], next_step: null, whose_move: 'nobody' },
   trip: { country: null, region: null, party_size: null, days: null },
   ...over,
 })
@@ -109,7 +109,7 @@ describe('what is older does not count', () => {
     const later = { ...CLIENT, ref: 'm4', messageId: 'id-m4', at: '2026-12-03T10:00:00Z' }
     expect(decidePhase(offered, [PRICE, later], state('qualifying', { lastEvidenceId: 'id-m4' }))).toMatchObject({ refusal: 'evidence_older_than_phase' })
   })
-  it('Lost reopens on the client\'s later message only, and only to Collecting info', () => {
+  it('Lost reopens on the client\'s later message only, and only to Collecting info or Postponed with a date', () => {
     const back = answer({ phase: 'qualifying', evidence: 'm1' })
     expect(decidePhase(back, [CLIENT], state('lost'))).toMatchObject({ kind: 'move', to: 'qualifying' })
     expect(decidePhase(back, [CLIENT, PRICE], state('lost', { phaseSince: '2026-12-01T11:00:00Z' }))).toMatchObject({ refusal: 'evidence_older_than_phase' })
@@ -118,6 +118,9 @@ describe('what is older does not count', () => {
     expect(decidePhase(back, [CLIENT, PRICE], state('lost', { phaseSince: null }))).toMatchObject({ refusal: 'evidence_older_than_phase' })
     expect(decidePhase(answer({ phase: 'qualifying', evidence: 'm2' }), [CLIENT, PRICE], state('lost'))).toMatchObject({ refusal: 'evidence_wrong_kind' })
     expect(decidePhase(offered, [PRICE], state('lost'))).toMatchObject({ refusal: 'phase_not_allowed' })
+    const later = (return_date: InquiryAnswer['return_date']) => decidePhase(answer({ phase: 'postponed', evidence: 'm1', return_date }), [CLIENT], state('lost'))
+    expect(later({ year: 2099, month: 3, day: null })).toMatchObject({ kind: 'move', to: 'postponed', postponedUntil: '2099-03-01' })
+    expect(later(null)).toMatchObject({ refusal: 'no_usable_return_date' })
   })
   it('Awaiting payment: our own message with the link moves nothing; the client\'s later message does', () => {
     const since = { phaseSince: '2026-12-02T08:00:00Z' }

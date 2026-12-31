@@ -378,7 +378,8 @@ export function NextStepCard({
   const [revertError,       setRevertError]       = useState<string | null>(null)
   const [revertFlash,       setRevertFlash]       = useState<string | null>(null)
   const [showChangeConfirm, setShowChangeConfirm] = useState(false)
-  const restoreTargets = nextStatuses('lost')
+  // Postponing needs a date, which only the new panel asks for (FA-A.47).
+  const restoreTargets = nextStatuses('lost').filter(s => s !== 'postponed')
   const [restoreTo,         setRestoreTo]         = useState<InquiryStatus>(restoreTargets[0] ?? 'qualifying')
   const [showNewOfferForm,  setShowNewOfferForm]  = useState(false)
 
