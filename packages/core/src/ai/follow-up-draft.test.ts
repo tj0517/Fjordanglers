@@ -51,7 +51,10 @@ async function make(inquiry: TestInquiry, offer: { status: string } | null = nul
       p_client_cents: PRICE, p_guide_cents: GUIDE_PRICE, p_currency: 'EUR', p_eur_rate: 1, p_party_size: 2, p_trip_days: 3, p_date_from: '2027-06-10', p_date_to: '2027-06-12',
     })
     if (error != null) throw new Error(error.message)
-    if (offer.status !== 'draft') await db.from('offers').update({ status: offer.status }).eq('id', data)
+    if (offer.status !== 'draft') {
+      const { error: statusError } = await db.from('offers').update({ status: offer.status }).eq('id', data)
+      if (statusError != null) throw new Error(statusError.message)
+    }
   }
   return ids[0]
 }

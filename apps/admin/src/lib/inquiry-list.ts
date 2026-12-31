@@ -113,7 +113,7 @@ export function inquiriesByDay(items: InquiryListItem[]): Map<string, InquiryLis
 const daysText = (days: number) => `${days} ${days === 1 ? 'dzień' : 'dni'}`
 
 /** "cisza klienta: 4 dni", "cisza przewodnika: 1 dzień" (FA-A.25); only the sides that have a counter. */
-export function silenceTexts({ client, guide }: Silence): string[] {
+function silenceTexts({ client, guide }: Silence): string[] {
   return [
     client == null ? null : `cisza klienta: ${daysText(client)}`,
     guide == null ? null : `cisza przewodnika: ${daysText(guide)}`,

@@ -33,7 +33,7 @@ const dayAfter = (day: string, days: number) => new Date(Date.parse(day) + days 
 /** The follow-ups to a client we wait for; 'last' is the one to a client who went silent. */
 export const FOLLOW_UP_STEPS = [1, 2, 3, 'last'] as const
 export type FollowUpStep = typeof FOLLOW_UP_STEPS[number]
-export type LadderStep = Exclude<FollowUpStep, 'last'>
+type LadderStep = Exclude<FollowUpStep, 'last'>
 
 interface Ladder {
   /** Days of silence before the 1st, the 2nd and the 3rd follow-up, each counted from the message before it. */
