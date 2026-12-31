@@ -127,6 +127,17 @@ pnpm --filter @fa/admin test:e2e
 ```
 
 ## Decyzje techniczne
+- 2026-12-31 · one pure function `standingOf()` over facts read by one query fragment; list, card, drafts and cron call it · the same answer everywhere · rejected: a column with the step (kept by hand, needs a migration)
+- 2026-12-31 · `whose_move` goes into the summary's existing `details` · no migration · rejected: an own column
+- 2026-12-31 · `message.follow_up_set` as a separate event for messages that database functions store (screenshots, linked mails) · the event log is append-only and those functions write `message.sent` themselves · rejected: changing the functions (a migration)
+- 2026-12-31 · `follow_up: 0` is recorded when a message would count by its days but answers the client or keeps a promise · otherwise it would be counted later by days · rejected: leaving it out
+- 2026-12-31 · the move to Went silent stores `last_follow_up_on` in the event; without it no last follow-up is due · it tells old losses from new ones without a release date in the code · rejected: a fixed date
+- 2026-12-31 · the morning move needs a third follow-up recorded in an event, not one counted from old messages · old threads are never moved by themselves
+- 2026-12-31 · "Went silent" is never typed in twice: `lostKindOf()` reads the reason code · rejected: a new phase
+- 2026-12-31 · a follow-up's prompt leaves out the guide's messages and rates, and the guide's price is not selected at all · stricter than asking the model not to use it
+- 2026-12-31 · an offer counts as the client's only when it was sent after its last change, or a payment link is active · the panel's offer keeps the status `draft` after sending · rejected: trusting the status
+- 2026-12-31 · the server checks the asked step again and refuses one that no longer fits; an old site refuses the unknown field and the panel says the site is behind · the two deploy separately
+- 2026-12-31 · the cron runs at 05:10 UTC, ten minutes after `postponed-return` · an inquiry that comes back that morning is read in its new phase
 
 ## Notatki z realizacji
 - 2026-12-31, tj: Waiting guide where the client owes the answer (we asked them something) gets the follow-ups of Collecting info, days 2, 5 and 10, and moves to Went silent on day 14. This narrows "Waiting guide has no client follow-ups": that holds when the client waits for us.

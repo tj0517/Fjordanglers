@@ -348,7 +348,7 @@ entries of the location's guides (`shared/locations/price-lines.ts`). Hiding set
 One row per inquiry (`inquiry_id` is the key, `ON DELETE CASCADE`), written only by the AI pass
 (`01-architecture.md` §4). RLS on; `anon` and `authenticated` have no grant at all, an admin session
 included: the panels read it through the service client after their own guard.
-- `headline` (the sentence for the list), `details` `{agreed[], missing[], next_step}`, `written_at`,
+- `headline` (the sentence for the list), `details` `{agreed[], missing[], next_step, whose_move}` (`whose_move` since FA-A.47), `written_at`,
   `up_to_message_id` — NULL until the first pass succeeds.
 - `trip_location`, `trip_party_size`, `trip_days`, `value_cents` + `value_currency` — what the AI read;
   never copied over the columns of `inquiries`.
