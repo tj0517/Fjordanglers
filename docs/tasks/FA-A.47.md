@@ -2,7 +2,7 @@
 id: FA-A.47
 title: "Dziś", follow-ups and Went silent in Inquiries
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -149,3 +149,4 @@ pnpm --filter @fa/admin test:e2e
 - 2027-01-01, tj (review, round 1): a due follow-up shows two counters. The more important one is how long the client has been silent, counted from the client's own last message. The time since our last message stays visible too, as the secondary one.
 - 2027-01-01, tj (review, round 1): tj reads the first real AI drafts in the panel after the deploy, on real inquiries, before clicking Send. No AI key is needed in this environment.
 - 2027-01-01, tj (review, round 2): the two counters on due follow-ups stay as they are. A row without a due follow-up shows both numbers too: how long the client has been silent, counted from the client's own last message, and how long ago our last message went out.
+- 2027-01-01, PR #366: accepted by tj after the preview. The criteria are proven by the tests and red proofs in the PR description, the production read and green CI; the first real AI drafts are read by tj after the deploy.
