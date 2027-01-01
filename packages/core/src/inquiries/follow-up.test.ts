@@ -48,7 +48,7 @@ describe('something new', () => {
   it.each(['client', 'nobody'] as const)('the client wrote last only to say they will come back (%s): we wait, and the silence counts from that message', move => {
     const wait = (days: number) => stand({ messages: [ours(9), theirs(days)], read: read(move) })
     expect(wait(1)).toMatchObject({ due: null, waitingForUs: false, silence: { client: 1 } })
-    expect(wait(2)).toMatchObject({ due: { kind: 'client', step: 1, days: 2 }, waitingForUs: false })
+    expect(wait(2)).toMatchObject({ due: { kind: 'client', step: 1, clientDays: 2, ourDays: null }, waitingForUs: false })
   })
 
   it('a summary read before the client\'s last message is ignored', () => {
@@ -105,8 +105,30 @@ describe('follow-ups: the table', () => {
     expect(on(silentOn, 3)).toMatchObject({ due: null, goesSilent: true })
   })
 
-  it('says how long the client has been silent since our last message', () => {
-    expect(stand({ messages: [theirs(12), ours(11), ours(6)] }).due).toEqual({ kind: 'client', step: 2, days: 6 })
+  describe('the two counters (tj, 2027-01-01)', () => {
+    const on = (day: string, direction: 'inbound' | 'outbound') => message(direction, 0, { at: `${day}T12:00:00Z`, arrivedAt: `${day}T12:00:00Z` })
+    const due = (over: Parameters<typeof facts>[0]) => stand(over, '2026-12-31').due
+
+    it('the client\'s silence from their own last message, and our last message beside it', () => {
+      expect(due({ phase: 'offer_presented', messages: [on('2026-12-19', 'inbound'), on('2026-12-23', 'outbound'), on('2026-12-26', 'outbound')] }))
+        .toEqual({ kind: 'client', step: 2, clientDays: 12, ourDays: 5 })
+    })
+
+    it('the client has sent no message: their silence counts from the arrival of the inquiry', () => {
+      expect(due({ createdAt: '2026-12-20T12:00:00Z', messages: [on('2026-12-23', 'outbound'), on('2026-12-26', 'outbound')] }))
+        .toEqual({ kind: 'client', step: 2, clientDays: 11, ourDays: 5 })
+    })
+
+    it('the client wrote last, but we wait: one number, ours is left out', () => {
+      expect(due({ messages: [on('2026-12-23', 'outbound'), on('2026-12-27', 'inbound')], read: { at: '2026-12-27T13:00:00Z', move: 'client', nextStep: null } }))
+        .toEqual({ kind: 'client', step: 1, clientDays: 4, ourDays: null })
+    })
+
+    it('they do not move the day: three days after an offer, however long the client is silent', () => {
+      const messages = [on('2026-12-01', 'inbound'), on('2026-12-29', 'outbound')]
+      expect(due({ phase: 'offer_presented', messages })).toBeNull()
+      expect(stand({ phase: 'offer_presented', messages }, '2027-01-01').due).toEqual({ kind: 'client', step: 1, clientDays: 31, ourDays: 3 })
+    })
   })
 
   it('an active payment link takes the row of Awaiting payment in any earlier open phase', () => {
@@ -131,7 +153,7 @@ describe('follow-ups: what counts', () => {
 
   it('"Offer presented" clicked a day after the offer went out does not move the day', () => {
     const over = { phase: 'offer_presented', messages: [theirs(20), ours(19), ours(3)], sentOut: [{ kind: 'offer' as const, at: ago(2), messageId: null }] }
-    expect(stand(over).due).toEqual({ kind: 'client', step: 1, days: 3 })
+    expect(stand(over).due).toEqual({ kind: 'client', step: 1, clientDays: 20, ourDays: 3 })
   })
 
   it('two messages of ours one day apart count once', () => {
@@ -155,7 +177,7 @@ describe('follow-ups: what counts', () => {
     const messages = [message('outbound', 0, { at, arrivedAt: at })]
     expect(warsawDayOf(at)).toBe('2026-10-24')
     expect(standingOf(facts({ messages }), '2026-10-25').due).toBeNull()
-    expect(standingOf(facts({ messages }), warsawDayOf('2026-10-25T23:30:00Z')).due).toEqual({ kind: 'client', step: 1, days: 2 })
+    expect(standingOf(facts({ messages }), warsawDayOf('2026-10-25T23:30:00Z')).due).toEqual({ kind: 'client', step: 1, clientDays: 4, ourDays: 2 })
   })
 })
 

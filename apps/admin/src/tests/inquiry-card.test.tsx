@@ -74,10 +74,16 @@ describe('the header', () => {
     expect(header()).not.toContain('cisza')
   })
 
-  it('a due follow-up (FA-A.47): which one and how long the client is silent, said once', () => {
-    const html = header({ standing: { ...CARD.standing, silence: { client: 6, guide: null }, due: { kind: 'client', step: 2, days: 6 } } })
-    expect(html).toContain('Follow-up 2 of 3 · silent 6 days')
+  it('a due follow-up (FA-A.47): which one, how long the client is silent, and our last message in the muted line', () => {
+    const due = (ourDays: number | null, guide: number | null = null) => header({ standing: { ...CARD.standing, silence: { client: ourDays ?? 12, guide }, due: { kind: 'client', step: 2, clientDays: 12, ourDays } } })
+    const html = due(5)
+    expect(html).toContain('<p class="font-semibold text-primary">Follow-up 2 of 3 · silent 12 days</p>')
+    expect(html).toContain('<p>our last message 5 days ago</p>')
     expect(html).not.toContain('cisza')
+    expect(due(5, 3)).toContain('<p>our last message 5 days ago · cisza przewodnika: 3 dni</p>')
+    // The client wrote last: one number says it.
+    expect(due(null)).toContain('silent 12 days')
+    expect(due(null)).not.toContain('our last message')
     expect(html).not.toContain('No follow-up')
   })
 
@@ -379,7 +385,7 @@ describe('the client offer (FA-A.35)', () => {
     const reply = (followUps: InquiryCard['standing']) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} phone={{ ok: true, number: '+14155552671' }} hasEmail offer={null} afterTrip={null} followUps={followUps} />)
     const chosen = (html: string) => /<option[^>]*selected[^>]*>([^<]*)/.exec(html)?.[1]
     const steps = [1, 2, 3] as const
-    const due = reply({ ...CARD.standing, steps, due: { kind: 'client', step: 2, days: 6 } })
+    const due = reply({ ...CARD.standing, steps, due: { kind: 'client', step: 2, clientDays: 12, ourDays: 6 } })
     expect(chosen(due)).toBe('Follow-up 2 of 3')
     for (const text of ['Follow-up 1 of 3', 'Follow-up 3 of 3', 'Ordinary reply']) expect(due).toContain(text)
     // Not due yet: an ordinary reply, until a person picks one. A client who went silent has only the last one.

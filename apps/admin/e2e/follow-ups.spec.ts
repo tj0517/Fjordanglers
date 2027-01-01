@@ -38,7 +38,8 @@ test.afterEach(async () => { await inquiries.remove() })
 const row = (page: Page, index: number) => page.locator(`[data-inquiry="${inquiries.ids[index]}"]`)
 
 test('a due follow-up: drafted, sent, and out of "Dziś"', async ({ page }) => {
-  await expect(row(page, 0)).toContainText('Follow-up 2 of 3 · silent 5 days')
+  await expect(row(page, 0)).toContainText('Follow-up 2 of 3 · silent 9 days')
+  await expect(row(page, 0)).toContainText('our last message 5 days ago')
   await page.goto(`/inquiries/${inquiries.ids[0]}`)
   const reply = page.getByRole('region', { name: 'Reply' })
   const kind = reply.getByRole('combobox', { name: 'Draft' })

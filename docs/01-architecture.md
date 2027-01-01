@@ -251,7 +251,8 @@ only in `new` and `qualifying`, so it goes quiet once the AI moves the inquiry o
 `standingOf()` in `packages/core/src/inquiries/follow-up.ts` is the only place that decides them. It is pure and
 works from messages, events and the last AI summary (`readStandingFacts()` in `standing.ts`), so nothing is kept
 by hand; the list, the card, the drafts and the cron all use it. The days are the constant `FOLLOW_UPS` there,
-counted as calendar days in Europe/Warsaw from our previous unanswered message.
+counted as calendar days in Europe/Warsaw from our previous unanswered message. A due follow-up shows two other
+counters, which decide nothing: the days since the client's own last message and the days since ours.
 
 - **"Dziś"** = the client is owed a reply, or a follow-up is due (to the client, to the guide after a day, after a
   return from Postponed, or the last one of Went silent). **"Waiting for us"** = the client is owed a reply. The

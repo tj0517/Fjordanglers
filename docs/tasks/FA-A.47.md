@@ -143,3 +143,5 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-31, tj: Waiting guide where the client owes the answer (we asked them something) gets the follow-ups of Collecting info, days 2, 5 and 10, and moves to Went silent on day 14. This narrows "Waiting guide has no client follow-ups": that holds when the client waits for us.
 - 2026-12-31, tj: when we wrote last but promised to come back, the inquiry is in "Dziś" and in "Waiting for us" at once, until we write to the client.
 - 2026-12-31, tj: the client wrote last and we asked a guide without answering the client: the inquiry stays in "Dziś" and in "Waiting for us" until we write to the client.
+- 2027-01-01, tj (review, round 1): a due follow-up shows two counters. The more important one is how long the client has been silent, counted from the client's own last message. The time since our last message stays visible too, as the secondary one.
+- 2027-01-01, tj (review, round 1): tj reads the first real AI drafts in the panel after the deploy, on real inquiries, before clicking Send. No AI key is needed in this environment.

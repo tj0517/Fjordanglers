@@ -59,7 +59,7 @@ describe('a message from the panel', () => {
 
   it('an automatic mail and a draft are no follow-up and break no silence', async () => {
     const id = await make(client(12), us(11), us(4, { automatic: true }), us(3, { status: 'draft' }))
-    expect(await due(id)).toEqual({ kind: 'client', step: 1, days: 11 })
+    expect(await due(id)).toEqual({ kind: 'client', step: 1, clientDays: 12, ourDays: 11 })
     expect(await followUpMark(db, id)).toEqual({ follow_up: 1 })
   })
 

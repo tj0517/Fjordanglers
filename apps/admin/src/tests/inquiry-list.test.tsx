@@ -168,7 +168,7 @@ describe('"Do odezwania się dziś" (FA-A.25)', () => {
     item('hana', { phase: 'offer_presented', section: 'today', due: { kind: 'returned', on: '2026-12-20', byDate: true } }),
     item('iris', { phase: 'new', section: 'today', due: { kind: 'reply' }, waitingForUs: true }),
     item('jon', { phase: 'waiting_guide', section: 'today', due: { kind: 'guide', days: 1 }, silence: { client: 0, guide: 1 } }),
-    item('kai', { phase: 'offer_presented', section: 'today', due: { kind: 'client', step: 1, days: 4 }, silence: { client: 4, guide: null }, country: 'Norway' }),
+    item('kai', { phase: 'offer_presented', section: 'today', due: { kind: 'client', step: 1, clientDays: 9, ourDays: 4 }, silence: { client: 4, guide: null }, country: 'Norway' }),
   ]
   const ALL = [...TODAY, ...ITEMS, item('lena', { silence: { client: 1, guide: null } })]
 
@@ -199,8 +199,9 @@ describe('"Do odezwania się dziś" (FA-A.25)', () => {
     expect(rowOf(html, 'hana')).toMatch(/<span class="font-semibold text-primary">klient prosił o kontakt dziś<\/span>/)
     expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza klienta: 0 dni</span>')
     expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza przewodnika: 1 dzień</span>')
-    // A due follow-up says the silence itself.
-    expect(rowOf(html, 'kai')).toContain('Follow-up 1 of 3 · silent 4 days')
+    // A due follow-up says the client's silence itself; our last message stands in the muted text (tj, 2027-01-01).
+    expect(rowOf(html, 'kai')).toContain('<span class="font-semibold text-primary">Follow-up 1 of 3 · silent 9 days</span>')
+    expect(rowOf(html, 'kai')).toContain('<span class="whitespace-nowrap">our last message 4 days ago</span>')
     expect(rowOf(html, 'kai')).not.toContain('cisza')
     expect(rowOf(html, 'lena')).toContain('cisza klienta: 1 dzień')
     for (const id of ['hana', 'iris', 'anna']) expect(rowOf(html, id)).not.toContain('cisza')
@@ -226,7 +227,7 @@ describe('"Went silent" (FA-A.47)', () => {
   })
 
   it('one day is a day; a return some days ago says its date, one by a person says so', () => {
-    expect(followUpText({ kind: 'client', step: 3, days: 1 })).toBe('Follow-up 3 of 3 · silent 1 day')
+    expect(followUpText({ kind: 'client', step: 3, clientDays: 1, ourDays: null })).toBe('Follow-up 3 of 3 · silent 1 day')
     expect(followUpText({ kind: 'reply' })).toBeNull()
     expect(returnedText({ kind: 'returned', on: '2026-12-18', byDate: true }, '2026-12-20')).toBe('klient prosił o kontakt 18 Dec')
     expect(returnedText({ kind: 'returned', on: '2026-12-20', byDate: false }, '2026-12-20')).toBe('wróciło z Postponed dziś')

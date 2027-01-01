@@ -107,7 +107,11 @@ export type Due =
   /** New and unanswered, the client wrote last, or we promised something and have not sent it. */
   | { kind: 'reply' }
   | { kind: 'returned'; on: string; byDate: boolean }
-  | { kind: 'client'; step: LadderStep; days: number }
+  /**
+   * `clientDays`: since the client's own last message, or the arrival of the inquiry without one. `ourDays`:
+   * since our last message, null when the client wrote last (tj, 2027-01-01). Shown only: FOLLOW_UPS decides when.
+   */
+  | { kind: 'client'; step: LadderStep; clientDays: number; ourDays: number | null }
   | { kind: 'last' }
   | { kind: 'guide'; days: number }
 
@@ -182,7 +186,12 @@ export function standingOf(facts: StandingFacts, today: string): Standing {
   } else if (waitingForUs) {
     due = { kind: 'reply' }
   } else if (overdue && next != null) {
-    due = { kind: 'client', step: next, days: silence.client ?? 0 }
+    const theirs = facts.withClient.find(m => !isOurs(m))
+    due = {
+      kind: 'client', step: next,
+      clientDays: daysSince(theirs?.at ?? facts.createdAt, today),
+      ourDays:    last != null && isOurs(last) ? daysSince(last.at, today) : null,
+    }
   } else if (phase === 'waiting_guide' && silence.guide != null && silence.guide >= FOLLOW_UPS.guide) {
     due = { kind: 'guide', days: silence.guide }
   }

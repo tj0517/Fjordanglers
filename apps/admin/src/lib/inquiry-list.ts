@@ -120,18 +120,23 @@ function silenceTexts({ client, guide }: Silence): string[] {
   ].filter(text => text != null)
 }
 
-/** Which follow-up is due: "Follow-up 2 of 3 · silent 6 days"; null when none is. */
+const englishDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
+
+/** Which follow-up is due: "Follow-up 2 of 3 · silent 12 days", since the client's own last message; null when none is. */
 export function followUpText(due: Due | null): string | null {
   if (due?.kind === 'last') return 'Last follow-up'
-  return due?.kind === 'client' ? `Follow-up ${due.step} of 3 · silent ${due.days} ${due.days === 1 ? 'day' : 'days'}` : null
+  return due?.kind === 'client' ? `Follow-up ${due.step} of 3 · silent ${englishDays(due.clientDays)}` : null
 }
 
 /** The client asked for this day; one a person brought back is only back. The day is said when it has passed. */
 export const returnedText = ({ on, byDate }: Extract<Due, { kind: 'returned' }>, today: string) =>
   `${byDate ? 'klient prosił o kontakt' : 'wróciło z Postponed'} ${on === today ? 'dziś' : dateText(on, today)}`
 
-/** A follow-up that is due already says how long the client is silent. */
-export const quietTexts = (silence: Silence, due: Due | null) => silenceTexts(due?.kind === 'client' ? { ...silence, client: null } : silence)
+/** The muted counters. A due follow-up already says how long the client is silent: here it is "our last message 5 days ago". */
+export function quietTexts(silence: Silence, due: Due | null): string[] {
+  if (due?.kind !== 'client') return silenceTexts(silence)
+  return [...(due.ourDays == null ? [] : [`our last message ${englishDays(due.ourDays)} ago`]), ...silenceTexts({ ...silence, client: null })]
+}
 
 /** "since 5 Dec, from Offer presented", "last follow-up due 21 Dec"; what the log does not say is left out. */
 export function wentSilentTexts({ since, from, last }: WentSilent, today: string): string[] {
