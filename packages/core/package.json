@@ -55,6 +55,10 @@
       "browser": null,
       "default": "./src/inquiries/read-marks.ts"
     },
+    "./inquiries/went-silent": {
+      "browser": null,
+      "default": "./src/inquiries/went-silent.ts"
+    },
     "./inquiries/review-clients": {
       "browser": null,
       "default": "./src/inquiries/review-clients.ts"

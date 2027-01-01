@@ -94,7 +94,7 @@ function Day({ day, today, inquiries, addressOf }: { day: string; today: string;
             <Link href={addressOf(item.id)} className="grid gap-1.5 px-4 py-3 transition-colors hover:bg-background">
               <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="min-w-0 font-semibold break-words text-primary">{item.name}</span>
-                <PhaseBadge phase={item.phase} />
+                <PhaseBadge phase={item.phase} silent={item.wentSilent != null} />
               </span>
               {item.tripTitle != null && <span className="break-words">{item.tripTitle}</span>}
               {tripText(item) !== '' && <span className="text-[12.5px] text-muted">{tripText(item)}</span>}

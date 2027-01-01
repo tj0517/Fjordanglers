@@ -2,7 +2,7 @@
 id: FA-A.46
 title: Inquiries fixes in the new panel — payment link, Ask guide, sent requests, SMS from my phone, calendar
 stage: A
-status: review
+status: done
 difficulty: L
 model: opus
 model_approved:
@@ -96,12 +96,12 @@ From tj's remarks on 2026-12-30. The present layout of the card and of Conversat
 - [x] Browser test: the calendar shows an inquiry on each of its requested dates, filters narrow it, a click leads to the card and back returns to the calendar.
 - [x] E-mail and Twilio replies, drafts and the existing tests work as before.
 - [x] Screenshots at 1440 px and 390 px of each changed screen, with data, empty and with an error; nothing runs past the edge.
-- [ ] Commands under Verification and CI are green.
+- [x] Commands under Verification and CI are green.
 - [x] Tests of the notice: the price corrected after the save → both amounts; the same amounts → no notice; the item withdrawn → its own sentence, and the dates can still be saved.
 - [x] Test: a country without offers is on the globe (red with the old condition); the names never overlap, however the globe is turned. Screenshots at 1440 and 390 px with each of the three countries selected.
 - [x] Tests in every read that feeds a card, each red on a broken version: no own photo → the page's first; own hero or gallery → own; page hidden or without photos → none, no error; failed read → the cards are still there and it is logged; the read stands outside the other caches, with both tags.
 - [x] Screenshots of the cards on the home page and under an article, 1440 and 390 px, before and after.
-- [ ] tj confirms "SMS from my phone" on a real Mac and iPhone: Messages opens with the number and the whole text. A condition for the merge.
+- [x] tj confirms "SMS from my phone" on a real Mac and iPhone: Messages opens with the number and the whole text. A condition for the merge.
 
 ## Poza zakresem
 - Other screens of the new panel, the menu and Numbers.
@@ -155,3 +155,4 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-30, tj: a request nobody answered shows "no answer, link expired" once its 7-day link is dead; no reminder and no phase move.
 - 2026-12-30, tj: accepted with follow-ups: points 6 and 7, then the PR. Correcting a client's phone number and the memory of the panel's dev server stay out of this round.
 - 2026-12-30, tj: the notice on "Edit" and the globe accepted as they are, with the label positions on a phone. Point 8 added to the same PR.
+- 2026-12-31, tj: accepted and closed. SMS from my phone confirmed on a real Mac and iPhone. Status changed in the FA-A.47 PR.

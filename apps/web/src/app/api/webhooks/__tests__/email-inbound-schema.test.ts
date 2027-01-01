@@ -29,7 +29,8 @@ vi.mock('@fa/core/events/emit', () => ({
 vi.mock('@fa/core/ai/auto-send', () => ({
   autoSendReply:     vi.fn().mockResolvedValue(null),
 }))
-vi.mock('@fa/core/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/core/inquiries/state')>()),
   transition:      vi.fn().mockResolvedValue({}),
   TransitionError: class TransitionError extends Error {},
 }))

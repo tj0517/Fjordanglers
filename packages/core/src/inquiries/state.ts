@@ -11,6 +11,10 @@
  *                                                        └▶ paid, only by a deposit (transitionToPaid)
  *   any phase except completed ─▶ lost | cancelled
  *   lost ─▶ qualifying | waiting_guide | offer_presented   (the angler came back, FA-1.76)
+ *   lost ─▶ postponed ─▶ qualifying   (they will come back later, FA-A.47)
+ *
+ * `lost` is of two kinds, told apart by the loss reason (lostKindOf): the client said no, or they went
+ * silent. A silent client who writes goes back by themselves, and one who pays becomes `paid`.
  *
  * `new` becomes `qualifying` ("Collecting info") by itself on the client's first message —
  * incoming-message.ts. Handover is a tick (`handed_over_at`), not a phase — handover.ts.
@@ -23,6 +27,7 @@
 import { emitEvent, type EventActor, type EventClient } from '../events/emit'
 import type { EventChannel, EventSource } from '../events/types'
 import { parseIsoDateStrict, warsawToday } from './dates'
+import { lastFollowUpDay } from './follow-up'
 import { readFunnelFacts, type FunnelDeps } from './funnel-facts'
 
 // ─── Statuses ─────────────────────────────────────────────────────────────────
@@ -112,6 +117,7 @@ export const STATUS_MEANINGS: Record<InquiryStatus, string> = {
  * `offer_presented` — and nowhere else. The money path above is unchanged: a restored
  * inquiry still reaches `awaiting_payment` only through `offer_presented`, and `paid`
  * only through `awaiting_payment`. `transition()` clears `lost_reason*` on the way out.
+ * It can also be postponed with a date (FA-A.47); from there it returns to `qualifying`.
  * `completed` and `cancelled` stay terminal.
  */
 const LOOP: readonly InquiryStatus[] = ['qualifying', 'waiting_guide', 'offer_presented']
@@ -130,7 +136,7 @@ export const ALLOWED_TRANSITIONS: Record<InquiryStatus, readonly InquiryStatus[]
   paid:             ['completed', ...OUT],
   completed:        [],
   postponed:        [...OUT],
-  lost:             [...LOOP],
+  lost:             [...LOOP, 'postponed'],
   cancelled:        [],
 }
 
@@ -212,6 +218,15 @@ export const LOST_REASON_LABELS: Record<LostReasonCode, string> = {
   changed_plans:  'Client changed plans',
   went_elsewhere: 'Went to another operator',
   other:          'Other',
+}
+
+/** `silent`: the client stopped answering ("Went silent"). `lost`: they said no, or it could not work. */
+export type LostKind = 'lost' | 'silent'
+
+/** Which kind of Lost a row is; null when it is not lost. The only place that reads it out of the reason. */
+export function lostKindOf(row: { status: string; lost_reason_code: string | null }): LostKind | null {
+  if (row.status !== 'lost') return null
+  return row.lost_reason_code === 'client_silent' ? 'silent' : 'lost'
 }
 
 // ─── transition ───────────────────────────────────────────────────────────────
@@ -302,7 +317,7 @@ async function move(
 
   const { data: current, error: readError } = await client
     .from('inquiries')
-    .select('id, status, postponed_until, postponed_from, postponed_client_wrote_at')
+    .select('id, status, lost_reason_code, lost_reason, postponed_until, postponed_from, postponed_client_wrote_at')
     .eq('id', inquiryId)
     .maybeSingle()
 
@@ -330,6 +345,8 @@ async function move(
 
   const stage = stageReachedFor(to)
   const before = {
+    lost_reason_code:          current.lost_reason_code,
+    lost_reason:               current.lost_reason,
     postponed_until:           current.postponed_until,
     postponed_from:            current.postponed_from,
     postponed_client_wrote_at: current.postponed_client_wrote_at,
@@ -339,7 +356,8 @@ async function move(
     lost_reason_code: to === 'lost' ? opts.lostReasonCode ?? null : null,
     lost_reason:      to === 'lost' ? opts.lostReason?.trim() ?? null : null,
     ...NOT_POSTPONED,
-    ...(postponedUntil != null ? { postponed_until: postponedUntil, postponed_from: from } : {}),
+    // From Lost there is no phase to go back to: the conversation starts again.
+    ...(postponedUntil != null ? { postponed_until: postponedUntil, postponed_from: from === 'lost' ? 'qualifying' : from } : {}),
     ...(stage != null ? { stage_reached: stage } : {}),
   }
 
@@ -378,6 +396,8 @@ async function move(
       payload:    {
         ...(opts.reason != null && opts.reason !== '' ? { reason: opts.reason } : {}),
         ...(postponedUntil != null ? { postponed_until: postponedUntil } : {}),
+        // Only since FA-A.47: a client lost before it gets no last follow-up by itself.
+        ...(lostKindOf(patch) === 'silent' ? { last_follow_up_on: lastFollowUpDay(warsawToday()) } : {}),
         ...(opts.evidenceMessageId != null ? { evidence_message_id: opts.evidenceMessageId } : {}),
         ...(Object.keys(facts).length > 0 ? { facts } : {}),
       },
@@ -419,8 +439,10 @@ async function move(
  * The client can pay a live link while the inquiry is postponed, whatever phase it was postponed from,
  * and that ends in `paid` (tj, 2026-12-20). From `awaiting_payment` it first returns there, so both
  * steps are in the history (tj, 2026-12-19); from an earlier phase it goes straight to `paid`, because
- * it never waited for a payment. This is the only way from `postponed` to `paid`: the table, and with
- * it `transition()` and every manual choice, does not have it. Other phases follow the table.
+ * it never waited for a payment. A client who went silent and then pays the link that stayed active ends
+ * in `paid` too (tj, 2026-12-30). This is the only way from either to `paid`: the table, and with it
+ * `transition()` and every manual choice, does not have it. Other phases, a classic Lost among them,
+ * follow the table.
  */
 export async function transitionToPaid(
   client: EventClient,
@@ -429,11 +451,14 @@ export async function transitionToPaid(
 ): Promise<TransitionResult> {
   const { data: current, error } = await client
     .from('inquiries')
-    .select('status, postponed_from')
+    .select('status, postponed_from, lost_reason_code')
     .eq('id', inquiryId)
     .maybeSingle()
   if (error != null) {
     throw new TransitionError(`Could not read inquiry ${inquiryId}: ${error.message}`)
+  }
+  if (current != null && lostKindOf(current) === 'silent') {
+    return move(client, inquiryId, 'paid', { ...opts, expectedFrom: 'lost' }, () => true)
   }
   if (current?.status !== 'postponed') return transition(client, inquiryId, 'paid', opts)
   if (current.postponed_from === 'awaiting_payment') {

@@ -12,6 +12,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { LOST_REASON_CODE_KEYS, STATUSES } from '../inquiries/state'
+import { MOVES } from '../inquiries/whose-move'
 
 const MODEL = 'claude-opus-5-5'
 /** One try; with the SDK's one retry the pass ends within three minutes. */
@@ -66,10 +67,11 @@ const answerSchema = z.object({
     currency:     z.string().nullable().describe('ISO 4217 code'),
   }).nullable(),
   summary: z.object({
-    headline:  z.string(),
-    agreed:    z.array(z.string()),
-    missing:   z.array(z.string()),
-    next_step: z.string().nullable(),
+    headline:   z.string(),
+    agreed:     z.array(z.string()),
+    missing:    z.array(z.string()),
+    next_step:  z.string().nullable(),
+    whose_move: z.enum(MOVES),
   }),
   trip: z.object({
     country:    z.string().nullable(),
@@ -97,7 +99,7 @@ Answer "keep" unless the thread clearly calls for a different phase than the cur
 - postponed: the client says they will come back at a later time. Evidence is the client's message. Put the time in "return_date": year, month and day as far as they were given; leave out what was not said. Count relative times ("in three weeks") from the date of that message. "Next year" or "someday" alone has no month: answer "keep", leave return_date null and say in the summary that the client wants to come back but gave no date. Postponed is about when the client will talk to us again, not about the date of the trip: a trip planned for next August is not postponed.
 - new, awaiting_payment, paid, completed, cancelled: never choose them. A client who resigns is lost, never cancelled. A message with a payment link changes nothing: answer "keep".
 
-When the current phase is paid, completed, cancelled or postponed, always answer "keep" and only write the summary. If the client resigns after paying, say in the headline that the client resigns after paying the deposit. When the current phase is lost, the only other answer is qualifying.
+When the current phase is paid, completed, cancelled or postponed, always answer "keep" and only write the summary. If the client resigns after paying, say in the headline that the client resigns after paying the deposit. When the current phase is lost, the only other answers are qualifying and postponed (the client writes after the loss that they will come back at a later time).
 When the current phase is awaiting_payment, change it only if the client has written since that they resign, postpone or want something different.
 
 lost_reason_code, only with lost: price, changed_plans, went_elsewhere, no_guide, guide_slow or other. "reason" is one short factual sentence in Polish.
@@ -108,6 +110,11 @@ OFFER
 SUMMARY, in Polish, for a busy person
 - headline: one short sentence, at most 100 characters: what the client wants and what it is waiting for, like "Chce 2 dni z łodzi w lutym, czeka na cenę". No client name.
 - agreed: what is settled, a few short points. missing: what is still unknown and needed. next_step: who should do what now, or null when nothing is to be done.
+- whose_move: who has to act next, judged by the last words between us and the client.
+  us: the client waits for a word from us. They asked or answered something and we have not replied, or our last message promised them something we have not sent yet (a price, a plan, that we will check and come back). It stays us while we need a guide's answer before we can keep the promise.
+  client: we asked, offered or sent something and wait for their answer. Also when the client wrote last but only to say they will come back to us, and when all they sent is an automatic reply. It stays client when the next step is to remind them.
+  guide: we wait only for a guide, and the client expects nothing from us now.
+  nobody: nothing is to be done by anyone.
 - The refs ("m2", "g1", "form") are for "evidence" and "offer" only. Never write them in the summary or in "reason"; name a message by who sent it and when.
 - Write only what the thread and the facts say. When they contradict each other, the client's latest statement counts; mention the contradiction if it is not resolved. When a message of ours was not delivered, say so.
 

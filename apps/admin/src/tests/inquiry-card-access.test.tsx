@@ -73,6 +73,11 @@ async function make(row: TestInquiry['row'] = {}, rest: Omit<TestInquiry, 'row'>
   cleanUp.push(remove)
   return ids[0]
 }
+/** A client who went silent long enough ago for the last follow-up to be due (FA-A.47). */
+const wentSilent = (id: string) => db.from('inquiry_events').insert({
+  inquiry_id: id, type: 'status.changed', actor_kind: 'system', source: 'cron', from_status: 'qualifying', to_status: 'lost',
+  occurred_at: '2026-11-01T06:00:00Z', payload: { last_follow_up_on: '2026-11-17' },
+})
 async function stateOf(id: string) {
   const { data: row } = await db.from('inquiries').select('*').eq('id', id).single()
   const { data: events } = await db.from('inquiry_events').select('type, actor_kind, actor_id, from_status, to_status, payload, occurred_at').eq('inquiry_id', id).order('type')
@@ -90,6 +95,7 @@ const calls: Record<keyof typeof actions, [TestInquiry['row'], (inquiryId: strin
   recordDeposit:    [{ status: 'awaiting_payment' }, inquiryId => actions.recordDeposit({ inquiryId, ...DEPOSIT })],
   changeReturnDate: [{ status: 'postponed', postponed_from: 'new', postponed_until: '2099-03-01' }, inquiryId => actions.changeReturnDate({ inquiryId, from: '2099-03-01', to: '2099-04-01' })],
   handOver:         [{ status: 'paid' }, inquiryId => actions.handOver({ inquiryId })],
+  noFollowUp:       [{ status: 'lost', lost_reason_code: 'client_silent' }, inquiryId => actions.noFollowUp({ inquiryId })],
   markRead:         [{}, inquiryId => actions.markRead({ inquiryId, seenThrough: SEEN })],
 }
 const NAMES = Object.keys(calls) as (keyof typeof calls)[]
@@ -130,13 +136,15 @@ describe.each([['staff', STAFF], ['admin', ADMIN]])('%s', (_role, account) => {
     for (const name of NAMES) {
       const [row, call] = calls[name]
       const id = await make(row)
+      if (name === 'noFollowUp') await wentSilent(id)
       expect(await html(id), name).toContain(NAME)
       expect(await call(id), name).toEqual(name === 'markRead' ? undefined : { ok: true })
       const { events, marks } = await stateOf(id)
       if (name === 'markRead') expect([events, marks]).toEqual([[], [{ user_id: account.id, seen_through: SEEN }]])
       else {
-        expect(events.length, name).toBeGreaterThan(0)
-        expect(new Set(events.map(e => `${e.actor_kind} ${e.actor_id}`)), name).toEqual(new Set([`admin ${account.id}`]))
+        const own = events.filter(e => e.actor_kind !== 'system')
+        expect(own.length, name).toBeGreaterThan(0)
+        expect(new Set(own.map(e => `${e.actor_kind} ${e.actor_id}`)), name).toEqual(new Set([`admin ${account.id}`]))
       }
     }
   })

@@ -9,9 +9,10 @@ import { HistoryError, recordPastPayment } from '@fa/core/inquiries/history'
 import { markInquiryRead } from '@fa/core/inquiries/read-marks'
 import { changeReturnDate as changeDate } from '@fa/core/inquiries/return-date'
 import {
-  ChangePhaseInput, ChangeReturnDateInput, HandOverInput, MarkReadInput, RecordDepositInput,
+  ChangePhaseInput, ChangeReturnDateInput, HandOverInput, MarkReadInput, NoFollowUpInput, RecordDepositInput,
 } from '@fa/core/inquiries/screen-input'
 import { changePhaseByHand, TransitionError } from '@fa/core/inquiries/state'
+import { skipLastFollowUp } from '@fa/core/inquiries/went-silent'
 import { funnelDeps, pastPaymentDeps } from '@/lib/core-deps'
 import type { SaveResult } from '@/lib/save-result'
 
@@ -79,6 +80,15 @@ export async function handOver(input: unknown): Promise<SaveResult> {
   if (!parsed.success) return BAD_INPUT
   const { inquiryId } = parsed.data
   return save(inquiryId, () => markHandedOver(createServiceClient(), inquiryId, { actor: { kind: 'admin', id: userId }, channel: 'app' }))
+}
+
+/** "No follow-up": the last one, due today, will not be sent (FA-A.47). */
+export async function noFollowUp(input: unknown): Promise<SaveResult> {
+  const { userId } = await requireStaff()
+  const parsed = NoFollowUpInput.safeParse(input)
+  if (!parsed.success) return BAD_INPUT
+  const { inquiryId } = parsed.data
+  return save(inquiryId, () => skipLastFollowUp(createServiceClient(), inquiryId, { kind: 'admin', id: userId }))
 }
 
 /** For the caller only. Called by the open card, never while a page is rendered: a prefetch renders too. */

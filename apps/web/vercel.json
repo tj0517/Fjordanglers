@@ -17,6 +17,10 @@
       "schedule": "0 5 * * *"
     },
     {
+      "path": "/api/cron/went-silent",
+      "schedule": "10 5 * * *"
+    },
+    {
       "path": "/api/cron/inquiry-ai",
       "schedule": "*/10 * * * *"
     },

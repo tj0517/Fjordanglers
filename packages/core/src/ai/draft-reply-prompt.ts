@@ -10,6 +10,7 @@
  *   - the assembled conversation
  */
 
+import { followUpSection, type FollowUpContext } from './follow-up-prompt'
 import type { KnowledgeEntry } from './knowledge'
 
 // ─── Subject line ─────────────────────────────────────────────────────────────
@@ -41,6 +42,8 @@ export interface DraftContext {
   channel:     'email' | 'whatsapp' | 'instagram' | 'sms'
   /** FA-A.24: the person's note for this reply; null or absent when there is none. */
   hint?:       string | null
+  /** FA-A.47: the reply is this follow-up; absent for an ordinary reply. */
+  followUp?:   FollowUpContext | null
   /** inquiries.status — see docs/01-architecture.md §4 for the enum. */
   status:      string
   guideName:   string | null
@@ -167,6 +170,9 @@ export function buildDraftPrompt(
   sections.push('=== CONVERSATION ===')
   sections.push(conversation)
   sections.push('')
+  if (context.followUp != null) {
+    sections.push(followUpSection(context.followUp, context.channel === 'sms'))
+  }
   const hint = context.hint?.trim()
   if (hint) {
     sections.push(hintSection(hint))

@@ -14,7 +14,7 @@ const NOW = Date.parse('2026-12-20T12:00:00Z')
 const item = (id: string, requestedDates: string[], over: Partial<InquiryListItem> = {}): InquiryListItem => ({
   id, name: `Name ${id}`, email: null, phase: 'qualifying', section: 'open', country: 'Iceland', partySize: 2, tripLength: null,
   lastActivityAt: '2026-12-20T10:00:00Z', lastMessage: null, nextStep: null, summary: null, waitingForUs: false, postponedUntil: null,
-  clientWrote: false, unread: false, newsAt: '2026-12-20T10:00:00Z', silence: { client: null, guide: null }, followUp: null, missing: [],
+  clientWrote: false, unread: false, newsAt: '2026-12-20T10:00:00Z', silence: { client: null, ours: null, guide: null }, due: null, wentSilent: null, missing: [],
   tripTitle: null, requestedDates, ...over,
 })
 const ITEMS = [

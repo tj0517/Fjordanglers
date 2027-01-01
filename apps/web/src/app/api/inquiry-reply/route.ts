@@ -4,7 +4,7 @@
  * <PANEL_SITE_SECRET>`, the person who clicked named in the body and checked as a member of the team.
  *
  *   { step: 'options', inquiryId }                         → { sms: { ok } | { ok: false, reason } }
- *   { step: 'draft', inquiryId, channel, hint }            → { draftId, text }
+ *   { step: 'draft', inquiryId, channel, hint, followUp? } → { draftId, text }
  *   { step: 'send', inquiryId, channel, draftId, body,
  *     attachmentPaths?, offerFileId?,
  *     written?, afterTrip?, fromPhone? }                   → { messageId } | { messageId: null, error, draftId }

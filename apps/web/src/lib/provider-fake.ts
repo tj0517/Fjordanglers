@@ -72,13 +72,14 @@ export const fakeAsk: AskModel = async () => {
 }
 
 /**
- * The reply draft on the panel's card (FA-A.24): a fixed text that names the hint and the channel, so a
+ * The reply draft on the panel's card (FA-A.24): a fixed text that names the hint, the channel and the follow-up, so a
  * walk through the composer shows what reached the model. In the `<email>` block draftReply expects.
  */
 export async function fakeDraftComplete(prompt: string): Promise<string> {
   console.info('[ai] PROVIDERS_DEV_FAKE=1 — not sent: reply draft')
   const hint = /=== WHAT THIS REPLY SHOULD DO ===\n[^\n]*\n([\s\S]*?)\n=== OUTPUT FORMAT ===/.exec(prompt)?.[1]?.trim()
-  const about = hint ? ` (asked for: ${hint})` : ''
+  const followUp = /=== FOLLOW-UP ===\nThis message is (.*?)\./.exec(prompt)?.[1]
+  const about = `${followUp ? ` for ${followUp}` : ''}${hint ? ` (asked for: ${hint})` : ''}`
   return prompt.includes('=== SMS ===')
     ? `<email>Hi, thanks for the details! Test SMS draft${about}. Which dates work for you?</email>`
     : `<email>Hi,\n\nThank you for your message. This is a test draft${about}.\n\nBest regards,\nFjordAnglers</email>`

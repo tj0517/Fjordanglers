@@ -152,11 +152,11 @@ describe('a copy of our own mail finds its card', () => {
     const id = await inquiry({ assigned_guide_id: eva, status: 'qualifying', last_contact_at: '2026-12-10T10:00:00Z' })
     await db.from('messages').insert({ inquiry_id: id, channel: 'email', direction: 'outbound', counterpart: 'angler', body: 'x', status: 'sent', occurred_at: '2026-12-10T10:00:00Z' })
     const state = async () => ({
-      card: await readInquiryCard(id).then(card => ({ phase: card?.phase, silence: card?.silence.client })),
+      card: await readInquiryCard(id).then(card => ({ phase: card?.phase, silence: card?.standing.silence.client, ours: card?.standing.silence.ours })),
       row: (await db.from('inquiries').select('status, last_contact_at, stage_reached').eq('id', id).single()).data,
     })
     const before = await state()
-    expect(before.card.silence).toBeGreaterThan(0)
+    expect(before.card.ours).toBeGreaterThan(0)
     await arrive({ to: `eva-${run}@guide.test` })
     expect(await messagesOf(id)).toHaveLength(2)
     expect(await state()).toEqual(before)
@@ -191,7 +191,7 @@ describe('a mail in a known thread: the thread names the client, the recipients 
 
   it('a client’s mail forwarded to a guide: to the guide, and nothing changes on the client’s side', async () => {
     const state = async () => ({
-      card: await readInquiryCard(id).then(card => ({ phase: card?.phase, silence: card?.silence.client })),
+      card: await readInquiryCard(id).then(card => ({ phase: card?.phase, silence: card?.standing.silence.client })),
       row: (await db.from('inquiries').select('status, last_contact_at, stage_reached').eq('id', id).single()).data,
     })
     const before = await state()

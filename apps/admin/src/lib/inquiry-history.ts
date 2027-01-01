@@ -41,6 +41,7 @@ const LABELS: Record<string, string> = {
   'inquiry.client_wrote_while_postponed': 'Client wrote while postponed',
   'inquiry.history_corrected':            'Arrival date corrected',
   'inquiry.brief_updated':                'Trip details changed',
+  'inquiry.follow_up_skipped':            'No last follow-up',
   'inquiry.contact_added':                'E-mail added',
 }
 
@@ -104,6 +105,9 @@ function trip(start: unknown, end: unknown): string | null {
   return from.length + to.length < 2 ? null : tripDatesText(from[0], to[0])
 }
 
+/** Which follow-up a message was (FA-A.47). */
+const stepText = (step: unknown) => (step === 'last' ? 'last follow-up' : step === 1 || step === 2 || step === 3 ? `follow-up ${step} of 3` : null)
+
 export function eventText(
   { type, fromStatus, toStatus, payload, guideName }: CardEvent,
   now: number,
@@ -119,7 +123,7 @@ export function eventText(
       const until = day(payload.postponed_until)
       return {
         what:    `Phase: ${[fromStatus, toStatus].filter(s => s != null).map(phaseText).join(' → ')}`,
-        details: join(until == null ? null : `returns ${until}`, text(payload.reason), text(payload.note)),
+        details: join(until == null ? null : `returns ${until}`, day(payload.last_follow_up_on) == null ? null : `last follow-up ${day(payload.last_follow_up_on)}`, text(payload.reason), text(payload.note)),
       }
     }
     case 'trip.dates_changed':
@@ -131,7 +135,9 @@ export function eventText(
       return { what: isLostReasonCode(code) ? `Lost: ${LOST_REASON_LABELS[code]}` : 'Lost', details: text(payload.note) }
     }
     case 'message.sent':
-      return { what: payload.by_hand === true ? 'Message sent by hand from a phone' : 'Message sent', details: null }
+      return { what: payload.by_hand === true ? 'Message sent by hand from a phone' : 'Message sent', details: stepText(payload.follow_up) }
+    case 'message.follow_up_set':
+      return { what: 'Message sent outside the panel', details: stepText(payload.follow_up) ?? 'not a follow-up' }
     case 'inquiry.qualified_set':
       return { what: payload.value === true ? 'Marked as qualified' : 'Marked as not qualified', details: null }
     case 'offer.custom_set':

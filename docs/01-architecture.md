@@ -176,6 +176,8 @@ any phase before payment ─▶ postponed (with a date) ─▶ the phase it came
                                                      └▶ paid   (only when the client's deposit arrives)
 any phase except completed ─▶ lost | cancelled
 lost ─▶ qualifying | waiting_guide | offer_presented   (restore — the angler came back)
+lost ─▶ postponed (with a date) ─▶ qualifying           (they will come back later, FA-A.47)
+lost, client went silent ─▶ paid                        (only when the client's deposit arrives)
 ```
 
 | status | label | meaning | typical trigger |
@@ -188,23 +190,25 @@ lost ─▶ qualifying | waiting_guide | offer_presented   (restore — the angl
 | `paid` | Paid | deposit received | `payment.received` |
 | `completed` | Completed | trip happened | by hand |
 | `postponed` | Postponed | the client comes back on a given date | the AI, when the client says when; always with a date |
-| `lost` | Lost | we did not win it; can be restored into the loop (FA-1.76) | the AI, when the client resigns; `inquiry.lost` |
+| `lost` | Lost, or Went silent when `lost_reason_code = 'client_silent'` | we did not win it; can be restored into the loop (FA-1.76) | the AI, when the client resigns; the cron, when the client stopped answering (§4.0); `inquiry.lost` |
 | `cancelled` | Cancelled | terminal | manual |
 
 Loops between `qualifying`, `waiting_guide` and `offer_presented` are allowed in both
 directions, all three ways (angler changes dates after seeing an offer → back to the
 guide), and `awaiting_payment` can fall back into that loop while nobody has paid yet.
 The money path is strict: `paid` is reachable **only** from `awaiting_payment` (one exception, a
-deposit that arrives while the inquiry is postponed, see below);
+deposit that arrives while the inquiry is postponed or went silent, see below);
 `awaiting_payment` only from `offer_presented`; `completed` only from `paid`.
 `lost` is restored only into the loop (`qualifying`, `waiting_guide`, `offer_presented`;
-FA-1.76, tj D5 a) — never straight to `awaiting_payment` or `paid` — and the restore
-clears `lost_reason_code` / `lost_reason`. `completed` and `cancelled` have no way out.
+FA-1.76, tj D5 a) or to `postponed` with a date, never by hand to `awaiting_payment` or `paid`, and
+leaving it clears `lost_reason_code` / `lost_reason`. `completed` and `cancelled` have no way out.
 
 **A message from the client** goes through one function, `applyAnglerMessage()`
 (`inquiries/incoming-message.ts`), called by the e-mail and WhatsApp webhooks and by both
 matching actions, with the AI agent on or off: `new` → `qualifying` (actor `system`); in
-`postponed` the phase and the date stay and `postponed_client_wrote_at` is set — a human decides.
+`postponed` the phase and the date stay and `postponed_client_wrote_at` is set — a human decides; from
+Went silent the inquiry goes back at once to the phase it came from (`awaiting_payment` → `offer_presented`,
+`new` → `qualifying`). A classic Lost stays Lost.
 
 **Postponed** keeps `postponed_until` and `postponed_from` on the row
 (`inquiries_postponed_check`: set exactly while postponed) and returns only to
@@ -228,18 +232,43 @@ and any cron call the same function.
 After every message `runInquiryAiPass()` sends the thread to Claude once and gets a proposed phase, the
 message that justifies it, a summary in Polish and the trip data. `decidePhase()` decides, not the model:
 - it may set only Collecting info, Waiting guide, Offer presented, Lost and Postponed, and changes
-  nothing in Paid, Completed, Cancelled and Postponed; from Lost it goes only to Collecting info;
+  nothing in Paid, Completed, Cancelled and Postponed; from Lost it goes only to Collecting info or Postponed, and it never chooses "client went silent";
 - the evidence must be of the right kind (our delivered message with the quoted price; the client's own
   message for Lost, Postponed and reopening; our question is enough to go back to Collecting info from Waiting
   guide, Offer presented or Awaiting payment, when the client has written since that phase began) and newer than the last change a person made;
 - the edge must be in the table above; the AI never goes round through another phase.
-A refused proposal leaves the phase and is logged with a code; the summary is saved anyway. The summary
+A refused proposal leaves the phase and is logged with a code; the summary is saved anyway. The summary also
+says whose move it is (`details.whose_move`: us, client, guide or nobody), which §4.0 uses. It
 lives in `inquiry_ai_summaries` (`02-data-model.md`), numbered so that an older pass cannot overwrite a
 newer one. After the switch is turned on, the cron gives every open inquiry one pass, 5 per 10 minutes.
 
 With the auto-reply on, the reply is decided first, on the phase before the pass. The reply agent answers
 only in `new` and `qualifying`, so it goes quiet once the AI moves the inquiry on — also after its own
 "we will check with our guides" — and may answer again when the AI returns it to `qualifying`.
+
+### 4.0 "Dziś", "Waiting for us", follow-ups and Went silent (FA-A.47)
+
+`standingOf()` in `packages/core/src/inquiries/follow-up.ts` is the only place that decides them. It is pure and
+works from messages, events and the last AI summary (`readStandingFacts()` in `standing.ts`), so nothing is kept
+by hand; the list, the card, the drafts and the cron all use it. The days are the constant `FOLLOW_UPS` there,
+counted as calendar days in Europe/Warsaw from our previous unanswered message. While we wait for the
+client, the row and the card show two other counters, which decide nothing: the days since the client's own last
+message (without one, since the inquiry came) and the days since ours, left out when the client wrote last. They are
+worked out once, in `silence`, and a due follow-up carries the same two numbers.
+
+- **"Dziś"** = the client is owed a reply, or a follow-up is due (to the client, to the guide after a day, after a
+  return from Postponed, or the last one of Went silent). **"Waiting for us"** = the client is owed a reply. The
+  AI's `whose_move` counts only when the summary was read after the client's last message; for summaries without
+  the field `whose-move.ts` reads the Polish next step. When unsure, the client who wrote last is owed a reply.
+- **The step of a message** is written with it: `message.sent.payload.follow_up`, or `message.follow_up_set` for
+  a message a database function stored. Messages without either are counted by their days. An offer or a payment
+  link, and every message from the client, starts the count again.
+- **Went silent** = `lost` with `client_silent`; `lostKindOf()` says which kind of Lost a row is. The cron
+  `/api/cron/went-silent` (10 5 * * * UTC) moves an inquiry whose recorded third follow-up went unanswered. One
+  last follow-up is due 16 days later; "No follow-up" (`inquiry.follow_up_skipped`) takes it off. Inquiries lost
+  before this release have no last follow-up due.
+- **Drafts**: `packages/core/src/ai/follow-up-prompt.ts` holds the texts, one block per step. A follow-up is
+  written without the guide's messages and rates, so their price cannot reach the client. Nothing is sent by itself.
 
 ### 4.1 Mapping from the ten legacy statuses (migration, one-off)
 

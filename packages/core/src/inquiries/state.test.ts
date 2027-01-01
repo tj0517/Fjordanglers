@@ -128,9 +128,9 @@ describe('ALLOWED_TRANSITIONS', () => {
     expect(nextStatuses('handed_over')).toEqual(nextStatuses('paid'))
   })
 
-  it('postponed: from every phase before payment, and from nowhere else (FA-A.20)', () => {
+  it('postponed: from every phase before payment and from lost (FA-A.47), and from nowhere else (FA-A.20)', () => {
     expect(STATUSES.filter(from => canTransition(from, 'postponed'))).toEqual(
-      ['new', 'qualifying', 'waiting_guide', 'offer_presented', 'awaiting_payment'],
+      ['new', 'qualifying', 'waiting_guide', 'offer_presented', 'awaiting_payment', 'lost'],
     )
   })
 
@@ -162,14 +162,13 @@ describe('ALLOWED_TRANSITIONS', () => {
   })
 
   // FA-1.76 (tj D5 a) — the angler comes back; lost re-enters the loop and nowhere else.
-  it('lost is restored into the loop only — qualifying, waiting_guide, offer_presented', () => {
-    expect([...nextStatuses('lost')].sort()).toEqual(['offer_presented', 'qualifying', 'waiting_guide'])
+  it('lost is restored into the loop, or postponed (FA-A.47)', () => {
+    expect([...nextStatuses('lost')].sort()).toEqual(['offer_presented', 'postponed', 'qualifying', 'waiting_guide'])
   })
 
   it.each([
     ['lost',            'awaiting_payment'],
     ['lost',            'paid'],
-    ['lost',            'postponed'],
     ['paid',            'postponed'],
     ['postponed',       'paid'],
     ['lost',            'completed'],

@@ -35,6 +35,8 @@ import { SMS_UNAVAILABLE_TEXT, smsAvailability, smsConfigured, SmsRefusedError, 
 import type { EventActor } from '../events/emit'
 import { currentOfferFile, readOfferBytes } from '../offers/client-offer'
 import { closeOfferRequestWith } from '../offers/offer-requests'
+import { FOLLOW_UP_STEPS, standingOf, warsawDayOf } from '../inquiries/follow-up'
+import { readStandingFacts } from '../inquiries/standing'
 import { afterTripMessageSent } from '../inquiries/after-trip'
 import { AttachmentError, loadAttachments, removeAttachmentUpload, storeAttachment } from './attachments'
 import { DraftNotFoundError, NotSavedError, saveSentByHand, sendMessage, type SentAttachment } from './send'
@@ -53,7 +55,10 @@ const channel = z.enum(CARD_REPLY_CHANNELS)
 const fromPhone = z.literal(true).optional()
 const PHONE_IS_SMS = 'only an SMS goes from a phone'
 
-export const CardDraftInput = z.object({ inquiryId, channel, hint: z.string().trim().max(HINT_MAX_LENGTH).default(''), fromPhone })
+/** Which follow-up to write (FA-A.47); absent for an ordinary reply. */
+const followUp = z.literal(FOLLOW_UP_STEPS).optional()
+
+export const CardDraftInput = z.object({ inquiryId, channel, hint: z.string().trim().max(HINT_MAX_LENGTH).default(''), fromPhone, followUp })
 export type CardDraftInput = z.infer<typeof CardDraftInput>
 
 /** The files of a reply, all optional: a reply without files says nothing about them. */
@@ -88,6 +93,7 @@ export class CardReplyError extends Error {
   }
 }
 
+const NOT_NOW = 'This follow-up does not fit any more: the inquiry has changed. Reload the page.'
 const SENT_ALREADY = 'This draft was sent already. Generate a new one for another message.'
 const WRITTEN_SENT_ALREADY = 'This message was sent already. Reload the page to write another one.'
 
@@ -128,11 +134,19 @@ export interface CardDraftDeps {
   complete?: (prompt: string) => Promise<string>
 }
 
+/** The follow-up the browser asked for, when the inquiry still waits for the client; checked here again. */
+async function followUpOf(client: DbClient, { inquiryId: id, followUp: step }: CardDraftInput) {
+  if (step == null) return null
+  const facts = await readStandingFacts(client, id)
+  if (facts == null || !standingOf(facts, warsawDayOf(Date.now())).steps.includes(step)) throw new CardReplyError(NOT_NOW)
+  return { step, facts }
+}
+
 /** Writes the draft and stores it as the inquiry's draft for this channel; nothing is sent. */
 export async function draftCardReply(client: DbClient, input: CardDraftInput, deps: CardDraftDeps): Promise<{ draftId: string; text: string }> {
   await recipient(client, input, deps.channels)
   const result = await draftReply({
-    inquiryId: input.inquiryId, counterpart: 'angler', channel: input.channel, hint: input.hint,
+    inquiryId: input.inquiryId, counterpart: 'angler', channel: input.channel, hint: input.hint, followUp: await followUpOf(client, input),
     apiKey: deps.apiKey, complete: deps.complete, allowFormOnly: true,
   })
   return { draftId: result.draftId, text: result.text }
@@ -191,7 +205,7 @@ export async function sendCardReply(
     if (stored == null) await storeWritten(client, input);
     ({ messageId } = input.fromPhone ? await saveSentByHand(client, { ...input, draftedBy, actor }) : await sendMessage(client, {
       inquiryId: input.inquiryId, channel: input.channel, counterpart: 'angler', to, body: input.body,
-      draftedBy, draftId: input.draftId, actor, attachments: files,
+      draftedBy, draftId: input.draftId, actor, attachments: files, carriesOffer: input.offerFileId != null,
     }, channels))
   } catch (err) {
     // Stays when the message was taken and the provider refused it: it is what that attempt carried.

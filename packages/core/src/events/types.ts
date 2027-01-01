@@ -77,10 +77,14 @@ const EMITTED_EVENT_TYPES = [
                               // payload: stripe_refund_id, stripe_session_id, amount_cents, currency, refunded_at, reason. Open until deposit_refunds has that stripe_refund_id
   'guide.notified_paid',      // message to the guide marked "told about the deposit" (FA-1.12)
   'contacts.exchanged',       // contacts sent to both sides (FA-1.12); sets the handover tick, phase unchanged (FA-A.20)
-  'status.changed',           // transition(); payload: reason, facts (FunnelFacts), evidence_message_id when the AI did it (FA-A.21), postponed_until when to_status = postponed (FA-A.20)
+  'status.changed',           // transition(); payload: reason, facts (FunnelFacts), evidence_message_id when the AI did it (FA-A.21), postponed_until when to_status = postponed (FA-A.20),
+                              // last_follow_up_on ('YYYY-MM-DD') when the client went silent (to_status = lost, client_silent; FA-A.47)
   'inquiry.client_wrote_while_postponed', // the "client wrote" mark was set (FA-A.20, applyAnglerMessage); actor system, phase unchanged
   'inquiry.return_date_changed', // a person changes the date of a postponed inquiry in place (FA-A.23, changeReturnDate); payload: from, to ('YYYY-MM-DD'); phase unchanged
   'inquiry.lost',             // transition('lost') with a lost_reason_code
+  'inquiry.follow_up_skipped', // "No follow-up" for a client who went silent (FA-A.47, skipLastFollowUp); a person decided not to send the last one; phase unchanged, no payload
+  'message.follow_up_set',    // which follow-up a message was that we sent outside the panel and the database stored (a copy from our mailbox, screenshots; FA-A.47,
+                              // noteFollowUp); message_id = that message; payload: follow_up (1 | 2 | 3 | 'last' | 0). A message sent from the panel has it in message.sent
   'trip.completed',           // trip finished
   'trip.dates_confirmed',     // a person confirms the trip dates on "Opieka" (FA-A.29, care_confirm_dates, same transaction); payload: trip_start, trip_end ('YYYY-MM-DD')
   'trip.care_contact_done',   // a person ticks a care contact on "Opieka" (FA-A.29, care_mark_done, same transaction); payload: contact (cared|before_30|before_7|after_trip); phase unchanged

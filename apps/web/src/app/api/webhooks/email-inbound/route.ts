@@ -24,6 +24,7 @@ import { headerLine } from '@fa/core/channels/email-ids'
 import { fetchReceivedEmail, type ReceivedEmail } from '@fa/core/channels/resend-lookup'
 import { matchEmailByIds, type EmailMatch } from '@fa/core/messages/email-thread'
 import { placeGuideMail, placeInThread, recordMail, recordUnmatchedMail, type MailPlace, type NotPlaced } from '@fa/core/messages/mailbox-mail'
+import { noteFollowUp } from '@fa/core/messages/follow-up-mark'
 import { applyAnglerMessage } from '@fa/core/inquiries/incoming-message'
 import { autoSendReply } from '@fa/core/ai/auto-send'
 import { autoSendDeps, channelConfig, funnelDeps } from '@/lib/core-deps'
@@ -229,6 +230,7 @@ async function handleOutbound(emailData: ParsedEmailData & { email_id: string },
   const externalId = emailData.email_id
   const supabase = createServiceClient()
   let place: MailPlace | NotPlaced
+  let stored: string | null
   try {
     const mail = await readMail(emailData)
     if (!mail.text) {
@@ -250,11 +252,11 @@ async function handleOutbound(emailData: ParsedEmailData & { email_id: string },
       console.log(`[email-inbound] outbound ${externalId} not placed: ${place.reason}`)
       return new Response('OK', { status: 200 })
     }
-    const id = await recordMail(supabase, {
+    stored = await recordMail(supabase, {
       ...place, direction: 'outbound', externalId, subject, sentAt: mail.sentAt, ...threadOf(mail),
       body: subject ? `**${subject}**\n\n${mail.text}` : mail.text,
     })
-    if (id == null) {
+    if (stored == null) {
       console.log('[email-inbound] outbound duplicate delivery — skipping:', externalId)
       return new Response('OK', { status: 200 })
     }
@@ -262,7 +264,10 @@ async function handleOutbound(emailData: ParsedEmailData & { email_id: string },
     return notStored(externalId, err)
   }
 
-  if (place.counterpart === 'angler') scheduleInquiryAi(place.inquiryId)
+  if (place.counterpart === 'angler') {
+    await noteFollowUp(supabase, place.inquiryId, m => m.id === stored, { kind: 'system' })
+    scheduleInquiryAi(place.inquiryId)
+  }
   console.log(`[email-inbound] outbound ${externalId} (${place.counterpart}) → inquiry ${place.inquiryId}`)
   return new Response('OK', { status: 200 })
 }

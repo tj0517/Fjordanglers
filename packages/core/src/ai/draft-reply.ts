@@ -24,6 +24,7 @@ import { createServiceClient } from '@fa/db/server'
 import { assembleConversation, type ConversationMessage } from './extract-trip'
 import { loadKnowledge, type KnowledgeEntry } from './knowledge'
 import { buildDraftPrompt, buildDraftSubject, extractEmail, type DraftContext, type DraftFormatIssue } from './draft-reply-prompt'
+import { readFollowUpContext, type FollowUpRequest } from './follow-up-context'
 import { getInquiryExperience } from '../inquiries/experience-lookup'
 import { getLandingPageTitle } from '@fa/db/landing-queries'
 
@@ -36,6 +37,8 @@ export interface DraftReplyParams {
   apiKey:      string | undefined
   /** FA-A.24: what the person wants this reply to do ("give the price for 2, ask about dates"). */
   hint?:       string | null
+  /** FA-A.47: write this follow-up instead of an ordinary reply; the caller has checked that it may be written. */
+  followUp?:   FollowUpRequest | null
   /** Instead of the Anthropic call: prompt in, raw model text out. The site's PROVIDERS_DEV_FAKE stand-in. */
   complete?:   (prompt: string) => Promise<string>
   /**
@@ -122,7 +125,8 @@ export async function buildDraftContent(
     .eq('automatic', false)
     .order('occurred_at', { ascending: true })
 
-  const thread = (messages ?? []) as ConversationMessage[]
+  // A follow-up never sees what the guide wrote or was told: their price must not reach the client (FA-A.47).
+  const thread = ((messages ?? []) as ConversationMessage[]).filter(m => params.followUp == null || m.counterpart === 'angler')
 
   if (thread.length === 0) {
     if (!allowFormOnly) {
@@ -152,7 +156,7 @@ export async function buildDraftContent(
   // Load knowledge entries from agent_knowledge table
   const { instructions: rawInstructions, entries: rawEntries, usedIds } = await loadKnowledge({
     country: inquiry.trip_country,
-    guideId: inquiry.assigned_guide_id,
+    guideId: params.followUp == null ? inquiry.assigned_guide_id : null,
   })
 
   if (rawInstructions == null) {
@@ -199,7 +203,11 @@ export async function buildDraftContent(
   )
 
   // Build prompt + call model
-  const context: DraftContext = { counterpart, channel, status: inquiry.status, guideName, hint }
+  const followUp = params.followUp == null ? null : await readFollowUpContext(supabase, inquiryId, params.followUp, {
+    requestedDates: inquiry.requested_dates ?? [],
+    countryEntry:   entries.some(e => e.kind === 'destination'),
+  })
+  const context: DraftContext = { counterpart, channel, status: inquiry.status, guideName, hint, followUp }
   const fullPrompt = buildDraftPrompt(context, instructions.body, entries, conversation)
 
   const raw = params.complete != null ? await params.complete(fullPrompt) : await askAnthropic(apiKey, fullPrompt)

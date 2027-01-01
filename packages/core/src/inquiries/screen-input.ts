@@ -26,6 +26,9 @@ export const ChangeReturnDateInput = z.object({ inquiryId, from: z.iso.date(), t
 
 export const HandOverInput = z.object({ inquiryId })
 
+/** "No follow-up" for a client who went silent (FA-A.47). */
+export const NoFollowUpInput = z.strictObject({ inquiryId })
+
 /** "Opieka" (FA-A.29): the trip dates a person confirms, and one care contact done. */
 export const ConfirmTripDatesInput = z.object({ inquiryId, start: z.iso.date(), end: z.iso.date() })
 /** Confirmed dates changed (FA-A.38). `from`: the dates the person saw. */

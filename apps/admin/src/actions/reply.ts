@@ -4,6 +4,7 @@ import { dataChanged } from '@/lib/data-changed'
 import { z } from 'zod'
 import { requireStaff } from '@fa/db/auth/guards'
 import { createServiceClient } from '@fa/db/server'
+import { FOLLOW_UP_STEPS } from '@fa/core/inquiries/follow-up'
 import { AttachmentError, attachmentDownloadUrl, createAttachmentUpload, removeAttachmentUpload, type AttachmentUpload } from '@fa/core/messages/attachments'
 import { ATTACHMENTS_MAX_FILES } from '@fa/db/shared/message-attachments'
 import { askSite, isSiteBehind, SITE_BEHIND_TEXT, SiteError } from '@/lib/cms/public-site'
@@ -18,7 +19,7 @@ export type ReplySendAnswer = { ok: true } | { ok: false; message: string; draft
 
 /** As CARD_REPLY_CHANNELS in @fa/core/messages/card-reply; the site checks it again. */
 const CHANNELS = ['email', 'sms'] as const
-const DraftInput = z.object({ inquiryId: z.uuid(), channel: z.enum(CHANNELS), hint: z.string().max(500), fromPhone: z.literal(true).optional() })
+const DraftInput = z.object({ inquiryId: z.uuid(), channel: z.enum(CHANNELS), hint: z.string().max(500), fromPhone: z.literal(true).optional(), followUp: z.literal(FOLLOW_UP_STEPS).optional() })
 const SendInput = z.object({
   inquiryId: z.uuid(), channel: z.enum(CHANNELS), draftId: z.uuid(), body: z.string().max(20_000),
   attachmentPaths: z.array(z.string().max(300)).max(ATTACHMENTS_MAX_FILES).optional(), offerFileId: z.uuid().optional(),

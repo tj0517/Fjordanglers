@@ -25,7 +25,7 @@ const NOW = Date.parse('2026-12-20T12:00:00Z')
 const CARD: InquiryCard = {
   id: 'a', name: 'John P.', email: 'john@example.test', phone: null, instagram: null, status: 'qualifying', phase: 'qualifying', next: ['waiting_guide', 'lost'],
   depositPaid: false, country: null, partySize: null, tripLength: null, postponedUntil: null, clientWrote: false, handedOver: null, refunds: [], twinRefunds: [], refusedRefunds: [], refundable: null,
-  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', silence: { client: null, guide: null }, reviewLinkSentAt: null, requestedDates: [],
+  summary: null, thread: [], history: [], seenThrough: '2026-12-12T13:02:00Z', standing: { silence: { client: null, ours: null, guide: null }, due: null, wentSilent: null, steps: [] }, reviewLinkSentAt: null, requestedDates: [],
 }
 const header = (over: Partial<InquiryCard> = {}) => renderToStaticMarkup(<CardHeader card={{ ...CARD, ...over }} now={NOW} back="/inquiries" />)
 const message = (over: Partial<CardMessage>): CardMessage => ({ id: 'm', from: 'client', channel: 'email', at: '2026-12-12T13:02:00Z', text: 'Hello', guideName: null, files: [], ...over })
@@ -65,12 +65,37 @@ describe('the header', () => {
     expect(header({ phase: 'completed', next: [] })).not.toContain('Handed over')
   })
 
-  it('silence counters (FA-A.25): each side that has one, none without', () => {
-    expect(header({ silence: { client: 4, guide: 1 } })).toContain('<p>cisza klienta: 4 dni · cisza przewodnika: 1 dzień</p>')
-    expect(header({ country: 'Norway', silence: { client: 4, guide: null } })).toContain('<p>NO · cisza klienta: 4 dni</p>')
-    expect(header({ silence: { client: 0, guide: null } })).toContain('>cisza klienta: 0 dni</p>')
-    expect(header({ silence: { client: null, guide: 2 } })).toContain('>cisza przewodnika: 2 dni</p>')
-    expect(header()).not.toContain('cisza')
+  const quiet = (silence: InquiryCard['standing']['silence'], over: Partial<InquiryCard> = {}) => header({ ...over, standing: { ...CARD.standing, silence } })
+  it('silence counters (FA-A.25, FA-A.47): the client, our last message, the guide; each that there is, none without', () => {
+    expect(quiet({ client: 20, ours: 3, guide: 1 })).toContain('<p>cisza klienta: 20 dni · nasza ostatnia wiadomość: 3 dni temu · cisza przewodnika: 1 dzień</p>')
+    expect(quiet({ client: 4, ours: 1, guide: null }, { country: 'Norway' })).toContain('<p>NO · cisza klienta: 4 dni · nasza ostatnia wiadomość: 1 dzień temu</p>')
+    expect(quiet({ client: 1, ours: 0, guide: null })).toContain('<p>cisza klienta: 1 dzień · nasza ostatnia wiadomość: dziś</p>')
+    // The client wrote last, or we have not written.
+    expect(quiet({ client: 0, ours: null, guide: null })).toContain('<p>cisza klienta: 0 dni</p>')
+    expect(quiet({ client: null, ours: null, guide: 2 })).toContain('<p>cisza przewodnika: 2 dni</p>')
+    for (const text of ['cisza', 'nasza ostatnia']) expect(header()).not.toContain(text)
+  })
+
+  it('a due follow-up (FA-A.47): which one, how long the client is silent, and our last message in the muted line', () => {
+    const due = (ourDays: number | null, guide: number | null = null) => header({ standing: { ...CARD.standing, silence: { client: 12, ours: ourDays, guide }, due: { kind: 'client', step: 2, clientDays: 12, ourDays } } })
+    const html = due(5)
+    expect(html).toContain('<p class="font-semibold text-primary">Follow-up 2 of 3 · silent 12 days</p>')
+    expect(html).toContain('<p>our last message 5 days ago</p>')
+    for (const text of ['cisza', 'nasza ostatnia']) expect(html).not.toContain(text)
+    expect(due(5, 3)).toContain('<p>our last message 5 days ago · cisza przewodnika: 3 dni</p>')
+    // The client wrote last: one number says it.
+    expect(due(null)).toContain('silent 12 days')
+    expect(due(null)).not.toContain('our last message')
+    expect(html).not.toContain('No follow-up')
+  })
+
+  it('Went silent (FA-A.47): its own label, not Lost; "No follow-up" only on the day of the last one', () => {
+    const wentSilent = { since: '2026-12-01', from: 'qualifying', last: { state: 'planned' as const, on: '2026-12-17' } }
+    const card = (due: InquiryCard['standing']['due']) => header({ phase: 'lost', status: 'lost', standing: { ...CARD.standing, wentSilent, due } })
+    expect(card({ kind: 'last' })).toContain('since 1 Dec, from Collecting info · last follow-up due 17 Dec')
+    expect(card({ kind: 'last' })).toContain('>No follow-up</button>')
+    expect(card({ kind: 'last' })).toContain('<option value="lost" selected="">Went silent</option>')
+    expect(card(null)).not.toContain('No follow-up')
   })
 
   it('Postponed: the return date and the mark', () => {
@@ -159,7 +184,7 @@ describe('the history', () => {
         expect(decodeURIComponent(address.slice(start.length))).toBe(TEXT.replace('\r\n', '\n'))
       }
     })
-    const composer = (phone: PhoneSmsOption) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: false, text: 'SMS is not set up yet (no Twilio account).' }} phone={phone} hasEmail offer={null} afterTrip={null} />)
+    const composer = (phone: PhoneSmsOption) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: false, text: 'SMS is not set up yet (no Twilio account).' }} phone={phone} hasEmail offer={null} afterTrip={null} followUps={{ steps: [], due: null }} />)
     it('offered whatever Twilio says; without a number not at all; without "+" off, with the reason', () => {
       expect(composer({ ok: true, number: '+48601234567' })).toMatch(/<input type="radio"(?![^>]*disabled)[^>]*\/> SMS from my phone/)
       expect(composer(phoneSmsOption(null))).not.toContain('SMS from my phone')
@@ -358,8 +383,21 @@ describe('the client offer (FA-A.35)', () => {
     })
   })
 
+  it('what the draft will be (FA-A.47): the follow-up that is due, another one, or an ordinary reply', () => {
+    const reply = (followUps: InquiryCard['standing']) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} phone={{ ok: true, number: '+14155552671' }} hasEmail offer={null} afterTrip={null} followUps={followUps} />)
+    const chosen = (html: string) => /<option[^>]*selected[^>]*>([^<]*)/.exec(html)?.[1]
+    const steps = [1, 2, 3] as const
+    const due = reply({ ...CARD.standing, steps, due: { kind: 'client', step: 2, clientDays: 12, ourDays: 6 } })
+    expect(chosen(due)).toBe('Follow-up 2 of 3')
+    for (const text of ['Follow-up 1 of 3', 'Follow-up 3 of 3', 'Ordinary reply']) expect(due).toContain(text)
+    // Not due yet: an ordinary reply, until a person picks one. A client who went silent has only the last one.
+    expect(chosen(reply({ ...CARD.standing, steps }))).toBe('Ordinary reply')
+    expect(chosen(reply({ ...CARD.standing, steps: ['last'] }))).toBe('Last follow-up')
+    expect(reply(CARD.standing)).not.toContain('Ordinary reply')
+  })
+
   it('"Attach offer" is in the reply only when there is an offer to attach; "Attach file" always', () => {
-    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} phone={{ ok: true, number: '+14155552671' }} hasEmail offer={offer} afterTrip={null} />)
+    const reply = (offer: ReturnType<typeof file> | null) => renderToStaticMarkup(<Composer inquiryId="a" sms={{ ok: true }} phone={{ ok: true, number: '+14155552671' }} hasEmail offer={offer} afterTrip={null} followUps={{ steps: [], due: null }} />)
     expect(reply(null)).not.toContain('Attach offer')
     expect(reply(null)).toContain('Attach file')
     expect(reply(file('Offer.pdf'))).toContain('Attach offer')

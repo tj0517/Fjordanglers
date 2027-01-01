@@ -37,7 +37,8 @@ vi.mock('@fa/core/messages/send', () => ({
   sendMessage: vi.fn(),
   DraftNotFoundError: class DraftNotFoundError extends Error {},
 }))
-vi.mock('@fa/core/inquiries/state', () => ({
+vi.mock('@fa/core/inquiries/state', async importOriginal => ({
+  ...(await importOriginal<typeof import('@fa/core/inquiries/state')>()),
   transition:      vi.fn().mockResolvedValue({ from: 'new', to: 'qualifying' }),
   TransitionError: class TransitionError extends Error {},
 }))
