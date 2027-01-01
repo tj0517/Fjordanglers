@@ -9,6 +9,7 @@ model_approved:
 effort: high
 agent: fa-core
 branch: feat/fa-a.47-today-followups
+pr: 366
 depends_on: [FA-A.46]
 blocked_by_questions: []
 touches_db: false
