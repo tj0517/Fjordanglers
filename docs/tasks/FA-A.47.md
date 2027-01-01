@@ -2,7 +2,7 @@
 id: FA-A.47
 title: "Dziś", follow-ups and Went silent in Inquiries
 stage: A
-status: in_progress
+status: review
 difficulty: L
 model: opus
 model_approved:
@@ -81,30 +81,30 @@ Agreed with me on 2026-12-30. Keep the present layout of the list and the card; 
 - The inquiries that are Lost today with the reason "Client went silent" appear in the new tab without a last follow-up in "Dziś", so dozens of old ones do not flood it. I can open one and generate the last follow-up myself. Those without a reason stay in Lost.
 
 ## Zakres
-- [ ] Read the current state of everything above in code, and the active knowledge entries on production.
-- [ ] Whose move it is, as data: add it to the AI's answer (us, client, guide or nobody) and save it with the next step in the existing jsonb. Use it only when that summary was read after the client's last message. For older summaries, a small tested fallback from the Polish text; when unsure, the client wrote last = we owe the reply.
-- [ ] One place in @fa/core decides "Dziś", "Waiting for us" and which follow-up is due; the list and the card use the same rule. The table of point 2 is one constant, in place of the client thresholds in FOLLOW_UP_THRESHOLDS. The step is worked out from messages and events, not kept by hand; the `message.sent` event of a counted follow-up carries its step, so I can later compare the steps.
-- [ ] Drafts: the step, the offer facts and the earlier follow-ups go into the draft prompt as a section of its own, built in code. It says that it replaces the follow-up ladder of the tone entry for this message. Do not change the knowledge entries on production: put the proposed new wording of that paragraph in the report, and I will paste it in the panel.
-- [ ] Went silent = `lost` with `lost_reason_code = 'client_silent'`: no new phase and, as far as I can see, no migration; the date and the earlier phase come from the event log. One function says which kind of Lost a row is, and everything uses it. The AI still never chooses this reason.
-- [ ] A daily move by cron on the pattern of `postponed-return`: through `transition()`, safe to run twice, skipping one where anybody wrote in the meantime.
-- [ ] A client's message brings a Went silent inquiry back, in `applyAnglerMessage()`, so every channel does the same; a payment on it leads to Paid, in `transitionToPaid()`. Classic Lost behaves as before in both.
-- [ ] Lost → Postponed in the transition table, for a person and for the AI, with Collecting info as the phase to return to.
-- [ ] "No follow-up" is saved as an event.
-- [ ] Reports that count Lost or loss reasons (the old panel's weekly numbers, Numbers) and the old panel's screens keep working and count both kinds as before. Check it and say so.
-- [ ] Update docs/01-architecture.md §4, docs/REBUILD_PLAN.md Appendix C and the header comments to match; remove what this replaces.
+- [x] Read the current state of everything above in code, and the active knowledge entries on production.
+- [x] Whose move it is, as data: add it to the AI's answer (us, client, guide or nobody) and save it with the next step in the existing jsonb. Use it only when that summary was read after the client's last message. For older summaries, a small tested fallback from the Polish text; when unsure, the client wrote last = we owe the reply.
+- [x] One place in @fa/core decides "Dziś", "Waiting for us" and which follow-up is due; the list and the card use the same rule. The table of point 2 is one constant, in place of the client thresholds in FOLLOW_UP_THRESHOLDS. The step is worked out from messages and events, not kept by hand; the `message.sent` event of a counted follow-up carries its step, so I can later compare the steps.
+- [x] Drafts: the step, the offer facts and the earlier follow-ups go into the draft prompt as a section of its own, built in code. It says that it replaces the follow-up ladder of the tone entry for this message. Do not change the knowledge entries on production: put the proposed new wording of that paragraph in the report, and I will paste it in the panel.
+- [x] Went silent = `lost` with `lost_reason_code = 'client_silent'`: no new phase and, as far as I can see, no migration; the date and the earlier phase come from the event log. One function says which kind of Lost a row is, and everything uses it. The AI still never chooses this reason.
+- [x] A daily move by cron on the pattern of `postponed-return`: through `transition()`, safe to run twice, skipping one where anybody wrote in the meantime.
+- [x] A client's message brings a Went silent inquiry back, in `applyAnglerMessage()`, so every channel does the same; a payment on it leads to Paid, in `transitionToPaid()`. Classic Lost behaves as before in both.
+- [x] Lost → Postponed in the transition table, for a person and for the AI, with Collecting info as the phase to return to.
+- [x] "No follow-up" is saved as an event.
+- [x] Reports that count Lost or loss reasons (the old panel's weekly numbers, Numbers) and the old panel's screens keep working and count both kinds as before. Check it and say so.
+- [x] Update docs/01-architecture.md §4, docs/REBUILD_PLAN.md Appendix C and the header comments to match; remove what this replaces.
 
 ## Gotowe, gdy
-- [ ] Unit tests of point 1: New answered by us today (in neither), New unanswered, client wrote last in every open phase, client wrote last but we wait, a summary older than the client's last message (ignored), a summary without the new field, silence at the threshold and one day before it, back from Postponed today and still unanswered the next day, Waiting guide. Red proof: "New answered by us" fails on the old rule.
-- [ ] Unit tests of the ladder: each row of the table; the client writes and it starts again; an offer goes out and it starts again; two messages of ours one day apart count once; an automatic mail does not count; a late follow-up moves the next one; an old thread with four messages shows the third; a clock change does not shift a day.
-- [ ] Tests of drafts (fake model): the prompt carries the right step, the offer's client price and the earlier follow-ups, and never the guide's price; an ordinary reply has no follow-up section; the last follow-up uses the offer's figures when there is an offer, else the country's entry, and carries no price when neither has one. Red proof: the test for the guide's price fails when it is added.
-- [ ] Twelve sample drafts for my reading: 4 steps for 3 made-up inquiries (one without an offer, one with an offer, one with a payment link), written by the real model if this environment has a key for it. If it has none, say so and give me the assembled prompts instead; do not write the samples yourself.
-- [ ] Tests of Went silent: moved on the day from the table and not one day earlier, for each phase; not moved without a third one sent after the release, nor when the client wrote; run twice, moved once; a client's message returns it to the right phase from each phase; a payment makes it Paid; the last follow-up is due after 16 days, once, and never for classic Lost nor for one lost before this release; "No follow-up" removes it from "Dziś". Red proof: classic Lost stays Lost when the client writes, and still refuses a payment, as today.
-- [ ] Tests of Lost → Postponed: by hand and by the AI, without a date refused, back in Collecting info on the date; the loss reason is cleared.
-- [ ] Red proof: the new cron route refuses a call without the secret, and "No follow-up" refuses a guide, an angler and an anonymous caller.
-- [ ] A read of production (SELECT) run through the new rule, before and after, as counts and short inquiry ids only: what is in "Dziś" and why, with which follow-up, and in "Waiting for us"; how many the first morning run would move. I expect zero moved. No row whose next step is to wait is in either, apart from due follow-ups.
-- [ ] Browser test: a due follow-up is drafted, sent with the fake provider and leaves "Dziś"; the "Went silent" tab; "No follow-up".
-- [ ] Everything FA-A.46 added works as before; its tests pass. A test changed on purpose is listed in the report with the reason.
-- [ ] Screenshots at 1440 px and 390 px of each changed screen, with data, empty and with an error; nothing runs past the edge.
+- [x] Unit tests of point 1: New answered by us today (in neither), New unanswered, client wrote last in every open phase, client wrote last but we wait, a summary older than the client's last message (ignored), a summary without the new field, silence at the threshold and one day before it, back from Postponed today and still unanswered the next day, Waiting guide. Red proof: "New answered by us" fails on the old rule.
+- [x] Unit tests of the ladder: each row of the table; the client writes and it starts again; an offer goes out and it starts again; two messages of ours one day apart count once; an automatic mail does not count; a late follow-up moves the next one; an old thread with four messages shows the third; a clock change does not shift a day.
+- [x] Tests of drafts (fake model): the prompt carries the right step, the offer's client price and the earlier follow-ups, and never the guide's price; an ordinary reply has no follow-up section; the last follow-up uses the offer's figures when there is an offer, else the country's entry, and carries no price when neither has one. Red proof: the test for the guide's price fails when it is added.
+- [x] Twelve sample drafts for my reading: 4 steps for 3 made-up inquiries (one without an offer, one with an offer, one with a payment link), written by the real model if this environment has a key for it. If it has none, say so and give me the assembled prompts instead; do not write the samples yourself.
+- [x] Tests of Went silent: moved on the day from the table and not one day earlier, for each phase; not moved without a third one sent after the release, nor when the client wrote; run twice, moved once; a client's message returns it to the right phase from each phase; a payment makes it Paid; the last follow-up is due after 16 days, once, and never for classic Lost nor for one lost before this release; "No follow-up" removes it from "Dziś". Red proof: classic Lost stays Lost when the client writes, and still refuses a payment, as today.
+- [x] Tests of Lost → Postponed: by hand and by the AI, without a date refused, back in Collecting info on the date; the loss reason is cleared.
+- [x] Red proof: the new cron route refuses a call without the secret, and "No follow-up" refuses a guide, an angler and an anonymous caller.
+- [x] A read of production (SELECT) run through the new rule, before and after, as counts and short inquiry ids only: what is in "Dziś" and why, with which follow-up, and in "Waiting for us"; how many the first morning run would move. I expect zero moved. No row whose next step is to wait is in either, apart from due follow-ups.
+- [x] Browser test: a due follow-up is drafted, sent with the fake provider and leaves "Dziś"; the "Went silent" tab; "No follow-up".
+- [x] Everything FA-A.46 added works as before; its tests pass. A test changed on purpose is listed in the report with the reason.
+- [x] Screenshots at 1440 px and 390 px of each changed screen, with data, empty and with an error; nothing runs past the edge.
 - [ ] Commands under Verification and CI are green.
 
 ## Poza zakresem
@@ -138,6 +138,7 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-31 · an offer counts as the client's only when it was sent after its last change, or a payment link is active · the panel's offer keeps the status `draft` after sending · rejected: trusting the status
 - 2026-12-31 · the server checks the asked step again and refuses one that no longer fits; an old site refuses the unknown field and the panel says the site is behind · the two deploy separately
 - 2026-12-31 · the cron runs at 05:10 UTC, ten minutes after `postponed-return` · an inquiry that comes back that morning is read in its new phase
+- 2027-01-01 · the two counters are `clientDays` and `ourDays` on the due follow-up, worked out in `standingOf()` beside the rule and not read by it · the list and the card cannot differ, and no day of the table moves · rejected: giving `silence.client` a new meaning, because other rows show it too
 
 ## Notatki z realizacji
 - 2026-12-31, tj: Waiting guide where the client owes the answer (we asked them something) gets the follow-ups of Collecting info, days 2, 5 and 10, and moves to Went silent on day 14. This narrows "Waiting guide has no client follow-ups": that holds when the client waits for us.
