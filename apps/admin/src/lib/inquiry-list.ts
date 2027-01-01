@@ -112,14 +112,6 @@ export function inquiriesByDay(items: InquiryListItem[]): Map<string, InquiryLis
 
 const daysText = (days: number) => `${days} ${days === 1 ? 'dzień' : 'dni'}`
 
-/** "cisza klienta: 4 dni", "cisza przewodnika: 1 dzień" (FA-A.25); only the sides that have a counter. */
-function silenceTexts({ client, guide }: Silence): string[] {
-  return [
-    client == null ? null : `cisza klienta: ${daysText(client)}`,
-    guide == null ? null : `cisza przewodnika: ${daysText(guide)}`,
-  ].filter(text => text != null)
-}
-
 const englishDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
 
 /** Which follow-up is due: "Follow-up 2 of 3 · silent 12 days", since the client's own last message; null when none is. */
@@ -132,10 +124,17 @@ export function followUpText(due: Due | null): string | null {
 export const returnedText = ({ on, byDate }: Extract<Due, { kind: 'returned' }>, today: string) =>
   `${byDate ? 'klient prosił o kontakt' : 'wróciło z Postponed'} ${on === today ? 'dziś' : dateText(on, today)}`
 
-/** The muted counters. A due follow-up already says how long the client is silent: here it is "our last message 5 days ago". */
-export function quietTexts(silence: Silence, due: Due | null): string[] {
-  if (due?.kind !== 'client') return silenceTexts(silence)
-  return [...(due.ourDays == null ? [] : [`our last message ${englishDays(due.ourDays)} ago`]), ...silenceTexts({ ...silence, client: null })]
+/**
+ * The muted counters, only those there are: "cisza klienta: 20 dni", "nasza ostatnia wiadomość: 3 dni temu",
+ * "cisza przewodnika: 1 dzień". A due follow-up says the client's silence itself, and ours in English beside it.
+ */
+export function quietTexts({ client, ours, guide }: Silence, due: Due | null): string[] {
+  const followUp = due?.kind === 'client'
+  return [
+    client == null || followUp ? null : `cisza klienta: ${daysText(client)}`,
+    ours == null ? null : followUp ? `our last message ${englishDays(ours)} ago` : `nasza ostatnia wiadomość: ${ours === 0 ? 'dziś' : `${daysText(ours)} temu`}`,
+    guide == null ? null : `cisza przewodnika: ${daysText(guide)}`,
+  ].filter(text => text != null)
 }
 
 /** "since 5 Dec, from Offer presented", "last follow-up due 21 Dec"; what the log does not say is left out. */

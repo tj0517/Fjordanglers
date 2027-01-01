@@ -15,7 +15,7 @@ const item = (id: string, over: Partial<InquiryListItem> = {}): InquiryListItem 
   id, name: `Name ${id}`, email: `${id}@example.test`, phase: 'qualifying', section: 'open', country: 'Iceland', partySize: 2,
   tripLength: '3 days', lastActivityAt: '2026-12-20T10:00:00Z', lastMessage: { from: 'client', channel: 'email', text: 'Hello' }, nextStep: null,
   summary: null, waitingForUs: false, postponedUntil: null, clientWrote: false, unread: false, newsAt: '2026-12-20T10:00:00Z',
-  silence: { client: null, guide: null }, due: null, wentSilent: null, missing: [], tripTitle: null, requestedDates: [], ...over,
+  silence: { client: null, ours: null, guide: null }, due: null, wentSilent: null, missing: [], tripTitle: null, requestedDates: [], ...over,
 })
 const ITEMS = [
   item('anna', { phase: 'new', waitingForUs: true }),
@@ -167,10 +167,10 @@ describe('"Do odezwania się dziś" (FA-A.25)', () => {
   const TODAY = [
     item('hana', { phase: 'offer_presented', section: 'today', due: { kind: 'returned', on: '2026-12-20', byDate: true } }),
     item('iris', { phase: 'new', section: 'today', due: { kind: 'reply' }, waitingForUs: true }),
-    item('jon', { phase: 'waiting_guide', section: 'today', due: { kind: 'guide', days: 1 }, silence: { client: 0, guide: 1 } }),
-    item('kai', { phase: 'offer_presented', section: 'today', due: { kind: 'client', step: 1, clientDays: 9, ourDays: 4 }, silence: { client: 4, guide: null }, country: 'Norway' }),
+    item('jon', { phase: 'waiting_guide', section: 'today', due: { kind: 'guide', days: 1 }, silence: { client: 2, ours: 0, guide: 1 } }),
+    item('kai', { phase: 'offer_presented', section: 'today', due: { kind: 'client', step: 1, clientDays: 9, ourDays: 4 }, silence: { client: 9, ours: 4, guide: null }, country: 'Norway' }),
   ]
-  const ALL = [...TODAY, ...ITEMS, item('lena', { silence: { client: 1, guide: null } })]
+  const ALL = [...TODAY, ...ITEMS, item('lena', { silence: { client: 20, ours: 3, guide: null } })]
 
   it('is the tab opened first, with its number; its rows are in "Active" too', () => {
     const { today, active } = filterInquiries(ALL, NONE)
@@ -197,13 +197,13 @@ describe('"Do odezwania się dziś" (FA-A.25)', () => {
   it('rows say why: back today on the client\'s date, and each silence counter', () => {
     const html = render(ALL, 'tab=active')
     expect(rowOf(html, 'hana')).toMatch(/<span class="font-semibold text-primary">klient prosił o kontakt dziś<\/span>/)
-    expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza klienta: 0 dni</span>')
-    expect(rowOf(html, 'jon')).toContain('<span class="whitespace-nowrap">cisza przewodnika: 1 dzień</span>')
+    const counters = (...texts: string[]) => texts.map(text => `<span class="whitespace-nowrap">${text}</span>`).join('')
+    expect(rowOf(html, 'jon')).toContain(counters('cisza klienta: 2 dni', 'nasza ostatnia wiadomość: dziś', 'cisza przewodnika: 1 dzień'))
     // A due follow-up says the client's silence itself; our last message stands in the muted text (tj, 2027-01-01).
     expect(rowOf(html, 'kai')).toContain('<span class="font-semibold text-primary">Follow-up 1 of 3 · silent 9 days</span>')
     expect(rowOf(html, 'kai')).toContain('<span class="whitespace-nowrap">our last message 4 days ago</span>')
-    expect(rowOf(html, 'kai')).not.toContain('cisza')
-    expect(rowOf(html, 'lena')).toContain('cisza klienta: 1 dzień')
+    for (const text of ['cisza', 'nasza ostatnia']) expect(rowOf(html, 'kai')).not.toContain(text)
+    expect(rowOf(html, 'lena')).toContain(counters('cisza klienta: 20 dni', 'nasza ostatnia wiadomość: 3 dni temu'))
     for (const id of ['hana', 'iris', 'anna']) expect(rowOf(html, id)).not.toContain('cisza')
     expect(rowOf(html, 'kai')).not.toContain('kontakt dziś')
   })

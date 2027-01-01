@@ -281,7 +281,7 @@ describe('silence and "Do odezwania się dziś" (FA-A.25)', () => {
   // Four Warsaw days after the messages of at().
   const FOUR_DAYS_ON = Date.parse('2026-11-14T10:00:00Z')
 
-  it('counts each side from our last unanswered message; automatic mails and drafts do not count', async () => {
+  it('counts the client\'s silence, our last message and the guide\'s silence; automatic mails and drafts do not count', async () => {
     const { of } = await listedAt(FOUR_DAYS_ON,
       { row: { status: 'offer_presented' }, messages: [client(1), us(2)] },
       { row: { status: 'offer_presented' }, messages: [us(1), client(2)] },
@@ -293,14 +293,14 @@ describe('silence and "Do odezwania się dziś" (FA-A.25)', () => {
       { row: { status: 'lost' }, messages: [us(1)] },
     )
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(i => of(i).silence)).toEqual([
-      { client: 4, guide: null },
-      { client: null, guide: null },
-      { client: null, guide: null },
-      { client: 4, guide: 4 },
-      { client: null, guide: null },
-      { client: null, guide: null },
-      { client: 4, guide: null },
-      { client: null, guide: null },
+      { client: 4, ours: 4, guide: null },
+      { client: null, ours: null, guide: null },
+      { client: null, ours: null, guide: null },
+      { client: 4, ours: 4, guide: 4 },
+      { client: null, ours: null, guide: null },
+      { client: null, ours: null, guide: null },
+      { client: 4, ours: null, guide: null },
+      { client: null, ours: null, guide: null },
     ])
   })
 

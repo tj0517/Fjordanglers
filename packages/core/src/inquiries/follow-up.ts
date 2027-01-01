@@ -8,14 +8,17 @@
  */
 import { isWaitingText, moveFromText, type Move } from './whose-move'
 
+/** The counters a row and a card show. They decide nothing about the client: FOLLOW_UPS counts its own days. */
 export interface Silence {
-  /** Days since the last word between us and the client while we wait for them; null when we owe the reply. */
+  /** Days since the client's own last message, or the arrival of the inquiry without one; null when we owe the reply (tj, 2027-01-01). */
   client: number | null
+  /** Days since our last message to the client; null when they wrote last, we have not written, or we owe the reply. */
+  ours:   number | null
   /** Days since our last message to the guide; null when they answered or there was none (tj, 2026-12-21). */
   guide:  number | null
 }
 
-export const NO_SILENCE: Silence = { client: null, guide: null }
+export const NO_SILENCE: Silence = { client: null, ours: null, guide: null }
 
 /** The calendar day in Europe/Warsaw, 'YYYY-MM-DD'. */
 export const warsawDayOf = (at: string | number) =>
@@ -107,10 +110,7 @@ export type Due =
   /** New and unanswered, the client wrote last, or we promised something and have not sent it. */
   | { kind: 'reply' }
   | { kind: 'returned'; on: string; byDate: boolean }
-  /**
-   * `clientDays`: since the client's own last message, or the arrival of the inquiry without one. `ourDays`:
-   * since our last message, null when the client wrote last (tj, 2027-01-01). Shown only: FOLLOW_UPS decides when.
-   */
+  /** `clientDays` and `ourDays`: the same two numbers as in Silence. */
   | { kind: 'client'; step: LadderStep; clientDays: number; ourDays: number | null }
   | { kind: 'last' }
   | { kind: 'guide'; days: number }
@@ -170,8 +170,11 @@ export function standingOf(facts: StandingFacts, today: string): Standing {
   const last = facts.withClient.at(0)
   const read = freshRead(facts, last)
   const waitingForUs = owesReply(facts, last, read?.move ?? null)
+  const theirs = facts.withClient.find(m => !isOurs(m))
+  const clientDays = daysSince(theirs?.at ?? facts.createdAt, today)
+  const ourDays = last != null && isOurs(last) ? daysSince(last.at, today) : null
   const silence: Silence = {
-    client: waitingForUs ? null : daysSince(last?.at ?? facts.createdAt, today),
+    ...(waitingForUs ? { client: null, ours: null } : { client: clientDays, ours: ourDays }),
     guide:  facts.lastWithGuide?.direction === 'outbound' ? daysSince(facts.lastWithGuide.at, today) : null,
   }
 
@@ -186,12 +189,7 @@ export function standingOf(facts: StandingFacts, today: string): Standing {
   } else if (waitingForUs) {
     due = { kind: 'reply' }
   } else if (overdue && next != null) {
-    const theirs = facts.withClient.find(m => !isOurs(m))
-    due = {
-      kind: 'client', step: next,
-      clientDays: daysSince(theirs?.at ?? facts.createdAt, today),
-      ourDays:    last != null && isOurs(last) ? daysSince(last.at, today) : null,
-    }
+    due = { kind: 'client', step: next, clientDays, ourDays }
   } else if (phase === 'waiting_guide' && silence.guide != null && silence.guide >= FOLLOW_UPS.guide) {
     due = { kind: 'guide', days: silence.guide }
   }

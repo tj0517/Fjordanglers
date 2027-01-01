@@ -34,20 +34,20 @@ describe('something new', () => {
     }
   })
 
-  it('New answered by us today: in neither, and we count the client\'s silence', () => {
-    expect(stand({ phase: 'new', messages: [ours(0)] })).toMatchObject({ due: null, waitingForUs: false, silence: { client: 0, guide: null } })
+  it('New answered by us today: in neither, and we count the client\'s silence from the arrival', () => {
+    expect(stand({ phase: 'new', messages: [ours(0)] })).toMatchObject({ due: null, waitingForUs: false, silence: { client: 60, ours: 0, guide: null } })
   })
 
   it.each(OPEN_PHASES)('%s: the client wrote last → in both until we answer, also with a guide asked since', phase => {
     for (const days of [0, 12]) {
       expect(stand({ phase, messages: [ours(days + 1), theirs(days)], lastWithGuide: { direction: 'outbound', at: ago(0) } }))
-        .toMatchObject({ due: { kind: 'reply' }, waitingForUs: true, silence: { client: null } })
+        .toMatchObject({ due: { kind: 'reply' }, waitingForUs: true, silence: { client: null, ours: null } })
     }
   })
 
   it.each(['client', 'nobody'] as const)('the client wrote last only to say they will come back (%s): we wait, and the silence counts from that message', move => {
     const wait = (days: number) => stand({ messages: [ours(9), theirs(days)], read: read(move) })
-    expect(wait(1)).toMatchObject({ due: null, waitingForUs: false, silence: { client: 1 } })
+    expect(wait(1)).toMatchObject({ due: null, waitingForUs: false, silence: { client: 1, ours: null } })
     expect(wait(2)).toMatchObject({ due: { kind: 'client', step: 1, clientDays: 2, ourDays: null }, waitingForUs: false })
   })
 
@@ -72,7 +72,7 @@ describe('something new', () => {
 
   it('the form text is the client\'s word when there is no message: owed outside New, counted from the arrival without one', () => {
     expect(stand({ createdAt: ago(20) })).toMatchObject({ due: { kind: 'reply' }, waitingForUs: true })
-    expect(stand({ createdAt: ago(20), hasForm: false })).toMatchObject({ due: { kind: 'client', step: 1 }, silence: { client: 20 } })
+    expect(stand({ createdAt: ago(20), hasForm: false })).toMatchObject({ due: { kind: 'client', step: 1 }, silence: { client: 20, ours: null } })
   })
 })
 
@@ -128,6 +128,46 @@ describe('follow-ups: the table', () => {
       const messages = [on('2026-12-01', 'inbound'), on('2026-12-29', 'outbound')]
       expect(due({ phase: 'offer_presented', messages })).toBeNull()
       expect(stand({ phase: 'offer_presented', messages }, '2027-01-01').due).toEqual({ kind: 'client', step: 1, clientDays: 31, ourDays: 3 })
+    })
+
+    describe('without a due follow-up (tj, 2027-01-01, round 2)', () => {
+      const from = (direction: 'inbound' | 'outbound', ...days: string[]) => days.map(day => on(day, direction))
+
+      it('an offer, the client silent for 20 days, our second follow-up 3 days ago: nothing due, 20 and 3', () => {
+        const messages = [...from('inbound', '2026-12-12'), ...from('outbound', '2026-12-16', '2026-12-19', '2026-12-22', '2026-12-29')]
+        expect(stand({ phase: 'offer_presented', messages }, '2027-01-01')).toMatchObject({ due: null, silence: { client: 20, ours: 3, guide: null } })
+        // The next day the third one is due, with the same two numbers a day older.
+        const next = stand({ phase: 'offer_presented', messages }, '2027-01-02')
+        expect(next.due).toEqual({ kind: 'client', step: 3, clientDays: 21, ourDays: 4 })
+        expect(next.silence).toEqual({ client: 21, ours: 4, guide: null })
+      })
+
+      it('the client has sent no message: from the arrival of the inquiry', () => {
+        expect(stand({ createdAt: '2026-12-25T12:00:00Z', messages: from('outbound', '2026-12-31') }, '2027-01-01'))
+          .toMatchObject({ due: null, silence: { client: 7, ours: 1 } })
+      })
+
+      it('the client wrote last, but we wait: ours is left out', () => {
+        const messages = [...from('outbound', '2026-12-30'), ...from('inbound', '2026-12-31')]
+        expect(stand({ messages, read: { at: '2026-12-31T13:00:00Z', move: 'client', nextStep: null } }, '2027-01-01'))
+          .toMatchObject({ due: null, silence: { client: 1, ours: null } })
+      })
+
+      it('we owe the reply, also after a message of ours: neither', () => {
+        expect(stand({ messages: from('inbound', '2026-12-20') }, '2027-01-01').silence).toEqual(NO_SILENCE)
+        const promised = { messages: [...from('inbound', '2026-12-20'), ...from('outbound', '2026-12-30')], read: { at: '2026-12-30T13:00:00Z', move: 'us' as const, nextStep: null } }
+        expect(stand(promised, '2027-01-01')).toMatchObject({ waitingForUs: true, silence: NO_SILENCE })
+      })
+
+      it('our message today is 0 days ago', () => {
+        expect(stand({ messages: [...from('inbound', '2026-12-28'), ...from('outbound', '2027-01-01')] }, '2027-01-01').silence).toMatchObject({ client: 4, ours: 0 })
+      })
+
+      it('Waiting guide: all three', () => {
+        const messages = [...from('inbound', '2026-12-26'), ...from('outbound', '2026-12-27')]
+        expect(stand({ phase: 'waiting_guide', messages, lastWithGuide: { direction: 'outbound', at: '2026-12-30T12:00:00Z' } }, '2027-01-01'))
+          .toMatchObject({ due: { kind: 'guide', days: 2 }, silence: { client: 6, ours: 5, guide: 2 } })
+      })
     })
   })
 

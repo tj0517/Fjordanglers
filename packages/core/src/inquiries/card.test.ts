@@ -107,18 +107,18 @@ describe('silence (FA-A.25)', () => {
   const FOUR_DAYS_ON = Date.parse('2026-11-14T10:00:00Z')
   const silence = async (inquiry: TestInquiry) => (await readInquiryCard(await make(inquiry), FOUR_DAYS_ON))!.standing.silence
 
-  it('the same counters as the list: each side from our last unanswered message', async () => {
+  it('the same counters as the list: the client\'s silence, our last message, the guide\'s silence', async () => {
     expect(await silence({ row: { status: 'offer_presented' }, messages: [message('client', 1), message('us', 2), message('us-to-guide', 3)] }))
-      .toEqual({ client: 4, guide: 4 })
+      .toEqual({ client: 4, ours: 4, guide: 4 })
     expect(await silence({ row: { status: 'offer_presented' }, messages: [message('us', 1), message('client', 2), message('us-to-guide', 3), message('guide', 4)] }))
-      .toEqual({ client: null, guide: null })
+      .toEqual({ client: null, ours: null, guide: null })
   })
 
   it('an automatic mail does not break a silence, and closed phases have none', async () => {
     expect(await silence({ row: { status: 'qualifying' }, messages: [message('client', 1), message('us', 2, { automatic: true })] }))
-      .toEqual({ client: null, guide: null })
-    expect(await silence({ row: { status: 'qualifying' } })).toEqual({ client: 4, guide: null })
-    expect(await silence({ row: { status: 'completed' }, messages: [message('us', 1)] })).toEqual({ client: null, guide: null })
+      .toEqual({ client: null, ours: null, guide: null })
+    expect(await silence({ row: { status: 'qualifying' } })).toEqual({ client: 4, ours: null, guide: null })
+    expect(await silence({ row: { status: 'completed' }, messages: [message('us', 1)] })).toEqual({ client: null, ours: null, guide: null })
   })
 })
 

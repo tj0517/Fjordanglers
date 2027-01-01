@@ -106,7 +106,7 @@ Agreed with me on 2026-12-30. Keep the present layout of the list and the card; 
 - [x] Browser test: a due follow-up is drafted, sent with the fake provider and leaves "Dziś"; the "Went silent" tab; "No follow-up".
 - [x] Everything FA-A.46 added works as before; its tests pass. A test changed on purpose is listed in the report with the reason.
 - [x] Screenshots at 1440 px and 390 px of each changed screen, with data, empty and with an error; nothing runs past the edge.
-- [ ] Commands under Verification and CI are green.
+- [ ] Commands under Verification and CI are green. Accepted by tj (2027-01-01) in this form: CI green on the head commit, and the new browser test `follow-ups.spec.ts` green. Of the nine other failures in the browser suite, four pass alone and five expect a fixed year, which this PR did not cause; those five stay in `docs/deferred-tasks.md` for the next task in the panel.
 
 ## Poza zakresem
 - Sending anything without my click; turning Twilio on.
@@ -139,7 +139,8 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-31 · an offer counts as the client's only when it was sent after its last change, or a payment link is active · the panel's offer keeps the status `draft` after sending · rejected: trusting the status
 - 2026-12-31 · the server checks the asked step again and refuses one that no longer fits; an old site refuses the unknown field and the panel says the site is behind · the two deploy separately
 - 2026-12-31 · the cron runs at 05:10 UTC, ten minutes after `postponed-return` · an inquiry that comes back that morning is read in its new phase
-- 2027-01-01 · the two counters are `clientDays` and `ourDays` on the due follow-up, worked out in `standingOf()` beside the rule and not read by it · the list and the card cannot differ, and no day of the table moves · rejected: giving `silence.client` a new meaning, because other rows show it too
+- 2027-01-01 · the two counters are `clientDays` and `ourDays` on the due follow-up, worked out in `standingOf()` beside the rule and not read by it · the list and the card cannot differ, and no day of the table moves · rejected: giving `silence.client` a new meaning, because other rows show it too (round 2 asked for exactly that, see the next line)
+- 2027-01-01 (round 2) · `silence` carries `client` and `ours`, worked out once in `standingOf()`, and a due follow-up copies the same two values · a row cannot jump to another number on the day its follow-up falls due · rejected: a second calculation for rows without one
 
 ## Notatki z realizacji
 - 2026-12-31, tj: Waiting guide where the client owes the answer (we asked them something) gets the follow-ups of Collecting info, days 2, 5 and 10, and moves to Went silent on day 14. This narrows "Waiting guide has no client follow-ups": that holds when the client waits for us.
@@ -147,3 +148,4 @@ pnpm --filter @fa/admin test:e2e
 - 2026-12-31, tj: the client wrote last and we asked a guide without answering the client: the inquiry stays in "Dziś" and in "Waiting for us" until we write to the client.
 - 2027-01-01, tj (review, round 1): a due follow-up shows two counters. The more important one is how long the client has been silent, counted from the client's own last message. The time since our last message stays visible too, as the secondary one.
 - 2027-01-01, tj (review, round 1): tj reads the first real AI drafts in the panel after the deploy, on real inquiries, before clicking Send. No AI key is needed in this environment.
+- 2027-01-01, tj (review, round 2): the two counters on due follow-ups stay as they are. A row without a due follow-up shows both numbers too: how long the client has been silent, counted from the client's own last message, and how long ago our last message went out.
