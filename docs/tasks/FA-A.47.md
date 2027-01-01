@@ -106,7 +106,7 @@ Agreed with me on 2026-12-30. Keep the present layout of the list and the card; 
 - [x] Browser test: a due follow-up is drafted, sent with the fake provider and leaves "Dziś"; the "Went silent" tab; "No follow-up".
 - [x] Everything FA-A.46 added works as before; its tests pass. A test changed on purpose is listed in the report with the reason.
 - [x] Screenshots at 1440 px and 390 px of each changed screen, with data, empty and with an error; nothing runs past the edge.
-- [ ] Commands under Verification and CI are green. Accepted by tj (2027-01-01) in this form: CI green on the head commit, and the new browser test `follow-ups.spec.ts` green. Of the nine other failures in the browser suite, four pass alone and five expect a fixed year, which this PR did not cause; those five stay in `docs/deferred-tasks.md` for the next task in the panel.
+- [x] Commands under Verification and CI are green. Accepted by tj (2027-01-01) in this form: CI green on the head commit, and the new browser test `follow-ups.spec.ts` green. Of the nine other failures in the browser suite, four pass alone and five expect a fixed year, which this PR did not cause; those five stay in `docs/deferred-tasks.md` for the next task in the panel.
 
 ## Poza zakresem
 - Sending anything without my click; turning Twilio on.
